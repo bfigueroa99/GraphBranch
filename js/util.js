@@ -294,13 +294,15 @@ window.GB = window.GB || {};
     return h >>> 0;
   };
 
-  /** Avatar: imagen real si hay URL; si falla o no existe, iniciales. */
+  /** Avatar: imagen real si hay URL; si falla o no existe, iniciales. Dentro de otra app (?host=1, js/host.js), siempre las
+      iniciales: el marco no tiene red propia y la imagen (de avatars.githubusercontent.com, gitlab.com o codeberg.org) no
+      se pide. */
   U.avatarHTML = (actor, size = 20) => {
     const name = actor?.login || actor?.name || '?';
     const init = U.esc(U.initials(actor?.name || name));
     const tint = U.hash(name) % 6;
     const fallback = `<span class="avatar avatar-i t${tint}" style="--sz:${size}px" aria-hidden="true">${init}</span>`;
-    if (!actor?.avatar) return fallback;
+    if (!actor?.avatar || GB.host?.active) return fallback;
     const src = actor.avatar + (actor.avatar.includes('?') ? '&' : '?') + 's=' + size * 2;
     return `<img class="avatar" style="--sz:${size}px" src="${U.esc(src)}" alt="" loading="lazy" data-fb="${U.esc(fallback)}">`;
   };

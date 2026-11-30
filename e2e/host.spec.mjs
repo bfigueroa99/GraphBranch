@@ -74,6 +74,11 @@ test('modo anfitrión: GraphBranch entero en un marco aislado, sin red propia y 
   await marco.locator('#textview-close').click();
   await expect(marco.locator('#textview')).toBeHidden();
 
+  // quien empujó trae su avatar de avatars.githubusercontent.com (anfitrion.js): el marco muestra sus iniciales y no pide
+  // la imagen (la CSP de /gb/ la frenaría con una violación)
+  await expect(marco.locator('#feed .avatar-i').first()).toBeVisible();
+  await expect(marco.locator('img.avatar')).toHaveCount(0);
+
   // lo que es del anfitrión o no aplica, oculto con `hidden` (así la paleta de comandos tampoco lo ofrece)
   for (const sel of ['#repo-form', '#settings-btn', '#tv-btn', '#notify-btn']) await expect(marco.locator(sel), sel).toBeHidden();
   const ocultos = await frame.evaluate(() =>

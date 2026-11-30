@@ -387,7 +387,8 @@ se lo pasa al anfitrión por `postMessage` (`js/host.js`) y él lo hace con su t
 ensayo, carpeta), Ajustes y el aviso de token, las pestañas y la vista conjunta (y nunca se leen ni se guardan los repos
 seguidos de este navegador, ni el repo compartido de `share_target`), el modo TV (`?tv=` se ignora), las notificaciones del
 sistema, el gasto en IA del tablero de agentes, los informes a Sentry, editar archivos y el service worker. Lo oculto lleva
-`hidden`, así la paleta de comandos tampoco lo ofrece.
+`hidden`, así la paleta de comandos tampoco lo ofrece. Los avatares son siempre las iniciales: la imagen (de
+`avatars.githubusercontent.com`, `gitlab.com` o `codeberg.org`) no se pide.
 
 `e2e/anfitrion.html` (con `e2e/anfitrion.js`) es un anfitrión de prueba que cumple este contrato con el GitHub simulado de
 `tools/fake-github.mjs`; `e2e/host.spec.mjs` lo abre en Chromium.
@@ -411,7 +412,7 @@ sistema, el gasto en IA del tablero de agentes, los informes a Sentry, editar ar
 - **Bandeja**: cerrar esconde la ventana, la página lo sabe y sigue contando novedades, el aviso sale una vez y en su idioma, y una notificación o abrir la app otra vez traen la ventana.
 - **Ventana oculta**: Chromium no espacia los temporizadores a uno por minuto. Tarda 2 minutos; `npx playwright test --grep-invert @lento` corre todo lo demás.
 - **Web**, por http y con doble clic sin red: sin errores, sin violaciones de CSP y sin pedir nada a otros sitios; el token queda en el navegador; el navegador la ofrece para instalar y, ya abierta una vez, vuelve a abrir con el servidor apagado y sin red (la demo entera, y un repo de GitHub con el aviso de que no hay conexión).
-- **Dentro de otra app (`?host=1`)**: un anfitrión de prueba (`e2e/anfitrion.html`) abre la página en un marco aislado, con las cabeceras de PantherIA (`connect-src 'none'`), y le presta el GitHub simulado: el marco avisa que está listo, pide GitHub solo al anfitrión (en GraphQL), muestra el repo y sus commits, oculta lo que es del anfitrión, pide los enlaces de GitHub en vez de abrirlos, sigue el tema que le manda, cambia entre 2D, 3D y agentes (sin el gasto), y no pide nada a otro sitio, sin errores ni violaciones de CSP.
+- **Dentro de otra app (`?host=1`)**: un anfitrión de prueba (`e2e/anfitrion.html`) abre la página en un marco aislado, con las cabeceras de PantherIA (`connect-src 'none'`), y le presta el GitHub simulado: el marco avisa que está listo, pide GitHub solo al anfitrión (en GraphQL), muestra el repo y sus commits, oculta lo que es del anfitrión, pide los enlaces de GitHub en vez de abrirlos, sigue el tema que le manda, cambia entre 2D, 3D y agentes (sin el gasto), muestra las iniciales de un autor con avatar sin pedir la imagen, y no pide nada a otro sitio, sin errores ni violaciones de CSP.
 
 Las pruebas nunca usan la red: la app se abre con un proxy que no existe y con una carpeta de datos propia en cada prueba. La primera vez hace falta el Chromium de Playwright para las de la web: `npx playwright install chromium`. En Linux sin pantalla: `xvfb-run npm run test:e2e`. Las de la web sirven la página en el puerto 4173 (y la de sin conexión, en el 4174); si otra sesión de la misma máquina ya los usa, `GB_E2E_PORT=<puerto>` los mueve a ese y al siguiente (vale también para `npm run check`).
 

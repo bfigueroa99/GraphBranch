@@ -205,3 +205,16 @@ test('sin ?host=1, active es false y no manda nada', async () => {
   h.GB.host.quality('low', 'start');
   assert.equal(h.sent.length, 0);
 });
+
+test('en modo anfitrión los avatares son las iniciales, sin pedir la imagen; fuera de él, la imagen', () => {
+  const actor = { login: 'ana', name: 'Ana Pérez', avatar: 'https://avatars.githubusercontent.com/u/1?v=4' };
+  const dentro = host('?host=1').GB.U.avatarHTML(actor, 20);
+  assert.doesNotMatch(dentro, /<img/, 'el marco no tiene red propia: ni avatars.githubusercontent.com, ni gitlab.com, ni codeberg.org');
+  assert.doesNotMatch(dentro, /avatars\.githubusercontent\.com/);
+  assert.match(dentro, /class="avatar avatar-i[^"]*"[^>]*>AP<\/span>/);
+  for (const avatar of [actor.avatar, 'https://gitlab.com/uploads/-/system/user/avatar/1/a.png', 'https://codeberg.org/avatars/abc']) {
+    const fuera = host('').GB.U.avatarHTML({ ...actor, avatar }, 20);
+    assert.match(fuera, /^<img class="avatar"/, avatar);
+    assert.ok(fuera.includes(avatar), avatar);
+  }
+});

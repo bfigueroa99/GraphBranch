@@ -17,10 +17,12 @@ const API = 'https://api.github.com/';
 /** Las cabeceras de vuelta que pasan al marco (las demás se quedan en el anfitrión). */
 const VUELTA = ['etag', 'link', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset', 'x-ratelimit-used', 'x-ratelimit-resource', 'retry-after', 'x-poll-interval', 'x-github-request-id', 'content-type'];
 
-/* El repo o/r con su rama main, y el GraphQL de la página */
+/* El repo o/r con su rama main, y el GraphQL de la página. Quien empujó y el autor del commit traen su avatar de
+   avatars.githubusercontent.com, como en GitHub: el marco tiene que mostrar las iniciales sin pedir la imagen. */
+const AVATAR = 'https://avatars.githubusercontent.com/u/1?v=4';
 const gh = fakeGitHub();
-gh.push('main', 'a1');
-fakeGraphQL(gh, { main: 'SUCCESS', pr: null, noPulls: true });
+gh.push('main', 'a1').actor.avatar_url = AVATAR;
+fakeGraphQL(gh, { main: 'SUCCESS', pr: null, noPulls: true }, { author: { name: 'Ana', email: 'ana@example.com', user: { login: 'ana', avatarUrl: AVATAR } } });
 
 const repo = new URLSearchParams(location.search).get('repo') || 'o/r';
 const marco = document.createElement('iframe');

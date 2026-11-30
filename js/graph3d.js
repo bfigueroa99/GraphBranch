@@ -943,14 +943,14 @@
       su.uAll.value = this.galaxy ? 1 : 0;
       const du = this.dust.material.uniforms;
       du.uColor.value.copy(dark ? ink2 : ink3);
-      du.uOpacity.value = dark ? 0.16 : 0.08; // muy marcado, de día parecía suciedad en el lente y de noche estrellas en el suelo
+      du.uOpacity.value = dark ? 0.07 : 0.05; // muy marcado, de día parecía suciedad en el lente y de noche estrellas en el suelo
       const pu = this.portal.material.uniforms;
       pu.uColor.value.copy(dark ? ink2 : ink3).lerp(new THREE.Color(this.colors.c1), 0.4);
-      this.portalAlpha = dark ? 0.6 : 0.42; // un aro, no lo más marcado del cuadro
+      this.portalAlpha = dark ? 0.45 : 0.4; // un aro, no lo más marcado del cuadro
 
       if (this.dayMat) this.dayMat.color.copy(this.lineColor);
       for (const r of this.ripples) r.mesh.material.blending = blend;
-      this.groundMat.uniforms.uOpacity.value = dark ? 0.2 : 0.18;
+      this.groundMat.uniforms.uOpacity.value = dark ? 0.13 : 0.11; // una huella: marcada, se leía como carreteras
       this.groundMat.uniforms.uMute.value.copy(ink3).lerp(this.bg, dark ? 0.3 : 0.2);
       this.world?.readTheme();
       this.gx?.readTheme();
@@ -1278,7 +1278,7 @@
             .replace('#include <common>', '#include <common>\nuniform float uNear;\nvarying float vD;\nvarying vec3 vWp;')
             .replace(
               'vec4 diffuseColor = vec4( diffuse, opacity );',
-              'vec4 diffuseColor = vec4( diffuse, opacity * smoothstep( uNear * 0.6, uNear * 1.8, vD ) * smoothstep( 0.12, 0.4, abs( normalize( vWp - cameraPosition ).z ) ) );',
+              'vec4 diffuseColor = vec4( diffuse, opacity * smoothstep( uNear * 1.2, uNear * 3.5, vD ) * smoothstep( 0.12, 0.4, abs( normalize( vWp - cameraPosition ).z ) ) );',
             );
         };
         this.dayMat.customProgramCacheKey = () => 'gb-days';

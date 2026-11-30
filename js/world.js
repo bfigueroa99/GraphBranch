@@ -126,6 +126,7 @@
     uniform vec2 uFogW;
     uniform float uLineA;
     uniform float uShade;
+    uniform float uLit;
     uniform float uK;
     varying vec3 vW;
     varying vec3 vN;
@@ -146,9 +147,10 @@
       // manchas grandes y suaves en el suelo: un llano parejo, visto desde arriba, se leía como vacío
       col *= 0.95 + 0.1 * gbNoise( q * 0.035 + 7.0 );
       // la luz: el suelo plano es la referencia; las laderas al sol se aclaran y las de sombra se oscurecen
-      // la cara en sombra se oscurece entera y la de luz se aclara poco: aclarar un tono claro lo llevaba a blanco
+      // la cara en sombra se oscurece entera; la de luz se aclara poco de día (un tono claro se iba a blanco) y entera
+      // de noche (la luna sobre un tono oscuro)
       float sh = dot( n, normalize( HILL ) ) - normalize( HILL ).y;
-      col *= 1.0 + uShade * ( sh > 0.0 ? sh * 0.4 : sh );
+      col *= max( 0.25, 1.0 + uShade * ( sh > 0.0 ? sh * uLit : sh ) );
       col *= 1.0 - 0.18 * ( 1.0 - n.y );
       float d = distance( vW, cameraPosition );
       float minor = gbLine( h / 3.0, 0.25, 0.6 ) * smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 80.0 * uK, 300.0 * uK, d ) );
@@ -159,8 +161,10 @@
       float line = max( max( minor * 0.6, major ), grid );
       col = mix( col, uLine, clamp( line * uLineA, 0.0, 1.0 ) );
       // perspectiva aérea: hacia el horizonte se aclara y se enfría, hasta el color del cielo
-      float f = smoothstep( uFogW.x, uFogW.y, d );
-      col = mix( col, uHaze, f * f * ( 3.0 - 2.0 * f ) );
+      // la bruma sube despacio y se cierra al final (el borde del terreno siempre en bruma): a media distancia, las
+      // montañas conservan su sombreado; antes la bruma las dejaba de un solo tono
+      float f = pow( smoothstep( uFogW.x, uFogW.y, d ), 1.8 );
+      col = mix( col, uHaze, f );
       col += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0; // sin bandas
       gl_FragColor = vec4( col, 1.0 );
     }`;
@@ -380,6 +384,7 @@
         uFogW: { value: new THREE.Vector2(30, 450) },
         uLineA: { value: 0.3 },
         uShade: { value: 0.6 },
+        uLit: { value: 0.4 },
       };
       this.terrain = new THREE.Mesh(
         geo,
@@ -507,7 +512,8 @@
       t.uHigh.value.copy(bg).lerp(dark ? C(0x2e3c3b) : C(0x8a9995), dark ? 0.8 : 0.8);
       t.uLine.value.copy(ink3).lerp(bg, dark ? 0.05 : 0.1);
       t.uLineA.value = dark ? 0.5 : 0.42;
-      t.uShade.value = dark ? 1.25 : 0.95;
+      t.uShade.value = dark ? 1.5 : 0.95;
+      t.uLit.value = dark ? 1 : 0.4;
 
       const c = this.clouds.material.uniforms;
       c.uColor.value.copy(dark ? haze.clone().lerp(C(0xffffff), 0.1) : C(0xffffff));

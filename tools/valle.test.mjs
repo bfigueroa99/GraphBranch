@@ -67,6 +67,8 @@ test('terreno: luz sobre la pendiente suave (no en facetas), curvas maestras, cu
   // las laderas que se ven y las dejaba planas
   assert.match(fs, /const vec3 HILL = vec3\( -0\.62, 0\.48, -0\.62 \);/);
   assert.doesNotMatch(fs, /dot\( n, uSun \)/);
+  // la bruma no se come el sombreado de las montañas a media distancia
+  assert.match(fs, /float f = pow\( smoothstep\( uFogW\.x, uFogW\.y, d \), 1\.8 \);/);
   assert.match(s, /if \(!this\.space\) g\.scene\.fog\.color\.copy\(haze\);/, 'las ramas lejanas se pierden en el mismo color');
 });
 
@@ -84,7 +86,7 @@ test('cielo: una cordillera lejana pintada al fondo (el valle no termina en el b
 test('el anillo de un día que pasa junto a la cámara o se ve de canto se apaga', () => {
   const g = src('graph3d.js');
   const days = g.slice(g.indexOf('updateDays(L) {'), g.indexOf('updateDays(L) {') + 2200);
-  assert.match(days, /smoothstep\( uNear \* 0\.6, uNear \* 1\.8, vD \)/);
+  assert.match(days, /smoothstep\( uNear \* 1\.2, uNear \* 3\.5, vD \)/);
   assert.match(days, /smoothstep\( 0\.12, 0\.4, abs\( normalize\( vWp - cameraPosition \)\.z \) \)/);
 });
 

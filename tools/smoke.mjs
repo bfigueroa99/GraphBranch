@@ -35,6 +35,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', // el anfitrión de prueba (e2e/anfitrion.js) importa el GitHub simulado
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
 };
@@ -5486,6 +5487,217 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
     }));
     if (r.foco !== 'graph-panel') throw new Error(`el foco quedó en «${r.foco}», no en el panel del grafo`);
     if (r.arriba > 60) throw new Error(`el panel del grafo quedó a ${r.arriba} px del borde superior de la pantalla`);
+  });
+  await page.context().close();
+}
+
+if (seccion('Calidad del 3D'))
+{
+  /* El nivel de calidad del 3D (quality.js). En el modo anfitrión lo pide la URL del marco (&quality=, que el anfitrión de
+     prueba de las e2e, e2e/anfitrion.html, pasa tal cual con el GitHub simulado), y el marco le avisa cuándo empieza a armar
+     el 3D y cuándo dibujó su primer cuadro. Al perderse el contexto de WebGL se baja un nivel en vivo, y por debajo de `low`
+     queda la 2D. Fuera de un marco, una carga que no terminó (la marca q3d-loading sigue puesta: la pestaña reventó) hace
+     arrancar un nivel más abajo. */
+  const OFF = 'El 3D está apagado en este equipo: la última vez no alcanzó la memoria.';
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  // el marco tiene origen opaco: sus fuentes se piden en modo CORS, y PantherIA sirve /gb/ con este permiso (como host.spec.mjs)
+  await page.route(
+    (url) => url.origin === base && !/^\/(e2e|tools)\//.test(url.pathname),
+    async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
+    },
+  );
+  // la instancia del 3D (no se expone): la del último cuadro que dibujó, en la página o en el marco
+  await page.addInitScript(() => {
+    const hook = () => {
+      const G3 = window.GB?.Graph3D?.prototype;
+      if (!G3) return setTimeout(hook, 5);
+      const step = G3.stepCamera;
+      G3.stepCamera = function (...args) {
+        window.__g3 = this;
+        return step.apply(this, args);
+      };
+    };
+    hook();
+  });
+  const avisos = () => page.evaluate(() => window.anfitrion.recibidos.filter((m) => m.type === 'quality').map((m) => `${m.level}:${m.state}`).join(' '));
+  const listo = (level) =>
+    page.waitForFunction((l) => window.anfitrion?.recibidos.some((m) => m.type === 'quality' && m.level === l && m.state === 'ready'), level, { timeout: T(20000) }).catch(async () => {
+      throw new Error(`el marco no avisó que el 3D en ${level} dibujó su primer cuadro (avisos: «${await avisos().catch(() => '')}»)`);
+    });
+  /** Abre el anfitrión de prueba con ese nivel y espera el primer cuadro del 3D; devuelve el marco. */
+  const enMarco = async (quality) => {
+    await page.goto(`${base}/e2e/anfitrion.html?repo=o/r&quality=${quality}`);
+    await listo(quality);
+    return page.frames().find((f) => f !== page.mainFrame());
+  };
+  /** El contexto del lienzo del 3D (no el del minimapa): el que ya tiene (pedir el otro tipo devuelve null). */
+  const lienzo = (frame) =>
+    frame.evaluate(() => {
+      const c = document.querySelector('#graph3d canvas.g3-canvas');
+      const gl = c && (c.getContext('webgl2') || c.getContext('webgl'));
+      return gl ? { antialias: gl.getContextAttributes().antialias, lost: gl.isContextLost() } : null;
+    });
+  const perder = (frame) =>
+    frame.evaluate(() => {
+      const c = document.querySelector('#graph3d canvas.g3-canvas');
+      window.__perdido = c;
+      (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext();
+    });
+  await step(page, '?quality=low: el lienzo del 3D va sin antialias y con lo del nivel bajo, y el marco avisa al anfitrión que empieza y que dibujó', async () => {
+    const frame = await enMarco('low');
+    const r = await lienzo(frame);
+    if (r?.antialias !== false) throw new Error(`el contexto del 3D: ${JSON.stringify(r)}`);
+    const q = await frame.evaluate(() => {
+      const g = window.__g3;
+      return g && { stars: g.stars.geometry.attributes.position.count, dust: g.dust.geometry.attributes.position.count, labels: g.maxLabels, segs: g.world?.segs, clouds: g.world?.clouds.geometry.instanceCount, dprMax: g.dprMax, dprMin: g.dprMin };
+    });
+    const want = { stars: 300, dust: 0, labels: 60, segs: 64, clouds: 12 * 4, dprMax: 1, dprMin: 0.75 };
+    if (JSON.stringify(q) !== JSON.stringify(want)) throw new Error(`el 3D en low: ${JSON.stringify(q)} (se esperaba ${JSON.stringify(want)})`);
+    const a = await avisos();
+    if (a !== 'low:start low:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+  });
+  await step(page, '?quality=high: el lienzo del 3D va con antialias', async () => {
+    const r = await lienzo(await enMarco('high'));
+    if (r?.antialias !== true) throw new Error(`el contexto del 3D: ${JSON.stringify(r)}`);
+  });
+  await step(page, 'con la página en el fondo, perder el contexto no baja el nivel: al volver a verse, el 3D se rearma en el mismo (high)', async () => {
+    // el celular suelta la GPU de una página que pasa al fondo: eso no es falta de memoria
+    const fondo = await enMarco('high');
+    await fondo.waitForFunction(() => window.__g3?.nodes.size > 0, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en high no llegó a dibujar los commits del repo');
+    });
+    const viejo = await fondo.evaluate(() => {
+      // la página «se oculta»: visibilityState del documento, y su aviso
+      window.__vis = 'hidden';
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis });
+      document.dispatchEvent(new Event('visibilitychange'));
+      // este oyente va después del de la app: cuando corre, la app ya atendió la pérdida
+      document.querySelector('#graph3d canvas.g3-canvas').addEventListener('webglcontextlost', () => (window.__perdio = true));
+      return (window.__viejo = window.__g3).nodes.size;
+    });
+    await perder(fondo);
+    await fondo.waitForFunction(() => window.__perdio, null, { timeout: T(5000) });
+    await page.waitForTimeout(300);
+    const oculta = await fondo.evaluate(() => ({
+      mismo: document.querySelector('#graph3d canvas.g3-canvas') === window.__perdido,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+    }));
+    const a0 = await avisos();
+    if (a0 !== 'high:start high:ready' || !oculta.mismo || !oculta.boton) throw new Error(`en el fondo no tenía que pasar nada: ${JSON.stringify(oculta)}, avisos «${a0}»`);
+    await fondo.evaluate(() => {
+      window.__vis = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForFunction(() => window.anfitrion.recibidos.filter((m) => m.type === 'quality' && m.state === 'ready').length >= 2, null, { timeout: T(20000) }).catch(async () => {
+      throw new Error(`al volver a verse el 3D no se rearmó (avisos: «${await avisos()}»)`);
+    });
+    const a = await avisos();
+    if (a !== 'high:start high:ready high:start high:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+    await fondo.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) });
+    const r = await fondo.evaluate(() => ({
+      nuevo: document.querySelector('#graph3d canvas.g3-canvas') !== window.__perdido,
+      lienzos: document.querySelectorAll('#graph3d canvas.g3-canvas').length,
+      commits: window.__g3.nodes.size,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+    }));
+    if (!r.nuevo || r.lienzos !== 1 || r.commits !== viejo || !r.boton) throw new Error(`después de volver: ${JSON.stringify(r)} (el caído tenía ${viejo} commits)`);
+    const c = await lienzo(fondo);
+    if (c?.antialias !== true || c.lost) throw new Error(`el contexto del 3D nuevo: ${JSON.stringify(c)}`);
+    // un segundo aviso de «visible» no rearma otra vez: el oyente fue de una sola vez
+    await fondo.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(300);
+    const a2 = await avisos();
+    if (a2 !== a) throw new Error(`otro «visible» volvió a rearmar: «${a2}»`);
+  });
+  await step(page, 'un cuadro entre la pérdida del contexto y su aviso no dibuja: estrenar un material ahí no lanza, y después baja un nivel', async () => {
+    // three se entera de la pérdida recién con webglcontextlost, que llega en otra tarea. En la puerta completa, con el equipo
+    // cargado, el cuadro que dibujaba por primera vez los commits recién llegados caía en ese hueco, three compilaba su
+    // material con el contexto perdido y lanzaba «Cannot read properties of null (reading 'trim')»
+    const f = await enMarco('high');
+    await f.waitForFunction(() => window.__g3?.nodes.size > 0 && window.__g3.drawn, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en high no llegó a dibujar los commits del repo');
+    });
+    const error = await f.evaluate(() => {
+      const g = (window.__viejo = window.__g3);
+      g.renderer.getContext().getExtension('WEBGL_lose_context').loseContext();
+      // en el mismo turno, antes del aviso: un cuadro con algo que three todavía no compiló
+      g.scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial({ color: 0x2ea043 })));
+      g.needsRender = true;
+      try {
+        g.frame(performance.now());
+        return '';
+      } catch (err) {
+        return err.message;
+      }
+    });
+    if (error) throw new Error(`el cuadro con el contexto perdido lanzó: ${error}`);
+    await listo('medium');
+    await f.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) }).catch(() => {
+      throw new Error('el 3D nuevo no dibujó ningún cuadro');
+    });
+    const a = await avisos();
+    if (a !== 'high:start high:ready medium:start medium:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+  });
+  let frame = null;
+  await step(page, 'en medium, al perderse el contexto de WebGL el 3D sigue, un nivel más abajo (low), y lo avisa', async () => {
+    frame = await enMarco('medium');
+    // con el repo del anfitrión ya dibujado en el 3D: el nuevo lo tiene que traer sin esperar a la próxima consulta
+    await frame.waitForFunction(() => window.__g3?.nodes.size > 0, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en medium no llegó a dibujar los commits del repo');
+    });
+    const viejo = await frame.evaluate(() => (window.__viejo = window.__g3).nodes.size);
+    await perder(frame);
+    await listo('low');
+    await frame.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) }).catch(() => {
+      throw new Error('el 3D nuevo no dibujó ningún cuadro');
+    });
+    const commits = await frame.evaluate(() => window.__g3.nodes.size);
+    if (commits !== viejo) throw new Error(`el 3D nuevo tiene ${commits} commits y el caído tenía ${viejo}`);
+    const r = await frame.evaluate(() => ({
+      nuevo: !!document.querySelector('#graph3d canvas.g3-canvas') && document.querySelector('#graph3d canvas.g3-canvas') !== window.__perdido,
+      lienzos: document.querySelectorAll('#graph3d canvas.g3-canvas').length,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+      visible: !document.querySelector('#graph3d').hidden,
+    }));
+    if (!r.nuevo || r.lienzos !== 1 || !r.boton || !r.visible) throw new Error(`después de perder el contexto: ${JSON.stringify(r)}`);
+    const c = await lienzo(frame);
+    if (c?.antialias !== false || c.lost) throw new Error(`el contexto del 3D nuevo: ${JSON.stringify(c)}`);
+    const a = await avisos();
+    if (a !== 'medium:start medium:ready low:start low:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+  });
+  await step(page, 'en low, al perderse otra vez el contexto queda la vista 2D y el botón 3D, deshabilitado y con su motivo', async () => {
+    if (!frame) throw new Error('el paso anterior no llegó a low');
+    await perder(frame);
+    await frame.waitForFunction(() => document.querySelector('#view-3d').disabled, null, { timeout: T(5000) }).catch(() => {
+      throw new Error('el botón 3D sigue habilitado');
+    });
+    const r = await frame.evaluate(() => ({
+      title: document.querySelector('#view-3d').title,
+      v2d: document.querySelector('#view-2d').getAttribute('aria-pressed'),
+      g3: document.querySelector('#graph3d').hidden,
+      g2: document.querySelector('#graph').hidden,
+      restos: document.querySelector('#graph3d').childElementCount, // ni el lienzo ni las etiquetas del 3D caído
+    }));
+    if (r.title !== OFF) throw new Error(`el título del botón 3D: «${r.title}»`);
+    if (r.v2d !== 'true' || !r.g3 || r.g2 || r.restos) throw new Error(`la vista: ${JSON.stringify(r)}`);
+  });
+  await step(page, 'fuera de un marco, si la carga anterior no terminó (q3d-loading = high), arranca un nivel más abajo (medium) y lo recuerda al dibujar', async () => {
+    // la marca de una carga que no terminó, puesta antes que la app (cerrar o recargar la pestaña la borra: no es reventar)
+    await page.addInitScript(() => {
+      if (window.parent !== window || sessionStorage.getItem('prueba-q3d')) return;
+      sessionStorage.setItem('prueba-q3d', '1');
+      localStorage.setItem('graphbranch:q3d-loading', JSON.stringify('high'));
+    });
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForFunction(() => localStorage.getItem('graphbranch:q3d') === '"medium"' && localStorage.getItem('graphbranch:q3d-loading') === null, null, { timeout: T(15000) }).catch(async () => {
+      const s = await page.evaluate(() => ({ q3d: localStorage.getItem('graphbranch:q3d'), loading: localStorage.getItem('graphbranch:q3d-loading') }));
+      throw new Error(`no arrancó en medium: ${JSON.stringify(s)}`);
+    });
+    const r = await lienzo(page.mainFrame());
+    if (r?.antialias !== false) throw new Error(`el contexto del 3D en medium: ${JSON.stringify(r)}`);
   });
   await page.context().close();
 }

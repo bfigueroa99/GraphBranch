@@ -105,7 +105,6 @@
   const SWAY = 0.55; // en el valle el giro es un vaivén: hasta tantos radianes a cada lado…
   const SWAY_T = 95; // …en tantos segundos de ida y vuelta (a la misma velocidad que el giro)
   const CURVE_SEGS = 18; // tramos de una curva lejana (las cortas, menos)
-  const MAX_LABELS = 160; // etiquetas de rama a la vez, como mucho
   const GRID_CELL = 96; // lado en píxeles de cada celda de la grilla de etiquetas
   const FADE_MAX = 60; // hasta tantas ramas a la vista las tapadas se atenúan; con más, se ocultan
   const NOTE_D = 19; // a menos de esta distancia de la cámara (en la vista general, más), cada commit muestra su mensaje
@@ -113,6 +112,14 @@
   const DIM = 0.82; // con una rama resaltada, cuánto se funde lo demás con el fondo
   const HL_MS = 220; // lo que tarda en apagarse o volver
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const EMPTY = Object.freeze([]); // la lista vacía de lo que se recorre en cada cuadro: una sola, sin crear otra
+  /** Escribe un punto en `pts` desde `o` y devuelve el índice siguiente (función del módulo: ni cierre ni objeto por llamada). */
+  function putPt(pts, o, x, y, z) {
+    pts[o] = x;
+    pts[o + 1] = y;
+    pts[o + 2] = z;
+    return o + 3;
+  }
   const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
   const easeOut = (p) => 1 - Math.pow(1 - p, 3);
   const easeOutBack = (p) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
@@ -603,12 +610,13 @@
 
   class Graph3D {
     /* La prueba crea el contexto con los atributos que pediría three (r128) y lo guarda para el
-       renderer: crear un contexto WebGL cuesta (236 ms sin GPU) y antes se creaban dos al arrancar. */
-    static supported() {
+       renderer: crear un contexto WebGL cuesta (236 ms sin GPU) y antes se creaban dos al arrancar.
+       `antialias`, el del nivel con que se va a armar (quality.js): el renderer se queda con este contexto. */
+    static supported(antialias = true) {
       if (!window.THREE || !THREE.OrbitControls) return false;
       try {
         const canvas = document.createElement('canvas');
-        const attrs = { alpha: true, depth: true, stencil: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
+        const attrs = { alpha: true, depth: true, stencil: true, antialias: !!antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
         const context = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
         Graph3D.probe = context ? { canvas, context } : null;
         return !!context;
@@ -617,16 +625,21 @@
       }
     }
 
+    /* `opts.quality`: el nivel de calidad (high, medium o low; ver quality.js), que fija el antialias, la densidad de
+       píxeles y cuántas estrellas, polvo, nubes, facetas del terreno y etiquetas hay. Sin nivel, el más alto. */
     constructor(wrap, opts = {}) {
       this.wrap = wrap;
       this.opts = opts;
-      this.dprMax = Math.min(window.devicePixelRatio || 1, 2);
+      const Q = (this.quality = GB.quality.params(opts.quality) || GB.quality.params('high')); // los parámetros del nivel
+      this.dprMax = Math.min(window.devicePixelRatio || 1, Q.dprMax);
+      this.dprMin = Math.min(Q.dprMin, this.dprMax); // adapt() no baja de aquí
       this.dprLimit = this.dprMax; // baja sola si el equipo no da abasto
       this.dpr = this.dprMax;
+      this.maxLabels = Q.maxLabels; // etiquetas de rama a la vez, como mucho
       const probe = Graph3D.probe;
       Graph3D.probe = null; // un contexto por renderer: el siguiente crea el suyo
       // sin setPixelRatio: rehacía el búfer de 300 × 150; el tamaño y la densidad los pone resize()
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, ...(probe ?? {}) });
+      this.renderer = new THREE.WebGLRenderer({ antialias: Q.antialias, alpha: true, ...(probe ?? {}) });
       this.canvas = this.renderer.domElement;
       this.canvas.className = 'g3-canvas';
       this.canvas.setAttribute('aria-hidden', 'true');
@@ -817,7 +830,7 @@
 
       this.makeStars();
       this.makeDust();
-      this.world = GB.World ? new GB.World(this) : null; // valle, cielo, nubes y lo del vuelo (world.js)
+      this.world = GB.World ? new GB.World(this, { segs: Q.terrainSegs, clouds: Q.clouds }) : null; // valle, cielo, nubes y lo del vuelo (world.js)
       this.galaxy = false; // modo galaxias: cada rama, una galaxia; sus archivos, planetas (galaxy.js)
       this.gx = GB.Galaxy ? new GB.Galaxy(this) : null;
       this.colorObjs = new Map();
@@ -832,6 +845,9 @@
       this.pending = []; // efectos programados: { at, fn }
       this.fx = []; // efectos en curso (arcos, faros): { mesh, step(now) → sigue vivo }
       this.fxGlows = []; // halos que los efectos piden en este cuadro
+      this.agRow = new Map(); // los Map de trabajo de writeAgents: se vacían, no se crean por cuadro
+      this.agAt = new Map();
+      this.edgeCount = { line: 0, ghost: 0, stub: 0, ground: 0 }; // el conteo de tramos de writeEdges, por lo mismo
       this.goneHeads = new Map(); // ramas recién borradas: dónde estaban, para sus efectos
       this.dying = [];
       this.keys = new Set();
@@ -861,8 +877,9 @@
       this.raycaster = new THREE.Raycaster();
 
       this.readTheme();
-      U.onThemeChange(() => this.readTheme());
-      motionQuery?.addEventListener?.('change', () => this.applyMotion());
+      this.offTheme = U.onThemeChange(() => this.readTheme());
+      this.onMotion = () => this.applyMotion();
+      motionQuery?.addEventListener?.('change', this.onMotion);
 
       this.bindPointer();
       this.bindKeys();
@@ -870,19 +887,22 @@
       this.flight = GB.Flight ? new GB.Flight(this) : null;
       this.director = GB.Director ? new GB.Director(this) : null;
       this.ride = null;
-      window.addEventListener('gamepadconnected', () => (this.padSeen = true));
-      new ResizeObserver(() => this.resize()).observe(wrap);
+      this.onPad = () => (this.padSeen = true);
+      window.addEventListener('gamepadconnected', this.onPad);
+      this.ro = new ResizeObserver(() => this.resize());
+      this.ro.observe(wrap);
       // fuera de pantalla (por ejemplo, al bajar en el celular) no se dibuja
-      new IntersectionObserver((entries) => {
+      this.io = new IntersectionObserver((entries) => {
         this.onScreen = entries[entries.length - 1].isIntersecting;
         this.needsRender = true;
-      }).observe(wrap);
+      });
+      this.io.observe(wrap);
       this.frame = this.frame.bind(this);
       if (U.store.get('galaxy3d', false)) this.setGalaxy(true);
     }
 
     makeStars() {
-      const N = 1600;
+      const N = this.quality.stars;
       const pos = new Float32Array(N * 3);
       const seed = new Float32Array(N);
       for (let i = 0; i < N; i++) {
@@ -911,7 +931,7 @@
     }
 
     makeDust() {
-      const N = 1400;
+      const N = this.quality.dust; // en el nivel bajo, ninguno: three no dibuja una geometría vacía
       const pos = new Float32Array(N * 3);
       const seed = new Float32Array(N);
       for (let i = 0; i < N; i++) {
@@ -1042,8 +1062,8 @@
       const W = this.wrap.clientWidth;
       const H = this.wrap.clientHeight;
       if (!W || !H) return;
-      // en pantallas enormes no hace falta dibujar más de ~4,6 millones de píxeles
-      const dpr = Math.min(this.dprLimit, Math.max(1, Math.sqrt(MAX_PIXELS / (W * H))));
+      // en pantallas enormes no hace falta dibujar más de ~4,6 millones de píxeles (sin bajar del piso del nivel)
+      const dpr = Math.min(this.dprLimit, Math.max(this.dprMin, Math.sqrt(MAX_PIXELS / (W * H))));
       // asignar canvas.width rehace y borra el búfer aunque no cambie (el ResizeObserver avisa al empezar
       // a observar, con el mismo tamaño), y setPixelRatio + setSize lo rehacían dos veces: una, si cambió
       if (W !== this.W || H !== this.H || dpr !== this.dpr) this.renderer.setDrawingBufferSize(W, H, dpr);
@@ -1080,6 +1100,21 @@
         this.controls.enabled = true;
         this.unpin();
       }
+    }
+
+    /** Se desecha (se perdió el contexto de WebGL y app.js arma otro 3D, o ninguno): deja de dibujar y suelta lo que lo
+        ataba a la página (el tema, el movimiento reducido, el mando, los observadores, la órbita y su renderer). Lo que
+        puso en su contenedor y lo que escucha ahí se va con el contenedor, que app.js cambia por uno limpio. */
+    dispose() {
+      this.setActive(false);
+      this.offTheme?.();
+      motionQuery?.removeEventListener?.('change', this.onMotion);
+      window.removeEventListener('gamepadconnected', this.onPad);
+      this.ro.disconnect();
+      this.io.disconnect();
+      this.flight?.dispose();
+      this.controls.dispose();
+      this.renderer.dispose();
     }
 
     pos(x, row) {
@@ -2017,6 +2052,7 @@
     /** Dibuja la escena en este instante y devuelve su canvas, para copiarlo en esta misma tarea:
         WebGL no conserva el cuadro (preserveDrawingBuffer apagado), así que más tarde estaría vacío. */
     renderNow() {
+      if (this.renderer.getContext().isContextLost()) return this.canvas; // ver frame()
       this.beforeRender();
       this.renderer.render(this.scene, this.camera);
       return this.canvas;
@@ -2041,9 +2077,17 @@
       const full = this.needsRender || camMoved || sceneMoved || worldMoved || spaceMoved;
       // en reposo los pulsos, el polvo y las estrellas siguen vivos, pero a ~30 fps
       const ambient = this.motion && !this.hold && this.nodes.size > 0 && now - this.lastRender >= AMBIENT_MS;
-      if (full || ambient) {
+      /* Con el contexto de WebGL perdido no se dibuja nada. three se entera recién con el evento webglcontextlost, que llega
+         en otra tarea: un cuadro en el medio que estrena un material (los commits que acaban de llegar) lo compila con el
+         contexto perdido, y getProgramInfoLog da null («Cannot read properties of null (reading 'trim')»). */
+      if ((full || ambient) && !this.renderer.getContext().isContextLost()) {
         this.beforeRender();
         this.renderer.render(this.scene, this.camera);
+        // el primer cuadro dibujado (con el contexto vivo): el nivel alcanzó (ver app.js)
+        if (!this.drawn && !this.renderer.getContext().isContextLost()) {
+          this.drawn = true;
+          this.opts.onFirstFrame?.();
+        }
         if (full) this.placeLabels();
         if (full && this.prevFull) this.adapt(now - this.lastRender, now);
         this.lastRender = now;
@@ -2226,35 +2270,8 @@
           this.halos.push(G.c.x, G.c.y, G.c.z, c, G.color === 'ghost' ? 0.25 : 0.5, 3.2 + G.R * 0.45, 0.35);
         }
       }
-      const put = (it, s) => {
-        const d = it.data;
-        const v = it.curV;
-        const head = d.heads.length > 0;
-        // de la rama resaltada: sus commits y su cabeza, aunque no tenga commits propios
-        const lit = !this.hlAmt || d.chain === this.hlChain || (head && d.heads.includes(this.hlChain.slice(2)));
-        let col = this.tint(d.color, lit);
-        let a = lit ? 1 : 1 - this.hlAmt * 0.9; // los halos de lo apagado casi se van
-        const off = this.pathSet && !this.pathSet.has(d.sha); // no tocó la ruta filtrada
-        if (off) {
-          col = this.tmpDim.copy(col).lerp(this.bg, 0.7);
-          a *= 0.15;
-        }
-        const cm = this.cmpMarks;
-        const side = cm?.get(d.sha);
-        const k = s * (1 + 0.3 * it.hov) * (cm ? (side ? (side === 'base' ? 1.8 : 1.35) : 0.55) : 1) * (off ? 0.6 : 1);
-        (d.merge ? this.iTorus : this.iSphere).point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k, col);
-        const ag = agMarks?.get(d.sha);
-        if (ag) this.iAgBox.point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k * 1.3, this.agTint(ag, lit));
-        const mk = marks?.get(d.sha);
-        if (mk?.tags.length) this.iObelisk.point(v.x, v.y + 0.35 * k, v.z, 1.5 * k, this.warmWhite);
-        if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
-        if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
-        if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.4) + 0.2 * it.hov) * a, 3.3 * k, 1);
-        else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.26 + 0.4 * it.hov) * a, 1.7 * k, 0);
-        else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
-      };
-      for (const it of this.nodes.values()) put(it, it.born ? Math.max(0.001, easeOutBack(clamp((now - it.born) / 550, 0, 1))) : 1);
-      for (const d of this.dying) put(d.it, Math.max(0.001, 1 - clamp((now - d.t0) / 350, 0, 1)));
+      for (const it of this.nodes.values()) this.putNode(it, it.born ? Math.max(0.001, easeOutBack(clamp((now - it.born) / 550, 0, 1))) : 1);
+      for (const d of this.dying) this.putNode(d.it, Math.max(0.001, 1 - clamp((now - d.t0) / 350, 0, 1)));
       this.iSphere.end();
       this.iTorus.end();
       this.iObelisk.end();
@@ -2263,17 +2280,53 @@
       this.halos.end();
     }
 
+    /** Un commit a los lotes (nodos, halos, marcas). Método y no cierre: writeNodes corre en cada cuadro y no asigna. */
+    putNode(it, s) {
+      const marks = this.ctx?.refs;
+      const agMarks = this.ag?.marks;
+      const dark = this.dark;
+      const d = it.data;
+      const v = it.curV;
+      const head = d.heads.length > 0;
+      // de la rama resaltada: sus commits y su cabeza, aunque no tenga commits propios
+      const lit = !this.hlAmt || d.chain === this.hlChain || (head && d.heads.includes(this.hlChain.slice(2)));
+      let col = this.tint(d.color, lit);
+      let a = lit ? 1 : 1 - this.hlAmt * 0.9; // los halos de lo apagado casi se van
+      const off = this.pathSet && !this.pathSet.has(d.sha); // no tocó la ruta filtrada
+      if (off) {
+        col = this.tmpDim.copy(col).lerp(this.bg, 0.7);
+        a *= 0.15;
+      }
+      const cm = this.cmpMarks;
+      const side = cm?.get(d.sha);
+      const k = s * (1 + 0.3 * it.hov) * (cm ? (side ? (side === 'base' ? 1.8 : 1.35) : 0.55) : 1) * (off ? 0.6 : 1);
+      (d.merge ? this.iTorus : this.iSphere).point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k, col);
+      const ag = agMarks?.get(d.sha);
+      if (ag) this.iAgBox.point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k * 1.3, this.agTint(ag, lit));
+      const mk = marks?.get(d.sha);
+      if (mk?.tags.length) this.iObelisk.point(v.x, v.y + 0.35 * k, v.z, 1.5 * k, this.warmWhite);
+      if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
+      if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
+      if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.4) + 0.2 * it.hov) * a, 3.3 * k, 1);
+      else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.26 + 0.4 * it.hov) * a, 1.7 * k, 0);
+      else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
+    }
+
+    /** ¿Alguno de los dos nodos es de la rama resaltada? (sin parámetros de resto: se llama por cada arco) */
+    agLit(a, b) {
+      return !this.hlAmt || a.data.chain === this.hlChain || (!!b && b.data.chain === this.hlChain);
+    }
+
     /** Los arcos de las interacciones (se curvan hacia afuera del tronco y hacia arriba; en el espacio, hacia arriba) y
         las insignias sobre la punta de cada PR, unidas a su commit por un tallo. */
     writeAgents() {
-      const arcs = this.ag?.arcs || [];
-      const pins = this.ag?.pins || [];
+      const arcs = this.ag?.arcs || EMPTY;
+      const pins = this.ag?.pins || EMPTY;
       const N = 14; // tramos de cada arco
       this.iAgArc.begin(arcs.length * N + pins.length);
       this.iAgHead.begin(arcs.length);
       this.iAgPin.begin(pins.length);
       this.iAgPinP.begin(pins.length);
-      const lit = (...items) => !this.hlAmt || items.some((it) => it.data.chain === this.hlChain);
       let drawn = 0;
       for (const x of arcs) {
         const na = this.nodes.get(x.a);
@@ -2298,7 +2351,7 @@
         const cx = mx + ux * h;
         const cy = my + uy * h;
         const cz = (A.z + B.z) / 2;
-        const col = this.agTint(x.slot, lit(na, nb), !!this.agFocus && x.from !== this.agFocus && x.to !== this.agFocus);
+        const col = this.agTint(x.slot, this.agLit(na, nb), !!this.agFocus && x.from !== this.agFocus && x.to !== this.agFocus);
         const r = 0.06 + 0.025 * Math.min(3, Math.log2(x.n || 1));
         // la punta queda fuera de la esfera de quien recibe, en la dirección con que llega la curva
         const R = (nb.data.merge ? 0.61 : NODE_R) * (nb.data.heads.length ? HEAD_SCALE : 1) + 0.08;
@@ -2335,9 +2388,12 @@
         this.iAgHead.segment(bx, by, bz, hx, hy, hz, r * 3.2 + 0.06, col);
       }
       const marks = this.ctx?.refs;
-      const row = new Map();
+      // Map.prototype.clear() devuelve undefined: se vacían aparte
+      const row = this.agRow;
+      row.clear();
       for (const p of pins) row.set(p.at, (row.get(p.at) || 0) + 1);
-      const at = new Map();
+      const at = this.agAt;
+      at.clear();
       let shown = 0;
       for (const p of pins) {
         const it = this.nodes.get(p.at);
@@ -2349,7 +2405,7 @@
         const z = v.z + (idx - (row.get(p.at) - 1) / 2) * 0.8;
         const top = v.y + (it.data.heads.length ? 0.65 : 0.45) + (marks?.get(p.at)?.tags.length ? 1.6 : 0);
         const y = top + 1.1;
-        const col = this.agTint(p.slot, lit(it), !!this.agFocus && p.from !== this.agFocus && p.to !== this.agFocus);
+        const col = this.agTint(p.slot, this.agLit(it), !!this.agFocus && p.from !== this.agFocus && p.to !== this.agFocus);
         this.iAgArc.segment(v.x, top, v.z, v.x, y - 0.22, z, 0.03, col);
         if (p.agent) this.iAgPin.point(v.x, y, z, 0.46, col);
         else this.iAgPinP.point(v.x, y, z, 0.6, col);
@@ -2369,7 +2425,9 @@
     /** Todas las aristas al lote instanciado: las rectas, un tramo; las curvas, varios (ver curvePoints). */
     writeEdges(now) {
       let anim = false;
-      const count = { line: 0, ghost: 0, stub: 0, ground: 0 }; // tramos de cada lote, para reservar lo justo
+      // tramos de cada lote, para reservar lo justo (el objeto es de la instancia: se pone en cero, no se crea por cuadro)
+      const count = this.edgeCount;
+      count.line = count.ghost = count.stub = count.ground = 0;
       for (const it of this.edges.values()) {
         const e = it.data;
         count[e.kind === 'stub' ? 'stub' : e.color === 'ghost' ? 'ghost' : 'line'] += e.kind === 'fork' || e.kind === 'merge' ? CURVE_SEGS + 1 : 1;
@@ -2413,7 +2471,7 @@
         }
         // la curva crece desde su origen mientras nace
         const pts = this.curvePoints(it, a, b);
-        const segs = pts.length / 3 - 1;
+        const segs = it.npts - 1; // el búfer de la arista puede ser más largo que sus puntos
         const upto = p * segs;
         for (let s = 0; s < segs && s < upto; s++) {
           const f = Math.min(1, upto - s);
@@ -2440,15 +2498,16 @@
 
     /** La historia sigue más atrás: tres trazos que se funden con el fondo (en el espacio, brazo afuera). */
     stub(b, col, dir) {
+      this.stubDash(b, col, dir, 0.12, 0.42, 0.35);
+      this.stubDash(b, col, dir, 0.55, 0.8, 0.6);
+      this.stubDash(b, col, dir, 0.93, 1.12, 0.82);
+    }
+
+    stubDash(b, col, dir, from, to, fade) {
       const c = this.tmpCol;
-      const dash = (from, to, fade) => {
-        c.copy(col).lerp(this.galaxy ? this.spaceCol : this.bg, fade);
-        if (dir) this.iStub.segment(b.x + dir.x * SP * from, b.y + dir.y * SP * from, b.z + dir.z * SP * from, b.x + dir.x * SP * to, b.y + dir.y * SP * to, b.z + dir.z * SP * to, 0.035, c);
-        else this.iStub.segment(b.x, b.y, b.z - SP * to, b.x, b.y, b.z - SP * from, 0.035, c);
-      };
-      dash(0.12, 0.42, 0.35);
-      dash(0.55, 0.8, 0.6);
-      dash(0.93, 1.12, 0.82);
+      c.copy(col).lerp(this.galaxy ? this.spaceCol : this.bg, fade);
+      if (dir) this.iStub.segment(b.x + dir.x * SP * from, b.y + dir.y * SP * from, b.z + dir.z * SP * from, b.x + dir.x * SP * to, b.y + dir.y * SP * to, b.z + dir.z * SP * to, 0.035, c);
+      else this.iStub.segment(b.x, b.y, b.z - SP * to, b.x, b.y, b.z - SP * from, 0.035, c);
     }
 
     /**
@@ -2459,6 +2518,7 @@
     curvePoints(it, a, b) {
       if (it.pts && it.ax === a.x && it.ay === a.y && it.az === a.z && it.bx === b.x && it.by === b.y && it.bz === b.z) return it.pts;
       const pts = this.galaxy ? this.gx.curve(it, a, b) : this.laneCurve(it, a, b);
+      if (this.galaxy) it.npts = pts.length / 3;
       it.pts = pts;
       it.ax = a.x;
       it.ay = a.y;
@@ -2479,14 +2539,13 @@
       const z2 = fork ? a.z + d * 0.4 : b.z - d * 0.6;
       const straight = fork ? b.z - p3.z > 0.01 : p0.z - a.z > 0.01;
       const N = clamp(Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.8) + 6, 8, CURVE_SEGS);
-      const pts = new Float32Array((N + 1 + (straight ? 1 : 0)) * 3);
+      const n = N + 1 + (straight ? 1 : 0);
+      // el búfer es de la arista: solo se crea otro si el anterior no alcanza
+      let pts = it.pts;
+      if (!pts || pts.length < n * 3) pts = it.pts = new Float32Array(n * 3);
+      it.npts = n;
       let o = 0;
-      const put = (x, y, z) => {
-        pts[o++] = x;
-        pts[o++] = y;
-        pts[o++] = z;
-      };
-      if (straight && !fork) put(a.x, a.y, a.z);
+      if (straight && !fork) o = putPt(pts, o, a.x, a.y, a.z);
       for (let i = 0; i <= N; i++) {
         const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / N);
         const u = 1 - t;
@@ -2495,13 +2554,15 @@
         const w2 = 3 * u * t * t;
         const w3 = t * t * t;
         // P1 está sobre el carril de a y P2 sobre el de b: solo cambia su z
-        put(
+        o = putPt(
+          pts,
+          o,
           (w0 + w1) * a.x + (w2 + w3) * b.x,
           (w0 + w1) * a.y + (w2 + w3) * b.y,
           w0 * p0.z + w1 * z1 + w2 * z2 + w3 * p3.z,
         );
       }
-      if (straight && fork) put(b.x, b.y, b.z);
+      if (straight && fork) putPt(pts, o, b.x, b.y, b.z);
       return pts;
     }
 
@@ -2996,12 +3057,13 @@
       du.uR.value = this.radius;
     }
 
-    /** Si los cuadros tardan de más con la cámara en movimiento, baja la resolución (nunca de 1×). */
+    /** Si los cuadros tardan de más con la cámara en movimiento, baja la resolución (nunca del piso del nivel: 1×, o
+        0,75× en el bajo). */
     adapt(ft, now) {
-      if (ft > 80 || this.dpr <= 1) return; // pestaña recién vuelta o ya al mínimo
+      if (ft > 80 || this.dpr <= this.dprMin) return; // pestaña recién vuelta o ya al mínimo
       this.ftAvg = this.ftAvg ? this.ftAvg * 0.94 + ft * 0.06 : ft;
       if (this.ftAvg > 27 && now - (this.dprAt || 0) > 2500) {
-        this.dprLimit = Math.max(1, this.dpr - 0.25);
+        this.dprLimit = Math.max(this.dprMin, this.dpr - 0.25);
         this.dprAt = now;
         this.ftAvg = 0;
         this.resize();
@@ -3082,7 +3144,7 @@
       let shown = 0;
       for (const s of cand) {
         const it = s.it;
-        if (shown >= MAX_LABELS) {
+        if (shown >= this.maxLabels) {
           if (it.el) this.setStyle(it, 'display', 'none');
           continue;
         }

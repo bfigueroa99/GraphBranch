@@ -567,7 +567,7 @@
         ctl.abort();
       }, REQUEST_MS);
       try {
-        const res = await fetch(url, { ...opts, signal: ctl.signal });
+        const res = await (GB.host?.active ? GB.host.fetch : fetch)(url, { ...opts, signal: ctl.signal }); // en modo anfitrión (marco aislado) la red es del anfitrión
         let body = null;
         if (res.status !== 204 && res.status !== 304) {
           const text = await res.text(); // el cuerpo también entra en el tope de tiempo
@@ -815,6 +815,7 @@
     /** El proyecto que se le pregunta a Scorecard (`github.com/dueño/repo`, ya escapado), o null si este repo no se
         consulta: solo uno de github.com que GitHub dice público, y ya cargado. La fuente de GitLab da el suyo. */
     scorecardProject() {
+      if (GB.host?.active) return null; // el marco aislado no tiene más red que GitHub por el anfitrión
       if (this.ep.api !== API || this.data.repo.private !== false) return null;
       const { owner, name } = this.data.repo; // como lo escribe GitHub: Scorecard distingue mayúsculas
       return 'github.com/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name);

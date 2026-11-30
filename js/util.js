@@ -294,13 +294,15 @@ window.GB = window.GB || {};
     return h >>> 0;
   };
 
-  /** Avatar: imagen real si hay URL; si falla o no existe, iniciales. */
+  /** Avatar: imagen real si hay URL; si falla o no existe, iniciales. Dentro de otra app (?host=1, js/host.js), siempre las
+      iniciales: el marco no tiene red propia y la imagen (de avatars.githubusercontent.com, gitlab.com o codeberg.org) no
+      se pide. */
   U.avatarHTML = (actor, size = 20) => {
     const name = actor?.login || actor?.name || '?';
     const init = U.esc(U.initials(actor?.name || name));
     const tint = U.hash(name) % 6;
     const fallback = `<span class="avatar avatar-i t${tint}" style="--sz:${size}px" aria-hidden="true">${init}</span>`;
-    if (!actor?.avatar) return fallback;
+    if (!actor?.avatar || GB.host?.active) return fallback;
     const src = actor.avatar + (actor.avatar.includes('?') ? '&' : '?') + 's=' + size * 2;
     return `<img class="avatar" style="--sz:${size}px" src="${U.esc(src)}" alt="" loading="lazy" data-fb="${U.esc(fallback)}">`;
   };
@@ -383,11 +385,13 @@ window.GB = window.GB || {};
    * Avisa cuando cambia el tema: el del sistema, `data-theme` o una clase de <html> que pueda
    * cambiar colores. Lo que no cambia nada (reescribir la misma clase, tv-idle) no avisa: el modo TV
    * toca tv-idle en cada movimiento del ratón y releer el tema redibuja el grafo entero.
+   * Devuelve con qué dejar de avisar (el 3D que se desecha al perder su contexto de WebGL).
    */
   U.onThemeChange = (fn) => {
-    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', fn);
+    const system = window.matchMedia?.('(prefers-color-scheme: dark)');
+    system?.addEventListener?.('change', fn);
     const root = document.documentElement;
-    new MutationObserver((list) => {
+    const watch = new MutationObserver((list) => {
       const now = themeClasses(root.className);
       const changed = list.some((m) => {
         if (m.attributeName !== 'class') return m.oldValue !== root.getAttribute(m.attributeName);
@@ -395,7 +399,12 @@ window.GB = window.GB || {};
         return before.size !== now.size || [...before].some((c) => !now.has(c));
       });
       if (changed) fn();
-    }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
+    });
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
+    return () => {
+      system?.removeEventListener?.('change', fn);
+      watch.disconnect();
+    };
   };
 
   /** Extrae el nombre de rama de un mensaje de merge típico de GitHub o git. */

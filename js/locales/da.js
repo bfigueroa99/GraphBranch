@@ -223,6 +223,7 @@ GB.i18n.define('da', {
   'follow.live.title': 'Visningen følger nye commits. Træk for at gennemse historikken.',
   'follow.jump.title': 'Gå tilbage til de nyeste commits og følg dem',
   'webgl.missing': 'Din browser har WebGL slået fra; 3D-visningen er ikke tilgængelig.',
+  'quality.off': '3D er slået fra på denne enhed: sidste gang slap hukommelsen op.',
   'hint.3d': 'Træk for at rotere · højreklik eller <kbd>Skift</kbd> + træk for at panorere · hjul eller knib for at zoome · klik på en commit for detaljer',
   'hint.2d': 'Træk for at flytte · hjul for at rulle gennem historikken · <kbd>Ctrl</kbd> + hjul eller knib for at zoome · klik på en commit for detaljer',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> roter · <kbd>↑</kbd> <kbd>↓</kbd> rejs gennem historikken · <kbd>F</kbd> fuld skærm',

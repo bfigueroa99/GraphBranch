@@ -223,6 +223,7 @@ GB.i18n.define('vi', {
   'follow.live.title': 'Chế độ xem theo dõi các commit mới. Kéo để duyệt lịch sử.',
   'follow.jump.title': 'Quay lại các commit mới nhất và theo dõi chúng',
   'webgl.missing': 'Trình duyệt của bạn đã tắt WebGL; chế độ xem 3D không khả dụng.',
+  'quality.off': '3D đang tắt trên thiết bị này: lần trước không đủ bộ nhớ.',
   'hint.3d': 'Kéo để xoay · nhấp chuột phải hoặc <kbd>Shift</kbd> + kéo để di chuyển · con lăn hoặc chụm hai ngón để phóng to/thu nhỏ · nhấp vào commit để xem chi tiết',
   'hint.2d': 'Kéo để di chuyển · con lăn để cuộn lịch sử · <kbd>Ctrl</kbd> + con lăn hoặc chụm hai ngón để phóng to/thu nhỏ · nhấp vào commit để xem chi tiết',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> xoay · <kbd>↑</kbd> <kbd>↓</kbd> du hành qua lịch sử · <kbd>F</kbd> toàn màn hình',

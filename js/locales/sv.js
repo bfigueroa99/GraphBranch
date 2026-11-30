@@ -223,6 +223,7 @@ GB.i18n.define('sv', {
   'follow.live.title': 'Vyn följer nya commits. Dra för att bläddra i historiken.',
   'follow.jump.title': 'Gå tillbaka till de senaste commits och följ dem',
   'webgl.missing': 'WebGL är avstängt i din webbläsare; 3D-vyn är inte tillgänglig.',
+  'quality.off': '3D är avstängt på den här enheten: förra gången räckte inte minnet.',
   'hint.3d': 'Dra för att rotera · högerklicka eller <kbd>Skift</kbd> + dra för att panorera · hjul eller nypa för att zooma · klicka på en commit för detaljer',
   'hint.2d': 'Dra för att flytta · hjul för att bläddra i historiken · <kbd>Ctrl</kbd> + hjul eller nypa för att zooma · klicka på en commit för detaljer',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> rotera · <kbd>↑</kbd> <kbd>↓</kbd> res genom historiken · <kbd>F</kbd> helskärm',

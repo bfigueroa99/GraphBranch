@@ -35,8 +35,8 @@
   const ARRIVE_Z = 7; // desde cuán lejos (hacia la cámara) llega
   const NODE_R = 0.42;
   const HEAD_SCALE = 1.55;
-  const NODE_GLOW_DARK = 0.36;
-  const LINE_GLOW_DARK = 0.26; // la de un tubo (era 0,42) // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
+  const NODE_GLOW_DARK = 0.36; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
+  const LINE_GLOW_DARK = 0.26; // la de un tubo (era 0,42)
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
   const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
   /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la

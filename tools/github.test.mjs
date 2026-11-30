@@ -2117,3 +2117,60 @@ test('la cola de fusión: otro error de GraphQL no apaga la cola, y sin token (R
   await r.cycle();
   assert.equal(r.data.pulls.get(3).queue ?? null, null, 'el REST no da la cola: nada');
 });
+
+/* Modo anfitrión: dentro del marco aislado de PantherIA la página no tiene red propia; todo lo de GitHub va por
+   `GB.host.fetch` (el anfitrión lo hace con el token del repo abierto). El `fetch` global de la prueba falla si lo llaman. */
+
+/** Como `connect`, pero con un `fetch` global que falla y un `GB.host` activo que contesta con la API falsa. */
+function connectHost(gh, token = 'host') {
+  const GB = load({ fetch: () => assert.fail('fetch global en modo anfitrión') });
+  const via = [];
+  const sent = [];
+  GB.host = { active: true, TOKEN: 'host', fetch: (u, o = {}) => (via.push(u), sent.push(o), gh.fetch(u, o)) };
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r', token, apiUrl: '', marks: true });
+  src.on('update', () => {});
+  src.running = true;
+  src.cycle = async () => {
+    await src.loop();
+    clearTimeout(src.timer);
+  };
+  return { src, via, sent, GB };
+}
+
+test('en modo anfitrión, ningún fetch propio: todo por GB.host.fetch', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  fakeGraphQL(gh, { main: 'SUCCESS', pr: 'SUCCESS' });
+  const { src, via } = connectHost(gh);
+  await src.cycle();
+  assert.equal(src.mode, 'graphql');
+  assert.ok(via.length > 0 && via.every((u) => u.startsWith('https://api.github.com/')));
+});
+
+test('en modo anfitrión no se consulta Scorecard', async () => {
+  const gh = fakeGitHub();
+  gh.repo = { ...gh.repo, private: false };
+  gh.push('main', 'a1');
+  const { src, via } = connectHost(gh);
+  await src.cycle();
+  assert.equal(src.scorecardProject(), null);
+  assert.equal(await src.syncScorecard(), false);
+  assert.ok(!via.some((u) => u.includes('scorecard')));
+  // control: sin anfitrión, el mismo repo sí se consulta
+  const plainSrc = connect(gh).src;
+  await plainSrc.cycle();
+  assert.ok(plainSrc.scorecardProject());
+});
+
+test('un 304 por el anfitrión reusa la caché', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const { src, sent } = connectHost(gh, ''); // REST: sus GET llevan ETag (GraphQL es POST)
+  await src.cycle();
+  const branches = [...src.data.branches.keys()];
+  assert.ok(branches.length > 0);
+  const before = sent.length;
+  await src.cycle();
+  assert.ok(sent.slice(before).some((o) => o.headers?.['If-None-Match']), 'la segunda vuelta llevó el ETag');
+  assert.deepEqual([...src.data.branches.keys()], branches, 'el 304 deja los mismos datos');
+});

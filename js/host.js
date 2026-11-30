@@ -87,13 +87,30 @@ window.GB = window.GB || {};
     }
   });
 
-  /* Los enlaces no abren nada dentro del marco: los de GitHub se piden al anfitrión; el resto se frena. blob: y data: (las
-     descargas de snapshot.js) pasan. */
-  document.addEventListener('click', (e) => {
+  /* Los enlaces no abren nada dentro del marco: los de GitHub se piden al anfitrión; el resto se frena. Pasan los de la
+     misma página (#…, como «ir al grafo» del celular) y blob: y data: (las descargas de snapshot.js). El clic del medio
+     (auxclick) va igual que el clic: el marco no abre pestañas, y sin esto no hacía nada. */
+  function onLink(e) {
+    if (e.type === 'auxclick' && e.button !== 1) return;
     const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-    if (!a || !/^https?:/i.test(a.href)) return;
+    if (!a || (a.getAttribute('href') || '').startsWith('#') || !/^https?:/i.test(a.href)) return;
     e.preventDefault();
     if (a.href.startsWith('https://github.com/')) post({ type: 'open', url: a.href });
+  }
+  document.addEventListener('click', onLink, true);
+  document.addEventListener('auxclick', onLink, true);
+
+  /* Los formularios. El marco va sin allow-forms (diseño del anfitrión), y así el navegador corta el envío antes de su
+     evento submit y deja un error en la consola: Aplicar del Replay o Copiar del prompt del loop no hacían nada. El clic
+     en un botón de envío (también el que dispara Enter en un campo del formulario) se frena aquí, se valida como lo haría
+     el navegador y el submit se manda a mano: la página lo atiende con preventDefault y nunca navega. */
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('button, input') : null;
+    const form = b && b.type === 'submit' ? b.form : null;
+    if (!form || e.defaultPrevented) return;
+    e.preventDefault();
+    if (!form.noValidate && !b.formNoValidate && !form.reportValidity()) return;
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: b }));
   }, true);
 
   post({ type: 'ready' });

@@ -125,3 +125,66 @@ test('modo anfitrión: GraphBranch entero en un marco aislado, sin red propia y 
   expect(delMarco.filter((u) => !u.startsWith(`${WEB}/`) && !/^(data|blob):/.test(u))).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+/** Abre el anfitrión de prueba con `query` (?repo=…, &quality=…), con lo del marco servido como /gb/ en PantherIA, y espera a
+    que el marco termine de cargar. Devuelve el marco como locator y como Frame. */
+async function abrir(page, query = 'repo=o/r') {
+  await page.route(
+    (url) => url.origin === WEB && !/^\/(e2e|tools)\//.test(url.pathname),
+    async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, headers: { ...res.headers(), ...CABECERAS_GB } });
+    },
+  );
+  await page.goto(`${WEB}/e2e/anfitrion.html?${query}`);
+  const marco = page.frameLocator('iframe');
+  await expect(marco.locator('#status')).not.toHaveAttribute('data-state', 'loading', { timeout: 20_000 });
+  return { marco, frame: page.frames().find((f) => f !== page.mainFrame()) };
+}
+
+test('modo anfitrión: los formularios se envían dentro del marco sin allow-forms, y el clic del medio en GitHub se le pide al anfitrión', async ({ page }) => {
+  const problems = watch(page);
+  const { marco, frame } = await abrir(page);
+  await expect(marco.locator('#repo-link')).toHaveText('o/r', { timeout: 20_000 });
+  // los submit que recibe la página. Sin allow-forms, el navegador cortaba el envío antes y dejaba un error en la consola:
+  // Copiar del prompt del loop y Aplicar del Replay no hacían nada (los dos pasan por el mismo arreglo, en js/host.js)
+  await frame.evaluate(() => {
+    window.__envios = [];
+    document.addEventListener('submit', (e) => window.__envios.push(e.target.id), true);
+  });
+  const envios = () => frame.evaluate(() => window.__envios);
+
+  // Copiar del prompt del loop: con el botón y con Enter en un campo (el navegador lo vuelve un clic en el botón de envío)
+  await marco.locator('#loop-btn').click();
+  await expect(marco.locator('#loop-prompt')).toBeVisible();
+  await marco.locator('#lp-copy').click();
+  await expect.poll(envios).toEqual(['lp-form']);
+  // lo atendió la página: copió, o dejó el texto seleccionado para copiarlo a mano
+  await expect.poll(() => frame.evaluate(() => !!document.querySelector('#lp-out').textContent || document.activeElement?.id === 'lp-text')).toBe(true);
+  await marco.locator('#lp-repo').press('Enter');
+  await expect.poll(envios).toEqual(['lp-form', 'lp-form']);
+  await marco.locator('#lp-close').click();
+  await expect(marco.locator('#loop-prompt')).toBeHidden();
+
+  // el clic del medio en un enlace de GitHub: como el clic, se le pide al anfitrión (antes no hacía nada)
+  const antes = frame.url();
+  await marco.locator('#repo-link').click({ button: 'middle' });
+  await expect.poll(async () => (await recibidos(page)).filter((m) => m.type === 'open').map((m) => m.url)).toEqual(['https://github.com/o/r']);
+  expect(frame.url()).toBe(antes);
+  expect(page.context().pages()).toHaveLength(1);
+  expect(problems).toEqual([]);
+});
+
+test('modo anfitrión en el celular (390×844): «ir al grafo» lleva al grafo dentro del marco, sin pedirle nada al anfitrión', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const problems = watch(page);
+  const { marco, frame } = await abrir(page);
+  await expect(marco.locator('#to-graph')).toBeVisible();
+  await marco.locator('#to-graph').click();
+  await expect.poll(() => frame.evaluate(() => location.hash)).toBe('#graph-panel');
+  const r = await frame.evaluate(() => ({ foco: document.activeElement?.id, arriba: Math.round(document.querySelector('#graph-panel').getBoundingClientRect().top) }));
+  expect(r.foco).toBe('graph-panel');
+  expect(r.arriba).toBeLessThanOrEqual(60);
+  expect((await recibidos(page)).filter((m) => m.type === 'open')).toEqual([]);
+  expect(problems).toEqual([]);
+});

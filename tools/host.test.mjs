@@ -61,7 +61,9 @@ test('en una pestaña suelta, ?host=1 no marca nada', () => {
 });
 
 /** util.js y host.js en un contexto aislado, con un `window.parent` falso que guarda lo que recibe (`sent`, `targets`).
-    `reply(msg)` entrega un mensaje como si viniera del anfitrión; `click(a)` dispara un clic en captura sobre un <a>. */
+    `reply(msg)` entrega un mensaje como si viniera del anfitrión; `click(href, raw)` dispara un clic en captura sobre un
+    <a> (`href`, lo resuelto; `raw`, lo escrito en el atributo), y `aux(href, button)`, un auxclick; `submit(opts)`, un clic
+    sobre un botón de un formulario falso. */
 function host(search) {
   const classes = new Set();
   const attrs = {};
@@ -72,6 +74,11 @@ function host(search) {
   const add = (where) => (type, fn) => { (listeners[where][type] ||= []).push(fn); };
   const ctx = vm.createContext({
     console, setTimeout, clearTimeout, URL, URLSearchParams, Error, Map, Promise,
+    SubmitEvent: class {
+      constructor(type, init = {}) {
+        Object.assign(this, { type, bubbles: false, cancelable: false, submitter: null }, init);
+      }
+    },
     location: { search, href: 'https://chat.example/gb/abc/index.html' + search },
     document: {
       documentElement: {
@@ -88,13 +95,24 @@ function host(search) {
   vm.runInContext(readFileSync(join(root, 'js', 'util.js'), 'utf8'), ctx, { filename: 'util.js' });
   vm.runInContext(readFileSync(join(root, 'js', 'host.js'), 'utf8'), ctx, { filename: 'host.js' });
   const reply = (data, source = parent) => (listeners.window.message || []).forEach((fn) => fn({ data, source }));
-  const click = (href) => {
-    const a = { href };
-    const ev = { target: { closest: () => a }, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
-    (listeners.document.click || []).forEach((fn) => fn(ev));
+  const fire = (type, target, extra = {}) => {
+    const ev = { type, target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra };
+    (listeners.document[type] || []).forEach((fn) => fn(ev));
     return ev;
   };
-  return { GB: ctx.GB, sent, targets, attrs, reply, click, listeners };
+  const link = (href, raw = href) => {
+    const a = { href, getAttribute: (n) => (n === 'href' ? raw : null) };
+    return { closest: (sel) => (sel === 'a[href]' ? a : null) };
+  };
+  const click = (href, raw) => fire('click', link(href, raw), { button: 0 });
+  const aux = (href, button = 1) => fire('auxclick', link(href), { button });
+  const submit = ({ type = 'submit', valid = true, noValidate = false, formNoValidate = false } = {}) => {
+    const form = { noValidate, sent: [], checks: 0, reportValidity: () => (form.checks++, valid), dispatchEvent: (ev) => form.sent.push(ev) };
+    const button = { type, form, formNoValidate };
+    const ev = fire('click', { closest: (sel) => (sel === 'button, input' ? button : null) }, { button: 0 });
+    return { ev, form, button };
+  };
+  return { GB: ctx.GB, sent, targets, attrs, reply, click, aux, submit, listeners };
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -183,6 +201,48 @@ test('ready al cargar; open solo para https://github.com/; blob: pasa', () => {
   assert.ok(!h.click('data:text/plain,hola').defaultPrevented);
   assert.equal(h.sent.length, n);
 });
+test('un enlace a la misma página (#…, «ir al grafo» del celular) pasa: no se frena ni se le pide al anfitrión', () => {
+  const h = host('?host=1');
+  const n = h.sent.length;
+  const ev = h.click('https://chat.example/gb/abc/index.html?host=1#graph-panel', '#graph-panel');
+  assert.equal(ev.defaultPrevented, false);
+  assert.equal(h.sent.length, n);
+  // el mismo destino escrito entero no es de la misma página para el guardia: se frena
+  assert.ok(h.click('https://chat.example/gb/abc/index.html?host=1#graph-panel').defaultPrevented);
+  assert.equal(h.sent.length, n);
+});
+test('el clic del medio en un enlace de GitHub se le pide al anfitrión, como el clic; el derecho no se toca', () => {
+  const h = host('?host=1');
+  const a = h.aux('https://github.com/o/r/pull/1');
+  assert.ok(a.defaultPrevented);
+  assert.deepEqual([h.sent.at(-1).type, h.sent.at(-1).url], ['open', 'https://github.com/o/r/pull/1']);
+  const n = h.sent.length;
+  assert.ok(h.aux('https://evil.example/x').defaultPrevented, 'otro sitio: se frena y no se pide');
+  assert.equal(h.sent.length, n);
+  assert.equal(h.aux('https://github.com/o/r', 2).defaultPrevented, false, 'el botón derecho abre el menú, nada más');
+  assert.equal(h.sent.length, n);
+});
+test('un botón de envío no deja que el navegador corte el formulario (sin allow-forms): manda el submit a mano', () => {
+  const h = host('?host=1');
+  const { ev, form, button } = h.submit();
+  assert.ok(ev.defaultPrevented, 'el envío del navegador no sale (y su error de consola tampoco)');
+  assert.equal(form.checks, 1, 'se valida como lo haría el navegador');
+  assert.equal(form.sent.length, 1);
+  const s = form.sent[0];
+  assert.deepEqual([s.type, s.bubbles, s.cancelable, s.submitter === button], ['submit', true, true, true]);
+  // inválido: el navegador muestra el aviso y no se envía
+  const mal = h.submit({ valid: false });
+  assert.ok(mal.ev.defaultPrevented);
+  assert.equal(mal.form.sent.length, 0);
+  // novalidate en el formulario o formnovalidate en el botón: sin validar
+  for (const opts of [{ noValidate: true, valid: false }, { formNoValidate: true, valid: false }]) {
+    const r = h.submit(opts);
+    assert.deepEqual([r.form.checks, r.form.sent.length], [0, 1], JSON.stringify(opts));
+  }
+  // un botón que no envía no se toca
+  const otro = h.submit({ type: 'button' });
+  assert.deepEqual([otro.ev.defaultPrevented, otro.form.sent.length], [false, 0]);
+});
 test('theme pone data-theme', () => {
   const h = host('?host=1');
   h.reply({ gb: 1, type: 'theme', theme: 'dark' });
@@ -201,6 +261,7 @@ test('sin ?host=1, active es false y no manda nada', async () => {
   assert.equal(h.GB.host.TOKEN, 'host');
   assert.equal(h.sent.length, 0);
   assert.equal((h.listeners.document.click || []).length, 0);
+  assert.equal((h.listeners.document.auxclick || []).length, 0);
   await assert.rejects(h.GB.host.fetch('https://api.github.com/x'));
   h.GB.host.quality('low', 'start');
   assert.equal(h.sent.length, 0);

@@ -35,7 +35,7 @@
   const ARRIVE_Z = 7; // desde cuán lejos (hacia la cámara) llega
   const NODE_R = 0.42;
   const HEAD_SCALE = 1.55;
-  const NODE_GLOW_DARK = 0.3; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
+  const NODE_GLOW_DARK = 0.36; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
   const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
   /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
@@ -64,7 +64,7 @@
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
   const RADIAL_MID = 8; // con miles de tramos
   const THIN_D = 12; // a menos de esta distancia de la cámara los tubos se afinan: tope de grosor aparente
-  const DAY_SEEN = 2.6; // a menos de tantos radios de su anillo, la fecha no se muestra: ese tramo del anillo se apaga
+  const LABEL_TRIES = 8; // lugares que prueba la etiqueta de una rama antes de atenuarse: cuatro lados, cerca y más lejos
   const MIN_PX = 1.5; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
   /** A cuántos píxeles de su punta va una etiqueta (en la dirección `dx`, `dy`, unitaria) para que su caja (de alto `h`,
       anclada por el borde del lado hacia el que va, o centrada en alto) no toque el cuadrado inscrito de su esfera, de
@@ -76,14 +76,16 @@
     return Math.max(base, Math.min(side, over));
   }
 
-  /** ¿La caja `s` pisa la esfera de la punta de otra rama (de `cand`, con su radio en pantalla `rr`)? */
-  function headsHit(cand, s) {
-    for (const c of cand) {
-      if (c === s || c.rr <= 3) continue;
-      const h = c.rr * 0.7;
-      if (s.x < c.px + h + 4 && c.px - h < s.x + s.w + 4 && s.y < c.py + h + 2 && c.py - h < s.y + s.h + 2) return true;
-    }
-    return false;
+  const smooth01 = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+
+  /** Cuánto se ve (de 0 a 1) el anillo de un día en un punto que está a `dist` de la cámara, mirado de frente en
+      `facing` (1, de frente; 0, de canto), para un anillo de radio `R`: lo mismo que su sombreador (ver updateDays), así
+      la fecha solo aparece donde se ve su anillo (sin él, flotaba suelta sobre el llano). */
+  function ringSeen(dist, facing, R) {
+    return smooth01(R * 1.2, R * 3.5, dist) * smooth01(0.12, 0.4, facing);
   }
 
   /** Lo que mide un píxel a una unidad de distancia, con un campo vertical de `fov` grados y `h` píxeles de alto. */
@@ -983,7 +985,10 @@
       pu.uColor.value.copy(dark ? ink2 : ink3).lerp(new THREE.Color(this.colors.c1), 0.4);
       this.portalAlpha = dark ? 0.45 : 0.4; // un aro, no lo más marcado del cuadro
 
-      if (this.dayMat) this.dayMat.color.copy(this.lineColor);
+      // los anillos de los días, un poco más marcados que las líneas de la interfaz: con ese gris, sobre el llano claro no
+      // se veían y su fecha parecía suelta
+      this.dayCol = this.lineColor.clone().lerp(ink3, dark ? 0.4 : 0.55);
+      if (this.dayMat) this.dayMat.color.copy(this.dayCol);
       for (const r of this.ripples) r.mesh.material.blending = blend;
       this.groundMat.uniforms.uOpacity.value = dark ? 0.13 : 0.11; // una huella: marcada, se leía como carreteras
       this.groundMat.uniforms.uMute.value.copy(ink3).lerp(this.bg, dark ? 0.3 : 0.2);
@@ -1301,7 +1306,7 @@
     updateDays(L) {
       const R = this.radius + 1.2;
       if (!this.dayMat) {
-        this.dayMat = new THREE.MeshBasicMaterial({ color: this.lineColor, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+        this.dayMat = new THREE.MeshBasicMaterial({ color: this.dayCol || this.lineColor, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
         // el tramo de un anillo que pasa junto a la cámara se apaga: visto de tan cerca, era un arco que cruzaba el cielo
         this.dayNear = { value: R };
         this.dayMat.onBeforeCompile = (shader) => {
@@ -3038,10 +3043,22 @@
       cand.sort((a, b) => (b.it.data.chain === hl) - (a.it.data.chain === hl) || b.it.data.isDefault - a.it.data.isDefault || a.dist - b.dist);
       const crowd = cand.length > FADE_MAX;
       this.gridReset();
-      // el radio de cada punta en la pantalla: ninguna etiqueta cae encima de la esfera de otra rama, y la suya queda a
-      // su lado (se mide contra su cuadrado inscrito: el círculo entero dejaba poco lugar entre puntas vecinas)
+      // las esferas que se ven de más de 3 px de radio, a la grilla antes que las etiquetas: ningún nombre de rama cae
+      // encima de un commit (tampoco del punto donde nace otra rama) ni de la punta de otra rama; la suya queda a su
+      // lado (labelOffset). Se mide contra su cuadrado inscrito: el círculo entero dejaba poco lugar entre vecinas
       const px = this.u.px.value;
       for (const c of cand) c.rr = (NODE_R * HEAD_SCALE) / Math.max(1e-3, c.dist * px);
+      if (!space) {
+        const lim = (0.61 * HEAD_SCALE) / (3 * px); // más lejos que esto, ninguna esfera llega a 3 px de radio
+        for (const it of this.nodes.values()) {
+          const dist = it.curV.distanceTo(camPos);
+          if (dist > lim) continue;
+          const rr = ((it.data.merge ? 0.61 : NODE_R) * (it.data.heads.length ? HEAD_SCALE : 1)) / Math.max(1e-3, dist * px);
+          if (rr <= 3) continue;
+          const p = this.project(it.curV);
+          if (p) this.gridAdd(this.gridRect(p.x - rr * 0.7, p.y - rr * 0.7, rr * 1.4, rr * 1.4));
+        }
+      }
       let shown = 0;
       for (const s of cand) {
         const it = s.it;
@@ -3063,15 +3080,17 @@
         // fuera de su propia esfera, por grande que se vea de cerca: lo justo para que la caja no toque su cuadrado, de
         // costado (si va de un lado) o por arriba o por abajo
         const off = labelOffset(dx, dy, s.rr, s.h, it.data.own ? 18 : 12);
-        // primero hacia afuera del tronco; si ahí pisa algo, del otro lado, arriba y abajo, antes de atenuarse
+        // primero hacia afuera del tronco; si ahí pisa algo, del otro lado, arriba y abajo, y después lo mismo algo más
+        // lejos, antes de atenuarse (atenuada, parecía deshabilitada aunque no tuviera otra etiqueta encima)
         let hit = true;
-        for (let k = 0; k < 4 && hit; k++) {
+        for (let k = 0; k < LABEL_TRIES && hit; k++) {
           const sx = k & 1 ? -dx : dx;
           const sy = k & 2 ? -dy : dy;
-          s.x = clamp(s.px + sx * off - (sx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
-          s.y = s.py + sy * off - s.h / 2;
-          hit = this.gridHits(s) || headsHit(cand, s);
-          if (hit && k === 3) {
+          const o = k < 4 ? off : off * 1.7 + 10;
+          s.x = clamp(s.px + sx * o - (sx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
+          s.y = s.py + sy * o - s.h / 2;
+          hit = this.gridHits(s);
+          if (hit && k === LABEL_TRIES - 1) {
             // ninguno libre: queda en el primero, atenuada
             s.x = clamp(s.px + dx * off - (dx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
             s.y = s.py + dy * off - s.h / 2;
@@ -3109,7 +3128,7 @@
         top.set(0, -ringR - 0.7, d.mesh.position.z);
         const p = this.project(top);
         const dist = camPos.distanceTo(top);
-        let vis = p && p.x > 0 && p.x < this.W - 40 && p.y > 4 && p.y < this.H - 24 && dist < reach * 0.75 && dist > ringR * DAY_SEEN;
+        let vis = p && p.x > 0 && p.x < this.W - 40 && p.y > 4 && p.y < this.H - 24 && dist < reach * 0.75 && ringSeen(dist, Math.abs(top.z - camPos.z) / Math.max(1e-3, dist), ringR) > 0.5;
         if (vis) {
           const w = Math.ceil(d.w * z), h = Math.ceil(17 * z);
           const r = this.gridRect(p.x - w / 2, p.y, w, h);
@@ -3289,7 +3308,8 @@
   Graph3D.horizonY = horizonY;
   Graph3D.portalFade = portalFade;
   Graph3D.labelOffset = labelOffset;
-  Graph3D.headsHit = headsHit;
+  Graph3D.ringSeen = ringSeen;
+  Graph3D.LABEL_TRIES = LABEL_TRIES;
   Graph3D.pxAt = pxAt;
   Graph3D.MIN_PX = MIN_PX;
   Graph3D.NODE_GLOW_DARK = NODE_GLOW_DARK;

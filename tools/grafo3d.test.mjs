@@ -51,14 +51,27 @@ test('labelOffset: la etiqueta queda fuera de su propia esfera en cualquier dire
   assert.ok(G.labelOffset(1, 0, 10, h, 12) <= 14);
 });
 
-test('headsHit: la caja de una etiqueta choca con la esfera de otra rama, no con la suya ni con puntas diminutas', () => {
-  const own = { px: 100, py: 100, rr: 30, x: 125, y: 89, w: 80, h: 22 };
-  const other = { px: 170, py: 100, rr: 20 };
-  const tiny = { px: 140, py: 100, rr: 2 };
-  assert.equal(G.headsHit([own], own), false, 'su propia esfera no cuenta');
-  assert.equal(G.headsHit([own, other], own), true);
-  assert.equal(G.headsHit([own, tiny], own), false, 'una punta de unos píxeles no estorba');
-  assert.equal(G.headsHit([own, { px: 400, py: 400, rr: 20 }], own), false);
+test('etiquetas: esquivan todas las esferas cercanas (commits y puntos donde nace una rama), no solo las puntas', () => {
+  const s = src('graph3d.js');
+  const labels = s.slice(s.indexOf('    placeLabels() {'), s.indexOf('    placeNotes(hl) {'));
+  const obstacles = labels.indexOf('for (const it of this.nodes.values())');
+  assert.ok(obstacles > 0, 'cada commit cercano va a la grilla');
+  assert.ok(obstacles < labels.indexOf('for (const s of cand)'), 'antes de ubicar las etiquetas');
+  // prueba los cuatro lados, cerca y más lejos, antes de atenuarse (atenuada parecía deshabilitada)
+  assert.equal(G.LABEL_TRIES, 8);
+  assert.match(labels, /const o = k < 4 \? off : off \* 1\.7 \+ 10;/);
+});
+
+test('la fecha de un día solo aparece donde se ve su anillo (como lo apaga su sombreador)', () => {
+  const R = 20;
+  assert.ok(G.ringSeen(R * 6, 1, R) > 0.99, 'lejos y de frente, entero');
+  assert.equal(G.ringSeen(R, 1, R), 0, 'junto a la cámara, apagado');
+  assert.equal(G.ringSeen(R * 6, 0.05, R), 0, 'de canto, apagado');
+  assert.ok(G.ringSeen(R * 2.35, 1, R) > 0.4 && G.ringSeen(R * 2.35, 1, R) < 0.6, 'a mitad del desvanecido, a medias');
+  const s = src('graph3d.js');
+  // el sombreador del anillo usa los mismos tramos
+  assert.match(s, /smoothstep\( uNear \* 1\.2, uNear \* 3\.5, vD \) \* smoothstep\( 0\.12, 0\.4, abs\( normalize\( vWp - cameraPosition \)\.z \) \)/);
+  assert.match(s, /return smooth01\(R \* 1\.2, R \* 3\.5, dist\) \* smooth01\(0\.12, 0\.4, facing\);/);
 });
 
 test('aristas: nunca más finas que MIN_PX en pantalla (más finas se cortaban en guiones)', () => {
@@ -87,6 +100,6 @@ test('la fecha de un día va al pie de su anillo (junto al llano) y solo si su a
   const s = src('graph3d.js');
   const labels = s.slice(s.indexOf('    placeLabels() {'), s.indexOf('    placeNotes(hl) {'));
   assert.match(labels, /top\.set\(0, -ringR - 0\.7, d\.mesh\.position\.z\);/, 'abajo del anillo, no arriba (quedaba sola en el cielo)');
-  assert.match(labels, /dist > ringR \* DAY_SEEN/, 'el tramo junto a la cámara se apaga: ahí no hay fecha');
+  assert.match(labels, /ringSeen\(dist, Math\.abs\(top\.z - camPos\.z\) \/ Math\.max\(1e-3, dist\), ringR\) > 0\.5/, 'solo donde se ve su anillo');
   assert.match(labels, /translate\(-50%,0\)/, 'colgando bajo el punto');
 });

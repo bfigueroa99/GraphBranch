@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,4 +62,33 @@ test('importarlo no levanta nada y no usa APIs de Node', async () => {
   const m = await import('./fake-github.mjs');
   assert.equal(typeof m.fakeGitHub, 'function');
   assert.equal(typeof m.fakeGraphQL, 'function');
+});
+
+test('un cliente que corta un pedido a mitad no tumba el servidor', async () => {
+  const { base, child, exit } = await levantar();
+  try {
+    await new Promise((resolve) => {
+      const req = http.request(base + '/graphql', { method: 'POST', headers: { 'Content-Length': '1000' } });
+      req.on('error', resolve);
+      req.write('{"query":');
+      setTimeout(() => req.destroy(), 50);
+    });
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(child.exitCode, null, 'sigue vivo');
+    assert.equal((await fetch(base + '/repos/o/r')).status, 200);
+  } finally {
+    child.kill('SIGTERM');
+  }
+  assert.equal(await exit, 0);
+});
+
+test('las ramas sin per_page traen la página por defecto de GitHub (30), no vacío', async () => {
+  const { base, child, exit } = await levantar();
+  try {
+    const ramas = await (await fetch(base + '/repos/o/r/branches')).json();
+    assert.deepEqual(ramas.map((b) => b.name), ['main']);
+  } finally {
+    child.kill('SIGTERM');
+  }
+  await exit;
 });

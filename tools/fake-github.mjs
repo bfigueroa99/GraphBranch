@@ -59,7 +59,7 @@ export function fakeGitHub() {
     if (p === '/repos/o/r/branches') {
       const all = [...gh.branches].map(([name, sha]) => ({ name, commit: { sha }, protected: false }));
       const headers = gh.manyBranches ? { Link: `<${gh.base}/repos/o/r/branches?per_page=100&page=2>; rel="next"` } : {};
-      return { body: all.slice(0, Number(u.searchParams.get('per_page'))), headers };
+      return { body: all.slice(0, Number(u.searchParams.get('per_page')) || 30), headers };
     }
     if (p === '/repos/o/r/events') return { body: gh.events };
     if (p === '/repos/o/r/commits') {
@@ -194,7 +194,7 @@ if (typeof process !== 'undefined' && process.argv?.[1]) {
     const { createServer } = await import('node:http');
     const gh = sembrar();
     let pushes = 0;
-    const server = createServer(async (req, res) => {
+    const atender = async (req, res) => {
       const chunks = [];
       for await (const c of req) chunks.push(c);
       const body = Buffer.concat(chunks).toString('utf8');
@@ -226,11 +226,25 @@ if (typeof process !== 'undefined' && process.argv?.[1]) {
         if (v != null) out[k] = v;
       }
       send(r.status, r.status === 304 ? '' : await r.text(), out);
+    };
+    // un cliente que corta a mitad de un pedido no debe tumbar el servidor
+    const server = createServer((req, res) => {
+      req.on('error', () => {});
+      res.on('error', () => {});
+      atender(req, res).catch(() => {
+        try {
+          res.headersSent ? res.destroy() : (res.writeHead(500), res.end());
+        } catch {}
+      });
     });
     server.listen(Number(process.argv[i + 1]) || 0, '127.0.0.1', () => {
       console.log(JSON.stringify({ puerto: server.address().port }));
     });
-    process.on('SIGTERM', () => server.close(() => process.exit(0)));
-    process.on('SIGINT', () => server.close(() => process.exit(0)));
+    const cerrar = () => {
+      server.close(() => process.exit(0));
+      server.closeAllConnections?.(); // Node 18 espera los keep-alive si no
+    };
+    process.on('SIGTERM', cerrar);
+    process.on('SIGINT', cerrar);
   }
 }

@@ -69,7 +69,7 @@ test('terreno: luz sobre la pendiente suave (no en facetas), curvas maestras, cu
   assert.doesNotMatch(fs, /dot\( n, uSun \)/);
   // la bruma no se come el sombreado de las montañas a media distancia
   assert.match(fs, /float f = pow\( smoothstep\( uFogW\.x, uFogW\.y, d \), 1\.8 \);/);
-  assert.match(s, /if \(!this\.space\) g\.scene\.fog\.color\.copy\(haze\);/, 'las ramas lejanas se pierden en el mismo color');
+  assert.match(s, /if \(!this\.space\) g\.scene\.fog\.color\.copy\(haze\)/, 'las ramas lejanas se pierden en el color de la bruma');
 });
 
 test('cielo: una cordillera lejana pintada al fondo (el valle no termina en el borde de una mesa), y de día sin estrellas', () => {

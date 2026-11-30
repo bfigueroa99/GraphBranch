@@ -37,6 +37,11 @@
   const HEAD_SCALE = 1.55;
   const NODE_GLOW_DARK = 0.36; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
   const LINE_GLOW_DARK = 0.26; // la de un tubo (era 0,42)
+  const FAR_GLOW_DARK = 0.55; // de noche, la luz propia que gana lo que se mete en la niebla (ver FAR_GLOW_GLSL)
+  const EDGE_DARK = 0.42; // cuánto se oscurece el borde de una esfera: separa dos commits que se tapan en la pantalla
+  const OBSTACLE_PX = 1.5; // desde este radio en pantalla, un commit es un obstáculo para las etiquetas
+  const COMMIT_HALO = 1.15; // el tamaño del halo de un commit de noche (el de una punta es aparte)
+  const HIDE_PX = 3; // y desde este, si el único lugar de una etiqueta lo tapa, la etiqueta se oculta en vez de atenuarse
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
   const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
   /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
@@ -72,7 +77,7 @@
       anclada por el borde del lado hacia el que va, o centrada en alto) no toque el cuadrado inscrito de su esfera, de
       radio `rr` en la pantalla. Nunca menos que `base`. */
   function labelOffset(dx, dy, rr, h, base) {
-    const half = rr * 0.7;
+    const half = rr * 0.9; // casi el círculo: con su cuadrado inscrito, la esquina redondeada de la etiqueta lo rozaba
     const side = Math.abs(dx) >= 0.2 ? (half + 6) / Math.abs(dx) : Infinity; // de costado
     const over = Math.abs(dy) > 0.05 ? (half + 4 + h / 2) / Math.abs(dy) : Infinity; // por arriba o por abajo
     return Math.max(base, Math.min(side, over));
@@ -140,9 +145,11 @@
      luz que viajan hacia el presente. Los pulsos dependen de la posición en el mundo, así
      que recorren igual las rectas instanciadas y las curvas. */
   const EMISSIVE = '#include <emissivemap_fragment>';
+  /* la luz propia toma el color de la rama; un color claro (menta, rosa pálido) brilla menos: con la misma luz que uno
+     oscuro, de noche llegaba a blanco y perdía lo que dice de qué rama es */
   const TINT_GLSL = `
     #ifdef USE_COLOR
-      totalEmissiveRadiance *= vColor;
+      totalEmissiveRadiance *= vColor * ( 1.0 - 0.6 * smoothstep( 0.5, 0.9, dot( vColor, vec3( 0.299, 0.587, 0.114 ) ) ) );
     #endif`;
   /* lo que ya se perdió en la niebla no se dibuja: se saca del recorte la instancia entera
      (por su extremo más cercano, así ningún tubo queda a medias) */
@@ -152,19 +159,53 @@
       if ( gbNear > gbFog.y + 2.0 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );
     #endif`;
 
-  function nodeHook(uniforms) {
+  /* De noche, lo que se va metiendo en la niebla gana luz propia del color de su rama: la niebla lo lleva al color de la
+     bruma, que de noche es más clara que una esfera o un tubo apagados, y a media distancia quedaban como siluetas
+     negras recortadas contra ella. gbFarGlow: cuánto (0 de día). */
+  const FAR_GLOW_GLSL = `
+    #ifdef USE_FOG
+      totalEmissiveRadiance += diffuseColor.rgb * gbFarGlow * smoothstep( 0.0, 0.6, ( fogDepth - fogNear ) / max( fogFar - fogNear, 1e-3 ) );
+    #endif`;
+
+  /* Y, de noche, nada del grafo queda mucho más oscuro que la niebla, y lo que ya está a media niebla, no más oscuro que
+     ella (world.js la aclara de noche hacia el halo de la luna, lo que hay detrás en el horizonte): con solo la luz de arriba, un commit
+     de un color oscuro seguía siendo una silueta negra recortada contra ella. gbFogLift: 1 de noche, 0 de día (de día lo
+     lejano oscuro contra la bruma clara es la perspectiva aérea de siempre). */
+  const FOG_LIFT_GLSL = `#include <fog_fragment>
+    #ifdef USE_FOG
+      gl_FragColor.rgb = max( gl_FragColor.rgb, fogColor * gbFogLift * mix( 0.85, 1.0, smoothstep( 0.0, 0.4, fogFactor ) ) );
+    #endif`;
+
+  /** `edge`: un contorno apenas más oscuro en el borde de cada esfera (dos commits que se tapan en la pantalla se veían
+      como una sola píldora). Los cubos de vidrio de los agentes no lo llevan: sus caras enteras se oscurecerían. */
+  function nodeHook(uniforms, { edge = false } = {}) {
     return (sh) => {
       sh.uniforms.gbRim = uniforms.rim;
       sh.uniforms.gbFog = uniforms.fog;
+      sh.uniforms.gbFarGlow = uniforms.farGlow;
+      sh.uniforms.gbFogLift = uniforms.fogLift;
       sh.vertexShader = 'uniform vec2 gbFog;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${FOG_CULL_GLSL}`);
-      sh.fragmentShader =
-        'uniform float gbRim;\n' +
-        sh.fragmentShader.replace(
-          EMISSIVE,
-          `${EMISSIVE}${TINT_GLSL}
+      let fs = sh.fragmentShader.replace(
+        EMISSIVE,
+        `${EMISSIVE}${TINT_GLSL}
           float gbF = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
-          totalEmissiveRadiance += diffuseColor.rgb * gbF * gbF * gbF * gbRim;`,
+          totalEmissiveRadiance += diffuseColor.rgb * gbF * gbF * gbF * gbRim;${FAR_GLOW_GLSL}`,
+      );
+      // el contorno mide al menos ~1,5 px en la pantalla (con fwidth, en WebGL 2): como fracción del radio, en una esfera
+      // lejana de pocos píxeles desaparecía y sus vecinas volvían a fundirse
+      if (edge)
+        fs = fs.replace(
+          '#include <tonemapping_fragment>',
+          `#if __VERSION__ >= 300
+            float gbW = max( 0.18, 2.5 * fwidth( gbF ) );
+          #else
+            float gbW = 0.18;
+          #endif
+          gl_FragColor.rgb *= 1.0 - ${EDGE_DARK.toFixed(2)} * smoothstep( 1.0 - gbW, 1.0 - gbW * 0.25, gbF );
+          #include <tonemapping_fragment>`,
         );
+      fs = fs.replace('#include <fog_fragment>', FOG_LIFT_GLSL);
+      sh.fragmentShader = 'uniform float gbRim;\nuniform float gbFarGlow;\nuniform float gbFogLift;\n' + fs;
     };
   }
 
@@ -207,17 +248,21 @@
   }
 
   /** Tubos sin pulsos (tramos de la historia que sigue): solo el afinado junto a la cámara. */
-  function thinHook(thin, near, px) {
+  function thinHook(thin, near, px, fogLift) {
     return (sh) => {
       sh.uniforms.gbThin = thin;
       sh.uniforms.gbPx = px;
+      sh.uniforms.gbFogLift = fogLift;
       sh.vertexShader = 'uniform float gbThin;\nuniform float gbPx;\n' + sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL);
+      sh.fragmentShader = 'uniform float gbFogLift;\n' + sh.fragmentShader.replace('#include <fog_fragment>', FOG_LIFT_GLSL);
       nearFade(sh, near);
     };
   }
 
-  function flowHook(flow, time, fog, thin, near, px) {
+  function flowHook(flow, time, fog, thin, near, px, farGlow, fogLift) {
     return (sh) => {
+      sh.uniforms.gbFarGlow = farGlow;
+      sh.uniforms.gbFogLift = fogLift;
       sh.uniforms.gbFlow = flow;
       sh.uniforms.gbTime = time;
       sh.uniforms.gbFog = fog;
@@ -234,7 +279,7 @@
           vGbWide = gbWide;`,
         );
       sh.fragmentShader =
-        'uniform float gbFlow;\nuniform float gbTime;\nvarying vec3 vGbPos;\nvarying float vGbWide;\n' +
+        'uniform float gbFlow;\nuniform float gbTime;\nuniform float gbFarGlow;\nuniform float gbFogLift;\nvarying vec3 vGbPos;\nvarying float vGbWide;\n' +
         sh.fragmentShader.replace(
           EMISSIVE,
           `${EMISSIVE}${TINT_GLSL}
@@ -243,8 +288,8 @@
           float gbP = smoothstep( 0.6, 0.93, gbQ ) * ( 1.0 - smoothstep( 0.93, 1.0, gbQ ) );
           // en un tubo lejano, ensanchado hasta el piso de grosor, los pulsos se leían como guiones: se apagan
           gbP /= vGbWide * vGbWide;
-          totalEmissiveRadiance += mix( diffuseColor.rgb, vec3( 1.0 ), 0.15 ) * gbP * gbFlow;`, // del color del tubo: más blanco, lo quemaba
-        );
+          totalEmissiveRadiance += mix( diffuseColor.rgb, vec3( 1.0 ), 0.15 ) * gbP * gbFlow;${FAR_GLOW_GLSL}`, // del color del tubo: más blanco, lo quemaba
+        ).replace('#include <fog_fragment>', FOG_LIFT_GLSL);
       nearFade(sh, near);
     };
   }
@@ -731,6 +776,8 @@
         flow: { value: 0 },
         noFlow: { value: 0 },
         rim: { value: 0.8 },
+        farGlow: { value: 0 }, // de noche, luz propia de lo que se mete en la niebla (ver FAR_GLOW_GLSL)
+        fogLift: { value: 0 }, // de noche, lo que está a media niebla no queda más oscuro que ella (ver FOG_LIFT_GLSL)
         thin: { value: THIN_D },
         px: { value: 0.001 }, // lo que mide un píxel a una unidad de distancia (ver resize): el piso de grosor de los tubos
         near: { value: new THREE.Vector2(0, 0) }, // en el espacio, las aristas se apagan junto a la cámara (ver NEAR_FS)
@@ -757,15 +804,18 @@
         cone: new THREE.ConeGeometry(1, 1, 12).rotateX(Math.PI / 2).translate(0, 0, 0.5),
       };
 
-      this.flowLive = flowHook(this.u.flow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px);
+      this.flowLive = flowHook(this.u.flow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px, this.u.farGlow, this.u.fogLift);
       this.nodeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.42, metalness: 0.1 });
-      this.nodeMat.onBeforeCompile = nodeHook(this.u);
+      this.nodeMat.onBeforeCompile = nodeHook(this.u, { edge: true });
+      // three cachea el programa por el texto de onBeforeCompile, que es el mismo para los commits y los cubos de agente:
+      // con el contorno, sus sombreadores ya no son iguales
+      this.nodeMat.customProgramCacheKey = () => 'gb-node-edge';
       this.lineMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff });
       this.lineMat.onBeforeCompile = this.flowLive;
       this.ghostMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, transparent: true, opacity: 0.5 });
-      this.ghostMat.onBeforeCompile = flowHook(this.u.noFlow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px);
+      this.ghostMat.onBeforeCompile = flowHook(this.u.noFlow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px, this.u.farGlow, this.u.fogLift);
       this.stubMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near, this.u.px);
+      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near, this.u.px, this.u.fogLift);
       // líneas punteadas de las ramas sin commits propios: todas en un solo objeto, con color por vértice
       this.pointerLines = new THREE.LineSegments(
         new THREE.BufferGeometry(),
@@ -782,6 +832,7 @@
          punta de un commit a otro (continuó, fusionó) e insignias sobre la punta de un PR (revisó, comentó) */
       this.agMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.34, depthWrite: false });
       this.agMat.onBeforeCompile = nodeHook(this.u);
+      this.agMat.customProgramCacheKey = () => 'gb-node';
       this.iAgBox = new Instances(this.gNodes, this.geo.box, this.agMat);
       this.iAgPin = new Instances(this.gNodes, this.geo.box, this.nodeMat);
       this.iAgPinP = new Instances(this.gNodes, this.geo.sphereLo, this.nodeMat);
@@ -996,6 +1047,8 @@
       // perdía lo que dice de qué rama es
       this.nodeMat.emissiveIntensity = dark ? NODE_GLOW_DARK : 0.2;
       this.u.rim.value = dark ? 0.55 : 0.28;
+      this.u.farGlow.value = dark ? FAR_GLOW_DARK : 0;
+      this.u.fogLift.value = dark ? 1 : 0;
       // de noche, menos luz propia en los tubos: con más, un color claro (menta) llegaba a blanco, como en los commits
       this.lineMat.emissiveIntensity = dark ? LINE_GLOW_DARK : 0.14;
       this.agMat.emissiveIntensity = dark ? 0.55 : 0.25;
@@ -2307,8 +2360,9 @@
       if (mk?.tags.length) this.iObelisk.point(v.x, v.y + 0.35 * k, v.z, 1.5 * k, this.warmWhite);
       if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
       if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
-      if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.4) + 0.2 * it.hov) * a, 3.3 * k, 1);
-      else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.26 + 0.4 * it.hov) * a, 1.7 * k, 0);
+      if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.24) + 0.2 * it.hov) * a, 3.3 * k, 1); // de día, más: una mancha
+      // de noche, cada commit con un halo chico (era 1,7: los de una rama que corre hacia la cámara se fundían en un bulto)
+      else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.2 + 0.4 * it.hov) * a, COMMIT_HALO * k, 0);
       else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
     }
 
@@ -3121,22 +3175,23 @@
       cand.sort((a, b) => (b.it.data.chain === hl) - (a.it.data.chain === hl) || b.it.data.isDefault - a.it.data.isDefault || a.dist - b.dist);
       const crowd = cand.length > FADE_MAX;
       this.gridReset();
-      // las esferas que se ven de más de 3 px de radio, a la grilla antes que las etiquetas: ningún nombre de rama cae
+      // las esferas que se ven de más de OBSTACLE_PX de radio, a la grilla antes que las etiquetas: ningún nombre de rama cae
       // encima de un commit (tampoco del punto donde nace otra rama) ni de la punta de otra rama; la suya queda a su
       // lado (labelOffset). Se mide contra su cuadrado inscrito: el círculo entero dejaba poco lugar entre vecinas
       const px = this.u.px.value;
       for (const c of cand) c.rr = (NODE_R * HEAD_SCALE) / Math.max(1e-3, c.dist * px);
       if (!space) {
-        const lim = (0.61 * HEAD_SCALE) / (3 * px); // más lejos que esto, ninguna esfera llega a 3 px de radio
+        const lim = (0.61 * HEAD_SCALE) / (OBSTACLE_PX * px); // más lejos que esto, ninguna esfera llega a ese radio
         for (const it of this.nodes.values()) {
           const dist = it.curV.distanceTo(camPos);
           if (dist > lim) continue;
           const rr = ((it.data.merge ? 0.61 : NODE_R) * (it.data.heads.length ? HEAD_SCALE : 1)) / Math.max(1e-3, dist * px);
-          if (rr <= 3) continue;
+          if (rr <= OBSTACLE_PX) continue; // con 3 px, de lejos las etiquetas rozaban commits diminutos
           const p = this.project(it.curV);
           if (!p) continue;
           const r = this.gridRect(p.x - rr * 0.7, p.y - rr * 0.7, rr * 1.4, rr * 1.4);
-          r.ball = true;
+          // tapar una de pocos píxeles no oculta la etiqueta (solo la desvía): solo cuenta como esfera tapada una que se ve
+          r.ball = rr > HIDE_PX;
           this.gridAdd(r);
         }
       }
@@ -3411,6 +3466,11 @@
   Graph3D.MIN_PX = MIN_PX;
   Graph3D.NODE_GLOW_DARK = NODE_GLOW_DARK;
   Graph3D.LINE_GLOW_DARK = LINE_GLOW_DARK;
+  Graph3D.FAR_GLOW_DARK = FAR_GLOW_DARK;
+  Graph3D.EDGE_DARK = EDGE_DARK;
+  Graph3D.OBSTACLE_PX = OBSTACLE_PX;
+  Graph3D.HIDE_PX = HIDE_PX;
+  Graph3D.COMMIT_HALO = COMMIT_HALO;
   Graph3D.GlowLayer = GlowLayer;
   GB.Graph3D = Graph3D;
 })(window.GB);

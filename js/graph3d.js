@@ -165,12 +165,13 @@
       totalEmissiveRadiance += diffuseColor.rgb * gbFarGlow * smoothstep( 0.0, 0.6, ( fogDepth - fogNear ) / max( fogFar - fogNear, 1e-3 ) );
     #endif`;
 
-  /* Y, de noche, lo que ya está a media niebla nunca queda más oscuro que la bruma: con solo la luz de arriba, un commit
+  /* Y, de noche, nada del grafo queda mucho más oscuro que la niebla, y lo que ya está a media niebla, no más oscuro que
+     ella (world.js la aclara de noche hacia el halo de la luna, lo que hay detrás en el horizonte): con solo la luz de arriba, un commit
      de un color oscuro seguía siendo una silueta negra recortada contra ella. gbFogLift: 1 de noche, 0 de día (de día lo
      lejano oscuro contra la bruma clara es la perspectiva aérea de siempre). */
   const FOG_LIFT_GLSL = `#include <fog_fragment>
     #ifdef USE_FOG
-      gl_FragColor.rgb = max( gl_FragColor.rgb, fogColor * gbFogLift * smoothstep( 0.0, 0.55, fogFactor ) );
+      gl_FragColor.rgb = max( gl_FragColor.rgb, fogColor * gbFogLift * mix( 0.85, 1.0, smoothstep( 0.0, 0.4, fogFactor ) ) );
     #endif`;
 
   /** `edge`: un contorno apenas más oscuro en el borde de cada esfera (dos commits que se tapan en la pantalla se veían
@@ -188,7 +189,19 @@
           float gbF = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
           totalEmissiveRadiance += diffuseColor.rgb * gbF * gbF * gbF * gbRim;${FAR_GLOW_GLSL}`,
       );
-      if (edge) fs = fs.replace('#include <tonemapping_fragment>', `gl_FragColor.rgb *= 1.0 - ${EDGE_DARK.toFixed(2)} * smoothstep( 0.8, 0.98, gbF );\n#include <tonemapping_fragment>`);
+      // el contorno mide al menos ~1,5 px en la pantalla (con fwidth, en WebGL 2): como fracción del radio, en una esfera
+      // lejana de pocos píxeles desaparecía y sus vecinas volvían a fundirse
+      if (edge)
+        fs = fs.replace(
+          '#include <tonemapping_fragment>',
+          `#if __VERSION__ >= 300
+            float gbW = max( 0.18, 2.5 * fwidth( gbF ) );
+          #else
+            float gbW = 0.18;
+          #endif
+          gl_FragColor.rgb *= 1.0 - ${EDGE_DARK.toFixed(2)} * smoothstep( 1.0 - gbW, 1.0 - gbW * 0.25, gbF );
+          #include <tonemapping_fragment>`,
+        );
       fs = fs.replace('#include <fog_fragment>', FOG_LIFT_GLSL);
       sh.fragmentShader = 'uniform float gbRim;\nuniform float gbFarGlow;\nuniform float gbFogLift;\n' + fs;
     };
@@ -233,11 +246,13 @@
   }
 
   /** Tubos sin pulsos (tramos de la historia que sigue): solo el afinado junto a la cámara. */
-  function thinHook(thin, near, px) {
+  function thinHook(thin, near, px, fogLift) {
     return (sh) => {
       sh.uniforms.gbThin = thin;
       sh.uniforms.gbPx = px;
+      sh.uniforms.gbFogLift = fogLift;
       sh.vertexShader = 'uniform float gbThin;\nuniform float gbPx;\n' + sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL);
+      sh.fragmentShader = 'uniform float gbFogLift;\n' + sh.fragmentShader.replace('#include <fog_fragment>', FOG_LIFT_GLSL);
       nearFade(sh, near);
     };
   }
@@ -790,12 +805,15 @@
       this.flowLive = flowHook(this.u.flow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px, this.u.farGlow, this.u.fogLift);
       this.nodeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.42, metalness: 0.1 });
       this.nodeMat.onBeforeCompile = nodeHook(this.u, { edge: true });
+      // three cachea el programa por el texto de onBeforeCompile, que es el mismo para los commits y los cubos de agente:
+      // con el contorno, sus sombreadores ya no son iguales
+      this.nodeMat.customProgramCacheKey = () => 'gb-node-edge';
       this.lineMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff });
       this.lineMat.onBeforeCompile = this.flowLive;
       this.ghostMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, transparent: true, opacity: 0.5 });
       this.ghostMat.onBeforeCompile = flowHook(this.u.noFlow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px, this.u.farGlow, this.u.fogLift);
       this.stubMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near, this.u.px);
+      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near, this.u.px, this.u.fogLift);
       // líneas punteadas de las ramas sin commits propios: todas en un solo objeto, con color por vértice
       this.pointerLines = new THREE.LineSegments(
         new THREE.BufferGeometry(),
@@ -812,6 +830,7 @@
          punta de un commit a otro (continuó, fusionó) e insignias sobre la punta de un PR (revisó, comentó) */
       this.agMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.34, depthWrite: false });
       this.agMat.onBeforeCompile = nodeHook(this.u);
+      this.agMat.customProgramCacheKey = () => 'gb-node';
       this.iAgBox = new Instances(this.gNodes, this.geo.box, this.agMat);
       this.iAgPin = new Instances(this.gNodes, this.geo.box, this.nodeMat);
       this.iAgPinP = new Instances(this.gNodes, this.geo.sphereLo, this.nodeMat);

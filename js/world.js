@@ -28,6 +28,7 @@
   const SOUND_MS = 600; // al cruzar una zona densa, un motivo cada tanto, no una ráfaga
   /** Escala del mundo: con miles de ramas la espiral es enorme y el valle, las montañas y la bruma crecen con ella. */
   const scaleFor = (radius) => Math.max(1, radius / 30);
+  const NIGHT_FOG_LIFT = 0.17; // de noche, cuánto se aclara la niebla del grafo hacia el halo de la luna
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const fract = (x) => x - Math.floor(x);
   const smooth = (a, b, x) => {
@@ -523,7 +524,9 @@
       c.uBelly.value.copy(dark ? haze.clone() : bg.clone().lerp(ink3, 0.14));
       c.uOpacity.value = dark ? 0.55 : 0.85;
 
-      if (!this.space) g.scene.fog.color.copy(haze); // las ramas lejanas se pierden en el mismo color que el suelo
+      // las ramas lejanas se pierden en el color de la bruma; de noche, algo más claro, hacia el halo de la luna: es lo que
+      // tienen detrás en el horizonte, y con la bruma del suelo se veían como siluetas oscuras contra él
+      if (!this.space) g.scene.fog.color.copy(haze).lerp(C(0x7d8fa3), dark ? NIGHT_FOG_LIFT : 0);
       this.pillar.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
       this.pillar.material.needsUpdate = true;
       this.mapCol = { ink: v('--ink', '#101614'), ink3: v('--ink-3', '#636e6a'), line: v('--line-strong', '#c9d1cd'), surface: v('--surface', '#fbfcfb'), dark };

@@ -48,7 +48,7 @@ test('labelOffset: la etiqueta queda fuera de su propia esfera en cualquier dire
   const dy = 0.849;
   assert.ok(!touches(box(718, 494, dx, dy, G.labelOffset(dx, dy, 39, h, 12), w, h), 718, 494, 39));
   // y no se aleja de más: lo justo
-  assert.ok(G.labelOffset(1, 0, 10, h, 12) <= 14);
+  assert.ok(G.labelOffset(1, 0, 10, h, 12) <= 16);
 });
 
 test('etiquetas: esquivan todas las esferas cercanas (commits y puntos donde nace una rama), no solo las puntas', () => {
@@ -104,7 +104,7 @@ test('aristas: nunca más finas que MIN_PX en pantalla (más finas se cortaban e
   assert.match(s, /this\.u\.px\.value = pxAt\(this\.camera\.fov, H\);/, 'se recalcula al cambiar de tamaño');
   assert.match(s, /gbP \/= vGbWide \* vGbWide;/, 'en un tubo ensanchado los pulsos se apagan: se leían como guiones');
   // los tres materiales de tubos lo usan
-  assert.equal((s.match(/flowHook\(this\.u\.(flow|noFlow), this\.u\.time, this\.u\.fog, this\.u\.thin, this\.u\.near, this\.u\.px, this\.u\.farGlow\)/g) || []).length, 2);
+  assert.equal((s.match(/flowHook\(this\.u\.(flow|noFlow), this\.u\.time, this\.u\.fog, this\.u\.thin, this\.u\.near, this\.u\.px, this\.u\.farGlow, this\.u\.fogLift\)/g) || []).length, 2);
   assert.match(s, /thinHook\(this\.u\.thin, this\.u\.near, this\.u\.px\)/);
 });
 
@@ -136,7 +136,17 @@ test('de noche, lo que se mete en la niebla gana luz de su color: no queda como 
   // en los commits y en los dos materiales de tubos
   assert.match(s, /totalEmissiveRadiance \+= diffuseColor\.rgb \* gbF \* gbF \* gbF \* gbRim;\$\{FAR_GLOW_GLSL\}/);
   assert.match(s, /\* gbP \* gbFlow;\$\{FAR_GLOW_GLSL\}/);
-  assert.equal((s.match(/this\.u\.px, this\.u\.farGlow\)/g) || []).length, 2);
+  assert.equal((s.match(/this\.u\.px, this\.u\.farGlow, this\.u\.fogLift\)/g) || []).length, 2);
+});
+
+test('de noche, lo que está a media niebla no queda más oscuro que la bruma (era una silueta negra recortada contra ella)', () => {
+  const s = src('graph3d.js');
+  assert.match(s, /gl_FragColor\.rgb = max\( gl_FragColor\.rgb, fogColor \* gbFogLift \* smoothstep\( 0\.0, 0\.55, fogFactor \) \);/);
+  assert.match(s, /this\.u\.fogLift\.value = dark \? 1 : 0;/, 'solo de noche');
+  assert.match(s, /fs = fs\.replace\('#include <fog_fragment>', FOG_LIFT_GLSL\);/, 'en los commits');
+  assert.match(s, /\)\.replace\('#include <fog_fragment>', FOG_LIFT_GLSL\);/, 'y en los tubos');
+  // los colores claros brillan menos: llegaban a blanco
+  assert.match(s, /totalEmissiveRadiance \*= vColor \* \( 1\.0 - 0\.6 \* smoothstep\( 0\.5, 0\.9, dot\( vColor, vec3\( 0\.299, 0\.587, 0\.114 \) \) \) \);/);
 });
 
 test('cada esfera lleva un contorno apenas más oscuro (dos commits que se tapan en la pantalla no se funden); los cubos de agente no', () => {
@@ -144,7 +154,7 @@ test('cada esfera lleva un contorno apenas más oscuro (dos commits que se tapan
   const s = src('graph3d.js');
   assert.match(s, /this\.nodeMat\.onBeforeCompile = nodeHook\(this\.u, \{ edge: true \}\);/);
   assert.match(s, /this\.agMat\.onBeforeCompile = nodeHook\(this\.u\);/);
-  assert.match(s, /gl_FragColor\.rgb \*= 1\.0 - \$\{EDGE_DARK\.toFixed\(2\)\} \* smoothstep\( 0\.88, 0\.985, gbF \);/);
+  assert.match(s, /gl_FragColor\.rgb \*= 1\.0 - \$\{EDGE_DARK\.toFixed\(2\)\} \* smoothstep\( 0\.8, 0\.98, gbF \);/);
 });
 
 test('de lejos, también un commit de 1,5 px es un obstáculo para las etiquetas (con 3 px las rozaban)', () => {

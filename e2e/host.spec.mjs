@@ -1,0 +1,122 @@
+/* Prueba e2e del modo anfitrión (?host=1): GraphBranch completo dentro del marco aislado de otra app, que le presta la red.
+   e2e/anfitrion.html hace de anfitrión (lo que será la hoja de PantherIA) con el GitHub simulado de tools/fake-github.mjs,
+   y lo del marco se sirve con las cabeceras con que PantherIA sirve /gb/ (CSP con sandbox y connect-src 'none'). */
+import { test, expect } from '@playwright/test';
+import { e2ePort } from './serve.mjs';
+
+test.use({ locale: 'es-ES' });
+
+const PORT = e2ePort();
+const WEB = `http://127.0.0.1:${PORT}`;
+
+/** Las cabeceras de /gb/<commit>/<ruta> en PantherIA (CABECERAS_GB): el marco no tiene red propia. */
+const CABECERAS_GB = {
+  'content-security-policy':
+    "sandbox allow-scripts allow-downloads allow-pointer-lock; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
+  'x-frame-options': 'SAMEORIGIN',
+  'cache-control': 'public, max-age=31536000, immutable',
+  'access-control-allow-origin': '*',
+};
+
+/** Errores de consola y de la página (incluidas las violaciones de CSP), de la página y del marco, y pedidos a otros sitios
+    (como en web.spec.mjs). */
+function watch(page) {
+  const problems = [];
+  page.on('console', (m) => m.type() === 'error' && problems.push('consola: ' + m.text()));
+  page.on('pageerror', (e) => problems.push('error: ' + e.message));
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (![`127.0.0.1:${PORT}`, ''].includes(url.host) && url.protocol !== 'data:') problems.push('petición a ' + r.url());
+  });
+  return problems;
+}
+
+/** Lo que el marco le mandó al anfitrión, en orden. */
+const recibidos = (page) => page.evaluate(() => window.anfitrion.recibidos);
+
+test('modo anfitrión: GraphBranch entero en un marco aislado, sin red propia y sin lo que es del anfitrión', async ({ page }) => {
+  const problems = watch(page);
+  const pedidos = []; // { frame, url } de todo lo que se pidió
+  page.on('request', (r) => {
+    let frame = null;
+    try {
+      frame = r.frame();
+    } catch {
+      /* un pedido sin marco (de un service worker): no es del marco */
+    }
+    pedidos.push({ frame, url: r.url() });
+  });
+  // lo del marco (todo menos el anfitrión y su GitHub simulado) llega como lo sirve PantherIA
+  await page.route(
+    (url) => url.origin === WEB && !/^\/(e2e|tools)\//.test(url.pathname),
+    async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, headers: { ...res.headers(), ...CABECERAS_GB } });
+    },
+  );
+
+  await page.goto(`${WEB}/e2e/anfitrion.html?repo=o/r`);
+  const marco = page.frameLocator('iframe');
+  await expect(marco.locator('#status')).not.toHaveAttribute('data-state', 'loading', { timeout: 20_000 });
+  const frame = page.frames().find((f) => f !== page.mainFrame());
+  // la URL del marco queda como la puso el anfitrión: no se guardan pestañas ni se reescribe ?repo=
+  expect(frame.url()).toBe(`${WEB}/index.html?host=1&repo=o%2Fr&lang=es&theme=light`);
+
+  // el marco avisó que está listo y le pidió GitHub al anfitrión, en modo GraphQL (el token de relleno)
+  await expect.poll(async () => (await recibidos(page)).map((m) => m.type)).toContain('ready');
+  await expect.poll(async () => (await recibidos(page)).some((m) => m.type === 'fetch' && m.url === 'https://api.github.com/graphql' && m.method === 'POST')).toBe(true);
+
+  // el repo del anfitrión, cargado: su título y sus commits en la vista de texto
+  await expect(marco.locator('#repo-link')).toHaveText('o/r', { timeout: 20_000 });
+  await marco.locator('#textview-btn').click();
+  await expect(marco.locator('#textview')).toBeVisible();
+  await expect.poll(() => marco.locator('#textview-body .tv-commit').count()).toBeGreaterThan(0);
+  await marco.locator('#textview-close').click();
+  await expect(marco.locator('#textview')).toBeHidden();
+
+  // lo que es del anfitrión o no aplica, oculto con `hidden` (así la paleta de comandos tampoco lo ofrece)
+  for (const sel of ['#repo-form', '#settings-btn', '#tv-btn', '#notify-btn']) await expect(marco.locator(sel), sel).toBeHidden();
+  const ocultos = await frame.evaluate(() =>
+    Object.fromEntries(['#repo-form', '#demo-btn', '#practice-btn', '#rehearse-btn', '#folder-btn', '#settings-btn', '#token-banner', '#tv-btn', '#all-tv-btn', '#notify-btn'].map((s) => [s, document.querySelector(s).hidden])),
+  );
+  expect(Object.entries(ocultos).filter(([, hidden]) => !hidden)).toEqual([]);
+  expect(await frame.evaluate(() => document.querySelector('#tabs-row').hidden)).toBe(true);
+
+  // un enlace de GitHub se le pide al anfitrión: el marco no navega ni abre nada
+  const antes = frame.url();
+  await marco.locator('#repo-link').click();
+  await expect.poll(async () => (await recibidos(page)).filter((m) => m.type === 'open').map((m) => m.url)).toEqual(['https://github.com/o/r']);
+  expect(frame.url()).toBe(antes);
+  expect(page.context().pages()).toHaveLength(1);
+
+  // el tema lo manda el anfitrión
+  await expect(marco.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.evaluate(() => window.anfitrion.tema('dark'));
+  await expect(marco.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  // 2D y 3D funcionan
+  await marco.locator('#view-2d').click();
+  await expect(marco.locator('#view-2d')).toHaveAttribute('aria-pressed', 'true');
+  await expect(marco.locator('#graph')).toBeVisible();
+  await expect(marco.locator('#graph3d')).toBeHidden();
+  await marco.locator('#view-3d').click();
+  await expect(marco.locator('#view-3d')).toHaveAttribute('aria-pressed', 'true');
+  await expect(marco.locator('#graph3d')).toBeVisible();
+  await expect(marco.locator('#graph')).toBeHidden();
+
+  // la vista de agentes queda, sin la tarjeta del gasto en IA (sus claves serían del marco)
+  await marco.locator('#view-agents').click();
+  await expect(marco.locator('#agents')).toBeVisible();
+  await expect(marco.locator('#ag-list')).toBeVisible();
+  await expect(marco.locator('#ag-spend')).toHaveCount(0);
+  await marco.locator('#view-3d').click();
+  await expect(marco.locator('#agents')).toBeHidden();
+
+  // todo lo que pidió cumplía las reglas del anfitrión (lecturas a api.github.com con las cabeceras de la lista)
+  expect(await page.evaluate(() => window.anfitrion.rechazados)).toEqual([]);
+  // el marco no pidió nada salvo a su mismo servidor: GitHub siempre por el anfitrión
+  const delMarco = pedidos.filter((p) => p.frame === frame).map((p) => p.url);
+  expect(delMarco.length).toBeGreaterThan(0);
+  expect(delMarco.filter((u) => !u.startsWith(`${WEB}/`) && !/^(data|blob):/.test(u))).toEqual([]);
+  expect(problems).toEqual([]);
+});

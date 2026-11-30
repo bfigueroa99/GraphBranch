@@ -235,22 +235,25 @@
   })();
   U.bitbucketBase = BITBUCKET_URL;
   const EMBED = document.documentElement.classList.contains('embed'); // ?embed=1, ver i18n.js
+  // ?host=1 dentro de un marco (ver i18n.js y host.js): la red, la cuenta y el repo son del anfitrión. Quedan todas las
+  // vistas; se apaga lo que es suyo o no aplica ahí (repos, tokens, pestañas, TV, notificaciones, gasto, Sentry, editar)
+  const HOST = !!GB.host?.active;
   const embedBranch = EMBED ? GB.embedOptions(location.search)?.branch || '' : ''; // &branch=nombre: solo esa rama y la por defecto
   const embedPr = EMBED ? !!GB.embedOptions(location.search)?.pr : false; // &pr=1: solo las ramas con un PR abierto
   const embedMax = EMBED ? GB.embedOptions(location.search)?.max || 0 : 0; // &max=N: tope de ramas de la capa
   const settings = {
-    token: desktop ? '' : U.secret.get('token', ''),
-    gitlabToken: desktop ? '' : U.secret.get('gitlabToken', ''),
-    codebergToken: desktop ? '' : U.secret.get('codebergToken', ''),
-    bitbucketToken: desktop ? '' : U.secret.get('bitbucketToken', ''),
-    azureToken: desktop ? '' : U.secret.get('azureToken', ''),
+    token: desktop || HOST ? '' : U.secret.get('token', ''),
+    gitlabToken: desktop || HOST ? '' : U.secret.get('gitlabToken', ''),
+    codebergToken: desktop || HOST ? '' : U.secret.get('codebergToken', ''),
+    bitbucketToken: desktop || HOST ? '' : U.secret.get('bitbucketToken', ''),
+    azureToken: desktop || HOST ? '' : U.secret.get('azureToken', ''),
     // el de un Bitbucket propio, aparte y atado a su dirección: si ?bitbucket= es otro, no se usa (ni se pisa hasta guardar Ajustes)
-    bbdcToken: desktop ? '' : GB.BitbucketServerSource.unpack(U.secret.get('bbdcToken', ''), BITBUCKET_URL),
+    bbdcToken: desktop || HOST ? '' : GB.BitbucketServerSource.unpack(U.secret.get('bbdcToken', ''), BITBUCKET_URL),
     // el de un Forgejo/Gitea propio, igual: aparte y atado a su dirección (?forge=)
-    forgeToken: desktop ? '' : GB.CodebergSource.unpack(U.secret.get('forgeToken', ''), FORGE_URL),
+    forgeToken: desktop || HOST ? '' : GB.CodebergSource.unpack(U.secret.get('forgeToken', ''), FORGE_URL),
     // las otras cuentas de GitHub: cada token atado a un dueño u organización, solo para sus repos ('account2' es
     // donde se guardaba la segunda cuenta de antes, que pasa a ser la primera de la lista)
-    accounts: desktop ? [] : GB.GitHubSource.unpackAccounts(U.secret.get('account2', '')),
+    accounts: desktop || HOST ? [] : GB.GitHubSource.unpackAccounts(U.secret.get('account2', '')),
     depth: U.store.get('depth', 40),
     marks: U.store.get('marks', true) !== false, // tags y entornos de despliegue (2 consultas más por repo de GitHub)
   };
@@ -404,6 +407,7 @@
     panOf: (a) => (graph === graph3d && (a.repo == null || a.repo === active?.key) ? graph3d.panOf(a.branch) : 0),
     onLive: (n) => feedPanel.arrived(n),
   });
+  if (HOST) feed.notifySupported = feed.notify = false; // dentro del anfitrión los avisos son suyos (y un marco aislado no los pide)
 
   /* ---------- el panel de actividad: su borde se arrastra (o se mueve con las flechas) y se pliega a una franja ----------
      Los dos se recuerdan en este navegador. Solo en pantallas anchas: en una columna el panel va debajo del grafo. */
@@ -579,7 +583,7 @@
 
   let editTab = null; // el repo del archivo que se edita
   /** ¿Se pueden editar los archivos de este repo? (GitHub, GitLab, Codeberg y la demo; no la práctica ni la capa embebida) */
-  const canEditTab = (tab) => !!tab?.source?.canEdit?.() && !EMBED && !tab.source.data.repo.practice;
+  const canEditTab = (tab) => !!tab?.source?.canEdit?.() && !EMBED && !HOST && !tab.source.data.repo.practice;
   /** El campo de Ajustes del token que escribe en el servicio de ese repo. */
   const tokenFieldOf = (tab) => ({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, azure: el.azureTokenInput })[tab?.source?.host] || el.tokenInput;
   const editor = GB.editor.mount($('#editor'), {
@@ -664,7 +668,8 @@
     if (host === 'codeberg') return new GB.CodebergSource({ owner, name, token: settings.codebergToken, ...remembered });
     if (host === 'forgejo') return new GB.CodebergSource({ owner, name, webUrl: FORGE_URL, avatars: desktop, serverToken: settings.forgeToken, ...remembered });
     if (host === 'gitlab') return new GB.GitLabSource({ path: `${owner}/${name}`, token: settings.gitlabToken, webUrl: GITLAB_URL, avatars: desktop, ...remembered });
-    return new GB.GitHubSource({ owner, name, token: GB.GitHubSource.tokenFor(owner, settings.token, settings.accounts), apiUrl: API_URL, ...remembered });
+    // en modo anfitrión, el token de relleno: GraphBranch usa GraphQL y el anfitrión pone el del repo abierto
+    return new GB.GitHubSource({ owner, name, token: HOST ? GB.host.TOKEN : GB.GitHubSource.tokenFor(owner, settings.token, settings.accounts), apiUrl: API_URL, ...remembered });
   }
 
   /** Suma una pestaña al final, con su fuente, sin mostrarla ni arrancarla. */
@@ -1072,12 +1077,12 @@
   /** ¿Se puede ensayar sobre lo que se ve? Solo un repo real ya cargado y con ramas. */
   function updateRehearse() {
     const d = source?.data;
-    el.rehearseBtn.hidden = !(d && !d.repo.demo && d.loaded && d.branches.size);
+    el.rehearseBtn.hidden = HOST || !(d && !d.repo.demo && d.loaded && d.branches.size);
   }
 
   /** Recuerda qué repos se siguen y cuál está a la vista; la URL los lleva también, para compartirla. */
   function saveTabs() {
-    if (EMBED) return; // un iframe ajeno no pisa los repos que la persona sigue en la app
+    if (EMBED || HOST) return; // un iframe ajeno no pisa los repos que la persona sigue en la app (ni su URL, en el anfitrión)
     const names = realTabs().map(savedName);
     const shown = active && !active.demo ? savedName(active) : null;
     U.store.set('repos', names.length ? names : null);
@@ -1112,7 +1117,7 @@
   function renderTabs() {
     const box = el.repoTabs;
     box.hidden = tabs.length < 2;
-    el.tabsRow.hidden = box.hidden || EMBED;
+    el.tabsRow.hidden = box.hidden || EMBED || HOST;
     feed.setMulti(tabs.length > 1);
     tabs.forEach((tab, i) => {
       tab.el ||= makeTabEl(tab);
@@ -1448,7 +1453,7 @@
   /** Entra o sale de la vista conjunta (se recuerda y viaja en la URL, ?all=1). Con un solo repo no hay. En modo TV
       también (la pantalla compartida con todos los repos a la vez), sin guardarse. */
   function setAll(on, { save = true } = {}) {
-    on = !!on && tabs.length > 1 && !EMBED;
+    on = !!on && tabs.length > 1 && !EMBED && !HOST;
     if (on === allOn) return renderAllTab();
     if (tv.on) save = false; // lo que se cambia en TV no se guarda: al salir queda la vista de antes
     if (on && tv.on && agentsOn) setAgentsView(false, { save: false }); // en TV, una pantalla por vez
@@ -3253,7 +3258,7 @@
 
   /** Consulta el gasto de cada servicio conectado (en escritorio, lo hace el proceso principal) y rehace el tablero. */
   async function refreshSpend({ force = false } = {}) {
-    if (spendState.busy || (!force && Date.now() - spendState.at < SPEND_EVERY)) return;
+    if (HOST || spendState.busy || (!force && Date.now() - spendState.at < SPEND_EVERY)) return;
     spendState.busy = true;
     try {
       if (!spendState.loaded) await loadSpendKeys();
@@ -3284,6 +3289,7 @@
       modelos y, con OmniRoute, cada agente (su clave), con su color si el agente trabaja en este repo. En la demo, sin
       servicios conectados, un ejemplo que lo dice. */
   function spendMarkup(data, r, slot) {
+    if (HOST) return ''; // en el anfitrión no hay claves de gasto: el tablero va sin su tarjeta
     const demo = !!data.repo?.demo && !spendAny();
     const results = demo ? GB.spend.demo({ days: spendDays }) : [...spendState.results.values()];
     const name = (s) => GB.spend.NAMES[s] || s;
@@ -4060,7 +4066,7 @@
   function renderTokenBanner() {
     const data = source?.data;
     // el aviso es del token de GitHub: a un proyecto de GitLab o de Codeberg, o a un repo local, no le cambia nada
-    const show = data && !data.repo.demo && !FORGES[data.repo.host] && data.repo.host !== 'local' && !settings.token && data.mode;
+    const show = !HOST && data && !data.repo.demo && !FORGES[data.repo.host] && data.repo.host !== 'local' && !settings.token && data.mode; // en el anfitrión el token es suyo
     el.tokenBanner.hidden = !show;
     if (!show) return;
     el.tokenBannerText.textContent =
@@ -4212,9 +4218,9 @@
           <p class="ov-title">${U.esc(t('overlay.error.title'))}</p>
           <p>${U.esc(i18n.text(message))}</p>
           <div class="ov-actions">
-            ${fatal ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
-            <button type="button" class="btn ${fatal ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
-            <button type="button" class="btn btn-ghost" data-ov="demo">${U.esc(t('overlay.viewDemo'))}</button>
+            ${fatal && !HOST ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
+            <button type="button" class="btn ${fatal && !HOST ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
+            ${HOST ? '' : `<button type="button" class="btn btn-ghost" data-ov="demo">${U.esc(t('overlay.viewDemo'))}</button>`}
           </div>
         </div>`;
     }
@@ -4252,6 +4258,8 @@
   /* Abrir carpeta (solo en la app de escritorio): el diálogo del sistema elige un repo de esta máquina y el
      proceso principal lo lee con git; la página recibe su id (electron/git.js). */
   el.folderBtn.hidden = !desktop?.git;
+  // en el anfitrión el repo lo elige él: fuera el formulario y sus botones (con `hidden`, así la paleta tampoco los ofrece)
+  if (HOST) for (const b of [el.repoForm, el.demoBtn, el.practiceBtn, el.rehearseBtn, el.folderBtn]) b.hidden = true;
   el.folderBtn.addEventListener('click', async () => {
     try {
       const picked = await desktop.git.pick();
@@ -4574,6 +4582,7 @@
 
   el.tvBtn.addEventListener('click', () => setTV(!tv.on, true));
   el.allTvBtn.addEventListener('click', () => setTV(!tv.on, true));
+  if (HOST) el.tvBtn.hidden = el.allTvBtn.hidden = true; // una pantalla compartida no es una hoja dentro de otra app
   el.tvAgents.addEventListener('click', () => tvShowAgents());
   el.tvAll.addEventListener('click', () => tvShowAll(!allOn));
   el.tvExit.addEventListener('click', () => setTV(false));
@@ -4790,7 +4799,7 @@
   function webErrors() {
     const meta = document.querySelector('meta[name="sentry-dsn"]');
     const dsn = meta?.content?.trim() || '';
-    if (desktop || !dsn) return null;
+    if (desktop || HOST || !dsn) return null; // en el anfitrión, el marco no tiene red propia
     let origin = '';
     try {
       const u = new URL(dsn);
@@ -4929,6 +4938,7 @@
   const showToggle = (input, toggle) => (toggle.textContent = input.type === 'password' ? t('settings.show') : t('settings.hide'));
 
   el.settingsBtn.addEventListener('click', () => openSettings());
+  if (HOST) el.settingsBtn.hidden = true; // los tokens y los avisos son del anfitrión (el aviso de token tampoco sale)
   $('#token-banner-btn').addEventListener('click', () => openSettings());
   el.settingsCancel.addEventListener('click', closeSettings);
   for (const [input, toggle] of tokenFields) {
@@ -5148,7 +5158,7 @@
     urlRepos = q.getAll('repo').flatMap((r) => r.split(',')).map((r) => r.trim()).filter(Boolean);
     // compartido desde el menú del móvil (share_target del manifiesto): ese repo se abre a la vista, y los
     // ?shared_*= salen de la dirección (recargar o copiar el enlace no los arrastra; ?repo= lo pone saveTabs)
-    const shared = EMBED ? '' : U.sharedRepo(q);
+    const shared = EMBED || HOST ? '' : U.sharedRepo(q);
     if (shared) urlRepos.unshift(shared);
     if (U.SHARE_PARAMS.some((k) => q.has(k))) {
       const url = new URL(location.href);
@@ -5170,7 +5180,7 @@
     initialText = !EMBED && GB.textview.openParam(q);
     initialPr = EMBED ? 0 : GB.search.prParam(q);
     initialConflicts = !EMBED && GB.health.conflictsParam(q);
-    initialTV = !EMBED && q.has('tv') && !/^(0|false|no|off)$/i.test(q.get('tv'));
+    initialTV = !EMBED && !HOST && q.has('tv') && !/^(0|false|no|off)$/i.test(q.get('tv'));
     initialAll = EMBED ? false : GB.overview.allParam(q);
     const av = EMBED ? null : GB.allspace.viewParam(q); // ?all=3d: la vista conjunta en 3D (sin guardarlo)
     if (av) allView = av;
@@ -5180,10 +5190,11 @@
 
   /** Sigue los repos guardados y los de la URL; muestra el de la URL, el último que se miraba o el primero. */
   function start() {
-    wantAll = !EMBED && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
-    const saved = U.store.get('repos', null);
-    const shown = U.store.get('repo', null);
-    const list = EMBED ? [] : Array.isArray(saved) ? saved : typeof shown === 'string' ? [shown] : []; // antes se seguía uno solo
+    wantAll = !EMBED && !HOST && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
+    // en el anfitrión, solo los de ?repo=: nada de lo guardado en este navegador
+    const saved = HOST ? null : U.store.get('repos', null);
+    const shown = HOST ? null : U.store.get('repo', null);
+    const list = EMBED || HOST ? [] : Array.isArray(saved) ? saved : typeof shown === 'string' ? [shown] : []; // antes se seguía uno solo
     const parse = (input) => (typeof input === 'string' && U.parseRepo(input)) || null;
     const repos = new Map(); // clave -> repo: los guardados y después los de la URL, sin repetir
     for (const p of [...list, ...urlRepos].map(parse)) if (p && !repos.has(keyOf(p))) repos.set(keyOf(p), p);

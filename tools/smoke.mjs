@@ -5562,6 +5562,55 @@ if (seccion('Calidad del 3D'))
     const r = await lienzo(await enMarco('high'));
     if (r?.antialias !== true) throw new Error(`el contexto del 3D: ${JSON.stringify(r)}`);
   });
+  await step(page, 'con la página en el fondo, perder el contexto no baja el nivel: al volver a verse, el 3D se rearma en el mismo (high)', async () => {
+    // el celular suelta la GPU de una página que pasa al fondo: eso no es falta de memoria
+    const fondo = await enMarco('high');
+    await fondo.waitForFunction(() => window.__g3?.nodes.size > 0, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en high no llegó a dibujar los commits del repo');
+    });
+    const viejo = await fondo.evaluate(() => {
+      // la página «se oculta»: visibilityState del documento, y su aviso
+      window.__vis = 'hidden';
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis });
+      document.dispatchEvent(new Event('visibilitychange'));
+      // este oyente va después del de la app: cuando corre, la app ya atendió la pérdida
+      document.querySelector('#graph3d canvas.g3-canvas').addEventListener('webglcontextlost', () => (window.__perdio = true));
+      return (window.__viejo = window.__g3).nodes.size;
+    });
+    await perder(fondo);
+    await fondo.waitForFunction(() => window.__perdio, null, { timeout: T(5000) });
+    await page.waitForTimeout(300);
+    const oculta = await fondo.evaluate(() => ({
+      mismo: document.querySelector('#graph3d canvas.g3-canvas') === window.__perdido,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+    }));
+    const a0 = await avisos();
+    if (a0 !== 'high:start high:ready' || !oculta.mismo || !oculta.boton) throw new Error(`en el fondo no tenía que pasar nada: ${JSON.stringify(oculta)}, avisos «${a0}»`);
+    await fondo.evaluate(() => {
+      window.__vis = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForFunction(() => window.anfitrion.recibidos.filter((m) => m.type === 'quality' && m.state === 'ready').length >= 2, null, { timeout: T(20000) }).catch(async () => {
+      throw new Error(`al volver a verse el 3D no se rearmó (avisos: «${await avisos()}»)`);
+    });
+    const a = await avisos();
+    if (a !== 'high:start high:ready high:start high:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+    await fondo.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) });
+    const r = await fondo.evaluate(() => ({
+      nuevo: document.querySelector('#graph3d canvas.g3-canvas') !== window.__perdido,
+      lienzos: document.querySelectorAll('#graph3d canvas.g3-canvas').length,
+      commits: window.__g3.nodes.size,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+    }));
+    if (!r.nuevo || r.lienzos !== 1 || r.commits !== viejo || !r.boton) throw new Error(`después de volver: ${JSON.stringify(r)} (el caído tenía ${viejo} commits)`);
+    const c = await lienzo(fondo);
+    if (c?.antialias !== true || c.lost) throw new Error(`el contexto del 3D nuevo: ${JSON.stringify(c)}`);
+    // un segundo aviso de «visible» no rearma otra vez: el oyente fue de una sola vez
+    await fondo.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(300);
+    const a2 = await avisos();
+    if (a2 !== a) throw new Error(`otro «visible» volvió a rearmar: «${a2}»`);
+  });
   let frame = null;
   await step(page, 'en medium, al perderse el contexto de WebGL el 3D sigue, un nivel más abajo (low), y lo avisa', async () => {
     frame = await enMarco('medium');

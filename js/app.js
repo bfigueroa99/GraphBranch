@@ -4674,11 +4674,26 @@
     el.view3d.title = graph3d ? '' : t(q3d === '2d' ? 'quality.off' : 'webgl.missing');
   }
 
-  /** Se perdió el contexto de WebGL del 3D (el equipo se quedó sin memoria de video, o el navegador lo soltó): se baja un
-      nivel en vivo, avisando igual que al arrancar, y por debajo de `low` queda la vista 2D, sin 3D. El 3D caído se va con
-      su contenedor, que se cambia por uno limpio: así no quedan sus etiquetas ni lo que escuchaba ahí. */
+  /** Se perdió el contexto de WebGL del 3D. Con la página a la vista, el equipo se quedó sin memoria de video: se baja un
+      nivel en vivo, y por debajo de `low` queda la vista 2D, sin 3D. Con la página en el fondo no: el celular (iOS Safari,
+      Chrome de Android) suelta la GPU de la página que pasa al fondo, y bajar ahí dejaría guardado un nivel de menos por
+      cada cambio de app. Entonces se espera a que la página vuelva a verse y se rearma en el mismo nivel, una sola vez. */
+  let back3d = null; // el oyente que espera a que la página vuelva a verse, si hay uno
   function lost3d(old) {
-    if (old !== graph3d) return; // uno que ya se desechó
+    if (old !== graph3d || back3d) return; // uno que ya se desechó, o que ya espera
+    if (document.visibilityState !== 'hidden') return swap3d(old, GB.quality.lower(q3d));
+    back3d = () => {
+      if (document.visibilityState === 'hidden') return;
+      document.removeEventListener('visibilitychange', back3d);
+      back3d = null;
+      if (old === graph3d) swap3d(old, q3d);
+    };
+    document.addEventListener('visibilitychange', back3d);
+  }
+
+  /** Cambia el 3D caído por uno en `level` (avisando igual que al arrancar), o por ninguno con `2d`. El caído se va con su
+      contenedor, que se cambia por uno limpio: así no quedan sus etiquetas ni lo que escuchaba ahí. */
+  function swap3d(old, level) {
     const focused = el.graph3d.contains(document.activeElement);
     old.dispose();
     const wrap = blank3d.cloneNode(false);
@@ -4686,7 +4701,7 @@
     el.graph3d.replaceWith(wrap);
     el.graph3d = wrap;
     graph3d = null;
-    q3d = GB.quality.lower(q3d);
+    q3d = level;
     if (q3d !== '2d') {
       try {
         graph3d = make3d(q3d);

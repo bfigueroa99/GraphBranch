@@ -57,16 +57,17 @@ test('etiquetas: esquivan todas las esferas cercanas (commits y puntos donde nac
   const obstacles = labels.indexOf('for (const it of this.nodes.values())');
   assert.ok(obstacles > 0, 'cada commit cercano va a la grilla');
   assert.ok(obstacles < labels.indexOf('for (const s of cand)'), 'antes de ubicar las etiquetas');
-  // prueba los cuatro lados, cerca y más lejos, antes de atenuarse (atenuada parecía deshabilitada)
-  assert.equal(G.LABEL_TRIES, 8);
-  assert.match(labels, /const o = k < 4 \? off : off \* 1\.7 \+ 10;/);
+  // prueba los cuatro lados, a tres distancias, antes de atenuarse (atenuada parecía deshabilitada)
+  assert.equal(G.LABEL_TRIES, 12);
+  assert.match(labels, /const o = k < 4 \? off : k < 8 \? off \* 1\.7 \+ 10 : off \* 2\.5 \+ 22;/);
 });
 
 test('una etiqueta sin lugar libre que taparía una esfera, o cuya punta se perdió en la bruma, se oculta', () => {
   assert.equal(G.labelLost(true, 50, 40, 150), true, 'atenuada encima de main parecía su nombre');
   assert.equal(G.labelLost(false, 50, 40, 150), false);
   assert.equal(G.labelLost(false, 145, 40, 150), true, 'la punta casi no se ve: nombraría algo invisible');
-  assert.equal(G.labelLost(false, 120, 40, 150), false, 'en la bruma, pero todavía se ve');
+  assert.equal(G.labelLost(false, 110, 40, 150), false, 'en la bruma, pero todavía se ve');
+  assert.equal(G.labelLost(false, 130, 40, 150), true, 'su punta ya es un fantasma: no se sabría a qué nombra');
   const s = src('graph3d.js');
   assert.match(s, /const lost = !space && labelLost\(hit && this\.gridHits\(s, true\), s\.dist, fog\.near, fog\.far\);/);
   assert.match(s, /if \(lost && it\.data\.chain !== hl\)/, 'la resaltada, nunca');
@@ -92,8 +93,9 @@ test('aristas: nunca más finas que MIN_PX en pantalla (más finas se cortaban e
   assert.ok(G.pxAt(46, 1200) < G.pxAt(46, 600), 'con más píxeles, cada uno mide menos');
   const s = src('graph3d.js');
   const thin = s.slice(s.indexOf('const THIN_GLSL'), s.indexOf('const NEAR_FS'));
-  assert.match(thin, /max\( 1\.0, gbPx \* gbDepth \* \$\{\(MIN_PX \/ 2\)\.toFixed\(2\)\} \/ max\( gbR, 1e-5 \) \)/, 'el radio sube hasta medio MIN_PX');
+  assert.match(thin, /float gbWide = max\( 1\.0, gbPx \* gbDepth \* \$\{\(MIN_PX \/ 2\)\.toFixed\(2\)\} \/ max\( gbR, 1e-5 \) \)/, 'el radio sube hasta medio MIN_PX');
   assert.match(s, /this\.u\.px\.value = pxAt\(this\.camera\.fov, H\);/, 'se recalcula al cambiar de tamaño');
+  assert.match(s, /gbP \/= vGbWide \* vGbWide;/, 'en un tubo ensanchado los pulsos se apagan: se leían como guiones');
   // los tres materiales de tubos lo usan
   assert.equal((s.match(/flowHook\(this\.u\.(flow|noFlow), this\.u\.time, this\.u\.fog, this\.u\.thin, this\.u\.near, this\.u\.px\)/g) || []).length, 2);
   assert.match(s, /thinHook\(this\.u\.thin, this\.u\.near, this\.u\.px\)/);

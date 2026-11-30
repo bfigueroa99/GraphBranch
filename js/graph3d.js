@@ -64,9 +64,9 @@
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
   const RADIAL_MID = 8; // con miles de tramos
   const THIN_D = 12; // a menos de esta distancia de la cámara los tubos se afinan: tope de grosor aparente
-  const LOST_FOG = 0.9; // con la punta tan metida en la niebla (de 0 a 1), su etiqueta ya no se muestra
-  const LABEL_TRIES = 8; // lugares que prueba la etiqueta de una rama antes de atenuarse: cuatro lados, cerca y más lejos
-  const MIN_PX = 1.5; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
+  const LOST_FOG = 0.75; // con la punta tan metida en la niebla (de 0 a 1), su etiqueta ya no se muestra: un solo criterio
+  const LABEL_TRIES = 12; // lugares que prueba la etiqueta de una rama antes de atenuarse: cuatro lados, a tres distancias
+  const MIN_PX = 2; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
   /** A cuántos píxeles de su punta va una etiqueta (en la dirección `dx`, `dy`, unitaria) para que su caja (de alto `h`,
       anclada por el borde del lado hacia el que va, o centrada en alto) no toque el cuadrado inscrito de su esfera, de
       radio `rr` en la pantalla. Nunca menos que `base`. */
@@ -173,9 +173,11 @@
       float gbDepth = -( modelViewMatrix * vec4( gbAxis, 1.0 ) ).z;
       float gbK = clamp( gbDepth / gbThin, 0.05, 1.0 );
       float gbR = length( instanceMatrix[ 0 ].xyz ) * gbK;
-      transformed.xy *= gbK * max( 1.0, gbPx * gbDepth * ${(MIN_PX / 2).toFixed(2)} / max( gbR, 1e-5 ) );
+      float gbWide = max( 1.0, gbPx * gbDepth * ${(MIN_PX / 2).toFixed(2)} / max( gbR, 1e-5 ) );
+      transformed.xy *= gbK * gbWide;
     #else
       vec3 gbAxis = transformed;
+      float gbWide = 1.0;
     #endif`;
 
   /* En el espacio las aristas se apagan junto a la cámara: al entrar en una galaxia, su brazo y los
@@ -216,20 +218,23 @@
       // el pulso se mide sobre el eje del tubo, no sobre su superficie: así su frente es
       // perpendicular al tubo y no una cuña (de cerca se veía como una punta de flecha)
       sh.vertexShader =
-        'uniform vec2 gbFog;\nuniform float gbThin;\nuniform float gbPx;\nvarying vec3 vGbPos;\n' +
+        'uniform vec2 gbFog;\nuniform float gbThin;\nuniform float gbPx;\nvarying vec3 vGbPos;\nvarying float vGbWide;\n' +
         sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL).replace(
           '#include <project_vertex>',
           `#include <project_vertex>${FOG_CULL_GLSL}
-          vGbPos = ( modelMatrix * vec4( gbAxis, 1.0 ) ).xyz;`,
+          vGbPos = ( modelMatrix * vec4( gbAxis, 1.0 ) ).xyz;
+          vGbWide = gbWide;`,
         );
       sh.fragmentShader =
-        'uniform float gbFlow;\nuniform float gbTime;\nvarying vec3 vGbPos;\n' +
+        'uniform float gbFlow;\nuniform float gbTime;\nvarying vec3 vGbPos;\nvarying float vGbWide;\n' +
         sh.fragmentShader.replace(
           EMISSIVE,
           `${EMISSIVE}${TINT_GLSL}
           float gbQ = fract( vGbPos.z * 0.11 - gbTime * 0.24 + length( vGbPos.xy ) * 0.37 );
           // cometa: la cola sube despacio y el frente se apaga suave, sin corte seco
           float gbP = smoothstep( 0.6, 0.93, gbQ ) * ( 1.0 - smoothstep( 0.93, 1.0, gbQ ) );
+          // en un tubo lejano, ensanchado hasta el piso de grosor, los pulsos se leían como guiones: se apagan
+          gbP /= vGbWide * vGbWide;
           totalEmissiveRadiance += mix( diffuseColor.rgb, vec3( 1.0 ), 0.35 ) * gbP * gbFlow;`,
         );
       nearFade(sh, near);
@@ -3094,12 +3099,12 @@
         // costado (si va de un lado) o por arriba o por abajo
         const off = labelOffset(dx, dy, s.rr, s.h, it.data.own ? 18 : 12);
         // primero hacia afuera del tronco; si ahí pisa algo, del otro lado, arriba y abajo, y después lo mismo algo más
-        // lejos, antes de atenuarse (atenuada, parecía deshabilitada aunque no tuviera otra etiqueta encima)
+        // lejos y más lejos todavía, antes de atenuarse (atenuada, parecía deshabilitada aunque no tuviera otra encima)
         let hit = true;
         for (let k = 0; k < LABEL_TRIES && hit; k++) {
           const sx = k & 1 ? -dx : dx;
           const sy = k & 2 ? -dy : dy;
-          const o = k < 4 ? off : off * 1.7 + 10;
+          const o = k < 4 ? off : k < 8 ? off * 1.7 + 10 : off * 2.5 + 22;
           s.x = clamp(s.px + sx * o - (sx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
           s.y = s.py + sy * o - s.h / 2;
           hit = this.gridHits(s);

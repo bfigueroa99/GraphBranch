@@ -1951,6 +1951,7 @@
     /** Dibuja la escena en este instante y devuelve su canvas, para copiarlo en esta misma tarea:
         WebGL no conserva el cuadro (preserveDrawingBuffer apagado), así que más tarde estaría vacío. */
     renderNow() {
+      if (this.renderer.getContext().isContextLost()) return this.canvas; // ver frame()
       this.beforeRender();
       this.renderer.render(this.scene, this.camera);
       return this.canvas;
@@ -1975,7 +1976,10 @@
       const full = this.needsRender || camMoved || sceneMoved || worldMoved || spaceMoved;
       // en reposo los pulsos, el polvo y las estrellas siguen vivos, pero a ~30 fps
       const ambient = this.motion && !this.hold && this.nodes.size > 0 && now - this.lastRender >= AMBIENT_MS;
-      if (full || ambient) {
+      /* Con el contexto de WebGL perdido no se dibuja nada. three se entera recién con el evento webglcontextlost, que llega
+         en otra tarea: un cuadro en el medio que estrena un material (los commits que acaban de llegar) lo compila con el
+         contexto perdido, y getProgramInfoLog da null («Cannot read properties of null (reading 'trim')»). */
+      if ((full || ambient) && !this.renderer.getContext().isContextLost()) {
         this.beforeRender();
         this.renderer.render(this.scene, this.camera);
         // el primer cuadro dibujado (con el contexto vivo): el nivel alcanzó (ver app.js)

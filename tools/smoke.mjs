@@ -5611,6 +5611,35 @@ if (seccion('Calidad del 3D'))
     const a2 = await avisos();
     if (a2 !== a) throw new Error(`otro «visible» volvió a rearmar: «${a2}»`);
   });
+  await step(page, 'un cuadro entre la pérdida del contexto y su aviso no dibuja: estrenar un material ahí no lanza, y después baja un nivel', async () => {
+    // three se entera de la pérdida recién con webglcontextlost, que llega en otra tarea. En la puerta completa, con el equipo
+    // cargado, el cuadro que dibujaba por primera vez los commits recién llegados caía en ese hueco, three compilaba su
+    // material con el contexto perdido y lanzaba «Cannot read properties of null (reading 'trim')»
+    const f = await enMarco('high');
+    await f.waitForFunction(() => window.__g3?.nodes.size > 0 && window.__g3.drawn, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en high no llegó a dibujar los commits del repo');
+    });
+    const error = await f.evaluate(() => {
+      const g = (window.__viejo = window.__g3);
+      g.renderer.getContext().getExtension('WEBGL_lose_context').loseContext();
+      // en el mismo turno, antes del aviso: un cuadro con algo que three todavía no compiló
+      g.scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial({ color: 0x2ea043 })));
+      g.needsRender = true;
+      try {
+        g.frame(performance.now());
+        return '';
+      } catch (err) {
+        return err.message;
+      }
+    });
+    if (error) throw new Error(`el cuadro con el contexto perdido lanzó: ${error}`);
+    await listo('medium');
+    await f.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) }).catch(() => {
+      throw new Error('el 3D nuevo no dibujó ningún cuadro');
+    });
+    const a = await avisos();
+    if (a !== 'high:start high:ready medium:start medium:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+  });
   let frame = null;
   await step(page, 'en medium, al perderse el contexto de WebGL el 3D sigue, un nivel más abajo (low), y lo avisa', async () => {
     frame = await enMarco('medium');

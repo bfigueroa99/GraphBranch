@@ -96,3 +96,44 @@ test('writeAgents sin marcas de agentes no lanza y borra lo que decía el lienzo
   assert.equal(g.wrap.dataset.agents, undefined);
   assert.equal(g.iAgArc.n + g.iAgHead.n + g.iAgPin.n + g.iAgPinP.n, 0);
 });
+
+/** Un 3D a medias para frame(): lo que corre en cada cuadro, con un renderer falso cuyo contexto se puede perder. */
+function paraCuadros() {
+  const gl = { lost: false, isContextLost() {
+    return this.lost;
+  } };
+  const log = { renders: 0, first: 0 };
+  const g = Object.create(Graph3D.prototype);
+  Object.assign(g, {
+    active: true, W: 800, onScreen: true, motion: false, hold: false, u: { time: { value: 0 } },
+    needsRender: true, nodes: new Map(), lastNow: 0, lastRender: 0, prevFull: false, drawn: false,
+    opts: { onFirstFrame: () => log.first++ },
+    canvas: {},
+    renderer: { getContext: () => gl, render: () => log.renders++ },
+    world: null, gx: null, flight: null,
+    stepCamera: () => false, stepScene: () => false, beforeRender() {}, placeLabels() {}, adapt() {}, hover() {},
+  });
+  g.frame = g.frame.bind(g);
+  return { g, gl, log };
+}
+
+test('con el contexto de WebGL perdido no se dibuja: three se entera recién con el evento, y compilar un material en el medio lanza', () => {
+  const { g, gl, log } = paraCuadros();
+  g.frame(1000);
+  assert.deepEqual([log.renders, log.first], [1, 1], 'con el contexto vivo dibuja y avisa el primer cuadro');
+  // loseContext() (o la GPU que se cae) deja el contexto perdido ya, pero webglcontextlost llega en otra tarea: un cuadro en
+  // el medio que estrena un material (los commits que acaban de llegar) haría compilar a three, y getProgramInfoLog da null
+  gl.lost = true;
+  g.needsRender = true;
+  g.frame(1100);
+  assert.equal(log.renders, 1, 'no dibuja con el contexto perdido');
+  assert.equal(g.renderNow(), g.canvas, 'renderNow devuelve el lienzo sin dibujar');
+  assert.equal(log.renders, 1);
+});
+
+test('el primer cuadro con el contexto perdido no cuenta como dibujado', () => {
+  const { g, gl, log } = paraCuadros();
+  gl.lost = true;
+  g.frame(1000);
+  assert.deepEqual([log.renders, log.first, g.drawn], [0, 0, false]);
+});

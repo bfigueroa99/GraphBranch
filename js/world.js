@@ -69,10 +69,8 @@
   /* El fondo del valle es plano bajo el grafo; más afuera, una llanura con lomas, y desde las
      paredes, colinas que crecen hasta montañas con crestas. `valley`: (fondo plano, pie de las
      montañas, cumbres); `uK`: escala del mundo (relieve más ancho y más alto con espirales enormes). */
-  const HEIGHT_GLSL = `
-    uniform float uGround;
-    uniform vec3 uValley;
-    uniform float uK;
+  /* ruido de valor (el mismo hash que heightAt): lo comparten el relieve y la textura del suelo */
+  const NOISE_GLSL = `
     float gbHash( vec2 p ) {
       vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
       p3 += dot( p3, p3.yzx + 33.33 );
@@ -83,7 +81,12 @@
       vec2 f = fract( p );
       vec2 u = f * f * ( 3.0 - 2.0 * f );
       return mix( mix( gbHash( i ), gbHash( i + vec2( 1.0, 0.0 ) ), u.x ), mix( gbHash( i + vec2( 0.0, 1.0 ) ), gbHash( i + vec2( 1.0, 1.0 ) ), u.x ), u.y );
-    }
+    }`;
+  const HEIGHT_GLSL = `
+    uniform float uGround;
+    uniform vec3 uValley;
+    uniform float uK;
+    ${NOISE_GLSL}
     float gbHeight( vec2 p ) {
       float w = abs( p.x );
       vec2 q = p / uK;
@@ -95,18 +98,28 @@
       return uGround + uK * ( dunes + side * side * ( hills * hills * 95.0 + ridge * ridge * ridge * 40.0 ) );
     }`;
 
-  /* terreno: facetas planas iluminadas por el sol, curvas de nivel y bruma hacia el horizonte */
+  /* terreno: un mapa en relieve. La luz del sol sobre la pendiente suave (la normal sale de la misma función de
+     altura, no de la faceta: con facetas, las lomas se veían en escalones), el color por altura (fondo, laderas,
+     cumbres), curvas de nivel cada 3 unidades y maestras cada 15 que siguen subiendo por las laderas aunque las finas
+     ya no quepan, una cuadrícula de mapa tenue en el fondo del valle (desde arriba también se lee el suelo) y la
+     perspectiva aérea: lo lejano se aclara hacia el horizonte. */
   const TERRAIN_VS = `${HEIGHT_GLSL}
     varying vec3 vW;
+    varying vec3 vN;
     void main() {
       vec4 w = modelMatrix * vec4( position, 1.0 );
       w.y = gbHeight( w.xz );
+      float e = 2.0 * uK;
+      float hx = gbHeight( w.xz + vec2( e, 0.0 ) ) - gbHeight( w.xz - vec2( e, 0.0 ) );
+      float hz = gbHeight( w.xz + vec2( 0.0, e ) ) - gbHeight( w.xz - vec2( 0.0, e ) );
+      vN = normalize( vec3( -hx, 2.0 * e, -hz ) );
       vW = w.xyz;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`;
   const TERRAIN_FS = `
     uniform float uGround;
     uniform vec3 uLow;
+    uniform vec3 uMid;
     uniform vec3 uHigh;
     uniform vec3 uLine;
     uniform vec3 uHaze;
@@ -116,21 +129,34 @@
     uniform float uShade;
     uniform float uK;
     varying vec3 vW;
-    void main() {
-      vec3 n = normalize( cross( dFdx( vW ), dFdy( vW ) ) );
-      if ( n.y < 0.0 ) n = -n;
-      float h = ( vW.y - uGround ) / uK;
-      vec3 col = mix( uLow, uHigh, smoothstep( 2.0, 70.0, h ) );
-      col *= 1.0 + uShade * ( dot( n, uSun ) - uSun.y ); // el suelo plano es la referencia
-      // curvas de nivel cada 3 unidades, más marcadas cada 15; ninguna en el fondo del valle
-      float c = h / 3.0;
+    varying vec3 vN;
+    ${NOISE_GLSL}
+    float gbLine( float c, float a, float b ) {
       float fw = fwidth( c );
-      float line = 1.0 - smoothstep( 0.5 * fw, 1.5 * fw, abs( fract( c + 0.5 ) - 0.5 ) );
-      float major = 1.0 - step( 0.5, abs( mod( floor( c + 0.5 ), 5.0 ) ) );
-      line *= smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 0.25, 0.6, fw ) ) * ( 0.65 + 0.7 * major );
+      return ( 1.0 - smoothstep( 0.5 * fw, 1.5 * fw, abs( fract( c + 0.5 ) - 0.5 ) ) ) * ( 1.0 - smoothstep( a, b, fw ) );
+    }
+    void main() {
+      vec3 n = normalize( vN );
+      float h = ( vW.y - uGround ) / uK;
+      vec2 q = vW.xz / uK;
+      vec3 col = mix( uLow, uMid, smoothstep( 1.5, 22.0, h ) );
+      col = mix( col, uHigh, smoothstep( 30.0, 95.0, h ) );
+      // manchas grandes y suaves en el suelo: un llano parejo, visto desde arriba, se leía como vacío
+      col *= 0.95 + 0.1 * gbNoise( q * 0.035 + 7.0 );
+      // la luz: el suelo plano es la referencia; las laderas al sol se aclaran y las de sombra se oscurecen
+      col *= 1.0 + uShade * ( dot( n, uSun ) - uSun.y );
+      col *= 1.0 - 0.18 * ( 1.0 - n.y );
       float d = distance( vW, cameraPosition );
-      col = mix( col, uLine, clamp( line * uLineA * ( 1.0 - smoothstep( 80.0 * uK, 320.0 * uK, d ) ), 0.0, 1.0 ) );
-      gl_FragColor = vec4( mix( col, uHaze, smoothstep( uFogW.x, uFogW.y, d ) ), 1.0 );
+      float minor = gbLine( h / 3.0, 0.25, 0.6 ) * smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 80.0 * uK, 300.0 * uK, d ) );
+      float major = gbLine( h / 15.0, 0.3, 0.75 ) * smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 120.0 * uK, 460.0 * uK, d ) );
+      // la cuadrícula del mapa, cada 40 unidades, solo en el llano y apenas marcada: textura, no protagonista
+      vec2 g = q / 40.0;
+      float grid = max( gbLine( g.x, 0.12, 0.35 ), gbLine( g.y, 0.12, 0.35 ) ) * ( 1.0 - smoothstep( 0.5, 3.0, h ) ) * 0.2;
+      float line = max( max( minor * 0.6, major ), grid );
+      col = mix( col, uLine, clamp( line * uLineA, 0.0, 1.0 ) );
+      // perspectiva aérea: hacia el horizonte se aclara y se enfría, hasta el color del cielo
+      float f = smoothstep( uFogW.x, uFogW.y, d );
+      gl_FragColor = vec4( mix( col, uHaze, f * f * ( 3.0 - 2.0 * f ) ), 1.0 );
     }`;
 
   /* cielo: del horizonte (el color del fondo, para que la bruma se funda) al cenit, con dos
@@ -247,7 +273,8 @@
       this.groundY = this.groundTo = -12;
       this.k = 1;
       this.u = { ground: { value: this.groundY }, valley: { value: this.valley }, k: { value: 1 } };
-      this.sunDir = new THREE.Vector3(-0.42, 0.3, -0.86).normalize();
+      // bajo y adelante, un poco a la izquierda de la mirada de entrada: el sol (la luna) se ve sobre el fondo del valle
+      this.sunDir = new THREE.Vector3(0.36, 0.17, -0.93).normalize();
       this.found = new Set(); // ramas descubiertas, por nombre
       this.key = null;
       this.waypoint = null;
@@ -321,6 +348,7 @@
         uValley: this.u.valley,
         uK: this.u.k,
         uLow: { value: new THREE.Color() },
+        uMid: { value: new THREE.Color() },
         uHigh: { value: new THREE.Color() },
         uLine: { value: new THREE.Color() },
         uHaze: { value: new THREE.Color() },
@@ -419,15 +447,19 @@
       const C = (hex) => new THREE.Color(hex);
 
       const s = this.sky.material.uniforms;
-      s.uHorizon.value.copy(bg);
-      s.uZenith.value.copy(bg).lerp(C(dark ? 0x03080b : 0xc9dbe4), dark ? 0.6 : 0.55);
+      // el horizonte es la bruma: de día, el fondo (lo más claro); de noche, un azul grisáceo más claro que el suelo, así
+      // lo lejano se aclara y se lee la profundidad. El cenit, más oscuro que el horizonte en los dos temas
+      const haze = dark ? bg.clone().lerp(C(0x2c3d45), 0.55) : bg.clone();
+      this.haze = haze;
+      s.uHorizon.value.copy(haze);
+      s.uZenith.value.copy(bg).lerp(C(dark ? 0x02060a : 0x9fbbcf), dark ? 0.7 : 0.62);
       s.uGlow.value.copy(dark ? C(0x1a2a2a) : C(0xffffff)).multiplyScalar(dark ? 0.35 : 0);
       s.uNeb1.value.copy(g.col('c1'));
       s.uNeb2.value.copy(g.col('c7'));
       s.uNebA.value = dark ? 0.1 : 0.06;
-      s.uSunCol.value.copy(C(dark ? 0xdde6f2 : 0xffe9bf));
-      s.uSunGlow.value = dark ? 0.16 : 0.5;
-      s.uDisk.value = Math.cos(dark ? 0.016 : 0.024);
+      s.uSunCol.value.copy(C(dark ? 0xdde6f2 : 0xfff4dc));
+      s.uSunGlow.value = dark ? 0.16 : 0.45;
+      s.uDisk.value = Math.cos(dark ? 0.016 : 0.014);
       if (this.space) {
         // el espacio: casi negro, sin sol, con dos nebulosas de color de rama
         s.uHorizon.value.copy(g.spaceCol);
@@ -439,18 +471,21 @@
       }
 
       const t = this.terrainU;
-      t.uHaze.value.copy(bg);
-      t.uLow.value.copy(bg).lerp(dark ? C(0x000000) : ink3, dark ? 0.3 : 0.07);
-      t.uHigh.value.copy(bg).lerp(ink3, dark ? 0.24 : 0.2);
-      t.uLine.value.copy(ink3).lerp(bg, dark ? 0.1 : 0.15);
-      t.uLineA.value = dark ? 0.42 : 0.38;
-      t.uShade.value = dark ? 1.1 : 0.55;
+      // tonos medios y neutros, de mapa: el suelo nunca más claro que el cielo (de día) ni igual al horizonte (de noche)
+      t.uHaze.value.copy(haze);
+      t.uLow.value.copy(bg).lerp(dark ? C(0x0b1211) : C(0xc6d0cb), dark ? 0.55 : 0.55);
+      t.uMid.value.copy(bg).lerp(dark ? C(0x1c2826) : C(0xb2beb9), dark ? 0.7 : 0.7);
+      t.uHigh.value.copy(bg).lerp(dark ? C(0x2e3c3b) : C(0x96a5a1), dark ? 0.8 : 0.75);
+      t.uLine.value.copy(ink3).lerp(bg, dark ? 0.05 : 0.1);
+      t.uLineA.value = dark ? 0.5 : 0.42;
+      t.uShade.value = dark ? 1.25 : 0.95;
 
       const c = this.clouds.material.uniforms;
       c.uColor.value.copy(dark ? bg.clone().lerp(ink3, 0.3) : C(0xffffff));
       c.uBelly.value.copy(dark ? bg.clone().lerp(ink3, 0.08) : bg.clone().lerp(ink3, 0.14));
       c.uOpacity.value = dark ? 0.55 : 0.85;
 
+      if (!this.space) g.scene.fog.color.copy(haze); // las ramas lejanas se pierden en el mismo color que el suelo
       this.pillar.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
       this.pillar.material.needsUpdate = true;
       this.mapCol = { ink: v('--ink', '#101614'), ink3: v('--ink-3', '#636e6a'), line: v('--line-strong', '#c9d1cd'), surface: v('--surface', '#fbfcfb'), dark };

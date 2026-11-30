@@ -35,6 +35,7 @@
   const ARRIVE_Z = 7; // desde cuán lejos (hacia la cámara) llega
   const NODE_R = 0.42;
   const HEAD_SCALE = 1.55;
+  const NODE_GLOW_DARK = 0.3; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
   const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
   /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
@@ -63,6 +64,30 @@
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
   const RADIAL_MID = 8; // con miles de tramos
   const THIN_D = 12; // a menos de esta distancia de la cámara los tubos se afinan: tope de grosor aparente
+  const DAY_SEEN = 2.6; // a menos de tantos radios de su anillo, la fecha no se muestra: ese tramo del anillo se apaga
+  const MIN_PX = 1.5; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
+  /** A cuántos píxeles de su punta va una etiqueta (en la dirección `dx`, `dy`, unitaria) para que su caja (de alto `h`,
+      anclada por el borde del lado hacia el que va, o centrada en alto) no toque el cuadrado inscrito de su esfera, de
+      radio `rr` en la pantalla. Nunca menos que `base`. */
+  function labelOffset(dx, dy, rr, h, base) {
+    const half = rr * 0.7;
+    const side = Math.abs(dx) >= 0.2 ? (half + 6) / Math.abs(dx) : Infinity; // de costado
+    const over = Math.abs(dy) > 0.05 ? (half + 4 + h / 2) / Math.abs(dy) : Infinity; // por arriba o por abajo
+    return Math.max(base, Math.min(side, over));
+  }
+
+  /** ¿La caja `s` pisa la esfera de la punta de otra rama (de `cand`, con su radio en pantalla `rr`)? */
+  function headsHit(cand, s) {
+    for (const c of cand) {
+      if (c === s || c.rr <= 3) continue;
+      const h = c.rr * 0.7;
+      if (s.x < c.px + h + 4 && c.px - h < s.x + s.w + 4 && s.y < c.py + h + 2 && c.py - h < s.y + s.h + 2) return true;
+    }
+    return false;
+  }
+
+  /** Lo que mide un píxel a una unidad de distancia, con un campo vertical de `fov` grados y `h` píxeles de alto. */
+  const pxAt = (fov, h) => (2 * Math.tan((fov * Math.PI) / 360)) / Math.max(1, h);
   const CLEAR_D = 10; // en el espacio, fuera de las galaxias, las aristas se apagan a menos de esto de la cámara
   const AMBIENT_MS = 31; // en reposo, los efectos se dibujan a ~30 fps
   const MAX_PIXELS = 4.6e6; // tope de píxeles del lienzo (pantallas 4K a pantalla completa)
@@ -127,14 +152,19 @@
   }
 
   /* Tope de grosor aparente: un tubo que pasa junto a la cámara se afina (como una línea de ancho
-     fijo en pantalla) en vez de volverse una cañería que tapa la vista. El cilindro unitario va por
-     z de 0 a 1, así que (0, 0, position.z) es el punto del eje bajo cada vértice. */
+     fijo en pantalla) en vez de volverse una cañería que tapa la vista. Y un piso: lejos, un tubo más
+     fino que un píxel se cortaba en guiones, así que nunca baja de MIN_PX de ancho en pantalla (gbPx
+     es lo que mide un píxel a una unidad de distancia). El cilindro unitario va por z de 0 a 1, así que
+     (0, 0, position.z) es el punto del eje bajo cada vértice, y el largo de la primera columna de la
+     instancia es su radio. */
   const THIN_GLSL = `
     #include <begin_vertex>
     #ifdef USE_INSTANCING
       vec3 gbAxis = ( instanceMatrix * vec4( 0.0, 0.0, position.z, 1.0 ) ).xyz;
       float gbDepth = -( modelViewMatrix * vec4( gbAxis, 1.0 ) ).z;
-      transformed.xy *= clamp( gbDepth / gbThin, 0.05, 1.0 );
+      float gbK = clamp( gbDepth / gbThin, 0.05, 1.0 );
+      float gbR = length( instanceMatrix[ 0 ].xyz ) * gbK;
+      transformed.xy *= gbK * max( 1.0, gbPx * gbDepth * ${(MIN_PX / 2).toFixed(2)} / max( gbR, 1e-5 ) );
     #else
       vec3 gbAxis = transformed;
     #endif`;
@@ -158,24 +188,26 @@
   }
 
   /** Tubos sin pulsos (tramos de la historia que sigue): solo el afinado junto a la cámara. */
-  function thinHook(thin, near) {
+  function thinHook(thin, near, px) {
     return (sh) => {
       sh.uniforms.gbThin = thin;
-      sh.vertexShader = 'uniform float gbThin;\n' + sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL);
+      sh.uniforms.gbPx = px;
+      sh.vertexShader = 'uniform float gbThin;\nuniform float gbPx;\n' + sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL);
       nearFade(sh, near);
     };
   }
 
-  function flowHook(flow, time, fog, thin, near) {
+  function flowHook(flow, time, fog, thin, near, px) {
     return (sh) => {
       sh.uniforms.gbFlow = flow;
       sh.uniforms.gbTime = time;
       sh.uniforms.gbFog = fog;
       sh.uniforms.gbThin = thin;
+      sh.uniforms.gbPx = px;
       // el pulso se mide sobre el eje del tubo, no sobre su superficie: así su frente es
       // perpendicular al tubo y no una cuña (de cerca se veía como una punta de flecha)
       sh.vertexShader =
-        'uniform vec2 gbFog;\nuniform float gbThin;\nvarying vec3 vGbPos;\n' +
+        'uniform vec2 gbFog;\nuniform float gbThin;\nuniform float gbPx;\nvarying vec3 vGbPos;\n' +
         sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL).replace(
           '#include <project_vertex>',
           `#include <project_vertex>${FOG_CULL_GLSL}
@@ -672,6 +704,7 @@
         noFlow: { value: 0 },
         rim: { value: 0.8 },
         thin: { value: THIN_D },
+        px: { value: 0.001 }, // lo que mide un píxel a una unidad de distancia (ver resize): el piso de grosor de los tubos
         near: { value: new THREE.Vector2(0, 0) }, // en el espacio, las aristas se apagan junto a la cámara (ver NEAR_FS)
       };
 
@@ -696,15 +729,15 @@
         cone: new THREE.ConeGeometry(1, 1, 12).rotateX(Math.PI / 2).translate(0, 0, 0.5),
       };
 
-      this.flowLive = flowHook(this.u.flow, this.u.time, this.u.fog, this.u.thin, this.u.near);
-      this.nodeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.32, metalness: 0.1 });
+      this.flowLive = flowHook(this.u.flow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px);
+      this.nodeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.42, metalness: 0.1 });
       this.nodeMat.onBeforeCompile = nodeHook(this.u);
       this.lineMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff });
       this.lineMat.onBeforeCompile = this.flowLive;
       this.ghostMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, transparent: true, opacity: 0.5 });
-      this.ghostMat.onBeforeCompile = flowHook(this.u.noFlow, this.u.time, this.u.fog, this.u.thin, this.u.near);
+      this.ghostMat.onBeforeCompile = flowHook(this.u.noFlow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px);
       this.stubMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near);
+      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near, this.u.px);
       // líneas punteadas de las ramas sin commits propios: todas en un solo objeto, con color por vértice
       this.pointerLines = new THREE.LineSegments(
         new THREE.BufferGeometry(),
@@ -924,8 +957,10 @@
       this.hemi.intensity = dark ? 0.6 : 0.62;
       this.sun.intensity = dark ? 0.6 : 0.62;
       this.nowLight.color.set(dark ? 0xfff1dc : 0xffffff);
-      this.nodeMat.emissiveIntensity = dark ? 0.5 : 0.2;
-      this.u.rim.value = dark ? 0.85 : 0.28;
+      // de noche, menos luz propia y menos borde: con más, un color claro (menta, rosa) llegaba a blanco y la esfera
+      // perdía lo que dice de qué rama es
+      this.nodeMat.emissiveIntensity = dark ? NODE_GLOW_DARK : 0.2;
+      this.u.rim.value = dark ? 0.55 : 0.28;
       this.lineMat.emissiveIntensity = dark ? 0.42 : 0.14;
       this.agMat.emissiveIntensity = dark ? 0.55 : 0.25;
       // el color de cada participante de las interacciones (0, las personas; 8, los demás agentes)
@@ -998,6 +1033,7 @@
       this.dpr = dpr;
       this.camera.aspect = W / H;
       this.camera.updateProjectionMatrix();
+      this.u.px.value = pxAt(this.camera.fov, H);
       this.stars.material.uniforms.uPx.value = this.dpr;
       this.dust.material.uniforms.uScale.value = (H * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
       this.world?.resize();
@@ -2988,7 +3024,7 @@
         const dist = camPos.distanceTo(it.curV);
         const p = dist < reach ? this.project(it.curV) : null;
         if (p && p.x > -40 && p.x < this.W + 40 && p.y > -20 && p.y < this.H + 20) {
-          const c = pool[cand.length] || (pool[cand.length] = { it: null, px: 0, py: 0, dist: 0, x: 0, y: 0, w: 0, h: 0 });
+          const c = pool[cand.length] || (pool[cand.length] = { it: null, px: 0, py: 0, dist: 0, rr: 0, x: 0, y: 0, w: 0, h: 0 });
           c.it = it;
           c.px = p.x;
           c.py = p.y;
@@ -3002,6 +3038,10 @@
       cand.sort((a, b) => (b.it.data.chain === hl) - (a.it.data.chain === hl) || b.it.data.isDefault - a.it.data.isDefault || a.dist - b.dist);
       const crowd = cand.length > FADE_MAX;
       this.gridReset();
+      // el radio de cada punta en la pantalla: ninguna etiqueta cae encima de la esfera de otra rama, y la suya queda a
+      // su lado (se mide contra su cuadrado inscrito: el círculo entero dejaba poco lugar entre puntas vecinas)
+      const px = this.u.px.value;
+      for (const c of cand) c.rr = (NODE_R * HEAD_SCALE) / Math.max(1e-3, c.dist * px);
       let shown = 0;
       for (const s of cand) {
         const it = s.it;
@@ -3018,12 +3058,25 @@
         if (space) (dx = 0.62), (dy = -0.78);
         else if (len < 4) (dx = 0.7), (dy = -0.7);
         else (dx /= len), (dy /= len);
-        const off = it.data.own ? 18 : 12;
         s.w = Math.ceil(it.w * z);
         s.h = Math.ceil(22 * z);
-        s.x = clamp(s.px + dx * off - (dx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
-        s.y = s.py + dy * off - s.h / 2;
-        const hit = this.gridHits(s);
+        // fuera de su propia esfera, por grande que se vea de cerca: lo justo para que la caja no toque su cuadrado, de
+        // costado (si va de un lado) o por arriba o por abajo
+        const off = labelOffset(dx, dy, s.rr, s.h, it.data.own ? 18 : 12);
+        // primero hacia afuera del tronco; si ahí pisa algo, del otro lado, arriba y abajo, antes de atenuarse
+        let hit = true;
+        for (let k = 0; k < 4 && hit; k++) {
+          const sx = k & 1 ? -dx : dx;
+          const sy = k & 2 ? -dy : dy;
+          s.x = clamp(s.px + sx * off - (sx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
+          s.y = s.py + sy * off - s.h / 2;
+          hit = this.gridHits(s) || headsHit(cand, s);
+          if (hit && k === 3) {
+            // ninguno libre: queda en el primero, atenuada
+            s.x = clamp(s.px + dx * off - (dx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
+            s.y = s.py + dy * off - s.h / 2;
+          }
+        }
         if (hit && crowd) {
           if (it.el) this.setStyle(it, 'display', 'none');
           continue;
@@ -3044,24 +3097,29 @@
         this.setStyle(it, 'opacity', op.toFixed(2));
         this.setStyle(it, 'zIndex', String(lit ? 1999 : hit ? 100 : Math.max(101, 1000 - Math.round(s.dist))));
       }
-      // fechas del eje: del presente al pasado, sin pisarse entre ellas ni a las etiquetas de rama
+      // las puntas, a la grilla: las fechas y los mensajes de los commits tampoco caen encima de ellas
+      for (const c of cand) if (c.rr > 3) this.gridAdd(this.gridRect(c.px - c.rr * 0.7, c.py - c.rr * 0.7, c.rr * 1.4, c.rr * 1.4));
+      // fechas del eje: del presente al pasado, sin pisarse entre ellas ni a las etiquetas de rama. Cada una al pie de su
+      // anillo, junto al llano (arriba quedaba sola en el cielo), y solo si su anillo se ve: el tramo que pasa junto a la
+      // cámara se apaga, y una fecha sin su anillo no marca nada
       const top = this.tmpB;
+      const ringR = this.dayR || this.radius;
       const days = space ? [] : this.daysByZ || (this.daysByZ = [...this.days.values()].sort((a, b) => b.mesh.position.z - a.mesh.position.z));
       for (const d of days) {
-        top.set(0, (this.dayR || this.radius) + 0.7, d.mesh.position.z);
+        top.set(0, -ringR - 0.7, d.mesh.position.z);
         const p = this.project(top);
         const dist = camPos.distanceTo(top);
-        let vis = p && p.x > 0 && p.x < this.W - 40 && p.y > 4 && p.y < this.H - 10 && dist < reach * 0.75;
+        let vis = p && p.x > 0 && p.x < this.W - 40 && p.y > 4 && p.y < this.H - 24 && dist < reach * 0.75 && dist > ringR * DAY_SEEN;
         if (vis) {
           const w = Math.ceil(d.w * z), h = Math.ceil(17 * z);
-          const r = this.gridRect(p.x - w / 2, p.y - h, w, h);
+          const r = this.gridRect(p.x - w / 2, p.y, w, h);
           vis = !this.gridHits(r);
           if (vis) this.gridAdd(r);
           else this.nRects--; // no quedó en la grilla: el rectángulo vuelve al pool
         }
         this.setStyle(d, 'display', vis ? '' : 'none');
         if (vis) {
-          this.setStyle(d, 'transform', `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,-100%)`);
+          this.setStyle(d, 'transform', `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,0)`);
           this.setStyle(d, 'opacity', clamp(1.1 - (dist - 30) / range, 0.25, 1).toFixed(2));
         }
       }
@@ -3230,6 +3288,11 @@
   Graph3D.TRUNK_K = TRUNK_K;
   Graph3D.horizonY = horizonY;
   Graph3D.portalFade = portalFade;
+  Graph3D.labelOffset = labelOffset;
+  Graph3D.headsHit = headsHit;
+  Graph3D.pxAt = pxAt;
+  Graph3D.MIN_PX = MIN_PX;
+  Graph3D.NODE_GLOW_DARK = NODE_GLOW_DARK;
   Graph3D.GlowLayer = GlowLayer;
   GB.Graph3D = Graph3D;
 })(window.GB);

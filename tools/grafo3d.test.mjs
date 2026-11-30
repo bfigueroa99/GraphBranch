@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/* Pruebas de cómo se dibuja el grafo en la vista 3D (js/graph3d.js), lo que se puede probar sin GPU: dónde va la
+   etiqueta de una rama para no tapar su esfera ni la de otra, el grosor mínimo de las aristas en pantalla, la luz
+   propia de los commits de noche y la fecha de un día al pie de su anillo (tools/mundos.mjs --solo-valle saca las
+   capturas para mirarlo).
+
+     node --test                     todas las pruebas (archivos *.test.mjs)
+     node tools/grafo3d.test.mjs     solo estas */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const src = (f) => readFileSync(join(root, 'js', f), 'utf8');
+const ctx = vm.createContext({ window: { GB: { U: {}, i18n: { t: (k) => k } } } });
+vm.runInContext(src('graph3d.js'), ctx, { filename: 'graph3d.js' });
+const G = ctx.window.GB.Graph3D;
+
+/** La caja de una etiqueta como la ubica placeLabels: anclada por el borde del lado hacia el que va (si va de costado)
+    y centrada en alto, a `off` píxeles de su punta (px, py). */
+function box(px, py, dx, dy, off, w, h) {
+  return { x: px + dx * off - (dx < -0.2 ? w : 0), y: py + dy * off - h / 2, w, h };
+}
+/** ¿Toca la caja el cuadrado inscrito de una esfera de radio `rr` en (px, py), con el mismo margen que la grilla? */
+function touches(b, px, py, rr) {
+  const h = rr * 0.7;
+  return b.x < px + h + 4 && px - h < b.x + b.w + 4 && b.y < py + h + 2 && py - h < b.y + b.h + 2;
+}
+
+test('labelOffset: la etiqueta queda fuera de su propia esfera en cualquier dirección, por grande que se vea', () => {
+  const w = 84;
+  const h = 22;
+  for (const rr of [2, 10, 39, 80]) {
+    for (let a = 0; a < 360; a += 7.5) {
+      const dx = Math.cos((a * Math.PI) / 180);
+      const dy = Math.sin((a * Math.PI) / 180);
+      const off = G.labelOffset(dx, dy, rr, h, 12);
+      assert.ok(off >= 12, 'nunca más cerca que la base');
+      assert.ok(Number.isFinite(off));
+      assert.ok(!touches(box(0, 0, dx, dy, off, w, h), 0, 0, rr), `radio ${rr}, ángulo ${a}°: la caja pisa su esfera (a ${off.toFixed(1)} px)`);
+    }
+  }
+  // la etiqueta de la punta más cercana (40 px de radio en pantalla), en diagonal: antes quedaba encima y se atenuaba
+  const dx = -0.528;
+  const dy = 0.849;
+  assert.ok(!touches(box(718, 494, dx, dy, G.labelOffset(dx, dy, 39, h, 12), w, h), 718, 494, 39));
+  // y no se aleja de más: lo justo
+  assert.ok(G.labelOffset(1, 0, 10, h, 12) <= 14);
+});
+
+test('headsHit: la caja de una etiqueta choca con la esfera de otra rama, no con la suya ni con puntas diminutas', () => {
+  const own = { px: 100, py: 100, rr: 30, x: 125, y: 89, w: 80, h: 22 };
+  const other = { px: 170, py: 100, rr: 20 };
+  const tiny = { px: 140, py: 100, rr: 2 };
+  assert.equal(G.headsHit([own], own), false, 'su propia esfera no cuenta');
+  assert.equal(G.headsHit([own, other], own), true);
+  assert.equal(G.headsHit([own, tiny], own), false, 'una punta de unos píxeles no estorba');
+  assert.equal(G.headsHit([own, { px: 400, py: 400, rr: 20 }], own), false);
+});
+
+test('aristas: nunca más finas que MIN_PX en pantalla (más finas se cortaban en guiones)', () => {
+  assert.ok(G.MIN_PX >= 1.2 && G.MIN_PX <= 2.5);
+  // lo que mide un píxel a una unidad: con 46° y 600 px de alto, 2·tan(23°)/600
+  assert.ok(Math.abs(G.pxAt(46, 600) - (2 * Math.tan((23 * Math.PI) / 180)) / 600) < 1e-12);
+  assert.ok(G.pxAt(46, 1200) < G.pxAt(46, 600), 'con más píxeles, cada uno mide menos');
+  const s = src('graph3d.js');
+  const thin = s.slice(s.indexOf('const THIN_GLSL'), s.indexOf('const NEAR_FS'));
+  assert.match(thin, /max\( 1\.0, gbPx \* gbDepth \* \$\{\(MIN_PX \/ 2\)\.toFixed\(2\)\} \/ max\( gbR, 1e-5 \) \)/, 'el radio sube hasta medio MIN_PX');
+  assert.match(s, /this\.u\.px\.value = pxAt\(this\.camera\.fov, H\);/, 'se recalcula al cambiar de tamaño');
+  // los tres materiales de tubos lo usan
+  assert.equal((s.match(/flowHook\(this\.u\.(flow|noFlow), this\.u\.time, this\.u\.fog, this\.u\.thin, this\.u\.near, this\.u\.px\)/g) || []).length, 2);
+  assert.match(s, /thinHook\(this\.u\.thin, this\.u\.near, this\.u\.px\)/);
+});
+
+test('de noche los commits conservan su color: menos luz propia y menos borde que antes (los claros se quemaban a blanco)', () => {
+  assert.ok(G.NODE_GLOW_DARK < 0.5);
+  const s = src('graph3d.js');
+  assert.match(s, /this\.nodeMat\.emissiveIntensity = dark \? NODE_GLOW_DARK : 0\.2;/);
+  assert.match(s, /this\.u\.rim\.value = dark \? 0\.55 : 0\.28;/);
+  assert.match(s, /this\.nodeMat = new THREE\.MeshStandardMaterial\(\{ color: 0xffffff, emissive: 0xffffff, roughness: 0\.42/, 'un brillo más ancho y menos caliente');
+});
+
+test('la fecha de un día va al pie de su anillo (junto al llano) y solo si su anillo se ve', () => {
+  const s = src('graph3d.js');
+  const labels = s.slice(s.indexOf('    placeLabels() {'), s.indexOf('    placeNotes(hl) {'));
+  assert.match(labels, /top\.set\(0, -ringR - 0\.7, d\.mesh\.position\.z\);/, 'abajo del anillo, no arriba (quedaba sola en el cielo)');
+  assert.match(labels, /dist > ringR \* DAY_SEEN/, 'el tramo junto a la cámara se apaga: ahí no hay fecha');
+  assert.match(labels, /translate\(-50%,0\)/, 'colgando bajo el punto');
+});

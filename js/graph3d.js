@@ -3033,7 +3033,7 @@
           shown++;
         }
         if (!it.el) this.makeHead(it);
-        const fade = clamp(1.15 - (s.dist - 30) / range, 0.5, 1); // lejos, más tenue pero legible
+        const fade = clamp(1.15 - (s.dist - 30) / range, 0.42, 1); // lejos, más tenue (como su punta en la bruma) pero legible
         let op = hit ? fade * 0.22 : fade;
         if (it.tapada !== hit) it.el.classList.toggle('tapada', (it.tapada = hit));
         // con una rama resaltada, su etiqueta pasa al frente y las demás se apagan

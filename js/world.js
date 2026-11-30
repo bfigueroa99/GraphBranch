@@ -210,11 +210,12 @@
       // se alcanza. El valle es un corredor recto e infinito, y mirando hacia su fondo el horizonte era el borde de una
       // mesa; cerrarlo con cerros de verdad taparía el vuelo hacia la historia. El pie se pierde en la bruma
       vec2 cs = vec2( cos( atan( d.z, d.x ) ), sin( atan( d.z, d.x ) ) );
-      float far1 = 0.016 + 0.05 * ( gbNoise( cs * 3.0 + 11.0 ) * 0.65 + gbNoise( cs * 9.0 + 3.0 ) * 0.35 );
-      float far2 = 0.006 + 0.03 * ( gbNoise( cs * 5.0 + 29.0 ) * 0.6 + gbNoise( cs * 15.0 + 7.0 ) * 0.4 );
-      float foot = smoothstep( -0.004, 0.018, e ) * uRange;
-      col = mix( col, uRangeCol, ( 1.0 - smoothstep( far1 - 0.002, far1 + 0.002, e ) ) * foot * 0.5 );
-      col = mix( col, uRangeCol, ( 1.0 - smoothstep( far2 - 0.002, far2 + 0.002, e ) ) * foot * 0.85 );
+      float far1 = 0.016 + 0.05 * ( gbNoise( cs * 3.0 + 11.0 ) * 0.55 + gbNoise( cs * 9.0 + 3.0 ) * 0.3 + gbNoise( cs * 31.0 + 5.0 ) * 0.15 );
+      float far2 = 0.006 + 0.03 * ( gbNoise( cs * 5.0 + 29.0 ) * 0.5 + gbNoise( cs * 15.0 + 7.0 ) * 0.3 + gbNoise( cs * 47.0 + 13.0 ) * 0.2 );
+      float foot = smoothstep( -0.002, 0.04, e ) * uRange; // el pie, perdido en la bruma: sin línea
+      // dentro de cada sierra, más oscura hacia la cresta: no un recorte de un solo tono
+      col = mix( col, uRangeCol, ( 1.0 - smoothstep( far1 - 0.002, far1 + 0.002, e ) ) * foot * ( 0.3 + 0.3 * e / far1 ) );
+      col = mix( col, uRangeCol, ( 1.0 - smoothstep( far2 - 0.002, far2 + 0.002, e ) ) * foot * ( 0.5 + 0.4 * e / far2 ) );
       col = mix( col, uHorizon, smoothstep( 0.0, -0.03, e ) ); // bajo el horizonte, bruma lisa
       // un poco de ruido: sin él, el degradado oscuro sube de a un nivel y hace bandas
       col += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0;
@@ -481,7 +482,7 @@
       const haze = dark ? bg.clone().lerp(C(0x2c3d45), 0.55) : bg.clone().lerp(C(0xd2dee6), 0.5);
       this.haze = haze;
       s.uHorizon.value.copy(haze);
-      s.uZenith.value.copy(bg).lerp(C(dark ? 0x02060a : 0x9fbbcf), dark ? 0.7 : 0.62);
+      s.uZenith.value.copy(bg).lerp(C(dark ? 0x02060a : 0x8db0ca), dark ? 0.7 : 0.7); // de día, algo de azul arriba
       s.uGlow.value.copy(dark ? C(0x1a2a2a) : C(0xffffff)).multiplyScalar(dark ? 0.35 : 0);
       s.uNeb1.value.copy(g.col('c1'));
       s.uNeb2.value.copy(g.col('c7'));
@@ -507,9 +508,9 @@
       const t = this.terrainU;
       // tonos medios y neutros, de mapa: el suelo nunca más claro que el cielo (de día) ni igual al horizonte (de noche)
       t.uHaze.value.copy(haze);
-      t.uLow.value.copy(bg).lerp(dark ? C(0x0b1211) : C(0xb7c2bd), dark ? 0.55 : 0.7);
-      t.uMid.value.copy(bg).lerp(dark ? C(0x1c2826) : C(0xa2afaa), dark ? 0.7 : 0.75);
-      t.uHigh.value.copy(bg).lerp(dark ? C(0x2e3c3b) : C(0x8a9995), dark ? 0.8 : 0.8);
+      t.uLow.value.copy(bg).lerp(dark ? C(0x17211f) : C(0xb7c2bd), dark ? 0.75 : 0.7);
+      t.uMid.value.copy(bg).lerp(dark ? C(0x1f2c2a) : C(0x9aa8a3), dark ? 0.75 : 0.78);
+      t.uHigh.value.copy(bg).lerp(dark ? C(0x30403e) : C(0x7d8d89), dark ? 0.8 : 0.82);
       t.uLine.value.copy(ink3).lerp(bg, dark ? 0.05 : 0.1);
       t.uLineA.value = dark ? 0.5 : 0.42;
       t.uShade.value = dark ? 1.5 : 0.95;

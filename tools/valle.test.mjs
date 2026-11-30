@@ -77,7 +77,8 @@ test('cielo: una cordillera lejana pintada al fondo (el valle no termina en el b
   const sky = w.slice(w.indexOf('const SKY_FS'), w.indexOf('const CLOUD_VS'));
   assert.match(sky, /float far1 = /);
   assert.match(sky, /float far2 = /);
-  assert.match(sky, /\* foot \* 0\.85 \);/, 'la sierra cercana, más marcada que la lejana');
+  assert.match(sky, /\* foot \* \( 0\.5 \+ 0\.4 \* e \/ far2 \) \);/, 'la sierra cercana, más marcada que la lejana y más oscura hacia la cresta');
+  assert.match(sky, /float foot = smoothstep\( -0\.002, 0\.04, e \)/, 'el pie se pierde en la bruma, sin línea');
   assert.match(w, /s\.uRange\.value = 0; \/\/ en el espacio no hay cordillera/);
   const g = src('graph3d.js');
   assert.match(g, /su\.uOpacity\.value = this\.galaxy \? 0\.95 : dark \? 0\.8 : 0;/, 'de día, sin estrellas');

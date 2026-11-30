@@ -54,3 +54,23 @@ test('placeLabels no deja basura por cuadro: project() reusa su punto y la grill
   // indicio, no garantía: el contrato de no retener el punto lo dice el JSDoc de project() y se revisó a mano
   for (const f of ['graph3d.js', 'galaxy.js']) assert.doesNotMatch(src(f), /\.push\(\s*(p|q)\s*\)/, `${f}: nadie apila el punto compartido de project()`);
 });
+
+// El cuerpo de un método de graph3d.js, de su firma al cierre a cuatro espacios.
+const metodo3d = (s, m) => {
+  const ini = s.search(new RegExp(`\\n    ${m}\\([^)]*\\) \\{`));
+  assert.ok(ini >= 0, `${m} existe`);
+  return s.slice(ini, s.indexOf('\n    }\n', ini));
+};
+
+for (const m of ['writeAgents', 'writeNodes', 'writeEdges', 'stub', 'laneCurve']) {
+  test(`${m} no asigna memoria en cada cuadro`, () => {
+    const cuerpo = metodo3d(src('graph3d.js'), m);
+    assert.doesNotMatch(cuerpo, /new (Map|Set|Array)\(/);
+    assert.doesNotMatch(cuerpo, /\([^)]*\) =>/, 'sin cierres nuevos por cuadro');
+    if (m === 'laneCurve') {
+      // un solo new Float32Array, y solo para agrandar el búfer de la arista
+      assert.equal((cuerpo.match(/new Float32Array\(/g) || []).length, 1);
+      assert.match(cuerpo, /if \([^\n]*\.length < [^\n]*\) [^\n]*= new Float32Array\(/);
+    } else assert.doesNotMatch(cuerpo, /new Float32Array\(/);
+  });
+}

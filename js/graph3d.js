@@ -54,6 +54,13 @@
   const DIM = 0.82; // con una rama resaltada, cuánto se funde lo demás con el fondo
   const HL_MS = 220; // lo que tarda en apagarse o volver
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /** Escribe un punto en `pts` desde `o` y devuelve el índice siguiente (función del módulo: ni cierre ni objeto por llamada). */
+  function putPt(pts, o, x, y, z) {
+    pts[o] = x;
+    pts[o + 1] = y;
+    pts[o + 2] = z;
+    return o + 3;
+  }
   const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
   const easeOut = (p) => 1 - Math.pow(1 - p, 3);
   const easeOutBack = (p) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
@@ -762,6 +769,8 @@
       this.pending = []; // efectos programados: { at, fn }
       this.fx = []; // efectos en curso (arcos, faros): { mesh, step(now) → sigue vivo }
       this.fxGlows = []; // halos que los efectos piden en este cuadro
+      this.agRow = new Map(); // los Map de trabajo de writeAgents: se vacían, no se crean por cuadro
+      this.agAt = new Map();
       this.goneHeads = new Map(); // ramas recién borradas: dónde estaban, para sus efectos
       this.dying = [];
       this.keys = new Set();
@@ -2154,35 +2163,8 @@
           this.halos.push(G.c.x, G.c.y, G.c.z, c, G.color === 'ghost' ? 0.25 : 0.5, 3.2 + G.R * 0.45, 0.35);
         }
       }
-      const put = (it, s) => {
-        const d = it.data;
-        const v = it.curV;
-        const head = d.heads.length > 0;
-        // de la rama resaltada: sus commits y su cabeza, aunque no tenga commits propios
-        const lit = !this.hlAmt || d.chain === this.hlChain || (head && d.heads.includes(this.hlChain.slice(2)));
-        let col = this.tint(d.color, lit);
-        let a = lit ? 1 : 1 - this.hlAmt * 0.9; // los halos de lo apagado casi se van
-        const off = this.pathSet && !this.pathSet.has(d.sha); // no tocó la ruta filtrada
-        if (off) {
-          col = this.tmpDim.copy(col).lerp(this.bg, 0.7);
-          a *= 0.15;
-        }
-        const cm = this.cmpMarks;
-        const side = cm?.get(d.sha);
-        const k = s * (1 + 0.3 * it.hov) * (cm ? (side ? (side === 'base' ? 1.8 : 1.35) : 0.55) : 1) * (off ? 0.6 : 1);
-        (d.merge ? this.iTorus : this.iSphere).point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k, col);
-        const ag = agMarks?.get(d.sha);
-        if (ag) this.iAgBox.point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k * 1.3, this.agTint(ag, lit));
-        const mk = marks?.get(d.sha);
-        if (mk?.tags.length) this.iObelisk.point(v.x, v.y + 0.35 * k, v.z, 1.5 * k, this.warmWhite);
-        if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
-        if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
-        if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.4) + 0.2 * it.hov) * a, 3.3 * k, 1);
-        else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.26 + 0.4 * it.hov) * a, 1.7 * k, 0);
-        else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
-      };
-      for (const it of this.nodes.values()) put(it, it.born ? Math.max(0.001, easeOutBack(clamp((now - it.born) / 550, 0, 1))) : 1);
-      for (const d of this.dying) put(d.it, Math.max(0.001, 1 - clamp((now - d.t0) / 350, 0, 1)));
+      for (const it of this.nodes.values()) this.putNode(it, it.born ? Math.max(0.001, easeOutBack(clamp((now - it.born) / 550, 0, 1))) : 1);
+      for (const d of this.dying) this.putNode(d.it, Math.max(0.001, 1 - clamp((now - d.t0) / 350, 0, 1)));
       this.iSphere.end();
       this.iTorus.end();
       this.iObelisk.end();
@@ -2191,8 +2173,45 @@
       this.halos.end();
     }
 
+    /** Un commit a los lotes (nodos, halos, marcas). Método y no cierre: writeNodes corre en cada cuadro y no asigna. */
+    putNode(it, s) {
+      const marks = this.ctx?.refs;
+      const agMarks = this.ag?.marks;
+      const dark = this.dark;
+      const d = it.data;
+      const v = it.curV;
+      const head = d.heads.length > 0;
+      // de la rama resaltada: sus commits y su cabeza, aunque no tenga commits propios
+      const lit = !this.hlAmt || d.chain === this.hlChain || (head && d.heads.includes(this.hlChain.slice(2)));
+      let col = this.tint(d.color, lit);
+      let a = lit ? 1 : 1 - this.hlAmt * 0.9; // los halos de lo apagado casi se van
+      const off = this.pathSet && !this.pathSet.has(d.sha); // no tocó la ruta filtrada
+      if (off) {
+        col = this.tmpDim.copy(col).lerp(this.bg, 0.7);
+        a *= 0.15;
+      }
+      const cm = this.cmpMarks;
+      const side = cm?.get(d.sha);
+      const k = s * (1 + 0.3 * it.hov) * (cm ? (side ? (side === 'base' ? 1.8 : 1.35) : 0.55) : 1) * (off ? 0.6 : 1);
+      (d.merge ? this.iTorus : this.iSphere).point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k, col);
+      const ag = agMarks?.get(d.sha);
+      if (ag) this.iAgBox.point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k * 1.3, this.agTint(ag, lit));
+      const mk = marks?.get(d.sha);
+      if (mk?.tags.length) this.iObelisk.point(v.x, v.y + 0.35 * k, v.z, 1.5 * k, this.warmWhite);
+      if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
+      if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
+      if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.4) + 0.2 * it.hov) * a, 3.3 * k, 1);
+      else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.26 + 0.4 * it.hov) * a, 1.7 * k, 0);
+      else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
+    }
+
     /** Los arcos de las interacciones (se curvan hacia afuera del tronco y hacia arriba; en el espacio, hacia arriba) y
         las insignias sobre la punta de cada PR, unidas a su commit por un tallo. */
+    /** ¿Alguno de los dos nodos es de la rama resaltada? (sin parámetros de resto: se llama por cada arco) */
+    agLit(a, b) {
+      return !this.hlAmt || a.data.chain === this.hlChain || (!!b && b.data.chain === this.hlChain);
+    }
+
     writeAgents() {
       const arcs = this.ag?.arcs || [];
       const pins = this.ag?.pins || [];
@@ -2201,7 +2220,6 @@
       this.iAgHead.begin(arcs.length);
       this.iAgPin.begin(pins.length);
       this.iAgPinP.begin(pins.length);
-      const lit = (...items) => !this.hlAmt || items.some((it) => it.data.chain === this.hlChain);
       let drawn = 0;
       for (const x of arcs) {
         const na = this.nodes.get(x.a);
@@ -2226,7 +2244,7 @@
         const cx = mx + ux * h;
         const cy = my + uy * h;
         const cz = (A.z + B.z) / 2;
-        const col = this.agTint(x.slot, lit(na, nb), !!this.agFocus && x.from !== this.agFocus && x.to !== this.agFocus);
+        const col = this.agTint(x.slot, this.agLit(na, nb), !!this.agFocus && x.from !== this.agFocus && x.to !== this.agFocus);
         const r = 0.06 + 0.025 * Math.min(3, Math.log2(x.n || 1));
         // la punta queda fuera de la esfera de quien recibe, en la dirección con que llega la curva
         const R = (nb.data.merge ? 0.61 : NODE_R) * (nb.data.heads.length ? HEAD_SCALE : 1) + 0.08;
@@ -2263,9 +2281,9 @@
         this.iAgHead.segment(bx, by, bz, hx, hy, hz, r * 3.2 + 0.06, col);
       }
       const marks = this.ctx?.refs;
-      const row = new Map();
+      const row = this.agRow.clear();
       for (const p of pins) row.set(p.at, (row.get(p.at) || 0) + 1);
-      const at = new Map();
+      const at = this.agAt.clear();
       let shown = 0;
       for (const p of pins) {
         const it = this.nodes.get(p.at);
@@ -2277,7 +2295,7 @@
         const z = v.z + (idx - (row.get(p.at) - 1) / 2) * 0.8;
         const top = v.y + (it.data.heads.length ? 0.65 : 0.45) + (marks?.get(p.at)?.tags.length ? 1.6 : 0);
         const y = top + 1.1;
-        const col = this.agTint(p.slot, lit(it), !!this.agFocus && p.from !== this.agFocus && p.to !== this.agFocus);
+        const col = this.agTint(p.slot, this.agLit(it), !!this.agFocus && p.from !== this.agFocus && p.to !== this.agFocus);
         this.iAgArc.segment(v.x, top, v.z, v.x, y - 0.22, z, 0.03, col);
         if (p.agent) this.iAgPin.point(v.x, y, z, 0.46, col);
         else this.iAgPinP.point(v.x, y, z, 0.6, col);
@@ -2339,7 +2357,7 @@
         }
         // la curva crece desde su origen mientras nace
         const pts = this.curvePoints(it, a, b);
-        const segs = pts.length / 3 - 1;
+        const segs = it.npts - 1; // el búfer de la arista puede ser más largo que sus puntos
         const upto = p * segs;
         for (let s = 0; s < segs && s < upto; s++) {
           const f = Math.min(1, upto - s);
@@ -2367,14 +2385,16 @@
     /** La historia sigue más atrás: tres trazos que se funden con el fondo (en el espacio, brazo afuera). */
     stub(b, col, dir) {
       const c = this.tmpCol;
-      const dash = (from, to, fade) => {
-        c.copy(col).lerp(this.galaxy ? this.spaceCol : this.bg, fade);
-        if (dir) this.iStub.segment(b.x + dir.x * SP * from, b.y + dir.y * SP * from, b.z + dir.z * SP * from, b.x + dir.x * SP * to, b.y + dir.y * SP * to, b.z + dir.z * SP * to, 0.035, c);
-        else this.iStub.segment(b.x, b.y, b.z - SP * to, b.x, b.y, b.z - SP * from, 0.035, c);
-      };
-      dash(0.12, 0.42, 0.35);
-      dash(0.55, 0.8, 0.6);
-      dash(0.93, 1.12, 0.82);
+      this.stubDash(b, col, dir, 0.12, 0.42, 0.35);
+      this.stubDash(b, col, dir, 0.55, 0.8, 0.6);
+      this.stubDash(b, col, dir, 0.93, 1.12, 0.82);
+    }
+
+    stubDash(b, col, dir, from, to, fade) {
+      const c = this.tmpCol;
+      c.copy(col).lerp(this.galaxy ? this.spaceCol : this.bg, fade);
+      if (dir) this.iStub.segment(b.x + dir.x * SP * from, b.y + dir.y * SP * from, b.z + dir.z * SP * from, b.x + dir.x * SP * to, b.y + dir.y * SP * to, b.z + dir.z * SP * to, 0.035, c);
+      else this.iStub.segment(b.x, b.y, b.z - SP * to, b.x, b.y, b.z - SP * from, 0.035, c);
     }
 
     /**
@@ -2385,6 +2405,7 @@
     curvePoints(it, a, b) {
       if (it.pts && it.ax === a.x && it.ay === a.y && it.az === a.z && it.bx === b.x && it.by === b.y && it.bz === b.z) return it.pts;
       const pts = this.galaxy ? this.gx.curve(it, a, b) : this.laneCurve(it, a, b);
+      if (this.galaxy) it.npts = pts.length / 3;
       it.pts = pts;
       it.ax = a.x;
       it.ay = a.y;
@@ -2405,14 +2426,13 @@
       const z2 = fork ? a.z + d * 0.4 : b.z - d * 0.6;
       const straight = fork ? b.z - p3.z > 0.01 : p0.z - a.z > 0.01;
       const N = clamp(Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.8) + 6, 8, CURVE_SEGS);
-      const pts = new Float32Array((N + 1 + (straight ? 1 : 0)) * 3);
+      const n = N + 1 + (straight ? 1 : 0);
+      // el búfer es de la arista: solo se crea otro si el anterior no alcanza
+      let pts = it.pts;
+      if (!pts || pts.length < n * 3) pts = it.pts = new Float32Array(n * 3);
+      it.npts = n;
       let o = 0;
-      const put = (x, y, z) => {
-        pts[o++] = x;
-        pts[o++] = y;
-        pts[o++] = z;
-      };
-      if (straight && !fork) put(a.x, a.y, a.z);
+      if (straight && !fork) o = putPt(pts, o, a.x, a.y, a.z);
       for (let i = 0; i <= N; i++) {
         const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / N);
         const u = 1 - t;
@@ -2421,13 +2441,15 @@
         const w2 = 3 * u * t * t;
         const w3 = t * t * t;
         // P1 está sobre el carril de a y P2 sobre el de b: solo cambia su z
-        put(
+        o = putPt(
+          pts,
+          o,
           (w0 + w1) * a.x + (w2 + w3) * b.x,
           (w0 + w1) * a.y + (w2 + w3) * b.y,
           w0 * p0.z + w1 * z1 + w2 * z2 + w3 * p3.z,
         );
       }
-      if (straight && fork) put(b.x, b.y, b.z);
+      if (straight && fork) putPt(pts, o, b.x, b.y, b.z);
       return pts;
     }
 

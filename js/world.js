@@ -165,6 +165,8 @@
       col += uSunCol * uSunGlow * ( pow( s, 24.0 ) + 0.3 * pow( s, 5.0 ) );
       col = mix( col, uSunCol, smoothstep( uDisk - 0.00008, uDisk, s ) );
       col = mix( col, uHorizon, smoothstep( 0.0, -0.03, e ) ); // bajo el horizonte, bruma lisa
+      // un poco de ruido: sin él, el degradado oscuro sube de a un nivel y hace bandas
+      col += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0;
       gl_FragColor = vec4( col, 1.0 );
     }`;
 

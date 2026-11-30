@@ -7635,7 +7635,7 @@ a.ap-row {
   left: 0;
   display: grid;
   gap: 1px;
-  max-width: 230px;
+  max-width: 300px;
   padding: 4px 8px;
   border: 1px solid var(--line-strong);
   border-radius: 7px;
@@ -7651,10 +7651,25 @@ a.ap-row {
 .as-label:hover {
   border-color: var(--ink-3);
 }
+/* el tallo: baja del rótulo a la copa de su árbol (allspace.js pone su largo y, si el rótulo se corrió, su desvío) */
+.as-label::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% + var(--sx, 0px));
+  width: 1px;
+  height: var(--stem, 0px);
+  background: color-mix(in srgb, var(--ink-3) 75%, transparent);
+  pointer-events: none;
+}
 /* fuera de cuadro (o detrás de la cámara) no se ve, pero sigue en el orden de Tab: al enfocarlo la cámara va a su torre */
 .as-label.is-off {
   opacity: 0;
   pointer-events: none;
+}
+/* su árbol está detrás de otro: el rótulo se atenúa para que no parezca del de adelante (al pasar o enfocar, vuelve) */
+.as-label.is-behind:not(:hover, :focus-visible) {
+  opacity: 0.55;
 }
 .as-label.is-off:focus {
   opacity: 1;
@@ -7722,6 +7737,9 @@ a.ap-row {
 }
 .as-wrap.is-flat .as-label {
   position: static;
+}
+.as-wrap.is-flat .as-label::after {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .as-label {

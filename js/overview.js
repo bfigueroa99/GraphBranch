@@ -34,6 +34,11 @@
       prs: Math.max(data.totalPulls || 0, data.pulls.size),
       last,
       lastAt: last?.date || 0,
+      // lo que da el tamaño de su árbol en la vista conjunta 3D (allspace.js): el total de ramas aunque no estén todas
+      // cargadas, y el tamaño en disco si el servicio lo dice
+      allBranches: Math.max(data.totalBranches || 0, data.branches.size),
+      sizeKB: Number.isFinite(data.repo?.sizeKB) ? data.repo.sizeKB : null,
+      stars: Number.isFinite(data.repo?.stars) ? data.repo.stars : null,
     };
   }
 

@@ -280,7 +280,8 @@
     uniform float uAll;
     varying float vA;
     void main() {
-      gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+      // en el plano lejano: las montañas (que llegan más lejos que la esfera de estrellas) las tapan, nunca al revés
+      gl_Position = ( projectionMatrix * modelViewMatrix * vec4( position, 1.0 ) ).xyww;
       gl_PointSize = ( 0.9 + aSeed * aSeed * 2.3 ) * uPx;
       vA = ( 0.3 + 0.7 * aSeed ) * ( 0.75 + 0.25 * sin( uTime * ( 0.5 + aSeed * 1.9 ) + aSeed * 91.0 ) );
       vA *= mix( smoothstep( -0.02, 0.12, normalize( position ).y ), 1.0, uAll ); // bajo el horizonte está el suelo (en el espacio, no)

@@ -5453,6 +5453,11 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
     await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) });
     await page.locator('#graph3d').scrollIntoViewIfNeeded();
     await page.waitForTimeout(T(2500));
+    // la demo viva mueve las etiquetas: en un momento dado puede no haber ninguna tapada (2 de 60 muestras de un segundo,
+    // con la colocación que prueba 12 lugares), así que se espera a que haya una; lo que se comprueba no cambia
+    await page
+      .waitForFunction(() => [...document.querySelectorAll('#graph3d .g3-head.tapada')].some((e) => getComputedStyle(e).display !== 'none'), null, { timeout: T(10000) })
+      .catch(() => {});
     const r = await page.evaluate(() => {
       const tapadas = [...document.querySelectorAll('#graph3d .g3-head.tapada')].filter((e) => getComputedStyle(e).display !== 'none');
       return { tapadas: tapadas.length, tactiles: tapadas.filter((e) => getComputedStyle(e).pointerEvents !== 'none').map((e) => e.textContent.trim()), tab: tapadas.every((e) => e.tabIndex >= 0) };

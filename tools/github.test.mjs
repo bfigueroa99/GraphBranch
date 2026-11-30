@@ -2165,12 +2165,24 @@ test('en modo anfitrión no se consulta Scorecard', async () => {
 test('un 304 por el anfitrión reusa la caché', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');
-  const { src, sent } = connectHost(gh, ''); // REST: sus GET llevan ETag (GraphQL es POST)
+  const { src, GB } = connectHost(gh, ''); // REST: sus GET llevan ETag (GraphQL es POST)
+  const seen = []; // [estado, ¿se pidió el cuerpo?] de cada respuesta del anfitrión
+  GB.host.fetch = async (u, o = {}) => {
+    const r = await gh.fetch(u, o);
+    const e = { status: r.status, bodyRead: false };
+    seen.push(e);
+    // la forma ResponseLike de host.js: un 304 llega con el cuerpo vacío
+    return { status: r.status, ok: r.ok, statusText: '', headers: r.headers, text: async () => ((e.bodyRead = true), r.status === 304 ? '' : await r.text()) };
+  };
   await src.cycle();
   const branches = [...src.data.branches.keys()];
   assert.ok(branches.length > 0);
-  const before = sent.length;
+  assert.ok(!seen.some((e) => e.status === 304), 'la primera vuelta no tiene caché');
+  const before = seen.length;
   await src.cycle();
-  assert.ok(sent.slice(before).some((o) => o.headers?.['If-None-Match']), 'la segunda vuelta llevó el ETag');
+  const second = seen.slice(before);
+  const hits = second.filter((e) => e.status === 304);
+  assert.ok(hits.length > 0, 'la segunda vuelta recibió al menos un 304');
+  assert.ok(hits.every((e) => !e.bodyRead), 'de un 304 no se vuelve a pedir el cuerpo');
   assert.deepEqual([...src.data.branches.keys()], branches, 'el 304 deja los mismos datos');
 });

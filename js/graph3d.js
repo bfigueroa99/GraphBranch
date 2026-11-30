@@ -40,6 +40,8 @@
   const FAR_GLOW_DARK = 0.55; // de noche, la luz propia que gana lo que se mete en la niebla (ver FAR_GLOW_GLSL)
   const EDGE_DARK = 0.42; // cuánto se oscurece el borde de una esfera: separa dos commits que se tapan en la pantalla
   const OBSTACLE_PX = 1.5; // desde este radio en pantalla, un commit es un obstáculo para las etiquetas
+  const COMMIT_HALO = 1.15; // el tamaño del halo de un commit de noche (el de una punta es aparte)
+  const HIDE_PX = 3; // y desde este, si el único lugar de una etiqueta lo tapa, la etiqueta se oculta en vez de atenuarse
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
   const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
   /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
@@ -2359,7 +2361,8 @@
       if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
       if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
       if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.24) + 0.2 * it.hov) * a, 3.3 * k, 1); // de día, más: una mancha
-      else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.26 + 0.4 * it.hov) * a, 1.7 * k, 0);
+      // de noche, cada commit con un halo chico (era 1,7: los de una rama que corre hacia la cámara se fundían en un bulto)
+      else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.2 + 0.4 * it.hov) * a, COMMIT_HALO * k, 0);
       else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
     }
 
@@ -3187,7 +3190,8 @@
           const p = this.project(it.curV);
           if (!p) continue;
           const r = this.gridRect(p.x - rr * 0.7, p.y - rr * 0.7, rr * 1.4, rr * 1.4);
-          r.ball = true;
+          // tapar una de pocos píxeles no oculta la etiqueta (solo la desvía): solo cuenta como esfera tapada una que se ve
+          r.ball = rr > HIDE_PX;
           this.gridAdd(r);
         }
       }
@@ -3465,6 +3469,8 @@
   Graph3D.FAR_GLOW_DARK = FAR_GLOW_DARK;
   Graph3D.EDGE_DARK = EDGE_DARK;
   Graph3D.OBSTACLE_PX = OBSTACLE_PX;
+  Graph3D.HIDE_PX = HIDE_PX;
+  Graph3D.COMMIT_HALO = COMMIT_HALO;
   Graph3D.GlowLayer = GlowLayer;
   GB.Graph3D = Graph3D;
 })(window.GB);

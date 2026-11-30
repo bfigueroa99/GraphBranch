@@ -164,10 +164,20 @@ test('cada esfera lleva un contorno apenas más oscuro (dos commits que se tapan
   assert.match(s, /gl_FragColor\.rgb \*= 1\.0 - \$\{EDGE_DARK\.toFixed\(2\)\} \* smoothstep\( 1\.0 - gbW, 1\.0 - gbW \* 0\.25, gbF \);/);
 });
 
+test('de noche, el halo de cada commit es chico: los de una rama que corre hacia la cámara no se funden en un bulto', () => {
+  assert.ok(G.COMMIT_HALO < 1.7);
+  const s = src('graph3d.js');
+  assert.match(s, /this\.halos\.push\(v\.x, v\.y, v\.z, col, \(0\.2 \+ 0\.4 \* it\.hov\) \* a, COMMIT_HALO \* k, 0\);/);
+});
+
 test('de lejos, también un commit de 1,5 px es un obstáculo para las etiquetas (con 3 px las rozaban)', () => {
   assert.equal(G.OBSTACLE_PX, 1.5);
   const s = src('graph3d.js');
   const labels = s.slice(s.indexOf('    placeLabels() {'), s.indexOf('    placeNotes(hl) {'));
   assert.match(labels, /if \(rr <= OBSTACLE_PX\) continue;/);
+  // pero solo una que se ve (más de HIDE_PX) oculta la etiqueta: con 320 px de ancho, sin esto ninguna quedaba
+  // atenuada, todas se ocultaban (el smoke «una etiqueta 3D tapada por otra no recibe el toque» lo pide)
+  assert.ok(G.HIDE_PX > G.OBSTACLE_PX);
+  assert.match(labels, /r\.ball = rr > HIDE_PX;/);
   assert.match(labels, /const lim = \(0\.61 \* HEAD_SCALE\) \/ \(OBSTACLE_PX \* px\);/);
 });

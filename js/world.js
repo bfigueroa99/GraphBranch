@@ -155,12 +155,14 @@
       float major = gbLine( h / 15.0, 0.3, 0.75 ) * smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 200.0 * uK, 650.0 * uK, d ) );
       // la cuadrícula del mapa, cada 40 unidades, solo en el llano y apenas marcada: textura, no protagonista
       vec2 g = q / 40.0;
-      float grid = max( gbLine( g.x, 0.12, 0.35 ), gbLine( g.y, 0.12, 0.35 ) ) * ( 1.0 - smoothstep( 0.5, 3.0, h ) ) * 0.2;
+      float grid = max( gbLine( g.x, 0.12, 0.35 ), gbLine( g.y, 0.12, 0.35 ) ) * ( 1.0 - smoothstep( 0.3, 1.2, h ) ) * smoothstep( 0.985, 0.998, n.y ) * 0.2;
       float line = max( max( minor * 0.6, major ), grid );
       col = mix( col, uLine, clamp( line * uLineA, 0.0, 1.0 ) );
       // perspectiva aérea: hacia el horizonte se aclara y se enfría, hasta el color del cielo
       float f = smoothstep( uFogW.x, uFogW.y, d );
-      gl_FragColor = vec4( mix( col, uHaze, f * f * ( 3.0 - 2.0 * f ) ), 1.0 );
+      col = mix( col, uHaze, f * f * ( 3.0 - 2.0 * f ) );
+      col += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0; // sin bandas
+      gl_FragColor = vec4( col, 1.0 );
     }`;
 
   /* cielo: del horizonte (el color del fondo, para que la bruma se funda) al cenit, con dos
@@ -175,6 +177,9 @@
   const SKY_FS = `
     uniform vec3 uZenith;
     uniform vec3 uHorizon;
+    uniform vec3 uRangeCol;
+    uniform float uRange;
+    ${NOISE_GLSL}
     uniform vec3 uGlow;
     uniform vec3 uNeb1;
     uniform vec3 uNeb2;
@@ -197,6 +202,15 @@
       // disco quedaba más oscuro que su cielo
       col = mix( col, uHaloCol, clamp( uSunGlow * ( pow( s, 24.0 ) + 0.3 * pow( s, 5.0 ) ), 0.0, 1.0 ) );
       col = mix( col, uSunCol, smoothstep( uDisk - 0.00012, uDisk + 0.00002, s ) );
+      // la cordillera del fondo, pintada en el cielo: dos sierras (la lejana más pálida) a la distancia de lo que nunca
+      // se alcanza. El valle es un corredor recto e infinito, y mirando hacia su fondo el horizonte era el borde de una
+      // mesa; cerrarlo con cerros de verdad taparía el vuelo hacia la historia. El pie se pierde en la bruma
+      vec2 cs = vec2( cos( atan( d.z, d.x ) ), sin( atan( d.z, d.x ) ) );
+      float far1 = 0.016 + 0.05 * ( gbNoise( cs * 3.0 + 11.0 ) * 0.65 + gbNoise( cs * 9.0 + 3.0 ) * 0.35 );
+      float far2 = 0.006 + 0.03 * ( gbNoise( cs * 5.0 + 29.0 ) * 0.6 + gbNoise( cs * 15.0 + 7.0 ) * 0.4 );
+      float foot = smoothstep( -0.004, 0.018, e ) * uRange;
+      col = mix( col, uRangeCol, ( 1.0 - smoothstep( far1 - 0.002, far1 + 0.002, e ) ) * foot * 0.5 );
+      col = mix( col, uRangeCol, ( 1.0 - smoothstep( far2 - 0.002, far2 + 0.002, e ) ) * foot * 0.85 );
       col = mix( col, uHorizon, smoothstep( 0.0, -0.03, e ) ); // bajo el horizonte, bruma lisa
       // un poco de ruido: sin él, el degradado oscuro sube de a un nivel y hace bandas
       col += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0;
@@ -281,7 +295,7 @@
       this.k = 1;
       this.u = { ground: { value: this.groundY }, valley: { value: this.valley }, k: { value: 1 } };
       // bajo y adelante, un poco a la izquierda de la mirada de entrada: el sol (la luna) se ve sobre el fondo del valle
-      this.sunDir = new THREE.Vector3(0.27, 0.075, -0.96).normalize();
+      this.sunDir = new THREE.Vector3(0.503, 0.123, -0.865).normalize();
       this.found = new Set(); // ramas descubiertas, por nombre
       this.key = null;
       this.waypoint = null;
@@ -329,6 +343,8 @@
             uNeb1: { value: new THREE.Color() },
             uNeb2: { value: new THREE.Color() },
             uNebA: { value: 0 },
+            uRange: { value: 1 },
+            uRangeCol: { value: new THREE.Color() },
             uSun: { value: this.sunDir },
             uSunCol: { value: new THREE.Color() },
             uHaloCol: { value: new THREE.Color() },
@@ -468,14 +484,17 @@
       // el disco, blanco (lo más brillante del cielo), con un halo cálido de día y frío de noche
       s.uSunCol.value.copy(C(dark ? 0xe6edf7 : 0xffffff));
       s.uHaloCol.value.copy(C(dark ? 0x7d8fa3 : 0xfff1d6));
-      s.uSunGlow.value = dark ? 0.45 : 0.5;
-      s.uDisk.value = Math.cos(dark ? 0.016 : 0.014);
+      s.uSunGlow.value = dark ? 0.3 : 0.35; // un halo chico: grande, competía con las ramas que pasan cerca
+      s.uDisk.value = Math.cos(dark ? 0.012 : 0.012);
+      s.uRange.value = 1;
+      s.uRangeCol.value.copy(haze).lerp(C(dark ? 0x0a1218 : 0x8ea3b2), dark ? 0.45 : 0.38);
       if (this.space) {
         // el espacio: casi negro, sin sol, con dos nebulosas de color de rama
         s.uHorizon.value.copy(g.spaceCol);
         s.uZenith.value.copy(g.spaceCol).lerp(C(0x000000), 0.35);
         s.uGlow.value.setRGB(0, 0, 0);
         s.uNebA.value = 0.24;
+        s.uRange.value = 0; // en el espacio no hay cordillera
         s.uSunGlow.value = 0;
         s.uDisk.value = 2;
       }
@@ -483,9 +502,9 @@
       const t = this.terrainU;
       // tonos medios y neutros, de mapa: el suelo nunca más claro que el cielo (de día) ni igual al horizonte (de noche)
       t.uHaze.value.copy(haze);
-      t.uLow.value.copy(bg).lerp(dark ? C(0x0b1211) : C(0xc6d0cb), dark ? 0.55 : 0.55);
-      t.uMid.value.copy(bg).lerp(dark ? C(0x1c2826) : C(0xb2beb9), dark ? 0.7 : 0.7);
-      t.uHigh.value.copy(bg).lerp(dark ? C(0x2e3c3b) : C(0x96a5a1), dark ? 0.8 : 0.75);
+      t.uLow.value.copy(bg).lerp(dark ? C(0x0b1211) : C(0xb7c2bd), dark ? 0.55 : 0.7);
+      t.uMid.value.copy(bg).lerp(dark ? C(0x1c2826) : C(0xa2afaa), dark ? 0.7 : 0.75);
+      t.uHigh.value.copy(bg).lerp(dark ? C(0x2e3c3b) : C(0x8a9995), dark ? 0.8 : 0.8);
       t.uLine.value.copy(ink3).lerp(bg, dark ? 0.05 : 0.1);
       t.uLineA.value = dark ? 0.5 : 0.42;
       t.uShade.value = dark ? 1.25 : 0.95;

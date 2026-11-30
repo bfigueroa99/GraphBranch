@@ -248,8 +248,8 @@
       float line = exp( -dl * dl );
       float halo = exp( -dh * dh );
       float ang = atan( p.y, p.x ) / 6.2831853 + uTime * 0.006;
-      float ticks = step( 0.9, fract( ang * 120.0 ) ) * step( 1.018, r ) * step( r, 1.034 );
-      float major = step( 0.985, fract( ang * 12.0 ) ) * step( 1.018, r ) * step( r, 1.05 );
+      float ticks = step( 0.9, fract( ang * 120.0 ) ) * step( 1.018, r ) * step( r, 1.034 ) * 0.45;
+      float major = step( 0.985, fract( ang * 12.0 ) ) * step( 1.018, r ) * step( r, 1.05 ) * 0.45;
       float inner = smoothstep( 0.9, 1.0, r ) * ( 1.0 - step( 1.0, r ) ) * 0.05;
       float k = line * 0.6 + halo * ( 0.1 + 0.05 * sin( uTime * 1.3 ) ) + ticks * 0.16 + major * 0.3 + inner;
       k += uFlash * ( halo * 0.7 + line * 0.4 + inner * 3.0 );
@@ -939,14 +939,14 @@
       }
       const su = this.stars.material.uniforms;
       su.uColor.value.copy(dark ? ink : ink3);
-      su.uOpacity.value = this.galaxy ? 0.95 : dark ? 0.8 : 0.32;
+      su.uOpacity.value = this.galaxy ? 0.95 : dark ? 0.8 : 0; // de día no hay estrellas: eran motas grises en el cielo
       su.uAll.value = this.galaxy ? 1 : 0;
       const du = this.dust.material.uniforms;
       du.uColor.value.copy(dark ? ink2 : ink3);
-      du.uOpacity.value = dark ? 0.3 : 0.18; // muy marcado, de día parecía suciedad en el lente y de noche estrellas en el suelo
+      du.uOpacity.value = dark ? 0.16 : 0.08; // muy marcado, de día parecía suciedad en el lente y de noche estrellas en el suelo
       const pu = this.portal.material.uniforms;
       pu.uColor.value.copy(dark ? ink2 : ink3).lerp(new THREE.Color(this.colors.c1), 0.4);
-      this.portalAlpha = dark ? 0.9 : 0.55;
+      this.portalAlpha = dark ? 0.6 : 0.42; // un aro, no lo más marcado del cuadro
 
       if (this.dayMat) this.dayMat.color.copy(this.lineColor);
       for (const r of this.ripples) r.mesh.material.blending = blend;
@@ -1270,10 +1270,16 @@
         this.dayNear = { value: R };
         this.dayMat.onBeforeCompile = (shader) => {
           shader.uniforms.uNear = this.dayNear;
-          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <project_vertex>', '#include <project_vertex>\nvD = -mvPosition.z;');
+          // y el que se ve de canto (una franja vertical que cruzaba el cielo y la sierra)
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying float vD;\nvarying vec3 vWp;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nvD = -mvPosition.z;\nvWp = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
           shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uNear;\nvarying float vD;')
-            .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity * smoothstep( uNear * 0.6, uNear * 1.8, vD ) );');
+            .replace('#include <common>', '#include <common>\nuniform float uNear;\nvarying float vD;\nvarying vec3 vWp;')
+            .replace(
+              'vec4 diffuseColor = vec4( diffuse, opacity );',
+              'vec4 diffuseColor = vec4( diffuse, opacity * smoothstep( uNear * 0.6, uNear * 1.8, vD ) * smoothstep( 0.12, 0.4, abs( normalize( vWp - cameraPosition ).z ) ) );',
+            );
         };
         this.dayMat.customProgramCacheKey = () => 'gb-days';
       }

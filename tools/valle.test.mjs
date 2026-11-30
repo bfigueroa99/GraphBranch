@@ -70,6 +70,24 @@ test('terreno: luz sobre la pendiente suave (no en facetas), curvas maestras, cu
   assert.match(s, /if \(!this\.space\) g\.scene\.fog\.color\.copy\(haze\);/, 'las ramas lejanas se pierden en el mismo color');
 });
 
+test('cielo: una cordillera lejana pintada al fondo (el valle no termina en el borde de una mesa), y de día sin estrellas', () => {
+  const w = src('world.js');
+  const sky = w.slice(w.indexOf('const SKY_FS'), w.indexOf('const CLOUD_VS'));
+  assert.match(sky, /float far1 = /);
+  assert.match(sky, /float far2 = /);
+  assert.match(sky, /\* foot \* 0\.85 \);/, 'la sierra cercana, más marcada que la lejana');
+  assert.match(w, /s\.uRange\.value = 0; \/\/ en el espacio no hay cordillera/);
+  const g = src('graph3d.js');
+  assert.match(g, /su\.uOpacity\.value = this\.galaxy \? 0\.95 : dark \? 0\.8 : 0;/, 'de día, sin estrellas');
+});
+
+test('el anillo de un día que pasa junto a la cámara o se ve de canto se apaga', () => {
+  const g = src('graph3d.js');
+  const days = g.slice(g.indexOf('updateDays(L) {'), g.indexOf('updateDays(L) {') + 2200);
+  assert.match(days, /smoothstep\( uNear \* 0\.6, uNear \* 1\.8, vD \)/);
+  assert.match(days, /smoothstep\( 0\.12, 0\.4, abs\( normalize\( vWp - cameraPosition \)\.z \) \)/);
+});
+
 test('cielo: las estrellas detrás de los cerros y el degradado oscuro sin bandas', () => {
   const g = src('graph3d.js');
   const star = g.slice(g.indexOf('const STAR_VS'), g.indexOf('const DUST_VS'));

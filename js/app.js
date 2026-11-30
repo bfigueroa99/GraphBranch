@@ -657,7 +657,7 @@
   const followedOwners = (() => {
     // organización (o tarea, «curso/tarea-1-*», U.ownerKey) -> nombres de repos ya vistos en su lista. Una versión
     // anterior a las tareas no reconoce esas claves y las salta: sigue leyendo las de las organizaciones
-    const v = U.store.get('owners', null);
+    const v = HOST ? null : U.store.get('owners', null); // en el anfitrión no se sigue ninguna organización
     const out = {};
     if (v && typeof v === 'object')
       for (const [k, names] of Object.entries(v)) {
@@ -5248,6 +5248,7 @@
     const q = new URLSearchParams(location.search);
     // ?repo=a/b&repo=c/d (o separados por comas): los repos a seguir, el primero a la vista
     urlRepos = q.getAll('repo').flatMap((r) => r.split(',')).map((r) => r.trim()).filter(Boolean);
+    if (HOST) urlRepos = urlRepos.slice(0, 1); // en el anfitrión, un repo: sin pestañas no se podría pasar a otro
     // compartido desde el menú del móvil (share_target del manifiesto): ese repo se abre a la vista, y los
     // ?shared_*= salen de la dirección (recargar o copiar el enlace no los arrastra; ?repo= lo pone saveTabs)
     const shared = EMBED || HOST ? '' : U.sharedRepo(q);
@@ -5302,8 +5303,8 @@
       tabs.filter((x) => x !== first).forEach((x, i) => startTab(x, (i + 1) * STAGGER));
       showTab(first);
     }
-    // ?repo=org:nombre: sus repos se suman después, con la lista de GitHub
-    for (const input of urlRepos) {
+    // ?repo=org:nombre: sus repos se suman después, con la lista de GitHub (en el anfitrión no: no se sigue ninguna)
+    for (const input of HOST ? [] : urlRepos) {
       if (parse(input)) continue;
       const grp = U.parseGroup(input);
       const who = !grp && U.parseOwner(input);
@@ -5324,10 +5325,13 @@
         const live = tabs.filter((x) => !x.demo);
         if (live.length > 1) showTab(live[(live.indexOf(active) + 1) % live.length]);
       }, rotate * 1000);
-    setTimeout(refreshOwners, 5000 + MAX_REPOS * STAGGER);
-    setInterval(refreshOwners, OWNER_REFRESH);
-    setTimeout(pollOrgEvents, 8000 + MAX_REPOS * STAGGER);
-    setInterval(pollOrgEvents, ORG_EVENTS_EVERY);
+    if (!HOST) {
+      // las organizaciones seguidas: su lista y sus eventos (en el anfitrión no hay ninguna)
+      setTimeout(refreshOwners, 5000 + MAX_REPOS * STAGGER);
+      setInterval(refreshOwners, OWNER_REFRESH);
+      setTimeout(pollOrgEvents, 8000 + MAX_REPOS * STAGGER);
+      setInterval(pollOrgEvents, ORG_EVENTS_EVERY);
+    }
     if (initialPractice) {
       if (initialPractice.custom) startPractice(null, GB.gitsim.customExercise(initialPractice.custom), initialPractice.solution);
       else startPractice(initialPractice.index);

@@ -188,3 +188,30 @@ test('modo anfitrión en el celular (390×844): «ir al grafo» lleva al grafo d
   expect((await recibidos(page)).filter((m) => m.type === 'open')).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test('modo anfitrión: solo el primer ?repo=, sin pestañas, y nada de organizaciones seguidas', async ({ page }) => {
+  const problems = watch(page);
+  // tres en uno: otro repo y una organización entera (la hoja manda uno solo; un marco con más no podría pasar a otro)
+  const { marco } = await abrir(page, 'repo=' + encodeURIComponent('o/r,o/s,org:o'));
+  await expect(marco.locator('#repo-link')).toHaveText('o/r', { timeout: 20_000 });
+  await page.waitForTimeout(1500); // lo que se pedía al arrancar ya habría salido
+  // la lista de repos de una organización (o de un usuario) no se pide: no se sigue ninguna
+  const urls = (await recibidos(page)).filter((m) => m.type === 'fetch').map((m) => m.url);
+  expect(urls.filter((u) => /\/(orgs|users)\//.test(u))).toEqual([]);
+  await expect(marco.locator('#repo-tabs .rt')).toHaveCount(1);
+  await expect(marco.locator('#tabs-row')).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
+test('modo anfitrión con &quality=2d: la vista 2D, el botón 3D deshabilitado con su motivo, sin lienzo 3D ni avisos de nivel', async ({ page }) => {
+  const problems = watch(page);
+  const { marco } = await abrir(page, 'repo=o/r&quality=2d');
+  await expect(marco.locator('#repo-link')).toHaveText('o/r', { timeout: 20_000 });
+  await expect(marco.locator('#view-2d')).toHaveAttribute('aria-pressed', 'true');
+  await expect(marco.locator('#graph')).toBeVisible();
+  await expect(marco.locator('#view-3d')).toBeDisabled();
+  await expect(marco.locator('#view-3d')).toHaveAttribute('title', 'El 3D está apagado en este equipo: la última vez no alcanzó la memoria.');
+  await expect(marco.locator('#graph3d canvas')).toHaveCount(0);
+  expect((await recibidos(page)).filter((m) => m.type === 'quality')).toEqual([]);
+  expect(problems).toEqual([]);
+});

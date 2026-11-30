@@ -356,7 +356,9 @@ se lo pasa al anfitrión por `postMessage` (`js/host.js`) y él lo hace con su t
 
 `theme` (`light` o `dark`) y `quality` (`high`, `medium`, `low` o `2d`) son optativos. Lo que sirve la página puede ir con
 `Content-Security-Policy: sandbox allow-scripts allow-downloads allow-pointer-lock; … connect-src 'none'` y
-`Access-Control-Allow-Origin: *` (las fuentes se piden en modo CORS desde el origen opaco; sin esa cabecera no cargan).
+`Access-Control-Allow-Origin: *` (las fuentes se piden en modo CORS desde el origen opaco; sin esa cabecera no cargan). Sin
+`allow-forms`, el navegador corta el envío de un formulario: `js/host.js` frena el clic en su botón de envío (también el de
+Enter en un campo), lo valida y manda el `submit` a mano.
 
 **El nivel del 3D** (`js/quality.js`): `high`, `medium` y `low` cambian el antialias, la densidad de píxeles y cuántas
 estrellas, polvo, nubes, facetas del terreno y etiquetas se dibujan; con `2d` no se arma el 3D. Sin `quality`, el marco elige
@@ -364,7 +366,11 @@ por el equipo (`deviceMemory` y `pointer: coarse`). Si se pierde el contexto de 
 en vivo, y por debajo de `low` queda la 2D; con la página en el fondo (el celular suelta la GPU), se rearma en el mismo nivel
 al volver a verse. Cada nivel que arma lo avisa con `quality`: `start` antes de armarlo y `ready` con su primer cuadro. El
 anfitrión recuerda el último `ready` y, si un `start` quedó sin su `ready` (el marco reventó), la próxima vez pide uno más abajo.
-Fuera de un marco, la página hace lo mismo con su `localStorage`.
+Un `start` también queda sin `ready` cuando el 3D se arma y no llega a dibujar (con la vista 2D a la vista, o con la hoja
+cerrada antes): por eso el anfitrión borra su marca cuando él mismo cierra el marco, y solo cuenta la de un marco que se cayó.
+La caída en vivo a la 2D no se avisa (no hay `start` de `2d`): el anfitrión, con `low` como último `ready`, la próxima vez
+vuelve a pedir `low`, como `mundo.js` de PantherIA, que se queda en su nivel más bajo. Fuera de un marco, la página hace lo
+mismo con su `localStorage`.
 
 **Contrato v1.** Mensajes con `postMessage`, siempre objetos con `gb: 1`:
 
@@ -373,7 +379,7 @@ Fuera de un marco, la página hace lo mismo con su `localStorage`.
 | marco → anfitrión | `{gb:1, type:'ready'}`, una vez, al cargar |
 | marco → anfitrión | `{gb:1, type:'fetch', id, url, method, headers, body}`. `id`: texto único. `headers`: objeto plano, claves en minúscula. `body`: texto o `null` |
 | marco → anfitrión | `{gb:1, type:'abort', id}`: el pedido se cortó; su respuesta ya no se espera |
-| marco → anfitrión | `{gb:1, type:'open', url}`: un enlace de `https://github.com/…` (el marco no navega ni abre pestañas; los demás enlaces no hacen nada) |
+| marco → anfitrión | `{gb:1, type:'open', url}`: un enlace de `https://github.com/…`, con el clic o el clic del medio (el marco no navega ni abre pestañas; los demás enlaces no hacen nada, salvo los de la misma página, `#…`) |
 | marco → anfitrión | `{gb:1, type:'quality', level, state:'start'\|'ready'}`: el nivel del 3D que empieza a cargar y el que terminó |
 | anfitrión → marco | `{gb:1, type:'response', id, status, statusText, headers, body}`. `headers`: objeto plano en minúscula. `body`: texto, `''` en 204 y 304 |
 | anfitrión → marco | `{gb:1, type:'response', id, error}`: el pedido no se hizo; `error`, un texto corto |
@@ -382,7 +388,8 @@ Fuera de un marco, la página hace lo mismo con su `localStorage`.
 - **Quién acepta qué:** el marco acepta solo mensajes con `event.source === window.parent` y manda con
   `targetOrigin = new URL(location.href).origin`; el anfitrión acepta solo los de `event.source === marco.contentWindow` y le
   manda a ese `contentWindow` con `targetOrigin '*'` (el origen del marco es opaco). Una respuesta con un `id` que el marco no
-  espera se ignora.
+  espera se ignora. Por eso la página se sirve desde el mismo origen que el anfitrión (PantherIA la sirve en `/gb/`): con otro,
+  el `targetOrigin` del marco no coincide y el navegador descarta todo lo que manda.
 - **El token:** el marco usa el de relleno `GB.host.TOKEN = 'host'` (con él, el modo GraphQL de GitHub) y nunca lee uno
   guardado. El anfitrión descarta toda cabecera `authorization` y pone la suya.
 - **Lo que el anfitrión debería dejar pasar:** solo `https://api.github.com/…`, con `GET` o un `POST` a `/graphql`; de ida,
@@ -392,11 +399,11 @@ Fuera de un marco, la página hace lo mismo con su `localStorage`.
 
 **Lo que queda:** todas las vistas (2D, 3D, galaxias, vuelo, texto, salud, Replay, búsqueda y agentes) del repo de `?repo=`.
 **Lo que se apaga**, porque es del anfitrión o no aplica dentro de él: el formulario de repos y sus botones (demo, práctica,
-ensayo, carpeta), Ajustes y el aviso de token, las pestañas y la vista conjunta (y nunca se leen ni se guardan los repos
-seguidos de este navegador, ni el repo compartido de `share_target`), el modo TV (`?tv=` se ignora), las notificaciones del
-sistema, el gasto en IA del tablero de agentes, los informes a Sentry, editar archivos y el service worker. Lo oculto lleva
-`hidden`, así la paleta de comandos tampoco lo ofrece. Los avatares son siempre las iniciales: la imagen (de
-`avatars.githubusercontent.com`, `gitlab.com` o `codeberg.org`) no se pide.
+ensayo, carpeta), Ajustes y el aviso de token, las pestañas y la vista conjunta (de `?repo=` vale solo el primero, y nunca se
+leen ni se guardan los repos ni las organizaciones seguidos de este navegador, ni el repo compartido de `share_target`), el modo
+TV (`?tv=` se ignora), las notificaciones del sistema, el gasto en IA del tablero de agentes, los informes a Sentry, editar
+archivos y el service worker. Lo oculto lleva `hidden`, así la paleta de comandos tampoco lo ofrece. Los avatares son
+siempre las iniciales: la imagen (de `avatars.githubusercontent.com`, `gitlab.com` o `codeberg.org`) no se pide.
 
 `e2e/anfitrion.html` (con `e2e/anfitrion.js`) es un anfitrión de prueba que cumple este contrato con el GitHub simulado de
 `tools/fake-github.mjs`; `e2e/host.spec.mjs` lo abre en Chromium.
@@ -420,7 +427,7 @@ sistema, el gasto en IA del tablero de agentes, los informes a Sentry, editar ar
 - **Bandeja**: cerrar esconde la ventana, la página lo sabe y sigue contando novedades, el aviso sale una vez y en su idioma, y una notificación o abrir la app otra vez traen la ventana.
 - **Ventana oculta**: Chromium no espacia los temporizadores a uno por minuto. Tarda 2 minutos; `npx playwright test --grep-invert @lento` corre todo lo demás.
 - **Web**, por http y con doble clic sin red: sin errores, sin violaciones de CSP y sin pedir nada a otros sitios; el token queda en el navegador; el navegador la ofrece para instalar y, ya abierta una vez, vuelve a abrir con el servidor apagado y sin red (la demo entera, y un repo de GitHub con el aviso de que no hay conexión).
-- **Dentro de otra app (`?host=1`)**: un anfitrión de prueba (`e2e/anfitrion.html`) abre la página en un marco aislado, con las cabeceras de PantherIA (`connect-src 'none'`), y le presta el GitHub simulado: el marco avisa que está listo, pide GitHub solo al anfitrión (en GraphQL), muestra el repo y sus commits, oculta lo que es del anfitrión, pide los enlaces de GitHub en vez de abrirlos, sigue el tema que le manda, cambia entre 2D, 3D y agentes (sin el gasto), muestra las iniciales de un autor con avatar sin pedir la imagen, y no pide nada a otro sitio, sin errores ni violaciones de CSP. La sección «Calidad del 3D» del smoke usa el mismo anfitrión: el antialias y lo del nivel pedido, la caída de un nivel al perder el contexto de WebGL (con los commits ya dibujados) y a la 2D por debajo de `low`, que un cuadro entre la pérdida y su aviso no dibuja (estrenar un material ahí lanzaba en three), el rearme en el mismo nivel si se perdió con la página en el fondo, los avisos `start` y `ready` y, fuera de un marco, el arranque un nivel más abajo tras una carga que no terminó.
+- **Dentro de otra app (`?host=1`)**: un anfitrión de prueba (`e2e/anfitrion.html`) abre la página en un marco aislado, con las cabeceras de PantherIA (`connect-src 'none'`), y le presta el GitHub simulado: el marco avisa que está listo, pide GitHub solo al anfitrión (en GraphQL), muestra el repo y sus commits, oculta lo que es del anfitrión, pide los enlaces de GitHub en vez de abrirlos (también con el clic del medio), sigue el tema que le manda, cambia entre 2D, 3D y agentes (sin el gasto), muestra las iniciales de un autor con avatar sin pedir la imagen, y no pide nada a otro sitio, sin errores ni violaciones de CSP; envía un formulario sin `allow-forms` (con el botón y con Enter), lleva al grafo con «ir al grafo» a 390 px, de `?repo=o/r,o/s,org:o` abre solo `o/r` sin pedir la lista de la organización, y con `&quality=2d` queda en la 2D, con el botón 3D deshabilitado y sin avisos de nivel. La sección «Calidad del 3D» del smoke usa el mismo anfitrión: el antialias y lo del nivel pedido, la caída de un nivel al perder el contexto de WebGL (con los commits ya dibujados) y a la 2D por debajo de `low`, que un cuadro entre la pérdida y su aviso no dibuja (estrenar un material ahí lanzaba en three), el rearme en el mismo nivel si se perdió con la página en el fondo, los avisos `start` y `ready` y, fuera de un marco, el arranque un nivel más abajo tras una carga que no terminó.
 
 Las pruebas nunca usan la red: la app se abre con un proxy que no existe y con una carpeta de datos propia en cada prueba. La primera vez hace falta el Chromium de Playwright para las de la web: `npx playwright install chromium`. En Linux sin pantalla: `xvfb-run npm run test:e2e`. Las de la web sirven la página en el puerto 4173 (y la de sin conexión, en el 4174); si otra sesión de la misma máquina ya los usa, `GB_E2E_PORT=<puerto>` los mueve a ese y al siguiente (vale también para `npm run check`).
 

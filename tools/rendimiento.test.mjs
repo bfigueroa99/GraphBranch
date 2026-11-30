@@ -67,6 +67,8 @@ for (const m of ['writeAgents', 'writeNodes', 'writeEdges', 'stub', 'laneCurve']
     const cuerpo = metodo3d(src('graph3d.js'), m);
     assert.doesNotMatch(cuerpo, /new (Map|Set|Array)\(/);
     assert.doesNotMatch(cuerpo, /\([^)]*\) =>/, 'sin cierres nuevos por cuadro');
+    assert.doesNotMatch(cuerpo, /(\|\||\?\?|=) \[\]/, 'sin arreglos nuevos: la lista vacía es EMPTY, una sola');
+    assert.doesNotMatch(cuerpo, /= \{ \w+:/, 'sin objetos nuevos: el conteo de writeEdges es de la instancia');
     if (m === 'laneCurve') {
       // un solo new Float32Array, y solo para agrandar el búfer de la arista
       assert.equal((cuerpo.match(/new Float32Array\(/g) || []).length, 1);

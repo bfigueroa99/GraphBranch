@@ -54,6 +54,7 @@
   const DIM = 0.82; // con una rama resaltada, cuánto se funde lo demás con el fondo
   const HL_MS = 220; // lo que tarda en apagarse o volver
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const EMPTY = Object.freeze([]); // la lista vacía de lo que se recorre en cada cuadro: una sola, sin crear otra
   /** Escribe un punto en `pts` desde `o` y devuelve el índice siguiente (función del módulo: ni cierre ni objeto por llamada). */
   function putPt(pts, o, x, y, z) {
     pts[o] = x;
@@ -771,6 +772,7 @@
       this.fxGlows = []; // halos que los efectos piden en este cuadro
       this.agRow = new Map(); // los Map de trabajo de writeAgents: se vacían, no se crean por cuadro
       this.agAt = new Map();
+      this.edgeCount = { line: 0, ghost: 0, stub: 0, ground: 0 }; // el conteo de tramos de writeEdges, por lo mismo
       this.goneHeads = new Map(); // ramas recién borradas: dónde estaban, para sus efectos
       this.dying = [];
       this.keys = new Set();
@@ -2205,16 +2207,16 @@
       else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
     }
 
-    /** Los arcos de las interacciones (se curvan hacia afuera del tronco y hacia arriba; en el espacio, hacia arriba) y
-        las insignias sobre la punta de cada PR, unidas a su commit por un tallo. */
     /** ¿Alguno de los dos nodos es de la rama resaltada? (sin parámetros de resto: se llama por cada arco) */
     agLit(a, b) {
       return !this.hlAmt || a.data.chain === this.hlChain || (!!b && b.data.chain === this.hlChain);
     }
 
+    /** Los arcos de las interacciones (se curvan hacia afuera del tronco y hacia arriba; en el espacio, hacia arriba) y
+        las insignias sobre la punta de cada PR, unidas a su commit por un tallo. */
     writeAgents() {
-      const arcs = this.ag?.arcs || [];
-      const pins = this.ag?.pins || [];
+      const arcs = this.ag?.arcs || EMPTY;
+      const pins = this.ag?.pins || EMPTY;
       const N = 14; // tramos de cada arco
       this.iAgArc.begin(arcs.length * N + pins.length);
       this.iAgHead.begin(arcs.length);
@@ -2281,9 +2283,12 @@
         this.iAgHead.segment(bx, by, bz, hx, hy, hz, r * 3.2 + 0.06, col);
       }
       const marks = this.ctx?.refs;
-      const row = this.agRow.clear();
+      // Map.prototype.clear() devuelve undefined: se vacían aparte
+      const row = this.agRow;
+      row.clear();
       for (const p of pins) row.set(p.at, (row.get(p.at) || 0) + 1);
-      const at = this.agAt.clear();
+      const at = this.agAt;
+      at.clear();
       let shown = 0;
       for (const p of pins) {
         const it = this.nodes.get(p.at);
@@ -2315,7 +2320,9 @@
     /** Todas las aristas al lote instanciado: las rectas, un tramo; las curvas, varios (ver curvePoints). */
     writeEdges(now) {
       let anim = false;
-      const count = { line: 0, ghost: 0, stub: 0, ground: 0 }; // tramos de cada lote, para reservar lo justo
+      // tramos de cada lote, para reservar lo justo (el objeto es de la instancia: se pone en cero, no se crea por cuadro)
+      const count = this.edgeCount;
+      count.line = count.ghost = count.stub = count.ground = 0;
       for (const it of this.edges.values()) {
         const e = it.data;
         count[e.kind === 'stub' ? 'stub' : e.color === 'ghost' ? 'ghost' : 'line'] += e.kind === 'fork' || e.kind === 'merge' ? CURVE_SEGS + 1 : 1;
@@ -2384,7 +2391,6 @@
 
     /** La historia sigue más atrás: tres trazos que se funden con el fondo (en el espacio, brazo afuera). */
     stub(b, col, dir) {
-      const c = this.tmpCol;
       this.stubDash(b, col, dir, 0.12, 0.42, 0.35);
       this.stubDash(b, col, dir, 0.55, 0.8, 0.6);
       this.stubDash(b, col, dir, 0.93, 1.12, 0.82);

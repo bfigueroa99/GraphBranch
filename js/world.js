@@ -123,13 +123,15 @@
     uniform vec3 uHigh;
     uniform vec3 uLine;
     uniform vec3 uHaze;
-    uniform vec3 uSun;
     uniform vec2 uFogW;
     uniform float uLineA;
     uniform float uShade;
     uniform float uK;
     varying vec3 vW;
     varying vec3 vN;
+    // la luz del relieve, como en los mapas: rasante, desde la izquierda y el fondo del valle (no la del sol del cielo, que
+    // queda detrás de las laderas que se ven y las dejaba todas en sombra, planas)
+    const vec3 HILL = vec3( -0.62, 0.48, -0.62 );
     ${NOISE_GLSL}
     float gbLine( float c, float a, float b ) {
       float fw = fwidth( c );
@@ -144,11 +146,13 @@
       // manchas grandes y suaves en el suelo: un llano parejo, visto desde arriba, se leía como vacío
       col *= 0.95 + 0.1 * gbNoise( q * 0.035 + 7.0 );
       // la luz: el suelo plano es la referencia; las laderas al sol se aclaran y las de sombra se oscurecen
-      col *= 1.0 + uShade * ( dot( n, uSun ) - uSun.y );
+      // la cara en sombra se oscurece entera y la de luz se aclara poco: aclarar un tono claro lo llevaba a blanco
+      float sh = dot( n, normalize( HILL ) ) - normalize( HILL ).y;
+      col *= 1.0 + uShade * ( sh > 0.0 ? sh * 0.4 : sh );
       col *= 1.0 - 0.18 * ( 1.0 - n.y );
       float d = distance( vW, cameraPosition );
       float minor = gbLine( h / 3.0, 0.25, 0.6 ) * smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 80.0 * uK, 300.0 * uK, d ) );
-      float major = gbLine( h / 15.0, 0.3, 0.75 ) * smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 120.0 * uK, 460.0 * uK, d ) );
+      float major = gbLine( h / 15.0, 0.3, 0.75 ) * smoothstep( 0.6, 2.5, h ) * ( 1.0 - smoothstep( 200.0 * uK, 650.0 * uK, d ) );
       // la cuadrícula del mapa, cada 40 unidades, solo en el llano y apenas marcada: textura, no protagonista
       vec2 g = q / 40.0;
       float grid = max( gbLine( g.x, 0.12, 0.35 ), gbLine( g.y, 0.12, 0.35 ) ) * ( 1.0 - smoothstep( 0.5, 3.0, h ) ) * 0.2;
@@ -177,19 +181,22 @@
     uniform float uNebA;
     uniform vec3 uSun;
     uniform vec3 uSunCol;
+    uniform vec3 uHaloCol;
     uniform float uSunGlow;
     uniform float uDisk;
     varying vec3 vDir;
     void main() {
       vec3 d = normalize( vDir );
       float e = d.y;
-      vec3 col = mix( uHorizon, uZenith, pow( clamp( e, 0.0, 1.0 ), 0.55 ) );
+      vec3 col = mix( uHorizon, uZenith, pow( clamp( e, 0.0, 1.0 ), 0.8 ) );
       col += uGlow * exp( -max( e, 0.0 ) * 14.0 );
       col = mix( col, uNeb1, uNebA * pow( max( dot( d, vec3( 0.48, 0.42, -0.77 ) ), 0.0 ), 5.0 ) );
       col = mix( col, uNeb2, uNebA * pow( max( dot( d, vec3( -0.83, 0.3, 0.47 ) ), 0.0 ), 5.0 ) );
       float s = max( dot( d, uSun ), 0.0 );
-      col += uSunCol * uSunGlow * ( pow( s, 24.0 ) + 0.3 * pow( s, 5.0 ) );
-      col = mix( col, uSunCol, smoothstep( uDisk - 0.00008, uDisk, s ) );
+      // el halo tiñe el cielo hacia su color en vez de sumarle luz: sumada, de día quemaba a blanco todo alrededor y el
+      // disco quedaba más oscuro que su cielo
+      col = mix( col, uHaloCol, clamp( uSunGlow * ( pow( s, 24.0 ) + 0.3 * pow( s, 5.0 ) ), 0.0, 1.0 ) );
+      col = mix( col, uSunCol, smoothstep( uDisk - 0.00012, uDisk + 0.00002, s ) );
       col = mix( col, uHorizon, smoothstep( 0.0, -0.03, e ) ); // bajo el horizonte, bruma lisa
       // un poco de ruido: sin él, el degradado oscuro sube de a un nivel y hace bandas
       col += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0;
@@ -274,7 +281,7 @@
       this.k = 1;
       this.u = { ground: { value: this.groundY }, valley: { value: this.valley }, k: { value: 1 } };
       // bajo y adelante, un poco a la izquierda de la mirada de entrada: el sol (la luna) se ve sobre el fondo del valle
-      this.sunDir = new THREE.Vector3(0.36, 0.17, -0.93).normalize();
+      this.sunDir = new THREE.Vector3(0.27, 0.075, -0.96).normalize();
       this.found = new Set(); // ramas descubiertas, por nombre
       this.key = null;
       this.waypoint = null;
@@ -324,6 +331,7 @@
             uNebA: { value: 0 },
             uSun: { value: this.sunDir },
             uSunCol: { value: new THREE.Color() },
+            uHaloCol: { value: new THREE.Color() },
             uSunGlow: { value: 0 },
             uDisk: { value: 0.9997 },
           },
@@ -449,7 +457,7 @@
       const s = this.sky.material.uniforms;
       // el horizonte es la bruma: de día, el fondo (lo más claro); de noche, un azul grisáceo más claro que el suelo, así
       // lo lejano se aclara y se lee la profundidad. El cenit, más oscuro que el horizonte en los dos temas
-      const haze = dark ? bg.clone().lerp(C(0x2c3d45), 0.55) : bg.clone();
+      const haze = dark ? bg.clone().lerp(C(0x2c3d45), 0.55) : bg.clone().lerp(C(0xd2dee6), 0.5);
       this.haze = haze;
       s.uHorizon.value.copy(haze);
       s.uZenith.value.copy(bg).lerp(C(dark ? 0x02060a : 0x9fbbcf), dark ? 0.7 : 0.62);
@@ -457,8 +465,10 @@
       s.uNeb1.value.copy(g.col('c1'));
       s.uNeb2.value.copy(g.col('c7'));
       s.uNebA.value = dark ? 0.1 : 0.06;
-      s.uSunCol.value.copy(C(dark ? 0xdde6f2 : 0xfff4dc));
-      s.uSunGlow.value = dark ? 0.16 : 0.45;
+      // el disco, blanco (lo más brillante del cielo), con un halo cálido de día y frío de noche
+      s.uSunCol.value.copy(C(dark ? 0xe6edf7 : 0xffffff));
+      s.uHaloCol.value.copy(C(dark ? 0x7d8fa3 : 0xfff1d6));
+      s.uSunGlow.value = dark ? 0.45 : 0.5;
       s.uDisk.value = Math.cos(dark ? 0.016 : 0.014);
       if (this.space) {
         // el espacio: casi negro, sin sol, con dos nebulosas de color de rama
@@ -481,8 +491,8 @@
       t.uShade.value = dark ? 1.25 : 0.95;
 
       const c = this.clouds.material.uniforms;
-      c.uColor.value.copy(dark ? bg.clone().lerp(ink3, 0.3) : C(0xffffff));
-      c.uBelly.value.copy(dark ? bg.clone().lerp(ink3, 0.08) : bg.clone().lerp(ink3, 0.14));
+      c.uColor.value.copy(dark ? haze.clone().lerp(C(0xffffff), 0.1) : C(0xffffff));
+      c.uBelly.value.copy(dark ? haze.clone() : bg.clone().lerp(ink3, 0.14));
       c.uOpacity.value = dark ? 0.55 : 0.85;
 
       if (!this.space) g.scene.fog.color.copy(haze); // las ramas lejanas se pierden en el mismo color que el suelo

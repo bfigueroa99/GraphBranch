@@ -38,9 +38,10 @@
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
   const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
   /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
-     izquierda y el presente a la derecha, como en la 2D), y baja: así el horizonte, con su sol o su luna, queda en el
-     tercio de arriba. Más alta (0,34), la vista de entrada era casi todo suelo. */
-  const VIEW = [-0.68, 0.16, 0.64];
+     izquierda y al fondo, el presente a la derecha y adelante, como en la 2D), más hacia el fondo del valle para que se
+     vean sus dos laderas, y baja: así el horizonte, con su sol o su luna, queda en el tercio de arriba. Más alta (0,34)
+     y más de costado, la vista de entrada era casi todo suelo y el valle tenía una sola ladera. */
+  const VIEW = [-0.5, 0.15, 0.86];
 
   /** Dónde cae el horizonte en la pantalla, de -1 (abajo) a 1 (arriba), con la cámara mirando al objetivo desde `dir` y
       un campo vertical de `fov` grados (el horizonte lejano está a la altura de la cámara). */
@@ -347,7 +348,8 @@
       vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
       gl_Position = projectionMatrix * mv;
       vC = instanceColor;
-      vA = 1.0 - smoothstep( uFog.x * 0.6, uFog.y * 0.85, -mv.z );
+      // se pierde a lo lejos y también muy cerca: bajo la cámara, de costado, se leía como cables sueltos
+      vA = ( 1.0 - smoothstep( uFog.x * 0.6, uFog.y * 0.85, -mv.z ) ) * smoothstep( uFog.x * 0.6, uFog.x * 1.8, -mv.z );
     }`;
   const GROUND_FS = `
     uniform float uOpacity;
@@ -941,7 +943,7 @@
       su.uAll.value = this.galaxy ? 1 : 0;
       const du = this.dust.material.uniforms;
       du.uColor.value.copy(dark ? ink2 : ink3);
-      du.uOpacity.value = dark ? 0.6 : 0.22; // de día, motas oscuras sobre lo claro se leían como suciedad en el lente
+      du.uOpacity.value = dark ? 0.3 : 0.18; // muy marcado, de día parecía suciedad en el lente y de noche estrellas en el suelo
       const pu = this.portal.material.uniforms;
       pu.uColor.value.copy(dark ? ink2 : ink3).lerp(new THREE.Color(this.colors.c1), 0.4);
       this.portalAlpha = dark ? 0.9 : 0.55;
@@ -1264,8 +1266,19 @@
       const R = this.radius + 1.2;
       if (!this.dayMat) {
         this.dayMat = new THREE.MeshBasicMaterial({ color: this.lineColor, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+        // el tramo de un anillo que pasa junto a la cámara se apaga: visto de tan cerca, era un arco que cruzaba el cielo
+        this.dayNear = { value: R };
+        this.dayMat.onBeforeCompile = (shader) => {
+          shader.uniforms.uNear = this.dayNear;
+          shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vD;').replace('#include <project_vertex>', '#include <project_vertex>\nvD = -mvPosition.z;');
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float uNear;\nvarying float vD;')
+            .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity * smoothstep( uNear * 0.6, uNear * 1.8, vD ) );');
+        };
+        this.dayMat.customProgramCacheKey = () => 'gb-days';
       }
       if (this.dayR !== R) {
+        this.dayNear.value = R;
         this.dayGeo?.dispose();
         this.dayGeo = new THREE.RingGeometry(R - 0.05, R, 96);
         for (const d of this.days.values()) d.mesh.geometry = this.dayGeo;

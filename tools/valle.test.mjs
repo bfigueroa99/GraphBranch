@@ -62,7 +62,11 @@ test('terreno: luz sobre la pendiente suave (no en facetas), curvas maestras, cu
   assert.match(fs, /vec2 g = q \/ 40\.0;/, 'la cuadrícula del llano: desde arriba también se lee el suelo');
   assert.match(fs, /uniform vec3 uMid;/);
   // de noche, la bruma del horizonte es más clara que el suelo (lo lejano se aclara); de día, el suelo, más oscuro que ella
-  assert.match(s, /const haze = dark \? bg\.clone\(\)\.lerp\(C\(0x2c3d45\), 0\.55\) : bg\.clone\(\);/);
+  assert.match(s, /const haze = dark \? bg\.clone\(\)\.lerp\(C\(0x2c3d45\), 0\.55\) : bg\.clone\(\)\.lerp\(C\(0xd2dee6\), 0\.5\);/);
+  // la luz del relieve es la de los mapas (rasante, desde la izquierda y el fondo), no la del sol: esa quedaba detrás de
+  // las laderas que se ven y las dejaba planas
+  assert.match(fs, /const vec3 HILL = vec3\( -0\.62, 0\.48, -0\.62 \);/);
+  assert.doesNotMatch(fs, /dot\( n, uSun \)/);
   assert.match(s, /if \(!this\.space\) g\.scene\.fog\.color\.copy\(haze\);/, 'las ramas lejanas se pierden en el mismo color');
 });
 
@@ -73,4 +77,7 @@ test('cielo: las estrellas detrás de los cerros y el degradado oscuro sin banda
   const w = src('world.js');
   const sky = w.slice(w.indexOf('const SKY_FS'), w.indexOf('const CLOUD_VS'));
   assert.match(sky, /fract\( sin\( dot\( gl_FragCoord\.xy/, 'un tramado de un nivel en el degradado');
+  // el halo del sol tiñe el cielo, no le suma luz: sumada, de día quemaba a blanco y el disco quedaba más oscuro
+  assert.match(sky, /col = mix\( col, uHaloCol, clamp\( uSunGlow/);
+  assert.doesNotMatch(sky, /col \+= uSunCol \* uSunGlow/);
 });

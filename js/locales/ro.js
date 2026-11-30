@@ -227,6 +227,7 @@ GB.i18n.define('ro', {
   'follow.live.title': 'Vizualizarea urmărește commit-urile noi. Trageți pentru a parcurge istoricul.',
   'follow.jump.title': 'Reveniți la cele mai recente commit-uri și urmăriți-le',
   'webgl.missing': 'WebGL este dezactivat în browser; vizualizarea 3D nu este disponibilă.',
+  'quality.off': '3D-ul este oprit pe acest dispozitiv: data trecută nu a ajuns memoria.',
   'hint.3d': 'Trageți pentru a roti · clic dreapta sau <kbd>Shift</kbd> + tragere pentru a deplasa · rotiță sau ciupire pentru zoom · clic pe un commit pentru detalii',
   'hint.2d': 'Trageți pentru a muta · rotiță pentru a parcurge istoricul · <kbd>Ctrl</kbd> + rotiță sau ciupire pentru zoom · clic pe un commit pentru detalii',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> rotire · <kbd>↑</kbd> <kbd>↓</kbd> călătorie prin istoric · <kbd>F</kbd> ecran complet',

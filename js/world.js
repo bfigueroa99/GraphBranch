@@ -15,14 +15,12 @@
   'use strict';
   const { U, i18n } = GB;
   const tr = i18n.t;
-  const SEGS = 150; // terreno de 150 × 150 facetas…
-  const CELL = 6; // …de 6 unidades: 900 de lado
+  const SIDE = 900; // el terreno: 900 de lado, en tantas facetas por lado como pida el nivel de calidad (150 en el alto)
   const METERS = 5; // metros por unidad de la escena (los commits quedan a 10 m)
   const DISCOVER = 8; // a esta distancia de su cabeza, una rama queda descubierta
   const ARRIVE = 6; // a esta distancia del destino, se llega
   const FOV = Math.PI * 0.9; // ancho de la brújula, en radianes
-  const CLOUDS = 70;
-  const PUFFS = 4; // copos por nube
+  const PUFFS = 4; // copos por nube (cuántas nubes, según el nivel de calidad)
   const CLOUD_TILE = 720; // las nubes se repiten en un mosaico alrededor de la cámara
   const BANNER_MS = 2800;
   const MAX_MARKS = 40; // ramas en la brújula a la vez: las más cercanas de las que quedan a la vista
@@ -293,8 +291,12 @@
     }`;
 
   class World {
-    constructor(g) {
+    /* `segs` y `clouds`: facetas del terreno por lado y nubes, del nivel de calidad del 3D (ver quality.js). */
+    constructor(g, { segs = 150, clouds = 70 } = {}) {
       this.g = g;
+      this.segs = segs;
+      this.cell = SIDE / segs; // lado de una faceta (6 unidades con 150)
+      this.nClouds = clouds;
       this.valley = new THREE.Vector3(12, 25, 145);
       this.groundY = this.groundTo = -12;
       this.k = 1;
@@ -369,7 +371,7 @@
     }
 
     makeTerrain() {
-      const geo = new THREE.PlaneGeometry(SEGS * CELL, SEGS * CELL, SEGS, SEGS).rotateX(-Math.PI / 2);
+      const geo = new THREE.PlaneGeometry(SIDE, SIDE, this.segs, this.segs).rotateX(-Math.PI / 2);
       geo.deleteAttribute('normal');
       geo.deleteAttribute('uv');
       this.terrainU = {
@@ -402,10 +404,10 @@
       geo.index = base.index;
       geo.setAttribute('position', base.attributes.position);
       geo.setAttribute('uv', base.attributes.uv);
-      const n = CLOUDS * PUFFS;
+      const n = this.nClouds * PUFFS;
       const cloud = new Float32Array(n * 4);
       const puff = new Float32Array(n * 3);
-      for (let i = 0; i < CLOUDS; i++) {
+      for (let i = 0; i < this.nClouds; i++) {
         const x = Math.random() * CLOUD_TILE;
         const z = Math.random() * CLOUD_TILE;
         const y = Math.random() * 22;
@@ -592,7 +594,7 @@
     beforeRender() {
       const cam = this.g.camera.position;
       this.sky.position.copy(cam);
-      const cell = CELL * this.k; // de a una celda: las facetas no "nadan"
+      const cell = this.cell * this.k; // de a una celda: las facetas no "nadan"
       this.terrain.position.set(Math.round(cam.x / cell) * cell, 0, Math.round(cam.z / cell) * cell);
     }
 
@@ -757,7 +759,7 @@
       this.cw = this.el.compass.offsetWidth;
       const px = this.el.radar.offsetWidth;
       if (!px) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = this.g.dprMax; // la del 3D, con el tope de su nivel de calidad
       this.el.radar.width = this.el.radar.height = Math.round(px * dpr);
       this.mapPx = px;
       this.mapDpr = dpr;

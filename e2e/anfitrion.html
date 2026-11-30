@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Un anfitrión de prueba del modo anfitrión (?host=1), solo para e2e/host.spec.mjs y el smoke: abre GraphBranch en un marco
+     aislado y le presta la red con el GitHub simulado (e2e/anfitrion.js). Se abre con ?repo=dueño/nombre (y &quality=). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anfitrión de prueba</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  iframe { display: block; border: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<script type="module" src="anfitrion.js"></script>
+</body>
+</html>

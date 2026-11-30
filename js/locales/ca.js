@@ -223,6 +223,7 @@ GB.i18n.define('ca', {
   'follow.live.title': "La vista segueix els commits nous. Arrossega per recórrer l'historial.",
   'follow.jump.title': 'Torna als commits més recents i segueix-los',
   'webgl.missing': 'El teu navegador té el WebGL desactivat; la vista 3D no està disponible.',
+  'quality.off': 'El 3D està desactivat en aquest equip: l’última vegada no hi va haver prou memòria.',
   'hint.3d': "Arrossega per girar · clic dret o <kbd>Maj</kbd> + arrossega per desplaçar · roda o pessic per fer zoom · clic en un commit per veure'n el detall",
   'hint.2d': "Arrossega per moure't · roda per recórrer l'historial · <kbd>Ctrl</kbd> + roda o pessic per fer zoom · clic en un commit per veure'n el detall",
   'hint.keys': "<kbd>←</kbd> <kbd>→</kbd> gira · <kbd>↑</kbd> <kbd>↓</kbd> recorre l'historial · <kbd>F</kbd> pantalla completa",

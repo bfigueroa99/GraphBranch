@@ -370,6 +370,8 @@ node tools/smoke.mjs           # la demo en Chromium: 3D, 2D, vuelo, Replay, di�
 node tools/smoke.mjs --langs   # además los 40 idiomas en pantalla de celular
 node tools/smoke.mjs --solo GitLab   # solo las secciones cuyo título lo contiene (--secciones las lista)
 xvfb-run -a npm run test:e2e -- --grep-invert @lento   # app de escritorio y web (tras npm ci)
+node tools/mundos.mjs          # capturas fijas del bosque 3D (vista conjunta), claro y oscuro, para mirarlas o para un crítico
+node tools/mundos.mjs --solo-valle   # lo mismo, del valle de la vista 3D de un repo
 ```
 
 Si el Playwright del proyecto no encuentra su Chromium, `PLAYWRIGHT_CHROMIUM_PATH` apunta a otro (lo

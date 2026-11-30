@@ -36,6 +36,29 @@
   const NODE_R = 0.42;
   const HEAD_SCALE = 1.55;
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
+  const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
+  /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
+     izquierda y al fondo, el presente a la derecha y adelante, como en la 2D), más hacia el fondo del valle para que se
+     vean sus dos laderas, y baja: así el horizonte, con su sol o su luna, queda en el tercio de arriba. Más alta (0,34)
+     y más de costado, la vista de entrada era casi todo suelo y el valle tenía una sola ladera. */
+  const VIEW = [-0.5, 0.15, 0.86];
+
+  /** Dónde cae el horizonte en la pantalla, de -1 (abajo) a 1 (arriba), con la cámara mirando al objetivo desde `dir` y
+      un campo vertical de `fov` grados (el horizonte lejano está a la altura de la cámara). */
+  function horizonY(dir, fov) {
+    const elev = Math.asin(dir[1] / Math.hypot(dir[0], dir[1], dir[2]));
+    return Math.tan(elev) / Math.tan((fov * Math.PI) / 360);
+  }
+
+  /** Cuánto se ve el anillo del presente (de 0 a 1): `near`, la distancia de la cámara a su centro en radios del
+      anillo; `edgeOn`, cuánto se lo mira de frente (0, de canto); `fov`, el campo vertical en grados. Atravesándolo o de
+      canto se apaga; grande en la pantalla (cruza la vista de lado a lado, como un rayón) queda tenue, y se marca entero
+      solo cuando se ve chico, alrededor de las puntas. */
+  function portalFade(near, edgeOn, fov) {
+    const screen = 1 / Math.max(1e-3, near * Math.tan((fov * Math.PI) / 360)); // su radio, en mitades del alto
+    const big = clamp((1.25 - screen) / 0.8, 0.12, 1);
+    return clamp((near - 1.1) / 1.2, 0, 1) * clamp(edgeOn * 3, 0.25, 1) * big;
+  }
   const GHOST_R = 0.035;
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
   const RADIAL_MID = 8; // con miles de tramos
@@ -232,8 +255,8 @@
       float line = exp( -dl * dl );
       float halo = exp( -dh * dh );
       float ang = atan( p.y, p.x ) / 6.2831853 + uTime * 0.006;
-      float ticks = step( 0.9, fract( ang * 120.0 ) ) * step( 1.018, r ) * step( r, 1.034 );
-      float major = step( 0.985, fract( ang * 12.0 ) ) * step( 1.018, r ) * step( r, 1.05 );
+      float ticks = step( 0.9, fract( ang * 120.0 ) ) * step( 1.018, r ) * step( r, 1.034 ) * 0.45;
+      float major = step( 0.985, fract( ang * 12.0 ) ) * step( 1.018, r ) * step( r, 1.05 ) * 0.45;
       float inner = smoothstep( 0.9, 1.0, r ) * ( 1.0 - step( 1.0, r ) ) * 0.05;
       float k = line * 0.6 + halo * ( 0.1 + 0.05 * sin( uTime * 1.3 ) ) + ticks * 0.16 + major * 0.3 + inner;
       k += uFlash * ( halo * 0.7 + line * 0.4 + inner * 3.0 );
@@ -287,7 +310,8 @@
     uniform float uAll;
     varying float vA;
     void main() {
-      gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+      // en el plano lejano: las montañas (que llegan más lejos que la esfera de estrellas) las tapan, nunca al revés
+      gl_Position = ( projectionMatrix * modelViewMatrix * vec4( position, 1.0 ) ).xyww;
       gl_PointSize = ( 0.9 + aSeed * aSeed * 2.3 ) * uPx;
       vA = ( 0.3 + 0.7 * aSeed ) * ( 0.75 + 0.25 * sin( uTime * ( 0.5 + aSeed * 1.9 ) + aSeed * 91.0 ) );
       vA *= mix( smoothstep( -0.02, 0.12, normalize( position ).y ), 1.0, uAll ); // bajo el horizonte está el suelo (en el espacio, no)
@@ -331,14 +355,17 @@
       vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
       gl_Position = projectionMatrix * mv;
       vC = instanceColor;
-      vA = 1.0 - smoothstep( uFog.x, uFog.y * 1.3, -mv.z );
+      // se pierde a lo lejos y también muy cerca: bajo la cámara, de costado, se leía como cables sueltos
+      vA = ( 1.0 - smoothstep( uFog.x * 0.6, uFog.y * 0.85, -mv.z ) ) * smoothstep( uFog.x * 0.6, uFog.x * 1.8, -mv.z );
     }`;
   const GROUND_FS = `
     uniform float uOpacity;
+    uniform vec3 uMute;
     varying vec3 vC;
     varying float vA;
     void main() {
-      gl_FragColor = vec4( vC, vA * uOpacity );
+      // a medio camino entre el color de la rama y el de las curvas del mapa: una huella, no un segundo grafo
+      gl_FragColor = vec4( mix( vC, uMute, 0.45 ), vA * uOpacity );
     }`;
 
   /* ---------- lotes instanciados ---------- */
@@ -719,7 +746,7 @@
       this.iStub = new Instances(this.gEdges, this.geo.tube, this.stubMat);
       this.edgeLots = [this.iLine, this.iGhost, this.iStub];
       this.groundMat = new THREE.ShaderMaterial({
-        uniforms: { uFog: this.u.fog, uOpacity: { value: 0.3 } },
+        uniforms: { uFog: this.u.fog, uOpacity: { value: 0.3 }, uMute: { value: new THREE.Color() } },
         vertexShader: GROUND_VS,
         fragmentShader: GROUND_FS,
         transparent: true,
@@ -932,18 +959,19 @@
       }
       const su = this.stars.material.uniforms;
       su.uColor.value.copy(dark ? ink : ink3);
-      su.uOpacity.value = this.galaxy ? 0.95 : dark ? 0.8 : 0.32;
+      su.uOpacity.value = this.galaxy ? 0.95 : dark ? 0.8 : 0; // de día no hay estrellas: eran motas grises en el cielo
       su.uAll.value = this.galaxy ? 1 : 0;
       const du = this.dust.material.uniforms;
       du.uColor.value.copy(dark ? ink2 : ink3);
-      du.uOpacity.value = dark ? 0.6 : 0.5;
+      du.uOpacity.value = dark ? 0.07 : 0.05; // muy marcado, de día parecía suciedad en el lente y de noche estrellas en el suelo
       const pu = this.portal.material.uniforms;
       pu.uColor.value.copy(dark ? ink2 : ink3).lerp(new THREE.Color(this.colors.c1), 0.4);
-      this.portalAlpha = dark ? 0.9 : 0.55;
+      this.portalAlpha = dark ? 0.45 : 0.4; // un aro, no lo más marcado del cuadro
 
       if (this.dayMat) this.dayMat.color.copy(this.lineColor);
       for (const r of this.ripples) r.mesh.material.blending = blend;
-      this.groundMat.uniforms.uOpacity.value = dark ? 0.32 : 0.22;
+      this.groundMat.uniforms.uOpacity.value = dark ? 0.13 : 0.11; // una huella: marcada, se leía como carreteras
+      this.groundMat.uniforms.uMute.value.copy(ink3).lerp(this.bg, dark ? 0.3 : 0.2);
       this.world?.readTheme();
       this.gx?.readTheme();
       this.applyMotion();
@@ -1273,8 +1301,25 @@
       const R = this.radius + 1.2;
       if (!this.dayMat) {
         this.dayMat = new THREE.MeshBasicMaterial({ color: this.lineColor, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+        // el tramo de un anillo que pasa junto a la cámara se apaga: visto de tan cerca, era un arco que cruzaba el cielo
+        this.dayNear = { value: R };
+        this.dayMat.onBeforeCompile = (shader) => {
+          shader.uniforms.uNear = this.dayNear;
+          // y el que se ve de canto (una franja vertical que cruzaba el cielo y la sierra)
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying float vD;\nvarying vec3 vWp;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nvD = -mvPosition.z;\nvWp = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float uNear;\nvarying float vD;\nvarying vec3 vWp;')
+            .replace(
+              'vec4 diffuseColor = vec4( diffuse, opacity );',
+              'vec4 diffuseColor = vec4( diffuse, opacity * smoothstep( uNear * 1.2, uNear * 3.5, vD ) * smoothstep( 0.12, 0.4, abs( normalize( vWp - cameraPosition ).z ) ) );',
+            );
+        };
+        this.dayMat.customProgramCacheKey = () => 'gb-days';
       }
       if (this.dayR !== R) {
+        this.dayNear.value = R;
         this.dayGeo?.dispose();
         this.dayGeo = new THREE.RingGeometry(R - 0.05, R, 96);
         for (const d of this.days.values()) d.mesh.geometry = this.dayGeo;
@@ -1327,10 +1372,9 @@
         const d = (16 + Math.min(this.radius, 420) * 1.7) * clamp(1.6 / aspect, 1, 1.9);
         return new THREE.Vector3(0.5, 0.68, 0.62).normalize().multiplyScalar(d);
       }
-      // de tres cuartos y desde la izquierda: el pasado queda a la izquierda y el presente a la derecha,
-      // como en la vista 2D, y las ramas se ven abrirse y volver; un poco baja: se ve el horizonte
+      // ver VIEW: de tres cuartos, desde la izquierda y baja; las ramas se ven abrirse y volver
       const d = (13 + this.radius * 1.6) * clamp(1.6 / aspect, 1, 1.9);
-      return new THREE.Vector3(-0.68, 0.34, 0.64).normalize().multiplyScalar(d);
+      return new THREE.Vector3(...VIEW).normalize().multiplyScalar(d);
     }
 
     /** Primera vista: con movimiento, la cámara entra desde lejos y en arco, desde el pasado hasta su lugar. */
@@ -2359,7 +2403,9 @@
           else anim = true;
         }
         const ghost = e.color === 'ghost';
-        const r = ghost ? GHOST_R : EDGE_R;
+        // la rama por defecto es el tronco (sobre el eje): más gruesa, se distingue de las que la rodean
+        const trunk = !ghost && !this.galaxy && Math.abs(a.x) + Math.abs(a.y) + Math.abs(b.x) + Math.abs(b.y) < 1e-3;
+        const r = ghost ? GHOST_R : trunk ? EDGE_R * TRUNK_K : EDGE_R;
         if (!this.galaxy) this.iGround.segment(a.x, 0, a.z, a.x + (b.x - a.x) * p, 0, a.z + (b.z - a.z) * p, ghost ? 0.08 : 0.14, col);
         const lot = ghost ? this.iGhost : this.iLine;
         if (e.kind === 'line' || (!this.galaxy && Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.y - b.y) < 1e-3)) {
@@ -2947,7 +2993,7 @@
         const r = this.portalR;
         const near = Math.hypot(cam.x, cam.y, cam.z - this.portalZ) / r;
         const edgeOn = Math.abs(cam.z - this.portalZ) / Math.max(1e-3, Math.hypot(cam.x, cam.y, cam.z - this.portalZ));
-        this.portal.material.uniforms.uOpacity.value = this.portalAlpha * clamp((near - 1.1) / 1.2, 0, 1) * clamp(edgeOn * 3, 0.25, 1);
+        this.portal.material.uniforms.uOpacity.value = this.portalAlpha * portalFade(near, edgeOn, this.camera.fov);
       }
       const du = this.dust.material.uniforms;
       du.uZ0.value = (free ? this.camera.position.z - 25 : c.target.z) - 120;
@@ -3049,7 +3095,7 @@
           shown++;
         }
         if (!it.el) this.makeHead(it);
-        const fade = clamp(1.15 - (s.dist - 30) / range, 0.3, 1);
+        const fade = clamp(1.15 - (s.dist - 30) / range, 0.42, 1); // lejos, más tenue (como su punta en la bruma) pero legible
         let op = hit ? fade * 0.22 : fade;
         if (it.tapada !== hit) it.el.classList.toggle('tapada', (it.tapada = hit));
         // con una rama resaltada, su etiqueta pasa al frente y las demás se apagan
@@ -3242,6 +3288,10 @@
   }
 
   Graph3D.Instances = Instances; // los usa galaxy.js para sus planetas
+  Graph3D.VIEW = VIEW;
+  Graph3D.TRUNK_K = TRUNK_K;
+  Graph3D.horizonY = horizonY;
+  Graph3D.portalFade = portalFade;
   Graph3D.GlowLayer = GlowLayer;
   GB.Graph3D = Graph3D;
 })(window.GB);

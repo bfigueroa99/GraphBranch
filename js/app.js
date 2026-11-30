@@ -1382,7 +1382,7 @@
     for (const x of tabs) if (!overview.layoutOf(x.key)) drawCard(x, { initial: true });
   }
 
-  /* ---------- la vista conjunta en 3D (js/allspace.js): todos los repos como torres de una misma escena ----------
+  /* ---------- la vista conjunta en 3D (js/allspace.js): todos los repos como árboles de un mismo bosque ----------
      Las tarjetas siguen calculando el layout de cada repo (es lo que dibuja la escena), pero no sus grafos 2D. Se
      recuerda (y viaja en la URL: ?all=3d); sin WebGL no hay. */
   let allView = U.store.get('allView', '2d') === '3d' ? '3d' : '2d';
@@ -1418,7 +1418,16 @@
     overview.setGraphs(!on3d);
     if (on3d) {
       if (!allSpace) {
-        allSpace = GB.allspace.create(el.allSpace, { onOpen: openFromAll, text: (k, p) => t(k, p), num: (n) => U.fmtNum(n) });
+        allSpace = GB.allspace.create(el.allSpace, {
+          onOpen: openFromAll,
+          text: (k, p) => t(k, p),
+          num: (n) => U.fmtNum(n),
+          // el tamaño en disco con la unidad del idioma (2,1 GB, 2.1 ГБ…): Intl la trae, no hace falta traducirla
+          size: (kb) => {
+            const p = GB.allspace.sizeParts(kb);
+            return p ? i18n.fmtUnit(p[0], p[1]) : '';
+          },
+        });
         allSpace.setHold(paused);
         U.onThemeChange(() => allSpace.retheme());
       }

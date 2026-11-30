@@ -2833,12 +2833,12 @@ if (seccion('Varios repos a la vez'))
     if (page.errors.length) throw new Error(page.errors.join(' | '));
   });
 
-  await step(page, 'vista conjunta en 3D: cada repo es una torre de la misma escena, con su rótulo, en vivo, y el rótulo abre el repo', async () => {
+  await step(page, 'vista conjunta en 3D: cada repo es un árbol del mismo bosque, con su rótulo, en vivo, y el rótulo abre el repo', async () => {
     await page.click('#all-tab');
     await page.waitForSelector('#all-panel:not([hidden]) .rc-card', { timeout: T(5000) });
     await page.click('#all-3d');
     await page.waitForSelector('#all-space:not([hidden]) canvas.as-canvas', { timeout: T(5000) });
-    // un rótulo por repo, sobre su torre (dentro de la escena) y con sus cifras
+    // un rótulo por repo, sobre su árbol (dentro de la escena) y con sus cifras
     await page.waitForFunction(
       () => {
         const box = document.querySelector('#all-space').getBoundingClientRect();
@@ -2862,7 +2862,7 @@ if (seccion('Varios repos a la vez'))
     }));
     if (st.grid || st.pressed !== 'true false' || st.url !== '3d' || st.saved !== '"3d"') throw new Error('el 3D no tomó el lugar de las tarjetas: ' + JSON.stringify(st));
     if (st.names !== 'o/a o/b' || !/\(2\)/.test(st.aria || '') || !/^o\/b, .*abrir en su pestaña$/.test(st.label || '')) throw new Error('rótulos: ' + JSON.stringify(st));
-    // la escena dibuja algo: las torres tienen el color de sus ramas
+    // la escena dibuja algo: los árboles tienen el color de sus ramas
     const png = await page.locator('#all-space').screenshot();
     const colors = await page.evaluate(async (b64) => {
       const img = new Image();
@@ -2879,8 +2879,8 @@ if (seccion('Varios repos a la vez'))
       return seen.size;
     }, png.toString('base64'));
     if (colors < 40) throw new Error(`la escena casi no tiene dibujo: ${colors} colores`);
-    // lo que llega a un repo enciende su torre
-    gh.push('o/b', 'main', 'llega a la torre');
+    // lo que llega a un repo enciende su árbol
+    gh.push('o/b', 'main', 'llega al árbol');
     await page.waitForSelector('.as-label[data-key="o/b"].as-news', { timeout: T(15000) });
     // en el modo TV, el 3 cambia a las tarjetas sin guardarlo: al salir vuelve el 3D
     await page.click('#all-tv-btn');
@@ -2892,9 +2892,9 @@ if (seccion('Varios repos a la vez'))
     if ((await page.evaluate(() => localStorage.getItem('graphbranch:allView'))) !== '"3d"') throw new Error('lo que se cambió en el modo TV quedó guardado');
     // de vuelta a las tarjetas: se dibujan sus grafos (en 3D no se dibujaban)
     await page.click('#all-2d');
-    await page.waitForFunction(() => document.querySelector('#all-space').hidden && [...document.querySelectorAll('#all-grid .rc-card')].every((c) => c.querySelector('.graph-svg .node')) && document.querySelector('.rc-card[data-key="o/b"] .rc-lmsg')?.textContent === 'llega a la torre', null, { timeout: T(5000) });
+    await page.waitForFunction(() => document.querySelector('#all-space').hidden && [...document.querySelectorAll('#all-grid .rc-card')].every((c) => c.querySelector('.graph-svg .node')) && document.querySelector('.rc-card[data-key="o/b"] .rc-lmsg')?.textContent === 'llega al árbol', null, { timeout: T(5000) });
     if ((await page.evaluate(() => new URL(location.href).searchParams.get('all'))) !== '1') throw new Error('con las tarjetas la URL sigue diciendo all=3d');
-    // y el rótulo de una torre abre su repo, con el foco en su pestaña
+    // y el rótulo de un árbol abre su repo, con el foco en su pestaña
     await page.click('#all-3d');
     await page.locator('.as-label[data-key="o/b"]').press('Enter'); // con el teclado: la ciudad gira y el rótulo con ella
     await page.waitForFunction(() => document.querySelector('#all-panel').hidden && document.querySelector('#repo-link')?.textContent === 'o/b', null, { timeout: T(5000) });

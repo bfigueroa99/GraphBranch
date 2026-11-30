@@ -200,6 +200,7 @@
         url: this.webUrl(p.webUrl) || this.data.repo.url,
         private: p.project?.visibility ? p.project.visibility !== 'public' : false,
         description: p.project?.description || '',
+        sizeKB: Number.isFinite(p.size) && p.size >= 0 ? p.size / 1024 : null, // Azure DevOps lo da en bytes
       });
     }
 

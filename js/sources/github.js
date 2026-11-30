@@ -938,6 +938,7 @@
         openItems: Number.isFinite(repo.open_issues_count) ? repo.open_issues_count : null, // issues y PRs abiertos juntos (así lo cuenta GitHub)
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
         forks: Number.isFinite(repo.forks_count) ? repo.forks_count : null,
+        sizeKB: Number.isFinite(repo.size) && repo.size >= 0 ? repo.size : null, // el tamaño en disco, en KB: el alto de su árbol en la vista conjunta 3D
       });
       try {
         await this.syncEvents(acts, true); // historial del feed + qué ramas se movieron hace poco

@@ -62,6 +62,17 @@ test('etiquetas: esquivan todas las esferas cercanas (commits y puntos donde nac
   assert.match(labels, /const o = k < 4 \? off : off \* 1\.7 \+ 10;/);
 });
 
+test('una etiqueta sin lugar libre que taparía una esfera, o cuya punta se perdió en la bruma, se oculta', () => {
+  assert.equal(G.labelLost(true, 50, 40, 150), true, 'atenuada encima de main parecía su nombre');
+  assert.equal(G.labelLost(false, 50, 40, 150), false);
+  assert.equal(G.labelLost(false, 145, 40, 150), true, 'la punta casi no se ve: nombraría algo invisible');
+  assert.equal(G.labelLost(false, 120, 40, 150), false, 'en la bruma, pero todavía se ve');
+  const s = src('graph3d.js');
+  assert.match(s, /const lost = !space && labelLost\(hit && this\.gridHits\(s, true\), s\.dist, fog\.near, fog\.far\);/);
+  assert.match(s, /if \(lost && it\.data\.chain !== hl\)/, 'la resaltada, nunca');
+  assert.match(s, /if \(balls && !r\.ball\) continue;/, 'la grilla distingue esferas de etiquetas');
+});
+
 test('la fecha de un día solo aparece donde se ve su anillo (como lo apaga su sombreador)', () => {
   const R = 20;
   assert.ok(G.ringSeen(R * 6, 1, R) > 0.99, 'lejos y de frente, entero');

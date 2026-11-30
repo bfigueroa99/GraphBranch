@@ -64,6 +64,7 @@
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
   const RADIAL_MID = 8; // con miles de tramos
   const THIN_D = 12; // a menos de esta distancia de la cámara los tubos se afinan: tope de grosor aparente
+  const LOST_FOG = 0.9; // con la punta tan metida en la niebla (de 0 a 1), su etiqueta ya no se muestra
   const LABEL_TRIES = 8; // lugares que prueba la etiqueta de una rama antes de atenuarse: cuatro lados, cerca y más lejos
   const MIN_PX = 1.5; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
   /** A cuántos píxeles de su punta va una etiqueta (en la dirección `dx`, `dy`, unitaria) para que su caja (de alto `h`,
@@ -74,6 +75,12 @@
     const side = Math.abs(dx) >= 0.2 ? (half + 6) / Math.abs(dx) : Infinity; // de costado
     const over = Math.abs(dy) > 0.05 ? (half + 4 + h / 2) / Math.abs(dy) : Infinity; // por arriba o por abajo
     return Math.max(base, Math.min(side, over));
+  }
+
+  /** ¿Se oculta la etiqueta de una rama? Si su único lugar posible tapa una esfera (`onBall`), o si su punta, a `dist` de
+      la cámara, ya casi no se ve en la niebla lineal de `near` a `far`. */
+  function labelLost(onBall, dist, near, far) {
+    return !!onBall || (dist - near) / Math.max(1e-3, far - near) > LOST_FOG;
   }
 
   const smooth01 = (a, b, x) => {
@@ -1884,17 +1891,18 @@
 
     /** Un rectángulo del pool, válido hasta el próximo gridReset. */
     gridRect(x, y, w, h) {
-      const r = this.rects[this.nRects] || (this.rects[this.nRects] = { x: 0, y: 0, w: 0, h: 0 });
+      const r = this.rects[this.nRects] || (this.rects[this.nRects] = { x: 0, y: 0, w: 0, h: 0, ball: false });
       this.nRects++;
       r.x = x;
       r.y = y;
       r.w = w;
       r.h = h;
+      r.ball = false;
       return r;
     }
 
-    /** ¿Pisa `s` algo ya ubicado? Solo mira las celdas de su caja. */
-    gridHits(s) {
+    /** ¿Pisa `s` algo ya ubicado? Solo mira las celdas de su caja. Con `balls`, solo las esferas (no otras etiquetas). */
+    gridHits(s, balls = false) {
       const x0 = Math.floor((s.x - 4) / GRID_CELL), x1 = Math.floor((s.x + s.w + 4) / GRID_CELL);
       const y0 = Math.floor(s.y / GRID_CELL), y1 = Math.floor((s.y + s.h + 2) / GRID_CELL);
       for (let cx = x0; cx <= x1; cx++)
@@ -1903,6 +1911,7 @@
           if (!cell) continue;
           for (let i = 0; i < cell.length; i++) {
             const r = cell[i];
+            if (balls && !r.ball) continue;
             if (s.x < r.x + r.w + 4 && r.x < s.x + s.w + 4 && s.y < r.y + r.h + 2 && r.y < s.y + s.h + 2) return true;
           }
         }
@@ -3056,9 +3065,13 @@
           const rr = ((it.data.merge ? 0.61 : NODE_R) * (it.data.heads.length ? HEAD_SCALE : 1)) / Math.max(1e-3, dist * px);
           if (rr <= 3) continue;
           const p = this.project(it.curV);
-          if (p) this.gridAdd(this.gridRect(p.x - rr * 0.7, p.y - rr * 0.7, rr * 1.4, rr * 1.4));
+          if (!p) continue;
+          const r = this.gridRect(p.x - rr * 0.7, p.y - rr * 0.7, rr * 1.4, rr * 1.4);
+          r.ball = true;
+          this.gridAdd(r);
         }
       }
+      const fog = this.scene.fog;
       let shown = 0;
       for (const s of cand) {
         const it = s.it;
@@ -3095,6 +3108,13 @@
             s.x = clamp(s.px + dx * off - (dx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
             s.y = s.py + dy * off - s.h / 2;
           }
+        }
+        // se oculta si, sin lugar libre, quedaría encima de una esfera (atenuada sobre main parecía su nombre) o si su
+        // punta ya se perdió en la bruma (nombraba algo que no se ve); la de la rama resaltada, nunca
+        const lost = !space && labelLost(hit && this.gridHits(s, true), s.dist, fog.near, fog.far);
+        if (lost && it.data.chain !== hl) {
+          if (it.el) this.setStyle(it, 'display', 'none');
+          continue;
         }
         if (hit && crowd) {
           if (it.el) this.setStyle(it, 'display', 'none');
@@ -3309,6 +3329,7 @@
   Graph3D.portalFade = portalFade;
   Graph3D.labelOffset = labelOffset;
   Graph3D.ringSeen = ringSeen;
+  Graph3D.labelLost = labelLost;
   Graph3D.LABEL_TRIES = LABEL_TRIES;
   Graph3D.pxAt = pxAt;
   Graph3D.MIN_PX = MIN_PX;

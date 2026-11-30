@@ -74,6 +74,13 @@ test('una etiqueta sin lugar libre que taparía una esfera, o cuya punta se perd
   assert.match(s, /if \(balls && !r\.ball\) continue;/, 'la grilla distingue esferas de etiquetas');
 });
 
+test('la etiqueta de la rama por defecto va más allá de su punta, siguiendo el tronco (no encima de su último tramo)', () => {
+  const s = src('graph3d.js');
+  const labels = s.slice(s.indexOf('    placeLabels() {'), s.indexOf('    placeNotes(hl) {'));
+  assert.match(labels, /const back = this\.project\(axis\.set\(0, 0, it\.curV\.z - 6\)\);/);
+  assert.match(labels, /\(dx = \(s\.px - back\.x\) \/ bl\), \(dy = \(s\.py - back\.y\) \/ bl\)/);
+});
+
 test('la fecha de un día solo aparece donde se ve su anillo (como lo apaga su sombreador)', () => {
   const R = 20;
   assert.ok(G.ringSeen(R * 6, 1, R) > 0.99, 'lejos y de frente, entero');
@@ -106,6 +113,10 @@ test('de noche los commits conservan su color: menos luz propia y menos borde qu
   const s = src('graph3d.js');
   assert.match(s, /this\.nodeMat\.emissiveIntensity = dark \? NODE_GLOW_DARK : 0\.2;/);
   assert.match(s, /this\.u\.rim\.value = dark \? 0\.55 : 0\.28;/);
+  // y los tubos: menos luz propia de noche y pulsos de su color (más blancos, quemaban un tubo menta)
+  assert.ok(G.LINE_GLOW_DARK < 0.42);
+  assert.match(s, /this\.lineMat\.emissiveIntensity = dark \? LINE_GLOW_DARK : 0\.14;/);
+  assert.match(s, /mix\( diffuseColor\.rgb, vec3\( 1\.0 \), 0\.15 \) \* gbP \* gbFlow/);
   assert.match(s, /this\.nodeMat = new THREE\.MeshStandardMaterial\(\{ color: 0xffffff, emissive: 0xffffff, roughness: 0\.42/, 'un brillo más ancho y menos caliente');
 });
 

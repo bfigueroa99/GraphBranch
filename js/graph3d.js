@@ -35,7 +35,8 @@
   const ARRIVE_Z = 7; // desde cuán lejos (hacia la cámara) llega
   const NODE_R = 0.42;
   const HEAD_SCALE = 1.55;
-  const NODE_GLOW_DARK = 0.36; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
+  const NODE_GLOW_DARK = 0.36;
+  const LINE_GLOW_DARK = 0.26; // la de un tubo (era 0,42) // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
   const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
   /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
@@ -235,7 +236,7 @@
           float gbP = smoothstep( 0.6, 0.93, gbQ ) * ( 1.0 - smoothstep( 0.93, 1.0, gbQ ) );
           // en un tubo lejano, ensanchado hasta el piso de grosor, los pulsos se leían como guiones: se apagan
           gbP /= vGbWide * vGbWide;
-          totalEmissiveRadiance += mix( diffuseColor.rgb, vec3( 1.0 ), 0.35 ) * gbP * gbFlow;`,
+          totalEmissiveRadiance += mix( diffuseColor.rgb, vec3( 1.0 ), 0.15 ) * gbP * gbFlow;`, // del color del tubo: más blanco, lo quemaba
         );
       nearFade(sh, near);
     };
@@ -975,7 +976,8 @@
       // perdía lo que dice de qué rama es
       this.nodeMat.emissiveIntensity = dark ? NODE_GLOW_DARK : 0.2;
       this.u.rim.value = dark ? 0.55 : 0.28;
-      this.lineMat.emissiveIntensity = dark ? 0.42 : 0.14;
+      // de noche, menos luz propia en los tubos: con más, un color claro (menta) llegaba a blanco, como en los commits
+      this.lineMat.emissiveIntensity = dark ? LINE_GLOW_DARK : 0.14;
       this.agMat.emissiveIntensity = dark ? 0.55 : 0.25;
       // el color de cada participante de las interacciones (0, las personas; 8, los demás agentes)
       this.agCols = Array.from({ length: 9 }, (_, i) => new THREE.Color(v('--ag' + i, '#7f8a86')));
@@ -3091,7 +3093,14 @@
         let dy = q ? s.py - q.y : -0.4;
         const len = Math.hypot(dx, dy);
         if (space) (dx = 0.62), (dy = -0.78);
-        else if (len < 4) (dx = 0.7), (dy = -0.7);
+        else if (len < 4) {
+          // la rama por defecto, sobre el tronco: su etiqueta va más allá de la punta, siguiendo el tronco hacia el presente
+          // (arriba a la derecha tapaba su último tramo)
+          const back = this.project(axis.set(0, 0, it.curV.z - 6));
+          const bl = back ? Math.hypot(s.px - back.x, s.py - back.y) : 0;
+          if (bl > 4) (dx = (s.px - back.x) / bl), (dy = (s.py - back.y) / bl);
+          else (dx = 0.7), (dy = -0.7);
+        }
         else (dx /= len), (dy /= len);
         s.w = Math.ceil(it.w * z);
         s.h = Math.ceil(22 * z);
@@ -3339,6 +3348,7 @@
   Graph3D.pxAt = pxAt;
   Graph3D.MIN_PX = MIN_PX;
   Graph3D.NODE_GLOW_DARK = NODE_GLOW_DARK;
+  Graph3D.LINE_GLOW_DARK = LINE_GLOW_DARK;
   Graph3D.GlowLayer = GlowLayer;
   GB.Graph3D = Graph3D;
 })(window.GB);

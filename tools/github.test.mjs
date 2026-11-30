@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { fakeGitHub, fakeGraphQL } from './fake-github.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const code = (file) => readFileSync(join(root, 'js', file), 'utf8');
@@ -49,130 +50,6 @@ function load(gh) {
   return ctx.GB;
 }
 
-function fakeGitHub() {
-  const gh = {
-    repo: { name: 'r', owner: { login: 'o' }, default_branch: 'main', html_url: 'https://github.com/o/r' },
-    commits: new Map(),
-    branches: new Map(), // nombre -> sha
-    events: [], // lo más reciente primero, como la API
-    manyBranches: false, // la lista de ramas dice que hay más páginas (modo events)
-    failOnce: null, // (ruta) => true: esa consulta falla por red una vez
-    onFetch: null, // (ruta) => …: corre justo antes de responder, para simular algo a mitad de un ciclo
-    pulls: [], // PRs como los da la API (los más recién actualizados, primero en la lista)
-    override: null, // (ruta) => { status, body } para responder otra cosa, o nada para seguir normal
-    tags: null, // [{ name, commit: { sha } }] (si es null, /tags da 404)
-    forks: null, // forks como los da /forks (si es null, 404)
-    prCommits: null, // número de PR -> fecha ISO de su primer commit, como /pulls/:n/commits (si es null, 404)
-    prReviews: null, // número de PR -> sus revisiones como las da /pulls/:n/reviews (un número que no está, 404)
-    deployments: null, // despliegues como los da la API, el más nuevo primero (si es null, 404)
-    deployStatuses: null, // id del despliegue -> estados como los da /statuses, el más nuevo primero (si es null, 404)
-    checks: null, // sha -> check-runs del commit (si es null, la API de checks no existe)
-    calls: [],
-    base: 'https://api.github.com', // la API a la que responde; cualquier otro host falla, como si no llegara
-    urls: [], // las URL completas pedidas
-  };
-  let n = 0;
-  gh.commit = (sha, parent = null) => {
-    const date = new Date(Date.UTC(2026, 0, 1) + ++n * 60000).toISOString();
-    gh.commits.set(sha, {
-      sha,
-      parents: parent ? [{ sha: parent }] : [],
-      commit: { message: `commit ${sha}`, author: { name: 'ana', date }, committer: { date } },
-      html_url: `https://github.com/o/r/commit/${sha}`,
-    });
-  };
-  gh.event = (type, payload) => {
-    const ev = { id: String(1000 + gh.events.length), type, actor: { login: 'ana' }, created_at: new Date().toISOString(), payload };
-    gh.events.unshift(ev);
-    return ev;
-  };
-  gh.push = (branch, sha, parent) => {
-    gh.commit(sha, parent);
-    gh.branches.set(branch, sha);
-    return gh.event('PushEvent', { ref: `refs/heads/${branch}`, head: sha });
-  };
-
-  function route(path) {
-    const u = new URL('https://api.github.com' + path); // solo para leer la ruta y sus parámetros
-    const p = u.pathname;
-    if (p === '/repos/o/r') return { body: gh.repo };
-    if (p === '/repos/o/r/branches') {
-      const all = [...gh.branches].map(([name, sha]) => ({ name, commit: { sha }, protected: false }));
-      const headers = gh.manyBranches ? { Link: `<${gh.base}/repos/o/r/branches?per_page=100&page=2>; rel="next"` } : {};
-      return { body: all.slice(0, Number(u.searchParams.get('per_page'))), headers };
-    }
-    if (p === '/repos/o/r/events') return { body: gh.events };
-    if (p === '/repos/o/r/commits') {
-      let sha = gh.branches.get(u.searchParams.get('sha')) || u.searchParams.get('sha');
-      if (!gh.commits.has(sha)) return { status: 404, body: { message: 'No commit found' } };
-      const out = [];
-      const only = u.searchParams.get('path'); // gh.touched: ruta -> shas que la tocaron
-      while (sha && out.length < Number(u.searchParams.get('per_page'))) {
-        const c = gh.commits.get(sha);
-        if (!only || gh.touched?.[only]?.includes(sha)) out.push(c);
-        sha = c.parents[0]?.sha;
-      }
-      return { body: out };
-    }
-    const one = p.match(/^\/repos\/o\/r\/pulls\/(\d+)$/);
-    if (one) {
-      const pr = gh.pulls.find((x) => x.number === Number(one[1]));
-      return pr ? { body: pr } : { status: 404, body: { message: 'Not Found' } };
-    }
-    if (p === '/repos/o/r/pulls') {
-      // como la API: sin merged_by en las listas, ordenados por la última actualización
-      const state = u.searchParams.get('state') || 'open';
-      const list = gh.pulls
-        .filter((x) => state === 'all' || x.state === state)
-        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
-        .slice(0, Number(u.searchParams.get('per_page')) || 30)
-        .map(({ merged_by, ...x }) => x);
-      return { body: list };
-    }
-    if (p === '/repos/o/r/tags') return gh.tags ? { body: gh.tags } : { status: 404, body: { message: 'Not Found' } };
-    const prCommits = p.match(/^\/repos\/o\/r\/pulls\/(\d+)\/commits$/);
-    if (prCommits) return gh.prCommits ? (gh.prCommits.has(Number(prCommits[1])) ? { body: [{ commit: { author: { date: gh.prCommits.get(Number(prCommits[1])) } } }] } : { status: 404, body: { message: 'Not Found' } }) : { status: 404, body: { message: 'Not Found' } };
-    const prReviews = p.match(/^\/repos\/o\/r\/pulls\/(\d+)\/reviews$/);
-    if (prReviews) return gh.prReviews?.has(Number(prReviews[1])) ? { body: gh.prReviews.get(Number(prReviews[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
-    if (p === '/repos/o/r/forks') return gh.forks ?{ body: gh.forks } : { status: 404, body: { message: 'Not Found' } };
-    if (p === '/repos/o/r/deployments') return gh.deployments ? { body: gh.deployments } : { status: 404, body: { message: 'Not Found' } };
-    const dst = p.match(/^\/repos\/o\/r\/deployments\/(\d+)\/statuses$/);
-    if (dst) return gh.deployStatuses?.has(Number(dst[1])) ? { body: gh.deployStatuses.get(Number(dst[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
-    const runs = p.match(/^\/repos\/o\/r\/commits\/([^/]+)\/check-runs$/);
-    if (runs) return gh.checks ? { body: { total_count: 0, check_runs: gh.checks.get(runs[1]) || [] } } : { status: 404, body: { message: 'Not Found' } };
-    if (p.startsWith('/repos/o/r/compare/')) return { body: { total_commits: 1, ahead_by: 1, commits: [] } };
-    return { status: 404, body: { message: 'Not Found' } };
-  }
-
-  gh.fetch = async (url, opts = {}) => {
-    gh.urls.push(url);
-    if (!url.startsWith(gh.base)) throw new TypeError('Failed to fetch'); // otro host: no hay quien responda
-    const path = url.slice(gh.base.length).replace(/^\/api(?=\/graphql)/, '');
-    gh.calls.push(path);
-    gh.onFetch?.(path);
-    if (gh.failOnce?.(path)) {
-      gh.failOnce = null;
-      throw new TypeError('Failed to fetch');
-    }
-    const { status = 200, body, headers = {} } = gh.override?.(path, opts) || route(path);
-    const json = JSON.stringify(body);
-    const etag = `"${json.length}-${[...json].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0)}"`;
-    const inm = opts.headers?.['If-None-Match'];
-    const res = (st, b, h) => {
-      const hs = new Map(Object.entries(h).map(([k, v]) => [k.toLowerCase(), String(v)]));
-      return {
-        status: st,
-        ok: st >= 200 && st < 300,
-        headers: { get: (k) => hs.get(k.toLowerCase()) ?? null },
-        text: async () => b,
-        json: async () => JSON.parse(b),
-      };
-    };
-    if (status === 200 && inm === etag) return res(304, 'null', headers);
-    return res(status, json, status === 200 ? { ...headers, ETag: etag } : headers);
-  };
-  return gh;
-}
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
@@ -573,31 +450,6 @@ test('eventos de una organización: un usuario (404) no da nada y no falla', asy
 /* CI en el grafo: el estado de los checks de la cabeza de cada rama y de cada PR; la rama por defecto
    que se pone en rojo avisa una sola vez. */
 
-/** GraphQL falso: responde la consulta del ciclo y las de historia con el estado de checks de `ci`. */
-function fakeGraphQL(gh, ci, commit = {}) {
-  const fetch = gh.fetch;
-  gh.fetch = (url, opts = {}) => {
-    if (!url.endsWith('/graphql')) return fetch(url, opts);
-    const { query } = JSON.parse(opts.body);
-    const target = (sha, state) => ({ oid: sha, committedDate: '2026-01-01T00:00:00Z', statusCheckRollup: state ? { state } : null });
-    const repository = {};
-    if (query.includes('defaultBranchRef')) {
-      Object.assign(repository, {
-        defaultBranchRef: { name: 'main', target: target('a1', ci.main) },
-        all: { totalCount: 1 },
-        pullRequests: ci.noPulls ? null : { // null: el token no puede leer PRs
-          totalCount: 1,
-          nodes: [{ number: 7, title: 'x', isDraft: false, url: 'u', headRefName: 'feat', baseRefName: 'main', isCrossRepository: false, createdAt: '2020-01-01T00:00:00Z', author: null, commits: { nodes: [{ commit: { statusCheckRollup: { state: ci.pr } } }] }, ...ci.prNode }],
-        },
-      });
-    }
-    for (const m of query.matchAll(/(h\d+): object\(oid: "([^"]+)"/g)) {
-      repository[m[1]] = { history: { nodes: [{ oid: m[2], url: 'u', committedDate: '2026-01-01T00:00:00Z', messageHeadline: 'c', author: null, parents: { nodes: [] }, ...commit }] } };
-    }
-    const body = JSON.stringify({ data: { rateLimit: { cost: 1, remaining: 4000, limit: 5000, resetAt: '2030-01-01T00:00:00Z' }, repository } });
-    return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) });
-  };
-}
 
 test('CI con GraphQL: estado en la rama por defecto y en los PRs, y un aviso al ponerse en rojo', async () => {
   const gh = fakeGitHub();

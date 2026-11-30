@@ -385,11 +385,13 @@ window.GB = window.GB || {};
    * Avisa cuando cambia el tema: el del sistema, `data-theme` o una clase de <html> que pueda
    * cambiar colores. Lo que no cambia nada (reescribir la misma clase, tv-idle) no avisa: el modo TV
    * toca tv-idle en cada movimiento del ratón y releer el tema redibuja el grafo entero.
+   * Devuelve con qué dejar de avisar (el 3D que se desecha al perder su contexto de WebGL).
    */
   U.onThemeChange = (fn) => {
-    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', fn);
+    const system = window.matchMedia?.('(prefers-color-scheme: dark)');
+    system?.addEventListener?.('change', fn);
     const root = document.documentElement;
-    new MutationObserver((list) => {
+    const watch = new MutationObserver((list) => {
       const now = themeClasses(root.className);
       const changed = list.some((m) => {
         if (m.attributeName !== 'class') return m.oldValue !== root.getAttribute(m.attributeName);
@@ -397,7 +399,12 @@ window.GB = window.GB || {};
         return before.size !== now.size || [...before].some((c) => !now.has(c));
       });
       if (changed) fn();
-    }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
+    });
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
+    return () => {
+      system?.removeEventListener?.('change', fn);
+      watch.disconnect();
+    };
   };
 
   /** Extrae el nombre de rama de un mensaje de merge típico de GitHub o git. */

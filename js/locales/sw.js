@@ -223,6 +223,7 @@ GB.i18n.define('sw', {
   'follow.live.title': 'Mwonekano unafuata commit mpya. Buruta ili kuvinjari historia.',
   'follow.jump.title': 'Rudi kwenye commit za hivi karibuni zaidi na uzifuate',
   'webgl.missing': 'Kivinjari chako kimezima WebGL; mwonekano wa 3D haupatikani.',
+  'quality.off': '3D imezimwa kwenye kifaa hiki: mara ya mwisho kumbukumbu haikutosha.',
   'hint.3d': 'Buruta ili kuzungusha · bofya kulia au <kbd>Shift</kbd> + buruta ili kusogeza · zungusha gurudumu au bana ili kukuza · bofya commit ili kuona maelezo',
   'hint.2d': 'Buruta ili kusogeza · zungusha gurudumu ili kupitia historia · <kbd>Ctrl</kbd> + gurudumu au bana ili kukuza · bofya commit ili kuona maelezo',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> zungusha · <kbd>↑</kbd> <kbd>↓</kbd> safiri kupitia historia · <kbd>F</kbd> skrini nzima',

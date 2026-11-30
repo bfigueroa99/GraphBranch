@@ -223,6 +223,7 @@ GB.i18n.define('nb', {
   'follow.live.title': 'Visningen følger nye commits. Dra for å bla gjennom historikken.',
   'follow.jump.title': 'Gå tilbake til de nyeste commits og følg dem',
   'webgl.missing': 'Nettleseren din har WebGL slått av; 3D-visningen er ikke tilgjengelig.',
+  'quality.off': '3D er slått av på denne enheten: forrige gang strakk ikke minnet til.',
   'hint.3d': 'Dra for å rotere · høyreklikk eller <kbd>Shift</kbd> + dra for å panorere · hjul eller klyp for å zoome · klikk på en commit for detaljer',
   'hint.2d': 'Dra for å flytte · hjul for å bla gjennom historikken · <kbd>Ctrl</kbd> + hjul eller klyp for å zoome · klikk på en commit for detaljer',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> roter · <kbd>↑</kbd> <kbd>↓</kbd> reis gjennom historikken · <kbd>F</kbd> fullskjerm',

@@ -223,6 +223,7 @@ GB.i18n.define('it', {
   'follow.live.title': 'La vista segue i nuovi commit. Trascina per scorrere la cronologia.',
   'follow.jump.title': 'Torna ai commit più recenti e seguili',
   'webgl.missing': 'Nel tuo browser WebGL è disattivato; la vista 3D non è disponibile.',
+  'quality.off': 'Il 3D è disattivato su questo dispositivo: l’ultima volta la memoria non è bastata.',
   'hint.3d': 'Trascina per ruotare · clic destro o <kbd>Maiusc</kbd> + trascina per spostare · rotellina o pizzico per lo zoom · clic su un commit per i dettagli',
   'hint.2d': 'Trascina per spostarti · rotellina per scorrere la cronologia · <kbd>Ctrl</kbd> + rotellina o pizzico per lo zoom · clic su un commit per i dettagli',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> ruota · <kbd>↑</kbd> <kbd>↓</kbd> viaggia nella cronologia · <kbd>F</kbd> schermo intero',

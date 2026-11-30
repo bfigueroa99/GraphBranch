@@ -223,6 +223,7 @@ GB.i18n.define('zh-Hans', {
   'follow.live.title': '视图会跟随新提交。拖动可浏览历史记录。',
   'follow.jump.title': '回到最近的提交并持续跟随',
   'webgl.missing': '浏览器已关闭 WebGL，无法使用 3D 视图。',
+  'quality.off': '此设备上的 3D 已关闭：上次内存不足。',
   'hint.3d': '拖动旋转 · 右键或 <kbd>Shift</kbd> + 拖动平移 · 滚轮或双指捏合缩放 · 点击提交查看详情',
   'hint.2d': '拖动移动 · 滚轮浏览历史记录 · <kbd>Ctrl</kbd> + 滚轮或双指捏合缩放 · 点击提交查看详情',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> 旋转 · <kbd>↑</kbd> <kbd>↓</kbd> 穿越历史记录 · <kbd>F</kbd> 全屏',

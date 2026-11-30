@@ -223,6 +223,7 @@ GB.i18n.define('fil', {
   'follow.live.title': 'Sinusundan ng view ang mga bagong commit. I-drag para mag-browse sa history.',
   'follow.jump.title': 'Bumalik sa mga pinakabagong commit at sundan ang mga ito',
   'webgl.missing': 'Naka-off ang WebGL sa iyong browser; hindi available ang 3D view.',
+  'quality.off': 'Naka-off ang 3D sa device na ito: kinapos ang memory noong huli.',
   'hint.3d': 'I-drag para umikot · i-right-click o <kbd>Shift</kbd> + drag para mag-pan · wheel o pinch para mag-zoom · i-click ang commit para sa mga detalye',
   'hint.2d': 'I-drag para gumalaw · wheel para mag-scroll sa history · <kbd>Ctrl</kbd> + wheel o pinch para mag-zoom · i-click ang commit para sa mga detalye',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> paikutin · <kbd>↑</kbd> <kbd>↓</kbd> maglakbay sa history · <kbd>F</kbd> buong screen',

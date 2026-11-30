@@ -228,6 +228,7 @@ GB.i18n.define('en', {
   'follow.live.title': 'The view follows new commits. Drag to browse the history.',
   'follow.jump.title': 'Go back to the most recent commits and follow them',
   'webgl.missing': 'Your browser has WebGL turned off; the 3D view is not available.',
+  'quality.off': 'The 3D view is off on this device: last time it ran out of memory.',
   'hint.3d': 'Drag to rotate · right-click or <kbd>Shift</kbd> + drag to pan · wheel or pinch to zoom · click a commit for details',
   'hint.2d': 'Drag to move · wheel to scroll through history · <kbd>Ctrl</kbd> + wheel or pinch to zoom · click a commit for details',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> rotate · <kbd>↑</kbd> <kbd>↓</kbd> travel through history · <kbd>F</kbd> full screen',

@@ -223,6 +223,7 @@ GB.i18n.define('tr', {
   'follow.live.title': 'Görünüm yeni commit’leri takip eder. Geçmişe göz atmak için sürükleyin.',
   'follow.jump.title': 'En son commit’lere dön ve onları takip et',
   'webgl.missing': 'Tarayıcınızda WebGL kapalı; 3B görünüm kullanılamıyor.',
+  'quality.off': '3B bu cihazda kapalı: geçen sefer bellek yetmedi.',
   'hint.3d': 'Döndürmek için sürükleyin · kaydırmak için sağ tıklayın veya <kbd>Shift</kbd> + sürükleyin · yakınlaştırmak için tekerlek veya çimdik hareketi · ayrıntılar için bir commit’e tıklayın',
   'hint.2d': 'Taşımak için sürükleyin · geçmişte gezinmek için tekerlek · yakınlaştırmak için <kbd>Ctrl</kbd> + tekerlek veya çimdik hareketi · ayrıntılar için bir commit’e tıklayın',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> döndür · <kbd>↑</kbd> <kbd>↓</kbd> geçmişte gezin · <kbd>F</kbd> tam ekran',

@@ -228,6 +228,7 @@ GB.i18n.define('cs', {
   'follow.live.title': 'Zobrazení sleduje nové commity. Tažením procházejte historii.',
   'follow.jump.title': 'Vrátit se k nejnovějším commitům a sledovat je',
   'webgl.missing': 'Váš prohlížeč má vypnuté WebGL; 3D zobrazení není k dispozici.',
+  'quality.off': '3D je na tomto zařízení vypnuté: minule nestačila paměť.',
   'hint.3d': 'Tažením otáčíte · pravé tlačítko myši nebo <kbd>Shift</kbd> + tažení posouvá · kolečko nebo sevření prsty přibližuje · kliknutím na commit zobrazíte podrobnosti',
   'hint.2d': 'Tažením se pohybujete · kolečkem procházíte historii · <kbd>Ctrl</kbd> + kolečko nebo sevření prsty mění měřítko · kliknutím na commit zobrazíte podrobnosti',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> otáčení · <kbd>↑</kbd> <kbd>↓</kbd> cesta historií · <kbd>F</kbd> celá obrazovka',

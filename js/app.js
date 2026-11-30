@@ -289,60 +289,91 @@
     onPrView: (n) => active.source.prDetail(n),
     diffing: () => diffView.isOpen,
   });
+  /* El nivel de calidad del 3D (ver quality.js): el que pidió el anfitrión (&quality=), el último que terminó de cargar
+     o el que sugiere el equipo, y uno más abajo si la carga anterior no terminó (la pestaña reventó). En el marco opaco
+     del anfitrión no hay almacenamiento: los recuerda el anfitrión, con lo que el marco le avisa. Con `2d`, no hay 3D. */
+  let q3d = GB.quality.pick({
+    asked: HOST ? GB.hostOptions(location.search)?.quality || '' : '',
+    saved: HOST ? '' : U.store.get('q3d', ''),
+    loading: HOST ? '' : U.store.get('q3d-loading', ''),
+    deviceMemory: navigator.deviceMemory,
+    coarse: !!window.matchMedia?.('(pointer: coarse)').matches,
+  });
+  const blank3d = el.graph3d.cloneNode(false); // el contenedor del 3D, vacío: si se pierde el contexto, el nuevo va en otro así
+  /** Arma el 3D en `level`, avisando antes que empieza (al anfitrión, o con la marca q3d-loading, que sobrevive solo a una
+      pestaña que revienta) y, con su primer cuadro, que alcanzó. */
+  function make3d(level) {
+    if (HOST) GB.host.quality(level, 'start');
+    else U.store.set('q3d-loading', level);
+    const g = new GB.Graph3D(el.graph3d, {
+      quality: level,
+      onFirstFrame: () => {
+        if (HOST) return GB.host.quality(level, 'ready');
+        U.store.set('q3d-loading', null);
+        U.store.set('q3d', level);
+      },
+      onFollowChange: (v) => graph === graph3d && followUI(v),
+      onTogglePin: (name) => togglePin(name),
+      onBranchView: (name, how) => onBranchView(name, how),
+      onMore: (name) => loadMore(name),
+      onDiff: (sha) => openDiff(sha),
+      onPrView: (n) => active.source.prDetail(n),
+      diffing: () => diffView.isOpen,
+      onFlightChange: (on) => setPressed(el.flyBtn, on),
+      // zumbido del motor mientras se vuela (solo con el sonido activado)
+      onFlightSpeed: (level) => feed.synth.engine(feed.sound ? level : 0),
+      // mundo abierto: cada rama descubierta suena; descubrirlas todas es un logro (ver world.js)
+      onExplore: (e) => {
+        if (feed.sound) feed.synth.discover(e.kind, e.name, e.name ? graph3d.panOf(e.name) : 0);
+        if (e.kind === 'complete') game?.mapped();
+      },
+      onShot: (a) => lowerThird(a),
+      onDirector: (st) => renderDirector(st),
+      // modo galaxias: los archivos de una rama (los planetas) se piden al acercarse a su galaxia
+      loadFiles: (q) => (source?.files ? source.files(q) : null),
+      // y cada planeta se puede editar en la rama de su galaxia (ver editor.js)
+      canEdit: () => canEditTab(active),
+      onEditFile: (path, branch) => openEditor(active, path, { branch }),
+      onGalaxyChange: (on) => setPressed(el.galaxyBtn, on),
+      onScan: () => feed.sound && feed.synth.discover('scan', null, 0),
+      // el espacio tiene su zumbido de fondo, en la nota de la galaxia en la que se está
+      onAmbience: (level, name) => feed.synth.drone(feed.sound ? level : 0, name),
+      // el hiperimpulsor: la carga que sube y el golpe del salto
+      onJump: (kind, name) => feed.sound && feed.synth.hyper(kind, name),
+    });
+    g.canvas.addEventListener('webglcontextlost', (ev) => {
+      ev.preventDefault();
+      lost3d(g);
+    });
+    return g;
+  }
   let graph3d = null;
   try {
-    if (GB.Graph3D?.supported()) {
-      graph3d = new GB.Graph3D(el.graph3d, {
-        onFollowChange: (v) => graph === graph3d && followUI(v),
-        onTogglePin: (name) => togglePin(name),
-        onBranchView: (name, how) => onBranchView(name, how),
-        onMore: (name) => loadMore(name),
-        onDiff: (sha) => openDiff(sha),
-        onPrView: (n) => active.source.prDetail(n),
-        diffing: () => diffView.isOpen,
-        onFlightChange: (on) => setPressed(el.flyBtn, on),
-        // zumbido del motor mientras se vuela (solo con el sonido activado)
-        onFlightSpeed: (level) => feed.synth.engine(feed.sound ? level : 0),
-        // mundo abierto: cada rama descubierta suena; descubrirlas todas es un logro (ver world.js)
-        onExplore: (e) => {
-          if (feed.sound) feed.synth.discover(e.kind, e.name, e.name ? graph3d.panOf(e.name) : 0);
-          if (e.kind === 'complete') game?.mapped();
-        },
-        onShot: (a) => lowerThird(a),
-        onDirector: (st) => renderDirector(st),
-        // modo galaxias: los archivos de una rama (los planetas) se piden al acercarse a su galaxia
-        loadFiles: (q) => (source?.files ? source.files(q) : null),
-        // y cada planeta se puede editar en la rama de su galaxia (ver editor.js)
-        canEdit: () => canEditTab(active),
-        onEditFile: (path, branch) => openEditor(active, path, { branch }),
-        onGalaxyChange: (on) => setPressed(el.galaxyBtn, on),
-        onScan: () => feed.sound && feed.synth.discover('scan', null, 0),
-        // el espacio tiene su zumbido de fondo, en la nota de la galaxia en la que se está
-        onAmbience: (level, name) => feed.synth.drone(feed.sound ? level : 0, name),
-        // el hiperimpulsor: la carga que sube y el golpe del salto
-        onJump: (kind, name) => feed.sound && feed.synth.hyper(kind, name),
-      });
-    }
+    if (q3d !== '2d' && GB.Graph3D?.supported(GB.quality.params(q3d).antialias)) graph3d = make3d(q3d);
   } catch (err) {
     console.warn('La vista 3D no está disponible:', err);
   }
+  // cerrar o recargar no es reventar: la marca de carga sobrevive solo a una pestaña que se cae. Con la 2D en pantalla el
+  // 3D no dibuja su primer cuadro, y sin esto cada recarga lo bajaría un nivel
+  if (!HOST) window.addEventListener('pagehide', () => U.store.set('q3d-loading', null));
   let graph = graph2d;
-  const director = graph3d?.director || null;
+  let director = graph3d?.director || null;
 
   let view = '2d';
   let agentsOn = false; // la vista de agentes, en el lugar del grafo (ver setAgentsView)
 
-  function setView(v, save = true) {
+  /** `agents`: el tablero de agentes, si está abierto, sigue (el 3D se cayó o se rearmó detrás de él; ver lost3d). */
+  function setView(v, save = true, { agents = false } = {}) {
     if (v === '3d' && !graph3d) v = '2d';
-    if (agentsOn) setAgentsView(false, { save }); // 3D o 2D vuelven al grafo
+    if (agentsOn && !agents) setAgentsView(false, { save }); // 3D o 2D vuelven al grafo
     view = v;
     graph = v === '3d' ? graph3d : graph2d;
     el.graph3d.hidden = v !== '3d';
     el.graph.hidden = v !== '2d';
     el.graph.parentElement.dataset.view = v; // el Replay acomoda su fecha según la vista
     graph3d?.setActive(v === '3d' && !allOn && !agentsOn); // con la vista conjunta o la de agentes el grafo no se ve: el 3D no dibuja
-    setPressed(el.view3d, v === '3d');
-    setPressed(el.view2d, v === '2d');
+    setPressed(el.view3d, !agentsOn && v === '3d');
+    setPressed(el.view2d, !agentsOn && v === '2d');
     el.spinBtn.hidden = v !== '3d';
     el.flyBtn.hidden = v !== '3d' || !graph3d?.flight;
     el.galaxyBtn.hidden = v !== '3d' || !graph3d?.gx;
@@ -4640,7 +4671,53 @@
   el.view2d.addEventListener('click', () => setView('2d'));
   if (!graph3d) el.view3d.disabled = true;
   function renderWebglNote() {
-    el.view3d.title = graph3d ? '' : t('webgl.missing');
+    el.view3d.title = graph3d ? '' : t(q3d === '2d' ? 'quality.off' : 'webgl.missing');
+  }
+
+  /** Se perdió el contexto de WebGL del 3D (el equipo se quedó sin memoria de video, o el navegador lo soltó): se baja un
+      nivel en vivo, avisando igual que al arrancar, y por debajo de `low` queda la vista 2D, sin 3D. El 3D caído se va con
+      su contenedor, que se cambia por uno limpio: así no quedan sus etiquetas ni lo que escuchaba ahí. */
+  function lost3d(old) {
+    if (old !== graph3d) return; // uno que ya se desechó
+    const focused = el.graph3d.contains(document.activeElement);
+    old.dispose();
+    const wrap = blank3d.cloneNode(false);
+    wrap.hidden = el.graph3d.hidden;
+    el.graph3d.replaceWith(wrap);
+    el.graph3d = wrap;
+    graph3d = null;
+    q3d = GB.quality.lower(q3d);
+    if (q3d !== '2d') {
+      try {
+        graph3d = make3d(q3d);
+      } catch (err) {
+        console.warn('La vista 3D no está disponible:', err);
+        q3d = '2d';
+      }
+    }
+    director = graph3d?.director || null;
+    if (graph3d) {
+      // lo que tenía el 3D caído: su modo, su giro, la pausa, el director y lo que se dibujaba
+      if (old.galaxy !== graph3d.galaxy) graph3d.setGalaxy(old.galaxy);
+      graph3d.spin = old.spin;
+      graph3d.setHold(paused);
+      graph3d.setColumns?.(columnsEl.checked);
+      if (pathShas) graph3d.setPathFilter?.(pathShas);
+      graph3d.select(graph2d.selSha);
+      if (active) graph3d.world?.load(active.key);
+      director?.setTV(!!old.director?.tv);
+      director?.setOn(!!old.director?.on);
+      if (lastRender && !replay.active) graph3d.update(lastRender.L, liveCtx(lastRender.data, true));
+      paintAgentGraph(lastRender?.data);
+    }
+    el.view3d.disabled = !graph3d;
+    renderWebglNote();
+    setPressed(el.spinBtn, !!graph3d?.spin);
+    setPressed(el.galaxyBtn, !!graph3d?.galaxy);
+    renderDirector();
+    setView(view, false, { agents: true }); // la misma vista con el 3D nuevo o, sin 3D, la 2D (sin guardarla)
+    if (!graph3d) setAllView(allView, { save: false }); // la vista conjunta, en tarjetas
+    if (focused) (graph3d ? el.graph3d : el.graph).focus({ preventScroll: true });
   }
   if (graph3d && EMBED && GB.embedOptions(location.search)?.spin === false) graph3d.spin = false; // &spin=0: capa quieta, sin guardarlo
   setPressed(el.spinBtn, !!graph3d?.spin);
@@ -4649,7 +4726,7 @@
     setPressed(el.spinBtn, !!graph3d?.spin);
   });
   const embedView = EMBED ? GB.embedOptions(location.search)?.view || '' : ''; // &view=2d|3d: la vista de la capa, sin guardarla
-  setView(embedView || U.store.get('view', '3d'), !embedView);
+  setView(embedView || U.store.get('view', '3d'), !embedView && q3d !== '2d'); // con el 3D apagado por su nivel, la 2D no se guarda
   if (!EMBED && U.store.get('agentsView', false) === true) setAgentsView(true, { save: false }); // se dejó en la vista de agentes
   director?.setOn(!!U.store.get('director', false));
   renderDirector();

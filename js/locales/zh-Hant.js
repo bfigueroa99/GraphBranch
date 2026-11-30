@@ -223,6 +223,7 @@ GB.i18n.define('zh-Hant', {
   'follow.live.title': '檢視會跟隨新的提交。拖曳即可瀏覽歷程記錄。',
   'follow.jump.title': '回到最近的提交並持續跟隨',
   'webgl.missing': '瀏覽器已關閉 WebGL，無法使用 3D 檢視。',
+  'quality.off': '此裝置上的 3D 已關閉：上次記憶體不足。',
   'hint.3d': '拖曳旋轉 · 按右鍵或 <kbd>Shift</kbd> + 拖曳平移 · 滾輪或雙指縮放 · 按一下提交查看詳細資料',
   'hint.2d': '拖曳移動 · 滾輪瀏覽歷程記錄 · <kbd>Ctrl</kbd> + 滾輪或雙指縮放 · 按一下提交查看詳細資料',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> 旋轉 · <kbd>↑</kbd> <kbd>↓</kbd> 穿越歷程記錄 · <kbd>F</kbd> 全螢幕',

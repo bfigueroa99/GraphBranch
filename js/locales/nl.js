@@ -223,6 +223,7 @@ GB.i18n.define('nl', {
   'follow.live.title': 'De weergave volgt nieuwe commits. Sleep om door de geschiedenis te bladeren.',
   'follow.jump.title': 'Terug naar de meest recente commits en ze volgen',
   'webgl.missing': 'WebGL staat uit in je browser; de 3D-weergave is niet beschikbaar.',
+  'quality.off': '3D staat uit op dit apparaat: de vorige keer was er niet genoeg geheugen.',
   'hint.3d': 'Sleep om te roteren · klik met rechts of <kbd>Shift</kbd> + slepen om te verschuiven · scrollwiel of knijpen om te zoomen · klik op een commit voor details',
   'hint.2d': 'Sleep om te bewegen · scrollwiel om door de geschiedenis te scrollen · <kbd>Ctrl</kbd> + scrollwiel of knijpen om te zoomen · klik op een commit voor details',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> roteren · <kbd>↑</kbd> <kbd>↓</kbd> door de geschiedenis reizen · <kbd>F</kbd> volledig scherm',

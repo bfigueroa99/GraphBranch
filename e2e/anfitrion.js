@@ -1,5 +1,6 @@
-/* Un anfitrión de prueba del modo anfitrión (?host=1), solo para e2e/host.spec.mjs. Hace lo que hará la hoja de GraphBranch
-   en PantherIA, pero con el GitHub simulado de tools/fake-github.mjs en lugar del despachador:
+/* Un anfitrión de prueba del modo anfitrión (?host=1), solo para e2e/host.spec.mjs y el smoke («Calidad del 3D»). Hace lo
+   que hará la hoja de GraphBranch en PantherIA, pero con el GitHub simulado de tools/fake-github.mjs en lugar del
+   despachador:
 
    - crea el marco aislado (`sandbox` sin allow-same-origin, así su origen es opaco) con la URL del contrato v1;
    - acepta solo los mensajes de ese marco (`event.source`), con `gb: 1`, y le contesta a su `contentWindow` con
@@ -7,7 +8,8 @@
    - deja pasar solo lecturas a https://api.github.com/ (GET, o POST a /graphql), sin `authorization` y con las cabeceras
      de la lista; lo demás se contesta con `error`, sin hacer el pedido;
    - `abort` corta un pedido: su respuesta ya no se manda;
-   - `open` solo se anota (la hoja abriría la pestaña);
+   - `open` solo se anota (la hoja abriría la pestaña), y `quality` también, con su nivel y su estado;
+   - `?quality=` pasa al marco como `&quality=`, como lo haría la hoja con el nivel que recuerda;
    - `window.anfitrion.tema('dark')` le manda el tema.
 
    La prueba lee lo que llegó en `window.anfitrion.recibidos` y lo que se rechazó en `window.anfitrion.rechazados`. */
@@ -24,14 +26,17 @@ const gh = fakeGitHub();
 gh.push('main', 'a1').actor.avatar_url = AVATAR;
 fakeGraphQL(gh, { main: 'SUCCESS', pr: null, noPulls: true }, { author: { name: 'Ana', email: 'ana@example.com', user: { login: 'ana', avatarUrl: AVATAR } } });
 
-const repo = new URLSearchParams(location.search).get('repo') || 'o/r';
+const propios = new URLSearchParams(location.search);
+const repo = propios.get('repo') || 'o/r';
+// el nivel del 3D, como lo pasaría la hoja (&quality=), solo si se pidió: el smoke, «Calidad del 3D»
+const calidad = propios.get('quality') || '';
 const marco = document.createElement('iframe');
 marco.setAttribute('sandbox', 'allow-scripts allow-downloads allow-pointer-lock');
 marco.setAttribute('allow', 'fullscreen; clipboard-write');
 marco.title = 'GraphBranch: ' + repo;
-marco.src = `/index.html?host=1&repo=${encodeURIComponent(repo)}&lang=es&theme=light`;
+marco.src = `/index.html?host=1&repo=${encodeURIComponent(repo)}&lang=es&theme=light` + (calidad ? `&quality=${encodeURIComponent(calidad)}` : '');
 
-const recibidos = []; // lo que mandó el marco, en orden (sin cuerpos)
+const recibidos = []; // lo que mandó el marco, en orden (sin cuerpos; de `quality`, su nivel y su estado)
 const rechazados = []; // los pedidos que no cumplían las reglas: { url, method, error }
 const vuelo = new Map(); // id -> { cortado }
 
@@ -94,7 +99,12 @@ async function atender(m) {
 window.addEventListener('message', (e) => {
   const m = e.data;
   if (e.source !== marco.contentWindow || !m || typeof m !== 'object' || m.gb !== 1) return;
-  recibidos.push({ type: m.type, ...(typeof m.url === 'string' ? { url: m.url } : {}), ...(typeof m.method === 'string' ? { method: m.method } : {}) });
+  recibidos.push({
+    type: m.type,
+    ...(typeof m.url === 'string' ? { url: m.url } : {}),
+    ...(typeof m.method === 'string' ? { method: m.method } : {}),
+    ...(m.type === 'quality' ? { level: String(m.level), state: String(m.state) } : {}),
+  });
   if (m.type === 'fetch') atender(m);
   else if (m.type === 'abort') {
     const estado = vuelo.get(m.id);

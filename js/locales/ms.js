@@ -223,6 +223,7 @@ GB.i18n.define('ms', {
   'follow.live.title': 'Paparan mengikuti commit baharu. Seret untuk menyemak imbas sejarah.',
   'follow.jump.title': 'Kembali ke commit terkini dan ikutinya',
   'webgl.missing': 'WebGL dimatikan pada pelayar anda; paparan 3D tidak tersedia.',
+  'quality.off': '3D dimatikan pada peranti ini: kali terakhir memori tidak mencukupi.',
   'hint.3d': 'Seret untuk memutar · klik kanan atau <kbd>Shift</kbd> + seret untuk menganjak · roda atau cubit untuk zum · klik commit untuk melihat butiran',
   'hint.2d': 'Seret untuk menggerakkan · roda untuk menatal sejarah · <kbd>Ctrl</kbd> + roda atau cubit untuk zum · klik commit untuk melihat butiran',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> putar · <kbd>↑</kbd> <kbd>↓</kbd> jelajah sejarah · <kbd>F</kbd> skrin penuh',

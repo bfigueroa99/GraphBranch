@@ -47,7 +47,6 @@
   const SWAY = 0.55; // en el valle el giro es un vaivén: hasta tantos radianes a cada lado…
   const SWAY_T = 95; // …en tantos segundos de ida y vuelta (a la misma velocidad que el giro)
   const CURVE_SEGS = 18; // tramos de una curva lejana (las cortas, menos)
-  const MAX_LABELS = 160; // etiquetas de rama a la vez, como mucho
   const GRID_CELL = 96; // lado en píxeles de cada celda de la grilla de etiquetas
   const FADE_MAX = 60; // hasta tantas ramas a la vista las tapadas se atenúan; con más, se ocultan
   const NOTE_D = 19; // a menos de esta distancia de la cámara (en la vista general, más), cada commit muestra su mensaje
@@ -529,12 +528,13 @@
 
   class Graph3D {
     /* La prueba crea el contexto con los atributos que pediría three (r128) y lo guarda para el
-       renderer: crear un contexto WebGL cuesta (236 ms sin GPU) y antes se creaban dos al arrancar. */
-    static supported() {
+       renderer: crear un contexto WebGL cuesta (236 ms sin GPU) y antes se creaban dos al arrancar.
+       `antialias`, el del nivel con que se va a armar (quality.js): el renderer se queda con este contexto. */
+    static supported(antialias = true) {
       if (!window.THREE || !THREE.OrbitControls) return false;
       try {
         const canvas = document.createElement('canvas');
-        const attrs = { alpha: true, depth: true, stencil: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
+        const attrs = { alpha: true, depth: true, stencil: true, antialias: !!antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
         const context = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
         Graph3D.probe = context ? { canvas, context } : null;
         return !!context;
@@ -543,16 +543,21 @@
       }
     }
 
+    /* `opts.quality`: el nivel de calidad (high, medium o low; ver quality.js), que fija el antialias, la densidad de
+       píxeles y cuántas estrellas, polvo, nubes, facetas del terreno y etiquetas hay. Sin nivel, el más alto. */
     constructor(wrap, opts = {}) {
       this.wrap = wrap;
       this.opts = opts;
-      this.dprMax = Math.min(window.devicePixelRatio || 1, 2);
+      const Q = (this.quality = GB.quality.params(opts.quality) || GB.quality.params('high')); // los parámetros del nivel
+      this.dprMax = Math.min(window.devicePixelRatio || 1, Q.dprMax);
+      this.dprMin = Math.min(Q.dprMin, this.dprMax); // adapt() no baja de aquí
       this.dprLimit = this.dprMax; // baja sola si el equipo no da abasto
       this.dpr = this.dprMax;
+      this.maxLabels = Q.maxLabels; // etiquetas de rama a la vez, como mucho
       const probe = Graph3D.probe;
       Graph3D.probe = null; // un contexto por renderer: el siguiente crea el suyo
       // sin setPixelRatio: rehacía el búfer de 300 × 150; el tamaño y la densidad los pone resize()
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, ...(probe ?? {}) });
+      this.renderer = new THREE.WebGLRenderer({ antialias: Q.antialias, alpha: true, ...(probe ?? {}) });
       this.canvas = this.renderer.domElement;
       this.canvas.className = 'g3-canvas';
       this.canvas.setAttribute('aria-hidden', 'true');
@@ -742,7 +747,7 @@
 
       this.makeStars();
       this.makeDust();
-      this.world = GB.World ? new GB.World(this) : null; // valle, cielo, nubes y lo del vuelo (world.js)
+      this.world = GB.World ? new GB.World(this, { segs: Q.terrainSegs, clouds: Q.clouds }) : null; // valle, cielo, nubes y lo del vuelo (world.js)
       this.galaxy = false; // modo galaxias: cada rama, una galaxia; sus archivos, planetas (galaxy.js)
       this.gx = GB.Galaxy ? new GB.Galaxy(this) : null;
       this.colorObjs = new Map();
@@ -786,8 +791,9 @@
       this.raycaster = new THREE.Raycaster();
 
       this.readTheme();
-      U.onThemeChange(() => this.readTheme());
-      motionQuery?.addEventListener?.('change', () => this.applyMotion());
+      this.offTheme = U.onThemeChange(() => this.readTheme());
+      this.onMotion = () => this.applyMotion();
+      motionQuery?.addEventListener?.('change', this.onMotion);
 
       this.bindPointer();
       this.bindKeys();
@@ -795,19 +801,22 @@
       this.flight = GB.Flight ? new GB.Flight(this) : null;
       this.director = GB.Director ? new GB.Director(this) : null;
       this.ride = null;
-      window.addEventListener('gamepadconnected', () => (this.padSeen = true));
-      new ResizeObserver(() => this.resize()).observe(wrap);
+      this.onPad = () => (this.padSeen = true);
+      window.addEventListener('gamepadconnected', this.onPad);
+      this.ro = new ResizeObserver(() => this.resize());
+      this.ro.observe(wrap);
       // fuera de pantalla (por ejemplo, al bajar en el celular) no se dibuja
-      new IntersectionObserver((entries) => {
+      this.io = new IntersectionObserver((entries) => {
         this.onScreen = entries[entries.length - 1].isIntersecting;
         this.needsRender = true;
-      }).observe(wrap);
+      });
+      this.io.observe(wrap);
       this.frame = this.frame.bind(this);
       if (U.store.get('galaxy3d', false)) this.setGalaxy(true);
     }
 
     makeStars() {
-      const N = 1600;
+      const N = this.quality.stars;
       const pos = new Float32Array(N * 3);
       const seed = new Float32Array(N);
       for (let i = 0; i < N; i++) {
@@ -836,7 +845,7 @@
     }
 
     makeDust() {
-      const N = 1400;
+      const N = this.quality.dust; // en el nivel bajo, ninguno: three no dibuja una geometría vacía
       const pos = new Float32Array(N * 3);
       const seed = new Float32Array(N);
       for (let i = 0; i < N; i++) {
@@ -960,8 +969,8 @@
       const W = this.wrap.clientWidth;
       const H = this.wrap.clientHeight;
       if (!W || !H) return;
-      // en pantallas enormes no hace falta dibujar más de ~4,6 millones de píxeles
-      const dpr = Math.min(this.dprLimit, Math.max(1, Math.sqrt(MAX_PIXELS / (W * H))));
+      // en pantallas enormes no hace falta dibujar más de ~4,6 millones de píxeles (sin bajar del piso del nivel)
+      const dpr = Math.min(this.dprLimit, Math.max(this.dprMin, Math.sqrt(MAX_PIXELS / (W * H))));
       // asignar canvas.width rehace y borra el búfer aunque no cambie (el ResizeObserver avisa al empezar
       // a observar, con el mismo tamaño), y setPixelRatio + setSize lo rehacían dos veces: una, si cambió
       if (W !== this.W || H !== this.H || dpr !== this.dpr) this.renderer.setDrawingBufferSize(W, H, dpr);
@@ -997,6 +1006,21 @@
         this.controls.enabled = true;
         this.unpin();
       }
+    }
+
+    /** Se desecha (se perdió el contexto de WebGL y app.js arma otro 3D, o ninguno): deja de dibujar y suelta lo que lo
+        ataba a la página (el tema, el movimiento reducido, el mando, los observadores, la órbita y su renderer). Lo que
+        puso en su contenedor y lo que escucha ahí se va con el contenedor, que app.js cambia por uno limpio. */
+    dispose() {
+      this.setActive(false);
+      this.offTheme?.();
+      motionQuery?.removeEventListener?.('change', this.onMotion);
+      window.removeEventListener('gamepadconnected', this.onPad);
+      this.ro.disconnect();
+      this.io.disconnect();
+      this.flight?.dispose();
+      this.controls.dispose();
+      this.renderer.dispose();
     }
 
     pos(x, row) {
@@ -1943,6 +1967,11 @@
       if (full || ambient) {
         this.beforeRender();
         this.renderer.render(this.scene, this.camera);
+        // el primer cuadro dibujado (con el contexto vivo): el nivel alcanzó (ver app.js)
+        if (!this.drawn && !this.renderer.getContext().isContextLost()) {
+          this.drawn = true;
+          this.opts.onFirstFrame?.();
+        }
         if (full) this.placeLabels();
         if (full && this.prevFull) this.adapt(now - this.lastRender, now);
         this.lastRender = now;
@@ -2893,12 +2922,13 @@
       du.uR.value = this.radius;
     }
 
-    /** Si los cuadros tardan de más con la cámara en movimiento, baja la resolución (nunca de 1×). */
+    /** Si los cuadros tardan de más con la cámara en movimiento, baja la resolución (nunca del piso del nivel: 1×, o
+        0,75× en el bajo). */
     adapt(ft, now) {
-      if (ft > 80 || this.dpr <= 1) return; // pestaña recién vuelta o ya al mínimo
+      if (ft > 80 || this.dpr <= this.dprMin) return; // pestaña recién vuelta o ya al mínimo
       this.ftAvg = this.ftAvg ? this.ftAvg * 0.94 + ft * 0.06 : ft;
       if (this.ftAvg > 27 && now - (this.dprAt || 0) > 2500) {
-        this.dprLimit = Math.max(1, this.dpr - 0.25);
+        this.dprLimit = Math.max(this.dprMin, this.dpr - 0.25);
         this.dprAt = now;
         this.ftAvg = 0;
         this.resize();
@@ -2959,7 +2989,7 @@
       let shown = 0;
       for (const s of cand) {
         const it = s.it;
-        if (shown >= MAX_LABELS) {
+        if (shown >= this.maxLabels) {
           if (it.el) this.setStyle(it, 'display', 'none');
           continue;
         }

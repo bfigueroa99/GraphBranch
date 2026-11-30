@@ -227,6 +227,7 @@ GB.i18n.define('hr', {
   'follow.live.title': 'Prikaz prati nove commitove. Povucite za pregled povijesti.',
   'follow.jump.title': 'Vratite se na najnovije commitove i pratite ih',
   'webgl.missing': 'WebGL je isključen u pregledniku; 3D prikaz nije dostupan.',
+  'quality.off': '3D je isključen na ovom uređaju: prošli put nije bilo dovoljno memorije.',
   'hint.3d': 'Povucite za rotiranje · desni klik ili <kbd>Shift</kbd> + povlačenje za pomicanje · kotačić ili štipanje za zumiranje · kliknite commit za detalje',
   'hint.2d': 'Povucite za pomicanje · kotačić za listanje povijesti · <kbd>Ctrl</kbd> + kotačić ili štipanje za zumiranje · kliknite commit za detalje',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> rotiranje · <kbd>↑</kbd> <kbd>↓</kbd> putovanje kroz povijest · <kbd>F</kbd> cijeli zaslon',

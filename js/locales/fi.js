@@ -223,6 +223,7 @@ GB.i18n.define('fi', {
   'follow.live.title': 'Näkymä seuraa uusia committeja. Selaa historiaa vetämällä.',
   'follow.jump.title': 'Palaa uusimpiin committeihin ja seuraa niitä',
   'webgl.missing': 'Selaimesi WebGL on pois päältä; 3D-näkymä ei ole käytettävissä.',
+  'quality.off': '3D on pois päältä tällä laitteella: viime kerralla muisti ei riittänyt.',
   'hint.3d': 'Pyöritä vetämällä · siirrä näkymää hiiren oikealla painikkeella tai <kbd>Vaihto</kbd> + veto · zoomaa rullalla tai nipistämällä · katso lisätiedot napsauttamalla committia',
   'hint.2d': 'Siirrä vetämällä · selaa historiaa rullalla · zoomaa <kbd>Ctrl</kbd> + rulla tai nipistämällä · katso lisätiedot napsauttamalla committia',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> pyöritä · <kbd>↑</kbd> <kbd>↓</kbd> liiku historiassa · <kbd>F</kbd> koko näyttö',

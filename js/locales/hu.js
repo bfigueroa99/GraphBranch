@@ -223,6 +223,7 @@ GB.i18n.define('hu', {
   'follow.live.title': 'A nézet követi az új commitokat. Húzással böngészheted az előzményeket.',
   'follow.jump.title': 'Vissza a legfrissebb commitokhoz, és azok követése',
   'webgl.missing': 'A böngésződben ki van kapcsolva a WebGL, ezért a 3D nézet nem érhető el.',
+  'quality.off': 'A 3D ki van kapcsolva ezen az eszközön: legutóbb nem volt elég a memória.',
   'hint.3d': 'Húzással forgathatsz · jobb kattintás vagy <kbd>Shift</kbd> + húzás az eltoláshoz · görgetés vagy csipetés a nagyításhoz · kattints egy commitra a részletekért',
   'hint.2d': 'Húzással mozgathatod · görgetéssel lapozhatsz az előzményekben · <kbd>Ctrl</kbd> + görgetés vagy csipetés a nagyításhoz · kattints egy commitra a részletekért',
   'hint.keys': '<kbd>←</kbd> <kbd>→</kbd> forgatás · <kbd>↑</kbd> <kbd>↓</kbd> utazás az előzményekben · <kbd>F</kbd> teljes képernyő',

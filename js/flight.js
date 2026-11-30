@@ -185,6 +185,12 @@
       else this.enter();
     }
 
+    /** El 3D se desecha (se perdió el contexto de WebGL): suelta lo que lo ataba al documento. Lo demás escucha en el
+        contenedor del 3D, que se va con él. */
+    dispose() {
+      document.removeEventListener('pointerlockchange', this.onLock);
+    }
+
     /* ---------- entradas ---------- */
 
     bind() {
@@ -238,10 +244,11 @@
       const end = (ev) => drag && ev.pointerId === drag.id && (drag = null);
       canvas.addEventListener('pointerup', end);
       canvas.addEventListener('pointercancel', end);
-      document.addEventListener('pointerlockchange', () => {
+      this.onLock = () => {
         this.render();
         if (this.locked) this.showHint();
-      });
+      };
+      document.addEventListener('pointerlockchange', this.onLock);
 
       // joystick táctil: arrastrar el botón desde el centro
       const stick = this.el.stick;

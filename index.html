@@ -160,6 +160,8 @@
         <input id="repo-input" name="repo" type="text" placeholder="owner/repo" spellcheck="false" autocapitalize="off" autocorrect="off">
       </div>
       <button class="btn btn-primary" type="submit" data-i18n="repo.connect" title="Show it here; the repositories you already follow keep updating" data-i18n-attr="title:repo.connectTitle">Connect</button>
+      <!-- solo con un token de GitHub (app.js, renderMineBtn): sigue lo suyo y lo de sus organizaciones -->
+      <button class="btn btn-ghost" type="button" id="mine-btn" hidden data-i18n="account.btn" title="Follow every repository your GitHub token can see: yours and your organizations'" data-i18n-attr="title:account.btnTitle">My repos</button>
       <button class="btn btn-ghost" type="button" id="demo-btn" data-i18n="repo.demo">Demo</button>
       <button class="btn btn-ghost" type="button" id="practice-btn" data-i18n="practice.btn" title="Learn git by typing commands: the graph answers" data-i18n-attr="title:practice.btnTitle">Practice git</button>
       <button class="btn btn-ghost" type="button" id="rehearse-btn" hidden data-i18n="practice.rehearse" title="Type git commands on a copy of this repository's branches: the real one is not touched" data-i18n-attr="title:practice.rehearseTitle">Try a command</button>

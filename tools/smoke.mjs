@@ -2263,6 +2263,8 @@ const lowContrast = (page) =>
 function fakeGitHub() {
   const repos = new Map();
   const orgs = new Set(); // los dueños que son organizaciones (los demás, usuarios)
+  let viewer = null; // el usuario del token (/user), para «Mis repos»: sin él, /user responde 401
+  const t0 = Date.now(); // la fecha de los pushes en las listas: la misma en cada consulta, así dos listas se comparan («Mis repos»)
   const calls = [];
   // las escrituras aparte: `calls` anota también los GET del sondeo en vivo, y una lectura en la ventana de un
   // paso parecía una escritura (falló así «editar sin token» en la 172 y el 2026-11-01, a carga 7 a 12 en 4 CPU)
@@ -2295,19 +2297,29 @@ function fakeGitHub() {
   };
   /** /orgs/{org}/repos y /users/{u}/repos: sus repos, el de push más reciente primero. `pushedAt` (en `more` de `repo`)
       fecha a mano su último push, para una entrega antes o después del plazo de una tarea. */
-  const listed = (owner) =>
+  const listed = (owner, withPrivate = false) =>
     [...repos.values()]
-      .filter((r) => r.full.split('/')[0] === owner)
+      .filter((r) => r.full.split('/')[0] === owner && (withPrivate || !r.private))
       .sort((a, b) => b.pushed - a.pushed)
-      .map((r) => ({ name: r.full.split('/')[1], owner: { login: owner }, fork: !!r.fork, archived: !!r.archived, private: false, pushed_at: r.pushedAt || new Date(Date.now() - 1e6 + r.pushed).toISOString() }));
+      .map((r) => ({ name: r.full.split('/')[1], owner: { login: owner, type: orgs.has(owner) ? 'Organization' : 'User' }, fork: !!r.fork, archived: !!r.archived, private: !!r.private, pushed_at: r.pushedAt || new Date(t0 - 1e6 + r.pushed).toISOString() }));
   const orgEvents = []; // /orgs/{org}/events de cada organización: el más reciente primero
   const repoEvents = new Map(); // /repos/{full}/events: el más reciente primero
   const route = (path, q) => {
     const own = path.match(/^\/(orgs|users)\/([^/]+)\/repos$/);
     if (own) {
+      // como GitHub: la de un usuario trae solo sus públicos, aunque haya token; la de una organización, también los privados
       const [, kind, who] = own;
-      const found = kind === 'orgs' ? orgs.has(who) : !orgs.has(who) && listed(who).length > 0;
-      return found ? { body: listed(who) } : { status: 404, body: { message: 'Not Found' } };
+      const found = kind === 'orgs' ? orgs.has(who) : !orgs.has(who) && listed(who, true).length > 0;
+      return found ? { body: listed(who, kind === 'orgs') } : { status: 404, body: { message: 'Not Found' } };
+    }
+    // «Mis repos»: quién es el token, sus organizaciones y los repos a los que llega (affiliation=owner o organization_member)
+    if (/^\/user(\/orgs|\/repos)?$/.test(path) && !viewer) return { status: 401, body: { message: 'Requires authentication' } };
+    if (path === '/user') return { body: { login: viewer, type: 'User' } };
+    if (path === '/user/orgs') return { body: [...orgs].map((login) => ({ login })) };
+    if (path === '/user/repos') {
+      const aff = q.get('affiliation') || 'owner,collaborator,organization_member';
+      const owners = [...(aff.includes('owner') ? [viewer] : []), ...(aff.includes('organization_member') ? orgs : [])];
+      return { body: owners.flatMap((o) => listed(o, true)).sort((a, b) => Date.parse(b.pushed_at) - Date.parse(a.pushed_at)) };
     }
     const evs = path.match(/^\/orgs\/([^/]+)\/events$/);
     if (evs && orgs.has(evs[1])) return { body: orgEvents };
@@ -2347,6 +2359,7 @@ function fakeGitHub() {
     writes,
     repo,
     org: (name) => orgs.add(name),
+    me: (login) => (viewer = login),
     repoEvent: (full, ev) => {
       if (!repoEvents.has(full)) repoEvents.set(full, []);
       const list = repoEvents.get(full);
@@ -3857,6 +3870,69 @@ if (seccion('Una organización o un usuario entero'))
     const left = await page.evaluate(() => [...new URLSearchParams(location.search).keys()].filter((k) => k.startsWith('shared_')));
     if (left.length) throw new Error(`la dirección sigue con ${left}`);
   }, { allow: /404/ });
+  await page.context().close();
+}
+
+/* «Mis repos»: con un token de GitHub, un botón sigue todo lo que ve el token, los repos de su usuario (también los
+   privados, con /user/repos) y los de cada organización a la que pertenece (de /user/orgs y de los repos en que es
+   miembro), cada dueño seguido como con org:nombre. Sin token el botón no está. */
+if (seccion('Mis repos'))
+{
+  const gh = fakeGitHub();
+  gh.org('acme');
+  gh.org('quieta');
+  gh.me('ana');
+  // del push más viejo al más nuevo: quieta/unico, ana/viejo, acme/web, (el fork), ana/privado, acme/api, ana/notas
+  for (const [full, more] of [['quieta/unico'], ['ana/viejo'], ['acme/web'], ['acme/copia', { fork: true }], ['ana/privado', { private: true }], ['acme/api'], ['ana/notas']]) gh.repo(full, more);
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', gh.handle);
+  await page.addInitScript(quickCycles);
+  const names = async () => (await repoTabs(page)).map((t) => `${t.name}${t.on ? '*' : ''}`).join(' ');
+
+  await step(page, 'sin token no está «Mis repos»; al guardar uno en Ajustes aparece, también en la paleta', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    if (await page.isVisible('#mine-btn')) throw new Error('«Mis repos» se ve sin token');
+    if (gh.calls.some((c) => c.startsWith('/user'))) throw new Error(`sin token se preguntó por el usuario: ${gh.calls.filter((c) => c.startsWith('/user'))}`);
+    await page.click('#settings-btn');
+    await page.fill('#token-input', 'ghp_misrepos0123');
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForSelector('#mine-btn:visible', { timeout: T(3000) });
+    const label = [await page.textContent('#mine-btn'), await page.getAttribute('#mine-btn', 'title')];
+    if (label[0] !== 'Mis repos' || label[1] !== 'Sigue todos los repositorios que ve tu token de GitHub: los tuyos y los de tus organizaciones') throw new Error(`el botón dice ${JSON.stringify(label)}`);
+    await page.click('#cmdk-btn');
+    await page.fill('#cmdk-input', 'mis repos');
+    const opts = await page.$$eval('#cmdk-list [role=option]', (os) => os.map((o) => o.textContent.trim()));
+    if (!opts.some((o) => o.startsWith('Mis repos'))) throw new Error(`la paleta no lo ofrece: ${JSON.stringify(opts)}`);
+    await page.keyboard.press('Escape');
+  });
+
+  await step(page, '«Mis repos» sigue los repos del token, también el privado, y los de sus organizaciones, sin forks', async () => {
+    await page.click('#mine-btn');
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 6, null, { timeout: T(15000) });
+    if ((await names()) !== 'ana/notas* acme/api ana/privado acme/web ana/viejo quieta/unico') throw new Error(`pestañas: ${await names()}`);
+    const toast = await page.waitForSelector('#toasts .toast:has-text("Ahora sigues tus repositorios y los de tus organizaciones")', { timeout: T(5000) });
+    const detail = await toast.$eval('.toast-detail', (d) => d.textContent);
+    if (detail !== 'ana (3), acme (2), quieta (1)') throw new Error(`el aviso dice ${detail}`);
+    const asked = new Set(gh.calls.filter((c) => /^\/users?\//.test(c) || c === '/user'));
+    for (const c of ['/user', '/user/orgs', '/user/repos']) if (!asked.has(c)) throw new Error(`no se pidió ${c}: ${[...asked]}`);
+    if (asked.has('/users/ana/repos')) throw new Error('se pidieron los repos públicos de ana en vez de los del token');
+    const owners = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('graphbranch:owners') || '{}')).sort().join());
+    if (owners !== 'acme,ana,quieta') throw new Error(`quedaron seguidos: ${owners}`);
+  }, { allow: /40[14]/ });
+
+  await step(page, 'pulsarlo otra vez no repite pestañas, y el privado sin pestaña queda en la constelación', async () => {
+    const before = gh.calls.filter((c) => c === '/user/orgs').length;
+    await page.click('#mine-btn');
+    await page.waitForFunction(() => !document.querySelector('#repo-form').hasAttribute('aria-busy'), null, { timeout: T(10000) });
+    if (gh.calls.filter((c) => c === '/user/orgs').length !== before + 1) throw new Error('no volvió a preguntar');
+    if ((await repoTabs(page)).length !== 6) throw new Error(`pestañas: ${await names()}`);
+    await page.locator('.rt', { hasText: 'ana/privado' }).locator('.rt-close').click();
+    await page.click('#constellation-btn');
+    await page.waitForSelector('#constellation[open] .cs-gx[data-key="ana/privado"][data-state="ghost"]', { timeout: T(3000) });
+    await page.keyboard.press('Escape');
+  }, { allow: /40[14]/ });
   await page.context().close();
 }
 

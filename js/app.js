@@ -967,18 +967,35 @@
    * pestaña son galaxias tenues de la constelación. Las pestañas libres se reparten (U.spreadRepos): primero una para
    * cada dueño que no tiene ninguna, después los repos de push más reciente. Un dueño que se queda sin pestaña no se
    * sigue (pruneOwners lo dejaría al cerrar cualquier pestaña) y el aviso lo nombra.
+   *
+   * También corre sola (Benjamin, 2026-12-02: «esperaba que fuera solo»): con `auto`, al guardar un token nuevo en
+   * Ajustes y al abrir la app si este navegador todavía no importó la cuenta (autoAccount); con `onlyNew`, en cada
+   * renovación de las organizaciones seguidas, solo las cuentas del token que nunca se siguieron (una organización a la
+   * que se entró después). Las que ya se siguieron quedan en 'mine': una que se dejó de seguir no vuelve sola. Lo que
+   * corre solo no abre Ajustes ni avisa en el campo si falla (lo dicen las pestañas), y la renovación no cambia el repo
+   * a la vista.
    */
-  async function connectAccount() {
+  let accountBusy = false;
+  const mineSeen = () => {
+    const v = U.store.get('mine', null);
+    return v && Array.isArray(v.owners) ? v.owners.filter((o) => typeof o === 'string') : null;
+  };
+  async function connectAccount({ auto = false, onlyNew = false } = {}) {
     const token = settings.token;
-    if (HOST || !token) return openSettings();
-    if (el.mineBtn.disabled) return; // ya se está pidiendo
-    el.repoForm.setAttribute('aria-busy', 'true');
-    el.mineBtn.disabled = true;
+    const quiet = auto || onlyNew;
+    if (HOST || !token) return quiet ? undefined : openSettings();
+    if (accountBusy) return; // ya se está pidiendo
+    accountBusy = true;
+    if (!onlyNew) {
+      el.repoForm.setAttribute('aria-busy', 'true');
+      el.mineBtn.disabled = true;
+    }
     let lists;
     try {
       const { login, orgs } = await GB.GitHubSource.viewerOwners({ token, apiUrl: API_URL });
+      const known = new Set(onlyNew ? [...(mineSeen() || []), ...Object.keys(followedOwners)].map((o) => o.toLowerCase()) : []);
       lists = await Promise.all(
-        [login, ...orgs].map((owner) =>
+        [login, ...orgs].filter((owner) => !known.has(owner.toLowerCase())).map((owner) =>
           GB.GitHubSource.ownerRepos(owner, { token: GB.GitHubSource.tokenFor(owner, token, settings.accounts), apiUrl: API_URL }).then(
             (list) => ({ owner, list }),
             // una organización que no deja ver sus repos (con SSO que el token no autorizó, 403) queda sin repos; sin
@@ -988,13 +1005,17 @@
         ),
       );
     } catch (err) {
-      return repoNote(i18n.text(err.msg || err.message));
+      return quiet ? undefined : repoNote(i18n.text(err.msg || err.message));
     } finally {
-      el.repoForm.removeAttribute('aria-busy');
-      el.mineBtn.disabled = false;
+      accountBusy = false;
+      if (!onlyNew) {
+        el.repoForm.removeAttribute('aria-busy');
+        el.mineBtn.disabled = false;
+      }
     }
+    if (settings.token !== token) return; // el token cambió mientras llegaban las listas: el nuevo importa lo suyo
     lists = lists.filter((x) => x.list.length);
-    if (!lists.length) return repoNote(t('account.empty'));
+    if (!lists.length) return quiet ? undefined : repoNote(t('account.empty'));
     const open = new Set(tabs.map((x) => x.key));
     const add = U.spreadRepos(
       lists.map((x) => x.list),
@@ -1005,13 +1026,16 @@
     add.forEach((p, i) => startTab(addTab(sourceFor(p)), i * STAGGER));
     const followed = lists.filter((x) => ownerHasTab({ owner: x.owner }));
     const left = lists.filter((x) => !followed.includes(x));
-    if (!followed.length) return repoNote(t('repo.limit'));
+    if (!followed.length) return quiet ? undefined : repoNote(t('repo.limit'));
     for (const x of followed) followOwner(Object.keys(followedOwners).find((k) => k.toLowerCase() === x.owner.toLowerCase()) || x.owner, x.list);
-    repoNote('');
-    // a la vista, el de push más reciente de todos (ya seguido o recién sumado)
+    U.store.set('mine', { owners: [...new Set([...(mineSeen() || []), ...followed.map((x) => x.owner)])] });
     const at = (p) => Date.parse(p.pushedAt) || 0;
     const recent = followed.flatMap((x) => x.list).sort((a, b) => at(b) - at(a));
-    showTab(recent.map((p) => tabs.find((x) => x.key === keyOf(p))).find(Boolean));
+    if (!onlyNew) {
+      repoNote('');
+      // a la vista, el de push más reciente de todos (ya seguido o recién sumado)
+      showTab(recent.map((p) => tabs.find((x) => x.key === keyOf(p))).find(Boolean));
+    }
     if (add.length) {
       saveTabs(); // si el más reciente ya estaba a la vista, showTab no hizo nada (como en connectOwner)
       renderTabs();
@@ -1020,7 +1044,7 @@
     const detail = [
       followed.map((x) => `${x.owner} (${U.fmtNum(x.list.length)})`).join(', '),
       ghosts ? t('account.ghosts', { n: U.fmtNum(ghosts) }) : '',
-      left.length ? t('account.left', { owners: left.map((x) => x.owner).join(', ') }) : '',
+      left.length && !onlyNew ? t('account.left', { owners: left.map((x) => x.owner).join(', ') }) : '',
     ].filter(Boolean);
     feed.toast({ kind: 'other', title: i18n.msg('account.followed'), detail: detail.join(' · '), time: Date.now() });
   }
@@ -1060,6 +1084,7 @@
   function refreshOwners() {
     if (paused || document.hidden) return;
     Object.keys(followedOwners).forEach((key, i) => setTimeout(() => connectOwner(U.parseOwner('@' + key), { refresh: true }), i * STAGGER));
+    if (settings.token && mineSeen()) connectAccount({ onlyNew: true }); // y las cuentas nuevas del token
   }
 
   /** Lo seguido, por dueño (en minúsculas): org:curso y org:curso/tarea-1-* son del mismo, que tiene un solo feed de eventos. */
@@ -5193,6 +5218,9 @@
       settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
     if (realTabs().length) reconnectAll(realTabs().some(changed) ? changed : undefined);
     else el.tokenBanner.hidden = true;
+    // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida
+    if (!settings.token) U.store.set('mine', null);
+    else if (settings.token !== before.token) connectAccount({ auto: true });
   });
 
   /** En la app de escritorio, los avisos de Ajustes dicen si los tokens quedan cifrados ('keychain') o no ('plain'). */
@@ -5428,6 +5456,9 @@
       else startPractice(initialPractice.index);
     }
     if (initialTV) setTV(true); // ?tv=1: pensado para dejar la URL abierta en una pantalla
+    // con un token de GitHub que este navegador nunca importó, sus repos y los de sus organizaciones se importan solos
+    // (no con ?repo=, que pide algo concreto, ni con un ejercicio de Aprender git)
+    if (!HOST && !EMBED && settings.token && !urlRepos.length && !initialPractice && !mineSeen()) connectAccount({ auto: true });
   }
   if (desktop) {
     sendDesktopLabels();

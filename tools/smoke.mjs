@@ -3873,9 +3873,10 @@ if (seccion('Una organización o un usuario entero'))
   await page.context().close();
 }
 
-/* «Mis repos»: con un token de GitHub, un botón sigue todo lo que ve el token, los repos de su usuario (también los
-   privados, con /user/repos) y los de cada organización a la que pertenece (de /user/orgs y de los repos en que es
-   miembro), cada dueño seguido como con org:nombre. Sin token el botón no está. */
+/* «Mis repos»: con un token de GitHub se sigue todo lo que ve el token, los repos de su usuario (también los privados, con
+   /user/repos) y los de cada organización a la que pertenece (de /user/orgs y de los repos en que es miembro), cada dueño
+   seguido como con org:nombre. Va solo: al guardar un token nuevo, al abrir la app si este navegador no lo importó y, en
+   cada renovación, con las organizaciones nuevas del token. El botón lo vuelve a pedir a mano. Sin token no está. */
 if (seccion('Mis repos'))
 {
   const gh = fakeGitHub();
@@ -3884,20 +3885,42 @@ if (seccion('Mis repos'))
   gh.me('ana');
   // del push más viejo al más nuevo: quieta/unico, ana/viejo, acme/web, (el fork), ana/privado, acme/api, ana/notas
   for (const [full, more] of [['quieta/unico'], ['ana/viejo'], ['acme/web'], ['acme/copia', { fork: true }], ['ana/privado', { private: true }], ['acme/api'], ['ana/notas']]) gh.repo(full, more);
-  const page = await openPage({ viewport: { width: 1280, height: 800 } });
-  await page.unroute('https://api.github.com/**');
-  await page.route('https://api.github.com/**', gh.handle);
-  await page.addInitScript(quickCycles);
-  const names = async () => (await repoTabs(page)).map((t) => `${t.name}${t.on ? '*' : ''}`).join(' ');
+  /** Una página con la API simulada y la renovación de las organizaciones (30 minutos) cada 1,5 s. */
+  const mineOpen = async (token = null) => {
+    const p = await openPage({ viewport: { width: 1280, height: 800 } });
+    await p.unroute('https://api.github.com/**');
+    await p.route('https://api.github.com/**', gh.handle);
+    await p.addInitScript(quickCycles);
+    await p.addInitScript(() => {
+      const real = window.setInterval;
+      window.setInterval = (fn, ms, ...a) => real(fn, ms === 30 * 60 * 1000 ? 1500 : ms, ...a);
+    });
+    if (token) await p.addInitScript((t) => localStorage.getItem('graphbranch:token') || localStorage.setItem('graphbranch:token', JSON.stringify(t)), token);
+    return p;
+  };
+  const page = await mineOpen();
+  const names = async (p = page) => (await repoTabs(p)).map((t) => `${t.name}${t.on ? '*' : ''}`).join(' ');
+  const userCalls = () => gh.calls.filter((c) => c === '/user' || c.startsWith('/user/') || c.startsWith('/users/'));
 
-  await step(page, 'sin token no está «Mis repos»; al guardar uno en Ajustes aparece, también en la paleta', async () => {
+  await step(page, 'sin token no está «Mis repos»; al guardar uno en Ajustes se importan solos los repos del token, también el privado, y los de sus organizaciones, sin forks', async () => {
     await page.goto(`${base}/index.html?lang=es`);
     await loaded(page);
     if (await page.isVisible('#mine-btn')) throw new Error('«Mis repos» se ve sin token');
-    if (gh.calls.some((c) => c.startsWith('/user'))) throw new Error(`sin token se preguntó por el usuario: ${gh.calls.filter((c) => c.startsWith('/user'))}`);
+    if (userCalls().length) throw new Error(`sin token se preguntó por el usuario: ${userCalls()}`);
     await page.click('#settings-btn');
     await page.fill('#token-input', 'ghp_misrepos0123');
     await page.click('#settings-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 6, null, { timeout: T(15000) });
+    if ((await names()) !== 'ana/notas* acme/api ana/privado acme/web ana/viejo quieta/unico') throw new Error(`pestañas: ${await names()}`);
+    const toast = await page.waitForSelector('#toasts .toast:has-text("Ahora sigues tus repositorios y los de tus organizaciones")', { timeout: T(5000) });
+    const detail = await toast.$eval('.toast-detail', (d) => d.textContent);
+    if (detail !== 'ana (3), acme (2), quieta (1)') throw new Error(`el aviso dice ${detail}`);
+    const asked = new Set(userCalls());
+    for (const c of ['/user', '/user/orgs', '/user/repos']) if (!asked.has(c)) throw new Error(`no se pidió ${c}: ${[...asked]}`);
+    if (asked.has('/users/ana/repos')) throw new Error('se pidieron los repos públicos de ana en vez de los del token');
+    const [owners, mine] = await page.evaluate(() => [Object.keys(JSON.parse(localStorage.getItem('graphbranch:owners') || '{}')).sort().join(), localStorage.getItem('graphbranch:mine')]);
+    if (owners !== 'acme,ana,quieta') throw new Error(`quedaron seguidos: ${owners}`);
+    if (mine !== '{"owners":["ana","acme","quieta"]}') throw new Error(`quedó importado: ${mine}`); // así no se importa otra vez al abrir
     await page.waitForSelector('#mine-btn:visible', { timeout: T(3000) });
     const label = [await page.textContent('#mine-btn'), await page.getAttribute('#mine-btn', 'title')];
     if (label[0] !== 'Mis repos' || label[1] !== 'Sigue todos los repositorios que ve tu token de GitHub: los tuyos y los de tus organizaciones') throw new Error(`el botón dice ${JSON.stringify(label)}`);
@@ -3906,34 +3929,47 @@ if (seccion('Mis repos'))
     const opts = await page.$$eval('#cmdk-list [role=option]', (os) => os.map((o) => o.textContent.trim()));
     if (!opts.some((o) => o.startsWith('Mis repos'))) throw new Error(`la paleta no lo ofrece: ${JSON.stringify(opts)}`);
     await page.keyboard.press('Escape');
-  });
-
-  await step(page, '«Mis repos» sigue los repos del token, también el privado, y los de sus organizaciones, sin forks', async () => {
-    await page.click('#mine-btn');
-    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 6, null, { timeout: T(15000) });
-    if ((await names()) !== 'ana/notas* acme/api ana/privado acme/web ana/viejo quieta/unico') throw new Error(`pestañas: ${await names()}`);
-    const toast = await page.waitForSelector('#toasts .toast:has-text("Ahora sigues tus repositorios y los de tus organizaciones")', { timeout: T(5000) });
-    const detail = await toast.$eval('.toast-detail', (d) => d.textContent);
-    if (detail !== 'ana (3), acme (2), quieta (1)') throw new Error(`el aviso dice ${detail}`);
-    const asked = new Set(gh.calls.filter((c) => /^\/users?\//.test(c) || c === '/user'));
-    for (const c of ['/user', '/user/orgs', '/user/repos']) if (!asked.has(c)) throw new Error(`no se pidió ${c}: ${[...asked]}`);
-    if (asked.has('/users/ana/repos')) throw new Error('se pidieron los repos públicos de ana en vez de los del token');
-    const owners = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('graphbranch:owners') || '{}')).sort().join());
-    if (owners !== 'acme,ana,quieta') throw new Error(`quedaron seguidos: ${owners}`);
   }, { allow: /40[14]/ });
 
-  await step(page, 'pulsarlo otra vez no repite pestañas, y el privado sin pestaña queda en la constelación', async () => {
+  await step(page, 'pulsar «Mis repos» otra vez no repite pestañas, y el privado sin pestaña queda en la constelación', async () => {
     const before = gh.calls.filter((c) => c === '/user/orgs').length;
     await page.click('#mine-btn');
     await page.waitForFunction(() => !document.querySelector('#repo-form').hasAttribute('aria-busy'), null, { timeout: T(10000) });
-    if (gh.calls.filter((c) => c === '/user/orgs').length !== before + 1) throw new Error('no volvió a preguntar');
+    if (gh.calls.filter((c) => c === '/user/orgs').length <= before) throw new Error('no volvió a preguntar');
     if ((await repoTabs(page)).length !== 6) throw new Error(`pestañas: ${await names()}`);
     await page.locator('.rt', { hasText: 'ana/privado' }).locator('.rt-close').click();
     await page.click('#constellation-btn');
     await page.waitForSelector('#constellation[open] .cs-gx[data-key="ana/privado"][data-state="ghost"]', { timeout: T(3000) });
     await page.keyboard.press('Escape');
   }, { allow: /40[14]/ });
+
+  await step(page, 'una organización nueva del token se suma sola en la renovación, y una que se dejó de seguir no vuelve', async () => {
+    gh.org('nueva');
+    gh.repo('nueva/app');
+    await page.waitForFunction(() => [...document.querySelectorAll('#repo-tabs .rt-name')].some((n) => n.textContent === 'nueva/app'), null, { timeout: T(15000) });
+    await page.waitForSelector('#toasts .toast:has(.toast-detail:text-is("nueva (1)"))', { timeout: T(5000) });
+    if ((await names()).split(' ').find((n) => n.endsWith('*')) !== 'ana/notas*') throw new Error(`la renovación cambió el repo a la vista: ${await names()}`);
+    await page.locator('.rt', { hasText: 'quieta/unico' }).locator('.rt-close').click();
+    await page.waitForTimeout(4500); // tres renovaciones: ni la organización ni su repo vuelven
+    if ((await names()).includes('quieta/unico')) throw new Error(`volvió la organización dejada: ${await names()}`);
+    const owners = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('graphbranch:owners') || '{}')).sort().join());
+    if (owners !== 'acme,ana,nueva') throw new Error(`quedaron seguidos: ${owners}`);
+  }, { allow: /40[14]/ });
   await page.context().close();
+
+  const page2 = await mineOpen('ghp_misrepos0123');
+  await step(page2, 'al abrir la app con un token que este navegador no importó, sus repos se importan solos; al recargar no vuelve lo cerrado', async () => {
+    await page2.goto(`${base}/index.html?lang=es`);
+    await page2.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 7, null, { timeout: T(15000) });
+    if ((await names(page2)) !== 'nueva/app* ana/notas acme/api ana/privado acme/web ana/viejo quieta/unico') throw new Error(`pestañas: ${await names(page2)}`);
+    await page2.locator('.rt', { hasText: 'acme/web' }).locator('.rt-close').click();
+    await page2.reload();
+    await page2.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 6, null, { timeout: T(15000) });
+    await page2.waitForTimeout(3500); // dos renovaciones de cada organización y de las cuentas del token
+    if ((await names(page2)).includes('acme/web')) throw new Error(`al recargar volvió el cerrado: ${await names(page2)}`);
+    if ((await repoTabs(page2)).length !== 6) throw new Error(`pestañas al recargar: ${await names(page2)}`);
+  }, { allow: /40[14]/ });
+  await page2.context().close();
 }
 
 /* Una tarea de GitHub Classroom (ítem 216): un repo por estudiante en la organización del curso, con el prefijo de la

@@ -427,6 +427,79 @@ test('la lista de una organización lleva el token, si hay', async () => {
   assert.deepEqual(seen, ['Bearer ghp_x']);
 });
 
+test('@usuario del propio token: sus repos con /user/repos (también los privados), y /user se pregunta una vez', async () => {
+  const gh = fakeGitHub();
+  gh.override = (path) => {
+    if (path === '/user') return { body: { login: 'Ana', type: 'User' } };
+    if (path.startsWith('/user/repos?')) return { body: [listed('secreto', { owner: { login: 'Ana' }, private: true }), listed('notas', { owner: { login: 'Ana' } })] };
+    if (path.startsWith('/users/bea/repos?')) return { body: [listed('suyo', { owner: { login: 'bea' } })] };
+    return null;
+  };
+  const GB = load(gh);
+  const list = await GB.GitHubSource.ownerRepos('ana', { token: 'ghp_ana' });
+  assert.deepEqual(Array.from(list, (r) => `${r.owner}/${r.name}:${r.private}`), ['Ana/secreto:true', 'Ana/notas:false'], 'con sus privados, sin distinguir mayúsculas en el nombre');
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]), ['/orgs/ana/repos', '/user', '/user/repos']);
+  const q = new URL('https://api.github.com' + gh.calls[2]).searchParams;
+  assert.equal(q.get('affiliation'), 'owner', 'solo los suyos: ni los de sus organizaciones ni en los que colabora');
+  assert.equal(q.get('sort'), 'pushed');
+  assert.equal(q.get('type'), null, 'GitHub responde 422 a type junto con affiliation');
+
+  gh.calls.length = 0;
+  await GB.GitHubSource.ownerRepos('Ana', { token: 'ghp_ana' }); // la renovación de cada 30 minutos
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]), ['/orgs/Ana/repos', '/user/repos'], 'quién es el token ya se sabe');
+
+  gh.calls.length = 0;
+  const otro = await GB.GitHubSource.ownerRepos('bea', { token: 'ghp_ana' });
+  assert.deepEqual(Array.from(otro, (r) => r.name), ['suyo']);
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]), ['/orgs/bea/repos', '/users/bea/repos'], 'otro usuario, con el mismo token: sus repos públicos, como siempre');
+});
+
+test('«Mis repos»: el usuario del token y sus organizaciones, de /user/orgs y de los repos en que es miembro, cada una una vez', async () => {
+  const gh = fakeGitHub();
+  const org = (login) => ({ owner: { login, type: 'Organization' } });
+  gh.override = (path) => {
+    if (path === '/user') return { body: { login: 'ana' } };
+    if (path.startsWith('/user/repos?')) return { body: [listed('api', org('Acme')), listed('web', org('acme')), listed('curso-1', org('curso')), listed('ajeno', { owner: { login: 'bea', type: 'User' } })] };
+    if (path.startsWith('/user/orgs?')) return { body: [{ login: 'quieta' }, { login: 'ACME' }, { login: 'ana' }] };
+    return null;
+  };
+  const GB = load(gh);
+  const v = await GB.GitHubSource.viewerOwners({ token: 'ghp_ana' });
+  assert.deepEqual(plain(v), { login: 'ana', orgs: ['Acme', 'curso', 'quieta'] }, 'primero las de push más reciente, después las que no tienen repos a la vista; ni ella misma ni bea, en cuyo repo solo colabora');
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]).sort(), ['/user', '/user/orgs', '/user/repos']);
+  const q = new URL('https://api.github.com' + gh.calls.find((c) => c.startsWith('/user/repos?'))).searchParams;
+  assert.equal(q.get('affiliation'), 'organization_member');
+  assert.equal(q.get('sort'), 'pushed');
+});
+
+test('«Mis repos» con un token clásico sin read:org (403 en /user/orgs): las organizaciones salen de sus repos', async () => {
+  const gh = fakeGitHub();
+  gh.override = (path) => {
+    if (path === '/user') return { body: { login: 'ana' } };
+    if (path.startsWith('/user/repos?')) return { body: [listed('api', { owner: { login: 'acme', type: 'Organization' } })] };
+    if (path.startsWith('/user/orgs?')) return { status: 403, body: { message: 'You need at least read:org scope or user scope to list your organizations.' } };
+    return null;
+  };
+  const GB = load(gh);
+  assert.deepEqual(plain(await GB.GitHubSource.viewerOwners({ token: 'ghp_ana' })), { login: 'ana', orgs: ['acme'] });
+});
+
+test('«Mis repos» con un token que no vale o sin token: lo dice, y un fallo de /user no se recuerda', async () => {
+  const gh = fakeGitHub();
+  let valid = false;
+  gh.override = (path) => {
+    if (path === '/user') return valid ? { body: { login: 'ana' } } : { status: 401, body: { message: 'Bad credentials' } };
+    if (path.startsWith('/user/')) return { body: [] };
+    return null;
+  };
+  const GB = load(gh);
+  await assert.rejects(GB.GitHubSource.viewerOwners({ token: 'ghp_viejo' }), (err) => err.kind === 'auth' && err.msg.key === 'err.auth');
+  await assert.rejects(GB.GitHubSource.viewerOwners({ token: '' }), (err) => err.kind === 'auth');
+  assert.equal(gh.calls.filter((c) => c === '/user').length, 1, 'sin token no se pregunta nada');
+  valid = true;
+  assert.deepEqual(plain(await GB.GitHubSource.viewerOwners({ token: 'ghp_viejo' })), { login: 'ana', orgs: [] }, 'el token ya vale: se vuelve a preguntar');
+});
+
 test('eventos de una organización: una consulta, solo lo nuevo, con el repo de cada uno', async () => {
   const gh = fakeGitHub();
   const ev = (id, repo, type, payload) => ({ id: String(id), type, repo: { name: repo }, actor: { login: 'ana' }, created_at: `2026-01-01T00:00:0${id}Z`, payload });

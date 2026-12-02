@@ -190,6 +190,21 @@ window.GB = window.GB || {};
       distinguir mayúsculas, como los nombres de GitHub). */
   U.ownerMatch = (who, name) => !who.prefix || String(name || '').toLowerCase().startsWith(who.prefix.toLowerCase());
 
+  /** El reparto de «Mis repos»: de `lists` (una lista por dueño, de push más reciente primero, como las da ownerRepos)
+      elige hasta `room` repos para abrir en pestañas, sin los que `isOpen(repo)` dice que ya están abiertos. Primero el
+      más reciente de cada dueño que no tiene ninguno abierto (los dueños por ese push), así cada uno queda con una
+      pestaña; con lo que sobra, los más recientes de todos. → los elegidos, de push más reciente primero. */
+  U.spreadRepos = (lists, room, isOpen = () => false) => {
+    const at = (p) => Date.parse(p.pushedAt) || 0;
+    const byPush = (a, b) => at(b) - at(a);
+    const all = (Array.isArray(lists) ? lists : []).map((l) => (Array.isArray(l) ? l.filter((p) => p && p.name) : []));
+    const pick = new Set();
+    const firsts = all.filter((l) => l.length && !l.some(isOpen)).map((l) => l[0]).sort(byPush);
+    const rest = all.flat().filter((p) => !isOpen(p)).sort(byPush);
+    for (const p of [...firsts, ...rest]) if (pick.size < room) pick.add(p);
+    return [...pick].sort(byPush);
+  };
+
   /** Un grupo de GitLab entero: group:ruta (con subgrupos, `group:gitlab-org/ci-cd`) o la URL de su página
       (`gitlab.com/groups/ruta`, o la de un GitLab propio con `?gitlab=`). null si no es eso. */
   U.parseGroup = (input) => {

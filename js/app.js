@@ -11,6 +11,7 @@
     repoForm: $('#repo-form'),
     repoInput: $('#repo-input'),
     demoBtn: $('#demo-btn'),
+    mineBtn: $('#mine-btn'),
     practiceBtn: $('#practice-btn'),
     rehearseBtn: $('#rehearse-btn'),
     practice: $('#practice'),
@@ -919,11 +920,7 @@
     if (!list.length) return refresh ? undefined : repoNote(prefix ? t('owner.emptyPrefix', { owner, prefix: iso(prefix) }) : t('owner.empty', { owner }));
     // se dejó de seguir mientras llegaba la lista (se cerró su último repo): no se guarda de nuevo ni reabre nada
     if (refresh && !followedOwners[key]) return;
-    // la organización queda seguida: lo que ya se vio de su lista no vuelve a avisar como nuevo
-    const seen = new Set(followedOwners[key]);
-    followedOwners[key] = list.map((p) => p.name).concat([...seen]).filter((n, i, a) => a.indexOf(n) === i).slice(0, OWNER_SEEN_MAX);
-    U.store.set('owners', followedOwners);
-    ownerLists[key] = list.slice(0, GB.constellation.ORG_MAX);
+    const seen = followOwner(key, list);
     const fresh = list.filter((p) => !tabs.some((x) => x.key === keyOf(p)) && (!refresh || !seen.has(p.name)));
     if (refresh) {
       const room = fresh.slice(0, Math.max(0, MAX_REPOS - realTabs().length));
@@ -951,6 +948,81 @@
     const more = fresh.length > add.length ? t('owner.limited', { owner: label, max: MAX_REPOS }) : '';
     const detail = [add.map((p) => p.name).join(', '), more].filter(Boolean).join(' · ');
     feed.toast({ kind: 'other', title: i18n.msg('owner.followed', { owner: label }), detail, time: Date.now() });
+  }
+
+  /** La organización (o la tarea) de la clave `key` queda seguida con su lista: lo que ya se vio de ella no vuelve a
+      avisar como nuevo, y sus repos sin pestaña van a la constelación. → lo que ya se había visto antes de esta lista. */
+  function followOwner(key, list) {
+    const seen = new Set(followedOwners[key]);
+    followedOwners[key] = list.map((p) => p.name).concat([...seen]).filter((n, i, a) => a.indexOf(n) === i).slice(0, OWNER_SEEN_MAX);
+    U.store.set('owners', followedOwners);
+    ownerLists[key] = list.slice(0, GB.constellation.ORG_MAX);
+    return seen;
+  }
+
+  /**
+   * «Mis repos»: todo lo que ve el token de GitHub, los repos del usuario del token (también los privados) y los de
+   * cada organización a la que pertenece (GitHubSource.viewerOwners, y ownerRepos por dueño: una o dos consultas cada
+   * uno). Cada dueño queda seguido como con @usuario u org:nombre: su lista se renueva cada 30 minutos y sus repos sin
+   * pestaña son galaxias tenues de la constelación. Las pestañas libres se reparten (U.spreadRepos): primero una para
+   * cada dueño que no tiene ninguna, después los repos de push más reciente. Un dueño que se queda sin pestaña no se
+   * sigue (pruneOwners lo dejaría al cerrar cualquier pestaña) y el aviso lo nombra.
+   */
+  async function connectAccount() {
+    const token = settings.token;
+    if (HOST || !token) return openSettings();
+    if (el.mineBtn.disabled) return; // ya se está pidiendo
+    el.repoForm.setAttribute('aria-busy', 'true');
+    el.mineBtn.disabled = true;
+    let lists;
+    try {
+      const { login, orgs } = await GB.GitHubSource.viewerOwners({ token, apiUrl: API_URL });
+      lists = await Promise.all(
+        [login, ...orgs].map((owner) =>
+          GB.GitHubSource.ownerRepos(owner, { token: GB.GitHubSource.tokenFor(owner, token, settings.accounts), apiUrl: API_URL }).then(
+            (list) => ({ owner, list }),
+            // una organización que no deja ver sus repos (con SSO que el token no autorizó, 403) queda sin repos; sin
+            // cuota o sin red, no se sigue nada: el campo lo dice
+            (err) => (err.kind === 'rate' || err.kind === 'network' ? Promise.reject(err) : { owner, list: [] }),
+          ),
+        ),
+      );
+    } catch (err) {
+      return repoNote(i18n.text(err.msg || err.message));
+    } finally {
+      el.repoForm.removeAttribute('aria-busy');
+      el.mineBtn.disabled = false;
+    }
+    lists = lists.filter((x) => x.list.length);
+    if (!lists.length) return repoNote(t('account.empty'));
+    const open = new Set(tabs.map((x) => x.key));
+    const add = U.spreadRepos(
+      lists.map((x) => x.list),
+      Math.max(0, MAX_REPOS - realTabs().length),
+      (p) => open.has(keyOf(p)),
+    );
+    if (add.length) resume();
+    add.forEach((p, i) => startTab(addTab(sourceFor(p)), i * STAGGER));
+    const followed = lists.filter((x) => ownerHasTab({ owner: x.owner }));
+    const left = lists.filter((x) => !followed.includes(x));
+    if (!followed.length) return repoNote(t('repo.limit'));
+    for (const x of followed) followOwner(Object.keys(followedOwners).find((k) => k.toLowerCase() === x.owner.toLowerCase()) || x.owner, x.list);
+    repoNote('');
+    // a la vista, el de push más reciente de todos (ya seguido o recién sumado)
+    const at = (p) => Date.parse(p.pushedAt) || 0;
+    const recent = followed.flatMap((x) => x.list).sort((a, b) => at(b) - at(a));
+    showTab(recent.map((p) => tabs.find((x) => x.key === keyOf(p))).find(Boolean));
+    if (add.length) {
+      saveTabs(); // si el más reciente ya estaba a la vista, showTab no hizo nada (como en connectOwner)
+      renderTabs();
+    }
+    const ghosts = recent.filter((p) => !tabs.some((x) => x.key === keyOf(p))).length;
+    const detail = [
+      followed.map((x) => `${x.owner} (${U.fmtNum(x.list.length)})`).join(', '),
+      ghosts ? t('account.ghosts', { n: U.fmtNum(ghosts) }) : '',
+      left.length ? t('account.left', { owners: left.map((x) => x.owner).join(', ') }) : '',
+    ].filter(Boolean);
+    feed.toast({ kind: 'other', title: i18n.msg('account.followed'), detail: detail.join(' · '), time: Date.now() });
   }
 
   /**
@@ -1034,14 +1106,19 @@
     }
   }
 
+  /** ¿Hay una pestaña de GitHub de lo que sigue `who` (un dueño, o una tarea con su prefijo)? */
+  function ownerHasTab(who) {
+    const low = who.owner.toLowerCase();
+    return realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
+  }
+
   /** Una organización (o una tarea) deja de seguirse cuando se cierra el último de sus repos. */
   function pruneOwners() {
     let changed = false;
     for (const key of Object.keys(followedOwners)) {
       const who = U.parseOwner('@' + key);
       const low = who.owner.toLowerCase();
-      const has = realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
-      if (!has) {
+      if (!ownerHasTab(who)) {
         delete followedOwners[key];
         delete ownerLists[key];
         // sus eventos, solo si no queda nada más seguido de ese dueño: el feed es uno por organización
@@ -4293,13 +4370,16 @@
   });
   el.repoInput.addEventListener('input', () => el.repoInput.setCustomValidity(''));
   el.demoBtn.addEventListener('click', startDemo);
+  el.mineBtn.addEventListener('click', () => connectAccount());
+  /** «Mis repos», solo con un token de GitHub: sin él, GitHub no dice de quién es uno (en el anfitrión el token es suyo). */
+  const renderMineBtn = () => (el.mineBtn.hidden = HOST || EMBED || !settings.token);
   el.practiceBtn.addEventListener('click', () => startPractice());
   el.rehearseBtn.addEventListener('click', () => startRehearsal());
   /* Abrir carpeta (solo en la app de escritorio): el diálogo del sistema elige un repo de esta máquina y el
      proceso principal lo lee con git; la página recibe su id (electron/git.js). */
   el.folderBtn.hidden = !desktop?.git;
   // en el anfitrión el repo lo elige él: fuera el formulario y sus botones (con `hidden`, así la paleta tampoco los ofrece)
-  if (HOST) for (const b of [el.repoForm, el.demoBtn, el.practiceBtn, el.rehearseBtn, el.folderBtn]) b.hidden = true;
+  if (HOST) for (const b of [el.repoForm, el.demoBtn, el.mineBtn, el.practiceBtn, el.rehearseBtn, el.folderBtn]) b.hidden = true;
   el.folderBtn.addEventListener('click', async () => {
     try {
       const picked = await desktop.git.pick();
@@ -5106,6 +5186,7 @@
     if (hookFields.length) U.store.set('hooks', hookPrefs);
     errorReports.save();
     closeSettings();
+    renderMineBtn();
     // se reconecta lo que cambió: un token de GitLab nuevo no gasta la cuota de GitHub. Si no cambió
     // nada, todo, como dice el botón
     const changed = (tab) =>
@@ -5292,6 +5373,7 @@
 
   /** Sigue los repos guardados y los de la URL; muestra el de la URL, el último que se miraba o el primero. */
   function start() {
+    renderMineBtn();
     wantAll = !EMBED && !HOST && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
     // en el anfitrión, solo los de ?repo=: nada de lo guardado en este navegador
     const saved = HOST ? null : U.store.get('repos', null);

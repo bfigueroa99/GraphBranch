@@ -567,7 +567,7 @@
         ctl.abort();
       }, REQUEST_MS);
       try {
-        const res = await fetch(url, { ...opts, signal: ctl.signal });
+        const res = await (GB.host?.active ? GB.host.fetch : fetch)(url, { ...opts, signal: ctl.signal }); // en modo anfitrión (marco aislado) la red es del anfitrión
         let body = null;
         if (res.status !== 204 && res.status !== 304) {
           const text = await res.text(); // el cuerpo también entra en el tope de tiempo
@@ -815,6 +815,7 @@
     /** El proyecto que se le pregunta a Scorecard (`github.com/dueño/repo`, ya escapado), o null si este repo no se
         consulta: solo uno de github.com que GitHub dice público, y ya cargado. La fuente de GitLab da el suyo. */
     scorecardProject() {
+      if (GB.host?.active) return null; // el marco aislado no tiene más red que GitHub por el anfitrión
       if (this.ep.api !== API || this.data.repo.private !== false) return null;
       const { owner, name } = this.data.repo; // como lo escribe GitHub: Scorecard distingue mayúsculas
       return 'github.com/' + encodeURIComponent(owner) + '/' + encodeURIComponent(name);
@@ -938,6 +939,7 @@
         openItems: Number.isFinite(repo.open_issues_count) ? repo.open_issues_count : null, // issues y PRs abiertos juntos (así lo cuenta GitHub)
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
         forks: Number.isFinite(repo.forks_count) ? repo.forks_count : null,
+        sizeKB: Number.isFinite(repo.size) && repo.size >= 0 ? repo.size : null, // el tamaño en disco, en KB: el alto de su árbol en la vista conjunta 3D
       });
       try {
         await this.syncEvents(acts, true); // historial del feed + qué ramas se movieron hace poco
@@ -2484,11 +2486,58 @@
     const q = 'sort=pushed&direction=desc&per_page=100';
     const who = encodeURIComponent(owner);
     let res = await src.api(`/orgs/${who}/repos?${q}&type=all`, { allow: [404] });
-    if (res.status === 404) res = await src.api(`/users/${who}/repos?${q}&type=owner`, { allow: [404] });
+    // el usuario del token: /users/{u}/repos da solo sus repos públicos, aunque haya token; /user/repos, también los privados
+    const me = res.status === 404 && token ? await viewerLogin(token, apiUrl).catch(() => '') : '';
+    if (me && me.toLowerCase() === String(owner).toLowerCase()) res = await src.api(`/user/repos?${q}&affiliation=owner`);
+    else if (res.status === 404) res = await src.api(`/users/${who}/repos?${q}&type=owner`, { allow: [404] });
     if (res.status === 404) throw new ApiError(M('err.ownerNotFound', { owner }), { status: 404, kind: 'notfound' });
     return (Array.isArray(res.data) ? res.data : [])
       .filter((r) => r && r.name && !r.fork && !r.archived && !r.disabled && U.ownerMatch({ prefix }, r.name))
       .map((r) => ({ owner: r.owner?.login || owner, name: r.name, pushedAt: r.pushed_at || null, private: !!r.private }));
+  };
+
+  /* Quién es el dueño de cada token (`/user`): una consulta por token y servidor, que se recuerda en memoria (un fallo
+     no: se vuelve a preguntar). La usan ownerRepos, para saber si `@nombre` es el usuario del token, y viewerOwners. */
+  const viewers = new Map();
+  function viewerLogin(token, apiUrl = '') {
+    const key = `${apiUrl}\n${token}`;
+    if (!viewers.has(key)) {
+      const src = new GitHubSource({ owner: '', name: '', token, apiUrl });
+      const login = src.api('/user').then((res) => {
+        const name = String(res.data?.login || '');
+        if (!OWNER_RE.test(name)) throw new ApiError(M('err.auth'), { status: 401, kind: 'auth' });
+        return name;
+      });
+      login.catch(() => viewers.delete(key));
+      viewers.set(key, login);
+    }
+    return viewers.get(key);
+  }
+
+  /**
+   * «Mis repos»: el usuario del token (`/user`) y las organizaciones a las que pertenece, para seguir cada una con
+   * ownerRepos. Las organizaciones salen de `/user/orgs` y de los dueños de los repos a los que el token llega por ser
+   * miembro (`/user/repos?affiliation=organization_member`, la primera página, de push más reciente): un token clásico
+   * sin `read:org` recibe 403 en la primera, y uno de grano fino puede llegar a repos de una organización que esa
+   * lista no nombra. Los repos ajenos en los que solo se colabora no cuentan: no son suyos ni de sus organizaciones.
+   * → { login, orgs: [nombre] }: cada organización una vez (sin distinguir mayúsculas), primero las de push más
+   * reciente y después las que no tienen repos a la vista. Tres consultas (dos si `/user` ya se preguntó).
+   */
+  GitHubSource.viewerOwners = async ({ token = '', apiUrl = '' } = {}) => {
+    if (!token) throw new ApiError(M('err.auth'), { status: 401, kind: 'auth' });
+    const login = await viewerLogin(token, apiUrl);
+    const src = new GitHubSource({ owner: '', name: '', token, apiUrl });
+    const [repos, orgs] = await Promise.all([
+      src.api('/user/repos?affiliation=organization_member&sort=pushed&direction=desc&per_page=100', { allow: [403, 404] }),
+      src.api('/user/orgs?per_page=100', { allow: [403, 404] }),
+    ]);
+    const out = new Map([[login.toLowerCase(), null]]);
+    const add = (name) => {
+      if (typeof name === 'string' && OWNER_RE.test(name) && !out.has(name.toLowerCase())) out.set(name.toLowerCase(), name);
+    };
+    for (const r of Array.isArray(repos.data) ? repos.data : []) if (r?.owner?.type !== 'User') add(r?.owner?.login);
+    for (const o of Array.isArray(orgs.data) ? orgs.data : []) add(o?.login);
+    return { login, orgs: [...out.values()].filter(Boolean) };
   };
 
   /**

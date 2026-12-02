@@ -56,10 +56,28 @@ window.GB = window.GB || {};
   }
   GB.embedOptions = embedOptions;
 
-  /* ?embed=1: la página dentro de un iframe, solo el grafo y los avisos. Se marca aquí, antes de pintar
+  /** Lee ?host=1 (el modo anfitrión: la página dentro del marco aislado de PantherIA, que le presta la red) y sus
+      ajustes: &theme=light|dark y &quality=high|medium|low|2d (lo que no sea de esa lista queda vacío). Sin ?host, o con
+      0, false, no u off, no hay nada. */
+  function hostOptions(search) {
+    const q = new URLSearchParams(search || '');
+    if (!q.has('host') || /^(0|false|no|off)$/i.test(q.get('host'))) return null;
+    const pick = (name, re) => (re.test((q.get(name) || '').trim()) ? q.get(name).trim().toLowerCase() : '');
+    return { theme: pick('theme', /^(light|dark)$/i), quality: pick('quality', /^(high|medium|low|2d)$/i) };
+  }
+  GB.hostOptions = hostOptions;
+
+  /* ?embed=1 y ?host=1: la página dentro de un iframe (el grafo y los avisos, o el modo anfitrión). Se marca aquí, antes de pintar
      nada, para que la interfaz completa no parpadee. */
   try {
-    const o = embedOptions(location.search);
+    /* ?host=1 vale solo dentro de un marco, y gana sobre ?embed=1: marca `host` y no `embed`. */
+    const h = window.parent !== window ? hostOptions(location.search) : null;
+    if (h) {
+      const de = document.documentElement;
+      de.classList.add('host');
+      if (h.theme) de.setAttribute('data-theme', h.theme);
+    }
+    const o = h ? null : embedOptions(location.search);
     if (o) {
       const de = document.documentElement;
       de.classList.add('embed');

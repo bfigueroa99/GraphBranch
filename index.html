@@ -160,6 +160,8 @@
         <input id="repo-input" name="repo" type="text" placeholder="owner/repo" spellcheck="false" autocapitalize="off" autocorrect="off">
       </div>
       <button class="btn btn-primary" type="submit" data-i18n="repo.connect" title="Show it here; the repositories you already follow keep updating" data-i18n-attr="title:repo.connectTitle">Connect</button>
+      <!-- solo con un token de GitHub (app.js, renderMineBtn): sigue lo suyo y lo de sus organizaciones -->
+      <button class="btn btn-ghost" type="button" id="mine-btn" hidden data-i18n="account.btn" title="Follow every repository your GitHub token can see: yours and your organizations'" data-i18n-attr="title:account.btnTitle">My repos</button>
       <button class="btn btn-ghost" type="button" id="demo-btn" data-i18n="repo.demo">Demo</button>
       <button class="btn btn-ghost" type="button" id="practice-btn" data-i18n="practice.btn" title="Learn git by typing commands: the graph answers" data-i18n-attr="title:practice.btnTitle">Practice git</button>
       <button class="btn btn-ghost" type="button" id="rehearse-btn" hidden data-i18n="practice.rehearse" title="Type git commands on a copy of this repository's branches: the real one is not touched" data-i18n-attr="title:practice.rehearseTitle">Try a command</button>
@@ -480,7 +482,7 @@
       <section class="ap" id="all-prs" hidden></section>
       <div class="rc-grid" id="all-grid"></div>
       <div class="as-stage" id="all-space" hidden></div>
-      <p class="hint" id="all-space-hint" hidden data-i18n="all.spaceHint">Each tower is a repository: its default branch up the middle, the others around it and the newest on top. Drag to turn it, the wheel zooms; the name opens the repository.</p>
+      <p class="hint" id="all-space-hint" hidden data-i18n="all.spaceHint">Each tree is a repository: its height is its size, the crown spreads with its branches and the trunk is the default branch, newest on top. Drag to turn the forest, the wheel zooms; the name opens the repository in its tab.</p>
       <p class="hint" id="all-hint" data-i18n="all.hint">Each card follows its repository live. Click a commit for its details and its changes; the name opens the repository in its tab.</p>
     </section>
 
@@ -954,6 +956,7 @@
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="js/util.js"></script>
+<script src="js/host.js"></script>
 <script src="js/diff.js"></script>
 <script src="js/agents.js"></script>
 <script src="js/swarm.js"></script>
@@ -976,6 +979,7 @@
 <script src="js/flight.js"></script>
 <script src="js/world.js"></script>
 <script src="js/director.js"></script>
+<script src="js/quality.js"></script>
 <script src="js/graph3d.js"></script>
 <script src="js/galaxy.js"></script>
 <script src="js/sound.js"></script>

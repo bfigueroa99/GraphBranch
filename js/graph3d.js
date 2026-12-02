@@ -35,11 +35,74 @@
   const ARRIVE_Z = 7; // desde cuán lejos (hacia la cámara) llega
   const NODE_R = 0.42;
   const HEAD_SCALE = 1.55;
+  const NODE_GLOW_DARK = 0.36; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
+  const LINE_GLOW_DARK = 0.26; // la de un tubo (era 0,42)
+  const FAR_GLOW_DARK = 0.55; // de noche, la luz propia que gana lo que se mete en la niebla (ver FAR_GLOW_GLSL)
+  const EDGE_DARK = 0.42; // cuánto se oscurece el borde de una esfera: separa dos commits que se tapan en la pantalla
+  const OBSTACLE_PX = 1.5; // desde este radio en pantalla, un commit es un obstáculo para las etiquetas
+  const COMMIT_HALO = 1.15; // el tamaño del halo de un commit de noche (el de una punta es aparte)
+  const HIDE_PX = 3; // y desde este, si el único lugar de una etiqueta lo tapa, la etiqueta se oculta en vez de atenuarse
   const EDGE_R = 0.055; // radio de las aristas: finas, como líneas
+  const TRUNK_K = 2.4; // el tronco (la rama por defecto), tantas veces más grueso
+  /* De dónde mira la cámara de entrada (desde el objetivo): de tres cuartos y desde la izquierda (el pasado a la
+     izquierda y al fondo, el presente a la derecha y adelante, como en la 2D), más hacia el fondo del valle para que se
+     vean sus dos laderas, y baja: así el horizonte, con su sol o su luna, queda en el tercio de arriba. Más alta (0,34)
+     y más de costado, la vista de entrada era casi todo suelo y el valle tenía una sola ladera. */
+  const VIEW = [-0.5, 0.15, 0.86];
+
+  /** Dónde cae el horizonte en la pantalla, de -1 (abajo) a 1 (arriba), con la cámara mirando al objetivo desde `dir` y
+      un campo vertical de `fov` grados (el horizonte lejano está a la altura de la cámara). */
+  function horizonY(dir, fov) {
+    const elev = Math.asin(dir[1] / Math.hypot(dir[0], dir[1], dir[2]));
+    return Math.tan(elev) / Math.tan((fov * Math.PI) / 360);
+  }
+
+  /** Cuánto se ve el anillo del presente (de 0 a 1): `near`, la distancia de la cámara a su centro en radios del
+      anillo; `edgeOn`, cuánto se lo mira de frente (0, de canto); `fov`, el campo vertical en grados. Atravesándolo o de
+      canto se apaga; grande en la pantalla (cruza la vista de lado a lado, como un rayón) queda tenue, y se marca entero
+      solo cuando se ve chico, alrededor de las puntas. */
+  function portalFade(near, edgeOn, fov) {
+    const screen = 1 / Math.max(1e-3, near * Math.tan((fov * Math.PI) / 360)); // su radio, en mitades del alto
+    const big = clamp((1.25 - screen) / 0.8, 0.12, 1);
+    return clamp((near - 1.1) / 1.2, 0, 1) * clamp(edgeOn * 3, 0.25, 1) * big;
+  }
   const GHOST_R = 0.035;
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
   const RADIAL_MID = 8; // con miles de tramos
   const THIN_D = 12; // a menos de esta distancia de la cámara los tubos se afinan: tope de grosor aparente
+  const LOST_FOG = 0.75; // con la punta tan metida en la niebla (de 0 a 1), su etiqueta ya no se muestra: un solo criterio
+  const LABEL_TRIES = 12; // lugares que prueba la etiqueta de una rama antes de atenuarse: cuatro lados, a tres distancias
+  const MIN_PX = 2; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
+  /** A cuántos píxeles de su punta va una etiqueta (en la dirección `dx`, `dy`, unitaria) para que su caja (de alto `h`,
+      anclada por el borde del lado hacia el que va, o centrada en alto) no toque el cuadrado inscrito de su esfera, de
+      radio `rr` en la pantalla. Nunca menos que `base`. */
+  function labelOffset(dx, dy, rr, h, base) {
+    const half = rr * 0.9; // casi el círculo: con su cuadrado inscrito, la esquina redondeada de la etiqueta lo rozaba
+    const side = Math.abs(dx) >= 0.2 ? (half + 6) / Math.abs(dx) : Infinity; // de costado
+    const over = Math.abs(dy) > 0.05 ? (half + 4 + h / 2) / Math.abs(dy) : Infinity; // por arriba o por abajo
+    return Math.max(base, Math.min(side, over));
+  }
+
+  /** ¿Se oculta la etiqueta de una rama? Si su único lugar posible tapa una esfera (`onBall`), o si su punta, a `dist` de
+      la cámara, ya casi no se ve en la niebla lineal de `near` a `far`. */
+  function labelLost(onBall, dist, near, far) {
+    return !!onBall || (dist - near) / Math.max(1e-3, far - near) > LOST_FOG;
+  }
+
+  const smooth01 = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+
+  /** Cuánto se ve (de 0 a 1) el anillo de un día en un punto que está a `dist` de la cámara, mirado de frente en
+      `facing` (1, de frente; 0, de canto), para un anillo de radio `R`: lo mismo que su sombreador (ver updateDays), así
+      la fecha solo aparece donde se ve su anillo (sin él, flotaba suelta sobre el llano). */
+  function ringSeen(dist, facing, R) {
+    return smooth01(R * 1.2, R * 3.5, dist) * smooth01(0.12, 0.4, facing);
+  }
+
+  /** Lo que mide un píxel a una unidad de distancia, con un campo vertical de `fov` grados y `h` píxeles de alto. */
+  const pxAt = (fov, h) => (2 * Math.tan((fov * Math.PI) / 360)) / Math.max(1, h);
   const CLEAR_D = 10; // en el espacio, fuera de las galaxias, las aristas se apagan a menos de esto de la cámara
   const AMBIENT_MS = 31; // en reposo, los efectos se dibujan a ~30 fps
   const MAX_PIXELS = 4.6e6; // tope de píxeles del lienzo (pantallas 4K a pantalla completa)
@@ -47,7 +110,6 @@
   const SWAY = 0.55; // en el valle el giro es un vaivén: hasta tantos radianes a cada lado…
   const SWAY_T = 95; // …en tantos segundos de ida y vuelta (a la misma velocidad que el giro)
   const CURVE_SEGS = 18; // tramos de una curva lejana (las cortas, menos)
-  const MAX_LABELS = 160; // etiquetas de rama a la vez, como mucho
   const GRID_CELL = 96; // lado en píxeles de cada celda de la grilla de etiquetas
   const FADE_MAX = 60; // hasta tantas ramas a la vista las tapadas se atenúan; con más, se ocultan
   const NOTE_D = 19; // a menos de esta distancia de la cámara (en la vista general, más), cada commit muestra su mensaje
@@ -55,6 +117,14 @@
   const DIM = 0.82; // con una rama resaltada, cuánto se funde lo demás con el fondo
   const HL_MS = 220; // lo que tarda en apagarse o volver
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const EMPTY = Object.freeze([]); // la lista vacía de lo que se recorre en cada cuadro: una sola, sin crear otra
+  /** Escribe un punto en `pts` desde `o` y devuelve el índice siguiente (función del módulo: ni cierre ni objeto por llamada). */
+  function putPt(pts, o, x, y, z) {
+    pts[o] = x;
+    pts[o + 1] = y;
+    pts[o + 2] = z;
+    return o + 3;
+  }
   const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
   const easeOut = (p) => 1 - Math.pow(1 - p, 3);
   const easeOutBack = (p) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
@@ -75,9 +145,11 @@
      luz que viajan hacia el presente. Los pulsos dependen de la posición en el mundo, así
      que recorren igual las rectas instanciadas y las curvas. */
   const EMISSIVE = '#include <emissivemap_fragment>';
+  /* la luz propia toma el color de la rama; un color claro (menta, rosa pálido) brilla menos: con la misma luz que uno
+     oscuro, de noche llegaba a blanco y perdía lo que dice de qué rama es */
   const TINT_GLSL = `
     #ifdef USE_COLOR
-      totalEmissiveRadiance *= vColor;
+      totalEmissiveRadiance *= vColor * ( 1.0 - 0.6 * smoothstep( 0.5, 0.9, dot( vColor, vec3( 0.299, 0.587, 0.114 ) ) ) );
     #endif`;
   /* lo que ya se perdió en la niebla no se dibuja: se saca del recorte la instancia entera
      (por su extremo más cercano, así ningún tubo queda a medias) */
@@ -87,33 +159,74 @@
       if ( gbNear > gbFog.y + 2.0 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );
     #endif`;
 
-  function nodeHook(uniforms) {
+  /* De noche, lo que se va metiendo en la niebla gana luz propia del color de su rama: la niebla lo lleva al color de la
+     bruma, que de noche es más clara que una esfera o un tubo apagados, y a media distancia quedaban como siluetas
+     negras recortadas contra ella. gbFarGlow: cuánto (0 de día). */
+  const FAR_GLOW_GLSL = `
+    #ifdef USE_FOG
+      totalEmissiveRadiance += diffuseColor.rgb * gbFarGlow * smoothstep( 0.0, 0.6, ( fogDepth - fogNear ) / max( fogFar - fogNear, 1e-3 ) );
+    #endif`;
+
+  /* Y, de noche, nada del grafo queda mucho más oscuro que la niebla, y lo que ya está a media niebla, no más oscuro que
+     ella (world.js la aclara de noche hacia el halo de la luna, lo que hay detrás en el horizonte): con solo la luz de arriba, un commit
+     de un color oscuro seguía siendo una silueta negra recortada contra ella. gbFogLift: 1 de noche, 0 de día (de día lo
+     lejano oscuro contra la bruma clara es la perspectiva aérea de siempre). */
+  const FOG_LIFT_GLSL = `#include <fog_fragment>
+    #ifdef USE_FOG
+      gl_FragColor.rgb = max( gl_FragColor.rgb, fogColor * gbFogLift * mix( 0.85, 1.0, smoothstep( 0.0, 0.4, fogFactor ) ) );
+    #endif`;
+
+  /** `edge`: un contorno apenas más oscuro en el borde de cada esfera (dos commits que se tapan en la pantalla se veían
+      como una sola píldora). Los cubos de vidrio de los agentes no lo llevan: sus caras enteras se oscurecerían. */
+  function nodeHook(uniforms, { edge = false } = {}) {
     return (sh) => {
       sh.uniforms.gbRim = uniforms.rim;
       sh.uniforms.gbFog = uniforms.fog;
+      sh.uniforms.gbFarGlow = uniforms.farGlow;
+      sh.uniforms.gbFogLift = uniforms.fogLift;
       sh.vertexShader = 'uniform vec2 gbFog;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>${FOG_CULL_GLSL}`);
-      sh.fragmentShader =
-        'uniform float gbRim;\n' +
-        sh.fragmentShader.replace(
-          EMISSIVE,
-          `${EMISSIVE}${TINT_GLSL}
+      let fs = sh.fragmentShader.replace(
+        EMISSIVE,
+        `${EMISSIVE}${TINT_GLSL}
           float gbF = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) );
-          totalEmissiveRadiance += diffuseColor.rgb * gbF * gbF * gbF * gbRim;`,
+          totalEmissiveRadiance += diffuseColor.rgb * gbF * gbF * gbF * gbRim;${FAR_GLOW_GLSL}`,
+      );
+      // el contorno mide al menos ~1,5 px en la pantalla (con fwidth, en WebGL 2): como fracción del radio, en una esfera
+      // lejana de pocos píxeles desaparecía y sus vecinas volvían a fundirse
+      if (edge)
+        fs = fs.replace(
+          '#include <tonemapping_fragment>',
+          `#if __VERSION__ >= 300
+            float gbW = max( 0.18, 2.5 * fwidth( gbF ) );
+          #else
+            float gbW = 0.18;
+          #endif
+          gl_FragColor.rgb *= 1.0 - ${EDGE_DARK.toFixed(2)} * smoothstep( 1.0 - gbW, 1.0 - gbW * 0.25, gbF );
+          #include <tonemapping_fragment>`,
         );
+      fs = fs.replace('#include <fog_fragment>', FOG_LIFT_GLSL);
+      sh.fragmentShader = 'uniform float gbRim;\nuniform float gbFarGlow;\nuniform float gbFogLift;\n' + fs;
     };
   }
 
   /* Tope de grosor aparente: un tubo que pasa junto a la cámara se afina (como una línea de ancho
-     fijo en pantalla) en vez de volverse una cañería que tapa la vista. El cilindro unitario va por
-     z de 0 a 1, así que (0, 0, position.z) es el punto del eje bajo cada vértice. */
+     fijo en pantalla) en vez de volverse una cañería que tapa la vista. Y un piso: lejos, un tubo más
+     fino que un píxel se cortaba en guiones, así que nunca baja de MIN_PX de ancho en pantalla (gbPx
+     es lo que mide un píxel a una unidad de distancia). El cilindro unitario va por z de 0 a 1, así que
+     (0, 0, position.z) es el punto del eje bajo cada vértice, y el largo de la primera columna de la
+     instancia es su radio. */
   const THIN_GLSL = `
     #include <begin_vertex>
     #ifdef USE_INSTANCING
       vec3 gbAxis = ( instanceMatrix * vec4( 0.0, 0.0, position.z, 1.0 ) ).xyz;
       float gbDepth = -( modelViewMatrix * vec4( gbAxis, 1.0 ) ).z;
-      transformed.xy *= clamp( gbDepth / gbThin, 0.05, 1.0 );
+      float gbK = clamp( gbDepth / gbThin, 0.05, 1.0 );
+      float gbR = length( instanceMatrix[ 0 ].xyz ) * gbK;
+      float gbWide = max( 1.0, gbPx * gbDepth * ${(MIN_PX / 2).toFixed(2)} / max( gbR, 1e-5 ) );
+      transformed.xy *= gbK * gbWide;
     #else
       vec3 gbAxis = transformed;
+      float gbWide = 1.0;
     #endif`;
 
   /* En el espacio las aristas se apagan junto a la cámara: al entrar en una galaxia, su brazo y los
@@ -135,39 +248,48 @@
   }
 
   /** Tubos sin pulsos (tramos de la historia que sigue): solo el afinado junto a la cámara. */
-  function thinHook(thin, near) {
+  function thinHook(thin, near, px, fogLift) {
     return (sh) => {
       sh.uniforms.gbThin = thin;
-      sh.vertexShader = 'uniform float gbThin;\n' + sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL);
+      sh.uniforms.gbPx = px;
+      sh.uniforms.gbFogLift = fogLift;
+      sh.vertexShader = 'uniform float gbThin;\nuniform float gbPx;\n' + sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL);
+      sh.fragmentShader = 'uniform float gbFogLift;\n' + sh.fragmentShader.replace('#include <fog_fragment>', FOG_LIFT_GLSL);
       nearFade(sh, near);
     };
   }
 
-  function flowHook(flow, time, fog, thin, near) {
+  function flowHook(flow, time, fog, thin, near, px, farGlow, fogLift) {
     return (sh) => {
+      sh.uniforms.gbFarGlow = farGlow;
+      sh.uniforms.gbFogLift = fogLift;
       sh.uniforms.gbFlow = flow;
       sh.uniforms.gbTime = time;
       sh.uniforms.gbFog = fog;
       sh.uniforms.gbThin = thin;
+      sh.uniforms.gbPx = px;
       // el pulso se mide sobre el eje del tubo, no sobre su superficie: así su frente es
       // perpendicular al tubo y no una cuña (de cerca se veía como una punta de flecha)
       sh.vertexShader =
-        'uniform vec2 gbFog;\nuniform float gbThin;\nvarying vec3 vGbPos;\n' +
+        'uniform vec2 gbFog;\nuniform float gbThin;\nuniform float gbPx;\nvarying vec3 vGbPos;\nvarying float vGbWide;\n' +
         sh.vertexShader.replace('#include <begin_vertex>', THIN_GLSL).replace(
           '#include <project_vertex>',
           `#include <project_vertex>${FOG_CULL_GLSL}
-          vGbPos = ( modelMatrix * vec4( gbAxis, 1.0 ) ).xyz;`,
+          vGbPos = ( modelMatrix * vec4( gbAxis, 1.0 ) ).xyz;
+          vGbWide = gbWide;`,
         );
       sh.fragmentShader =
-        'uniform float gbFlow;\nuniform float gbTime;\nvarying vec3 vGbPos;\n' +
+        'uniform float gbFlow;\nuniform float gbTime;\nuniform float gbFarGlow;\nuniform float gbFogLift;\nvarying vec3 vGbPos;\nvarying float vGbWide;\n' +
         sh.fragmentShader.replace(
           EMISSIVE,
           `${EMISSIVE}${TINT_GLSL}
           float gbQ = fract( vGbPos.z * 0.11 - gbTime * 0.24 + length( vGbPos.xy ) * 0.37 );
           // cometa: la cola sube despacio y el frente se apaga suave, sin corte seco
           float gbP = smoothstep( 0.6, 0.93, gbQ ) * ( 1.0 - smoothstep( 0.93, 1.0, gbQ ) );
-          totalEmissiveRadiance += mix( diffuseColor.rgb, vec3( 1.0 ), 0.35 ) * gbP * gbFlow;`,
-        );
+          // en un tubo lejano, ensanchado hasta el piso de grosor, los pulsos se leían como guiones: se apagan
+          gbP /= vGbWide * vGbWide;
+          totalEmissiveRadiance += mix( diffuseColor.rgb, vec3( 1.0 ), 0.15 ) * gbP * gbFlow;${FAR_GLOW_GLSL}`, // del color del tubo: más blanco, lo quemaba
+        ).replace('#include <fog_fragment>', FOG_LIFT_GLSL);
       nearFade(sh, near);
     };
   }
@@ -225,8 +347,8 @@
       float line = exp( -dl * dl );
       float halo = exp( -dh * dh );
       float ang = atan( p.y, p.x ) / 6.2831853 + uTime * 0.006;
-      float ticks = step( 0.9, fract( ang * 120.0 ) ) * step( 1.018, r ) * step( r, 1.034 );
-      float major = step( 0.985, fract( ang * 12.0 ) ) * step( 1.018, r ) * step( r, 1.05 );
+      float ticks = step( 0.9, fract( ang * 120.0 ) ) * step( 1.018, r ) * step( r, 1.034 ) * 0.45;
+      float major = step( 0.985, fract( ang * 12.0 ) ) * step( 1.018, r ) * step( r, 1.05 ) * 0.45;
       float inner = smoothstep( 0.9, 1.0, r ) * ( 1.0 - step( 1.0, r ) ) * 0.05;
       float k = line * 0.6 + halo * ( 0.1 + 0.05 * sin( uTime * 1.3 ) ) + ticks * 0.16 + major * 0.3 + inner;
       k += uFlash * ( halo * 0.7 + line * 0.4 + inner * 3.0 );
@@ -280,7 +402,8 @@
     uniform float uAll;
     varying float vA;
     void main() {
-      gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+      // en el plano lejano: las montañas (que llegan más lejos que la esfera de estrellas) las tapan, nunca al revés
+      gl_Position = ( projectionMatrix * modelViewMatrix * vec4( position, 1.0 ) ).xyww;
       gl_PointSize = ( 0.9 + aSeed * aSeed * 2.3 ) * uPx;
       vA = ( 0.3 + 0.7 * aSeed ) * ( 0.75 + 0.25 * sin( uTime * ( 0.5 + aSeed * 1.9 ) + aSeed * 91.0 ) );
       vA *= mix( smoothstep( -0.02, 0.12, normalize( position ).y ), 1.0, uAll ); // bajo el horizonte está el suelo (en el espacio, no)
@@ -324,14 +447,17 @@
       vec4 mv = modelViewMatrix * instanceMatrix * vec4( position, 1.0 );
       gl_Position = projectionMatrix * mv;
       vC = instanceColor;
-      vA = 1.0 - smoothstep( uFog.x, uFog.y * 1.3, -mv.z );
+      // se pierde a lo lejos y también muy cerca: bajo la cámara, de costado, se leía como cables sueltos
+      vA = ( 1.0 - smoothstep( uFog.x * 0.6, uFog.y * 0.85, -mv.z ) ) * smoothstep( uFog.x * 0.6, uFog.x * 1.8, -mv.z );
     }`;
   const GROUND_FS = `
     uniform float uOpacity;
+    uniform vec3 uMute;
     varying vec3 vC;
     varying float vA;
     void main() {
-      gl_FragColor = vec4( vC, vA * uOpacity );
+      // a medio camino entre el color de la rama y el de las curvas del mapa: una huella, no un segundo grafo
+      gl_FragColor = vec4( mix( vC, uMute, 0.45 ), vA * uOpacity );
     }`;
 
   /* ---------- lotes instanciados ---------- */
@@ -529,12 +655,13 @@
 
   class Graph3D {
     /* La prueba crea el contexto con los atributos que pediría three (r128) y lo guarda para el
-       renderer: crear un contexto WebGL cuesta (236 ms sin GPU) y antes se creaban dos al arrancar. */
-    static supported() {
+       renderer: crear un contexto WebGL cuesta (236 ms sin GPU) y antes se creaban dos al arrancar.
+       `antialias`, el del nivel con que se va a armar (quality.js): el renderer se queda con este contexto. */
+    static supported(antialias = true) {
       if (!window.THREE || !THREE.OrbitControls) return false;
       try {
         const canvas = document.createElement('canvas');
-        const attrs = { alpha: true, depth: true, stencil: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
+        const attrs = { alpha: true, depth: true, stencil: true, antialias: !!antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
         const context = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
         Graph3D.probe = context ? { canvas, context } : null;
         return !!context;
@@ -543,16 +670,21 @@
       }
     }
 
+    /* `opts.quality`: el nivel de calidad (high, medium o low; ver quality.js), que fija el antialias, la densidad de
+       píxeles y cuántas estrellas, polvo, nubes, facetas del terreno y etiquetas hay. Sin nivel, el más alto. */
     constructor(wrap, opts = {}) {
       this.wrap = wrap;
       this.opts = opts;
-      this.dprMax = Math.min(window.devicePixelRatio || 1, 2);
+      const Q = (this.quality = GB.quality.params(opts.quality) || GB.quality.params('high')); // los parámetros del nivel
+      this.dprMax = Math.min(window.devicePixelRatio || 1, Q.dprMax);
+      this.dprMin = Math.min(Q.dprMin, this.dprMax); // adapt() no baja de aquí
       this.dprLimit = this.dprMax; // baja sola si el equipo no da abasto
       this.dpr = this.dprMax;
+      this.maxLabels = Q.maxLabels; // etiquetas de rama a la vez, como mucho
       const probe = Graph3D.probe;
       Graph3D.probe = null; // un contexto por renderer: el siguiente crea el suyo
       // sin setPixelRatio: rehacía el búfer de 300 × 150; el tamaño y la densidad los pone resize()
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, ...(probe ?? {}) });
+      this.renderer = new THREE.WebGLRenderer({ antialias: Q.antialias, alpha: true, ...(probe ?? {}) });
       this.canvas = this.renderer.domElement;
       this.canvas.className = 'g3-canvas';
       this.canvas.setAttribute('aria-hidden', 'true');
@@ -644,7 +776,10 @@
         flow: { value: 0 },
         noFlow: { value: 0 },
         rim: { value: 0.8 },
+        farGlow: { value: 0 }, // de noche, luz propia de lo que se mete en la niebla (ver FAR_GLOW_GLSL)
+        fogLift: { value: 0 }, // de noche, lo que está a media niebla no queda más oscuro que ella (ver FOG_LIFT_GLSL)
         thin: { value: THIN_D },
+        px: { value: 0.001 }, // lo que mide un píxel a una unidad de distancia (ver resize): el piso de grosor de los tubos
         near: { value: new THREE.Vector2(0, 0) }, // en el espacio, las aristas se apagan junto a la cámara (ver NEAR_FS)
       };
 
@@ -669,15 +804,18 @@
         cone: new THREE.ConeGeometry(1, 1, 12).rotateX(Math.PI / 2).translate(0, 0, 0.5),
       };
 
-      this.flowLive = flowHook(this.u.flow, this.u.time, this.u.fog, this.u.thin, this.u.near);
-      this.nodeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.32, metalness: 0.1 });
-      this.nodeMat.onBeforeCompile = nodeHook(this.u);
+      this.flowLive = flowHook(this.u.flow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px, this.u.farGlow, this.u.fogLift);
+      this.nodeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.42, metalness: 0.1 });
+      this.nodeMat.onBeforeCompile = nodeHook(this.u, { edge: true });
+      // three cachea el programa por el texto de onBeforeCompile, que es el mismo para los commits y los cubos de agente:
+      // con el contorno, sus sombreadores ya no son iguales
+      this.nodeMat.customProgramCacheKey = () => 'gb-node-edge';
       this.lineMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff });
       this.lineMat.onBeforeCompile = this.flowLive;
       this.ghostMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, transparent: true, opacity: 0.5 });
-      this.ghostMat.onBeforeCompile = flowHook(this.u.noFlow, this.u.time, this.u.fog, this.u.thin, this.u.near);
+      this.ghostMat.onBeforeCompile = flowHook(this.u.noFlow, this.u.time, this.u.fog, this.u.thin, this.u.near, this.u.px, this.u.farGlow, this.u.fogLift);
       this.stubMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near);
+      this.stubMat.onBeforeCompile = thinHook(this.u.thin, this.u.near, this.u.px, this.u.fogLift);
       // líneas punteadas de las ramas sin commits propios: todas en un solo objeto, con color por vértice
       this.pointerLines = new THREE.LineSegments(
         new THREE.BufferGeometry(),
@@ -694,6 +832,7 @@
          punta de un commit a otro (continuó, fusionó) e insignias sobre la punta de un PR (revisó, comentó) */
       this.agMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.3, metalness: 0.05, transparent: true, opacity: 0.34, depthWrite: false });
       this.agMat.onBeforeCompile = nodeHook(this.u);
+      this.agMat.customProgramCacheKey = () => 'gb-node';
       this.iAgBox = new Instances(this.gNodes, this.geo.box, this.agMat);
       this.iAgPin = new Instances(this.gNodes, this.geo.box, this.nodeMat);
       this.iAgPinP = new Instances(this.gNodes, this.geo.sphereLo, this.nodeMat);
@@ -706,7 +845,7 @@
       this.iStub = new Instances(this.gEdges, this.geo.tube, this.stubMat);
       this.edgeLots = [this.iLine, this.iGhost, this.iStub];
       this.groundMat = new THREE.ShaderMaterial({
-        uniforms: { uFog: this.u.fog, uOpacity: { value: 0.3 } },
+        uniforms: { uFog: this.u.fog, uOpacity: { value: 0.3 }, uMute: { value: new THREE.Color() } },
         vertexShader: GROUND_VS,
         fragmentShader: GROUND_FS,
         transparent: true,
@@ -742,7 +881,7 @@
 
       this.makeStars();
       this.makeDust();
-      this.world = GB.World ? new GB.World(this) : null; // valle, cielo, nubes y lo del vuelo (world.js)
+      this.world = GB.World ? new GB.World(this, { segs: Q.terrainSegs, clouds: Q.clouds }) : null; // valle, cielo, nubes y lo del vuelo (world.js)
       this.galaxy = false; // modo galaxias: cada rama, una galaxia; sus archivos, planetas (galaxy.js)
       this.gx = GB.Galaxy ? new GB.Galaxy(this) : null;
       this.colorObjs = new Map();
@@ -757,6 +896,9 @@
       this.pending = []; // efectos programados: { at, fn }
       this.fx = []; // efectos en curso (arcos, faros): { mesh, step(now) → sigue vivo }
       this.fxGlows = []; // halos que los efectos piden en este cuadro
+      this.agRow = new Map(); // los Map de trabajo de writeAgents: se vacían, no se crean por cuadro
+      this.agAt = new Map();
+      this.edgeCount = { line: 0, ghost: 0, stub: 0, ground: 0 }; // el conteo de tramos de writeEdges, por lo mismo
       this.goneHeads = new Map(); // ramas recién borradas: dónde estaban, para sus efectos
       this.dying = [];
       this.keys = new Set();
@@ -786,8 +928,9 @@
       this.raycaster = new THREE.Raycaster();
 
       this.readTheme();
-      U.onThemeChange(() => this.readTheme());
-      motionQuery?.addEventListener?.('change', () => this.applyMotion());
+      this.offTheme = U.onThemeChange(() => this.readTheme());
+      this.onMotion = () => this.applyMotion();
+      motionQuery?.addEventListener?.('change', this.onMotion);
 
       this.bindPointer();
       this.bindKeys();
@@ -795,19 +938,22 @@
       this.flight = GB.Flight ? new GB.Flight(this) : null;
       this.director = GB.Director ? new GB.Director(this) : null;
       this.ride = null;
-      window.addEventListener('gamepadconnected', () => (this.padSeen = true));
-      new ResizeObserver(() => this.resize()).observe(wrap);
+      this.onPad = () => (this.padSeen = true);
+      window.addEventListener('gamepadconnected', this.onPad);
+      this.ro = new ResizeObserver(() => this.resize());
+      this.ro.observe(wrap);
       // fuera de pantalla (por ejemplo, al bajar en el celular) no se dibuja
-      new IntersectionObserver((entries) => {
+      this.io = new IntersectionObserver((entries) => {
         this.onScreen = entries[entries.length - 1].isIntersecting;
         this.needsRender = true;
-      }).observe(wrap);
+      });
+      this.io.observe(wrap);
       this.frame = this.frame.bind(this);
       if (U.store.get('galaxy3d', false)) this.setGalaxy(true);
     }
 
     makeStars() {
-      const N = 1600;
+      const N = this.quality.stars;
       const pos = new Float32Array(N * 3);
       const seed = new Float32Array(N);
       for (let i = 0; i < N; i++) {
@@ -836,7 +982,7 @@
     }
 
     makeDust() {
-      const N = 1400;
+      const N = this.quality.dust; // en el nivel bajo, ninguno: three no dibuja una geometría vacía
       const pos = new Float32Array(N * 3);
       const seed = new Float32Array(N);
       for (let i = 0; i < N; i++) {
@@ -897,9 +1043,14 @@
       this.hemi.intensity = dark ? 0.6 : 0.62;
       this.sun.intensity = dark ? 0.6 : 0.62;
       this.nowLight.color.set(dark ? 0xfff1dc : 0xffffff);
-      this.nodeMat.emissiveIntensity = dark ? 0.5 : 0.2;
-      this.u.rim.value = dark ? 0.85 : 0.28;
-      this.lineMat.emissiveIntensity = dark ? 0.42 : 0.14;
+      // de noche, menos luz propia y menos borde: con más, un color claro (menta, rosa) llegaba a blanco y la esfera
+      // perdía lo que dice de qué rama es
+      this.nodeMat.emissiveIntensity = dark ? NODE_GLOW_DARK : 0.2;
+      this.u.rim.value = dark ? 0.55 : 0.28;
+      this.u.farGlow.value = dark ? FAR_GLOW_DARK : 0;
+      this.u.fogLift.value = dark ? 1 : 0;
+      // de noche, menos luz propia en los tubos: con más, un color claro (menta) llegaba a blanco, como en los commits
+      this.lineMat.emissiveIntensity = dark ? LINE_GLOW_DARK : 0.14;
       this.agMat.emissiveIntensity = dark ? 0.55 : 0.25;
       // el color de cada participante de las interacciones (0, las personas; 8, los demás agentes)
       this.agCols = Array.from({ length: 9 }, (_, i) => new THREE.Color(v('--ag' + i, '#7f8a86')));
@@ -912,18 +1063,22 @@
       }
       const su = this.stars.material.uniforms;
       su.uColor.value.copy(dark ? ink : ink3);
-      su.uOpacity.value = this.galaxy ? 0.95 : dark ? 0.8 : 0.32;
+      su.uOpacity.value = this.galaxy ? 0.95 : dark ? 0.8 : 0; // de día no hay estrellas: eran motas grises en el cielo
       su.uAll.value = this.galaxy ? 1 : 0;
       const du = this.dust.material.uniforms;
       du.uColor.value.copy(dark ? ink2 : ink3);
-      du.uOpacity.value = dark ? 0.6 : 0.5;
+      du.uOpacity.value = dark ? 0.07 : 0.05; // muy marcado, de día parecía suciedad en el lente y de noche estrellas en el suelo
       const pu = this.portal.material.uniforms;
       pu.uColor.value.copy(dark ? ink2 : ink3).lerp(new THREE.Color(this.colors.c1), 0.4);
-      this.portalAlpha = dark ? 0.9 : 0.55;
+      this.portalAlpha = dark ? 0.45 : 0.4; // un aro, no lo más marcado del cuadro
 
-      if (this.dayMat) this.dayMat.color.copy(this.lineColor);
+      // los anillos de los días, un poco más marcados que las líneas de la interfaz: con ese gris, sobre el llano claro no
+      // se veían y su fecha parecía suelta
+      this.dayCol = this.lineColor.clone().lerp(ink3, dark ? 0.4 : 0.55);
+      if (this.dayMat) this.dayMat.color.copy(this.dayCol);
       for (const r of this.ripples) r.mesh.material.blending = blend;
-      this.groundMat.uniforms.uOpacity.value = dark ? 0.32 : 0.22;
+      this.groundMat.uniforms.uOpacity.value = dark ? 0.13 : 0.11; // una huella: marcada, se leía como carreteras
+      this.groundMat.uniforms.uMute.value.copy(ink3).lerp(this.bg, dark ? 0.3 : 0.2);
       this.world?.readTheme();
       this.gx?.readTheme();
       this.applyMotion();
@@ -960,8 +1115,8 @@
       const W = this.wrap.clientWidth;
       const H = this.wrap.clientHeight;
       if (!W || !H) return;
-      // en pantallas enormes no hace falta dibujar más de ~4,6 millones de píxeles
-      const dpr = Math.min(this.dprLimit, Math.max(1, Math.sqrt(MAX_PIXELS / (W * H))));
+      // en pantallas enormes no hace falta dibujar más de ~4,6 millones de píxeles (sin bajar del piso del nivel)
+      const dpr = Math.min(this.dprLimit, Math.max(this.dprMin, Math.sqrt(MAX_PIXELS / (W * H))));
       // asignar canvas.width rehace y borra el búfer aunque no cambie (el ResizeObserver avisa al empezar
       // a observar, con el mismo tamaño), y setPixelRatio + setSize lo rehacían dos veces: una, si cambió
       if (W !== this.W || H !== this.H || dpr !== this.dpr) this.renderer.setDrawingBufferSize(W, H, dpr);
@@ -970,6 +1125,7 @@
       this.dpr = dpr;
       this.camera.aspect = W / H;
       this.camera.updateProjectionMatrix();
+      this.u.px.value = pxAt(this.camera.fov, H);
       this.stars.material.uniforms.uPx.value = this.dpr;
       this.dust.material.uniforms.uScale.value = (H * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
       this.world?.resize();
@@ -997,6 +1153,21 @@
         this.controls.enabled = true;
         this.unpin();
       }
+    }
+
+    /** Se desecha (se perdió el contexto de WebGL y app.js arma otro 3D, o ninguno): deja de dibujar y suelta lo que lo
+        ataba a la página (el tema, el movimiento reducido, el mando, los observadores, la órbita y su renderer). Lo que
+        puso en su contenedor y lo que escucha ahí se va con el contenedor, que app.js cambia por uno limpio. */
+    dispose() {
+      this.setActive(false);
+      this.offTheme?.();
+      motionQuery?.removeEventListener?.('change', this.onMotion);
+      window.removeEventListener('gamepadconnected', this.onPad);
+      this.ro.disconnect();
+      this.io.disconnect();
+      this.flight?.dispose();
+      this.controls.dispose();
+      this.renderer.dispose();
     }
 
     pos(x, row) {
@@ -1237,9 +1408,26 @@
     updateDays(L) {
       const R = this.radius + 1.2;
       if (!this.dayMat) {
-        this.dayMat = new THREE.MeshBasicMaterial({ color: this.lineColor, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
+        this.dayMat = new THREE.MeshBasicMaterial({ color: this.dayCol || this.lineColor, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+        // el tramo de un anillo que pasa junto a la cámara se apaga: visto de tan cerca, era un arco que cruzaba el cielo
+        this.dayNear = { value: R };
+        this.dayMat.onBeforeCompile = (shader) => {
+          shader.uniforms.uNear = this.dayNear;
+          // y el que se ve de canto (una franja vertical que cruzaba el cielo y la sierra)
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying float vD;\nvarying vec3 vWp;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nvD = -mvPosition.z;\nvWp = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float uNear;\nvarying float vD;\nvarying vec3 vWp;')
+            .replace(
+              'vec4 diffuseColor = vec4( diffuse, opacity );',
+              'vec4 diffuseColor = vec4( diffuse, opacity * smoothstep( uNear * 1.2, uNear * 3.5, vD ) * smoothstep( 0.12, 0.4, abs( normalize( vWp - cameraPosition ).z ) ) );',
+            );
+        };
+        this.dayMat.customProgramCacheKey = () => 'gb-days';
       }
       if (this.dayR !== R) {
+        this.dayNear.value = R;
         this.dayGeo?.dispose();
         this.dayGeo = new THREE.RingGeometry(R - 0.05, R, 96);
         for (const d of this.days.values()) d.mesh.geometry = this.dayGeo;
@@ -1292,10 +1480,9 @@
         const d = (16 + Math.min(this.radius, 420) * 1.7) * clamp(1.6 / aspect, 1, 1.9);
         return new THREE.Vector3(0.5, 0.68, 0.62).normalize().multiplyScalar(d);
       }
-      // de tres cuartos y desde la izquierda: el pasado queda a la izquierda y el presente a la derecha,
-      // como en la vista 2D, y las ramas se ven abrirse y volver; un poco baja: se ve el horizonte
+      // ver VIEW: de tres cuartos, desde la izquierda y baja; las ramas se ven abrirse y volver
       const d = (13 + this.radius * 1.6) * clamp(1.6 / aspect, 1, 1.9);
-      return new THREE.Vector3(-0.68, 0.34, 0.64).normalize().multiplyScalar(d);
+      return new THREE.Vector3(...VIEW).normalize().multiplyScalar(d);
     }
 
     /** Primera vista: con movimiento, la cámara entra desde lejos y en arco, desde el pasado hasta su lugar. */
@@ -1799,17 +1986,18 @@
 
     /** Un rectángulo del pool, válido hasta el próximo gridReset. */
     gridRect(x, y, w, h) {
-      const r = this.rects[this.nRects] || (this.rects[this.nRects] = { x: 0, y: 0, w: 0, h: 0 });
+      const r = this.rects[this.nRects] || (this.rects[this.nRects] = { x: 0, y: 0, w: 0, h: 0, ball: false });
       this.nRects++;
       r.x = x;
       r.y = y;
       r.w = w;
       r.h = h;
+      r.ball = false;
       return r;
     }
 
-    /** ¿Pisa `s` algo ya ubicado? Solo mira las celdas de su caja. */
-    gridHits(s) {
+    /** ¿Pisa `s` algo ya ubicado? Solo mira las celdas de su caja. Con `balls`, solo las esferas (no otras etiquetas). */
+    gridHits(s, balls = false) {
       const x0 = Math.floor((s.x - 4) / GRID_CELL), x1 = Math.floor((s.x + s.w + 4) / GRID_CELL);
       const y0 = Math.floor(s.y / GRID_CELL), y1 = Math.floor((s.y + s.h + 2) / GRID_CELL);
       for (let cx = x0; cx <= x1; cx++)
@@ -1818,6 +2006,7 @@
           if (!cell) continue;
           for (let i = 0; i < cell.length; i++) {
             const r = cell[i];
+            if (balls && !r.ball) continue;
             if (s.x < r.x + r.w + 4 && r.x < s.x + s.w + 4 && s.y < r.y + r.h + 2 && r.y < s.y + s.h + 2) return true;
           }
         }
@@ -1916,6 +2105,7 @@
     /** Dibuja la escena en este instante y devuelve su canvas, para copiarlo en esta misma tarea:
         WebGL no conserva el cuadro (preserveDrawingBuffer apagado), así que más tarde estaría vacío. */
     renderNow() {
+      if (this.renderer.getContext().isContextLost()) return this.canvas; // ver frame()
       this.beforeRender();
       this.renderer.render(this.scene, this.camera);
       return this.canvas;
@@ -1940,9 +2130,17 @@
       const full = this.needsRender || camMoved || sceneMoved || worldMoved || spaceMoved;
       // en reposo los pulsos, el polvo y las estrellas siguen vivos, pero a ~30 fps
       const ambient = this.motion && !this.hold && this.nodes.size > 0 && now - this.lastRender >= AMBIENT_MS;
-      if (full || ambient) {
+      /* Con el contexto de WebGL perdido no se dibuja nada. three se entera recién con el evento webglcontextlost, que llega
+         en otra tarea: un cuadro en el medio que estrena un material (los commits que acaban de llegar) lo compila con el
+         contexto perdido, y getProgramInfoLog da null («Cannot read properties of null (reading 'trim')»). */
+      if ((full || ambient) && !this.renderer.getContext().isContextLost()) {
         this.beforeRender();
         this.renderer.render(this.scene, this.camera);
+        // el primer cuadro dibujado (con el contexto vivo): el nivel alcanzó (ver app.js)
+        if (!this.drawn && !this.renderer.getContext().isContextLost()) {
+          this.drawn = true;
+          this.opts.onFirstFrame?.();
+        }
         if (full) this.placeLabels();
         if (full && this.prevFull) this.adapt(now - this.lastRender, now);
         this.lastRender = now;
@@ -2125,35 +2323,8 @@
           this.halos.push(G.c.x, G.c.y, G.c.z, c, G.color === 'ghost' ? 0.25 : 0.5, 3.2 + G.R * 0.45, 0.35);
         }
       }
-      const put = (it, s) => {
-        const d = it.data;
-        const v = it.curV;
-        const head = d.heads.length > 0;
-        // de la rama resaltada: sus commits y su cabeza, aunque no tenga commits propios
-        const lit = !this.hlAmt || d.chain === this.hlChain || (head && d.heads.includes(this.hlChain.slice(2)));
-        let col = this.tint(d.color, lit);
-        let a = lit ? 1 : 1 - this.hlAmt * 0.9; // los halos de lo apagado casi se van
-        const off = this.pathSet && !this.pathSet.has(d.sha); // no tocó la ruta filtrada
-        if (off) {
-          col = this.tmpDim.copy(col).lerp(this.bg, 0.7);
-          a *= 0.15;
-        }
-        const cm = this.cmpMarks;
-        const side = cm?.get(d.sha);
-        const k = s * (1 + 0.3 * it.hov) * (cm ? (side ? (side === 'base' ? 1.8 : 1.35) : 0.55) : 1) * (off ? 0.6 : 1);
-        (d.merge ? this.iTorus : this.iSphere).point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k, col);
-        const ag = agMarks?.get(d.sha);
-        if (ag) this.iAgBox.point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k * 1.3, this.agTint(ag, lit));
-        const mk = marks?.get(d.sha);
-        if (mk?.tags.length) this.iObelisk.point(v.x, v.y + 0.35 * k, v.z, 1.5 * k, this.warmWhite);
-        if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
-        if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
-        if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.4) + 0.2 * it.hov) * a, 3.3 * k, 1);
-        else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.26 + 0.4 * it.hov) * a, 1.7 * k, 0);
-        else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
-      };
-      for (const it of this.nodes.values()) put(it, it.born ? Math.max(0.001, easeOutBack(clamp((now - it.born) / 550, 0, 1))) : 1);
-      for (const d of this.dying) put(d.it, Math.max(0.001, 1 - clamp((now - d.t0) / 350, 0, 1)));
+      for (const it of this.nodes.values()) this.putNode(it, it.born ? Math.max(0.001, easeOutBack(clamp((now - it.born) / 550, 0, 1))) : 1);
+      for (const d of this.dying) this.putNode(d.it, Math.max(0.001, 1 - clamp((now - d.t0) / 350, 0, 1)));
       this.iSphere.end();
       this.iTorus.end();
       this.iObelisk.end();
@@ -2162,17 +2333,54 @@
       this.halos.end();
     }
 
+    /** Un commit a los lotes (nodos, halos, marcas). Método y no cierre: writeNodes corre en cada cuadro y no asigna. */
+    putNode(it, s) {
+      const marks = this.ctx?.refs;
+      const agMarks = this.ag?.marks;
+      const dark = this.dark;
+      const d = it.data;
+      const v = it.curV;
+      const head = d.heads.length > 0;
+      // de la rama resaltada: sus commits y su cabeza, aunque no tenga commits propios
+      const lit = !this.hlAmt || d.chain === this.hlChain || (head && d.heads.includes(this.hlChain.slice(2)));
+      let col = this.tint(d.color, lit);
+      let a = lit ? 1 : 1 - this.hlAmt * 0.9; // los halos de lo apagado casi se van
+      const off = this.pathSet && !this.pathSet.has(d.sha); // no tocó la ruta filtrada
+      if (off) {
+        col = this.tmpDim.copy(col).lerp(this.bg, 0.7);
+        a *= 0.15;
+      }
+      const cm = this.cmpMarks;
+      const side = cm?.get(d.sha);
+      const k = s * (1 + 0.3 * it.hov) * (cm ? (side ? (side === 'base' ? 1.8 : 1.35) : 0.55) : 1) * (off ? 0.6 : 1);
+      (d.merge ? this.iTorus : this.iSphere).point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k, col);
+      const ag = agMarks?.get(d.sha);
+      if (ag) this.iAgBox.point(v.x, v.y, v.z, (head ? HEAD_SCALE : 1) * k * 1.3, this.agTint(ag, lit));
+      const mk = marks?.get(d.sha);
+      if (mk?.tags.length) this.iObelisk.point(v.x, v.y + 0.35 * k, v.z, 1.5 * k, this.warmWhite);
+      if (mk?.envs.length) this.iPlate.point(v.x, v.y - 0.55 * k, v.z, k, this.envCol);
+      if (side) this.halos.push(v.x, v.y, v.z, side === 'base' ? this.warmWhite : this.col(side === 'a' ? 'c1' : 'c3'), 0.8, (side === 'base' ? 4.2 : 2.6) * k, 1);
+      if (head) this.halos.push(v.x, v.y, v.z, col, ((dark ? 0.72 : 0.24) + 0.2 * it.hov) * a, 3.3 * k, 1); // de día, más: una mancha
+      // de noche, cada commit con un halo chico (era 1,7: los de una rama que corre hacia la cámara se fundían en un bulto)
+      else if (dark && d.color !== 'ghost') this.halos.push(v.x, v.y, v.z, col, (0.2 + 0.4 * it.hov) * a, COMMIT_HALO * k, 0);
+      else if (it.hov > 0.01) this.halos.push(v.x, v.y, v.z, col, 0.4 * it.hov * a, 2.2 * k, 0);
+    }
+
+    /** ¿Alguno de los dos nodos es de la rama resaltada? (sin parámetros de resto: se llama por cada arco) */
+    agLit(a, b) {
+      return !this.hlAmt || a.data.chain === this.hlChain || (!!b && b.data.chain === this.hlChain);
+    }
+
     /** Los arcos de las interacciones (se curvan hacia afuera del tronco y hacia arriba; en el espacio, hacia arriba) y
         las insignias sobre la punta de cada PR, unidas a su commit por un tallo. */
     writeAgents() {
-      const arcs = this.ag?.arcs || [];
-      const pins = this.ag?.pins || [];
+      const arcs = this.ag?.arcs || EMPTY;
+      const pins = this.ag?.pins || EMPTY;
       const N = 14; // tramos de cada arco
       this.iAgArc.begin(arcs.length * N + pins.length);
       this.iAgHead.begin(arcs.length);
       this.iAgPin.begin(pins.length);
       this.iAgPinP.begin(pins.length);
-      const lit = (...items) => !this.hlAmt || items.some((it) => it.data.chain === this.hlChain);
       let drawn = 0;
       for (const x of arcs) {
         const na = this.nodes.get(x.a);
@@ -2197,7 +2405,7 @@
         const cx = mx + ux * h;
         const cy = my + uy * h;
         const cz = (A.z + B.z) / 2;
-        const col = this.agTint(x.slot, lit(na, nb), !!this.agFocus && x.from !== this.agFocus && x.to !== this.agFocus);
+        const col = this.agTint(x.slot, this.agLit(na, nb), !!this.agFocus && x.from !== this.agFocus && x.to !== this.agFocus);
         const r = 0.06 + 0.025 * Math.min(3, Math.log2(x.n || 1));
         // la punta queda fuera de la esfera de quien recibe, en la dirección con que llega la curva
         const R = (nb.data.merge ? 0.61 : NODE_R) * (nb.data.heads.length ? HEAD_SCALE : 1) + 0.08;
@@ -2234,9 +2442,12 @@
         this.iAgHead.segment(bx, by, bz, hx, hy, hz, r * 3.2 + 0.06, col);
       }
       const marks = this.ctx?.refs;
-      const row = new Map();
+      // Map.prototype.clear() devuelve undefined: se vacían aparte
+      const row = this.agRow;
+      row.clear();
       for (const p of pins) row.set(p.at, (row.get(p.at) || 0) + 1);
-      const at = new Map();
+      const at = this.agAt;
+      at.clear();
       let shown = 0;
       for (const p of pins) {
         const it = this.nodes.get(p.at);
@@ -2248,7 +2459,7 @@
         const z = v.z + (idx - (row.get(p.at) - 1) / 2) * 0.8;
         const top = v.y + (it.data.heads.length ? 0.65 : 0.45) + (marks?.get(p.at)?.tags.length ? 1.6 : 0);
         const y = top + 1.1;
-        const col = this.agTint(p.slot, lit(it), !!this.agFocus && p.from !== this.agFocus && p.to !== this.agFocus);
+        const col = this.agTint(p.slot, this.agLit(it), !!this.agFocus && p.from !== this.agFocus && p.to !== this.agFocus);
         this.iAgArc.segment(v.x, top, v.z, v.x, y - 0.22, z, 0.03, col);
         if (p.agent) this.iAgPin.point(v.x, y, z, 0.46, col);
         else this.iAgPinP.point(v.x, y, z, 0.6, col);
@@ -2268,7 +2479,9 @@
     /** Todas las aristas al lote instanciado: las rectas, un tramo; las curvas, varios (ver curvePoints). */
     writeEdges(now) {
       let anim = false;
-      const count = { line: 0, ghost: 0, stub: 0, ground: 0 }; // tramos de cada lote, para reservar lo justo
+      // tramos de cada lote, para reservar lo justo (el objeto es de la instancia: se pone en cero, no se crea por cuadro)
+      const count = this.edgeCount;
+      count.line = count.ghost = count.stub = count.ground = 0;
       for (const it of this.edges.values()) {
         const e = it.data;
         count[e.kind === 'stub' ? 'stub' : e.color === 'ghost' ? 'ghost' : 'line'] += e.kind === 'fork' || e.kind === 'merge' ? CURVE_SEGS + 1 : 1;
@@ -2301,7 +2514,9 @@
           else anim = true;
         }
         const ghost = e.color === 'ghost';
-        const r = ghost ? GHOST_R : EDGE_R;
+        // la rama por defecto es el tronco (sobre el eje): más gruesa, se distingue de las que la rodean
+        const trunk = !ghost && !this.galaxy && Math.abs(a.x) + Math.abs(a.y) + Math.abs(b.x) + Math.abs(b.y) < 1e-3;
+        const r = ghost ? GHOST_R : trunk ? EDGE_R * TRUNK_K : EDGE_R;
         if (!this.galaxy) this.iGround.segment(a.x, 0, a.z, a.x + (b.x - a.x) * p, 0, a.z + (b.z - a.z) * p, ghost ? 0.08 : 0.14, col);
         const lot = ghost ? this.iGhost : this.iLine;
         if (e.kind === 'line' || (!this.galaxy && Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.y - b.y) < 1e-3)) {
@@ -2310,7 +2525,7 @@
         }
         // la curva crece desde su origen mientras nace
         const pts = this.curvePoints(it, a, b);
-        const segs = pts.length / 3 - 1;
+        const segs = it.npts - 1; // el búfer de la arista puede ser más largo que sus puntos
         const upto = p * segs;
         for (let s = 0; s < segs && s < upto; s++) {
           const f = Math.min(1, upto - s);
@@ -2337,15 +2552,16 @@
 
     /** La historia sigue más atrás: tres trazos que se funden con el fondo (en el espacio, brazo afuera). */
     stub(b, col, dir) {
+      this.stubDash(b, col, dir, 0.12, 0.42, 0.35);
+      this.stubDash(b, col, dir, 0.55, 0.8, 0.6);
+      this.stubDash(b, col, dir, 0.93, 1.12, 0.82);
+    }
+
+    stubDash(b, col, dir, from, to, fade) {
       const c = this.tmpCol;
-      const dash = (from, to, fade) => {
-        c.copy(col).lerp(this.galaxy ? this.spaceCol : this.bg, fade);
-        if (dir) this.iStub.segment(b.x + dir.x * SP * from, b.y + dir.y * SP * from, b.z + dir.z * SP * from, b.x + dir.x * SP * to, b.y + dir.y * SP * to, b.z + dir.z * SP * to, 0.035, c);
-        else this.iStub.segment(b.x, b.y, b.z - SP * to, b.x, b.y, b.z - SP * from, 0.035, c);
-      };
-      dash(0.12, 0.42, 0.35);
-      dash(0.55, 0.8, 0.6);
-      dash(0.93, 1.12, 0.82);
+      c.copy(col).lerp(this.galaxy ? this.spaceCol : this.bg, fade);
+      if (dir) this.iStub.segment(b.x + dir.x * SP * from, b.y + dir.y * SP * from, b.z + dir.z * SP * from, b.x + dir.x * SP * to, b.y + dir.y * SP * to, b.z + dir.z * SP * to, 0.035, c);
+      else this.iStub.segment(b.x, b.y, b.z - SP * to, b.x, b.y, b.z - SP * from, 0.035, c);
     }
 
     /**
@@ -2356,6 +2572,7 @@
     curvePoints(it, a, b) {
       if (it.pts && it.ax === a.x && it.ay === a.y && it.az === a.z && it.bx === b.x && it.by === b.y && it.bz === b.z) return it.pts;
       const pts = this.galaxy ? this.gx.curve(it, a, b) : this.laneCurve(it, a, b);
+      if (this.galaxy) it.npts = pts.length / 3;
       it.pts = pts;
       it.ax = a.x;
       it.ay = a.y;
@@ -2376,14 +2593,13 @@
       const z2 = fork ? a.z + d * 0.4 : b.z - d * 0.6;
       const straight = fork ? b.z - p3.z > 0.01 : p0.z - a.z > 0.01;
       const N = clamp(Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.8) + 6, 8, CURVE_SEGS);
-      const pts = new Float32Array((N + 1 + (straight ? 1 : 0)) * 3);
+      const n = N + 1 + (straight ? 1 : 0);
+      // el búfer es de la arista: solo se crea otro si el anterior no alcanza
+      let pts = it.pts;
+      if (!pts || pts.length < n * 3) pts = it.pts = new Float32Array(n * 3);
+      it.npts = n;
       let o = 0;
-      const put = (x, y, z) => {
-        pts[o++] = x;
-        pts[o++] = y;
-        pts[o++] = z;
-      };
-      if (straight && !fork) put(a.x, a.y, a.z);
+      if (straight && !fork) o = putPt(pts, o, a.x, a.y, a.z);
       for (let i = 0; i <= N; i++) {
         const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / N);
         const u = 1 - t;
@@ -2392,13 +2608,15 @@
         const w2 = 3 * u * t * t;
         const w3 = t * t * t;
         // P1 está sobre el carril de a y P2 sobre el de b: solo cambia su z
-        put(
+        o = putPt(
+          pts,
+          o,
           (w0 + w1) * a.x + (w2 + w3) * b.x,
           (w0 + w1) * a.y + (w2 + w3) * b.y,
           w0 * p0.z + w1 * z1 + w2 * z2 + w3 * p3.z,
         );
       }
-      if (straight && fork) put(b.x, b.y, b.z);
+      if (straight && fork) putPt(pts, o, b.x, b.y, b.z);
       return pts;
     }
 
@@ -2886,19 +3104,20 @@
         const r = this.portalR;
         const near = Math.hypot(cam.x, cam.y, cam.z - this.portalZ) / r;
         const edgeOn = Math.abs(cam.z - this.portalZ) / Math.max(1e-3, Math.hypot(cam.x, cam.y, cam.z - this.portalZ));
-        this.portal.material.uniforms.uOpacity.value = this.portalAlpha * clamp((near - 1.1) / 1.2, 0, 1) * clamp(edgeOn * 3, 0.25, 1);
+        this.portal.material.uniforms.uOpacity.value = this.portalAlpha * portalFade(near, edgeOn, this.camera.fov);
       }
       const du = this.dust.material.uniforms;
       du.uZ0.value = (free ? this.camera.position.z - 25 : c.target.z) - 120;
       du.uR.value = this.radius;
     }
 
-    /** Si los cuadros tardan de más con la cámara en movimiento, baja la resolución (nunca de 1×). */
+    /** Si los cuadros tardan de más con la cámara en movimiento, baja la resolución (nunca del piso del nivel: 1×, o
+        0,75× en el bajo). */
     adapt(ft, now) {
-      if (ft > 80 || this.dpr <= 1) return; // pestaña recién vuelta o ya al mínimo
+      if (ft > 80 || this.dpr <= this.dprMin) return; // pestaña recién vuelta o ya al mínimo
       this.ftAvg = this.ftAvg ? this.ftAvg * 0.94 + ft * 0.06 : ft;
       if (this.ftAvg > 27 && now - (this.dprAt || 0) > 2500) {
-        this.dprLimit = Math.max(1, this.dpr - 0.25);
+        this.dprLimit = Math.max(this.dprMin, this.dpr - 0.25);
         this.dprAt = now;
         this.ftAvg = 0;
         this.resize();
@@ -2942,7 +3161,7 @@
         const dist = camPos.distanceTo(it.curV);
         const p = dist < reach ? this.project(it.curV) : null;
         if (p && p.x > -40 && p.x < this.W + 40 && p.y > -20 && p.y < this.H + 20) {
-          const c = pool[cand.length] || (pool[cand.length] = { it: null, px: 0, py: 0, dist: 0, x: 0, y: 0, w: 0, h: 0 });
+          const c = pool[cand.length] || (pool[cand.length] = { it: null, px: 0, py: 0, dist: 0, rr: 0, x: 0, y: 0, w: 0, h: 0 });
           c.it = it;
           c.px = p.x;
           c.py = p.y;
@@ -2956,10 +3175,31 @@
       cand.sort((a, b) => (b.it.data.chain === hl) - (a.it.data.chain === hl) || b.it.data.isDefault - a.it.data.isDefault || a.dist - b.dist);
       const crowd = cand.length > FADE_MAX;
       this.gridReset();
+      // las esferas que se ven de más de OBSTACLE_PX de radio, a la grilla antes que las etiquetas: ningún nombre de rama cae
+      // encima de un commit (tampoco del punto donde nace otra rama) ni de la punta de otra rama; la suya queda a su
+      // lado (labelOffset). Se mide contra su cuadrado inscrito: el círculo entero dejaba poco lugar entre vecinas
+      const px = this.u.px.value;
+      for (const c of cand) c.rr = (NODE_R * HEAD_SCALE) / Math.max(1e-3, c.dist * px);
+      if (!space) {
+        const lim = (0.61 * HEAD_SCALE) / (OBSTACLE_PX * px); // más lejos que esto, ninguna esfera llega a ese radio
+        for (const it of this.nodes.values()) {
+          const dist = it.curV.distanceTo(camPos);
+          if (dist > lim) continue;
+          const rr = ((it.data.merge ? 0.61 : NODE_R) * (it.data.heads.length ? HEAD_SCALE : 1)) / Math.max(1e-3, dist * px);
+          if (rr <= OBSTACLE_PX) continue; // con 3 px, de lejos las etiquetas rozaban commits diminutos
+          const p = this.project(it.curV);
+          if (!p) continue;
+          const r = this.gridRect(p.x - rr * 0.7, p.y - rr * 0.7, rr * 1.4, rr * 1.4);
+          // tapar una de pocos píxeles no oculta la etiqueta (solo la desvía): solo cuenta como esfera tapada una que se ve
+          r.ball = rr > HIDE_PX;
+          this.gridAdd(r);
+        }
+      }
+      const fog = this.scene.fog;
       let shown = 0;
       for (const s of cand) {
         const it = s.it;
-        if (shown >= MAX_LABELS) {
+        if (shown >= this.maxLabels) {
           if (it.el) this.setStyle(it, 'display', 'none');
           continue;
         }
@@ -2970,14 +3210,43 @@
         let dy = q ? s.py - q.y : -0.4;
         const len = Math.hypot(dx, dy);
         if (space) (dx = 0.62), (dy = -0.78);
-        else if (len < 4) (dx = 0.7), (dy = -0.7);
+        else if (len < 4) {
+          // la rama por defecto, sobre el tronco: su etiqueta va más allá de la punta, siguiendo el tronco hacia el presente
+          // (arriba a la derecha tapaba su último tramo)
+          const back = this.project(axis.set(0, 0, it.curV.z - 6));
+          const bl = back ? Math.hypot(s.px - back.x, s.py - back.y) : 0;
+          if (bl > 4) (dx = (s.px - back.x) / bl), (dy = (s.py - back.y) / bl);
+          else (dx = 0.7), (dy = -0.7);
+        }
         else (dx /= len), (dy /= len);
-        const off = it.data.own ? 18 : 12;
         s.w = Math.ceil(it.w * z);
         s.h = Math.ceil(22 * z);
-        s.x = clamp(s.px + dx * off - (dx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
-        s.y = s.py + dy * off - s.h / 2;
-        const hit = this.gridHits(s);
+        // fuera de su propia esfera, por grande que se vea de cerca: lo justo para que la caja no toque su cuadrado, de
+        // costado (si va de un lado) o por arriba o por abajo
+        const off = labelOffset(dx, dy, s.rr, s.h, it.data.own ? 18 : 12);
+        // primero hacia afuera del tronco; si ahí pisa algo, del otro lado, arriba y abajo, y después lo mismo algo más
+        // lejos y más lejos todavía, antes de atenuarse (atenuada, parecía deshabilitada aunque no tuviera otra encima)
+        let hit = true;
+        for (let k = 0; k < LABEL_TRIES && hit; k++) {
+          const sx = k & 1 ? -dx : dx;
+          const sy = k & 2 ? -dy : dy;
+          const o = k < 4 ? off : k < 8 ? off * 1.7 + 10 : off * 2.5 + 22;
+          s.x = clamp(s.px + sx * o - (sx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
+          s.y = s.py + sy * o - s.h / 2;
+          hit = this.gridHits(s);
+          if (hit && k === LABEL_TRIES - 1) {
+            // ninguno libre: queda en el primero, atenuada
+            s.x = clamp(s.px + dx * off - (dx < -0.2 ? s.w : 0), 4, Math.max(4, this.W - s.w - 4));
+            s.y = s.py + dy * off - s.h / 2;
+          }
+        }
+        // se oculta si, sin lugar libre, quedaría encima de una esfera (atenuada sobre main parecía su nombre) o si su
+        // punta ya se perdió en la bruma (nombraba algo que no se ve); la de la rama resaltada, nunca
+        const lost = !space && labelLost(hit && this.gridHits(s, true), s.dist, fog.near, fog.far);
+        if (lost && it.data.chain !== hl) {
+          if (it.el) this.setStyle(it, 'display', 'none');
+          continue;
+        }
         if (hit && crowd) {
           if (it.el) this.setStyle(it, 'display', 'none');
           continue;
@@ -2987,7 +3256,7 @@
           shown++;
         }
         if (!it.el) this.makeHead(it);
-        const fade = clamp(1.15 - (s.dist - 30) / range, 0.3, 1);
+        const fade = clamp(1.15 - (s.dist - 30) / range, 0.42, 1); // lejos, más tenue (como su punta en la bruma) pero legible
         let op = hit ? fade * 0.22 : fade;
         if (it.tapada !== hit) it.el.classList.toggle('tapada', (it.tapada = hit));
         // con una rama resaltada, su etiqueta pasa al frente y las demás se apagan
@@ -2998,24 +3267,29 @@
         this.setStyle(it, 'opacity', op.toFixed(2));
         this.setStyle(it, 'zIndex', String(lit ? 1999 : hit ? 100 : Math.max(101, 1000 - Math.round(s.dist))));
       }
-      // fechas del eje: del presente al pasado, sin pisarse entre ellas ni a las etiquetas de rama
+      // las puntas, a la grilla: las fechas y los mensajes de los commits tampoco caen encima de ellas
+      for (const c of cand) if (c.rr > 3) this.gridAdd(this.gridRect(c.px - c.rr * 0.7, c.py - c.rr * 0.7, c.rr * 1.4, c.rr * 1.4));
+      // fechas del eje: del presente al pasado, sin pisarse entre ellas ni a las etiquetas de rama. Cada una al pie de su
+      // anillo, junto al llano (arriba quedaba sola en el cielo), y solo si su anillo se ve: el tramo que pasa junto a la
+      // cámara se apaga, y una fecha sin su anillo no marca nada
       const top = this.tmpB;
+      const ringR = this.dayR || this.radius;
       const days = space ? [] : this.daysByZ || (this.daysByZ = [...this.days.values()].sort((a, b) => b.mesh.position.z - a.mesh.position.z));
       for (const d of days) {
-        top.set(0, (this.dayR || this.radius) + 0.7, d.mesh.position.z);
+        top.set(0, -ringR - 0.7, d.mesh.position.z);
         const p = this.project(top);
         const dist = camPos.distanceTo(top);
-        let vis = p && p.x > 0 && p.x < this.W - 40 && p.y > 4 && p.y < this.H - 10 && dist < reach * 0.75;
+        let vis = p && p.x > 0 && p.x < this.W - 40 && p.y > 4 && p.y < this.H - 24 && dist < reach * 0.75 && ringSeen(dist, Math.abs(top.z - camPos.z) / Math.max(1e-3, dist), ringR) > 0.5;
         if (vis) {
           const w = Math.ceil(d.w * z), h = Math.ceil(17 * z);
-          const r = this.gridRect(p.x - w / 2, p.y - h, w, h);
+          const r = this.gridRect(p.x - w / 2, p.y, w, h);
           vis = !this.gridHits(r);
           if (vis) this.gridAdd(r);
           else this.nRects--; // no quedó en la grilla: el rectángulo vuelve al pool
         }
         this.setStyle(d, 'display', vis ? '' : 'none');
         if (vis) {
-          this.setStyle(d, 'transform', `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,-100%)`);
+          this.setStyle(d, 'transform', `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,0)`);
           this.setStyle(d, 'opacity', clamp(1.1 - (dist - 30) / range, 0.25, 1).toFixed(2));
         }
       }
@@ -3180,6 +3454,23 @@
   }
 
   Graph3D.Instances = Instances; // los usa galaxy.js para sus planetas
+  Graph3D.VIEW = VIEW;
+  Graph3D.TRUNK_K = TRUNK_K;
+  Graph3D.horizonY = horizonY;
+  Graph3D.portalFade = portalFade;
+  Graph3D.labelOffset = labelOffset;
+  Graph3D.ringSeen = ringSeen;
+  Graph3D.labelLost = labelLost;
+  Graph3D.LABEL_TRIES = LABEL_TRIES;
+  Graph3D.pxAt = pxAt;
+  Graph3D.MIN_PX = MIN_PX;
+  Graph3D.NODE_GLOW_DARK = NODE_GLOW_DARK;
+  Graph3D.LINE_GLOW_DARK = LINE_GLOW_DARK;
+  Graph3D.FAR_GLOW_DARK = FAR_GLOW_DARK;
+  Graph3D.EDGE_DARK = EDGE_DARK;
+  Graph3D.OBSTACLE_PX = OBSTACLE_PX;
+  Graph3D.HIDE_PX = HIDE_PX;
+  Graph3D.COMMIT_HALO = COMMIT_HALO;
   Graph3D.GlowLayer = GlowLayer;
   GB.Graph3D = Graph3D;
 })(window.GB);

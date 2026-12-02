@@ -209,6 +209,7 @@
         url: this.webUrl(p.links?.html?.href) || this.data.repo.url,
         private: !!p.is_private,
         description: p.description || '',
+        sizeKB: Number.isFinite(p.size) && p.size >= 0 ? p.size / 1024 : null, // Bitbucket lo da en bytes
       });
     }
 

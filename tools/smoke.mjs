@@ -35,6 +35,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', // el anfitrión de prueba (e2e/anfitrion.js) importa el GitHub simulado
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
 };
@@ -2262,6 +2263,8 @@ const lowContrast = (page) =>
 function fakeGitHub() {
   const repos = new Map();
   const orgs = new Set(); // los dueños que son organizaciones (los demás, usuarios)
+  let viewer = null; // el usuario del token (/user), para «Mis repos»: sin él, /user responde 401
+  const t0 = Date.now(); // la fecha de los pushes en las listas: la misma en cada consulta, así dos listas se comparan («Mis repos»)
   const calls = [];
   // las escrituras aparte: `calls` anota también los GET del sondeo en vivo, y una lectura en la ventana de un
   // paso parecía una escritura (falló así «editar sin token» en la 172 y el 2026-11-01, a carga 7 a 12 en 4 CPU)
@@ -2294,19 +2297,29 @@ function fakeGitHub() {
   };
   /** /orgs/{org}/repos y /users/{u}/repos: sus repos, el de push más reciente primero. `pushedAt` (en `more` de `repo`)
       fecha a mano su último push, para una entrega antes o después del plazo de una tarea. */
-  const listed = (owner) =>
+  const listed = (owner, withPrivate = false) =>
     [...repos.values()]
-      .filter((r) => r.full.split('/')[0] === owner)
+      .filter((r) => r.full.split('/')[0] === owner && (withPrivate || !r.private))
       .sort((a, b) => b.pushed - a.pushed)
-      .map((r) => ({ name: r.full.split('/')[1], owner: { login: owner }, fork: !!r.fork, archived: !!r.archived, private: false, pushed_at: r.pushedAt || new Date(Date.now() - 1e6 + r.pushed).toISOString() }));
+      .map((r) => ({ name: r.full.split('/')[1], owner: { login: owner, type: orgs.has(owner) ? 'Organization' : 'User' }, fork: !!r.fork, archived: !!r.archived, private: !!r.private, pushed_at: r.pushedAt || new Date(t0 - 1e6 + r.pushed).toISOString() }));
   const orgEvents = []; // /orgs/{org}/events de cada organización: el más reciente primero
   const repoEvents = new Map(); // /repos/{full}/events: el más reciente primero
   const route = (path, q) => {
     const own = path.match(/^\/(orgs|users)\/([^/]+)\/repos$/);
     if (own) {
+      // como GitHub: la de un usuario trae solo sus públicos, aunque haya token; la de una organización, también los privados
       const [, kind, who] = own;
-      const found = kind === 'orgs' ? orgs.has(who) : !orgs.has(who) && listed(who).length > 0;
-      return found ? { body: listed(who) } : { status: 404, body: { message: 'Not Found' } };
+      const found = kind === 'orgs' ? orgs.has(who) : !orgs.has(who) && listed(who, true).length > 0;
+      return found ? { body: listed(who, kind === 'orgs') } : { status: 404, body: { message: 'Not Found' } };
+    }
+    // «Mis repos»: quién es el token, sus organizaciones y los repos a los que llega (affiliation=owner o organization_member)
+    if (/^\/user(\/orgs|\/repos)?$/.test(path) && !viewer) return { status: 401, body: { message: 'Requires authentication' } };
+    if (path === '/user') return { body: { login: viewer, type: 'User' } };
+    if (path === '/user/orgs') return { body: [...orgs].map((login) => ({ login })) };
+    if (path === '/user/repos') {
+      const aff = q.get('affiliation') || 'owner,collaborator,organization_member';
+      const owners = [...(aff.includes('owner') ? [viewer] : []), ...(aff.includes('organization_member') ? orgs : [])];
+      return { body: owners.flatMap((o) => listed(o, true)).sort((a, b) => Date.parse(b.pushed_at) - Date.parse(a.pushed_at)) };
     }
     const evs = path.match(/^\/orgs\/([^/]+)\/events$/);
     if (evs && orgs.has(evs[1])) return { body: orgEvents };
@@ -2346,6 +2359,7 @@ function fakeGitHub() {
     writes,
     repo,
     org: (name) => orgs.add(name),
+    me: (login) => (viewer = login),
     repoEvent: (full, ev) => {
       if (!repoEvents.has(full)) repoEvents.set(full, []);
       const list = repoEvents.get(full);
@@ -2832,12 +2846,12 @@ if (seccion('Varios repos a la vez'))
     if (page.errors.length) throw new Error(page.errors.join(' | '));
   });
 
-  await step(page, 'vista conjunta en 3D: cada repo es una torre de la misma escena, con su rótulo, en vivo, y el rótulo abre el repo', async () => {
+  await step(page, 'vista conjunta en 3D: cada repo es un árbol del mismo bosque, con su rótulo, en vivo, y el rótulo abre el repo', async () => {
     await page.click('#all-tab');
     await page.waitForSelector('#all-panel:not([hidden]) .rc-card', { timeout: T(5000) });
     await page.click('#all-3d');
     await page.waitForSelector('#all-space:not([hidden]) canvas.as-canvas', { timeout: T(5000) });
-    // un rótulo por repo, sobre su torre (dentro de la escena) y con sus cifras
+    // un rótulo por repo, sobre su árbol (dentro de la escena) y con sus cifras
     await page.waitForFunction(
       () => {
         const box = document.querySelector('#all-space').getBoundingClientRect();
@@ -2861,7 +2875,7 @@ if (seccion('Varios repos a la vez'))
     }));
     if (st.grid || st.pressed !== 'true false' || st.url !== '3d' || st.saved !== '"3d"') throw new Error('el 3D no tomó el lugar de las tarjetas: ' + JSON.stringify(st));
     if (st.names !== 'o/a o/b' || !/\(2\)/.test(st.aria || '') || !/^o\/b, .*abrir en su pestaña$/.test(st.label || '')) throw new Error('rótulos: ' + JSON.stringify(st));
-    // la escena dibuja algo: las torres tienen el color de sus ramas
+    // la escena dibuja algo: los árboles tienen el color de sus ramas
     const png = await page.locator('#all-space').screenshot();
     const colors = await page.evaluate(async (b64) => {
       const img = new Image();
@@ -2878,8 +2892,8 @@ if (seccion('Varios repos a la vez'))
       return seen.size;
     }, png.toString('base64'));
     if (colors < 40) throw new Error(`la escena casi no tiene dibujo: ${colors} colores`);
-    // lo que llega a un repo enciende su torre
-    gh.push('o/b', 'main', 'llega a la torre');
+    // lo que llega a un repo enciende su árbol
+    gh.push('o/b', 'main', 'llega al árbol');
     await page.waitForSelector('.as-label[data-key="o/b"].as-news', { timeout: T(15000) });
     // en el modo TV, el 3 cambia a las tarjetas sin guardarlo: al salir vuelve el 3D
     await page.click('#all-tv-btn');
@@ -2891,9 +2905,9 @@ if (seccion('Varios repos a la vez'))
     if ((await page.evaluate(() => localStorage.getItem('graphbranch:allView'))) !== '"3d"') throw new Error('lo que se cambió en el modo TV quedó guardado');
     // de vuelta a las tarjetas: se dibujan sus grafos (en 3D no se dibujaban)
     await page.click('#all-2d');
-    await page.waitForFunction(() => document.querySelector('#all-space').hidden && [...document.querySelectorAll('#all-grid .rc-card')].every((c) => c.querySelector('.graph-svg .node')) && document.querySelector('.rc-card[data-key="o/b"] .rc-lmsg')?.textContent === 'llega a la torre', null, { timeout: T(5000) });
+    await page.waitForFunction(() => document.querySelector('#all-space').hidden && [...document.querySelectorAll('#all-grid .rc-card')].every((c) => c.querySelector('.graph-svg .node')) && document.querySelector('.rc-card[data-key="o/b"] .rc-lmsg')?.textContent === 'llega al árbol', null, { timeout: T(5000) });
     if ((await page.evaluate(() => new URL(location.href).searchParams.get('all'))) !== '1') throw new Error('con las tarjetas la URL sigue diciendo all=3d');
-    // y el rótulo de una torre abre su repo, con el foco en su pestaña
+    // y el rótulo de un árbol abre su repo, con el foco en su pestaña
     await page.click('#all-3d');
     await page.locator('.as-label[data-key="o/b"]').press('Enter'); // con el teclado: la ciudad gira y el rótulo con ella
     await page.waitForFunction(() => document.querySelector('#all-panel').hidden && document.querySelector('#repo-link')?.textContent === 'o/b', null, { timeout: T(5000) });
@@ -3856,6 +3870,69 @@ if (seccion('Una organización o un usuario entero'))
     const left = await page.evaluate(() => [...new URLSearchParams(location.search).keys()].filter((k) => k.startsWith('shared_')));
     if (left.length) throw new Error(`la dirección sigue con ${left}`);
   }, { allow: /404/ });
+  await page.context().close();
+}
+
+/* «Mis repos»: con un token de GitHub, un botón sigue todo lo que ve el token, los repos de su usuario (también los
+   privados, con /user/repos) y los de cada organización a la que pertenece (de /user/orgs y de los repos en que es
+   miembro), cada dueño seguido como con org:nombre. Sin token el botón no está. */
+if (seccion('Mis repos'))
+{
+  const gh = fakeGitHub();
+  gh.org('acme');
+  gh.org('quieta');
+  gh.me('ana');
+  // del push más viejo al más nuevo: quieta/unico, ana/viejo, acme/web, (el fork), ana/privado, acme/api, ana/notas
+  for (const [full, more] of [['quieta/unico'], ['ana/viejo'], ['acme/web'], ['acme/copia', { fork: true }], ['ana/privado', { private: true }], ['acme/api'], ['ana/notas']]) gh.repo(full, more);
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', gh.handle);
+  await page.addInitScript(quickCycles);
+  const names = async () => (await repoTabs(page)).map((t) => `${t.name}${t.on ? '*' : ''}`).join(' ');
+
+  await step(page, 'sin token no está «Mis repos»; al guardar uno en Ajustes aparece, también en la paleta', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    if (await page.isVisible('#mine-btn')) throw new Error('«Mis repos» se ve sin token');
+    if (gh.calls.some((c) => c.startsWith('/user'))) throw new Error(`sin token se preguntó por el usuario: ${gh.calls.filter((c) => c.startsWith('/user'))}`);
+    await page.click('#settings-btn');
+    await page.fill('#token-input', 'ghp_misrepos0123');
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForSelector('#mine-btn:visible', { timeout: T(3000) });
+    const label = [await page.textContent('#mine-btn'), await page.getAttribute('#mine-btn', 'title')];
+    if (label[0] !== 'Mis repos' || label[1] !== 'Sigue todos los repositorios que ve tu token de GitHub: los tuyos y los de tus organizaciones') throw new Error(`el botón dice ${JSON.stringify(label)}`);
+    await page.click('#cmdk-btn');
+    await page.fill('#cmdk-input', 'mis repos');
+    const opts = await page.$$eval('#cmdk-list [role=option]', (os) => os.map((o) => o.textContent.trim()));
+    if (!opts.some((o) => o.startsWith('Mis repos'))) throw new Error(`la paleta no lo ofrece: ${JSON.stringify(opts)}`);
+    await page.keyboard.press('Escape');
+  });
+
+  await step(page, '«Mis repos» sigue los repos del token, también el privado, y los de sus organizaciones, sin forks', async () => {
+    await page.click('#mine-btn');
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 6, null, { timeout: T(15000) });
+    if ((await names()) !== 'ana/notas* acme/api ana/privado acme/web ana/viejo quieta/unico') throw new Error(`pestañas: ${await names()}`);
+    const toast = await page.waitForSelector('#toasts .toast:has-text("Ahora sigues tus repositorios y los de tus organizaciones")', { timeout: T(5000) });
+    const detail = await toast.$eval('.toast-detail', (d) => d.textContent);
+    if (detail !== 'ana (3), acme (2), quieta (1)') throw new Error(`el aviso dice ${detail}`);
+    const asked = new Set(gh.calls.filter((c) => /^\/users?\//.test(c) || c === '/user'));
+    for (const c of ['/user', '/user/orgs', '/user/repos']) if (!asked.has(c)) throw new Error(`no se pidió ${c}: ${[...asked]}`);
+    if (asked.has('/users/ana/repos')) throw new Error('se pidieron los repos públicos de ana en vez de los del token');
+    const owners = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('graphbranch:owners') || '{}')).sort().join());
+    if (owners !== 'acme,ana,quieta') throw new Error(`quedaron seguidos: ${owners}`);
+  }, { allow: /40[14]/ });
+
+  await step(page, 'pulsarlo otra vez no repite pestañas, y el privado sin pestaña queda en la constelación', async () => {
+    const before = gh.calls.filter((c) => c === '/user/orgs').length;
+    await page.click('#mine-btn');
+    await page.waitForFunction(() => !document.querySelector('#repo-form').hasAttribute('aria-busy'), null, { timeout: T(10000) });
+    if (gh.calls.filter((c) => c === '/user/orgs').length !== before + 1) throw new Error('no volvió a preguntar');
+    if ((await repoTabs(page)).length !== 6) throw new Error(`pestañas: ${await names()}`);
+    await page.locator('.rt', { hasText: 'ana/privado' }).locator('.rt-close').click();
+    await page.click('#constellation-btn');
+    await page.waitForSelector('#constellation[open] .cs-gx[data-key="ana/privado"][data-state="ghost"]', { timeout: T(3000) });
+    await page.keyboard.press('Escape');
+  }, { allow: /40[14]/ });
   await page.context().close();
 }
 
@@ -5452,6 +5529,11 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
     await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) });
     await page.locator('#graph3d').scrollIntoViewIfNeeded();
     await page.waitForTimeout(T(2500));
+    // la demo viva mueve las etiquetas: en un momento dado puede no haber ninguna tapada (2 de 60 muestras de un segundo,
+    // con la colocación que prueba 12 lugares), así que se espera a que haya una; lo que se comprueba no cambia
+    await page
+      .waitForFunction(() => [...document.querySelectorAll('#graph3d .g3-head.tapada')].some((e) => getComputedStyle(e).display !== 'none'), null, { timeout: T(10000) })
+      .catch(() => {});
     const r = await page.evaluate(() => {
       const tapadas = [...document.querySelectorAll('#graph3d .g3-head.tapada')].filter((e) => getComputedStyle(e).display !== 'none');
       return { tapadas: tapadas.length, tactiles: tapadas.filter((e) => getComputedStyle(e).pointerEvents !== 'none').map((e) => e.textContent.trim()), tab: tapadas.every((e) => e.tabIndex >= 0) };
@@ -5486,6 +5568,217 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
     }));
     if (r.foco !== 'graph-panel') throw new Error(`el foco quedó en «${r.foco}», no en el panel del grafo`);
     if (r.arriba > 60) throw new Error(`el panel del grafo quedó a ${r.arriba} px del borde superior de la pantalla`);
+  });
+  await page.context().close();
+}
+
+if (seccion('Calidad del 3D'))
+{
+  /* El nivel de calidad del 3D (quality.js). En el modo anfitrión lo pide la URL del marco (&quality=, que el anfitrión de
+     prueba de las e2e, e2e/anfitrion.html, pasa tal cual con el GitHub simulado), y el marco le avisa cuándo empieza a armar
+     el 3D y cuándo dibujó su primer cuadro. Al perderse el contexto de WebGL se baja un nivel en vivo, y por debajo de `low`
+     queda la 2D. Fuera de un marco, una carga que no terminó (la marca q3d-loading sigue puesta: la pestaña reventó) hace
+     arrancar un nivel más abajo. */
+  const OFF = 'El 3D está apagado en este equipo: la última vez no alcanzó la memoria.';
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  // el marco tiene origen opaco: sus fuentes se piden en modo CORS, y PantherIA sirve /gb/ con este permiso (como host.spec.mjs)
+  await page.route(
+    (url) => url.origin === base && !/^\/(e2e|tools)\//.test(url.pathname),
+    async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
+    },
+  );
+  // la instancia del 3D (no se expone): la del último cuadro que dibujó, en la página o en el marco
+  await page.addInitScript(() => {
+    const hook = () => {
+      const G3 = window.GB?.Graph3D?.prototype;
+      if (!G3) return setTimeout(hook, 5);
+      const step = G3.stepCamera;
+      G3.stepCamera = function (...args) {
+        window.__g3 = this;
+        return step.apply(this, args);
+      };
+    };
+    hook();
+  });
+  const avisos = () => page.evaluate(() => window.anfitrion.recibidos.filter((m) => m.type === 'quality').map((m) => `${m.level}:${m.state}`).join(' '));
+  const listo = (level) =>
+    page.waitForFunction((l) => window.anfitrion?.recibidos.some((m) => m.type === 'quality' && m.level === l && m.state === 'ready'), level, { timeout: T(20000) }).catch(async () => {
+      throw new Error(`el marco no avisó que el 3D en ${level} dibujó su primer cuadro (avisos: «${await avisos().catch(() => '')}»)`);
+    });
+  /** Abre el anfitrión de prueba con ese nivel y espera el primer cuadro del 3D; devuelve el marco. */
+  const enMarco = async (quality) => {
+    await page.goto(`${base}/e2e/anfitrion.html?repo=o/r&quality=${quality}`);
+    await listo(quality);
+    return page.frames().find((f) => f !== page.mainFrame());
+  };
+  /** El contexto del lienzo del 3D (no el del minimapa): el que ya tiene (pedir el otro tipo devuelve null). */
+  const lienzo = (frame) =>
+    frame.evaluate(() => {
+      const c = document.querySelector('#graph3d canvas.g3-canvas');
+      const gl = c && (c.getContext('webgl2') || c.getContext('webgl'));
+      return gl ? { antialias: gl.getContextAttributes().antialias, lost: gl.isContextLost() } : null;
+    });
+  const perder = (frame) =>
+    frame.evaluate(() => {
+      const c = document.querySelector('#graph3d canvas.g3-canvas');
+      window.__perdido = c;
+      (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext();
+    });
+  await step(page, '?quality=low: el lienzo del 3D va sin antialias y con lo del nivel bajo, y el marco avisa al anfitrión que empieza y que dibujó', async () => {
+    const frame = await enMarco('low');
+    const r = await lienzo(frame);
+    if (r?.antialias !== false) throw new Error(`el contexto del 3D: ${JSON.stringify(r)}`);
+    const q = await frame.evaluate(() => {
+      const g = window.__g3;
+      return g && { stars: g.stars.geometry.attributes.position.count, dust: g.dust.geometry.attributes.position.count, labels: g.maxLabels, segs: g.world?.segs, clouds: g.world?.clouds.geometry.instanceCount, dprMax: g.dprMax, dprMin: g.dprMin };
+    });
+    const want = { stars: 300, dust: 0, labels: 60, segs: 64, clouds: 12 * 4, dprMax: 1, dprMin: 0.75 };
+    if (JSON.stringify(q) !== JSON.stringify(want)) throw new Error(`el 3D en low: ${JSON.stringify(q)} (se esperaba ${JSON.stringify(want)})`);
+    const a = await avisos();
+    if (a !== 'low:start low:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+  });
+  await step(page, '?quality=high: el lienzo del 3D va con antialias', async () => {
+    const r = await lienzo(await enMarco('high'));
+    if (r?.antialias !== true) throw new Error(`el contexto del 3D: ${JSON.stringify(r)}`);
+  });
+  await step(page, 'con la página en el fondo, perder el contexto no baja el nivel: al volver a verse, el 3D se rearma en el mismo (high)', async () => {
+    // el celular suelta la GPU de una página que pasa al fondo: eso no es falta de memoria
+    const fondo = await enMarco('high');
+    await fondo.waitForFunction(() => window.__g3?.nodes.size > 0, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en high no llegó a dibujar los commits del repo');
+    });
+    const viejo = await fondo.evaluate(() => {
+      // la página «se oculta»: visibilityState del documento, y su aviso
+      window.__vis = 'hidden';
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis });
+      document.dispatchEvent(new Event('visibilitychange'));
+      // este oyente va después del de la app: cuando corre, la app ya atendió la pérdida
+      document.querySelector('#graph3d canvas.g3-canvas').addEventListener('webglcontextlost', () => (window.__perdio = true));
+      return (window.__viejo = window.__g3).nodes.size;
+    });
+    await perder(fondo);
+    await fondo.waitForFunction(() => window.__perdio, null, { timeout: T(5000) });
+    await page.waitForTimeout(300);
+    const oculta = await fondo.evaluate(() => ({
+      mismo: document.querySelector('#graph3d canvas.g3-canvas') === window.__perdido,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+    }));
+    const a0 = await avisos();
+    if (a0 !== 'high:start high:ready' || !oculta.mismo || !oculta.boton) throw new Error(`en el fondo no tenía que pasar nada: ${JSON.stringify(oculta)}, avisos «${a0}»`);
+    await fondo.evaluate(() => {
+      window.__vis = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForFunction(() => window.anfitrion.recibidos.filter((m) => m.type === 'quality' && m.state === 'ready').length >= 2, null, { timeout: T(20000) }).catch(async () => {
+      throw new Error(`al volver a verse el 3D no se rearmó (avisos: «${await avisos()}»)`);
+    });
+    const a = await avisos();
+    if (a !== 'high:start high:ready high:start high:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+    await fondo.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) });
+    const r = await fondo.evaluate(() => ({
+      nuevo: document.querySelector('#graph3d canvas.g3-canvas') !== window.__perdido,
+      lienzos: document.querySelectorAll('#graph3d canvas.g3-canvas').length,
+      commits: window.__g3.nodes.size,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+    }));
+    if (!r.nuevo || r.lienzos !== 1 || r.commits !== viejo || !r.boton) throw new Error(`después de volver: ${JSON.stringify(r)} (el caído tenía ${viejo} commits)`);
+    const c = await lienzo(fondo);
+    if (c?.antialias !== true || c.lost) throw new Error(`el contexto del 3D nuevo: ${JSON.stringify(c)}`);
+    // un segundo aviso de «visible» no rearma otra vez: el oyente fue de una sola vez
+    await fondo.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(300);
+    const a2 = await avisos();
+    if (a2 !== a) throw new Error(`otro «visible» volvió a rearmar: «${a2}»`);
+  });
+  await step(page, 'un cuadro entre la pérdida del contexto y su aviso no dibuja: estrenar un material ahí no lanza, y después baja un nivel', async () => {
+    // three se entera de la pérdida recién con webglcontextlost, que llega en otra tarea. En la puerta completa, con el equipo
+    // cargado, el cuadro que dibujaba por primera vez los commits recién llegados caía en ese hueco, three compilaba su
+    // material con el contexto perdido y lanzaba «Cannot read properties of null (reading 'trim')»
+    const f = await enMarco('high');
+    await f.waitForFunction(() => window.__g3?.nodes.size > 0 && window.__g3.drawn, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en high no llegó a dibujar los commits del repo');
+    });
+    const error = await f.evaluate(() => {
+      const g = (window.__viejo = window.__g3);
+      g.renderer.getContext().getExtension('WEBGL_lose_context').loseContext();
+      // en el mismo turno, antes del aviso: un cuadro con algo que three todavía no compiló
+      g.scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial({ color: 0x2ea043 })));
+      g.needsRender = true;
+      try {
+        g.frame(performance.now());
+        return '';
+      } catch (err) {
+        return err.message;
+      }
+    });
+    if (error) throw new Error(`el cuadro con el contexto perdido lanzó: ${error}`);
+    await listo('medium');
+    await f.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) }).catch(() => {
+      throw new Error('el 3D nuevo no dibujó ningún cuadro');
+    });
+    const a = await avisos();
+    if (a !== 'high:start high:ready medium:start medium:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+  });
+  let frame = null;
+  await step(page, 'en medium, al perderse el contexto de WebGL el 3D sigue, un nivel más abajo (low), y lo avisa', async () => {
+    frame = await enMarco('medium');
+    // con el repo del anfitrión ya dibujado en el 3D: el nuevo lo tiene que traer sin esperar a la próxima consulta
+    await frame.waitForFunction(() => window.__g3?.nodes.size > 0, null, { timeout: T(20000) }).catch(() => {
+      throw new Error('el 3D en medium no llegó a dibujar los commits del repo');
+    });
+    const viejo = await frame.evaluate(() => (window.__viejo = window.__g3).nodes.size);
+    await perder(frame);
+    await listo('low');
+    await frame.waitForFunction(() => window.__g3 !== window.__viejo, null, { timeout: T(5000) }).catch(() => {
+      throw new Error('el 3D nuevo no dibujó ningún cuadro');
+    });
+    const commits = await frame.evaluate(() => window.__g3.nodes.size);
+    if (commits !== viejo) throw new Error(`el 3D nuevo tiene ${commits} commits y el caído tenía ${viejo}`);
+    const r = await frame.evaluate(() => ({
+      nuevo: !!document.querySelector('#graph3d canvas.g3-canvas') && document.querySelector('#graph3d canvas.g3-canvas') !== window.__perdido,
+      lienzos: document.querySelectorAll('#graph3d canvas.g3-canvas').length,
+      boton: !document.querySelector('#view-3d').disabled && document.querySelector('#view-3d').getAttribute('aria-pressed') === 'true',
+      visible: !document.querySelector('#graph3d').hidden,
+    }));
+    if (!r.nuevo || r.lienzos !== 1 || !r.boton || !r.visible) throw new Error(`después de perder el contexto: ${JSON.stringify(r)}`);
+    const c = await lienzo(frame);
+    if (c?.antialias !== false || c.lost) throw new Error(`el contexto del 3D nuevo: ${JSON.stringify(c)}`);
+    const a = await avisos();
+    if (a !== 'medium:start medium:ready low:start low:ready') throw new Error(`avisos al anfitrión: «${a}»`);
+  });
+  await step(page, 'en low, al perderse otra vez el contexto queda la vista 2D y el botón 3D, deshabilitado y con su motivo', async () => {
+    if (!frame) throw new Error('el paso anterior no llegó a low');
+    await perder(frame);
+    await frame.waitForFunction(() => document.querySelector('#view-3d').disabled, null, { timeout: T(5000) }).catch(() => {
+      throw new Error('el botón 3D sigue habilitado');
+    });
+    const r = await frame.evaluate(() => ({
+      title: document.querySelector('#view-3d').title,
+      v2d: document.querySelector('#view-2d').getAttribute('aria-pressed'),
+      g3: document.querySelector('#graph3d').hidden,
+      g2: document.querySelector('#graph').hidden,
+      restos: document.querySelector('#graph3d').childElementCount, // ni el lienzo ni las etiquetas del 3D caído
+    }));
+    if (r.title !== OFF) throw new Error(`el título del botón 3D: «${r.title}»`);
+    if (r.v2d !== 'true' || !r.g3 || r.g2 || r.restos) throw new Error(`la vista: ${JSON.stringify(r)}`);
+  });
+  await step(page, 'fuera de un marco, si la carga anterior no terminó (q3d-loading = high), arranca un nivel más abajo (medium) y lo recuerda al dibujar', async () => {
+    // la marca de una carga que no terminó, puesta antes que la app (cerrar o recargar la pestaña la borra: no es reventar)
+    await page.addInitScript(() => {
+      if (window.parent !== window || sessionStorage.getItem('prueba-q3d')) return;
+      sessionStorage.setItem('prueba-q3d', '1');
+      localStorage.setItem('graphbranch:q3d-loading', JSON.stringify('high'));
+    });
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForFunction(() => localStorage.getItem('graphbranch:q3d') === '"medium"' && localStorage.getItem('graphbranch:q3d-loading') === null, null, { timeout: T(15000) }).catch(async () => {
+      const s = await page.evaluate(() => ({ q3d: localStorage.getItem('graphbranch:q3d'), loading: localStorage.getItem('graphbranch:q3d-loading') }));
+      throw new Error(`no arrancó en medium: ${JSON.stringify(s)}`);
+    });
+    const r = await lienzo(page.mainFrame());
+    if (r?.antialias !== false) throw new Error(`el contexto del 3D en medium: ${JSON.stringify(r)}`);
   });
   await page.context().close();
 }

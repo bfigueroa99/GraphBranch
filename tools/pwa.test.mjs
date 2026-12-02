@@ -243,3 +243,26 @@ test('compartir hacia la PWA: el manifiesto declara share_target y el enlace com
     assert.equal(shared(o), '', JSON.stringify(o));
   assert.equal(U.sharedRepo(null), '');
 });
+
+/** js/pwa.js en un contexto aislado: devuelve cuántas veces registró el service worker, ya cargada la página. `host`: el
+    GB.host que dejó js/host.js (dentro de otra app, `active`). */
+function registra({ host } = {}) {
+  let n = 0;
+  // en el marco aislado del anfitrión (sin allow-same-origin), leer navigator.serviceWorker lanza, como en Chromium
+  const navigator = {
+    get serviceWorker() {
+      if (host?.active) throw new Error('SecurityError: Service worker is disabled because the context is sandboxed');
+      return { register: () => (n++, Promise.resolve()) };
+    },
+  };
+  const ctx = vm.createContext({ navigator, location: { protocol: 'https:' }, document: { readyState: 'complete' }, addEventListener() {}, GB: host ? { host } : undefined });
+  ctx.window = ctx;
+  vm.runInContext(read('js/pwa.js').toString(), ctx, { filename: 'pwa.js' });
+  return n;
+}
+
+test('el service worker se registra en la web, pero no dentro de otra app (?host=1)', () => {
+  assert.equal(registra(), 1, 'en la web se registra');
+  assert.equal(registra({ host: { active: false } }), 1, 'con el puente apagado, igual');
+  assert.equal(registra({ host: { active: true } }), 0, 'en el marco del anfitrión no hay service worker');
+});

@@ -190,6 +190,21 @@ window.GB = window.GB || {};
       distinguir mayúsculas, como los nombres de GitHub). */
   U.ownerMatch = (who, name) => !who.prefix || String(name || '').toLowerCase().startsWith(who.prefix.toLowerCase());
 
+  /** El reparto de «Mis repos»: de `lists` (una lista por dueño, de push más reciente primero, como las da ownerRepos)
+      elige hasta `room` repos para abrir en pestañas, sin los que `isOpen(repo)` dice que ya están abiertos. Primero el
+      más reciente de cada dueño que no tiene ninguno abierto (los dueños por ese push), así cada uno queda con una
+      pestaña; con lo que sobra, los más recientes de todos. → los elegidos, de push más reciente primero. */
+  U.spreadRepos = (lists, room, isOpen = () => false) => {
+    const at = (p) => Date.parse(p.pushedAt) || 0;
+    const byPush = (a, b) => at(b) - at(a);
+    const all = (Array.isArray(lists) ? lists : []).map((l) => (Array.isArray(l) ? l.filter((p) => p && p.name) : []));
+    const pick = new Set();
+    const firsts = all.filter((l) => l.length && !l.some(isOpen)).map((l) => l[0]).sort(byPush);
+    const rest = all.flat().filter((p) => !isOpen(p)).sort(byPush);
+    for (const p of [...firsts, ...rest]) if (pick.size < room) pick.add(p);
+    return [...pick].sort(byPush);
+  };
+
   /** Un grupo de GitLab entero: group:ruta (con subgrupos, `group:gitlab-org/ci-cd`) o la URL de su página
       (`gitlab.com/groups/ruta`, o la de un GitLab propio con `?gitlab=`). null si no es eso. */
   U.parseGroup = (input) => {
@@ -294,13 +309,15 @@ window.GB = window.GB || {};
     return h >>> 0;
   };
 
-  /** Avatar: imagen real si hay URL; si falla o no existe, iniciales. */
+  /** Avatar: imagen real si hay URL; si falla o no existe, iniciales. Dentro de otra app (?host=1, js/host.js), siempre las
+      iniciales: el marco no tiene red propia y la imagen (de avatars.githubusercontent.com, gitlab.com o codeberg.org) no
+      se pide. */
   U.avatarHTML = (actor, size = 20) => {
     const name = actor?.login || actor?.name || '?';
     const init = U.esc(U.initials(actor?.name || name));
     const tint = U.hash(name) % 6;
     const fallback = `<span class="avatar avatar-i t${tint}" style="--sz:${size}px" aria-hidden="true">${init}</span>`;
-    if (!actor?.avatar) return fallback;
+    if (!actor?.avatar || GB.host?.active) return fallback;
     const src = actor.avatar + (actor.avatar.includes('?') ? '&' : '?') + 's=' + size * 2;
     return `<img class="avatar" style="--sz:${size}px" src="${U.esc(src)}" alt="" loading="lazy" data-fb="${U.esc(fallback)}">`;
   };
@@ -383,11 +400,13 @@ window.GB = window.GB || {};
    * Avisa cuando cambia el tema: el del sistema, `data-theme` o una clase de <html> que pueda
    * cambiar colores. Lo que no cambia nada (reescribir la misma clase, tv-idle) no avisa: el modo TV
    * toca tv-idle en cada movimiento del ratón y releer el tema redibuja el grafo entero.
+   * Devuelve con qué dejar de avisar (el 3D que se desecha al perder su contexto de WebGL).
    */
   U.onThemeChange = (fn) => {
-    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', fn);
+    const system = window.matchMedia?.('(prefers-color-scheme: dark)');
+    system?.addEventListener?.('change', fn);
     const root = document.documentElement;
-    new MutationObserver((list) => {
+    const watch = new MutationObserver((list) => {
       const now = themeClasses(root.className);
       const changed = list.some((m) => {
         if (m.attributeName !== 'class') return m.oldValue !== root.getAttribute(m.attributeName);
@@ -395,7 +414,12 @@ window.GB = window.GB || {};
         return before.size !== now.size || [...before].some((c) => !now.has(c));
       });
       if (changed) fn();
-    }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
+    });
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
+    return () => {
+      system?.removeEventListener?.('change', fn);
+      watch.disconnect();
+    };
   };
 
   /** Extrae el nombre de rama de un mensaje de merge típico de GitHub o git. */

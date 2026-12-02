@@ -33,6 +33,7 @@
     { id: 'sound', btn: '#sound-btn', key: 'ctl.sound' },
     { id: 'loop', btn: '#loop-btn', key: 'loopPrompt.title' },
     { id: 'practice', btn: '#practice-btn', key: 'practice.btn' },
+    { id: 'mine', btn: '#mine-btn', key: 'account.btn' }, // solo con un token de GitHub: el botón se esconde sin él
     { id: 'demo', btn: '#demo-btn', key: 'repo.demo' },
     { id: 'all', btn: '#all-tab', key: 'all.tab' },
     { id: 'settings', btn: '#settings-btn', key: 'ctl.settings' },

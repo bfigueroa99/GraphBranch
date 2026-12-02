@@ -11,6 +11,7 @@
     repoForm: $('#repo-form'),
     repoInput: $('#repo-input'),
     demoBtn: $('#demo-btn'),
+    mineBtn: $('#mine-btn'),
     practiceBtn: $('#practice-btn'),
     rehearseBtn: $('#rehearse-btn'),
     practice: $('#practice'),
@@ -235,22 +236,25 @@
   })();
   U.bitbucketBase = BITBUCKET_URL;
   const EMBED = document.documentElement.classList.contains('embed'); // ?embed=1, ver i18n.js
+  // ?host=1 dentro de un marco (ver i18n.js y host.js): la red, la cuenta y el repo son del anfitrión. Quedan todas las
+  // vistas; se apaga lo que es suyo o no aplica ahí (repos, tokens, pestañas, TV, notificaciones, gasto, Sentry, editar)
+  const HOST = !!GB.host?.active;
   const embedBranch = EMBED ? GB.embedOptions(location.search)?.branch || '' : ''; // &branch=nombre: solo esa rama y la por defecto
   const embedPr = EMBED ? !!GB.embedOptions(location.search)?.pr : false; // &pr=1: solo las ramas con un PR abierto
   const embedMax = EMBED ? GB.embedOptions(location.search)?.max || 0 : 0; // &max=N: tope de ramas de la capa
   const settings = {
-    token: desktop ? '' : U.secret.get('token', ''),
-    gitlabToken: desktop ? '' : U.secret.get('gitlabToken', ''),
-    codebergToken: desktop ? '' : U.secret.get('codebergToken', ''),
-    bitbucketToken: desktop ? '' : U.secret.get('bitbucketToken', ''),
-    azureToken: desktop ? '' : U.secret.get('azureToken', ''),
+    token: desktop || HOST ? '' : U.secret.get('token', ''),
+    gitlabToken: desktop || HOST ? '' : U.secret.get('gitlabToken', ''),
+    codebergToken: desktop || HOST ? '' : U.secret.get('codebergToken', ''),
+    bitbucketToken: desktop || HOST ? '' : U.secret.get('bitbucketToken', ''),
+    azureToken: desktop || HOST ? '' : U.secret.get('azureToken', ''),
     // el de un Bitbucket propio, aparte y atado a su dirección: si ?bitbucket= es otro, no se usa (ni se pisa hasta guardar Ajustes)
-    bbdcToken: desktop ? '' : GB.BitbucketServerSource.unpack(U.secret.get('bbdcToken', ''), BITBUCKET_URL),
+    bbdcToken: desktop || HOST ? '' : GB.BitbucketServerSource.unpack(U.secret.get('bbdcToken', ''), BITBUCKET_URL),
     // el de un Forgejo/Gitea propio, igual: aparte y atado a su dirección (?forge=)
-    forgeToken: desktop ? '' : GB.CodebergSource.unpack(U.secret.get('forgeToken', ''), FORGE_URL),
+    forgeToken: desktop || HOST ? '' : GB.CodebergSource.unpack(U.secret.get('forgeToken', ''), FORGE_URL),
     // las otras cuentas de GitHub: cada token atado a un dueño u organización, solo para sus repos ('account2' es
     // donde se guardaba la segunda cuenta de antes, que pasa a ser la primera de la lista)
-    accounts: desktop ? [] : GB.GitHubSource.unpackAccounts(U.secret.get('account2', '')),
+    accounts: desktop || HOST ? [] : GB.GitHubSource.unpackAccounts(U.secret.get('account2', '')),
     depth: U.store.get('depth', 40),
     marks: U.store.get('marks', true) !== false, // tags y entornos de despliegue (2 consultas más por repo de GitHub)
   };
@@ -286,60 +290,91 @@
     onPrView: (n) => active.source.prDetail(n),
     diffing: () => diffView.isOpen,
   });
+  /* El nivel de calidad del 3D (ver quality.js): el que pidió el anfitrión (&quality=), el último que terminó de cargar
+     o el que sugiere el equipo, y uno más abajo si la carga anterior no terminó (la pestaña reventó). En el marco opaco
+     del anfitrión no hay almacenamiento: los recuerda el anfitrión, con lo que el marco le avisa. Con `2d`, no hay 3D. */
+  let q3d = GB.quality.pick({
+    asked: HOST ? GB.hostOptions(location.search)?.quality || '' : '',
+    saved: HOST ? '' : U.store.get('q3d', ''),
+    loading: HOST ? '' : U.store.get('q3d-loading', ''),
+    deviceMemory: navigator.deviceMemory,
+    coarse: !!window.matchMedia?.('(pointer: coarse)').matches,
+  });
+  const blank3d = el.graph3d.cloneNode(false); // el contenedor del 3D, vacío: si se pierde el contexto, el nuevo va en otro así
+  /** Arma el 3D en `level`, avisando antes que empieza (al anfitrión, o con la marca q3d-loading, que sobrevive solo a una
+      pestaña que revienta) y, con su primer cuadro, que alcanzó. */
+  function make3d(level) {
+    if (HOST) GB.host.quality(level, 'start');
+    else U.store.set('q3d-loading', level);
+    const g = new GB.Graph3D(el.graph3d, {
+      quality: level,
+      onFirstFrame: () => {
+        if (HOST) return GB.host.quality(level, 'ready');
+        U.store.set('q3d-loading', null);
+        U.store.set('q3d', level);
+      },
+      onFollowChange: (v) => graph === graph3d && followUI(v),
+      onTogglePin: (name) => togglePin(name),
+      onBranchView: (name, how) => onBranchView(name, how),
+      onMore: (name) => loadMore(name),
+      onDiff: (sha) => openDiff(sha),
+      onPrView: (n) => active.source.prDetail(n),
+      diffing: () => diffView.isOpen,
+      onFlightChange: (on) => setPressed(el.flyBtn, on),
+      // zumbido del motor mientras se vuela (solo con el sonido activado)
+      onFlightSpeed: (level) => feed.synth.engine(feed.sound ? level : 0),
+      // mundo abierto: cada rama descubierta suena; descubrirlas todas es un logro (ver world.js)
+      onExplore: (e) => {
+        if (feed.sound) feed.synth.discover(e.kind, e.name, e.name ? graph3d.panOf(e.name) : 0);
+        if (e.kind === 'complete') game?.mapped();
+      },
+      onShot: (a) => lowerThird(a),
+      onDirector: (st) => renderDirector(st),
+      // modo galaxias: los archivos de una rama (los planetas) se piden al acercarse a su galaxia
+      loadFiles: (q) => (source?.files ? source.files(q) : null),
+      // y cada planeta se puede editar en la rama de su galaxia (ver editor.js)
+      canEdit: () => canEditTab(active),
+      onEditFile: (path, branch) => openEditor(active, path, { branch }),
+      onGalaxyChange: (on) => setPressed(el.galaxyBtn, on),
+      onScan: () => feed.sound && feed.synth.discover('scan', null, 0),
+      // el espacio tiene su zumbido de fondo, en la nota de la galaxia en la que se está
+      onAmbience: (level, name) => feed.synth.drone(feed.sound ? level : 0, name),
+      // el hiperimpulsor: la carga que sube y el golpe del salto
+      onJump: (kind, name) => feed.sound && feed.synth.hyper(kind, name),
+    });
+    g.canvas.addEventListener('webglcontextlost', (ev) => {
+      ev.preventDefault();
+      lost3d(g);
+    });
+    return g;
+  }
   let graph3d = null;
   try {
-    if (GB.Graph3D?.supported()) {
-      graph3d = new GB.Graph3D(el.graph3d, {
-        onFollowChange: (v) => graph === graph3d && followUI(v),
-        onTogglePin: (name) => togglePin(name),
-        onBranchView: (name, how) => onBranchView(name, how),
-        onMore: (name) => loadMore(name),
-        onDiff: (sha) => openDiff(sha),
-        onPrView: (n) => active.source.prDetail(n),
-        diffing: () => diffView.isOpen,
-        onFlightChange: (on) => setPressed(el.flyBtn, on),
-        // zumbido del motor mientras se vuela (solo con el sonido activado)
-        onFlightSpeed: (level) => feed.synth.engine(feed.sound ? level : 0),
-        // mundo abierto: cada rama descubierta suena; descubrirlas todas es un logro (ver world.js)
-        onExplore: (e) => {
-          if (feed.sound) feed.synth.discover(e.kind, e.name, e.name ? graph3d.panOf(e.name) : 0);
-          if (e.kind === 'complete') game?.mapped();
-        },
-        onShot: (a) => lowerThird(a),
-        onDirector: (st) => renderDirector(st),
-        // modo galaxias: los archivos de una rama (los planetas) se piden al acercarse a su galaxia
-        loadFiles: (q) => (source?.files ? source.files(q) : null),
-        // y cada planeta se puede editar en la rama de su galaxia (ver editor.js)
-        canEdit: () => canEditTab(active),
-        onEditFile: (path, branch) => openEditor(active, path, { branch }),
-        onGalaxyChange: (on) => setPressed(el.galaxyBtn, on),
-        onScan: () => feed.sound && feed.synth.discover('scan', null, 0),
-        // el espacio tiene su zumbido de fondo, en la nota de la galaxia en la que se está
-        onAmbience: (level, name) => feed.synth.drone(feed.sound ? level : 0, name),
-        // el hiperimpulsor: la carga que sube y el golpe del salto
-        onJump: (kind, name) => feed.sound && feed.synth.hyper(kind, name),
-      });
-    }
+    if (q3d !== '2d' && GB.Graph3D?.supported(GB.quality.params(q3d).antialias)) graph3d = make3d(q3d);
   } catch (err) {
     console.warn('La vista 3D no está disponible:', err);
   }
+  // cerrar o recargar no es reventar: la marca de carga sobrevive solo a una pestaña que se cae. Con la 2D en pantalla el
+  // 3D no dibuja su primer cuadro, y sin esto cada recarga lo bajaría un nivel
+  if (!HOST) window.addEventListener('pagehide', () => U.store.set('q3d-loading', null));
   let graph = graph2d;
-  const director = graph3d?.director || null;
+  let director = graph3d?.director || null;
 
   let view = '2d';
   let agentsOn = false; // la vista de agentes, en el lugar del grafo (ver setAgentsView)
 
-  function setView(v, save = true) {
+  /** `agents`: el tablero de agentes, si está abierto, sigue (el 3D se cayó o se rearmó detrás de él; ver lost3d). */
+  function setView(v, save = true, { agents = false } = {}) {
     if (v === '3d' && !graph3d) v = '2d';
-    if (agentsOn) setAgentsView(false, { save }); // 3D o 2D vuelven al grafo
+    if (agentsOn && !agents) setAgentsView(false, { save }); // 3D o 2D vuelven al grafo
     view = v;
     graph = v === '3d' ? graph3d : graph2d;
     el.graph3d.hidden = v !== '3d';
     el.graph.hidden = v !== '2d';
     el.graph.parentElement.dataset.view = v; // el Replay acomoda su fecha según la vista
     graph3d?.setActive(v === '3d' && !allOn && !agentsOn); // con la vista conjunta o la de agentes el grafo no se ve: el 3D no dibuja
-    setPressed(el.view3d, v === '3d');
-    setPressed(el.view2d, v === '2d');
+    setPressed(el.view3d, !agentsOn && v === '3d');
+    setPressed(el.view2d, !agentsOn && v === '2d');
     el.spinBtn.hidden = v !== '3d';
     el.flyBtn.hidden = v !== '3d' || !graph3d?.flight;
     el.galaxyBtn.hidden = v !== '3d' || !graph3d?.gx;
@@ -404,6 +439,7 @@
     panOf: (a) => (graph === graph3d && (a.repo == null || a.repo === active?.key) ? graph3d.panOf(a.branch) : 0),
     onLive: (n) => feedPanel.arrived(n),
   });
+  if (HOST) feed.notifySupported = feed.notify = false; // dentro del anfitrión los avisos son suyos (y un marco aislado no los pide)
 
   /* ---------- el panel de actividad: su borde se arrastra (o se mueve con las flechas) y se pliega a una franja ----------
      Los dos se recuerdan en este navegador. Solo en pantallas anchas: en una columna el panel va debajo del grafo. */
@@ -579,7 +615,7 @@
 
   let editTab = null; // el repo del archivo que se edita
   /** ¿Se pueden editar los archivos de este repo? (GitHub, GitLab, Codeberg y la demo; no la práctica ni la capa embebida) */
-  const canEditTab = (tab) => !!tab?.source?.canEdit?.() && !EMBED && !tab.source.data.repo.practice;
+  const canEditTab = (tab) => !!tab?.source?.canEdit?.() && !EMBED && !HOST && !tab.source.data.repo.practice;
   /** El campo de Ajustes del token que escribe en el servicio de ese repo. */
   const tokenFieldOf = (tab) => ({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, azure: el.azureTokenInput })[tab?.source?.host] || el.tokenInput;
   const editor = GB.editor.mount($('#editor'), {
@@ -622,7 +658,7 @@
   const followedOwners = (() => {
     // organización (o tarea, «curso/tarea-1-*», U.ownerKey) -> nombres de repos ya vistos en su lista. Una versión
     // anterior a las tareas no reconoce esas claves y las salta: sigue leyendo las de las organizaciones
-    const v = U.store.get('owners', null);
+    const v = HOST ? null : U.store.get('owners', null); // en el anfitrión no se sigue ninguna organización
     const out = {};
     if (v && typeof v === 'object')
       for (const [k, names] of Object.entries(v)) {
@@ -664,7 +700,8 @@
     if (host === 'codeberg') return new GB.CodebergSource({ owner, name, token: settings.codebergToken, ...remembered });
     if (host === 'forgejo') return new GB.CodebergSource({ owner, name, webUrl: FORGE_URL, avatars: desktop, serverToken: settings.forgeToken, ...remembered });
     if (host === 'gitlab') return new GB.GitLabSource({ path: `${owner}/${name}`, token: settings.gitlabToken, webUrl: GITLAB_URL, avatars: desktop, ...remembered });
-    return new GB.GitHubSource({ owner, name, token: GB.GitHubSource.tokenFor(owner, settings.token, settings.accounts), apiUrl: API_URL, ...remembered });
+    // en modo anfitrión, el token de relleno: GraphBranch usa GraphQL y el anfitrión pone el del repo abierto
+    return new GB.GitHubSource({ owner, name, token: HOST ? GB.host.TOKEN : GB.GitHubSource.tokenFor(owner, settings.token, settings.accounts), apiUrl: API_URL, ...remembered });
   }
 
   /** Suma una pestaña al final, con su fuente, sin mostrarla ni arrancarla. */
@@ -883,11 +920,7 @@
     if (!list.length) return refresh ? undefined : repoNote(prefix ? t('owner.emptyPrefix', { owner, prefix: iso(prefix) }) : t('owner.empty', { owner }));
     // se dejó de seguir mientras llegaba la lista (se cerró su último repo): no se guarda de nuevo ni reabre nada
     if (refresh && !followedOwners[key]) return;
-    // la organización queda seguida: lo que ya se vio de su lista no vuelve a avisar como nuevo
-    const seen = new Set(followedOwners[key]);
-    followedOwners[key] = list.map((p) => p.name).concat([...seen]).filter((n, i, a) => a.indexOf(n) === i).slice(0, OWNER_SEEN_MAX);
-    U.store.set('owners', followedOwners);
-    ownerLists[key] = list.slice(0, GB.constellation.ORG_MAX);
+    const seen = followOwner(key, list);
     const fresh = list.filter((p) => !tabs.some((x) => x.key === keyOf(p)) && (!refresh || !seen.has(p.name)));
     if (refresh) {
       const room = fresh.slice(0, Math.max(0, MAX_REPOS - realTabs().length));
@@ -915,6 +948,81 @@
     const more = fresh.length > add.length ? t('owner.limited', { owner: label, max: MAX_REPOS }) : '';
     const detail = [add.map((p) => p.name).join(', '), more].filter(Boolean).join(' · ');
     feed.toast({ kind: 'other', title: i18n.msg('owner.followed', { owner: label }), detail, time: Date.now() });
+  }
+
+  /** La organización (o la tarea) de la clave `key` queda seguida con su lista: lo que ya se vio de ella no vuelve a
+      avisar como nuevo, y sus repos sin pestaña van a la constelación. → lo que ya se había visto antes de esta lista. */
+  function followOwner(key, list) {
+    const seen = new Set(followedOwners[key]);
+    followedOwners[key] = list.map((p) => p.name).concat([...seen]).filter((n, i, a) => a.indexOf(n) === i).slice(0, OWNER_SEEN_MAX);
+    U.store.set('owners', followedOwners);
+    ownerLists[key] = list.slice(0, GB.constellation.ORG_MAX);
+    return seen;
+  }
+
+  /**
+   * «Mis repos»: todo lo que ve el token de GitHub, los repos del usuario del token (también los privados) y los de
+   * cada organización a la que pertenece (GitHubSource.viewerOwners, y ownerRepos por dueño: una o dos consultas cada
+   * uno). Cada dueño queda seguido como con @usuario u org:nombre: su lista se renueva cada 30 minutos y sus repos sin
+   * pestaña son galaxias tenues de la constelación. Las pestañas libres se reparten (U.spreadRepos): primero una para
+   * cada dueño que no tiene ninguna, después los repos de push más reciente. Un dueño que se queda sin pestaña no se
+   * sigue (pruneOwners lo dejaría al cerrar cualquier pestaña) y el aviso lo nombra.
+   */
+  async function connectAccount() {
+    const token = settings.token;
+    if (HOST || !token) return openSettings();
+    if (el.mineBtn.disabled) return; // ya se está pidiendo
+    el.repoForm.setAttribute('aria-busy', 'true');
+    el.mineBtn.disabled = true;
+    let lists;
+    try {
+      const { login, orgs } = await GB.GitHubSource.viewerOwners({ token, apiUrl: API_URL });
+      lists = await Promise.all(
+        [login, ...orgs].map((owner) =>
+          GB.GitHubSource.ownerRepos(owner, { token: GB.GitHubSource.tokenFor(owner, token, settings.accounts), apiUrl: API_URL }).then(
+            (list) => ({ owner, list }),
+            // una organización que no deja ver sus repos (con SSO que el token no autorizó, 403) queda sin repos; sin
+            // cuota o sin red, no se sigue nada: el campo lo dice
+            (err) => (err.kind === 'rate' || err.kind === 'network' ? Promise.reject(err) : { owner, list: [] }),
+          ),
+        ),
+      );
+    } catch (err) {
+      return repoNote(i18n.text(err.msg || err.message));
+    } finally {
+      el.repoForm.removeAttribute('aria-busy');
+      el.mineBtn.disabled = false;
+    }
+    lists = lists.filter((x) => x.list.length);
+    if (!lists.length) return repoNote(t('account.empty'));
+    const open = new Set(tabs.map((x) => x.key));
+    const add = U.spreadRepos(
+      lists.map((x) => x.list),
+      Math.max(0, MAX_REPOS - realTabs().length),
+      (p) => open.has(keyOf(p)),
+    );
+    if (add.length) resume();
+    add.forEach((p, i) => startTab(addTab(sourceFor(p)), i * STAGGER));
+    const followed = lists.filter((x) => ownerHasTab({ owner: x.owner }));
+    const left = lists.filter((x) => !followed.includes(x));
+    if (!followed.length) return repoNote(t('repo.limit'));
+    for (const x of followed) followOwner(Object.keys(followedOwners).find((k) => k.toLowerCase() === x.owner.toLowerCase()) || x.owner, x.list);
+    repoNote('');
+    // a la vista, el de push más reciente de todos (ya seguido o recién sumado)
+    const at = (p) => Date.parse(p.pushedAt) || 0;
+    const recent = followed.flatMap((x) => x.list).sort((a, b) => at(b) - at(a));
+    showTab(recent.map((p) => tabs.find((x) => x.key === keyOf(p))).find(Boolean));
+    if (add.length) {
+      saveTabs(); // si el más reciente ya estaba a la vista, showTab no hizo nada (como en connectOwner)
+      renderTabs();
+    }
+    const ghosts = recent.filter((p) => !tabs.some((x) => x.key === keyOf(p))).length;
+    const detail = [
+      followed.map((x) => `${x.owner} (${U.fmtNum(x.list.length)})`).join(', '),
+      ghosts ? t('account.ghosts', { n: U.fmtNum(ghosts) }) : '',
+      left.length ? t('account.left', { owners: left.map((x) => x.owner).join(', ') }) : '',
+    ].filter(Boolean);
+    feed.toast({ kind: 'other', title: i18n.msg('account.followed'), detail: detail.join(' · '), time: Date.now() });
   }
 
   /**
@@ -998,14 +1106,19 @@
     }
   }
 
+  /** ¿Hay una pestaña de GitHub de lo que sigue `who` (un dueño, o una tarea con su prefijo)? */
+  function ownerHasTab(who) {
+    const low = who.owner.toLowerCase();
+    return realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
+  }
+
   /** Una organización (o una tarea) deja de seguirse cuando se cierra el último de sus repos. */
   function pruneOwners() {
     let changed = false;
     for (const key of Object.keys(followedOwners)) {
       const who = U.parseOwner('@' + key);
       const low = who.owner.toLowerCase();
-      const has = realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
-      if (!has) {
+      if (!ownerHasTab(who)) {
         delete followedOwners[key];
         delete ownerLists[key];
         // sus eventos, solo si no queda nada más seguido de ese dueño: el feed es uno por organización
@@ -1072,12 +1185,12 @@
   /** ¿Se puede ensayar sobre lo que se ve? Solo un repo real ya cargado y con ramas. */
   function updateRehearse() {
     const d = source?.data;
-    el.rehearseBtn.hidden = !(d && !d.repo.demo && d.loaded && d.branches.size);
+    el.rehearseBtn.hidden = HOST || !(d && !d.repo.demo && d.loaded && d.branches.size);
   }
 
   /** Recuerda qué repos se siguen y cuál está a la vista; la URL los lleva también, para compartirla. */
   function saveTabs() {
-    if (EMBED) return; // un iframe ajeno no pisa los repos que la persona sigue en la app
+    if (EMBED || HOST) return; // un iframe ajeno no pisa los repos que la persona sigue en la app (ni su URL, en el anfitrión)
     const names = realTabs().map(savedName);
     const shown = active && !active.demo ? savedName(active) : null;
     U.store.set('repos', names.length ? names : null);
@@ -1112,7 +1225,7 @@
   function renderTabs() {
     const box = el.repoTabs;
     box.hidden = tabs.length < 2;
-    el.tabsRow.hidden = box.hidden || EMBED;
+    el.tabsRow.hidden = box.hidden || EMBED || HOST;
     feed.setMulti(tabs.length > 1);
     tabs.forEach((tab, i) => {
       tab.el ||= makeTabEl(tab);
@@ -1346,7 +1459,7 @@
     for (const x of tabs) if (!overview.layoutOf(x.key)) drawCard(x, { initial: true });
   }
 
-  /* ---------- la vista conjunta en 3D (js/allspace.js): todos los repos como torres de una misma escena ----------
+  /* ---------- la vista conjunta en 3D (js/allspace.js): todos los repos como árboles de un mismo bosque ----------
      Las tarjetas siguen calculando el layout de cada repo (es lo que dibuja la escena), pero no sus grafos 2D. Se
      recuerda (y viaja en la URL: ?all=3d); sin WebGL no hay. */
   let allView = U.store.get('allView', '2d') === '3d' ? '3d' : '2d';
@@ -1382,7 +1495,16 @@
     overview.setGraphs(!on3d);
     if (on3d) {
       if (!allSpace) {
-        allSpace = GB.allspace.create(el.allSpace, { onOpen: openFromAll, text: (k, p) => t(k, p), num: (n) => U.fmtNum(n) });
+        allSpace = GB.allspace.create(el.allSpace, {
+          onOpen: openFromAll,
+          text: (k, p) => t(k, p),
+          num: (n) => U.fmtNum(n),
+          // el tamaño en disco con la unidad del idioma (2,1 GB, 2.1 ГБ…): Intl la trae, no hace falta traducirla
+          size: (kb) => {
+            const p = GB.allspace.sizeParts(kb);
+            return p ? i18n.fmtUnit(p[0], p[1]) : '';
+          },
+        });
         allSpace.setHold(paused);
         U.onThemeChange(() => allSpace.retheme());
       }
@@ -1448,7 +1570,7 @@
   /** Entra o sale de la vista conjunta (se recuerda y viaja en la URL, ?all=1). Con un solo repo no hay. En modo TV
       también (la pantalla compartida con todos los repos a la vez), sin guardarse. */
   function setAll(on, { save = true } = {}) {
-    on = !!on && tabs.length > 1 && !EMBED;
+    on = !!on && tabs.length > 1 && !EMBED && !HOST;
     if (on === allOn) return renderAllTab();
     if (tv.on) save = false; // lo que se cambia en TV no se guarda: al salir queda la vista de antes
     if (on && tv.on && agentsOn) setAgentsView(false, { save: false }); // en TV, una pantalla por vez
@@ -3253,7 +3375,7 @@
 
   /** Consulta el gasto de cada servicio conectado (en escritorio, lo hace el proceso principal) y rehace el tablero. */
   async function refreshSpend({ force = false } = {}) {
-    if (spendState.busy || (!force && Date.now() - spendState.at < SPEND_EVERY)) return;
+    if (HOST || spendState.busy || (!force && Date.now() - spendState.at < SPEND_EVERY)) return;
     spendState.busy = true;
     try {
       if (!spendState.loaded) await loadSpendKeys();
@@ -3284,6 +3406,7 @@
       modelos y, con OmniRoute, cada agente (su clave), con su color si el agente trabaja en este repo. En la demo, sin
       servicios conectados, un ejemplo que lo dice. */
   function spendMarkup(data, r, slot) {
+    if (HOST) return ''; // en el anfitrión no hay claves de gasto: el tablero va sin su tarjeta
     const demo = !!data.repo?.demo && !spendAny();
     const results = demo ? GB.spend.demo({ days: spendDays }) : [...spendState.results.values()];
     const name = (s) => GB.spend.NAMES[s] || s;
@@ -4060,7 +4183,7 @@
   function renderTokenBanner() {
     const data = source?.data;
     // el aviso es del token de GitHub: a un proyecto de GitLab o de Codeberg, o a un repo local, no le cambia nada
-    const show = data && !data.repo.demo && !FORGES[data.repo.host] && data.repo.host !== 'local' && !settings.token && data.mode;
+    const show = !HOST && data && !data.repo.demo && !FORGES[data.repo.host] && data.repo.host !== 'local' && !settings.token && data.mode; // en el anfitrión el token es suyo
     el.tokenBanner.hidden = !show;
     if (!show) return;
     el.tokenBannerText.textContent =
@@ -4212,9 +4335,9 @@
           <p class="ov-title">${U.esc(t('overlay.error.title'))}</p>
           <p>${U.esc(i18n.text(message))}</p>
           <div class="ov-actions">
-            ${fatal ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
-            <button type="button" class="btn ${fatal ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
-            <button type="button" class="btn btn-ghost" data-ov="demo">${U.esc(t('overlay.viewDemo'))}</button>
+            ${fatal && !HOST ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
+            <button type="button" class="btn ${fatal && !HOST ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
+            ${HOST ? '' : `<button type="button" class="btn btn-ghost" data-ov="demo">${U.esc(t('overlay.viewDemo'))}</button>`}
           </div>
         </div>`;
     }
@@ -4247,11 +4370,16 @@
   });
   el.repoInput.addEventListener('input', () => el.repoInput.setCustomValidity(''));
   el.demoBtn.addEventListener('click', startDemo);
+  el.mineBtn.addEventListener('click', () => connectAccount());
+  /** «Mis repos», solo con un token de GitHub: sin él, GitHub no dice de quién es uno (en el anfitrión el token es suyo). */
+  const renderMineBtn = () => (el.mineBtn.hidden = HOST || EMBED || !settings.token);
   el.practiceBtn.addEventListener('click', () => startPractice());
   el.rehearseBtn.addEventListener('click', () => startRehearsal());
   /* Abrir carpeta (solo en la app de escritorio): el diálogo del sistema elige un repo de esta máquina y el
      proceso principal lo lee con git; la página recibe su id (electron/git.js). */
   el.folderBtn.hidden = !desktop?.git;
+  // en el anfitrión el repo lo elige él: fuera el formulario y sus botones (con `hidden`, así la paleta tampoco los ofrece)
+  if (HOST) for (const b of [el.repoForm, el.demoBtn, el.mineBtn, el.practiceBtn, el.rehearseBtn, el.folderBtn]) b.hidden = true;
   el.folderBtn.addEventListener('click', async () => {
     try {
       const picked = await desktop.git.pick();
@@ -4574,6 +4702,7 @@
 
   el.tvBtn.addEventListener('click', () => setTV(!tv.on, true));
   el.allTvBtn.addEventListener('click', () => setTV(!tv.on, true));
+  if (HOST) el.tvBtn.hidden = el.allTvBtn.hidden = true; // una pantalla compartida no es una hoja dentro de otra app
   el.tvAgents.addEventListener('click', () => tvShowAgents());
   el.tvAll.addEventListener('click', () => tvShowAll(!allOn));
   el.tvExit.addEventListener('click', () => setTV(false));
@@ -4631,7 +4760,68 @@
   el.view2d.addEventListener('click', () => setView('2d'));
   if (!graph3d) el.view3d.disabled = true;
   function renderWebglNote() {
-    el.view3d.title = graph3d ? '' : t('webgl.missing');
+    el.view3d.title = graph3d ? '' : t(q3d === '2d' ? 'quality.off' : 'webgl.missing');
+  }
+
+  /** Se perdió el contexto de WebGL del 3D. Con la página a la vista, el equipo se quedó sin memoria de video: se baja un
+      nivel en vivo, y por debajo de `low` queda la vista 2D, sin 3D. Con la página en el fondo no: el celular (iOS Safari,
+      Chrome de Android) suelta la GPU de la página que pasa al fondo, y bajar ahí dejaría guardado un nivel de menos por
+      cada cambio de app. Entonces se espera a que la página vuelva a verse y se rearma en el mismo nivel, una sola vez. */
+  let back3d = null; // el oyente que espera a que la página vuelva a verse, si hay uno
+  function lost3d(old) {
+    if (old !== graph3d || back3d) return; // uno que ya se desechó, o que ya espera
+    if (document.visibilityState !== 'hidden') return swap3d(old, GB.quality.lower(q3d));
+    back3d = () => {
+      if (document.visibilityState === 'hidden') return;
+      document.removeEventListener('visibilitychange', back3d);
+      back3d = null;
+      if (old === graph3d) swap3d(old, q3d);
+    };
+    document.addEventListener('visibilitychange', back3d);
+  }
+
+  /** Cambia el 3D caído por uno en `level` (avisando igual que al arrancar), o por ninguno con `2d`. El caído se va con su
+      contenedor, que se cambia por uno limpio: así no quedan sus etiquetas ni lo que escuchaba ahí. */
+  function swap3d(old, level) {
+    const focused = el.graph3d.contains(document.activeElement);
+    old.dispose();
+    const wrap = blank3d.cloneNode(false);
+    wrap.hidden = el.graph3d.hidden;
+    el.graph3d.replaceWith(wrap);
+    el.graph3d = wrap;
+    graph3d = null;
+    q3d = level;
+    if (q3d !== '2d') {
+      try {
+        graph3d = make3d(q3d);
+      } catch (err) {
+        console.warn('La vista 3D no está disponible:', err);
+        q3d = '2d';
+      }
+    }
+    director = graph3d?.director || null;
+    if (graph3d) {
+      // lo que tenía el 3D caído: su modo, su giro, la pausa, el director y lo que se dibujaba
+      if (old.galaxy !== graph3d.galaxy) graph3d.setGalaxy(old.galaxy);
+      graph3d.spin = old.spin;
+      graph3d.setHold(paused);
+      graph3d.setColumns?.(columnsEl.checked);
+      if (pathShas) graph3d.setPathFilter?.(pathShas);
+      graph3d.select(graph2d.selSha);
+      if (active) graph3d.world?.load(active.key);
+      director?.setTV(!!old.director?.tv);
+      director?.setOn(!!old.director?.on);
+      if (lastRender && !replay.active) graph3d.update(lastRender.L, liveCtx(lastRender.data, true));
+      paintAgentGraph(lastRender?.data);
+    }
+    el.view3d.disabled = !graph3d;
+    renderWebglNote();
+    setPressed(el.spinBtn, !!graph3d?.spin);
+    setPressed(el.galaxyBtn, !!graph3d?.galaxy);
+    renderDirector();
+    setView(view, false, { agents: true }); // la misma vista con el 3D nuevo o, sin 3D, la 2D (sin guardarla)
+    if (!graph3d) setAllView(allView, { save: false }); // la vista conjunta, en tarjetas
+    if (focused) (graph3d ? el.graph3d : el.graph).focus({ preventScroll: true });
   }
   if (graph3d && EMBED && GB.embedOptions(location.search)?.spin === false) graph3d.spin = false; // &spin=0: capa quieta, sin guardarlo
   setPressed(el.spinBtn, !!graph3d?.spin);
@@ -4640,7 +4830,7 @@
     setPressed(el.spinBtn, !!graph3d?.spin);
   });
   const embedView = EMBED ? GB.embedOptions(location.search)?.view || '' : ''; // &view=2d|3d: la vista de la capa, sin guardarla
-  setView(embedView || U.store.get('view', '3d'), !embedView);
+  setView(embedView || U.store.get('view', '3d'), !embedView && q3d !== '2d'); // con el 3D apagado por su nivel, la 2D no se guarda
   if (!EMBED && U.store.get('agentsView', false) === true) setAgentsView(true, { save: false }); // se dejó en la vista de agentes
   director?.setOn(!!U.store.get('director', false));
   renderDirector();
@@ -4790,7 +4980,7 @@
   function webErrors() {
     const meta = document.querySelector('meta[name="sentry-dsn"]');
     const dsn = meta?.content?.trim() || '';
-    if (desktop || !dsn) return null;
+    if (desktop || HOST || !dsn) return null; // en el anfitrión, el marco no tiene red propia
     let origin = '';
     try {
       const u = new URL(dsn);
@@ -4929,6 +5119,7 @@
   const showToggle = (input, toggle) => (toggle.textContent = input.type === 'password' ? t('settings.show') : t('settings.hide'));
 
   el.settingsBtn.addEventListener('click', () => openSettings());
+  if (HOST) el.settingsBtn.hidden = true; // los tokens y los avisos son del anfitrión (el aviso de token tampoco sale)
   $('#token-banner-btn').addEventListener('click', () => openSettings());
   el.settingsCancel.addEventListener('click', closeSettings);
   for (const [input, toggle] of tokenFields) {
@@ -4995,6 +5186,7 @@
     if (hookFields.length) U.store.set('hooks', hookPrefs);
     errorReports.save();
     closeSettings();
+    renderMineBtn();
     // se reconecta lo que cambió: un token de GitLab nuevo no gasta la cuota de GitHub. Si no cambió
     // nada, todo, como dice el botón
     const changed = (tab) =>
@@ -5146,9 +5338,10 @@
     const q = new URLSearchParams(location.search);
     // ?repo=a/b&repo=c/d (o separados por comas): los repos a seguir, el primero a la vista
     urlRepos = q.getAll('repo').flatMap((r) => r.split(',')).map((r) => r.trim()).filter(Boolean);
+    if (HOST) urlRepos = urlRepos.slice(0, 1); // en el anfitrión, un repo: sin pestañas no se podría pasar a otro
     // compartido desde el menú del móvil (share_target del manifiesto): ese repo se abre a la vista, y los
     // ?shared_*= salen de la dirección (recargar o copiar el enlace no los arrastra; ?repo= lo pone saveTabs)
-    const shared = EMBED ? '' : U.sharedRepo(q);
+    const shared = EMBED || HOST ? '' : U.sharedRepo(q);
     if (shared) urlRepos.unshift(shared);
     if (U.SHARE_PARAMS.some((k) => q.has(k))) {
       const url = new URL(location.href);
@@ -5170,7 +5363,7 @@
     initialText = !EMBED && GB.textview.openParam(q);
     initialPr = EMBED ? 0 : GB.search.prParam(q);
     initialConflicts = !EMBED && GB.health.conflictsParam(q);
-    initialTV = !EMBED && q.has('tv') && !/^(0|false|no|off)$/i.test(q.get('tv'));
+    initialTV = !EMBED && !HOST && q.has('tv') && !/^(0|false|no|off)$/i.test(q.get('tv'));
     initialAll = EMBED ? false : GB.overview.allParam(q);
     const av = EMBED ? null : GB.allspace.viewParam(q); // ?all=3d: la vista conjunta en 3D (sin guardarlo)
     if (av) allView = av;
@@ -5180,10 +5373,12 @@
 
   /** Sigue los repos guardados y los de la URL; muestra el de la URL, el último que se miraba o el primero. */
   function start() {
-    wantAll = !EMBED && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
-    const saved = U.store.get('repos', null);
-    const shown = U.store.get('repo', null);
-    const list = EMBED ? [] : Array.isArray(saved) ? saved : typeof shown === 'string' ? [shown] : []; // antes se seguía uno solo
+    renderMineBtn();
+    wantAll = !EMBED && !HOST && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
+    // en el anfitrión, solo los de ?repo=: nada de lo guardado en este navegador
+    const saved = HOST ? null : U.store.get('repos', null);
+    const shown = HOST ? null : U.store.get('repo', null);
+    const list = EMBED || HOST ? [] : Array.isArray(saved) ? saved : typeof shown === 'string' ? [shown] : []; // antes se seguía uno solo
     const parse = (input) => (typeof input === 'string' && U.parseRepo(input)) || null;
     const repos = new Map(); // clave -> repo: los guardados y después los de la URL, sin repetir
     for (const p of [...list, ...urlRepos].map(parse)) if (p && !repos.has(keyOf(p))) repos.set(keyOf(p), p);
@@ -5199,8 +5394,8 @@
       tabs.filter((x) => x !== first).forEach((x, i) => startTab(x, (i + 1) * STAGGER));
       showTab(first);
     }
-    // ?repo=org:nombre: sus repos se suman después, con la lista de GitHub
-    for (const input of urlRepos) {
+    // ?repo=org:nombre: sus repos se suman después, con la lista de GitHub (en el anfitrión no: no se sigue ninguna)
+    for (const input of HOST ? [] : urlRepos) {
       if (parse(input)) continue;
       const grp = U.parseGroup(input);
       const who = !grp && U.parseOwner(input);
@@ -5221,10 +5416,13 @@
         const live = tabs.filter((x) => !x.demo);
         if (live.length > 1) showTab(live[(live.indexOf(active) + 1) % live.length]);
       }, rotate * 1000);
-    setTimeout(refreshOwners, 5000 + MAX_REPOS * STAGGER);
-    setInterval(refreshOwners, OWNER_REFRESH);
-    setTimeout(pollOrgEvents, 8000 + MAX_REPOS * STAGGER);
-    setInterval(pollOrgEvents, ORG_EVENTS_EVERY);
+    if (!HOST) {
+      // las organizaciones seguidas: su lista y sus eventos (en el anfitrión no hay ninguna)
+      setTimeout(refreshOwners, 5000 + MAX_REPOS * STAGGER);
+      setInterval(refreshOwners, OWNER_REFRESH);
+      setTimeout(pollOrgEvents, 8000 + MAX_REPOS * STAGGER);
+      setInterval(pollOrgEvents, ORG_EVENTS_EVERY);
+    }
     if (initialPractice) {
       if (initialPractice.custom) startPractice(null, GB.gitsim.customExercise(initialPractice.custom), initialPractice.solution);
       else startPractice(initialPractice.index);

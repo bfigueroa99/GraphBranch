@@ -135,3 +135,27 @@ test('statusKey: un 404 o la cuota agotada no se rotulan «Sin conexión»', () 
   assert.equal(U.statusKey({ state: 'error' }), 'status.error');
   assert.equal(U.statusKey({ state: 'inventado' }), null);
 });
+
+test('U.spreadRepos: «Mis repos» da primero una pestaña a cada dueño sin ninguna y después los de push más reciente', () => {
+  const U = load({});
+  const r = (owner, name, day) => ({ owner, name, pushedAt: `2026-11-${String(day).padStart(2, '0')}T00:00:00Z` });
+  const yo = [r('ana', 'notas', 20), r('ana', 'blog', 18), r('ana', 'viejo', 2)];
+  const acme = [r('acme', 'api', 19), r('acme', 'web', 17), r('acme', 'docs', 16)];
+  const quieta = [r('quieta', 'unico', 1)];
+  const names = (list) => Array.from(list, (p) => `${p.owner}/${p.name}`);
+  // con 4 pestañas libres: el más reciente de cada dueño (también el de la organización quieta) y después el más reciente que queda
+  assert.deepEqual(names(U.spreadRepos([yo, acme, quieta], 4)), ['ana/notas', 'acme/api', 'ana/blog', 'quieta/unico']);
+  // con 2, los dueños de push más reciente primero: la quieta se queda sin pestaña
+  assert.deepEqual(names(U.spreadRepos([yo, acme, quieta], 2)), ['ana/notas', 'acme/api']);
+  // un dueño con un repo ya abierto no necesita otro: lo que queda va a los de push más reciente
+  const open = new Set(['acme/web']);
+  const isOpen = (p) => open.has(`${p.owner}/${p.name}`);
+  assert.deepEqual(names(U.spreadRepos([yo, acme, quieta], 3, isOpen)), ['ana/notas', 'acme/api', 'quieta/unico']);
+  assert.deepEqual(names(U.spreadRepos([yo, acme, quieta], 2, isOpen)), ['ana/notas', 'quieta/unico'], 'acme ya tiene pestaña: la quieta va antes que el segundo de acme');
+  // sin lugar, nada; con lugar de sobra, todos una vez, sin los abiertos
+  assert.deepEqual(names(U.spreadRepos([yo, acme], 0)), []);
+  assert.equal(U.spreadRepos([yo, acme, quieta], 50, isOpen).length, 6);
+  // listas vacías, rotas o sin fecha no rompen nada
+  assert.deepEqual(names(U.spreadRepos([[], null, [{ owner: 'x', name: 'y', pushedAt: null }, null]], 5)), ['x/y']);
+  assert.deepEqual(names(U.spreadRepos(null, 5)), []);
+});

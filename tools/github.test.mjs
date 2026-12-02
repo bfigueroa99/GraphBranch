@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { fakeGitHub, fakeGraphQL } from './fake-github.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const code = (file) => readFileSync(join(root, 'js', file), 'utf8');
@@ -49,130 +50,6 @@ function load(gh) {
   return ctx.GB;
 }
 
-function fakeGitHub() {
-  const gh = {
-    repo: { name: 'r', owner: { login: 'o' }, default_branch: 'main', html_url: 'https://github.com/o/r' },
-    commits: new Map(),
-    branches: new Map(), // nombre -> sha
-    events: [], // lo más reciente primero, como la API
-    manyBranches: false, // la lista de ramas dice que hay más páginas (modo events)
-    failOnce: null, // (ruta) => true: esa consulta falla por red una vez
-    onFetch: null, // (ruta) => …: corre justo antes de responder, para simular algo a mitad de un ciclo
-    pulls: [], // PRs como los da la API (los más recién actualizados, primero en la lista)
-    override: null, // (ruta) => { status, body } para responder otra cosa, o nada para seguir normal
-    tags: null, // [{ name, commit: { sha } }] (si es null, /tags da 404)
-    forks: null, // forks como los da /forks (si es null, 404)
-    prCommits: null, // número de PR -> fecha ISO de su primer commit, como /pulls/:n/commits (si es null, 404)
-    prReviews: null, // número de PR -> sus revisiones como las da /pulls/:n/reviews (un número que no está, 404)
-    deployments: null, // despliegues como los da la API, el más nuevo primero (si es null, 404)
-    deployStatuses: null, // id del despliegue -> estados como los da /statuses, el más nuevo primero (si es null, 404)
-    checks: null, // sha -> check-runs del commit (si es null, la API de checks no existe)
-    calls: [],
-    base: 'https://api.github.com', // la API a la que responde; cualquier otro host falla, como si no llegara
-    urls: [], // las URL completas pedidas
-  };
-  let n = 0;
-  gh.commit = (sha, parent = null) => {
-    const date = new Date(Date.UTC(2026, 0, 1) + ++n * 60000).toISOString();
-    gh.commits.set(sha, {
-      sha,
-      parents: parent ? [{ sha: parent }] : [],
-      commit: { message: `commit ${sha}`, author: { name: 'ana', date }, committer: { date } },
-      html_url: `https://github.com/o/r/commit/${sha}`,
-    });
-  };
-  gh.event = (type, payload) => {
-    const ev = { id: String(1000 + gh.events.length), type, actor: { login: 'ana' }, created_at: new Date().toISOString(), payload };
-    gh.events.unshift(ev);
-    return ev;
-  };
-  gh.push = (branch, sha, parent) => {
-    gh.commit(sha, parent);
-    gh.branches.set(branch, sha);
-    return gh.event('PushEvent', { ref: `refs/heads/${branch}`, head: sha });
-  };
-
-  function route(path) {
-    const u = new URL('https://api.github.com' + path); // solo para leer la ruta y sus parámetros
-    const p = u.pathname;
-    if (p === '/repos/o/r') return { body: gh.repo };
-    if (p === '/repos/o/r/branches') {
-      const all = [...gh.branches].map(([name, sha]) => ({ name, commit: { sha }, protected: false }));
-      const headers = gh.manyBranches ? { Link: `<${gh.base}/repos/o/r/branches?per_page=100&page=2>; rel="next"` } : {};
-      return { body: all.slice(0, Number(u.searchParams.get('per_page'))), headers };
-    }
-    if (p === '/repos/o/r/events') return { body: gh.events };
-    if (p === '/repos/o/r/commits') {
-      let sha = gh.branches.get(u.searchParams.get('sha')) || u.searchParams.get('sha');
-      if (!gh.commits.has(sha)) return { status: 404, body: { message: 'No commit found' } };
-      const out = [];
-      const only = u.searchParams.get('path'); // gh.touched: ruta -> shas que la tocaron
-      while (sha && out.length < Number(u.searchParams.get('per_page'))) {
-        const c = gh.commits.get(sha);
-        if (!only || gh.touched?.[only]?.includes(sha)) out.push(c);
-        sha = c.parents[0]?.sha;
-      }
-      return { body: out };
-    }
-    const one = p.match(/^\/repos\/o\/r\/pulls\/(\d+)$/);
-    if (one) {
-      const pr = gh.pulls.find((x) => x.number === Number(one[1]));
-      return pr ? { body: pr } : { status: 404, body: { message: 'Not Found' } };
-    }
-    if (p === '/repos/o/r/pulls') {
-      // como la API: sin merged_by en las listas, ordenados por la última actualización
-      const state = u.searchParams.get('state') || 'open';
-      const list = gh.pulls
-        .filter((x) => state === 'all' || x.state === state)
-        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
-        .slice(0, Number(u.searchParams.get('per_page')) || 30)
-        .map(({ merged_by, ...x }) => x);
-      return { body: list };
-    }
-    if (p === '/repos/o/r/tags') return gh.tags ? { body: gh.tags } : { status: 404, body: { message: 'Not Found' } };
-    const prCommits = p.match(/^\/repos\/o\/r\/pulls\/(\d+)\/commits$/);
-    if (prCommits) return gh.prCommits ? (gh.prCommits.has(Number(prCommits[1])) ? { body: [{ commit: { author: { date: gh.prCommits.get(Number(prCommits[1])) } } }] } : { status: 404, body: { message: 'Not Found' } }) : { status: 404, body: { message: 'Not Found' } };
-    const prReviews = p.match(/^\/repos\/o\/r\/pulls\/(\d+)\/reviews$/);
-    if (prReviews) return gh.prReviews?.has(Number(prReviews[1])) ? { body: gh.prReviews.get(Number(prReviews[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
-    if (p === '/repos/o/r/forks') return gh.forks ?{ body: gh.forks } : { status: 404, body: { message: 'Not Found' } };
-    if (p === '/repos/o/r/deployments') return gh.deployments ? { body: gh.deployments } : { status: 404, body: { message: 'Not Found' } };
-    const dst = p.match(/^\/repos\/o\/r\/deployments\/(\d+)\/statuses$/);
-    if (dst) return gh.deployStatuses?.has(Number(dst[1])) ? { body: gh.deployStatuses.get(Number(dst[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
-    const runs = p.match(/^\/repos\/o\/r\/commits\/([^/]+)\/check-runs$/);
-    if (runs) return gh.checks ? { body: { total_count: 0, check_runs: gh.checks.get(runs[1]) || [] } } : { status: 404, body: { message: 'Not Found' } };
-    if (p.startsWith('/repos/o/r/compare/')) return { body: { total_commits: 1, ahead_by: 1, commits: [] } };
-    return { status: 404, body: { message: 'Not Found' } };
-  }
-
-  gh.fetch = async (url, opts = {}) => {
-    gh.urls.push(url);
-    if (!url.startsWith(gh.base)) throw new TypeError('Failed to fetch'); // otro host: no hay quien responda
-    const path = url.slice(gh.base.length).replace(/^\/api(?=\/graphql)/, '');
-    gh.calls.push(path);
-    gh.onFetch?.(path);
-    if (gh.failOnce?.(path)) {
-      gh.failOnce = null;
-      throw new TypeError('Failed to fetch');
-    }
-    const { status = 200, body, headers = {} } = gh.override?.(path, opts) || route(path);
-    const json = JSON.stringify(body);
-    const etag = `"${json.length}-${[...json].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 0)}"`;
-    const inm = opts.headers?.['If-None-Match'];
-    const res = (st, b, h) => {
-      const hs = new Map(Object.entries(h).map(([k, v]) => [k.toLowerCase(), String(v)]));
-      return {
-        status: st,
-        ok: st >= 200 && st < 300,
-        headers: { get: (k) => hs.get(k.toLowerCase()) ?? null },
-        text: async () => b,
-        json: async () => JSON.parse(b),
-      };
-    };
-    if (status === 200 && inm === etag) return res(304, 'null', headers);
-    return res(status, json, status === 200 ? { ...headers, ETag: etag } : headers);
-  };
-  return gh;
-}
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
@@ -314,12 +191,14 @@ test('modo lista: los PRs que solo salen de la página de abiertos no se consult
   gh.repo.open_issues_count = 64; // GitHub cuenta issues y PRs juntos: 4 issues y 60 PRs
   gh.repo.stargazers_count = 321;
   gh.repo.forks_count = 42;
+  gh.repo.size = 2_100_000; // KB, como lo da GitHub
   const { src, updates } = connect(gh);
   await src.cycle();
   assert.equal(src.data.pulls.size, 50); // la página de los 50 actualizados más recientemente
   assert.equal(src.data.repo.openItems, 64, 'el total de issues y PRs abiertos sale de la consulta del repo, sin otra');
   assert.equal(src.data.repo.stars, 321, 'las estrellas salen de la misma consulta del repo');
   assert.equal(src.data.repo.forks, 42, 'los forks también, sin otra consulta');
+  assert.equal(src.data.repo.sizeKB, 2_100_000, 'el tamaño en disco (el alto de su árbol en la vista conjunta 3D), de la misma consulta');
 
   // tres PRs viejos se actualizan (entran a la página y desplazan a otros tres, que siguen abiertos),
   // uno de la página se fusiona y otro se cierra
@@ -548,6 +427,79 @@ test('la lista de una organización lleva el token, si hay', async () => {
   assert.deepEqual(seen, ['Bearer ghp_x']);
 });
 
+test('@usuario del propio token: sus repos con /user/repos (también los privados), y /user se pregunta una vez', async () => {
+  const gh = fakeGitHub();
+  gh.override = (path) => {
+    if (path === '/user') return { body: { login: 'Ana', type: 'User' } };
+    if (path.startsWith('/user/repos?')) return { body: [listed('secreto', { owner: { login: 'Ana' }, private: true }), listed('notas', { owner: { login: 'Ana' } })] };
+    if (path.startsWith('/users/bea/repos?')) return { body: [listed('suyo', { owner: { login: 'bea' } })] };
+    return null;
+  };
+  const GB = load(gh);
+  const list = await GB.GitHubSource.ownerRepos('ana', { token: 'ghp_ana' });
+  assert.deepEqual(Array.from(list, (r) => `${r.owner}/${r.name}:${r.private}`), ['Ana/secreto:true', 'Ana/notas:false'], 'con sus privados, sin distinguir mayúsculas en el nombre');
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]), ['/orgs/ana/repos', '/user', '/user/repos']);
+  const q = new URL('https://api.github.com' + gh.calls[2]).searchParams;
+  assert.equal(q.get('affiliation'), 'owner', 'solo los suyos: ni los de sus organizaciones ni en los que colabora');
+  assert.equal(q.get('sort'), 'pushed');
+  assert.equal(q.get('type'), null, 'GitHub responde 422 a type junto con affiliation');
+
+  gh.calls.length = 0;
+  await GB.GitHubSource.ownerRepos('Ana', { token: 'ghp_ana' }); // la renovación de cada 30 minutos
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]), ['/orgs/Ana/repos', '/user/repos'], 'quién es el token ya se sabe');
+
+  gh.calls.length = 0;
+  const otro = await GB.GitHubSource.ownerRepos('bea', { token: 'ghp_ana' });
+  assert.deepEqual(Array.from(otro, (r) => r.name), ['suyo']);
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]), ['/orgs/bea/repos', '/users/bea/repos'], 'otro usuario, con el mismo token: sus repos públicos, como siempre');
+});
+
+test('«Mis repos»: el usuario del token y sus organizaciones, de /user/orgs y de los repos en que es miembro, cada una una vez', async () => {
+  const gh = fakeGitHub();
+  const org = (login) => ({ owner: { login, type: 'Organization' } });
+  gh.override = (path) => {
+    if (path === '/user') return { body: { login: 'ana' } };
+    if (path.startsWith('/user/repos?')) return { body: [listed('api', org('Acme')), listed('web', org('acme')), listed('curso-1', org('curso')), listed('ajeno', { owner: { login: 'bea', type: 'User' } })] };
+    if (path.startsWith('/user/orgs?')) return { body: [{ login: 'quieta' }, { login: 'ACME' }, { login: 'ana' }] };
+    return null;
+  };
+  const GB = load(gh);
+  const v = await GB.GitHubSource.viewerOwners({ token: 'ghp_ana' });
+  assert.deepEqual(plain(v), { login: 'ana', orgs: ['Acme', 'curso', 'quieta'] }, 'primero las de push más reciente, después las que no tienen repos a la vista; ni ella misma ni bea, en cuyo repo solo colabora');
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]).sort(), ['/user', '/user/orgs', '/user/repos']);
+  const q = new URL('https://api.github.com' + gh.calls.find((c) => c.startsWith('/user/repos?'))).searchParams;
+  assert.equal(q.get('affiliation'), 'organization_member');
+  assert.equal(q.get('sort'), 'pushed');
+});
+
+test('«Mis repos» con un token clásico sin read:org (403 en /user/orgs): las organizaciones salen de sus repos', async () => {
+  const gh = fakeGitHub();
+  gh.override = (path) => {
+    if (path === '/user') return { body: { login: 'ana' } };
+    if (path.startsWith('/user/repos?')) return { body: [listed('api', { owner: { login: 'acme', type: 'Organization' } })] };
+    if (path.startsWith('/user/orgs?')) return { status: 403, body: { message: 'You need at least read:org scope or user scope to list your organizations.' } };
+    return null;
+  };
+  const GB = load(gh);
+  assert.deepEqual(plain(await GB.GitHubSource.viewerOwners({ token: 'ghp_ana' })), { login: 'ana', orgs: ['acme'] });
+});
+
+test('«Mis repos» con un token que no vale o sin token: lo dice, y un fallo de /user no se recuerda', async () => {
+  const gh = fakeGitHub();
+  let valid = false;
+  gh.override = (path) => {
+    if (path === '/user') return valid ? { body: { login: 'ana' } } : { status: 401, body: { message: 'Bad credentials' } };
+    if (path.startsWith('/user/')) return { body: [] };
+    return null;
+  };
+  const GB = load(gh);
+  await assert.rejects(GB.GitHubSource.viewerOwners({ token: 'ghp_viejo' }), (err) => err.kind === 'auth' && err.msg.key === 'err.auth');
+  await assert.rejects(GB.GitHubSource.viewerOwners({ token: '' }), (err) => err.kind === 'auth');
+  assert.equal(gh.calls.filter((c) => c === '/user').length, 1, 'sin token no se pregunta nada');
+  valid = true;
+  assert.deepEqual(plain(await GB.GitHubSource.viewerOwners({ token: 'ghp_viejo' })), { login: 'ana', orgs: [] }, 'el token ya vale: se vuelve a preguntar');
+});
+
 test('eventos de una organización: una consulta, solo lo nuevo, con el repo de cada uno', async () => {
   const gh = fakeGitHub();
   const ev = (id, repo, type, payload) => ({ id: String(id), type, repo: { name: repo }, actor: { login: 'ana' }, created_at: `2026-01-01T00:00:0${id}Z`, payload });
@@ -573,31 +525,6 @@ test('eventos de una organización: un usuario (404) no da nada y no falla', asy
 /* CI en el grafo: el estado de los checks de la cabeza de cada rama y de cada PR; la rama por defecto
    que se pone en rojo avisa una sola vez. */
 
-/** GraphQL falso: responde la consulta del ciclo y las de historia con el estado de checks de `ci`. */
-function fakeGraphQL(gh, ci, commit = {}) {
-  const fetch = gh.fetch;
-  gh.fetch = (url, opts = {}) => {
-    if (!url.endsWith('/graphql')) return fetch(url, opts);
-    const { query } = JSON.parse(opts.body);
-    const target = (sha, state) => ({ oid: sha, committedDate: '2026-01-01T00:00:00Z', statusCheckRollup: state ? { state } : null });
-    const repository = {};
-    if (query.includes('defaultBranchRef')) {
-      Object.assign(repository, {
-        defaultBranchRef: { name: 'main', target: target('a1', ci.main) },
-        all: { totalCount: 1 },
-        pullRequests: ci.noPulls ? null : { // null: el token no puede leer PRs
-          totalCount: 1,
-          nodes: [{ number: 7, title: 'x', isDraft: false, url: 'u', headRefName: 'feat', baseRefName: 'main', isCrossRepository: false, createdAt: '2020-01-01T00:00:00Z', author: null, commits: { nodes: [{ commit: { statusCheckRollup: { state: ci.pr } } }] }, ...ci.prNode }],
-        },
-      });
-    }
-    for (const m of query.matchAll(/(h\d+): object\(oid: "([^"]+)"/g)) {
-      repository[m[1]] = { history: { nodes: [{ oid: m[2], url: 'u', committedDate: '2026-01-01T00:00:00Z', messageHeadline: 'c', author: null, parents: { nodes: [] }, ...commit }] } };
-    }
-    const body = JSON.stringify({ data: { rateLimit: { cost: 1, remaining: 4000, limit: 5000, resetAt: '2030-01-01T00:00:00Z' }, repository } });
-    return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) });
-  };
-}
 
 test('CI con GraphQL: estado en la rama por defecto y en los PRs, y un aviso al ponerse en rojo', async () => {
   const gh = fakeGitHub();
@@ -2116,4 +2043,73 @@ test('la cola de fusión: otro error de GraphQL no apaga la cola, y sin token (R
   const r = connect(rest).src;
   await r.cycle();
   assert.equal(r.data.pulls.get(3).queue ?? null, null, 'el REST no da la cola: nada');
+});
+
+/* Modo anfitrión: dentro del marco aislado de PantherIA la página no tiene red propia; todo lo de GitHub va por
+   `GB.host.fetch` (el anfitrión lo hace con el token del repo abierto). El `fetch` global de la prueba falla si lo llaman. */
+
+/** Como `connect`, pero con un `fetch` global que falla y un `GB.host` activo que contesta con la API falsa. */
+function connectHost(gh, token = 'host') {
+  const GB = load({ fetch: () => assert.fail('fetch global en modo anfitrión') });
+  const via = [];
+  const sent = [];
+  GB.host = { active: true, TOKEN: 'host', fetch: (u, o = {}) => (via.push(u), sent.push(o), gh.fetch(u, o)) };
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r', token, apiUrl: '', marks: true });
+  src.on('update', () => {});
+  src.running = true;
+  src.cycle = async () => {
+    await src.loop();
+    clearTimeout(src.timer);
+  };
+  return { src, via, sent, GB };
+}
+
+test('en modo anfitrión, ningún fetch propio: todo por GB.host.fetch', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  fakeGraphQL(gh, { main: 'SUCCESS', pr: 'SUCCESS' });
+  const { src, via } = connectHost(gh);
+  await src.cycle();
+  assert.equal(src.mode, 'graphql');
+  assert.ok(via.length > 0 && via.every((u) => u.startsWith('https://api.github.com/')));
+});
+
+test('en modo anfitrión no se consulta Scorecard', async () => {
+  const gh = fakeGitHub();
+  gh.repo = { ...gh.repo, private: false };
+  gh.push('main', 'a1');
+  const { src, via } = connectHost(gh);
+  await src.cycle();
+  assert.equal(src.scorecardProject(), null);
+  assert.equal(await src.syncScorecard(), false);
+  assert.ok(!via.some((u) => u.includes('scorecard')));
+  // control: sin anfitrión, el mismo repo sí se consulta
+  const plainSrc = connect(gh).src;
+  await plainSrc.cycle();
+  assert.ok(plainSrc.scorecardProject());
+});
+
+test('un 304 por el anfitrión reusa la caché', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const { src, GB } = connectHost(gh, ''); // REST: sus GET llevan ETag (GraphQL es POST)
+  const seen = []; // [estado, ¿se pidió el cuerpo?] de cada respuesta del anfitrión
+  GB.host.fetch = async (u, o = {}) => {
+    const r = await gh.fetch(u, o);
+    const e = { status: r.status, bodyRead: false };
+    seen.push(e);
+    // la forma ResponseLike de host.js: un 304 llega con el cuerpo vacío
+    return { status: r.status, ok: r.ok, statusText: '', headers: r.headers, text: async () => ((e.bodyRead = true), r.status === 304 ? '' : await r.text()) };
+  };
+  await src.cycle();
+  const branches = [...src.data.branches.keys()];
+  assert.ok(branches.length > 0);
+  assert.ok(!seen.some((e) => e.status === 304), 'la primera vuelta no tiene caché');
+  const before = seen.length;
+  await src.cycle();
+  const second = seen.slice(before);
+  const hits = second.filter((e) => e.status === 304);
+  assert.ok(hits.length > 0, 'la segunda vuelta recibió al menos un 304');
+  assert.ok(hits.every((e) => !e.bodyRead), 'de un 304 no se vuelve a pedir el cuerpo');
+  assert.deepEqual([...src.data.branches.keys()], branches, 'el 304 deja los mismos datos');
 });

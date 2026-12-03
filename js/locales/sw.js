@@ -871,6 +871,8 @@ GB.i18n.define('sw', {
   'all.view2d': 'Kila hazina katika kadi yake',
   'all.spaceAria': 'Hazina zote katika 3D ({n}): kila moja ni mti, mrefu zaidi kadiri ilivyo kubwa',
   'all.spaceHint': 'Kila mti ni hazina: urefu wake ni ukubwa wake, taji hupanuka kwa matawi yake na shina ni tawi chaguo-msingi, jipya zaidi juu. Buruta kuzungusha msitu, gurudumu hukuza; jina hufungua hazina kwenye kichupo chake.',
+  'all.walk': 'Tembea msituni',
+  'all.walkHint': 'Unatembea kati ya miti: W A S D au vitufe vya mishale kusogea, buruta kutazama pande zote, Shift kukimbia. Kwenye skrini ya mguso, buruta upande wa kushoto kutembea na wa kulia kutazama. Esc inakurudisha juu.',
   'all.open': 'fungua kwenye kichupo chake',
   'all.graphAria': 'Grafu ya matawi ya {repo}',
   'all.stats': 'matawi: {branches} · commit: {commits} · PR zilizo wazi: {prs}',

@@ -872,6 +872,8 @@ GB.i18n.define('it', {
   'all.view2d': 'Ogni repository nella sua scheda',
   'all.spaceAria': 'Tutti i repository in 3D ({n}): ognuno è un albero, tanto più alto quanto più è grande',
   'all.spaceHint': 'Ogni albero è un repository: la sua altezza è la sua dimensione, la chioma si allarga con i suoi branch e il tronco è il branch predefinito, con il più recente in cima. Trascina per girare il bosco, la rotellina ingrandisce; il nome apre il repository nella sua scheda.',
+  'all.walk': 'Cammina nel bosco',
+  'all.walkHint': 'Stai camminando tra gli alberi: W A S D o le frecce per muoverti, trascina per guardarti intorno, Maiusc per correre. Su uno schermo touch, trascina nella metà sinistra per camminare e in quella destra per guardare. Esc ti riporta in alto.',
   'all.open': 'apri nella sua scheda',
   'all.graphAria': 'Grafo dei rami di {repo}',
   'all.stats': 'rami: {branches} · commit: {commits} · PR aperte: {prs}',

@@ -871,6 +871,8 @@ GB.i18n.define('hu', {
   'all.view2d': 'Minden repozitórium a saját kártyáján',
   'all.spaceAria': 'Az összes repozitórium 3D-ben ({n}): mindegyik egy fa, minél nagyobb, annál magasabb',
   'all.spaceHint': 'Minden fa egy repozitórium: a magassága a mérete, a lombkorona az ágaival terebélyesedik, a törzs pedig az alapértelmezett ág, a legújabb legfelül. Húzással forgathatod az erdőt, a görgő nagyít; a név a saját lapján nyitja meg a repozitóriumot.',
+  'all.walk': 'Séta az erdőben',
+  'all.walkHint': 'A fák között sétálsz: W A S D vagy a nyílbillentyűk a mozgáshoz, húzással körülnézel, Shift a futáshoz. Érintőképernyőn a bal felén húzva sétálsz, a jobb felén húzva nézel. Az Esc visszavisz fentre.',
   'all.open': 'megnyitás a saját lapján',
   'all.graphAria': '{repo} ággráfja',
   'all.stats': 'ágak: {branches} · commitok: {commits} · nyitott PR-ok: {prs}',

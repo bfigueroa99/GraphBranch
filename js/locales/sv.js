@@ -871,6 +871,8 @@ GB.i18n.define('sv', {
   'all.view2d': 'Varje repo i sitt kort',
   'all.spaceAria': 'Alla repon i 3D ({n}): vart och ett är ett träd, högre ju större det är',
   'all.spaceHint': 'Varje träd är ett repo: höjden är storleken, kronan breder ut sig med grenarna och stammen är standardgrenen, med det nyaste överst. Dra för att vrida skogen, hjulet zoomar; namnet öppnar repot i dess flik.',
+  'all.walk': 'Gå genom skogen',
+  'all.walkHint': 'Du går bland träden: W A S D eller piltangenterna för att röra dig, dra för att se dig omkring, Skift för att springa. På en pekskärm drar du i vänstra halvan för att gå och i högra för att titta. Esc tar dig upp igen.',
   'all.open': 'öppna i dess flik',
   'all.graphAria': 'Grengraf för {repo}',
   'all.stats': 'grenar: {branches} · commits: {commits} · öppna PR: {prs}',

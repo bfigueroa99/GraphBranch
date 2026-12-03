@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Pruebas de js/allspace.js (la vista conjunta en 3D: cada repo, un árbol del mismo bosque), con datos fijos: el tamaño
-   de cada árbol según el del repo, dónde va cada uno, cómo se arma un árbol con el layout de un repo, el relieve del
-   suelo y el parámetro ?all=3d. La escena (Three.js) la prueba el smoke, y las capturas para mirarla, tools/mundos.mjs.
+   de cada árbol según el del repo, dónde va cada uno, cómo se arma un árbol con el layout de un repo (sus gajos y lo
+   que se dibuja de él), el relieve del suelo, el paso de quien camina por el bosque y el parámetro ?all=3d. La escena (Three.js) la prueba el smoke, y las capturas para mirarla, tools/mundos.mjs.
 
      node --test                      todas las pruebas (archivos *.test.mjs)
      node tools/allspace.test.mjs     solo estas */
@@ -15,7 +15,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(join(root, 'js', 'allspace.js'), 'utf8'), ctx, { filename: 'allspace.js' });
-const { viewParam, measure, sizeParts, place, lane, tree, relief, MAX_NODES, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP } = ctx.window.GB.allspace;
+const { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER } = ctx.window.GB.allspace;
 const q = (s) => new URLSearchParams(s);
 const plain = (x) => JSON.parse(JSON.stringify(x)); // los arreglos del contexto de la prueba son de otro reino
 
@@ -193,4 +193,113 @@ test('relief: plano en el claro de cada árbol, lomas en el prado y cerros más 
   assert.ok(Math.max(...far) > 15, 'a lo lejos, cerros');
   assert.ok(far.every(Number.isFinite));
   assert.equal(relief(123.4, -56.7, trees, span), relief(123.4, -56.7, trees, span), 'la misma semilla, el mismo suelo');
+});
+
+test('tree: cada rama es un gajo, de donde nació hasta su commit más nuevo, con su color y sus commits', () => {
+  const m = measure({ commits: 12, branches: 3, sizeKB: 5000 });
+  const t = tree(layout(3, 4), m);
+  const at = new Map(t.nodes.map((n) => [n.sha, n]));
+  assert.deepEqual(plain(t.limbs.map((b) => b.row)), [1, 2], 'un gajo por rama, salvo la por defecto (el tronco)');
+  for (const b of t.limbs) {
+    const tip = at.get(`r${b.row}c3`);
+    const from = at.get('r0c0');
+    assert.deepEqual(plain(b.tip), [tip.x, tip.y, tip.z], 'la punta, en su commit más nuevo');
+    assert.deepEqual(plain(b.from), [from.x, from.y, from.z], 'sale del commit del tronco del que nació');
+    assert.equal(b.parent, 0);
+    assert.equal(b.n, 4);
+    assert.equal(b.color, tip.color);
+  }
+  // una rama que nace de otra (no del tronco): su gajo sale de esa
+  const L = layout(3, 4);
+  L.edges = L.edges.filter((e) => e.to !== 'r2c0');
+  L.edges.push({ id: 'r1c1>r2c0', kind: 'fork', from: 'r1c1', to: 'r2c0', color: 'c3' });
+  // y una fusión de vuelta al tronco no la confunde con donde nació
+  L.edges.push({ id: 'r2c3>r0c3', kind: 'merge', from: 'r2c3', to: 'r0c3', color: 'c3' });
+  const t2 = tree(L, m);
+  const b2 = t2.limbs.find((b) => b.row === 2);
+  const r1c1 = t2.nodes.find((n) => n.sha === 'r1c1');
+  assert.equal(b2.parent, 1);
+  assert.deepEqual(plain(b2.from), [r1c1.x, r1c1.y, r1c1.z]);
+  // sin la arista de donde nació a la vista, sale del tronco, a la altura de su primer commit
+  const L3 = layout(2, 4);
+  L3.edges = L3.edges.filter((e) => e.to !== 'r1c0');
+  const b3 = tree(L3, m).limbs[0];
+  assert.equal(b3.parent, 0);
+  assert.equal(b3.from[0], 0);
+  assert.equal(b3.from[2], 0);
+  assert.ok(b3.from[1] > 0 && b3.from[1] <= tree(L3, m).nodes.find((n) => n.sha === 'r1c0').y);
+  assert.deepEqual(plain(tree({ nodes: [], edges: [], heads: [], rows: [] }, m).limbs), []);
+});
+
+/** Lo que dibuja el esqueleto, sin el objeto de otro reino. */
+const sk = (t, seed, o) => plain(skeleton(t, seed, o));
+const finite = (v) => v.every(Number.isFinite);
+
+test('skeleton: la madera y las hojas de un árbol, sin puntos: un gajo por rama hasta su punta, con hojas en ella', () => {
+  const m = measure({ commits: 40, branches: 8, sizeKB: 40_000 });
+  const t = tree(layout(8, 5), m);
+  const s = sk(t, 42);
+  assert.ok(s.segs.length > t.limbs.length * 2, 'cada gajo, en varios tramos (y con ramitas)');
+  assert.ok(s.segs.every((x) => finite(x.a) && finite(x.b) && x.w > 0), 'tramos con grosor y sin NaN');
+  assert.ok(s.tufts.every((f) => finite(f.p) && f.s > 0), 'manojos de hojas con tamaño');
+  for (const b of t.limbs) {
+    const mine = s.segs.filter((x) => x.color === b.color && x.k > 0);
+    assert.ok(mine.length >= 2, `la rama ${b.row} tiene su madera, teñida de su color`);
+    // el gajo sale del tronco (del eje, a la altura en que nació) y se afina tramo a tramo
+    assert.equal(Math.hypot(mine[0].a[0], mine[0].a[2]), 0);
+    assert.ok(Math.abs(mine[0].a[1] - b.from[1]) < 1e-9);
+    assert.ok(Math.abs(mine[1].w - mine[0].w * TAPER) < 1e-9, 'cada tramo, TAPER veces el anterior');
+    // y llega a su punta, la de su commit más nuevo, con hojas ahí
+    assert.ok(mine.some((x) => Math.hypot(x.b[0] - b.tip[0], x.b[1] - b.tip[1], x.b[2] - b.tip[2]) < 0.5), `la rama ${b.row} llega a su punta`);
+    assert.ok(s.tufts.some((f) => Math.hypot(f.p[0] - b.tip[0], f.p[1] - b.tip[1], f.p[2] - b.tip[2]) < f.s * 1.5), `hojas en la punta de la rama ${b.row}`);
+  }
+  assert.ok(s.segs.filter((x) => x.color == null).every((x) => x.k === 0), 'las ramas de la copa no llevan color: no son ramas del repo');
+  // la misma semilla, el mismo árbol; otra semilla, otro
+  assert.deepEqual(sk(t, 42), s);
+  assert.notDeepEqual(sk(t, 43), s);
+  assert.equal(sk(null).segs.length, 0);
+});
+
+test('skeleton: un gajo que nace de otro sale de la madera de ese, y un repo de una sola rama también es un árbol', () => {
+  const m = measure({ commits: 12, branches: 3, sizeKB: 5000 });
+  const L = layout(3, 4);
+  L.edges = L.edges.filter((e) => e.to !== 'r2c0');
+  L.edges.push({ id: 'r1c1>r2c0', kind: 'fork', from: 'r1c1', to: 'r2c0', color: 'c3' });
+  const t = tree(L, m);
+  const s = sk(t, 7);
+  const child = s.segs.find((x) => x.color === 'c3' && x.k > 0);
+  const parent = s.segs.filter((x) => x.color === 'c2' && x.k > 0);
+  assert.ok(Math.hypot(child.a[0], child.a[2]) > 0.05, 'no sale del tronco: sale del gajo de su rama madre');
+  const near = Math.min(...parent.map((x) => Math.min(Math.hypot(child.a[0] - x.a[0], child.a[1] - x.a[1], child.a[2] - x.a[2]), Math.hypot(child.a[0] - x.b[0], child.a[1] - x.b[1], child.a[2] - x.b[2]))));
+  assert.ok(near < 4, `cerca de la madera de su madre (a ${near.toFixed(2)})`);
+  // una sola rama: sin gajos del repo, pero con ramas de la copa y una copa entera de hojas
+  const lone = sk(tree(layout(1, 6), measure({ commits: 6, branches: 1, sizeKB: 40 })), 3);
+  assert.ok(lone.segs.length >= 5 && lone.segs.every((x) => x.color == null));
+  assert.ok(lone.tufts.length >= 10, `una copa (${lone.tufts.length} manojos)`);
+});
+
+test('skeleton: con miles de ramas, se dibuja una de cada tantas (MAX_LIMBS gajos)', () => {
+  const big = tree(layout(2000, 3), measure({ commits: 6000, branches: 2000, sizeKB: 9e6 }));
+  const s = sk(big, 1);
+  const starts = s.segs.filter((x) => x.k > 0 && x.a[0] === 0 && x.a[2] === 0).length;
+  assert.ok(starts <= MAX_LIMBS, `${starts} gajos salen del tronco`);
+  assert.ok(s.segs.length < MAX_LIMBS * 16 + 100, `${s.segs.length} tramos`);
+  assert.ok(s.segs.every((x) => finite(x.a) && finite(x.b)));
+  assert.ok(sk(big, 1, { maxLimbs: 10 }).segs.length < s.segs.length);
+});
+
+test('collide: quien camina no atraviesa un tronco ni se va más allá del borde', () => {
+  const trunk = { x: 0, z: 0, r: 2 };
+  assert.deepEqual(plain(collide(1, 0, [trunk])), [2, 0], 'adentro del tronco: queda en su borde');
+  assert.deepEqual(plain(collide(3, 4, [trunk])), [3, 4], 'afuera: no se mueve');
+  const [x, z] = collide(0, 0, [trunk]);
+  assert.ok(Math.hypot(x, z) >= 2 - 1e-9, 'justo en el centro: sale igual');
+  assert.deepEqual(plain(collide(10, 0, [], 5)), [5, 0], 'más allá del borde: vuelve a él');
+  // entre dos troncos juntos no queda adentro de ninguno
+  const two = [
+    { x: 0, z: 0, r: 2 },
+    { x: 3, z: 0, r: 2 },
+  ];
+  const [a, b] = collide(1.5, 0.2, two);
+  assert.ok(two.every((o) => Math.hypot(a - o.x, b - o.z) >= o.r - 0.05), `queda en (${a.toFixed(2)}, ${b.toFixed(2)})`);
 });

@@ -7754,6 +7754,69 @@ a.ap-row {
 .as-wrap.is-flat .as-label::after {
   display: none;
 }
+/* a pie por el bosque (allspace.js): el botón, abajo a la derecha, y cómo moverse, abajo a la izquierda mientras se
+   camina; encima de los rótulos (que llevan z-index hasta 200000) */
+.as-walk {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  z-index: 300000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--ink);
+  font: 600 12.5px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+.as-walk[hidden] {
+  display: none;
+}
+.as-walk:hover {
+  border-color: var(--ink-3);
+}
+.as-walk[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.as-walktip {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-start: 10px;
+  z-index: 300000;
+  max-width: min(560px, calc(100% - 250px));
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--ink-2);
+  font: 500 12px/1.4 var(--font-ui);
+  pointer-events: none;
+}
+/* a pie, arrastrar mira (y en una pantalla táctil, camina): el lienzo se queda con el gesto */
+.as-wrap.is-walking .as-canvas {
+  cursor: crosshair;
+  touch-action: none;
+}
+/* la escena toma el foco al hacer clic en ella mientras se camina (para las teclas): sin aro con el puntero */
+.as-wrap:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (max-width: 640px) {
+  .as-walktip {
+    inset-block-end: 52px;
+    inset-inline-end: 10px;
+    max-width: none;
+  }
+}
+html.tv .as-walk,
+html.tv .as-walktip {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .as-label {
     transition: none;

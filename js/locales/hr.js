@@ -879,6 +879,8 @@ GB.i18n.define('hr', {
   'all.view2d': 'Svaki repozitorij na svojoj kartici',
   'all.spaceAria': 'Svi repozitoriji u 3D-u ({n}): svaki je stablo, to više što je veći',
   'all.spaceHint': 'Svako stablo je repozitorij: visina mu je veličina, krošnja se širi s njegovim granama, a deblo je zadana grana, s najnovijim na vrhu. Povucite da okrenete šumu, kotačić zumira; naziv otvara repozitorij u njegovoj kartici.',
+  'all.walk': 'Šetnja šumom',
+  'all.walkHint': 'Hodate među drvećem: W A S D ili strelice za kretanje, povucite za razgledavanje, Shift za trčanje. Na zaslonu osjetljivom na dodir povucite u lijevoj polovici za hodanje, a u desnoj za gledanje. Esc vas vraća gore.',
   'all.open': 'otvori u njegovoj kartici',
   'all.graphAria': 'Graf grana repozitorija {repo}',
   'all.stats': 'grane: {branches} · commitovi: {commits} · otvoreni PR-ovi: {prs}',

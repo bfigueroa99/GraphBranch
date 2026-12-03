@@ -871,6 +871,8 @@ GB.i18n.define('zh-Hant', {
   'all.view2d': '每個儲存庫各在自己的卡片中',
   'all.spaceAria': '3D 中的所有儲存庫（{n}）：每個都是一棵樹，越大越高',
   'all.spaceHint': '每棵樹都是一個儲存庫：高度就是它的大小，樹冠隨分支展開，樹幹是預設分支，最新的在最上面。拖曳可轉動森林，滾輪縮放；點名稱會在它的分頁中開啟儲存庫。',
+  'all.walk': '在森林裡漫步',
+  'all.walkHint': '你正走在樹林間：用 W A S D 或方向鍵移動，拖曳環顧四周，按 Shift 奔跑。在觸控螢幕上，在左半邊拖曳行走，在右半邊拖曳觀看。按 Esc 回到上方。',
   'all.open': '在其分頁中開啟',
   'all.graphAria': '{repo} 的分支圖',
   'all.stats': '分支：{branches} · 提交：{commits} · 開啟中的 PR：{prs}',

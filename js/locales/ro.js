@@ -879,6 +879,8 @@ GB.i18n.define('ro', {
   'all.view2d': 'Fiecare depozit în cardul său',
   'all.spaceAria': 'Toate depozitele în 3D ({n}): fiecare este un copac, cu atât mai înalt cu cât e mai mare',
   'all.spaceHint': 'Fiecare copac este un depozit: înălțimea lui este mărimea lui, coroana se lărgește cu ramurile lui, iar trunchiul este ramura implicită, cu cel mai nou sus. Trage ca să rotești pădurea, rotița mărește; numele deschide depozitul în fila lui.',
+  'all.walk': 'Plimbă-te prin pădure',
+  'all.walkHint': 'Mergi printre copaci: W A S D sau săgețile ca să te miști, trage ca să privești în jur, Shift ca să alergi. Pe un ecran tactil, trage în jumătatea stângă ca să mergi și în cea dreaptă ca să privești. Esc te duce înapoi sus.',
   'all.open': 'deschide în fila lui',
   'all.graphAria': 'Graful ramurilor din {repo}',
   'all.stats': 'ramuri: {branches} · commit-uri: {commits} · PR-uri deschise: {prs}',

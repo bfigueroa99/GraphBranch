@@ -882,6 +882,8 @@ GB.i18n.define('sk', {
   'all.view2d': 'Každý repozitár na svojej karte',
   'all.spaceAria': 'Všetky repozitáre v 3D ({n}): každý je strom, čím väčší, tým vyšší',
   'all.spaceHint': 'Každý strom je repozitár: jeho výška je jeho veľkosť, koruna sa rozrastá s jeho vetvami a kmeň je predvolená vetva, najnovšie navrchu. Ťahaním les otočíte, koliesko priblíži; názov otvorí repozitár v jeho karte.',
+  'all.walk': 'Prechádzka lesom',
+  'all.walkHint': 'Kráčate medzi stromami: W A S D alebo šípky na pohyb, ťahaním sa rozhliadnete, Shift na beh. Na dotykovej obrazovke ťahajte v ľavej polovici na chôdzu a v pravej na rozhliadanie. Esc vás vráti hore.',
   'all.open': 'otvoriť v jeho karte',
   'all.graphAria': 'Graf vetiev {repo}',
   'all.stats': 'vetvy: {branches} · commity: {commits} · otvorené PR: {prs}',

@@ -872,6 +872,8 @@ GB.i18n.define('fr', {
   'all.view2d': 'Chaque dépôt dans sa carte',
   'all.spaceAria': 'Tous les dépôts en 3D ({n}) : chacun est un arbre, d’autant plus haut qu’il est grand',
   'all.spaceHint': 'Chaque arbre est un dépôt : sa hauteur est sa taille, la couronne s’élargit avec ses branches et le tronc est la branche par défaut, le plus récent en haut. Faites glisser pour tourner la forêt, la molette zoome ; le nom ouvre le dépôt dans son onglet.',
+  'all.walk': 'Marcher dans la forêt',
+  'all.walkHint': 'Vous marchez entre les arbres : W A S D ou les flèches pour vous déplacer, faites glisser pour regarder autour, Maj pour courir. Sur un écran tactile, faites glisser dans la moitié gauche pour marcher et dans la droite pour regarder. Échap vous ramène en haut.',
   'all.open': 'ouvrir dans son onglet',
   'all.graphAria': 'Graphe des branches de {repo}',
   'all.stats': 'branches : {branches} · commits : {commits} · PR ouvertes : {prs}',

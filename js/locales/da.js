@@ -871,6 +871,8 @@ GB.i18n.define('da', {
   'all.view2d': 'Hvert repository på sit kort',
   'all.spaceAria': 'Alle repositories i 3D ({n}): hvert er et træ, højere jo større det er',
   'all.spaceHint': 'Hvert træ er et repository: højden er størrelsen, kronen breder sig med grenene, og stammen er standardgrenen med det nyeste øverst. Træk for at dreje skoven, hjulet zoomer; navnet åbner repositoriet i dets fane.',
+  'all.walk': 'Gå gennem skoven',
+  'all.walkHint': 'Du går mellem træerne: W A S D eller piletasterne for at bevæge dig, træk for at se dig omkring, Skift for at løbe. På en touchskærm trækker du i venstre halvdel for at gå og i højre for at se. Esc bringer dig op igen.',
   'all.open': 'åbn i dets faneblad',
   'all.graphAria': 'Grengraf for {repo}',
   'all.stats': 'grene: {branches} · commits: {commits} · åbne PR\'er: {prs}',

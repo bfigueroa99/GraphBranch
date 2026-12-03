@@ -882,6 +882,8 @@ GB.i18n.define('pl', {
   'all.view2d': 'Każde repozytorium na swojej karcie',
   'all.spaceAria': 'Wszystkie repozytoria w 3D ({n}): każde to drzewo, tym wyższe, im większe',
   'all.spaceHint': 'Każde drzewo to repozytorium: jego wysokość to jego rozmiar, korona rozrasta się z gałęziami, a pień to gałąź domyślna, z najnowszym na górze. Przeciągnij, aby obrócić las, kółko przybliża; nazwa otwiera repozytorium w jego karcie.',
+  'all.walk': 'Spacer po lesie',
+  'all.walkHint': 'Idziesz między drzewami: W A S D lub strzałki, by się poruszać, przeciągnij, by się rozejrzeć, Shift, by biec. Na ekranie dotykowym przeciągaj w lewej połowie, by iść, a w prawej, by patrzeć. Esc zabiera cię z powrotem na górę.',
   'all.open': 'otwórz w jego karcie',
   'all.graphAria': 'Graf gałęzi {repo}',
   'all.stats': 'gałęzie: {branches} · commity: {commits} · otwarte PR-y: {prs}',

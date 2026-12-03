@@ -871,6 +871,8 @@ GB.i18n.define('fi', {
   'all.view2d': 'Jokainen repositorio omalla kortillaan',
   'all.spaceAria': 'Kaikki repositoriot 3D:nä ({n}): jokainen on puu, sitä korkeampi mitä suurempi',
   'all.spaceHint': 'Jokainen puu on repositorio: sen korkeus on sen koko, latvus levenee sen haarojen myötä ja runko on oletushaara, uusin ylimpänä. Vedä kääntääksesi metsää, rulla zoomaa; nimi avaa repositorion sen välilehdessä.',
+  'all.walk': 'Kävele metsässä',
+  'all.walkHint': 'Kävelet puiden välissä: W A S D tai nuolinäppäimet liikkumiseen, vedä katsoaksesi ympärillesi, vaihtonäppäin juoksemiseen. Kosketusnäytöllä vedä vasemmalla puoliskolla kävelläksesi ja oikealla katsoaksesi. Esc palauttaa sinut ylös.',
   'all.open': 'avaa sen välilehdellä',
   'all.graphAria': 'Repositorion {repo} haarakaavio',
   'all.stats': 'haarat: {branches} · commitit: {commits} · avoimet PR:t: {prs}',

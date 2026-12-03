@@ -1,25 +1,33 @@
 /* GraphBranch — todos los repos en 3D: la vista conjunta como un bosque. Cada repo seguido es un árbol de un mismo
    claro, y su tamaño es el del repo: el alto sale de su tamaño en disco (o, si el servicio no lo da, de sus commits), la
    copa se abre con sus ramas y el tronco engorda con su historia (cada diez veces más grande, el árbol es 1,7 veces más
-   alto: de un brote de unos KB a una secuoya de GB). El tronco es la rama por defecto, con sus commits a lo largo; las
-   demás ramas salen de él en el punto donde se separaron, como gajos apenas teñidos de su color con sus commits encima,
-   y siguen hacia arriba y hacia afuera en la misma espiral (girasol) que la vista 3D de un repo, con lo más nuevo arriba
-   y manojos de hojas de facetas en las puntas y a media rama. Los árboles se
-   reparten en el claro de mayor a menor, el más grande al centro, sin que se toquen sus copas, y un anillo de pinos
-   (decorado) cierra el claro; los que quedan entre la cámara y el claro se desvanecen para no taparlo. Cada árbol lleva
-   su nombre y sus cifras en un rótulo con un tallo que baja a su copa, que es un botón: abre el repo en su pestaña. Lo
-   que llega a un repo enciende su árbol con una onda en el suelo.
+   alto: de un brote de unos KB a una secuoya de GB). El tronco es la rama por defecto; cada otra rama es un gajo que
+   sale de la madera de la que nació (el tronco u otro gajo), a la altura en que se separó, y sube en curva hasta su
+   punta, la de su commit más nuevo (lo más nuevo, arriba), afinándose, con ramitas a los lados y follaje en las puntas.
+   La madera de una rama va apenas teñida de su color; los commits no se dibujan uno por uno (eran puntos que brillaban
+   dentro de la copa): se leen en la forma del árbol. Los árboles se reparten en el claro de mayor a menor, el más
+   grande al centro, sin que se toquen sus copas, y un anillo de pinos (decorado) cierra el claro; los que quedan entre
+   la cámara y el claro se desvanecen para no taparlo. Cada árbol lleva su nombre y sus cifras en un rótulo con un tallo
+   que baja a su copa, que es un botón: abre el repo en su pestaña. Lo que llega a un repo enciende su árbol con una onda
+   en el suelo.
+
+   Se puede entrar al bosque a pie (el botón «Caminar»): la cámara baja a la altura de los ojos, W A S D o las flechas
+   caminan (Mayús corre), arrastrar mira alrededor y Esc vuelve a la vista de arriba; en una pantalla táctil, la mitad
+   izquierda es para caminar y la derecha para mirar. No se atraviesan troncos ni pinos y el suelo sube y baja.
 
    El mundo se arma con el método de la skill mundo-procedural (skillsf99): todo sale de código y de una semilla fija
-   (el relieve, los pinos del borde, las luciérnagas), así dos capturas de las mismas poses se pueden comparar; la niebla
-   tiene el color del horizonte, que esconde el borde del suelo, y algo se mueve siempre (las copas con el viento, el
-   polen de día y las luciérnagas de noche). `tools/mundos.mjs` saca las poses fijas para la revisión que solo ve las
-   imágenes.
+   (el relieve, los pinos del borde, el pasto, las hojas y las luciérnagas), así dos capturas de las mismas poses se
+   pueden comparar; la niebla tiene el color del horizonte, que esconde el borde del suelo, y algo se mueve siempre (las
+   copas y el pasto con el viento, y de noche las luciérnagas a ras de suelo). Las hojas son tarjetas con su textura
+   recortada, iluminadas como la superficie de la copa (más oscuras adentro), y el sol (de noche, la luna) proyecta
+   sombras, que se calculan solo cuando el bosque cambia. `tools/mundos.mjs` saca las poses fijas para la revisión que
+   solo ve las imágenes.
 
-   No hace consultas: dibuja los layouts que la vista conjunta ya calcula para cada tarjeta. Los commits de todos van en
-   una nube de puntos; troncos, gajos, hojas, sombras y pinos son mallas instanciadas (pocas llamadas de dibujo, haya los
-   repos que haya), y lo que pase de MAX_WOOD gajos va en un objeto de líneas. El cuadro no crea objetos. Cada árbol muestra como mucho sus MAX_NODES commits más nuevos. Con
-   movimiento reducido no gira ni se mece: se dibuja solo cuando algo cambia. Todo texto del repo entra con textContent. */
+   No hace consultas: dibuja los layouts que la vista conjunta ya calcula para cada tarjeta. Troncos, madera, hojas,
+   pasto, sombras y pinos son mallas instanciadas (pocas llamadas de dibujo, haya los repos que haya), con tope:
+   MAX_LIMBS gajos por árbol, MAX_WOOD tramos de madera y MAX_LEAVES hojas entre todos. El cuadro no crea objetos. Cada
+   árbol toma como mucho sus MAX_NODES commits más nuevos. Con movimiento reducido no gira ni se mece: se dibuja solo
+   cuando algo cambia. Todo texto del repo entra con textContent. */
 (function (GB) {
   'use strict';
 
@@ -34,9 +42,17 @@
   const RIPPLE = 2600; // lo que dura la onda de una novedad
   const NEWS = 4000; // lo que el rótulo de un repo queda encendido tras una novedad
   const AMBIENT_MS = 31; // con algo moviéndose solo, se dibuja a ~30 fps
-  const FIREFLIES = 300; // polen de día, luciérnagas de noche
+  const FIREFLIES = 160; // las luciérnagas de la noche, a ras de suelo (de día no hay nada flotando)
   const PINES = 170; // los pinos del borde del bosque (decorado: no son repos)
-  const MAX_WOOD = 16000; // gajos con volumen entre todos los árboles; los demás, líneas
+  const GRASS = 12000; // matas de pasto en el claro (se ven solo de cerca)
+  const MAX_LIMBS = 120; // gajos por árbol: con más ramas, se dibuja una de cada tantas
+  const MAX_WOOD = 20000; // tramos de madera entre todos los árboles (gajos, ramitas y ramas de la copa)
+  const MAX_LEAVES = 70000; // tarjetas de hojas entre todos los árboles
+  const TAPER = 0.8; // lo que se afina la madera en cada tramo: la punta de uno es el pie del siguiente
+  const EYE = 1.7; // la altura de los ojos de quien camina por el bosque
+  const WALK = 6; // lo que camina en un segundo…
+  const RUN = 15; // …y lo que corre (con Mayús)
+  const TURN = 1.9; // lo que gira con las flechas, en radianes por segundo
   const SEED = 0x6b1a7e; // la semilla del mundo: siempre el mismo relieve, los mismos pinos
   const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduceMotion = () => !!motionQuery?.matches;
@@ -130,7 +146,7 @@
     const all = L?.nodes || [];
     const kept = all.length > max ? [...all].sort((a, b) => b.x - a.x).slice(0, max) : all;
     const y0 = m.height * BARE;
-    if (!kept.length) return { nodes: [], edges: [], top: r1(m.height * 0.6), trunkTop: r1(m.height * 0.6), radius: 0, y0: r1(y0), ...m };
+    if (!kept.length) return { nodes: [], edges: [], limbs: [], top: r1(m.height * 0.6), trunkTop: r1(m.height * 0.6), radius: 0, y0: r1(y0), ...m };
     let minX = Infinity;
     let maxX = -Infinity;
     for (const n of kept) {
@@ -174,7 +190,41 @@
       if (!a || !b) continue;
       edges.push({ a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], color: e.color, kind: e.kind, limb: a.row !== b.row, trunk: !a.row && !b.row });
     }
-    return { nodes, edges, top: r1(top), trunkTop: r1(trunkTop || Math.min(top, y0 + 1)), radius: r1(radius), y0: r1(y0), ...m };
+    return { nodes, edges, limbs: limbsOf(nodes, L.edges || [], at, y0), top: r1(top), trunkTop: r1(trunkTop || Math.min(top, y0 + 1)), radius: r1(radius), y0: r1(y0), ...m };
+  }
+
+  /** Cada rama de un árbol salvo la por defecto (que es el tronco), para dibujarla como un gajo: { row, color, n,
+      parent, from, tip }. `from`, el commit de otra rama del que nació (la arista `fork`; si no está a la vista, una que
+      llegue de otro carril; si tampoco, el tronco a la altura de su primer commit), y `parent`, el carril de ese commit;
+      `tip`, su commit más nuevo (y `color`, el de él); `n`, sus commits a la vista. En el orden de los carriles. */
+  function limbsOf(nodes, edges, at, y0) {
+    const rows = new Map();
+    for (const p of nodes) {
+      if (!p.row) continue;
+      const b = rows.get(p.row);
+      if (!b) rows.set(p.row, { row: p.row, n: 1, low: p, tip: p });
+      else {
+        b.n++;
+        if (p.y < b.low.y) b.low = p;
+        if (p.y >= b.tip.y) b.tip = p;
+      }
+    }
+    const fork = new Map();
+    for (const e of edges) {
+      const a = e.from && at.get(e.from);
+      const b = e.to && at.get(e.to);
+      if (!a || !b || !b.row || a.row === b.row) continue;
+      const rank = (e.kind === 'fork' ? 0 : 1e6) + b.y; // la bifurcación manda sobre una fusión; entre iguales, la más baja
+      const f = fork.get(b.row);
+      if (!f || rank < f.rank) fork.set(b.row, { a, rank });
+    }
+    return [...rows.values()]
+      .sort((p, q) => p.row - q.row)
+      .map((b) => {
+        const f = fork.get(b.row)?.a;
+        const from = f ? [f.x, f.y, f.z] : [0, r1(Math.max(y0, b.low.y - 1.5)), 0];
+        return { row: b.row, color: b.tip.color, n: b.n, parent: f ? f.row : 0, from, tip: [b.tip.x, b.tip.y, b.tip.z] };
+      });
   }
 
   /* ---------- relieve: ruido de valor con semilla (el mismo en cada carga) ---------- */
@@ -208,6 +258,10 @@
     }
     return s / 0.9375;
   }
+  /** La semilla de un repo, de su clave: su árbol sale igual en cada carga. */
+  function seedOf(key) {
+    return [...String(key)].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
+  }
   /** Un generador con semilla (mulberry32): el mismo bosque en cada carga. */
   function rng(seed) {
     let a = seed >>> 0;
@@ -229,6 +283,182 @@
     const far = smooth(span + 25, span * 2.4 + 160, r);
     const hill = far * Math.pow(fbm(x / 120 + 7.3, z / 120 - 3.1), 1.5) * (30 + r * 0.16);
     return roll + hill;
+  }
+
+  /** Lo que se dibuja de un árbol de `tree`: la madera en tramos ({ a, b, w, color, k }: de `a` a `b`, con el grosor `w`
+      al pie, que se afina hasta TAPER·w en la punta, teñida con `k` del color de la rama `color`) y las hojas en manojos
+      ({ p, s }: dónde y de qué tamaño). Cada rama del repo es un gajo que sale de la madera de la que nació (el tronco u
+      otro gajo, si se dibujó) y sube en curva hasta su punta, con ramitas a los lados y un manojo en cada punta; unas
+      ramas de la copa, sin color, y un domo de hojas sobre el tronco completan el árbol (un repo de una sola rama también
+      es un árbol, no un palo). Con más de `maxLimbs` ramas, se dibuja una de cada tantas. `center`: el centro de la copa
+      (para sombrearla, más oscura adentro). Con la semilla `seed`, el mismo árbol en cada carga. */
+  function skeleton(t, seed = 1, { maxLimbs = MAX_LIMBS } = {}) {
+    const segs = [];
+    const tufts = [];
+    if (!t) return { segs, tufts, center: [0, 0, 0] };
+    const rand = rng(seed);
+    const trunkH = Math.max(1, t.trunkTop + 0.6);
+    // el radio del tronco a una altura: el mismo perfil que su malla (con el pie que se abre en raíces)
+    const trunkW = (y) => {
+      const f = clamp(y / trunkH, 0, 1);
+      return t.trunk * (1 - 0.8 * f) * (1 + 0.95 * Math.exp(-f * 20));
+    };
+    const leaf = clamp(t.crown * 0.13 + 1.6, 2, 5.2); // el tamaño de un manojo de hojas
+    const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+    const unit = (v) => {
+      const l = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / l, v[1] / l, v[2] / l];
+    };
+    // hacia afuera del eje del árbol, en horizontal: hacia donde se abre la copa en ese punto
+    const outward = (p) => {
+      const d = Math.hypot(p[0], p[2]);
+      if (d > 1e-3) return [p[0] / d, 0, p[2] / d];
+      const a = rand() * Math.PI * 2;
+      return [Math.cos(a), 0, Math.sin(a)];
+    };
+    /** La curva de un gajo (una Bézier de tres puntos, con un leve vaivén `wob` a mitad de camino): dónde va en s ∈ [0, 1]. */
+    const curve = (F, C, T, wob) => (s) => {
+      const u = 1 - s;
+      const k = Math.sin(Math.PI * s);
+      return [0, 1, 2].map((i) => u * u * F[i] + 2 * u * s * C[i] + s * s * T[i] + wob[i] * k);
+    };
+    /** Una ramita que sale de `p` hacia `dir`, de largo `l` y grosor `w`, que se dobla hacia arriba, con su manojo. */
+    const twig = (p, dir, l, w, color, k, s) => {
+      const m = [p[0] + dir[0] * l * 0.55, p[1] + dir[1] * l * 0.55, p[2] + dir[2] * l * 0.55];
+      const d2 = unit([dir[0], dir[1] + 0.45, dir[2]]);
+      const e = [m[0] + d2[0] * l * 0.45, m[1] + d2[1] * l * 0.45, m[2] + d2[2] * l * 0.45];
+      segs.push({ a: p, b: m, w, color, k }, { a: m, b: e, w: w * TAPER, color, k });
+      tufts.push({ p: e, s });
+    };
+    /** Un gajo de F a T por el punto de control C, con sus ramitas y sus hojas: su curva `P` y su grosor `W` en s (para
+        colgarle otros). */
+    const limb = (F, C, T, w0, color, k) => {
+      const len = Math.hypot(...sub(T, F));
+      const side = unit([rand() - 0.5, (rand() - 0.5) * 0.4, rand() - 0.5]);
+      const P = curve(
+        F,
+        C,
+        T,
+        side.map((v) => v * len * 0.06),
+      );
+      const n = clamp(Math.round(len / 3.5), 2, 6);
+      let prev = P(0);
+      for (let i = 1; i <= n; i++) {
+        const next = P(i / n);
+        segs.push({ a: prev, b: next, w: w0 * Math.pow(TAPER, i - 1), color, k });
+        prev = next;
+      }
+      const W = (s) => w0 * Math.pow(TAPER, clamp(s, 0, 1) * n);
+      // la punta, con su manojo un poco hacia afuera: queda en el borde de la copa
+      const o = outward(T);
+      tufts.push({ p: [T[0] + o[0] * leaf * 0.3, T[1] + leaf * 0.15, T[2] + o[2] * leaf * 0.3], s: leaf * 1.1 });
+      const nt = clamp(Math.floor(len / 5), 1, 4);
+      for (let j = 0; j < nt; j++) {
+        const s = 0.4 + (0.52 * (j + 0.3 + rand() * 0.6)) / nt;
+        const p = P(s);
+        const tan = unit(sub(P(Math.min(1, s + 0.05)), P(Math.max(0, s - 0.05))));
+        const q = outward(p);
+        const a = Math.atan2(q[2], q[0]) + (rand() - 0.5) * 2.4;
+        const dir = unit([Math.cos(a) * 0.9 + tan[0] * 0.3, 0.45 + rand() * 0.5 + tan[1] * 0.3, Math.sin(a) * 0.9 + tan[2] * 0.3]);
+        twig(p, dir, clamp(len * (0.2 + rand() * 0.15), 1.2, leaf * 3), Math.max(0.03, W(s) * 0.55), color, k, leaf * (0.8 + rand() * 0.35));
+      }
+      // y a lo largo de su mitad de afuera, para que la copa sea una masa y no pompones en palitos
+      for (const s of len > 6 ? [0.55, 0.75, 0.9] : [0.75]) {
+        const p = P(s);
+        const q = outward(p);
+        tufts.push({ p: [p[0] + q[0] * leaf * 0.35, p[1] + leaf * 0.1, p[2] + q[2] * leaf * 0.35], s: leaf * (0.8 + rand() * 0.25) });
+      }
+      return { P, W };
+    };
+
+    // las ramas del repo, de abajo arriba: así el gajo del que sale otro ya está (su curva no pasa por sus commits)
+    const all = t.limbs || [];
+    const step = Math.max(1, Math.ceil(all.length / Math.max(1, maxLimbs)));
+    const shown = all.filter((_, i) => i % step === 0).sort((a, b) => a.from[1] - b.from[1] || a.row - b.row);
+    const drawn = new Map();
+    for (const b of shown) {
+      const T = b.tip;
+      const par = b.parent ? drawn.get(b.parent) : null;
+      let F;
+      let wMax;
+      if (par) {
+        // sobre la curva de su padre, a la altura en que nació (como fracción del alto de ese gajo)
+        const s = clamp((b.from[1] - par.y0) / Math.max(1e-6, par.y1 - par.y0), 0.15, 0.95);
+        F = par.P(s);
+        wMax = par.W(s) * 0.8;
+      } else {
+        F = [0, b.from[1], 0];
+        wMax = trunkW(F[1]) * 0.6;
+      }
+      const d = sub(T, F);
+      // sale hacia afuera y después sube: el punto de control, casi en la vertical de la punta y poco más alto que el pie
+      const C = [F[0] + d[0] * 0.8, F[1] + d[1] * 0.22, F[2] + d[2] * 0.8];
+      if (Math.hypot(d[0], d[2]) < 1) {
+        const o = outward(T);
+        const push = Math.min(3, Math.abs(d[1]) * 0.15);
+        C[0] += o[0] * push;
+        C[2] += o[2] * push;
+      }
+      const w0 = Math.max(0.05, Math.min(wMax, clamp(0.1 + t.trunk * 0.16 + 0.05 * Math.log2(1 + (b.n || 1)), 0.08, t.trunk * 0.6)));
+      const g = limb(F, C, T, w0, b.color, 0.22);
+      drawn.set(b.row, { ...g, y0: b.from[1], y1: T[1] });
+    }
+
+    // las ramas de la copa (sin color: no son ramas del repo) alrededor de la punta del tronco, y el tronco que sigue
+    // hacia arriba dentro de la copa
+    const lone = shown.length < 3;
+    const top = t.trunkTop;
+    const base = Math.max(t.y0 || 0, top * 0.45);
+    const ns = shown.length >= 8 ? 2 : lone ? 5 : 3;
+    const reach = t.crown * (lone ? 0.62 : 0.5);
+    for (let j = 0; j < ns; j++) {
+      const y = base + (top - base) * (0.35 + rand() * 0.55);
+      const a = (j / ns) * Math.PI * 2 + rand() * 0.9;
+      const F = [0, y, 0];
+      const T = [Math.cos(a) * reach, y + reach * (0.55 + rand() * 0.35), Math.sin(a) * reach];
+      const C = [Math.cos(a) * reach * 0.55, y + reach * 0.18, Math.sin(a) * reach * 0.55];
+      limb(F, C, T, Math.max(0.06, trunkW(y) * 0.55), null, 0);
+    }
+    const R = t.crown * (lone ? 0.55 : 0.38) + leaf * 0.3;
+    segs.push({ a: [0, top * 0.9, 0], b: [0, top + R * 0.55, 0], w: Math.max(0.06, trunkW(top * 0.9) * 1.1), color: null, k: 0 });
+    // un domo de hojas sobre la punta del tronco: con pocas ramas, es la copa entera
+    const nd = lone ? 6 + Math.round(t.crown * 1.4) : 4 + Math.round(t.crown * 0.6);
+    for (let j = 0; j < nd; j++) {
+      const u = rand() * Math.PI * 2;
+      const v = Math.acos(1 - rand() * 1.3); // del cenit hasta algo bajo el ecuador
+      const r = R * (0.55 + rand() * 0.45);
+      tufts.push({ p: [Math.sin(v) * Math.cos(u) * r, top + leaf * 0.4 + Math.cos(v) * r * 0.75, Math.sin(v) * Math.sin(u) * r], s: leaf * (0.9 + rand() * 0.4) });
+    }
+    const center = [0, 0, 0];
+    for (const f of tufts) for (let i = 0; i < 3; i++) center[i] += f.p[i] / tufts.length;
+    return { segs, tufts, center };
+  }
+
+  /** Un paso de quien camina por el bosque, hasta (x, z): sin atravesar troncos ni pinos (`obstacles`: [{ x, z, r }],
+      el radio que no se puede pisar) ni alejarse del centro más que `limit`. Devuelve [x, z] ya corrido. */
+  function collide(x, z, obstacles = [], limit = Infinity) {
+    // entre dos troncos juntos, salir de uno puede meter en el otro: se empuja de nuevo hasta que ninguno lo contenga
+    for (let pass = 0, pushed = true; pushed && pass < 12; pass++) {
+      pushed = false;
+      for (const o of obstacles) {
+        const dx = x - o.x;
+        const dz = z - o.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= o.r - 1e-9) continue;
+        pushed = true;
+        if (d < 1e-6) x = o.x + o.r;
+        else {
+          x = o.x + (dx / d) * o.r;
+          z = o.z + (dz / d) * o.r;
+        }
+      }
+    }
+    const d = Math.hypot(x, z);
+    if (d > limit) {
+      x *= limit / d;
+      z *= limit / d;
+    }
+    return [x, z];
   }
 
   /** ¿Se puede dibujar en 3D? El canvas y el contexto ya creados (crear otro cuesta), o null. */
@@ -257,30 +487,6 @@
     return new THREE.CanvasTexture(c);
   }
 
-  /** Une geometrías sin índices (posición y normal) en una sola: un pino de dos pisos es una sola instancia. */
-  function merge(geos) {
-    const parts = geos.map((g) => (g.index ? g.toNonIndexed() : g));
-    const n = parts.reduce((a, g) => a + g.attributes.position.count, 0);
-    const pos = new Float32Array(n * 3);
-    let o = 0;
-    for (const g of parts) {
-      pos.set(g.attributes.position.array, o);
-      o += g.attributes.position.array.length;
-    }
-    const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    out.computeVertexNormals(); // sin índices: cada faceta con su normal
-    return out;
-  }
-
-  /** Una forma de facetas (low-poly): sin índices, cada cara con su normal. */
-  function faceted(geo) {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    g.deleteAttribute('uv');
-    g.computeVertexNormals();
-    return g;
-  }
-
   /* El cielo: del color del horizonte (el de la niebla, así el suelo se funde con él) al del cenit, con el resplandor
      del sol (de la luna, de noche) hacia donde viene la luz. */
   const SKY_VS = `
@@ -307,69 +513,306 @@
       gl_FragColor = vec4( col, 1.0 );
     }`;
 
-  /** Le suma a un material de puntos lo que no trae: un alfa por punto (`aAlpha`), que se separe hacia la cámara
-      (`aLift`: los commits quedan por delante de la madera en que están) y que derive (`drift`: el polen y las
-      luciérnagas). Pegado a la cámara, un punto se achica hasta desaparecer: si no, es una mancha que tapa todo. */
-  function extendPoints(mat, u, name, { lift = false, drift = false, minPx = 0 } = {}) {
+  /** Le suma a un material de puntos lo que no trae: un alfa por punto (`aAlpha`) que se prende y se apaga, cada uno a
+      su ritmo, y que derive (las luciérnagas). Pegado a la cámara, un punto se achica hasta desaparecer: si no, es una
+      mancha que tapa todo. */
+  function extendPoints(mat, u, name) {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = u.time;
-      let vs = shader.vertexShader.replace(
-        '#include <common>',
-        `#include <common>
-        uniform float uTime;
-        ${lift ? 'attribute float aLift;' : ''}
-        ${drift ? 'attribute float aAlpha; attribute vec3 aSeed; varying float vAlpha;' : ''}`,
+      let vs = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aAlpha; attribute vec3 aSeed; varying float vAlpha;');
+      vs = vs.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n transformed += vec3( sin( uTime * 0.21 + aSeed.x * 6.28 ) * 3.0, sin( uTime * 0.37 + aSeed.y * 6.28 ) * 0.6, cos( uTime * 0.17 + aSeed.z * 6.28 ) * 3.0 );',
       );
-      if (drift)
-        vs = vs.replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\n transformed += vec3( sin( uTime * 0.21 + aSeed.x * 6.28 ) * 3.0, sin( uTime * 0.37 + aSeed.y * 6.28 ) * 1.2, cos( uTime * 0.17 + aSeed.z * 6.28 ) * 3.0 );',
-        );
-      if (lift) vs = vs.replace('#include <project_vertex>', '#include <project_vertex>\n mvPosition.xyz += normalize( -mvPosition.xyz ) * aLift; gl_Position = projectionMatrix * mvPosition;');
-      // y un tamaño mínimo en pantalla: de lejos, un commit de un píxel no se ve
-      let tail = '#include <fog_vertex>\n gl_PointSize = max( min( gl_PointSize, 160.0 ), ' + minPx.toFixed(1) + ' ) * smoothstep( 2.0, 9.0, -mvPosition.z );';
-      // las luciérnagas se prenden y se apagan, cada una a su ritmo; un tamaño mínimo en pantalla: si no, son ruido
-      if (drift) tail += '\n gl_PointSize = max( gl_PointSize, 2.5 );\n vAlpha = aAlpha * ( 0.3 + 0.7 * smoothstep( -0.2, 1.0, sin( uTime * ( 0.8 + aSeed.y ) + aSeed.x * 40.0 ) ) );';
-      vs = vs.replace('#include <fog_vertex>', tail);
+      vs = vs.replace(
+        '#include <fog_vertex>',
+        '#include <fog_vertex>\n gl_PointSize = max( min( gl_PointSize, 160.0 ), 2.0 ) * smoothstep( 2.0, 9.0, -mvPosition.z );\n vAlpha = aAlpha * ( 0.15 + 0.85 * smoothstep( -0.2, 1.0, sin( uTime * ( 0.8 + aSeed.y ) + aSeed.x * 40.0 ) ) );',
+      );
       shader.vertexShader = vs;
-      if (drift)
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying float vAlpha;')
-          .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity * vAlpha );');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vAlpha;')
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity * vAlpha );');
     };
     mat.customProgramCacheKey = () => 'gb-allspace-' + name;
     return mat;
   }
 
-  /** Lo mismo para una malla instanciada de Lambert: `sway`, las hojas se mecen con el viento (cada manojo a su ritmo,
-      más arriba más); `cut`, lo que queda más cerca de la cámara que `u.cut` se hunde en el suelo, achicándose de a poco
-      (los pinos entre la cámara y el claro no lo tapan; un tramado se veía como puntos). */
-  function extendLambert(mat, u, name, { sway = false, cut = false } = {}) {
+  /** Las hojas y el pasto: tarjetas con su textura recortada (alphaTest), de dos caras, que se iluminan igual de los dos
+      lados (si no, la mitad sale negra). Las hojas, como si fueran la superficie de la copa: su normal es `aOut` (hacia
+      afuera de la copa, una por tarjeta), no la de la tarjeta, así la copa tiene volumen y no un brillo de papel picado.
+      El viento: la copa entera se mece en ondas, más arriba más (se mueve en el mundo, después de ubicar cada tarjeta:
+      las de un manojo van juntas); con `grass`, solo la punta de cada mata. */
+  function extendFoliage(mat, u, name, { grass = false } = {}) {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = u.time;
-      shader.uniforms.uCut = u.cut;
-      let vs = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;');
-      if (sway)
+      let vs = shader.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTime;\n${grass ? '' : 'attribute vec3 aOut;'}`);
+      if (!grass) vs = vs.replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalize( normalMatrix * aOut );');
+      // el pasto, solo de cerca: de lejos una mata es una mota clara (y no hace falta)
+      if (grass)
         vs = vs.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
           #ifdef USE_INSTANCING
-            float ph = instanceMatrix[ 3 ].x * 0.37 + instanceMatrix[ 3 ].z * 0.23;
-            float k = 0.05 + 0.0015 * instanceMatrix[ 3 ].y;
-            transformed.x += sin( uTime * 0.9 + ph ) * k;
-            transformed.z += cos( uTime * 0.7 + ph * 1.3 ) * k * 0.8;
+            float gd = -( modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).z;
+            transformed *= 1.0 - smoothstep( 38.0, 62.0, gd );
           #endif`,
         );
-      if (cut)
-        vs = vs.replace('#include <common>', '#include <common>\nuniform float uCut;').replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          #ifdef USE_INSTANCING
-            float cd = -( modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).z;
-            transformed *= smoothstep( uCut * 0.6, uCut, cd );
-          #endif`,
-        );
+      vs = vs.replace(
+        '#include <project_vertex>',
+        `vec4 mvPosition = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          mvPosition = instanceMatrix * mvPosition;
+        #endif
+        ${grass ? 'float ph = mvPosition.x * 0.31 + mvPosition.z * 0.17;\n float k = 0.16 * position.y;' : 'float ph = mvPosition.x * 0.06 + mvPosition.z * 0.045;\n float k = 0.05 + 0.004 * mvPosition.y;'}
+        mvPosition.x += ( sin( uTime * 1.1 + ph ) + 0.3 * sin( uTime * 2.9 + ph * 3.1 ) ) * k;
+        mvPosition.z += cos( uTime * 0.8 + ph * 1.3 ) * k * 0.7;
+        mvPosition = modelViewMatrix * mvPosition;
+        gl_Position = projectionMatrix * mvPosition;`,
+      );
       shader.vertexShader = vs;
+      // y lo que pasa el recorte, opaco: el lienzo es transparente, y un borde de hoja con alfa a medias dejaba ver el
+      // fondo de la página (de día, un contorno blanco en cada hoja)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront')
+        .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront')
+        .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n diffuseColor.a = 1.0;');
+    };
+    mat.customProgramCacheKey = () => 'gb-allspace-' + name;
+    return mat;
+  }
+
+  /** La corteza a la escala de cada tramo de madera: la textura se repite alrededor según su grosor y a lo largo según
+      su largo (cada instancia lleva su escala en su matriz), así un tronco de 90 no la estira en pliegues lisos. */
+  function extendBark(mat, name) {
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>
+        #if defined( USE_UV ) && defined( USE_INSTANCING )
+          vUv.x *= max( 1.0, floor( length( instanceMatrix[ 0 ].xyz ) * 2.5 + 0.5 ) );
+          vUv.y *= max( 1.0, length( instanceMatrix[ 1 ].xyz ) * 0.3 );
+        #endif`,
+      );
+    };
+    mat.customProgramCacheKey = () => 'gb-allspace-' + name;
+    return mat;
+  }
+
+  /** Una textura pintada con código en un lienzo (`paint(g, size, rand)`, con la semilla del mundo). Donde no hay
+      pintura, el color es `fill` y no negro: al achicarse (mipmaps) los bordes de una hoja no se oscurecen. Las filas se
+      invierten: lo de abajo del lienzo queda abajo en la malla. Repetible con `wrap`. */
+  function painted(size, paint, { fill = [200, 200, 200], wrap = false, seed = 1 } = {}) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    paint(g, size, rng(SEED ^ seed));
+    const img = g.getImageData(0, 0, size, size).data;
+    const data = new Uint8Array(img.length);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const i = (y * size + x) * 4;
+        const o = ((size - 1 - y) * size + x) * 4;
+        const a = img[i + 3];
+        data[o] = a ? img[i] : fill[0];
+        data[o + 1] = a ? img[i + 1] : fill[1];
+        data[o + 2] = a ? img[i + 2] : fill[2];
+        data[o + 3] = a;
+      }
+    const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    if (wrap) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  /** Un ramito de hojas (claras: el color lo pone cada tarjeta), tupido, con su nervio y unas ramitas, dentro de un
+      círculo (la copa no tiene bordes cuadrados): más oscuras hacia el centro, donde se tapan unas a otras. Hojas grandes
+      para el tamaño de la tarjeta: hojas chicas dejan huecos de un píxel, que de lejos se ven como motas de cielo. */
+  function paintLeaves(g, n, rand) {
+    const c = n / 2;
+    g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const a = rand() * Math.PI * 2;
+      g.strokeStyle = 'rgb(96,84,72)';
+      g.lineWidth = n * 0.014;
+      g.beginPath();
+      g.moveTo(c, c);
+      g.quadraticCurveTo(c + Math.cos(a + 0.3) * n * 0.2, c + Math.sin(a + 0.3) * n * 0.2, c + Math.cos(a) * n * 0.4, c + Math.sin(a) * n * 0.4);
+      g.stroke();
+    }
+    for (let i = 0; i < 120; i++) {
+      const f = Math.sqrt((i + rand()) / 120); // de adentro hacia afuera: las de afuera quedan encima
+      const r = f * n * 0.36;
+      const a = rand() * Math.PI * 2;
+      const len = n * (0.12 + rand() * 0.08);
+      const wid = len * (0.42 + rand() * 0.14);
+      const l = 46 + f * 24 + rand() * 12;
+      g.save();
+      g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r);
+      g.rotate(a + (rand() - 0.5) * 1.2);
+      g.fillStyle = `hsl(${72 + rand() * 34}, ${26 + rand() * 22}%, ${l}%)`;
+      g.beginPath();
+      g.moveTo(-len / 2, 0);
+      g.quadraticCurveTo(0, -wid, len / 2, 0);
+      g.quadraticCurveTo(0, wid, -len / 2, 0);
+      g.fill();
+      g.strokeStyle = `hsla(80, 20%, ${l - 14}%, 0.4)`;
+      g.lineWidth = n * 0.004;
+      g.beginPath();
+      g.moveTo(-len / 2, 0);
+      g.lineTo(len / 2, 0);
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  /** Corteza: surcos a lo largo, que se repiten sin costura (cada trazo se pinta también corrido un lienzo). */
+  function paintBark(g, n, rand) {
+    g.fillStyle = 'rgb(214,210,204)';
+    g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 90; i++) {
+      const x = rand() * n;
+      const y = rand() * n;
+      const h = n * (0.25 + rand() * 0.6);
+      const w = 1 + rand() * n * 0.035;
+      const dark = rand() < 0.75;
+      g.strokeStyle = dark ? `rgba(70,62,54,${0.25 + rand() * 0.5})` : `rgba(255,250,240,${0.2 + rand() * 0.3})`;
+      g.lineWidth = w;
+      const bend = (rand() - 0.5) * n * 0.06;
+      for (const dx of [-n, 0, n])
+        for (const dy of [-n, 0, n]) {
+          g.beginPath();
+          g.moveTo(x + dx, y + dy);
+          g.quadraticCurveTo(x + dx + bend, y + dy + h / 2, x + dx, y + dy + h);
+          g.stroke();
+        }
+    }
+  }
+
+  /** Una mata de pasto: hojas finas que salen de abajo, algo inclinadas. */
+  function paintGrass(g, n, rand) {
+    for (let i = 0; i < 34; i++) {
+      const x = n * (0.12 + rand() * 0.76);
+      const h = n * (0.45 + rand() * 0.5);
+      const lean = (rand() - 0.5) * n * 0.35;
+      const w = n * (0.018 + rand() * 0.02);
+      g.fillStyle = `hsl(${74 + rand() * 30}, ${18 + rand() * 20}%, ${34 + rand() * 30}%)`;
+      g.beginPath();
+      g.moveTo(x - w, n);
+      g.quadraticCurveTo(x - w * 0.5 + lean * 0.3, n - h * 0.5, x + lean, n - h);
+      g.quadraticCurveTo(x + w * 0.5 + lean * 0.3, n - h * 0.5, x + w, n);
+      g.fill();
+    }
+  }
+
+  /** El detalle del suelo de cerca: motas y briznas claras y oscuras sobre gris claro (el color lo pone cada vértice). */
+  function paintGround(g, n, rand) {
+    g.fillStyle = 'rgb(222,222,222)';
+    g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 2600; i++) {
+      const x = rand() * n;
+      const y = rand() * n;
+      const v = Math.round(150 + rand() * 105);
+      g.fillStyle = `rgba(${v},${v},${v},${0.35 + rand() * 0.5})`;
+      const a = rand() * Math.PI;
+      const l = 1 + rand() * 4;
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.fillRect(-l / 2, -0.6, l, 1.2);
+      g.restore();
+    }
+  }
+
+  /** Une geometrías con índices conservando sus normales (sombreado suave) y su color de vértice. */
+  function mergeIndexed(geos) {
+    const n = geos.reduce((a, g) => a + g.attributes.position.count, 0);
+    const pos = new Float32Array(n * 3);
+    const nor = new Float32Array(n * 3);
+    const col = new Float32Array(n * 3);
+    const idx = [];
+    let o = 0;
+    for (const g of geos) {
+      pos.set(g.attributes.position.array, o * 3);
+      nor.set(g.attributes.normal.array, o * 3);
+      col.set(g.attributes.color.array, o * 3);
+      for (const i of g.index.array) idx.push(i + o);
+      o += g.attributes.position.count;
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    out.setIndex(idx);
+    return out;
+  }
+
+  /** Un pino: un tronco y seis pisos de ramas que cuelgan, con el borde dentado y más oscuro adentro (color de vértice). */
+  function pineGeometry() {
+    const parts = [];
+    const tint = (g, f) => {
+      const p = g.attributes.position;
+      const c = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) c.fill(f(p.getY(i), i), i * 3, i * 3 + 3);
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      return g;
+    };
+    const trunk = new THREE.CylinderGeometry(0.05, 0.08, 0.34, 6, 1).translate(0, 0.17, 0);
+    trunk.deleteAttribute('uv');
+    parts.push(tint(trunk, () => 0.42));
+    const tiers = 6;
+    for (let i = 0; i < tiers; i++) {
+      const f = i / tiers;
+      const r = 1 - f * 0.8;
+      const h = 0.36 - f * 0.1;
+      const y = 0.14 + f * 0.78;
+      const cone = new THREE.ConeGeometry(r, h, 14, 2, true).translate(0, y + h / 2, 0);
+      cone.deleteAttribute('uv');
+      const p = cone.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        if (p.getY(k) > y + 0.001) continue;
+        // el borde: dentado y algo caído (la misma muesca en la costura: sale del ángulo, no del vértice)
+        const a = Math.round(((Math.atan2(p.getZ(k), p.getX(k)) + Math.PI * 2) % (Math.PI * 2)) * 1000) % 6283;
+        const s = 0.78 + 0.38 * hash(a, i * 7 + 3);
+        p.setXYZ(k, p.getX(k) * s, p.getY(k) - 0.05 * hash(i, a), p.getZ(k) * s);
+      }
+      cone.computeVertexNormals();
+      parts.push(tint(cone, (vy) => 0.62 + 0.5 * clamp((vy - y) / h, 0, 1)));
+    }
+    return mergeIndexed(parts);
+  }
+
+  /** Una mata de pasto: dos tarjetas cruzadas, de pie, con la normal hacia arriba (se ilumina como el suelo). */
+  function tuftGeometry() {
+    const a = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+    const b = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2);
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array([...a.attributes.position.array, ...b.attributes.position.array]);
+    const uv = new Float32Array([...a.attributes.uv.array, ...b.attributes.uv.array]);
+    const nor = new Float32Array(pos.length);
+    for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex([...a.index.array, ...[...b.index.array].map((i) => i + 4)]);
+    return g;
+  }
+
+  /** Los pinos: lo que queda más cerca de la cámara que `u.cut` se hunde en el suelo, achicándose de a poco (los pinos
+      entre la cámara y el claro no lo tapan; un tramado se veía como puntos). */
+  function extendPines(mat, u, name) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uCut = u.cut;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uCut;').replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float cd = -( modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).z;
+          transformed *= smoothstep( uCut * 0.6, uCut, cd );
+        #endif`,
+      );
     };
     mat.customProgramCacheKey = () => 'gb-allspace-' + name;
     return mat;
@@ -415,6 +858,44 @@
         // con el teclado, la cámara va al árbol del rótulo enfocado (con el puntero se ve dónde se hace clic)
         if (b && b.matches(':focus-visible')) this.focus(b.dataset.key);
       });
+      // a pie por el bosque: el botón, lo que dice cómo moverse (mientras se camina) y quien camina
+      this.keys = new Set();
+      this.pointers = new Map();
+      this.joy = { x: 0, y: 0 };
+      this.walking = false;
+      this.walker = null;
+      this.obstacles = [];
+      this.walkBtn = document.createElement('button');
+      this.walkBtn.type = 'button';
+      this.walkBtn.className = 'as-walk';
+      this.walkBtn.setAttribute('aria-pressed', 'false');
+      const NS = 'http://www.w3.org/2000/svg';
+      const ico = document.createElementNS(NS, 'svg');
+      ico.setAttribute('class', 'ico');
+      ico.setAttribute('viewBox', '0 0 16 16');
+      ico.setAttribute('aria-hidden', 'true');
+      const head = document.createElementNS(NS, 'circle');
+      head.setAttribute('cx', '9.2');
+      head.setAttribute('cy', '2.6');
+      head.setAttribute('r', '1.3');
+      const body = document.createElementNS(NS, 'path');
+      body.setAttribute('d', 'M8.6 5.2 7.4 9.4l-2 4.6M7.4 9.4l2.3 2 .6 2.6M8.6 5.2 5.6 7.4M8.6 5.2l1.6 2.4 2.2.6');
+      ico.append(head, body);
+      this.walkText = document.createElement('span');
+      this.walkBtn.append(ico, this.walkText);
+      this.walkTip = document.createElement('p');
+      this.walkTip.className = 'as-walktip';
+      this.walkTip.hidden = true;
+      this.wrap.append(this.walkBtn, this.walkTip);
+      this.walkBtn.addEventListener('click', () => this.setWalk(!this.walking));
+      // las teclas, con el foco en la escena (o en un botón de ella): lo que mueve a quien camina no llega a los atajos
+      // de la página (la A del modo TV, por ejemplo)
+      this.wrap.addEventListener('keydown', (e) => this.walkKey(e, true));
+      this.wrap.addEventListener('keyup', (e) => this.walkKey(e, false));
+      this.wrap.addEventListener('focusout', (e) => {
+        if (!this.wrap.contains(e.relatedTarget)) this.keys.clear(); // sin el foco, una tecla soltada afuera no llega
+      });
+      this.paintWalk();
       try {
         this.setup();
       } catch (err) {
@@ -422,6 +903,8 @@
         this.gl = false;
       }
       if (!this.gl) this.wrap.classList.add('is-flat');
+      this.walkBtn.hidden = !this.gl;
+      this.wrap.dataset.walk = 'off';
       this.note.hidden = !!this.gl; // sin 3D, los rótulos quedan en una lista y la nota dice por qué
       this.note.textContent = this.opts.text?.('webgl.missing') || '';
       this.resizeObs = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
@@ -438,6 +921,10 @@
       if (!p) return;
       this.renderer = new THREE.WebGLRenderer({ canvas: p.canvas, context: p.context, antialias: true, alpha: true });
       this.renderer.setClearColor(0x000000, 0);
+      // las sombras del sol: se calculan cuando el bosque cambia, no en cada cuadro (el viento no las mueve)
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.autoUpdate = false;
       this.canvas = this.renderer.domElement;
       this.canvas.className = 'as-canvas';
       this.canvas.setAttribute('aria-hidden', 'true');
@@ -456,13 +943,23 @@
         this.goal = null; // quien arrastra manda sobre el viaje a un árbol
       });
       this.controls.addEventListener('end', () => (this.dragging = false));
+      // a pie, el puntero mira (y, en una pantalla táctil, la mitad izquierda camina); la rueda da pasos
+      this.canvas.addEventListener('pointerdown', (e) => this.walkDown(e));
+      this.canvas.addEventListener('pointermove', (e) => this.walkMove(e));
+      this.canvas.addEventListener('pointerup', (e) => this.walkUp(e));
+      this.canvas.addEventListener('pointercancel', (e) => this.walkUp(e));
+      this.canvas.addEventListener('wheel', (e) => this.walkWheel(e), { passive: false });
       this.u = { time: { value: 10 }, cut: { value: 0 } };
 
-      // la luz: el cielo desde arriba, el suelo desde abajo y el sol (la luna) de lado
+      // la luz: el cielo desde arriba, el suelo desde abajo y el sol (la luna) de lado, con sus sombras
       this.sunDir = new THREE.Vector3(-0.55, 0.62, 0.56).normalize();
       this.hemi = new THREE.HemisphereLight(0xffffff, 0x445544, 0.85);
       this.sun = new THREE.DirectionalLight(0xffffff, 0.7);
       this.sun.position.copy(this.sunDir).multiplyScalar(100);
+      this.sun.castShadow = true;
+      this.sun.shadow.mapSize.set(2048, 2048);
+      this.sun.shadow.bias = -0.0006;
+      this.sun.shadow.normalBias = 0.04;
       this.scene.add(this.hemi, this.sun);
 
       this.sky = new THREE.Mesh(
@@ -499,6 +996,8 @@
       this.sky.add(this.stars);
       this.scene.add(this.sky);
 
+      // las texturas, pintadas con código una vez: un ramito de hojas, la corteza, una mata de pasto y el suelo de cerca
+      const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy?.() || 1);
       this.dot = softTexture([
         [0, 1],
         [0.45, 0.9],
@@ -510,59 +1009,66 @@
         [0.5, 0.28],
         [1, 0],
       ]);
-      this.nodeMat = extendPoints(new THREE.PointsMaterial({ size: 1.15, sizeAttenuation: true, vertexColors: true, map: this.dot, transparent: true, alphaTest: 0.05, depthWrite: false }), this.u, 'node', { lift: true, minPx: 2.5 });
-      this.headMat = extendPoints(new THREE.PointsMaterial({ size: 2.1, sizeAttenuation: true, vertexColors: true, map: this.dot, transparent: true, alphaTest: 0.05, depthWrite: false }), this.u, 'head', { lift: true, minPx: 5 });
-      this.flyMat = extendPoints(new THREE.PointsMaterial({ size: 0.8, sizeAttenuation: true, vertexColors: true, map: this.dot, transparent: true, depthWrite: false }), this.u, 'fly', { drift: true });
-      this.edgeMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false });
-      this.barkMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
-      this.woodMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-      this.leafMat = extendLambert(new THREE.MeshLambertMaterial({ color: 0xffffff }), this.u, 'leaf', { sway: true });
-      this.groundMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
-      this.pineMat = extendLambert(new THREE.MeshLambertMaterial({ color: 0xffffff }), this.u, 'pine', { cut: true });
+      this.leafTex = painted(256, paintLeaves, { fill: [120, 150, 95], seed: 0x1eaf });
+      this.barkTex = painted(128, paintBark, { wrap: true, seed: 0xba4c });
+      this.grassTex = painted(128, paintGrass, { fill: [110, 135, 80], seed: 0x6a55 });
+      this.detailTex = painted(256, paintGround, { wrap: true, seed: 0x6e0d });
+      for (const tex of [this.leafTex, this.barkTex, this.grassTex, this.detailTex]) tex.anisotropy = aniso;
+
+      this.flyMat = extendPoints(new THREE.PointsMaterial({ size: 0.45, sizeAttenuation: true, vertexColors: true, map: this.dot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), this.u, 'fly');
+      this.barkMat = extendBark(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: this.barkTex }), 'bark');
+      this.woodMat = extendBark(new THREE.MeshLambertMaterial({ color: 0xffffff, map: this.barkTex }), 'wood');
+      this.leafMat = extendFoliage(new THREE.MeshLambertMaterial({ color: 0xffffff, map: this.leafTex, alphaTest: 0.35, side: THREE.DoubleSide }), this.u, 'leaf');
+      this.leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.leafTex, alphaTest: 0.35 });
+      this.grassMat = extendFoliage(new THREE.MeshLambertMaterial({ color: 0xffffff, map: this.grassTex, alphaTest: 0.42, side: THREE.DoubleSide }), this.u, 'grass', { grass: true });
+      this.groundMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: this.detailTex });
+      this.pineMat = extendPines(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), this.u, 'pine');
       this.footMat = new THREE.MeshBasicMaterial({ map: this.groundTex, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       this.rippleMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
 
-      // las formas, una vez: el tronco con su pie que se abre en raíces, el gajo romo, un manojo de hojas de facetas, un
-      // pino de dos pisos
+      // las formas, una vez: el tronco con su pie que se abre en raíces (algo nudoso: no es un torno perfecto), la madera
+      // que se afina, una tarjeta de hojas, una mata de pasto y un pino de seis pisos
       const prof = [];
-      for (let i = 0; i <= 14; i++) {
-        const y = i / 14;
+      for (let i = 0; i <= 24; i++) {
+        const y = i / 24;
         prof.push(new THREE.Vector2((1 - 0.8 * y) * (1 + 0.95 * Math.exp(-y * 20)), y));
       }
       prof.push(new THREE.Vector2(0, 1.02));
-      this.trunkGeo = new THREE.LatheGeometry(prof, 9);
-      // la corteza, más oscura al pie
+      this.trunkGeo = new THREE.LatheGeometry(prof, 16);
       const tp = this.trunkGeo.attributes.position;
       const tc = new Float32Array(tp.count * 3);
       for (let i = 0; i < tp.count; i++) {
-        const k = 0.72 + 0.28 * smooth(0, 0.35, tp.getY(i));
-        tc.set([k, k, k], i * 3);
+        const x = tp.getX(i);
+        const y = tp.getY(i);
+        const z = tp.getZ(i);
+        // nudos y raíces: el radio varía con el ángulo (más al pie) y con la altura; la costura sale igual por los dos lados
+        const a = Math.atan2(z, x);
+        const knot = 1 + (0.06 + 0.14 * Math.exp(-y * 12)) * (noise(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2 + y * 7) - 0.5) * 2;
+        tp.setXYZ(i, x * knot, y, z * knot);
+        // la corteza, más oscura al pie
+        tc.fill(0.62 + 0.38 * smooth(0, 0.35, y), i * 3, i * 3 + 3);
       }
+      this.trunkGeo.computeVertexNormals();
       this.trunkGeo.setAttribute('color', new THREE.BufferAttribute(tc, 3));
-      this.woodGeo = new THREE.CylinderGeometry(0.72, 1, 1, 6, 1, false).translate(0, 0.5, 0);
-      this.leafGeo = faceted(new THREE.IcosahedronGeometry(1, 0));
-      this.pineGeo = merge([new THREE.ConeGeometry(1, 0.62, 7, 1).translate(0, 0.45, 0), new THREE.ConeGeometry(0.68, 0.5, 7, 1).translate(0, 0.76, 0), new THREE.CylinderGeometry(0.12, 0.16, 0.2, 5, 1).translate(0, 0.1, 0)]);
+      this.woodGeo = new THREE.CylinderGeometry(TAPER, 1, 1, 8, 1, true).translate(0, 0.5, 0);
+      this.cardGeo = new THREE.PlaneGeometry(1, 1);
+      this.tuftGeo = tuftGeometry();
+      this.pineGeo = pineGeometry();
       this.footGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
       this.ringGeo = new THREE.RingGeometry(0.94, 1, 72);
 
-      this.nodes = new THREE.Points(new THREE.BufferGeometry(), this.nodeMat);
-      this.heads = new THREE.Points(new THREE.BufferGeometry(), this.headMat);
       this.flies = new THREE.Points(new THREE.BufferGeometry(), this.flyMat);
-      this.edges = new THREE.LineSegments(new THREE.BufferGeometry(), this.edgeMat);
-      // lo transparente, en orden: las sombras sobre el suelo, las líneas, los commits y lo que flota
-      this.edges.renderOrder = 2;
-      this.nodes.renderOrder = 3;
-      this.heads.renderOrder = 4;
       this.flies.renderOrder = 5;
-      for (const o of [this.nodes, this.heads, this.flies]) o.frustumCulled = false; // se mueven en el sombreador
+      this.flies.frustumCulled = false; // se mueven en el sombreador
       this.trunks = null;
       this.wood = null;
       this.leaves = null;
+      this.grass = null;
       this.feet = null;
       this.ground = null;
       this.pines = null;
       this.rippleGroup = new THREE.Group();
-      this.scene.add(this.edges, this.nodes, this.heads, this.flies, this.rippleGroup);
+      this.scene.add(this.flies, this.rippleGroup);
       this.tmp = new THREE.Vector3();
       this.step = new THREE.Vector3();
       this.right = new THREE.Vector3();
@@ -572,10 +1078,11 @@
 
     /** ¿Gira sola? Sin movimiento reducido, sin la pausa del modo TV y sin el puntero sobre un rótulo. */
     spinning() {
-      return !reduceMotion() && !this.hold && !this.still && this.frozen == null;
+      return !reduceMotion() && !this.hold && !this.still && this.frozen == null && !this.walking;
     }
 
-    /** ¿Algo se mueve solo (el viento en las copas, el polen)? Lo mismo que girar, salvo el puntero sobre un rótulo. */
+    /** ¿Algo se mueve solo (el viento en las copas y el pasto)? Lo mismo que girar, salvo el puntero sobre un rótulo o
+        caminar. */
     lively() {
       return !reduceMotion() && !this.hold && this.frozen == null;
     }
@@ -618,30 +1125,25 @@
       this.sun.color.copy(dark ? C(0xaec4e0) : C(0xfff3dc));
       this.sun.intensity = dark ? 0.75 : 0.62;
       this.goodCol = C(v('--good', '#0a8f0a'));
-      // el prado, las hojas y la corteza: tonos de bosque apagados, que no compiten con los colores de las ramas
-      this.meadow = dark ? [C(0x17271f), C(0x203628)] : [bg.clone().lerp(C(0x9fbd8b), 0.82), bg.clone().lerp(C(0x7b9f69), 0.86)];
+      // el prado, las hojas y la corteza: tonos de un bosque de verdad, algo apagados para no competir con los rótulos
+      this.meadow = dark ? [C(0x15241a), C(0x1e3322)] : [bg.clone().lerp(C(0x7fa35b), 0.9), bg.clone().lerp(C(0x62894a), 0.92)];
       this.rock = dark ? C(0x22333a) : bg.clone().lerp(C(0x8c9e9c), 0.75);
-      this.leafCols = dark ? [C(0x2f6a4c), C(0x3d7f58), C(0x285c4f)] : [C(0x5b8c52), C(0x74a462), C(0x4b7b59)];
-      this.bark = dark ? C(0x8a7461) : C(0x86684f);
-      this.pineCol = dark ? C(0x1f4231) : C(0x4f7c58);
+      this.leafCols = dark ? [C(0x3a7552), C(0x46845a), C(0x2f6648), C(0x4f8752)] : [C(0x6aa34c), C(0x7db556), C(0x578f41), C(0x93bf5c)];
+      this.bark = dark ? C(0x6d5d50) : C(0x8d725c);
+      this.pineCol = dark ? C(0x1c3d2c) : C(0x3c6b45);
       this.barkMat.color.copy(this.bark);
       this.pineMat.color.copy(this.pineCol);
-      // al pie de cada árbol: de día su sombra; de noche, el resplandor de sus faroles en el suelo
-      this.footMat.color.copy(dark ? C(0xffd9a0) : C(0x000000));
-      this.footMat.opacity = dark ? 0.16 : 0.32;
-      this.footMat.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+      // al pie de cada árbol, su sombra suave (la del sol, que no llega abajo de la copa)
+      this.footMat.color.copy(C(0x000000));
+      this.footMat.opacity = dark ? 0.28 : 0.26;
       this.footMat.needsUpdate = true;
-      this.flyCol = dark ? C(0xe9f8a6) : C(0xfffbe6);
-      this.flyMat.size = 1;
-      this.flyMat.opacity = dark ? 1 : 0.9;
-      const add = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
-      for (const m of [this.nodeMat, this.headMat, this.rippleMat, this.flyMat]) {
-        m.blending = add;
-        m.needsUpdate = true;
-      }
-      this.edgeMat.opacity = dark ? 0.6 : 0.8;
+      // de noche, luciérnagas a ras de suelo; de día no flota nada
+      this.flyCol = C(0xe9f8a6);
+      this.flies.visible = dark;
+      this.rippleMat.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
+      this.rippleMat.needsUpdate = true;
       this.rippleMat.color.copy(this.goodCol);
-      this.groundSig = ''; // el suelo, los pinos y el polen se vuelven a pintar
+      this.groundSig = ''; // el suelo, el pasto, los pinos y las luciérnagas se vuelven a pintar
     }
 
     /** El color de una clase de rama ('ghost' o 'c<n>'): del 1 al 8 los del CSS, del 9 en adelante la paleta generada. */
@@ -772,6 +1274,13 @@
     focus(key) {
       const r = this.repos.get(key);
       if (!r?.pos || !this.gl) return;
+      if (this.walking) {
+        // a pie, quien camina se da vuelta hacia el árbol (sin moverse de donde está)
+        const w = this.walker;
+        w.yawGoal = Math.atan2(-(r.pos[0] - w.x), -(r.pos[1] - w.z));
+        this.kick();
+        return;
+      }
       this.moved = true;
       this.goal = new THREE.Vector3(r.pos[0], Math.max(8, (r.t?.top || r.m.height) * 0.5), r.pos[1]);
       this.kick();
@@ -819,7 +1328,7 @@
         arriba, desde algo más alto que ellos (así los de atrás asoman por encima de los de adelante). `top`: la altura
         del árbol más alto. */
     fitCamera(top = H_MAX) {
-      if (!this.gl) return;
+      if (!this.gl || this.walking) return; // a pie, la cámara es de quien camina
       this.reframe = false;
       const span = this.span() + 4;
       const high = top + 10; // con el rótulo
@@ -851,8 +1360,8 @@
       this.sky.scale.setScalar(this.camera.far * 0.9);
     }
 
-    /** Rehace el bosque con los árboles de todos: commits, madera, hojas y sombras (y, si cambió dónde va cada uno, el
-        suelo, los pinos del borde y el polen). */
+    /** Rehace el bosque con los árboles de todos: troncos, madera, hojas y sombras (y, si cambió dónde va cada uno, el
+        suelo, el pasto, los pinos del borde y las luciérnagas). */
     build() {
       this.dirty = false;
       if (!this.gl) return;
@@ -868,139 +1377,76 @@
           this.turn = this.bestAzimuth(); // mientras nadie mueva la cámara, mira desde donde se tapan menos
         }
       }
-      // la madera con volumen: primero todos los gajos que salen de otra rama, después las ramas mismas mientras alcance
-      let nN = 0;
-      let nH = 0;
-      let limbs = 0;
-      let twigs = 0;
       let top = 0;
       for (const r of list) {
-        if (!r.t) r.t = tree(r.L, r.m);
-        for (const n of r.t.nodes) n.head ? nH++ : nN++;
-        for (const e of r.t.edges) {
-          if (e.limb) limbs++;
-          else if (!e.trunk) twigs++;
+        if (!r.t) {
+          r.t = tree(r.L, r.m);
+          r.sk = skeleton(r.t, seedOf(r.key));
         }
         top = Math.max(top, r.t.top + 2);
       }
-      let budget = Math.max(0, MAX_WOOD - limbs);
-      let nE = 0;
-      for (const r of list)
-        for (const e of r.t.edges) {
-          if (e.limb || e.trunk) continue;
-          e.tube = budget > 0;
-          if (e.tube) budget--;
-          else nE++;
-        }
-      const nWood = limbs + Math.min(twigs, Math.max(0, MAX_WOOD - limbs));
+      this.top = top;
       // mientras nadie mueva la cámara, encuadra el bosque entero cada vez que crece (los repos cargan de a uno);
       // después manda quien mira, salvo que cambien los repos
-      if (top && (this.reframe || !this.moved)) {
+      if (top && (this.reframe || !this.moved) && !this.walking) {
         this.framed = true;
         this.fitCamera(top);
       }
-      const nodePos = new Float32Array(nN * 3);
-      const nodeCol = new Float32Array(nN * 3);
-      const nodeLift = new Float32Array(nN);
-      const headPos = new Float32Array(nH * 3);
-      const headCol = new Float32Array(nH * 3);
-      const headLift = new Float32Array(nH);
-      const edgePos = new Float32Array(nE * 6);
-      const edgeCol = new Float32Array(nE * 6);
-      let i = 0;
-      let h = 0;
-      let e = 0;
-      for (const r of list) {
-        const [ox, oz] = r.pos;
-        const t = r.t;
-        const twig = this.twigWidth(t);
-        const leaf = this.leafSize(t);
-        for (const n of t.nodes) {
-          const c = this.col(n.color);
-          // por delante de la madera en que están: el radio del tronco a esa altura, o el de la rama; la punta de una
-          // rama, además, por delante de su manojo de hojas (los commits son lo que importa: no los tapa la copa)
-          const lift = n.row ? (n.head ? leaf * 0.9 + 0.2 : twig + 0.12) : t.trunk * (1 - 0.8 * (n.y / Math.max(1, t.trunkTop))) + 0.25;
-          if (n.head) {
-            headPos.set([ox + n.x, n.y, oz + n.z], h * 3);
-            headCol.set([c.r, c.g, c.b], h * 3);
-            headLift[h++] = lift;
-          } else {
-            nodePos.set([ox + n.x, n.y, oz + n.z], i * 3);
-            nodeCol.set([c.r, c.g, c.b], i * 3);
-            nodeLift[i++] = lift;
-          }
-        }
-        for (const x of t.edges) {
-          if (x.limb || x.trunk || x.tube) continue;
-          const c = this.col(x.color);
-          edgePos.set([ox + x.a[0], x.a[1], oz + x.a[2], ox + x.b[0], x.b[1], oz + x.b[2]], e * 6);
-          edgeCol.set([c.r, c.g, c.b, c.r, c.g, c.b], e * 6);
-          e++;
-        }
-      }
-      const put = (obj, attrs) => {
-        obj.geometry.dispose();
-        const g = new THREE.BufferGeometry();
-        for (const [name, arr, size] of attrs) g.setAttribute(name, new THREE.BufferAttribute(arr, size));
-        obj.geometry = g;
-      };
-      put(this.nodes, [
-        ['position', nodePos, 3],
-        ['color', nodeCol, 3],
-        ['aLift', nodeLift, 1],
-      ]);
-      put(this.heads, [
-        ['position', headPos, 3],
-        ['color', headCol, 3],
-        ['aLift', headLift, 1],
-      ]);
-      put(this.edges, [
-        ['position', edgePos, 3],
-        ['color', edgeCol, 3],
-      ]);
-      this.buildWood(list, nWood);
+      this.buildWood(list);
       this.buildLeaves(list);
+      // lo que no se puede atravesar a pie: el pie de cada tronco (con sus raíces) y, más afuera, los pinos
+      this.treeObs = list.filter((r) => r.pos && r.t).map((r) => ({ x: r.pos[0], z: r.pos[1], r: r.t.trunk * 1.95 + 0.5 }));
       const span = this.span();
       this.spanNow = span;
       const gsig = `${this.placeSig}|${Math.round(span / 10)}`;
       if (gsig !== this.groundSig) {
         this.groundSig = gsig;
         this.buildGround(list, span);
-        this.buildFlies(span, top);
+        this.buildFlies(span);
       }
+      this.obstacles = this.treeObs.concat(this.pineObs || []);
+      this.shade(span, top);
       this.needsRender = true;
     }
 
-    /** El grosor de una rama de un árbol (la madera entre dos commits de la misma rama). */
-    twigWidth(t) {
-      return clamp(t.trunk * 0.12, 0.07, 0.3);
+    /** Las sombras del sol: su cámara abarca el claro y lo alto de los árboles, y se calculan de nuevo (una vez). */
+    shade(span, top) {
+      const half = span + top * 0.6 + 20;
+      const c = this.sun.shadow.camera;
+      c.left = c.bottom = -half;
+      c.right = c.top = half;
+      c.near = 1;
+      c.far = half * 4 + 200;
+      c.updateProjectionMatrix();
+      this.sun.position.copy(this.sunDir).multiplyScalar(half * 2 + 100);
+      this.renderer.shadowMap.needsUpdate = true;
     }
 
-    /** El tamaño de un manojo de hojas de un árbol: chico, para que la copa acompañe a las ramas sin taparlas. */
-    leafSize(t) {
-      return clamp(t.crown * 0.075 + 0.85, 1, 2.4);
-    }
-
-    /** Una malla instanciada nueva en lugar de la anterior (con lugar para `count`, y color por instancia si `tinted`). */
-    swap(name, geo, mat, count, tinted) {
+    /** Una malla instanciada nueva en lugar de la anterior (con lugar para `count`, y color por instancia si `tinted`).
+        `geo`, si es solo suya (lleva atributos por instancia), se desecha con ella. */
+    swap(name, geo, mat, count, tinted, { own = false, cast = false, receive = false } = {}) {
       const old = this[name];
       if (old) {
         this.scene.remove(old);
         old.dispose?.();
+        if (old.userData.own) old.geometry.dispose();
       }
       const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, count));
       // el color por instancia existe desde el principio: el programa se compila una vez con él
       if (tinted) mesh.setColorAt(0, this.bark);
       mesh.count = count;
       mesh.frustumCulled = false;
+      mesh.userData.own = own;
+      mesh.castShadow = cast;
+      mesh.receiveShadow = receive;
       this.scene.add((this[name] = mesh));
       return mesh;
     }
 
-    /** La madera y el pie: un tronco por árbol (del suelo a su commit más nuevo de la rama por defecto), un gajo por cada
-        arista entre dos ramas y la madera de cada rama bajo sus commits (apenas teñidos del color de la rama), y al pie,
-        su sombra (o, de noche, el resplandor de sus faroles). */
-    buildWood(list, nWood) {
+    /** La madera y el pie: un tronco por árbol (del suelo a su commit más nuevo de la rama por defecto, nudoso y con
+        corteza) y los tramos de su esqueleto (los gajos, apenas teñidos del color de su rama, sus ramitas y las ramas de
+        la copa), y al pie, su sombra suave. */
+    buildWood(list) {
       const m4 = new THREE.Matrix4();
       const q = new THREE.Quaternion();
       const p = new THREE.Vector3();
@@ -1008,31 +1454,31 @@
       const up = new THREE.Vector3(0, 1, 0);
       const dir = new THREE.Vector3();
       const tint = new THREE.Color();
-      const trunks = this.swap('trunks', this.trunkGeo, this.barkMat, list.length, false);
+      let n = 0;
+      for (const r of list) n += r.sk.segs.length;
+      n = Math.min(n, MAX_WOOD);
+      const trunks = this.swap('trunks', this.trunkGeo, this.barkMat, list.length, false, { cast: true, receive: true });
       const feet = this.swap('feet', this.footGeo, this.footMat, list.length, false);
       feet.renderOrder = 0;
-      const wood = this.swap('wood', this.woodGeo, this.woodMat, nWood, true);
+      const wood = this.swap('wood', this.woodGeo, this.woodMat, n, true, { cast: true, receive: true });
       let wi = 0;
       list.forEach((r, i) => {
         const t = r.t;
         const [ox, oz] = r.pos;
-        q.identity();
+        q.setFromAxisAngle(up, (seedOf(r.key) % 628) / 100); // cada tronco, girado a su manera: los nudos no se repiten
         trunks.setMatrixAt(i, m4.compose(p.set(ox, 0, oz), q, s.set(t.trunk, Math.max(1, t.trunkTop + 0.6), t.trunk)));
-        feet.setMatrixAt(i, m4.compose(p.set(ox, 0.04, oz), q, s.setScalar(t.crown + 2.5))); // dentro del claro plano: sobre las lomas se rompía en manchas
-        const limbW = clamp(t.trunk * 0.26, 0.12, 0.6);
-        const twigW = this.twigWidth(t);
-        for (const x of t.edges) {
-          if (wi >= nWood) break;
-          if (!x.limb && !x.tube) continue;
+        q.identity();
+        feet.setMatrixAt(i, m4.compose(p.set(ox, 0.04, oz), q, s.setScalar(t.crown * 0.9 + 2.5))); // dentro del claro plano: sobre las lomas se rompía en manchas
+        for (const x of r.sk.segs) {
+          if (wi >= n) break;
           dir.set(x.b[0] - x.a[0], x.b[1] - x.a[1], x.b[2] - x.a[2]);
           const len = dir.length();
-          // el gajo es más grueso donde sale del tronco; la madera de una rama, más fina
-          const w = x.limb ? (x.a[0] === 0 && x.a[2] === 0 ? limbW : twigW * 1.3) : twigW;
           if (len < 1e-6) q.identity();
           else q.setFromUnitVectors(up, dir.multiplyScalar(1 / len));
           // un poco más largo que el tramo: el siguiente arranca adentro de este y la rama se ve de una pieza
-          wood.setMatrixAt(wi, m4.compose(p.set(ox + x.a[0], x.a[1], oz + x.a[2]), q, s.set(w, len + w * 1.2, w)));
-          tint.copy(this.bark).lerp(this.col(x.color), x.limb ? 0.28 : 0.62); // la madera de una rama lleva su color: se sabe cuál es
+          wood.setMatrixAt(wi, m4.compose(p.set(ox + x.a[0], x.a[1], oz + x.a[2]), q, s.set(x.w, len + x.w * 0.6, x.w)));
+          tint.copy(this.bark);
+          if (x.color) tint.lerp(this.col(x.color), x.k); // la madera de una rama lleva algo de su color: se sabe cuál es
           wood.setColorAt(wi++, tint);
         }
       });
@@ -1043,96 +1489,109 @@
       }
     }
 
-    /** Las copas: manojos de hojas de facetas, opacos, que se mecen. Uno junto a la punta de cada rama (por afuera: la
-        punta, su commit más nuevo, queda en su borde) y unos cuantos en la punta del tronco; un árbol sin ramas lleva una copa redonda. La copa tiene la forma del repo. */
+    /** Las copas: en cada manojo del esqueleto, unas tarjetas con un ramito de hojas, giradas al azar (con la semilla del
+        repo), iluminadas hacia afuera de la copa y más oscuras adentro y abajo (donde llega menos luz). */
     buildLeaves(list) {
-      const items = [];
-      for (const r of list) {
-        const t = r.t;
-        const [ox, oz] = r.pos;
-        const rand = rng(SEED ^ [...r.key].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7));
-        const big = this.leafSize(t);
-        const add = (x, y, z, sz) => items.push([ox + x, y, oz + z, sz * (0.85 + rand() * 0.35), rand(), rand()]);
-        const out = (n, k) => {
-          const d = Math.hypot(n.x, n.z) || 1;
-          return [n.x + (n.x / d) * k, n.z + (n.z / d) * k];
-        };
-        const byRow = new Map();
-        for (const n of t.nodes) if (n.row) (byRow.get(n.row) || byRow.set(n.row, []).get(n.row)).push(n);
-        const step = Math.max(1, Math.ceil(byRow.size / 90));
-        let k = 0;
-        for (const ns of byRow.values()) {
-          if (k++ % step) continue;
-          const tip = ns[ns.length - 1];
-          const [x, z] = out(tip, big * 0.8);
-          add(x, tip.y - big * 0.15, z, big);
-        }
-        // la punta del tronco, siempre bajo hojas (si no, asoma como un muñón)
-        const lone = byRow.size < 3;
-        const n = lone ? 5 : 3;
-        const sz = lone ? Math.max(1.6, t.crown * 0.42) : big * 1.2;
-        for (let j = 0; j < n; j++) {
-          const a = (j / n) * Math.PI * 2 + rand();
-          const d = j ? sz * (0.55 + rand() * 0.3) : 0;
-          add(Math.cos(a) * d, t.trunkTop + sz * (j ? 0.1 - rand() * 0.6 : 0.45), Math.sin(a) * d, sz);
-        }
-      }
-      const leaves = this.swap('leaves', this.leafGeo, this.leafMat, items.length, true);
+      let tufts = 0;
+      for (const r of list) tufts += r.sk.tufts.length;
+      const per = clamp(Math.floor(MAX_LEAVES / Math.max(1, tufts)), 2, 8);
+      const count = Math.min(MAX_LEAVES, tufts * per);
+      const geo = this.cardGeo.clone();
+      const out = new Float32Array(count * 3);
+      geo.setAttribute('aOut', new THREE.InstancedBufferAttribute(out, 3));
+      const leaves = this.swap('leaves', geo, this.leafMat, count, true, { own: true, cast: true, receive: true });
+      leaves.customDepthMaterial = this.leafDepth;
       const m4 = new THREE.Matrix4();
       const q = new THREE.Quaternion();
       const e = new THREE.Euler();
       const p = new THREE.Vector3();
       const s = new THREE.Vector3();
       const c = new THREE.Color();
-      items.forEach(([x, y, z, sz, a, b], i) => {
-        q.setFromEuler(e.set(a * 3, b * 6.28, a * b * 2));
-        leaves.setMatrixAt(i, m4.compose(p.set(x, y, z), q, s.set(sz, sz * 0.82, sz)));
-        c.copy(this.leafCols[Math.floor(a * this.leafCols.length) % this.leafCols.length]).multiplyScalar(0.88 + b * 0.24);
-        leaves.setColorAt(i, c);
-      });
+      const o = new THREE.Vector3();
+      let i = 0;
+      for (const r of list) {
+        const [ox, oz] = r.pos;
+        const { tufts: ts, center } = r.sk;
+        const rand = rng(seedOf(r.key) ^ 0x1eaf);
+        let lo = Infinity;
+        let hi = -Infinity;
+        let ext = 1;
+        for (const f of ts) {
+          lo = Math.min(lo, f.p[1]);
+          hi = Math.max(hi, f.p[1]);
+          ext = Math.max(ext, Math.hypot(f.p[0] - center[0], (f.p[1] - center[1]) * 1.3, f.p[2] - center[2]));
+        }
+        for (const f of ts) {
+          if (i + per > count) break;
+          const base = this.leafCols[Math.floor(rand() * this.leafCols.length) % this.leafCols.length];
+          for (let k = 0; k < per; k++) {
+            const a = rand() * Math.PI * 2;
+            const b = Math.acos(rand() * 2 - 1);
+            const d = Math.cbrt(rand()) * f.s * 0.42;
+            p.set(f.p[0] + Math.sin(b) * Math.cos(a) * d, f.p[1] + Math.cos(b) * d * 0.8, f.p[2] + Math.sin(b) * Math.sin(a) * d);
+            q.setFromEuler(e.set(rand() * 6.28, rand() * 6.28, rand() * 6.28));
+            const sz = f.s * (0.85 + rand() * 0.4);
+            leaves.setMatrixAt(i, m4.compose(s.set(ox + p.x, p.y, oz + p.z), q, o.set(sz, sz, sz)));
+            // hacia afuera de la copa (algo hacia arriba: el cielo la ilumina desde ahí), con un poco de azar por tarjeta
+            o.set(p.x - center[0], (p.y - center[1]) * 1.3, p.z - center[2]).normalize();
+            o.y += 0.35;
+            o.x += (rand() - 0.5) * 0.5;
+            o.y += (rand() - 0.5) * 0.5;
+            o.z += (rand() - 0.5) * 0.5;
+            o.normalize();
+            out.set([o.x, o.y, o.z], i * 3);
+            // adentro y abajo de la copa llega menos luz
+            const depth = Math.hypot(p.x - center[0], (p.y - center[1]) * 1.3, p.z - center[2]) / ext;
+            const shade = (0.55 + 0.45 * smooth(0.15, 0.95, depth)) * (0.82 + 0.18 * smooth(lo, hi, p.y)) * (0.88 + rand() * 0.24);
+            leaves.setColorAt(i++, c.copy(base).multiplyScalar(shade));
+          }
+        }
+      }
+      leaves.count = i;
       leaves.instanceMatrix.needsUpdate = true;
       if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
     }
 
-    /** El suelo (un prado de facetas con lomas, plano en el claro de cada árbol, y cerros pasado el borde del bosque) y
-        el anillo de pinos que cierra el claro. Una vez por reparto de árboles: el relieve se calcula aquí, no por cuadro. */
+    /** El suelo (un prado de lomas suaves con su textura de cerca, plano en el claro de cada árbol, y cerros pasado el
+        borde del bosque), el pasto del claro y el anillo de pinos que lo cierra. Una vez por reparto de árboles: el
+        relieve se calcula aquí, no por cuadro. */
     buildGround(list, span) {
-      const trees = list.map((r) => ({ x: r.pos[0], z: r.pos[1], crown: r.m.crown }));
+      const trees = list.map((r) => ({ x: r.pos[0], z: r.pos[1], crown: r.m.crown, trunk: r.t?.trunk || r.m.trunk }));
+      this.land = { trees, span };
       const size = Math.max(900, span * 9 + 600);
+      this.walkLimit = Math.min(size / 2 - 40, span * 2.4 + 160);
       const segs = 150;
       const cell = size / segs;
-      const flat = new THREE.PlaneGeometry(size, size, segs, segs).rotateX(-Math.PI / 2);
-      const fp = flat.attributes.position;
-      for (let i = 0; i < fp.count; i++) {
+      const geo = new THREE.PlaneGeometry(size, size, segs, segs).rotateX(-Math.PI / 2);
+      const gp = geo.attributes.position;
+      const color = new Float32Array(gp.count * 3);
+      const c = new THREE.Color();
+      for (let i = 0; i < gp.count; i++) {
         // los vértices, algo corridos: una grilla perfecta se lee como baldosas
         const col = i % (segs + 1);
         const row = Math.floor(i / (segs + 1));
         const edge = !col || !row || col === segs || row === segs;
-        const x = fp.getX(i) + (edge ? 0 : (hash(col, row) - 0.5) * cell * 0.45);
-        const z = fp.getZ(i) + (edge ? 0 : (hash(row + 911, col) - 0.5) * cell * 0.45);
-        fp.setXYZ(i, x, relief(x, z, trees, span), z);
-      }
-      const geo = faceted(flat);
-      const gp = geo.attributes.position;
-      const color = new Float32Array(gp.count * 3);
-      const c = new THREE.Color();
-      for (let f = 0; f < gp.count; f += 3) {
-        const x = (gp.getX(f) + gp.getX(f + 1) + gp.getX(f + 2)) / 3;
-        const y = (gp.getY(f) + gp.getY(f + 1) + gp.getY(f + 2)) / 3;
-        const z = (gp.getZ(f) + gp.getZ(f + 1) + gp.getZ(f + 2)) / 3;
-        const jitter = noise(x * 0.35 + 3.3, z * 0.35 - 1.7);
-        c.copy(this.meadow[0]).lerp(this.meadow[1], clamp(jitter * 0.8 + (y + 2) * 0.05, 0, 1));
+        const x = gp.getX(i) + (edge ? 0 : (hash(col, row) - 0.5) * cell * 0.45);
+        const z = gp.getZ(i) + (edge ? 0 : (hash(row + 911, col) - 0.5) * cell * 0.45);
+        const y = relief(x, z, trees, span);
+        gp.setXYZ(i, x, y, z);
+        const jitter = fbm(x * 0.05 + 3.3, z * 0.05 - 1.7);
+        c.copy(this.meadow[0]).lerp(this.meadow[1], clamp(jitter * 1.2 - 0.1 + (y + 2) * 0.04, 0, 1));
         c.lerp(this.rock, smooth(8, 40, y) * 0.85);
-        for (let k = 0; k < 3; k++) color.set([c.r, c.g, c.b], (f + k) * 3);
+        color.set([c.r, c.g, c.b], i * 3);
       }
+      geo.computeVertexNormals(); // lomas suaves: sin facetas
       geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+      this.detailTex.repeat.set(size / 10, size / 10);
       if (this.ground) {
         this.scene.remove(this.ground);
         this.ground.geometry.dispose();
       }
       this.ground = new THREE.Mesh(geo, this.groundMat);
       this.ground.renderOrder = -5;
+      this.ground.receiveShadow = true;
       this.scene.add(this.ground);
+      this.buildGrass(trees, span);
       // el anillo de pinos: denso justo pasado el claro, cada vez más ralo hacia afuera, de altos y tonos distintos
       const rand = rng(SEED ^ 0x9e37);
       const pines = this.swap('pines', this.pineGeo, this.pineMat, PINES, true);
@@ -1143,6 +1602,7 @@
       const tint = new THREE.Color();
       const up0 = new THREE.Vector3(0, 1, 0);
       const ring = span + GAP + 16;
+      this.pineObs = [];
       let n = 0;
       for (let tries = 0; n < PINES && tries < PINES * 10; tries++) {
         const a = rand() * Math.PI * 2;
@@ -1155,30 +1615,66 @@
         q.setFromAxisAngle(up0, rand() * Math.PI * 2);
         const w = hgt * (0.3 + rand() * 0.08);
         pines.setMatrixAt(n, m4.compose(p, q, s.set(w, hgt, w)));
-        tint.setScalar(0.75 + rand() * 0.4);
+        tint.setScalar(0.8 + rand() * 0.35);
         pines.setColorAt(n++, tint);
+        this.pineObs.push({ x, z, r: w * 0.55 });
       }
       pines.count = n;
       pines.instanceMatrix.needsUpdate = true;
       if (pines.instanceColor) pines.instanceColor.needsUpdate = true;
     }
 
-    /** El polen (de día) o las luciérnagas (de noche) que derivan entre los árboles. */
-    buildFlies(span, top) {
+    /** El pasto: matas en el claro y algo más allá, sin pisar los troncos, más oscuras bajo las copas. */
+    buildGrass(trees, span) {
+      const rand = rng(SEED ^ 0x9a55);
+      const grass = this.swap('grass', this.tuftGeo, this.grassMat, GRASS, true, { receive: true });
+      const m4 = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const p = new THREE.Vector3();
+      const s = new THREE.Vector3();
+      const c = new THREE.Color();
+      const up = new THREE.Vector3(0, 1, 0);
+      const reach = span + 40;
+      let n = 0;
+      for (let tries = 0; n < GRASS && tries < GRASS * 3; tries++) {
+        const a = rand() * Math.PI * 2;
+        const r = Math.sqrt(rand()) * reach;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        let under = 0;
+        let hit = false;
+        for (const t of trees) {
+          const d = Math.hypot(x - t.x, z - t.z);
+          if (d < t.trunk * 2.1 + 0.3) hit = true;
+          under = Math.max(under, 1 - smooth(t.crown * 0.4, t.crown * 1.05, d));
+        }
+        if (hit) continue;
+        const h = 0.35 + rand() * 0.55;
+        q.setFromAxisAngle(up, rand() * Math.PI);
+        grass.setMatrixAt(n, m4.compose(p.set(x, relief(x, z, trees, span) - 0.05, z), q, s.set(h * (1.1 + rand() * 0.6), h, h * (1.1 + rand() * 0.6))));
+        c.copy(this.meadow[rand() < 0.5 ? 0 : 1]).multiplyScalar((1.05 + rand() * 0.3) * (1 - under * 0.35));
+        grass.setColorAt(n++, c);
+      }
+      grass.count = n;
+      grass.instanceMatrix.needsUpdate = true;
+      if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
+    }
+
+    /** Las luciérnagas de la noche: cerca del suelo, entre los árboles (nunca adentro de una copa). */
+    buildFlies(span) {
       const rand = rng(SEED ^ 0x51f1);
       const pos = new Float32Array(FIREFLIES * 3);
       const col = new Float32Array(FIREFLIES * 3);
       const alpha = new Float32Array(FIREFLIES);
       const seed = new Float32Array(FIREFLIES * 3);
-      const reach = span + 12;
-      const hi = Math.max(10, (top || 20) * 0.6);
+      const reach = span + 20;
       for (let i = 0; i < FIREFLIES; i++) {
         const a = rand() * Math.PI * 2;
         const r = Math.sqrt(rand()) * reach;
-        pos.set([Math.cos(a) * r, 1 + Math.pow(rand(), 1.6) * hi, Math.sin(a) * r], i * 3);
+        pos.set([Math.cos(a) * r, 1 + Math.pow(rand(), 1.5) * 2.6, Math.sin(a) * r], i * 3);
         const l = 0.8 + rand() * 0.2;
         col.set([this.flyCol.r * l, this.flyCol.g * l, this.flyCol.b * l], i * 3);
-        alpha[i] = 0.6 + rand() * 0.4;
+        alpha[i] = 0.5 + rand() * 0.5;
         seed.set([rand(), rand(), rand()], i * 3);
       }
       this.flies.geometry.dispose();
@@ -1193,6 +1689,7 @@
     /** Pone (o quita) la escena en marcha: solo se dibuja mientras se ve. */
     setActive(on) {
       this.active = !!on;
+      if (!this.active) this.stopWalker(); // lo que estaba apretado no sigue caminando a escondidas
       if (this.active) {
         this.resize();
         this.kick();
@@ -1236,7 +1733,12 @@
       if (this.dirty) this.build();
       let moving = false;
       if (this.gl) {
-        if (this.goal) {
+        if (this.walking) {
+          const dt = this.lastStep ? clamp((now - this.lastStep) / 1000, 0, 0.05) : 0;
+          this.lastStep = now;
+          if (this.walkStep(dt)) moving = true;
+        } else this.lastStep = 0;
+        if (this.goal && !this.walking) {
           // la cámara y su centro se mueven juntos hacia el árbol: se ve igual, desde otro lugar
           const d = this.step.copy(this.goal).sub(this.controls.target);
           if (d.length() < 0.05) this.goal = null;
@@ -1262,13 +1764,14 @@
         }
         const spin = this.controls.autoRotate;
         const alive = this.lively();
-        const changed = this.controls.update();
+        const changed = this.walking ? false : this.controls.update(); // a pie, la cámara no es de los controles
         if (changed || moving || alive) this.needsRender = true;
         const due = this.needsRender && (!(spin || alive) || moving || this.dragging || now - this.lastDraw >= AMBIENT_MS);
         if (due) {
           if (alive) this.u.time.value = now / 1000;
           // los pinos entre la cámara y el claro se desvanecen (el claro siempre se ve); desde adentro del claro, ninguno
-          this.u.cut.value = Math.max(0, Math.hypot(this.camera.position.x, this.camera.position.z) - this.spanNow * 0.85);
+          // (a pie, ninguno: se camina entre ellos)
+          this.u.cut.value = this.walking ? 0 : Math.max(0, Math.hypot(this.camera.position.x, this.camera.position.z) - this.spanNow * 0.85);
           this.sky.position.copy(this.camera.position);
           this.renderer.render(this.scene, this.camera);
           this.placeLabels();
@@ -1277,6 +1780,206 @@
         }
         if (spin || alive || moving || changed || this.dragging || this.needsRender) this.kick(); // con la inercia, hasta que se detiene
       } else this.placeLabels();
+    }
+
+    /* ---------- a pie por el bosque ---------- */
+
+    /** Entra al bosque a pie (o sale): la cámara baja a la altura de los ojos, en el borde del claro del lado en que
+        estaba, mirando al centro; al salir vuelve a donde estaba arriba. */
+    setWalk(on) {
+      on = !!on && !!this.gl;
+      if (on === this.walking) return;
+      this.walking = on;
+      this.stopWalker();
+      this.wrap.classList.toggle('is-walking', on);
+      this.wrap.dataset.walk = on ? 'on' : 'off';
+      this.walkBtn.setAttribute('aria-pressed', String(on));
+      this.walkTip.hidden = !on;
+      if (on) {
+        this.saved = { pos: this.camera.position.clone(), target: this.controls.target.clone() };
+        this.controls.enabled = false;
+        this.controls.autoRotate = false;
+        this.goal = null;
+        this.moved = true; // al volver, la cámara sigue siendo de quien mira
+        this.wrap.tabIndex = -1; // la escena toma el foco al hacer clic en ella: las teclas llegan aquí
+        const a = Math.atan2(this.camera.position.x, this.camera.position.z);
+        const R = this.spanNow + 8;
+        this.walker = { x: 0, z: 0, y: 0, yaw: a, pitch: 0.14, vx: 0, vz: 0, yawGoal: null };
+        this.walkTo(Math.sin(a) * R, Math.cos(a) * R, a, 0.14);
+        this.camera.fov = 62;
+        this.camera.near = 0.1;
+        const span = this.spanNow;
+        this.scene.fog.near = Math.max(30, span * 0.5);
+        this.scene.fog.far = Math.max(260, span * 3 + 120);
+        this.camera.far = Math.max(2000, this.scene.fog.far * 2);
+        this.sky.scale.setScalar(this.camera.far * 0.9);
+        this.camera.updateProjectionMatrix();
+      } else {
+        this.wrap.removeAttribute('tabindex');
+        this.camera.fov = 42;
+        this.camera.near = 0.5;
+        if (this.saved) {
+          this.camera.position.copy(this.saved.pos);
+          this.controls.target.copy(this.saved.target);
+        }
+        this.camera.updateProjectionMatrix();
+        this.controls.enabled = true;
+        this.controls.autoRotate = this.spinning();
+        this.controls.update();
+        this.fogFor(this.camera.position.distanceTo(this.controls.target));
+      }
+      this.kick();
+    }
+
+    /** Pone a quien camina en (x, z) (sin pisar un tronco), mirando hacia `yaw` (0: hacia -z) y con la cabeza en `pitch`. */
+    walkTo(x, z, yaw = this.walker?.yaw || 0, pitch = this.walker?.pitch || 0) {
+      if (!this.walker) return;
+      const w = this.walker;
+      [w.x, w.z] = collide(x, z, this.obstacles, this.walkLimit);
+      w.y = this.groundAt(w.x, w.z) + EYE;
+      w.yaw = yaw;
+      w.pitch = clamp(pitch, -1.2, 1.2);
+      w.vx = w.vz = 0;
+      this.placeWalker();
+      this.kick();
+    }
+
+    /** La altura del suelo bajo (x, z): el mismo relieve con que se armó. */
+    groundAt(x, z) {
+      return this.land ? relief(x, z, this.land.trees, this.land.span) : 0;
+    }
+
+    placeWalker() {
+      const w = this.walker;
+      this.camera.position.set(w.x, w.y, w.z);
+      this.camera.rotation.set(w.pitch, w.yaw, 0, 'YXZ');
+      this.camera.updateMatrixWorld();
+    }
+
+    /** Suelta todo: teclas, dedos y la inercia (al salir, al perder el foco o al dejar de verse la escena). */
+    stopWalker() {
+      this.keys.clear();
+      this.pointers.clear();
+      this.joy.x = this.joy.y = 0;
+      this.run = false;
+      if (this.walker) this.walker.vx = this.walker.vz = 0;
+      this.dragging = false;
+    }
+
+    /** Un cuadro a pie (`dt` segundos): gira con las flechas (o hacia un árbol elegido), camina hacia donde mira (con
+        inercia, sin atravesar troncos) y sigue el suelo. true si algo se movió. */
+    walkStep(dt) {
+      const w = this.walker;
+      if (!w) return false;
+      const on = (c) => (this.keys.has(c) ? 1 : 0);
+      let f = on('f') - on('b') - this.joy.y;
+      let s = on('r') - on('l') + this.joy.x;
+      const m = Math.hypot(f, s);
+      if (m > 1) {
+        f /= m;
+        s /= m;
+      }
+      const turn = on('tl') - on('tr');
+      if (turn) w.yawGoal = null;
+      w.yaw += turn * TURN * dt;
+      if (w.yawGoal != null) {
+        const d = Math.atan2(Math.sin(w.yawGoal - w.yaw), Math.cos(w.yawGoal - w.yaw));
+        if (Math.abs(d) < 0.003) w.yawGoal = null;
+        else w.yaw += d * (1 - Math.exp(-dt * 6));
+      }
+      // adelante es el -z de la cámara: (-sen, -cos); a la derecha, (cos, -sen)
+      const speed = this.run ? RUN : WALK;
+      const sin = Math.sin(w.yaw);
+      const cos = Math.cos(w.yaw);
+      const tx = (-sin * f + cos * s) * speed;
+      const tz = (-cos * f - sin * s) * speed;
+      const e = 1 - Math.exp(-dt * 9);
+      w.vx += (tx - w.vx) * e;
+      w.vz += (tz - w.vz) * e;
+      if (!f && !s && Math.hypot(w.vx, w.vz) < 0.02) w.vx = w.vz = 0;
+      [w.x, w.z] = collide(w.x + w.vx * dt, w.z + w.vz * dt, this.obstacles, this.walkLimit);
+      const dy = this.groundAt(w.x, w.z) + EYE - w.y;
+      w.y += dy * (1 - Math.exp(-dt * 12));
+      this.placeWalker();
+      return !!(f || s || turn || w.vx || w.vz || w.yawGoal != null || Math.abs(dy) > 0.002);
+    }
+
+    /** Las teclas a pie (por su lugar en el teclado, no por la letra: en AZERTY también es la W de QWERTY): W A S D, las
+        flechas (← → giran), Q y E giran, Mayús corre y Esc sale. Lo que se usa no sigue a los atajos de la página. */
+    walkKey(e, down) {
+      if (!this.walking || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest?.('input, select, textarea, [contenteditable]')) return;
+      this.run = e.shiftKey;
+      if (down && e.key === 'Escape') {
+        e.preventDefault();
+        this.setWalk(false);
+        this.walkBtn.focus({ preventScroll: true });
+        return;
+      }
+      const k = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', KeyQ: 'tl', ArrowRight: 'tr', KeyE: 'tr' }[e.code];
+      if (!k) return;
+      e.preventDefault();
+      if (down) this.keys.add(k);
+      else this.keys.delete(k);
+      this.kick();
+    }
+
+    /** A pie, el puntero mira alrededor (como si se arrastrara la escena); en una pantalla táctil, un dedo en la mitad
+        izquierda camina (hacia donde se arrastra) y otro en la derecha mira. */
+    walkDown(e) {
+      if (!this.walking) return;
+      e.preventDefault();
+      this.wrap.focus({ preventScroll: true });
+      this.canvas.setPointerCapture?.(e.pointerId);
+      const box = this.canvas.getBoundingClientRect();
+      const move = e.pointerType === 'touch' && e.clientX - box.left < box.width * 0.45;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, move });
+      this.dragging = true;
+      this.kick();
+    }
+
+    walkMove(e) {
+      const p = this.walking && this.pointers.get(e.pointerId);
+      if (!p) return;
+      if (p.move) {
+        this.joy.x = clamp((e.clientX - p.sx) / 60, -1, 1);
+        this.joy.y = clamp((e.clientY - p.sy) / 60, -1, 1);
+      } else {
+        const w = this.walker;
+        const k = ((this.camera.fov * Math.PI) / 180 / Math.max(200, this.h || 600)) * 1.6;
+        w.yaw += (e.clientX - p.x) * k;
+        w.pitch = clamp(w.pitch + (e.clientY - p.y) * k, -1.2, 1.2);
+        w.yawGoal = null;
+        this.placeWalker();
+      }
+      p.x = e.clientX;
+      p.y = e.clientY;
+      this.kick();
+    }
+
+    walkUp(e) {
+      const p = this.pointers.get(e.pointerId);
+      if (!p) return;
+      this.pointers.delete(e.pointerId);
+      if (p.move) this.joy.x = this.joy.y = 0;
+      this.dragging = this.pointers.size > 0;
+      this.kick();
+    }
+
+    /** A pie, la rueda da pasos hacia adelante o hacia atrás (arriba, la acerca). */
+    walkWheel(e) {
+      if (!this.walking) return;
+      e.preventDefault();
+      const w = this.walker;
+      const d = clamp(-e.deltaY * (e.deltaMode === 1 ? 0.6 : 0.02), -3, 3);
+      this.walkTo(w.x - Math.sin(w.yaw) * d, w.z - Math.cos(w.yaw) * d);
+    }
+
+    /** Los textos del botón para caminar y de cómo moverse. */
+    paintWalk() {
+      const t = this.opts.text || ((k) => k);
+      this.walkText.textContent = t('all.walk');
+      this.walkTip.textContent = t('all.walkHint');
     }
 
     /** Cada rótulo sobre su árbol, con un tallo que baja a su copa (o escondido si su árbol quedó fuera de cuadro o
@@ -1362,10 +2065,11 @@
     /** Cambió el idioma: los rótulos y el nombre de la escena. */
     relocalize() {
       for (const r of this.repos.values()) this.paintLabel(r);
+      this.paintWalk();
       this.note.textContent = this.opts.text?.('webgl.missing') || '';
       this.wrap.setAttribute('aria-label', this.opts.text?.('all.spaceAria', { n: this.order.length }) || '');
     }
   }
 
-  GB.allspace = { viewParam, measure, sizeParts, place, lane, tree, relief, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP };
+  GB.allspace = { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER, EYE };
 })(window.GB);

@@ -2892,6 +2892,29 @@ if (seccion('Varios repos a la vez'))
       return seen.size;
     }, png.toString('base64'));
     if (colors < 40) throw new Error(`la escena casi no tiene dibujo: ${colors} colores`);
+    // a pie: el botón baja la cámara a la altura de los ojos y dice cómo moverse, la W camina (los rótulos se corren: la
+    // cámara se movió) y Esc vuelve a la vista de arriba, sin salir de la vista conjunta
+    await page.click('#all-space .as-walk');
+    await page.waitForFunction(
+      () => {
+        const w = document.querySelector('#all-space');
+        const tip = w.querySelector('.as-walktip');
+        return w.dataset.walk === 'on' && w.querySelector('.as-walk').getAttribute('aria-pressed') === 'true' && !tip.hidden && /W A S D/.test(tip.textContent);
+      },
+      null,
+      { timeout: T(3000) },
+    );
+    const spots = () => page.evaluate(() => [...document.querySelectorAll('#all-space .as-label')].map((b) => b.style.transform + (b.classList.contains('is-off') ? ' fuera' : '')).join('|'));
+    await page.waitForTimeout(400);
+    const before = await spots();
+    await page.keyboard.down('w');
+    await page.waitForTimeout(800);
+    await page.keyboard.up('w');
+    await page.waitForTimeout(400);
+    if ((await spots()) === before) throw new Error('a pie, la W no movió la cámara: los rótulos siguen donde estaban');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#all-space').dataset.walk === 'off' && document.querySelector('#all-space .as-walk').getAttribute('aria-pressed') === 'false' && document.querySelector('#all-space .as-walktip').hidden, null, { timeout: T(3000) });
+    if (await page.evaluate(() => document.querySelector('#all-space').hidden)) throw new Error('Esc a pie también cerró el 3D');
     // lo que llega a un repo enciende su árbol
     gh.push('o/b', 'main', 'llega al árbol');
     await page.waitForSelector('.as-label[data-key="o/b"].as-news', { timeout: T(15000) });

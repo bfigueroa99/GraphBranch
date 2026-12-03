@@ -871,6 +871,8 @@ GB.i18n.define('zh-Hans', {
   'all.view2d': '每个仓库各在自己的卡片中',
   'all.spaceAria': '3D 中的所有仓库（{n}）：每个都是一棵树，越大越高',
   'all.spaceHint': '每棵树都是一个仓库：高度就是它的大小，树冠随分支展开，树干是默认分支，最新的在最上面。拖动可转动森林，滚轮缩放；点名称会在它的标签页中打开仓库。',
+  'all.walk': '在森林里漫步',
+  'all.walkHint': '你正走在树林间：用 W A S D 或方向键移动，拖动环顾四周，按 Shift 奔跑。在触摸屏上，在左半边拖动行走，在右半边拖动观看。按 Esc 回到上方。',
   'all.open': '在其标签页中打开',
   'all.graphAria': '{repo} 的分支图',
   'all.stats': '分支：{branches} · 提交：{commits} · 打开的 PR：{prs}',

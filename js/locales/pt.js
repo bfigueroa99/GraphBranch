@@ -872,6 +872,8 @@ GB.i18n.define('pt', {
   'all.view2d': 'Cada repositório no seu cartão',
   'all.spaceAria': 'Todos os repositórios em 3D ({n}): cada um é uma árvore, mais alta quanto maior ele for',
   'all.spaceHint': 'Cada árvore é um repositório: a altura é o tamanho, a copa se abre com os branches e o tronco é o branch padrão, com o mais novo no topo. Arraste para girar a floresta, a roda aproxima; o nome abre o repositório na sua aba.',
+  'all.walk': 'Caminhar pela floresta',
+  'all.walkHint': 'Você caminha entre as árvores: W A S D ou as setas para se mover, arraste para olhar em volta e Shift para correr. Em uma tela sensível ao toque, arraste na metade esquerda para caminhar e na direita para olhar. Esc leva você de volta para cima.',
   'all.open': 'abrir na aba dele',
   'all.graphAria': 'Grafo de branches de {repo}',
   'all.stats': 'branches: {branches} · commits: {commits} · PRs abertos: {prs}',

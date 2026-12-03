@@ -877,6 +877,8 @@ GB.i18n.define('en', {
   'all.view2d': 'Each repository in its card',
   'all.spaceAria': 'All repositories in 3D ({n}): each one is a tree, taller the bigger it is',
   'all.spaceHint': 'Each tree is a repository: its height is its size, the crown spreads with its branches and the trunk is the default branch, newest on top. Drag to turn the forest, the wheel zooms; the name opens the repository in its tab.',
+  'all.walk': 'Walk through the forest',
+  'all.walkHint': 'You’re walking among the trees: W A S D or the arrow keys to move, drag to look around, Shift to run. On a touch screen, drag on the left half to walk and on the right half to look. Esc takes you back up.',
   'all.open': 'open in its tab',
   'all.graphAria': 'Branch graph of {repo}',
   'all.stats': 'branches: {branches} · commits: {commits} · open PRs: {prs}',

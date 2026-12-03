@@ -871,6 +871,8 @@ GB.i18n.define('tr', {
   'all.view2d': 'Her depo kendi kartında',
   'all.spaceAria': '3B’de tüm depolar ({n}): her biri bir ağaç, büyüdükçe yükselir',
   'all.spaceHint': 'Her ağaç bir depodur: yüksekliği boyutudur, taç dallarıyla genişler, gövde ise varsayılan daldır ve en yenisi en üsttedir. Ormanı döndürmek için sürükleyin, tekerlek yakınlaştırır; ad, depoyu kendi sekmesinde açar.',
+  'all.walk': 'Ormanda yürü',
+  'all.walkHint': 'Ağaçların arasında yürüyorsunuz: hareket etmek için W A S D veya ok tuşları, etrafa bakmak için sürükleyin, koşmak için Shift. Dokunmatik ekranda yürümek için sol yarıda, bakmak için sağ yarıda sürükleyin. Esc sizi yukarı geri götürür.',
   'all.open': 'kendi sekmesinde aç',
   'all.graphAria': '{repo} dal grafiği',
   'all.stats': 'dal: {branches} · commit: {commits} · açık PR: {prs}',

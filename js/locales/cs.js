@@ -882,6 +882,8 @@ GB.i18n.define('cs', {
   'all.view2d': 'Každý repozitář na své kartě',
   'all.spaceAria': 'Všechny repozitáře ve 3D ({n}): každý je strom, čím větší, tím vyšší',
   'all.spaceHint': 'Každý strom je repozitář: jeho výška je jeho velikost, koruna se rozrůstá s jeho větvemi a kmen je výchozí větev, nejnovější nahoře. Tažením les otočíte, kolečkem přiblížíte; název otevře repozitář v jeho kartě.',
+  'all.walk': 'Projít se lesem',
+  'all.walkHint': 'Procházíte se mezi stromy: W A S D nebo šipky k pohybu, tažením se rozhlédnete, Shift pro běh. Na dotykové obrazovce táhněte v levé polovině pro chůzi a v pravé pro rozhlížení. Esc vás vrátí nahoru.',
   'all.open': 'otevřít v jeho kartě',
   'all.graphAria': 'Graf větví {repo}',
   'all.stats': 'větve: {branches} · commity: {commits} · otevřené PR: {prs}',

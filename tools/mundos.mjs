@@ -2,7 +2,8 @@
 /* Capturas de los mundos 3D para la puerta visual (el método de la skill mundo-procedural de skillsf99: un crítico que
    solo ve las imágenes, siempre de las mismas poses y con los mismos datos, para que dos rondas se puedan comparar).
 
-     node tools/mundos.mjs                         el bosque de la vista conjunta, tema claro y oscuro
+     node tools/mundos.mjs                         el bosque de la vista conjunta, tema claro y oscuro (seis poses de
+                                                   arriba y dos a pie)
      node tools/mundos.mjs --salida DIR            dónde quedan los PNG (por defecto, graphbranch-mundos en el temporal)
      node tools/mundos.mjs --tamano 1600x1000      el tamaño de la ventana (el de las capturas)
      node tools/mundos.mjs --valle                 además, el valle de la vista 3D de un repo (tres poses por tema)
@@ -177,9 +178,16 @@ async function pose(page, p) {
     s.freeze?.(p.t ?? 10);
     s.goal = null;
     s.moved = true;
-    s.controls.target.set(...p.target);
-    s.camera.position.set(...p.pos);
-    s.controls.update();
+    if (p.walk) {
+      // a pie: [x, z, hacia dónde mira, cuánto levanta la cabeza]
+      s.setWalk(true);
+      s.walkTo(...p.walk);
+    } else {
+      s.setWalk?.(false);
+      s.controls.target.set(...p.target);
+      s.camera.position.set(...p.pos);
+      s.controls.update();
+    }
     s.kick();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
   }, p);
@@ -258,6 +266,9 @@ async function forest(scheme) {
       return { pos: [small.pos[0] + ux * 50 - uz * 26, 11, small.pos[1] + uz * 50 + ux * 26], target: [small.pos[0] * 0.5, big.top * 0.32, small.pos[1] * 0.5] };
     })() },
     { name: 'pose-6', note: 'el horizonte, a ras de suelo por encima del claro', pos: [span * 0.3, 7, span + 24], target: [-span * 0.4, 14, -span * 3] },
+    // a pie (el botón Caminar): desde el borde del claro mirando al árbol más grande, y bajo su copa mirando hacia arriba
+    { name: 'pose-7', note: 'a pie, desde el borde del claro', walk: [span * 0.75, span * 0.75, Math.atan2(-(big.pos[0] - span * 0.75), -(big.pos[1] - span * 0.75)), 0.16] },
+    { name: 'pose-8', note: 'a pie, bajo la copa del más grande', walk: [big.pos[0] + big.radius * 0.55, big.pos[1] + big.radius * 0.55, Math.atan2(big.radius, big.radius) + 0.45, 0.5] },
   ];
   for (const p of poses) {
     await pose(page, p);
@@ -271,6 +282,7 @@ async function forest(scheme) {
   // la secuencia: la escena girando sola, cuadros seguidos (parpadeos, cosas que saltan)
   await page.evaluate(() => {
     const s = window.__bosque;
+    s.setWalk?.(false);
     s.freeze?.(null);
     s.setHold(false);
     s.fitCamera(Math.max(...s.order.map((k) => s.repos.get(k).t?.top || 0)));

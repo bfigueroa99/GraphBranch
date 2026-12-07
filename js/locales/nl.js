@@ -1100,6 +1100,8 @@ GB.i18n.define('nl', {
   'agents.netHint': 'Beweeg over iemand om de verbindingen te zien; selecteer iemand om de lijsten en de tijdlijn op die persoon te richten.',
   'agents.view': 'Agents',
   'agents.viewTitle': 'Wie met wie werkt, live: mensen en agents, op de plek van de grafiek',
+  'agents.fold': 'Verbergen of tonen: {name}',
+  'swarm.kpis': 'Kerncijfers',
   'swarm.kpiActive': 'Actieve agenten (24 u)',
   'swarm.kpiCommits': 'Agent-commits',
   'swarm.kpiShare': '{pct} van alles',

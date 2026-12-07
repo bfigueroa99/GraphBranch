@@ -1099,6 +1099,8 @@ GB.i18n.define('ko', {
   'agents.netHint': '참여자에 마우스를 올리면 연결이 보입니다. 선택하면 목록과 타임라인이 그 참여자에 맞춰집니다.',
   'agents.view': '에이전트',
   'agents.viewTitle': '누가 누구와 일하는지 실시간으로: 그래프 자리에 사람과 에이전트',
+  'agents.fold': '숨기기 또는 표시: {name}',
+  'swarm.kpis': '지표',
   'swarm.kpiActive': '활성 에이전트(24시간)',
   'swarm.kpiCommits': '에이전트 커밋',
   'swarm.kpiShare': '전체의 {pct}',

@@ -1105,6 +1105,8 @@ GB.i18n.define('en', {
   'agents.netHint': 'Hover over someone to see their links; select them to focus the lists and the timeline on them.',
   'agents.view': 'Agents',
   'agents.viewTitle': 'Who works with whom, live: people and agents, in place of the graph',
+  'agents.fold': 'Hide or show: {name}',
+  'swarm.kpis': 'Indicators',
   'swarm.kpiActive': 'Active agents (24 h)',
   'swarm.kpiCommits': 'Agent commits',
   'swarm.kpiShare': '{pct} of all',

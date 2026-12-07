@@ -1099,6 +1099,8 @@ GB.i18n.define('hu', {
   'agents.netHint': 'Vidd az egeret egy résztvevőre a kapcsolatai megtekintéséhez; válaszd ki, hogy a listák és az idővonal rá összpontosítsanak.',
   'agents.view': 'Ügynökök',
   'agents.viewTitle': 'Ki kivel dolgozik, élőben: emberek és ügynökök a gráf helyén',
+  'agents.fold': 'Elrejtés vagy megjelenítés: {name}',
+  'swarm.kpis': 'Mutatók',
   'swarm.kpiActive': 'Aktív ügynökök (24 óra)',
   'swarm.kpiCommits': 'Ügynökök commitjai',
   'swarm.kpiShare': '{pct} az összesből',

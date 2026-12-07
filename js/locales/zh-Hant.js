@@ -1099,6 +1099,8 @@ GB.i18n.define('zh-Hant', {
   'agents.netHint': '將指標移到參與者上可查看其關聯；選取後清單和時間軸會聚焦於該參與者。',
   'agents.view': '智慧代理',
   'agents.viewTitle': '誰與誰協作，即時：在圖的位置顯示人員和智慧代理',
+  'agents.fold': '隱藏或顯示：{name}',
+  'swarm.kpis': '指標',
   'swarm.kpiActive': '活躍代理（24 小時）',
   'swarm.kpiCommits': '代理提交',
   'swarm.kpiShare': '佔全部的 {pct}',

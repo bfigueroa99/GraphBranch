@@ -32,17 +32,18 @@
    --siguiente, --check, --reclamar y --salud leen los cuatro juntos.
 
    Códigos de salida. --siguiente y --check: 0 bien, 1 formato (o algún ERROR), 2 sin ítem.
-   --reclamar: 0 reclamada o relevada · 1 formato · 2 sin ítem · 3 ocupada · 4 vencida · 5 sin remoto.
+   --reclamar: 0 reclamada o relevada · 1 formato · 2 sin ítem · 3 ocupada · 4 vencida · 5 sin remoto ·
+               6 retomar (el reclamo es de esta misma sesión).
    --publicado: 0 al día · 2 atrasada o sin publicar · 4 no se pudo comprobar.
    --salud: 0 sin acciones · 3 con alguna «Acción:» · 5 sin acceso a origin. --issues: 0, aunque no los pueda leer.
    --rotar: 0 rotada o nada que rotar · 1 formato. --limpiar: 0 bien · 5 sin acceso a origin o push negado.
    --frontera: 0 en verde · 1 rota · 2 no evaluada (sin python3, sin origin/dev o sin la frontera). */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { TIPOS } from './audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -159,6 +160,8 @@ export const PROMPT_MAX = 750;
 export const ANCHOS_MIN = 5;
 /** Días hacia atrás que --salud detalla los huecos de la cadencia; los anteriores van contados en una línea. */
 export const HUECOS_DIAS = 7;
+/** Días hacia atrás que --salud nombra las corridas muertas (los relevos fusionados en dev); las anteriores, contadas. */
+export const MUERTAS_DIAS = 30;
 /** La cola «Para Benjamin» es corta a propósito: con más ítems, aviso. */
 export const PARA_BENJAMIN_MAX = 8;
 /** Cada cuántas horas dispara el programador, por tramos: la Routine con cron `3 *\/4 * * *` desde la fusión de #44
@@ -201,7 +204,7 @@ node tools/loop.mjs --check                  las reglas de IMPROVEMENTS.md, la s
 node tools/loop.mjs --reclamar [--relevo] [--sin-red] [--horas ${RECLAMO_H}] [--repo <dir>]
                                              reclama la rama loop/N en origin: el push es el candado
 node tools/loop.mjs --publicado              compara la web de GitHub Pages con origin/${RELEASE} (el release)
-node tools/loop.mjs --salud [--sin-red]      disparos perdidos, reclamos, ramas, issues que atender, cumplimiento, rebanado y Para Benjamin
+node tools/loop.mjs --salud [--sin-red]      disparos perdidos, reclamos, corridas muertas, ramas, issues que atender, cumplimiento, rebanado y Para Benjamin
 node tools/loop.mjs --issues [--json] [--entrada <ruta|->]
                                              los issues abiertos por grupo (pedidos del dueño, en curso, esperando a una
                                              persona, para cerrar, ignorados, sin confianza), con gh o del JSON de --entrada
@@ -1442,12 +1445,42 @@ async function prAbierto(repo, rama, { sinRed, fetchFn }) {
 
 const motivo = (err) => (err?.name === 'TimeoutError' ? 'tiempo agotado' : err?.cause?.message || err?.message || String(err));
 
+/** La sesión que firma el reclamo: la de la nube (la comparten la sesión y sus subagentes, y sobrevive a un reinicio del
+    contenedor), la de OpenCode (LOOP_SESION, tools/opencode.mjs) o, sin ninguna, una propia de este proceso. Antes el
+    respaldo era «local», fijo: dos sesiones sin variable habrían sido la misma, y con «Retomar» una tomaría el
+    reclamo vivo de la otra. */
+export const sesionDelEntorno = (env = process.env) => env.CLAUDE_CODE_REMOTE_SESSION_ID || env.LOOP_SESION || `local-${hostname().split('.')[0] || 'pc'}-${process.pid}-${randomBytes(4).toString('hex')}`;
+
+/** El asunto del commit vacío de un reclamo o un relevo: `Iteración N: reclamo|relevo <ISO> · <qué> · sesión <id>`. */
+const RE_RECLAMO = /^Iteración (\d+): (reclamo|relevo) (\S+) · .* · sesión (\S+)$/;
+
+/** Lo que dice el asunto de un relevo: su iteración, cuándo (`ct`, segundos) y a quién relevó (`releva <sha7> (sesión
+    <id>, <fecha> UTC)`, desde que lo escribe; null en los de antes). null si el asunto no es de un relevo. */
+export function relevoDeAsunto(asunto, ct) {
+  const m = /^Iteración (\d+): relevo \S+ · /.exec(asunto ?? '');
+  if (!m) return null;
+  const r = / · releva ([0-9a-f]{7,}) \(sesión (\S+), (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC\)/.exec(asunto);
+  return { n: +m[1], fecha: +ct * 1000, releva: r ? { sha7: r[1], sesion: r[2], fecha: r[3] } : null };
+}
+
+/** El reclamo vigente de `ref` (una loop/N de origin): el último commit de reclamo o relevo fuera de origin/BASE, con su
+    sesión y su fecha; null si no lo hay (una rama escrita a mano, o un reclamo de antes de que firmara la sesión). */
+export function reclamoDe(repo, ref) {
+  const log = git(repo, ['log', '--format=%H%x09%ct%x09%s', `origin/${BASE}..${ref}`]).stdout.split('\n').filter(Boolean);
+  for (const l of log) {
+    const [sha, ct, asunto] = l.split('\t');
+    const m = RE_RECLAMO.exec(asunto ?? '');
+    if (m) return { sha, fecha: +ct * 1000, tipo: m[2], sesion: m[4] };
+  }
+  return null;
+}
+
 /** Reclama la iteración que toca creando loop/N en origin con un commit vacío; devuelve el código de salida.
     Si hay un pedido de Benjamin en un issue (y no un pendiente Alta, que va antes), la iteración lo toma en lugar del
     ítem que calculó --siguiente y el commit del reclamo lo nombra; sin poder leer los issues, sigue igual y lo dice.
     `antesDelPush` es un gancho de las pruebas: corre entre el fetch y el push con lease del relevo; `issues`, el que
     lee los issues (estadoIssues). */
-export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO_H, repo = root, fetchFn = globalThis.fetch, print = console.log, sesion = process.env.CLAUDE_CODE_REMOTE_SESSION_ID || process.env.LOOP_SESION || 'local', antesDelPush = () => {}, issues = (o) => estadoIssues(o) } = {}) {
+export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO_H, repo = root, fetchFn = globalThis.fetch, print = console.log, sesion = sesionDelEntorno(), antesDelPush = () => {}, issues = (o) => estadoIssues(o) } = {}) {
   let pedido;
   // una vez por reclamo, solo cuando hay algo que reclamar (una iteración ocupada no los lee)
   const tomarPedido = (s) => {
@@ -1501,13 +1534,13 @@ export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO
         .map((m) => m[1]);
       print(`Ramas loop/* de iteraciones ya fusionadas (inocuas): ${lista.length ? lista.join(', ') : 'ninguna'}`);
     };
-    const commitVacio = (verbo) => {
+    const commitVacio = (verbo, extra = '') => {
       const co = git(repo, ['checkout', '-q', '-B', rama, `origin/${BASE}`]);
       if (co.status !== 0) return co;
       // el reclamo nombra el pedido que toma: así otra sesión (y Benjamin) sabe qué issue está en curso
       const p = tomarPedido(s);
       const lo = p ? `pedido ${p.ref} (${corta(p.titulo, 60)})` : que;
-      return git(repo, ['commit', '-q', '--allow-empty', '-m', `Iteración ${s.n}: ${verbo} ${new Date().toISOString()} · ${lo} · sesión ${sesion}`]);
+      return git(repo, ['commit', '-q', '--allow-empty', '-m', `Iteración ${s.n}: ${verbo} ${new Date().toISOString()} · ${lo}${extra} · sesión ${sesion}`]);
     };
     const de = () => (pedido ? `pedido ${pedido.ref}` : resumen);
 
@@ -1534,14 +1567,32 @@ export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO
     const asunto = git(repo, ['log', '-1', '--format=%s', ref]).stdout.trim();
     const viejo = git(repo, ['rev-parse', ref]).stdout.trim();
     const sha7 = viejo.slice(0, 7);
+    // el reclamo de esta misma sesión (un reinicio del contenedor, un subagente relanzado) se retoma, vigente o
+    // vencido: no es «Ocupada» ni hace falta relevarlo. La 308 (2026-11-17) salió 3 frente al suyo y se retomó a mano
+    const dueno = reclamoDe(repo, ref);
+    if (dueno && dueno.sesion === sesion) {
+      const actual = git(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).stdout.trim();
+      // con el checkout ya en loop/N y lo de origin dentro, se queda: puede traer commits sin empujar
+      const yaEsta = actual === rama && git(repo, ['merge-base', '--is-ancestor', ref, 'HEAD']).status === 0;
+      const co = yaEsta ? { status: 0 } : git(repo, ['checkout', '-q', '-B', rama, ref]);
+      if (co.status !== 0) {
+        print(`ERROR: no se pudo crear ${rama} (${primera(co.stderr)})`);
+        return 1;
+      }
+      print(`Retomar: la iteración ${s.n} es de esta sesión (${sesion}): ${rama}, reclamada el ${fechaUTC(dueno.fecha)} UTC, último commit hace ${Math.round(edad / 60)} min (${sha7}) · PR abierto: ${await prAbierto(repo, rama, { sinRed, fetchFn })}`);
+      viejas();
+      return 6;
+    }
     if (edad < horas * 3600) {
       print(`Ocupada: la iteración ${s.n} la trabaja otra sesión desde hace ${Math.round(edad / 60)} min (${rama}: "${asunto}")`);
       viejas();
       return 3;
     }
     const h = Math.floor(edad / 3600);
+    // un reclamo vencido sin fusionar es una corrida muerta: se dice de quién, y el relevo lo deja escrito para --salud
+    const muerta = dueno ? ` · corrida muerta: la sesión ${dueno.sesion}, reclamada el ${fechaUTC(dueno.fecha)} UTC` : '';
     if (!relevo) {
-      print(`Vencida: ${rama} lleva ${h} h sin commits (${sha7}) · PR abierto: ${await prAbierto(repo, rama, { sinRed, fetchFn })}`);
+      print(`Vencida: ${rama} lleva ${h} h sin commits (${sha7})${muerta} · PR abierto: ${await prAbierto(repo, rama, { sinRed, fetchFn })}`);
       viejas();
       return 4;
     }
@@ -1550,7 +1601,7 @@ export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO
       const g = git(repo, ['push', '-q', 'origin', `${viejo}:refs/heads/${rama}-vencida-${sha7}`]);
       if (g.status !== 0) print(`aviso: no se pudo conservar el trabajo de ${rama} en ${rama}-vencida-${sha7} (${primera(g.stderr)})`);
     }
-    const c = commitVacio('relevo');
+    const c = commitVacio('relevo', ` · releva ${sha7}${dueno ? ` (sesión ${dueno.sesion}, ${fechaUTC(dueno.fecha)} UTC)` : ''}`);
     if (c.status !== 0) {
       print(`ERROR: no se pudo crear ${rama} (${primera(c.stderr)})`);
       return 1;
@@ -1697,7 +1748,7 @@ export function cumplimiento(doc, { n = CUMPLIMIENTO_N, rebanadoN = REBANADO_N, 
       issues: lo de estadoIssues ({ repo, total, clas, humano }), o un texto con el motivo si no se pudieron leer
       superficial: el clon no tiene toda la historia de dev (los huecos se miden desde su primer merge)
       release: los merges de dev que master todavía no tiene (null si no se pudo medir) */
-export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], ramas = [], issues = null, desde = DESDE_DIRECTIVA, cadencias = CADENCIAS, horas = RECLAMO_H, superficial = false, release = null }) {
+export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], ramas = [], relevos = [], issues = null, desde = DESDE_DIRECTIVA, cadencias = CADENCIAS, horas = RECLAMO_H, superficial = false, release = null }) {
   const lineas = [];
   let acciones = 0;
   const accion = (t) => {
@@ -1742,12 +1793,18 @@ export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], 
     const k = +r.nombre.slice(5);
     const edad = ahora - r.fecha;
     if (k <= M) continue;
-    else if (k === M + 1) lineas.push(edad < horas * 3600e3 ? `En curso: ${r.nombre} (último commit hace ${Math.round(edad / 60e3)} min)` : `Vencida: ${r.nombre} lleva ${horasDe(edad)} h sin commits: --reclamar la releva`);
+    else if (k === M + 1) lineas.push(edad < horas * 3600e3 ? `En curso: ${r.nombre} (último commit hace ${Math.round(edad / 60e3)} min)` : `Vencida: ${r.nombre} lleva ${horasDe(edad)} h sin commits: --reclamar la releva${r.reclamo ? ` · corrida muerta: la sesión ${r.reclamo.sesion}, reclamada el ${fechaUTC(r.reclamo.fecha)} UTC` : ''}`);
     // reclamada antes de su turno (la 173 y la 174 junto con la 172, el 2026-10-30): no hay nada que hacer a mano;
     // cuando le toque, --reclamar la da vencida (4) y se reanuda su PR. Como Acción, ninguna sesión podía atenderla
     else lineas.push(`En cola: ${r.nombre} (último commit hace ${edad <= 3600e3 ? `${Math.round(edad / 60e3)} min` : `${horasDe(edad)} h`}) se reclamó antes de su turno: se retoma cuando toque la ${k}, con --reclamar (4: reanudar su PR); no se borra ni se reclama otra encima`);
   }
   if (!loops.length) lineas.push('Reclamos: ninguna rama loop/N en origin');
+  // corridas muertas: cada relevo fusionado es una corrida que reclamó y murió sin fusionar (o más de una: el relevo
+  // reemplaza el reclamo con lease). Aparte de los huecos, que solo dicen que no hubo merge: la 320 tuvo dos corridas de
+  // OpenCode muertas el 2026-11-30 y la salud solo mostró un hueco
+  const muertas = relevos.filter((x) => ahora - x.fecha <= MUERTAS_DIAS * 864e5).sort((a, b) => b.fecha - a.fecha);
+  const deQuien = (x) => (x.releva ? ` (la sesión ${x.releva.sesion}, del ${x.releva.fecha} UTC)` : '');
+  lineas.push(`Corridas muertas (relevos en ${BASE}; aparte de los huecos): ${relevos.length ? `${relevos.length} en total, ${muertas.length} en los últimos ${MUERTAS_DIAS} días${muertas.length ? `: ${muertas.map((x) => `loop/${x.n}${deQuien(x)}`).join(', ')}` : ''}` : 'ninguna'}`);
   if (conservadas.length) lineas.push(`Trabajo de relevos conservado: ${conservadas.map((r) => `${r.nombre} (${fechaUTC(r.fecha).slice(0, 10)})`).join(', ')}`);
 
   // las demás ramas: nunca se fusionan ni se borran solas
@@ -1822,6 +1879,14 @@ export async function salud({ sinRed = false, repo = root, fetchFn = globalThis.
       return { nombre, fecha: +t * 1000, contenida };
     });
   const doc = parse(show.texto, { archivo: show.archivo, hoja: show.hoja });
+  // de quién es el reclamo de cada loop/N todavía sin fusionar (las fusionadas son cientos y no lo necesitan)
+  const M = Math.max(0, ...doc.bitacora.filter((e) => e.n !== null).map((e) => e.n));
+  for (const r of ramas) if (/^loop\/\d+$/.test(r.nombre) && +r.nombre.slice(5) > M) r.reclamo = reclamoDe(repo, `origin/${r.nombre}`);
+  const relevos = git(repo, ['log', `origin/${BASE}`, '-E', '--grep=^Iteración [0-9]+: relevo ', '--format=%ct%x09%s'])
+    .stdout.split('\n')
+    .filter(Boolean)
+    .map((l) => relevoDeAsunto(l.slice(l.indexOf('\t') + 1), l.split('\t')[0]))
+    .filter(Boolean);
   let issues = '--sin-red';
   if (!sinRed) {
     // los mismos grupos que --issues y --reclamar, de gh: nunca lanza
@@ -1848,7 +1913,7 @@ export async function salud({ sinRed = false, repo = root, fetchFn = globalThis.
       }
     }
   }
-  const { lineas, acciones } = diagnostico({ ahora, doc, texto: show.texto, merges, ramas, issues, superficial: esSuperficial(repo), release });
+  const { lineas, acciones } = diagnostico({ ahora, doc, texto: show.texto, merges, ramas, relevos, issues, superficial: esSuperficial(repo), release });
   for (const l of lineas) print(l);
   return acciones ? 3 : 0;
 }

@@ -10,11 +10,11 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { ANCHOS_MIN, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILL_MAX, SUBTIPOS, appReferencia, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, rotar, rotarHoja, siguiente, tramos, MARCA_SENTRY } from './loop.mjs';
+import { ANCHOS_MIN, MUERTAS_DIAS, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILL_MAX, SUBTIPOS, appReferencia, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, relevoDeAsunto, rotar, sesionDelEntorno, rotarHoja, siguiente, tramos, MARCA_SENTRY } from './loop.mjs';
 import { TIPOS } from './audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1488,6 +1488,30 @@ describe('diagnostico() de --salud', () => {
     assert.ok(diagnostico(base).lineas.includes('Reclamos: ninguna rama loop/N en origin'));
   });
 
+  test('corridas muertas: cada relevo en dev es una corrida que murió sin fusionar, contada aparte de los huecos, y la loop/N vencida dice de qué sesión es', () => {
+    // GraphBranch 320: dos corridas de OpenCode la reclamaron el 2026-11-30 y murieron sin dejar más que el reclamo; la
+    // salud solo mostró un hueco y nada decía que hubo corridas, ni de quién (L-108 de skillsf99)
+    const D = 24 * H;
+    const relevos = [
+      { n: 320, fecha: base.ahora - 2 * H, releva: { sha7: '7e489e5', sesion: 'opencode-pc-20261130T1340Z', fecha: '2026-11-30 13:38' } },
+      { n: 318, fecha: base.ahora - 5 * D, releva: null },
+      { n: 135, fecha: base.ahora - (MUERTAS_DIAS + 1) * D, releva: null },
+    ];
+    const r = diagnostico({ ...base, relevos });
+    assert.ok(r.lineas.includes(`Corridas muertas (relevos en dev; aparte de los huecos): 3 en total, 2 en los últimos ${MUERTAS_DIAS} días: loop/320 (la sesión opencode-pc-20261130T1340Z, del 2026-11-30 13:38 UTC), loop/318`), r.lineas.join('\n'));
+    assert.equal(r.acciones, 0, 'contarlas no es una Acción: el relevo ya ocurrió');
+    assert.ok(diagnostico(base).lineas.includes('Corridas muertas (relevos en dev; aparte de los huecos): ninguna'));
+    const vencida = diagnostico({ ...base, ramas: [{ nombre: 'loop/28', fecha: base.ahora - 7 * H, reclamo: { sesion: 'cse_x', fecha: base.ahora - 8 * H } }] });
+    assert.ok(vencida.lineas.includes('Vencida: loop/28 lleva 7,0 h sin commits: --reclamar la releva · corrida muerta: la sesión cse_x, reclamada el 2026-10-11 16:00 UTC'), vencida.lineas.join('\n'));
+  });
+
+  test('el asunto de un relevo dice a quién releva; los de antes, sin eso, cuentan igual', () => {
+    assert.deepEqual(relevoDeAsunto('Iteración 320: relevo 2026-12-07T11:42:45.769Z · ítem 229 (Repos del Hub) · releva 7e489e5 (sesión opencode-pc-20261130T1340Z, 2026-11-30 13:38 UTC) · sesión cse_01', 1796000000), { n: 320, fecha: 1796000000000, releva: { sha7: '7e489e5', sesion: 'opencode-pc-20261130T1340Z', fecha: '2026-11-30 13:38' } });
+    assert.deepEqual(relevoDeAsunto('Iteración 318: relevo 2026-11-21T01:38:04.005Z · ítem 231 (La cola) · sesión cse_01D', 1), { n: 318, fecha: 1000, releva: null });
+    assert.equal(relevoDeAsunto('Iteración 319: reclamo 2026-11-23T08:50:45.354Z · pendiente 3 (x) · sesión cse_01', 1), null);
+    assert.equal(relevoDeAsunto('Merge pull request #409', 1), null);
+  });
+
   test('un reclamo abandonado lo releva el disparo siguiente, no el de después (RECLAMO_H < CRON_H)', () => {
     // loop/128: una sesión la dejó sin fusionar a los 25 min; con 6 h, el disparo de 4 h después la vio «Ocupada»
     assert.equal(CRON_H, 12, 'desde el 2026-11-17 dispara la rotación cada 12 h: dos veces por día (3 y 15 h de Santiago)');
@@ -1985,7 +2009,12 @@ describe('--reclamar contra un repositorio bare', () => {
     assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
     return r.stdout.trim();
   };
-  const reclamar = (repo, ...extra) => spawnSync(process.execPath, [loop, '--reclamar', '--sin-red', '--repo', repo, ...extra], { encoding: 'utf8', env: ENV });
+  // cada clon es otra sesión (la de A es la del ENV); `sesion` fuerza una: la misma sesión en otro clon es la que
+  // retoma tras un reinicio del contenedor
+  const reclamar = (repo, ...extra) => {
+    const sesion = typeof extra[0] === 'object' ? extra.shift().sesion : repo === A ? ENV.CLAUDE_CODE_REMOTE_SESSION_ID : `sesion-de-${basename(repo)}`;
+    return spawnSync(process.execPath, [loop, '--reclamar', '--sin-red', '--repo', repo, ...extra], { encoding: 'utf8', env: { ...ENV, CLAUDE_CODE_REMOTE_SESSION_ID: sesion } });
+  };
   const ramas = () => git(dir, ['ls-remote', '--heads', bare]);
 
   const envAntes = {};
@@ -2037,6 +2066,60 @@ describe('--reclamar contra un repositorio bare', () => {
     assert.equal(r.status, 3, r.stdout + r.stderr);
     assert.match(r.stdout, /\nOcupada: la iteración 28 la trabaja otra sesión desde hace 0 min \(loop\/28: "Iteración 28: reclamo /);
     assert.doesNotMatch(ramas(), /loop\/28-vencida/);
+  });
+
+  test('la misma sesión, en otro clon (tras un reinicio del contenedor), retoma su propio reclamo: 6, sin commit nuevo y en loop/N; vencido, también', () => {
+    // GraphBranch 308 (rotación del 2026-11-17): el contenedor se reinició a las 07:08 y la misma sesión, al
+    // relanzarse, salió 3 («Ocupada») frente a su propio reclamo b119c43; se retomó a mano (L-99 de skillsf99)
+    const A2 = join(dir, 'A2');
+    git(dir, ['clone', '-q', bare, A2]);
+    const antes = git(dir, ['ls-remote', '--heads', bare, 'loop/28']).split('\t')[0];
+    const r = reclamar(A2, { sesion: ENV.CLAUDE_CODE_REMOTE_SESSION_ID });
+    assert.equal(r.status, 6, r.stdout + r.stderr);
+    assert.match(r.stdout, /\nRetomar: la iteración 28 es de esta sesión \(sesion-de-prueba\): loop\/28, reclamada el \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC, último commit hace 0 min \([0-9a-f]{7}\) · PR abierto: no se pudo consultar \(--sin-red\)\n/);
+    assert.equal(git(dir, ['ls-remote', '--heads', bare, 'loop/28']).split('\t')[0], antes, 'retomar no empuja nada');
+    assert.equal(git(A2, ['rev-parse', '--abbrev-ref', 'HEAD']), 'loop/28');
+    assert.equal(git(A2, ['rev-parse', 'HEAD']), antes);
+    // vencido sigue siendo propio: se retoma sin relevo; para otra sesión es una vencida (4)
+    const hace7h = new Date(Date.now() - 7 * 3600 * 1000).toISOString();
+    const asunto = git(A2, ['log', '-1', '--format=%s']);
+    git(A2, ['commit', '-q', '--amend', '--allow-empty', '-m', asunto], { ...ENV, GIT_AUTHOR_DATE: hace7h, GIT_COMMITTER_DATE: hace7h });
+    git(A2, ['push', '-q', '--force', 'origin', 'loop/28']);
+    const propio = reclamar(A2, { sesion: ENV.CLAUDE_CODE_REMOTE_SESSION_ID });
+    assert.equal(propio.status, 6, propio.stdout + propio.stderr);
+    assert.match(propio.stdout, /último commit hace 420 min/);
+    // para otra sesión es una vencida (4), una corrida muerta de quien la reclamó, y el relevo lo deja escrito
+    const ajena = reclamar(B);
+    assert.equal(ajena.status, 4, ajena.stdout + ajena.stderr);
+    assert.match(ajena.stdout, /\nVencida: loop\/28 lleva 7 h sin commits \([0-9a-f]{7}\) · corrida muerta: la sesión sesion-de-prueba, reclamada el \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC · PR abierto: /);
+    assert.equal(reclamar(B, '--relevo').status, 0);
+    assert.match(git(B, ['log', '-1', '--format=%s', 'origin/loop/28']), /^Iteración 28: relevo \S+ · ítem 6 \(Ítem 6\) · releva [0-9a-f]{7} \(sesión sesion-de-prueba, \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\) · sesión sesion-de-B$/);
+  });
+
+  test('sin variable de sesión, cada proceso firma con una sesión propia: dos sesiones nunca comparten el id y una no retoma el reclamo de otra', () => {
+    assert.equal(sesionDelEntorno({ CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_1', LOOP_SESION: 'opencode-pc' }), 'cse_1');
+    assert.equal(sesionDelEntorno({ LOOP_SESION: 'opencode-pc' }), 'opencode-pc');
+    const uno = sesionDelEntorno({});
+    assert.match(uno, /^local-/);
+    assert.notEqual(sesionDelEntorno({}), uno);
+    // dos procesos sin variable: el segundo no es el dueño del reclamo del primero
+    const otro = mkdtempSync(join(tmpdir(), 'loop-'));
+    const origen = join(otro, 'bare.git');
+    const [P, Q] = [join(otro, 'P'), join(otro, 'Q')];
+    git(otro, ['init', '-q', '--bare', '--initial-branch=master', origen]);
+    git(otro, ['clone', '-q', origen, P]);
+    git(P, ['symbolic-ref', 'HEAD', 'refs/heads/master']);
+    writeFileSync(join(P, 'IMPROVEMENTS.md'), fixture());
+    git(P, ['add', 'IMPROVEMENTS.md']);
+    git(P, ['commit', '-q', '-m', 'semilla']);
+    git(P, ['push', '-q', 'origin', 'master', 'master:dev']);
+    git(otro, ['clone', '-q', origen, Q]);
+    const { CLAUDE_CODE_REMOTE_SESSION_ID, LOOP_SESION, ...sinSesion } = ENV;
+    const sinVariable = (repo) => spawnSync(process.execPath, [loop, '--reclamar', '--sin-red', '--repo', repo], { encoding: 'utf8', env: sinSesion });
+    assert.equal(sinVariable(P).status, 0);
+    const q = sinVariable(Q);
+    assert.equal(q.status, 3, q.stdout + q.stderr);
+    rmSync(otro, { recursive: true, force: true });
   });
 
   test('a las 7 horas sin commits está vencida (4); con --relevo se conserva el trabajo y se releva (0); el relevo viejo ya no puede (3)', () => {

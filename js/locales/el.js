@@ -881,6 +881,7 @@ GB.i18n.define('el', {
   'all.summary': 'αποθετήρια: {repos} · κλάδοι: {branches} · ανοιχτά PR: {prs}',
   'all.heavy': 'πάνω από {n} κλάδοι συνολικά: η προβολή μπορεί να αργεί, κλείσε κάποια repos',
   'all.prs.title': 'Ανοιχτά pull requests: {n}',
+  'all.prs.fold': 'Απόκρυψη ή εμφάνιση των ανοιχτών pull requests',
   'all.prs.draft': 'Πρόχειρα',
   'all.prs.failing': 'Αποτυχημένοι έλεγχοι',
   'all.prs.approved': 'Εγκεκριμένα',

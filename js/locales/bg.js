@@ -881,6 +881,7 @@ GB.i18n.define('bg', {
   'all.summary': 'хранилища: {repos} · клонове: {branches} · отворени PR-и: {prs}',
   'all.heavy': 'над {n} клона общо: изгледът може да се забави, затворете някои хранилища',
   'all.prs.title': 'Отворени pull заявки: {n}',
+  'all.prs.fold': 'Скриване или показване на отворените pull заявки',
   'all.prs.draft': 'Чернови',
   'all.prs.failing': 'Неуспешни проверки',
   'all.prs.approved': 'Одобрени',

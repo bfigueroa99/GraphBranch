@@ -892,6 +892,7 @@ GB.i18n.define('cs', {
   'all.summary': 'repozitáře: {repos} · větve: {branches} · otevřené PR: {prs}',
   'all.heavy': 'celkem více než {n} větví: zobrazení může zpomalit, zavřete některé repozitáře',
   'all.prs.title': 'Otevřené pull requesty: {n}',
+  'all.prs.fold': 'Skrýt nebo zobrazit otevřené pull requesty',
   'all.prs.draft': 'Rozpracované',
   'all.prs.failing': 'Neúspěšné kontroly',
   'all.prs.approved': 'Schválené',

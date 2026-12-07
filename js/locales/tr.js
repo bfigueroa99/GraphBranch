@@ -881,6 +881,7 @@ GB.i18n.define('tr', {
   'all.summary': 'depo: {repos} · dal: {branches} · açık PR: {prs}',
   'all.heavy': 'toplamda {n} daldan fazla: görünüm yavaşlayabilir, bazı depoları kapat',
   'all.prs.title': 'Açık pull request\'ler: {n}',
+  'all.prs.fold': 'Açık pull request\'leri gizle veya göster',
   'all.prs.draft': 'Taslaklar',
   'all.prs.failing': 'Başarısız denetimler',
   'all.prs.approved': 'Onaylananlar',

@@ -414,3 +414,52 @@ test('groupPulls: un PR en la cola de fusión (ítem 231) lleva su lugar y su es
   assert.deepEqual(by(4).queue, { position: 1, state: null });
   assert.deepEqual(items.map((i) => i.number), [4, 3, 2, 1], 'la cola no cambia el orden ni el grupo');
 });
+
+test('mount: el Launchpad se pliega a su título y se despliega, con el botón o con el título, y lo sigue al repintar', () => {
+  const els = [];
+  const mkEl = (tag) => {
+    const e = { tag, className: '', dataset: {}, attrs: {}, children: [], hidden: false, listeners: {}, classes: new Set(), value: '',
+      classList: { toggle(c, on) { if (on) e.classes.add(c); else e.classes.delete(c); } },
+      append(...k) { this.children.push(...k); }, replaceChildren() { this.children = []; },
+      setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(n, f) { this.listeners[n] = f; }, querySelector() { return null; }, focus() {} };
+    els.push(e);
+    return e;
+  };
+  const c = vm.createContext({ window: { GB: { U: { truncate: (x) => x } }, matchMedia: null }, document: { createElement: mkEl }, Option: function (t, v) { this.text = t; this.value = v; } });
+  vm.runInContext(readFileSync(join(root, 'js', 'overview.js'), 'utf8'), c, { filename: 'overview.js' });
+  const pr = (n) => ({ number: n, title: `PR ${n}`, createdAt: n, user: { login: 'ana' } });
+  const saved = [];
+  const box = mkEl('div');
+  box.id = 'all-prs';
+  const ov = c.window.GB.overview.mount(mkEl('div'), { prsRoot: box, text: (k) => k, num: String, onPrsFold: (on) => saved.push(on) });
+  ov.setPulls([{ key: 'a', name: 'o/a', pulls: [pr(1)] }]);
+  const fold = () => box.children.find((e) => e.className === 'ap-fold');
+  const body = () => box.children.find((e) => e.className === 'ap-body');
+  const title = () => box.children.find((e) => e.className === 'ap-title');
+  assert.ok(fold(), 'el Launchpad tiene su botón para plegarse');
+  assert.equal(fold().tag, 'button');
+  assert.equal(fold().attrs['aria-expanded'], 'true', 'sin decirlo, empieza desplegado');
+  assert.equal(fold().attrs['aria-controls'], body().id, 'el botón dice qué pliega');
+  assert.equal(fold().attrs['aria-label'], 'all.prs.fold');
+  assert.equal(body().hidden, false);
+  assert.ok(body().children.some((e) => e.className === 'ap-groups'), 'los grupos van dentro de lo que se pliega');
+  assert.equal(title().textContent, 'all.prs.title', 'el título queda a la vista');
+  fold().listeners.click();
+  assert.equal(fold().attrs['aria-expanded'], 'false');
+  assert.equal(body().hidden, true, 'plegado, solo queda el título');
+  assert.ok(box.classes.has('folded'));
+  assert.deepEqual(saved, [true], 'se avisa para recordarlo');
+  ov.setPulls([{ key: 'a', name: 'o/a', pulls: [pr(1), pr(2)] }]);
+  assert.equal(body().hidden, true, 'un PR nuevo repinta el Launchpad y sigue plegado');
+  assert.equal(fold().attrs['aria-expanded'], 'false');
+  title().listeners.click();
+  assert.equal(body().hidden, false, 'un clic en el título lo despliega');
+  assert.ok(!box.classes.has('folded'));
+  assert.deepEqual(saved, [true, false]);
+  els.length = 0;
+  const box2 = mkEl('div');
+  const ov2 = c.window.GB.overview.mount(mkEl('div'), { prsRoot: box2, text: (k) => k, num: String, prsFolded: true });
+  ov2.setPulls([{ key: 'a', name: 'o/a', pulls: [pr(1)] }]);
+  assert.equal(box2.children.find((e) => e.className === 'ap-body').hidden, true, 'si se recordó plegado, abre plegado');
+  assert.equal(box2.children.find((e) => e.className === 'ap-fold').attrs['aria-expanded'], 'false');
+});

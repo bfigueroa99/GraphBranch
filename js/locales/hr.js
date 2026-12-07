@@ -889,6 +889,7 @@ GB.i18n.define('hr', {
   'all.summary': 'repozitoriji: {repos} · grane: {branches} · otvoreni PR-ovi: {prs}',
   'all.heavy': 'ukupno više od {n} grana: prikaz može biti spor, zatvori neke repozitorije',
   'all.prs.title': 'Otvoreni pull requestovi: {n}',
+  'all.prs.fold': 'Sakrij ili prikaži otvorene pull requestove',
   'all.prs.draft': 'Nacrti',
   'all.prs.failing': 'Neuspjele provjere',
   'all.prs.approved': 'Odobreno',

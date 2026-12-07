@@ -889,6 +889,7 @@ GB.i18n.define('ro', {
   'all.summary': 'depozite: {repos} · ramuri: {branches} · PR-uri deschise: {prs}',
   'all.heavy': 'peste {n} ramuri în total: vizualizarea poate încetini, închide câteva depozite',
   'all.prs.title': 'Pull requesturi deschise: {n}',
+  'all.prs.fold': 'Ascunde sau afișează pull requesturile deschise',
   'all.prs.draft': 'Ciorne',
   'all.prs.failing': 'Verificări eșuate',
   'all.prs.approved': 'Aprobate',

@@ -980,6 +980,7 @@ GB.i18n.define('ar', {
   'all.summary': 'مستودعات: {repos} · فروع: {branches} · PR المفتوحة: {prs}',
   'all.heavy': 'أكثر من {n} فرع في المجموع: قد تبطؤ العرض، أغلق بعض المستودعات',
   'all.prs.title': 'طلبات السحب المفتوحة: {n}',
+  'all.prs.fold': 'إخفاء طلبات السحب المفتوحة أو إظهارها',
   'all.prs.draft': 'مسودات',
   'all.prs.failing': 'فحوصات فاشلة',
   'all.prs.approved': 'موافق عليها',

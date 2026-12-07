@@ -881,6 +881,7 @@ GB.i18n.define('ja', {
   'all.summary': 'リポジトリ: {repos} · ブランチ: {branches} · オープンな PR: {prs}',
   'all.heavy': '合計 {n} 本を超えるブランチ: 表示が重くなることがあります。いくつかのリポジトリを閉じてください',
   'all.prs.title': 'オープンなプルリクエスト: {n}',
+  'all.prs.fold': 'オープンなプルリクエストを隠す/表示する',
   'all.prs.draft': '下書き',
   'all.prs.failing': 'チェック失敗',
   'all.prs.approved': '承認済み',

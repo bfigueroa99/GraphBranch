@@ -881,6 +881,7 @@ GB.i18n.define('hu', {
   'all.summary': 'repozitóriumok: {repos} · ágak: {branches} · nyitott PR-ok: {prs}',
   'all.heavy': 'összesen több mint {n} ág: a nézet lassulhat, zárj be néhány tárolót',
   'all.prs.title': 'Nyitott pull requestek: {n}',
+  'all.prs.fold': 'Nyitott pull requestek elrejtése vagy megjelenítése',
   'all.prs.draft': 'Piszkozatok',
   'all.prs.failing': 'Hibás ellenőrzések',
   'all.prs.approved': 'Jóváhagyott',

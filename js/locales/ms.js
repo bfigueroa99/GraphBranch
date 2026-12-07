@@ -881,6 +881,7 @@ GB.i18n.define('ms', {
   'all.summary': 'repositori: {repos} · cabang: {branches} · PR terbuka: {prs}',
   'all.heavy': 'lebih {n} cabang kesemuanya: paparan mungkin perlahan, tutup beberapa repo',
   'all.prs.title': 'Pull request terbuka: {n}',
+  'all.prs.fold': 'Sembunyikan atau tunjukkan pull request terbuka',
   'all.prs.draft': 'Draf',
   'all.prs.failing': 'Semakan gagal',
   'all.prs.approved': 'Diluluskan',

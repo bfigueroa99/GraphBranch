@@ -882,6 +882,7 @@ GB.i18n.define('fil', {
   'all.summary': 'mga repository: {repos} · mga branch: {branches} · mga bukas na PR: {prs}',
   'all.heavy': 'mahigit {n} branch sa kabuuan: maaaring bumagal ang view, magsara ng ilang repo',
   'all.prs.title': 'Mga bukás na pull request: {n}',
+  'all.prs.fold': 'Itago o ipakita ang mga bukás na pull request',
   'all.prs.draft': 'Mga draft',
   'all.prs.failing': 'Bigong checks',
   'all.prs.approved': 'Aprubado',

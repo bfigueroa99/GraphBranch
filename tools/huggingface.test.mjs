@@ -57,7 +57,7 @@ function load(hf) {
 /** El Hub simulado. `cap`: el tope de commits por página del servidor (el real da hasta el `limit` pedido; uno más
     chico obliga a seguir `Link`). `id`: el nombre que el Hub devuelve para el modelo (el suyo, con sus mayúsculas). */
 function fakeHub() {
-  const hf = { commits: new Map(), branches: new Map(), tags: [], calls: [], init: [], cap: 1000, status: 200, id: 'ana/modelo', override: null, link: null };
+  const hf = { commits: new Map(), branches: new Map(), tags: [], calls: [], init: [], cap: 1000, status: 200, id: 'ana/modelo', override: null, link: null, quota: null };
   let n = 0;
   /** Un commit `id` hijo de `parent` (el Hub no lo dice: solo el orden de la lista). */
   hf.commit = (id, parent = null, more = {}) => {
@@ -119,6 +119,7 @@ function fakeHub() {
     hf.calls.push(path);
     const { status = 200, body, headers = {} } = hf.override?.(path) || route(path);
     const hs = new Map(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v)]));
+    if (hf.quota != null) hs.set('ratelimit', `"api";r=${Math.max(0, hf.quota--)};t=200`); // lo que queda de la ventana, como el Hub
     return { type: 'cors', status, ok: status >= 200 && status < 300, statusText: '', headers: { get: (k) => hs.get(k.toLowerCase()) || null }, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) };
   };
   return hf;
@@ -417,4 +418,27 @@ test('con «Mostrar tags» apagado no se guardan tags; el resto de lo que el Hub
   src.lastPoll.branches = 0;
   await src.cycle();
   assert.deepEqual(hf.calls.slice(before), [`${API}/refs`], 'un ciclo sin cambios es una sola consulta');
+});
+
+test('la cuota del Hub (cabecera RateLimit): con pocas consultas en la ventana deja de cargar historia y sigue al renovarse', async () => {
+  const hf = fakeHub();
+  hf.push('main', 'm1');
+  for (let i = 0; i < 20; i++) hf.push(`step${String(i).padStart(2, '0')}`, `s${i}`, 'm1');
+  hf.quota = 156; // el modelo, refs y 6 ramas la dejan en 149: por debajo de la reserva (150)
+  const { src, errors } = connect(hf);
+  const loads = () => hf.calls.filter((p) => p.includes('/commits/')).length;
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  const first = loads();
+  assert.ok(first >= 1 && first <= 6, `carga como mucho 6 ramas por ciclo (${first})`);
+  assert.ok(hf.quota < 150, `quedan ${hf.quota}`);
+  assert.ok(src.data.pending > 0, 'quedan ramas esperando');
+  assert.equal(src.more, false, 'sin margen en la ventana no sigue enseguida');
+  assert.ok(src.nextAt - Date.now() > 55000, 'el próximo ciclo, en un minuto');
+  await src.cycle();
+  assert.equal(loads(), first, 'con la ventana por debajo de la reserva no pide historia (solo refs)');
+  hf.quota = 500; // la ventana se renovó
+  await src.cycle();
+  assert.ok(loads() > first, 'con la ventana renovada vuelve a cargar');
+  assert.ok(src.data.branches.size > 1);
 });

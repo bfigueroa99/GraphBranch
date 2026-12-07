@@ -5108,6 +5108,8 @@ if (seccion('Hugging Face'))
     await page.waitForSelector('#overlay[data-kind=error]:not([hidden])', { timeout: T(15000) });
     const text = await page.textContent('#overlay');
     if (!text.includes('No se encontró ana/nada en Hugging Face. Solo se leen modelos públicos, sin acceso restringido.')) throw new Error(`el aviso dice ${text}`);
+    if (await page.$('#overlay [data-ov=settings]')) throw new Error('ofrece abrir Ajustes, donde no hay nada del Hub que cambiar');
+    if (!(await page.$('#overlay [data-ov=retry].btn-primary'))) throw new Error('«Reintentar» no es la acción principal');
   }, { allow: /401/ });
   await page.context().close();
 }

@@ -4357,12 +4357,13 @@
     } else if (kind === 'empty') {
       o.innerHTML = `<div class="ov-card"><p class="ov-title">${U.esc(t('overlay.empty.title'))}</p><p>${U.esc(t('overlay.empty.body'))}</p></div>`;
     } else {
+      const settingsOk = fatal && !HOST && source?.host !== 'huggingface'; // el Hub de Hugging Face no tiene token en Ajustes: no hay nada que cambiar ahí
       o.innerHTML = `<div class="ov-card" role="alert">
           <p class="ov-title">${U.esc(t('overlay.error.title'))}</p>
           <p>${U.esc(i18n.text(message))}</p>
           <div class="ov-actions">
-            ${fatal && !HOST ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
-            <button type="button" class="btn ${fatal && !HOST ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
+            ${settingsOk ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
+            <button type="button" class="btn ${settingsOk ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
             ${HOST ? '' : `<button type="button" class="btn btn-ghost" data-ov="demo">${U.esc(t('overlay.viewDemo'))}</button>`}
           </div>
         </div>`;

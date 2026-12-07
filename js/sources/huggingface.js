@@ -22,8 +22,11 @@
      sigue y «Cargar más historia» trae la tanda siguiente desde él. Un merge hecho con git se ve como un commit más.
    - Sin PRs, feed de eventos, checks, despliegues, árbol de archivos, cambios de un commit ni avatares (los de la
      CDN del Hub no están en la CSP): solo `connect-src` suma `https://huggingface.co`.
-   - El Hub da unas 500 consultas cada 5 minutos por IP sin token (la cabecera `RateLimit`): el ciclo va cada 60 s y
-     carga como mucho LOADS ramas por ciclo; si contesta 429, se espera un minuto. */
+   - El Hub da unas 500 consultas cada 5 minutos por IP sin token y dice cuántas quedan en la cabecera `RateLimit`
+     (`"api";r=405;t=2`: quedan 405 y la ventana se renueva en 2 s; la expone a la página). El ciclo va cada 60 s,
+     carga como mucho LOADS ramas por ciclo y, si quedan RESERVE o menos, deja de cargar historia hasta que la
+     ventana se renueve (un modelo con un punto de control por rama tiene cientos). Si contesta 429, se espera un
+     minuto. */
 (function (GB) {
   'use strict';
   const { U, i18n } = GB;
@@ -37,6 +40,7 @@
   const MAX_BRANCHES = 500; // ramas tomadas como mucho (un modelo con un punto de control por rama tiene cientos)
   const MAX_TAGS = 100;
   const LOADS = 6; // ramas por ciclo que se cargan de la lista de espera
+  const RESERVE = 150; // consultas de la ventana del Hub que no se gastan en cargar historia (otras pestañas, la web del Hub)
   const WAIT_429 = 60000;
   const FIRST_MS = 1500;
   const BATCH_MS = 4000;
@@ -91,6 +95,7 @@
       const url = path.startsWith(WEB + '/') ? path : WEB + path;
       const { res, body } = await this.request(url, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
       this.cost++;
+      this.readQuota(res);
       if (allow.includes(res.status)) return { data: null, status: res.status, headers: res.headers };
       if (!res.ok) throw this.toError(res, body);
       if (body == null) throw new ApiError(M(this.term('err.network')), { kind: 'network' }); // llegó vacía o cortada
@@ -123,8 +128,21 @@
       return false;
     }
 
+    /** Lo que queda de la ventana del Hub, de la cabecera `RateLimit` de la última respuesta (es de la IP: la comparten
+        las pestañas del Hub y la web del Hub abierta al lado). */
+    readQuota(res) {
+      const h = String(res.headers?.get?.('RateLimit') || '');
+      const r = /(?:^|[;,\s])r=(\d+)/.exec(h);
+      if (!r) return;
+      const t = Number(/(?:^|[;,\s])t=(\d+)/.exec(h)?.[1] ?? 300);
+      this.quota = { remaining: Number(r[1]), resetAt: Date.now() + Math.min(t, 3600) * 1000 };
+    }
+
+    /** Ramas que se pueden cargar en este ciclo: LOADS, o ninguna si en la ventana del Hub quedan RESERVE consultas o
+        menos (la ventana ya renovada cuenta como entera). */
     restBudget() {
-      return LOADS;
+      const q = this.quota;
+      return q && Date.now() < q.resetAt && q.remaining <= RESERVE ? 0 : LOADS;
     }
 
     /** Las páginas del Hub de una rama, su historia, un commit o un archivo. El Hub no tiene una página que compare

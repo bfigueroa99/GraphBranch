@@ -1099,6 +1099,8 @@ GB.i18n.define('fi', {
   'agents.netHint': 'Vie osoitin osallistujan päälle nähdäksesi yhteydet; valitse osallistuja rajataksesi luettelot ja aikajanan häneen.',
   'agents.view': 'Agentit',
   'agents.viewTitle': 'Kuka tekee työtä kenen kanssa, suorana: ihmiset ja agentit graafin paikalla',
+  'agents.fold': 'Piilota tai näytä: {name}',
+  'swarm.kpis': 'Tunnusluvut',
   'swarm.kpiActive': 'Aktiiviset agentit (24 h)',
   'swarm.kpiCommits': 'Agenttien commitit',
   'swarm.kpiShare': '{pct} kaikista',

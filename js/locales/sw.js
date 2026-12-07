@@ -1099,6 +1099,8 @@ GB.i18n.define('sw', {
   'agents.netHint': 'Elekeza kishale kwa mshiriki kuona viungo vyake; mchague ili orodha na rekodi ya matukio zimlenge yeye.',
   'agents.view': 'Mawakala',
   'agents.viewTitle': 'Nani anafanya kazi na nani, moja kwa moja: watu na mawakala, mahali pa grafu',
+  'agents.fold': 'Ficha au onyesha: {name}',
+  'swarm.kpis': 'Viashiria',
   'swarm.kpiActive': 'Mawakala hai (saa 24)',
   'swarm.kpiCommits': 'Commit za mawakala',
   'swarm.kpiShare': '{pct} ya zote',

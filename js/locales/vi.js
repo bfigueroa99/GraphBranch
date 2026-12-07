@@ -1099,6 +1099,8 @@ GB.i18n.define('vi', {
   'agents.netHint': 'Di chuột qua một người để xem các liên kết; chọn người đó để danh sách và dòng thời gian tập trung vào họ.',
   'agents.view': 'Tác tử',
   'agents.viewTitle': 'Ai làm việc với ai, trực tiếp: người và tác tử, ở chỗ của đồ thị',
+  'agents.fold': 'Ẩn hoặc hiện: {name}',
+  'swarm.kpis': 'Chỉ số',
   'swarm.kpiActive': 'Tác tử đang hoạt động (24 giờ)',
   'swarm.kpiCommits': 'Commit của tác tử',
   'swarm.kpiShare': '{pct} trên tổng',

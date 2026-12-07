@@ -2755,8 +2755,9 @@
     // los indicadores: lo que es, el número en grande, una línea más y, si tiene, su curva en la ventana (decorativa)
     const tile = (id, label, value, sub, series = null, cls = '') =>
       `<div class="sw-kpi${cls}" id="${id}"><span class="sw-kpi-label">${U.esc(label)}</span><b class="sw-kpi-n">${U.esc(value)}</b>${sub ? `<span class="sw-kpi-sub">${U.esc(sub)}</span>` : ''}${series ? S.spark(series) : ''}</div>`;
+    // con su título, que es lo que queda a la vista si se pliegan (ver foldAgents)
     const kpis =
-      `<div class="sw-kpis" id="sw-kpis">` +
+      `<section class="ab-kpis" id="sw-kpis-sec"><h3>${U.esc(t('swarm.kpis'))}</h3><div class="sw-kpis" id="sw-kpis">` +
       tile('sw-k-active', t('swarm.kpiActive'), `${U.fmtNum(k.active.n)}/${U.fmtNum(k.active.total)}`, t('agents.people', { n: U.fmtNum(r.actors.length - k.active.total) })) +
       tile('sw-k-commits', t('swarm.kpiCommits'), U.fmtNum(k.commits.n), k.commits.share == null ? span : `${t('swarm.kpiShare', { pct: fmtPct(k.commits.share) })} · ${span}`, k.commits.series) +
       tile('sw-k-links', t('agents.statLinks'), U.fmtNum(k.links.n), span, k.links.series) +
@@ -2764,7 +2765,7 @@
       tile('sw-k-queue', t('swarm.kpiQueue'), U.fmtNum(k.queue), '') +
       tile('sw-k-waiting', t('swarm.kpiWaiting'), U.fmtNum(k.waiting), '', null, k.waiting ? ' is-ask' : '') +
       tile('sw-k-last', t('swarm.kpiLast'), k.last ? U.timeAgo(k.last.time, now) : '—', k.last ? short(k.last.key) : '') +
-      `</div>`;
+      `</div></section>`;
 
     // la corteza: cada participante de la red en el lóbulo de su rol; los vínculos y las últimas interacciones, por dentro
     const maxW = Math.max(1, ...keys.map((x) => net.weight.get(x) || 0));
@@ -2899,8 +2900,66 @@
     cortex.update(swarmView.model, swarmView.text);
     cortex.setActive(cortexLive());
   }
-  /** La corteza se anima mientras se ve, salvo con el modo TV en pausa (ahí la pausa detiene todo lo que se mueve). */
-  const cortexLive = () => agentsOn && !allOn && !(paused && tv.on);
+  // las partes del tablero plegadas (sus ids): ver foldAgents, más abajo
+  const agentsFolded = new Set(U.store.get('agentsFolded', []).filter((x) => typeof x === 'string'));
+  /** La corteza se anima mientras se ve, salvo con el modo TV en pausa (ahí la pausa detiene todo lo que se mueve) o con
+      su tarjeta plegada. */
+  const cortexLive = () => agentsOn && !allOn && !(paused && tv.on) && !agentsFolded.has('sw-cortex-card');
+
+  /* ---------- plegar las partes del tablero: cada una a su título, con el botón de la flecha o con el título mismo ----------
+     Los indicadores, la corteza, lo último, el log y las demás tarjetas. Cuáles van plegadas (sus ids) se recuerda en este
+     navegador, dentro y fuera del modo TV. El tablero se rehace entero cuando cambia algo: foldAgents le vuelve a poner
+     los botones, con lo que estaba plegado, antes de devolver el foco (así el foco cae en el mismo botón). */
+  const FOLD_ICO = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>'; // fijo, sin datos
+  /** Una parte del tablero, plegada o no: su clase, su botón y lo que esconde. */
+  function setCardFold(sec, on) {
+    const btn = sec.querySelector(':scope > h3 > .ab-fold');
+    const body = sec.querySelector(':scope > .ab-fold-body');
+    if (!btn || !body) return;
+    sec.classList.toggle('is-folded', on);
+    btn.setAttribute('aria-expanded', String(!on));
+    body.hidden = on;
+  }
+  /** A cada parte del tablero recién rehecho: su botón en el título y, debajo, lo que se pliega (en un div que no cambia
+      el diseño: display: contents). */
+  function foldAgents() {
+    for (const sec of el.agentsBody.querySelectorAll('section.ab-card[id], section.ab-kpis[id]')) {
+      const head = sec.firstElementChild;
+      if (head?.tagName !== 'H3') continue;
+      // el nombre de la parte, sin las cuentas ni las marcas que lleva el título (cambian con cada dato)
+      const name = [...head.childNodes].filter((n) => n.nodeType === 3 || n.nodeName === 'CODE').map((n) => n.textContent).join('').trim();
+      const body = document.createElement('div');
+      body.className = 'ab-fold-body';
+      body.id = `${sec.id}-body`;
+      while (head.nextSibling) body.append(head.nextSibling);
+      sec.append(body);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ab-fold';
+      btn.innerHTML = FOLD_ICO;
+      btn.setAttribute('aria-controls', body.id);
+      btn.setAttribute('aria-label', t('agents.fold', { name }));
+      btn.title = t('agents.fold', { name });
+      head.append(btn);
+      sec.classList.add('ab-foldable');
+      setCardFold(sec, agentsFolded.has(sec.id));
+    }
+  }
+  /** Pliega o despliega una parte y lo recuerda; la corteza se detiene plegada y el modo TV vuelve a medir lo cortado. */
+  function toggleCardFold(sec) {
+    const on = !agentsFolded.has(sec.id);
+    if (on) agentsFolded.add(sec.id);
+    else agentsFolded.delete(sec.id);
+    U.store.set('agentsFolded', agentsFolded.size ? [...agentsFolded] : null);
+    setCardFold(sec, on);
+    if (sec.id === 'sw-cortex-card') cortex?.setActive(cortexLive());
+    markCut();
+  }
+  // el botón o el título: el título es lo que queda a la vista plegado y el blanco más grande
+  el.agentsBody.addEventListener('click', (e) => {
+    const head = e.target.closest?.('.ab-foldable > h3');
+    if (head && el.agentsBody.contains(head)) toggleCardFold(head.parentNode);
+  });
 
   /** El reloj del tablero, al segundo, mientras se mira. */
   let clockTimer = 0;
@@ -3053,6 +3112,7 @@
     const at = el.agentsBody.contains(document.activeElement) ? focusables().indexOf(document.activeElement) : -1;
     agentsHtml = html;
     el.agentsBody.innerHTML = html;
+    foldAgents(); // los botones de plegar, también antes: cuentan entre los controles
     pushCortex(); // antes de devolver el foco: sus rótulos cuentan entre los controles
     if (at >= 0) (focusables()[at] || focusables().pop() || el.agentsOnly).focus({ preventScroll: true });
     // en vivo: lo que no estaba en la vuelta anterior se anima (una interacción nueva, un vínculo que suma una vez)

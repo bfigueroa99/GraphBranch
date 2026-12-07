@@ -1107,6 +1107,8 @@ GB.i18n.define('ro', {
   'agents.netHint': 'Treci peste cineva ca să-i vezi legăturile; selectează-l ca listele și cronologia să se concentreze pe el.',
   'agents.view': 'Agenți',
   'agents.viewTitle': 'Cine lucrează cu cine, în direct: oameni și agenți, în locul grafului',
+  'agents.fold': 'Ascunde sau afișează: {name}',
+  'swarm.kpis': 'Indicatori',
   'swarm.kpiActive': 'Agenți activi (24 h)',
   'swarm.kpiCommits': 'Commituri ale agenților',
   'swarm.kpiShare': '{pct} din total',

@@ -1100,6 +1100,8 @@ GB.i18n.define('fil', {
   'agents.netHint': 'Itapat ang cursor sa isang kalahok para makita ang mga ugnayan niya; piliin siya para nakatuon sa kanya ang mga listahan at ang timeline.',
   'agents.view': 'Mga agent',
   'agents.viewTitle': 'Sino ang katrabaho ng sino, live: mga tao at agent, kapalit ng graph',
+  'agents.fold': 'Itago o ipakita: {name}',
+  'swarm.kpis': 'Mga panukat',
   'swarm.kpiActive': 'Mga aktibong agent (24 oras)',
   'swarm.kpiCommits': 'Mga commit ng agent',
   'swarm.kpiShare': '{pct} ng lahat',

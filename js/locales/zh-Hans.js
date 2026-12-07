@@ -1099,6 +1099,8 @@ GB.i18n.define('zh-Hans', {
   'agents.netHint': '将指针移到参与者上可查看其关联；选中后列表和时间线会聚焦于该参与者。',
   'agents.view': '智能体',
   'agents.viewTitle': '谁与谁协作，实时：在图的位置显示人员和智能体',
+  'agents.fold': '隐藏或显示：{name}',
+  'swarm.kpis': '指标',
   'swarm.kpiActive': '活跃智能体（24 小时）',
   'swarm.kpiCommits': '智能体提交',
   'swarm.kpiShare': '占全部的 {pct}',

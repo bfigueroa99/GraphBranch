@@ -3751,32 +3751,33 @@ html.resizing-feed * {
   user-select: none !important;
 }
 @media (min-width: 861px) {
-  /* plegado: una franja con el botón, el título de lado y lo nuevo; el grafo se queda con el resto */
-  html:not(.tv) .main.feed-folded:not(.diffing) {
+  /* plegado: una franja con el botón, el título de lado y lo nuevo; el grafo se queda con el resto. También en el modo
+     TV, que deja el panel a un ancho fijo: plegado se lleva lo mismo que fuera de ella */
+  html .main.feed-folded:not(.diffing) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  html:not(.tv) .main.feed-folded .feed-panel {
+  html .main.feed-folded .feed-panel {
     width: 48px;
   }
-  html:not(.tv) .main.feed-folded .feed-resize,
-  html:not(.tv) .main.feed-folded .chips,
-  html:not(.tv) .main.feed-folded .feed,
-  html:not(.tv) .main.feed-folded .feed-empty {
+  html .main.feed-folded .feed-resize,
+  html .main.feed-folded .chips,
+  html .main.feed-folded .feed,
+  html .main.feed-folded .feed-empty {
     display: none;
   }
-  html:not(.tv) .main.feed-folded .feed-panel .panel-head {
+  html .main.feed-folded .feed-panel .panel-head {
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: center;
     gap: 12px;
     padding: 6px 0;
   }
-  html:not(.tv) .main.feed-folded .feed-fold {
+  html .main.feed-folded .feed-fold {
     order: -1;
     margin: 0;
   }
-  html:not(.tv) .main.feed-folded .feed-panel h2,
-  html:not(.tv) .main.feed-folded .feed-count {
+  html .main.feed-folded .feed-panel h2,
+  html .main.feed-folded .feed-count {
     writing-mode: vertical-rl;
   }
 }
@@ -3788,9 +3789,7 @@ html.resizing-feed * {
     display: none;
   }
 }
-html.tv .feed-resize,
-html.tv .feed-fold,
-html.tv .feed-unseen {
+html.tv .feed-resize {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -4618,7 +4617,9 @@ html.tv-idle,
 html.tv-idle * {
   cursor: none !important;
 }
-html.tv-idle .tv-bar:not(:focus-within) {
+html.tv-idle .tv-bar:not(:focus-within),
+html.tv-idle .ab-fold:not(:focus-visible),
+html.tv-idle .feed-fold:not(:focus-visible) {
   opacity: 0;
 }
 
@@ -5696,6 +5697,63 @@ a.hl-row:focus-visible {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
+}
+/* los indicadores llevan un título discreto, como el rótulo de cada uno: es lo que queda a la vista si se pliegan */
+.ab-kpis {
+  min-width: 0;
+}
+.ab-kpis > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--ink-3);
+  font: 600 10.5px/1.25 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+/* plegar una parte del tablero: la flecha al final de su título (app.js, foldAgents); el título también la pliega */
+.ab-foldable > h3 {
+  cursor: pointer;
+  user-select: none;
+}
+.ab-fold {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-block: -6px;
+  margin-inline: auto -6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.ab-fold:hover,
+.ab-fold:focus-visible {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.ab-fold .ico {
+  transition: rotate 0.2s;
+}
+/* plegada, la flecha apunta abajo: «desplegar» */
+.ab-foldable.is-folded .ab-fold .ico {
+  rotate: 180deg;
+}
+/* lo que se pliega no cambia el diseño de su tarjeta: sus hijos siguen siendo los de ella */
+.ab-fold-body {
+  display: contents;
+}
+.ab-foldable.is-folded > h3 {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-fold .ico {
+    transition: none;
+  }
 }
 /* la red y la línea de tiempo no se achican hasta no leerse: en una pantalla angosta se desplazan de lado */
 .ab-scroll {
@@ -8905,7 +8963,7 @@ html.tv #ag-list {
   display: none !important;
 }
 html.tv .agents-board .ab-head,
-html.tv #sw-kpis,
+html.tv #sw-kpis-sec,
 html.tv #ag-noagents,
 html.tv #ag-focus,
 html.tv #sw-cortex-card > h3,
@@ -8978,7 +9036,7 @@ html.tv #sw-log .sw-log-list {
   html.tv #agents-body > .ab-row {
     display: contents;
   }
-  html.tv #sw-kpis {
+  html.tv #sw-kpis-sec {
     grid-area: kpis;
     margin-bottom: 12px;
   }
@@ -9049,6 +9107,34 @@ html.tv #sw-log .sw-log-list {
   }
   html.tv #sw-log .sw-caret {
     flex: none;
+  }
+  /* una parte plegada queda en su título, arriba de su lugar, y lo que deja libre se lo llevan las otras: plegado el log,
+     lo último baja hasta abajo; plegado lo último, el log sube (con los dos plegados, uno debajo del otro) */
+  html.tv .agents-board .ab-card.is-folded {
+    align-self: start;
+  }
+  html.tv #agents-body:has(#sw-log.is-folded) {
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  }
+  html.tv #agents-body:has(#ag-recent.is-folded) {
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  }
+  /* plegada la corteza, lo último y el log se reparten el ancho, uno al lado del otro */
+  html.tv #agents-body:has(#sw-cortex-card.is-folded) {
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'kpis kpis'
+      'noag noag'
+      'focus focus'
+      'cortex cortex'
+      'recent log';
+    column-gap: 12px;
+  }
+  html.tv #agents-body:has(#sw-cortex-card.is-folded) #sw-cortex-card {
+    margin-bottom: 12px;
+  }
+  html.tv #agents-body:has(#sw-cortex-card.is-folded) #sw-log {
+    margin-top: 0;
   }
 }
 

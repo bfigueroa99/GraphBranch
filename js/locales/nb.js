@@ -1099,6 +1099,8 @@ GB.i18n.define('nb', {
   'agents.netHint': 'Hold over noen for å se forbindelsene; velg dem for å fokusere listene og tidslinjen på dem.',
   'agents.view': 'Agenter',
   'agents.viewTitle': 'Hvem jobber med hvem, direkte: personer og agenter, i stedet for grafen',
+  'agents.fold': 'Skjul eller vis: {name}',
+  'swarm.kpis': 'Nøkkeltall',
   'swarm.kpiActive': 'Aktive agenter (24 t)',
   'swarm.kpiCommits': 'Agent-commits',
   'swarm.kpiShare': '{pct} av alle',

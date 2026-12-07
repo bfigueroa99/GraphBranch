@@ -1198,6 +1198,8 @@ GB.i18n.define('ar', {
   'agents.netHint': 'مرّر المؤشر فوق مشارك لترى روابطه؛ واختره لتركّز القوائم والخط الزمني عليه.',
   'agents.view': 'الوكلاء',
   'agents.viewTitle': 'من يعمل مع من، مباشرة: الأشخاص والوكلاء في مكان المخطط',
+  'agents.fold': 'إخفاء أو إظهار: {name}',
+  'swarm.kpis': 'المؤشرات',
   'swarm.kpiActive': 'الوكلاء النشطون (24 ساعة)',
   'swarm.kpiCommits': 'التزامات الوكلاء',
   'swarm.kpiShare': '{pct} من الكل',

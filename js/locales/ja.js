@@ -1099,6 +1099,8 @@ GB.i18n.define('ja', {
   'agents.netHint': '参加者にカーソルを合わせるとつながりが表示されます。選ぶと一覧とタイムラインがその参加者に絞られます。',
   'agents.view': 'エージェント',
   'agents.viewTitle': '誰が誰と作業しているかをライブで：グラフの代わりに人とエージェント',
+  'agents.fold': '表示/非表示を切り替え: {name}',
+  'swarm.kpis': '指標',
   'swarm.kpiActive': 'アクティブなエージェント（24時間）',
   'swarm.kpiCommits': 'エージェントのコミット',
   'swarm.kpiShare': '全体の{pct}',

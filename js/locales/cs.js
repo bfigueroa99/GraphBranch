@@ -1110,6 +1110,8 @@ GB.i18n.define('cs', {
   'agents.netHint': 'Najeďte na účastníka a uvidíte jeho vazby; vyberte ho a seznamy i časová osa se zaměří na něj.',
   'agents.view': 'Agenti',
   'agents.viewTitle': 'Kdo s kým pracuje, živě: lidé a agenti místo grafu',
+  'agents.fold': 'Skrýt nebo zobrazit: {name}',
+  'swarm.kpis': 'Ukazatele',
   'swarm.kpiActive': 'Aktivní agenti (24 h)',
   'swarm.kpiCommits': 'Commity agentů',
   'swarm.kpiShare': '{pct} ze všech',

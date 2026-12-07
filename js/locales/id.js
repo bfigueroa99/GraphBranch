@@ -1099,6 +1099,8 @@ GB.i18n.define('id', {
   'agents.netHint': 'Arahkan ke seseorang untuk melihat tautannya; pilih untuk memusatkan daftar dan linimasa padanya.',
   'agents.view': 'Agen',
   'agents.viewTitle': 'Siapa bekerja dengan siapa, langsung: orang dan agen, di tempat grafik',
+  'agents.fold': 'Sembunyikan atau tampilkan: {name}',
+  'swarm.kpis': 'Indikator',
   'swarm.kpiActive': 'Agen aktif (24 jam)',
   'swarm.kpiCommits': 'Commit agen',
   'swarm.kpiShare': '{pct} dari semua',

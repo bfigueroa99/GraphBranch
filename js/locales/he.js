@@ -1156,6 +1156,8 @@ GB.i18n.define('he', {
   'agents.netHint': 'העבירו את הסמן מעל משתתף כדי לראות את הקשרים שלו; בחרו בו כדי למקד בו את הרשימות ואת ציר הזמן.',
   'agents.view': 'סוכנים',
   'agents.viewTitle': 'מי עובד עם מי, בזמן אמת: אנשים וסוכנים במקום הגרף',
+  'agents.fold': 'הסתרה או הצגה: {name}',
+  'swarm.kpis': 'מדדים',
   'swarm.kpiActive': 'סוכנים פעילים (24 שעות)',
   'swarm.kpiCommits': 'קומיטים של סוכנים',
   'swarm.kpiShare': '{pct} מהכול',

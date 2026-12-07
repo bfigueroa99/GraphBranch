@@ -1099,6 +1099,8 @@ GB.i18n.define('ms', {
   'agents.netHint': 'Halakan kursor pada seseorang untuk melihat pautannya; pilih untuk memfokuskan senarai dan garis masa padanya.',
   'agents.view': 'Ejen',
   'agents.viewTitle': 'Siapa bekerja dengan siapa, secara langsung: orang dan ejen, di tempat graf',
+  'agents.fold': 'Sembunyikan atau tunjukkan: {name}',
+  'swarm.kpis': 'Penunjuk',
   'swarm.kpiActive': 'Ejen aktif (24 jam)',
   'swarm.kpiCommits': 'Komit ejen',
   'swarm.kpiShare': '{pct} daripada semua',

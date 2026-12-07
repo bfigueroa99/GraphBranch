@@ -1100,6 +1100,8 @@ GB.i18n.define('pt', {
   'agents.netHint': 'Passe por alguém para ver suas ligações; selecione-o para centrar nele as listas e a linha do tempo.',
   'agents.view': 'Agentes',
   'agents.viewTitle': 'Quem trabalha com quem, ao vivo: pessoas e agentes, no lugar do grafo',
+  'agents.fold': 'Ocultar ou mostrar: {name}',
+  'swarm.kpis': 'Indicadores',
   'swarm.kpiActive': 'Agentes ativos (24 h)',
   'swarm.kpiCommits': 'Commits de agentes',
   'swarm.kpiShare': '{pct} do total',

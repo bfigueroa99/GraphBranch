@@ -1099,6 +1099,8 @@ GB.i18n.define('ca', {
   'agents.netHint': 'Passa per sobre d’algú per veure’n els vincles; tria’l per centrar-hi les llistes i la línia de temps.',
   'agents.view': 'Agents',
   'agents.viewTitle': 'Qui treballa amb qui, en directe: persones i agents, al lloc del graf',
+  'agents.fold': 'Amaga o mostra: {name}',
+  'swarm.kpis': 'Indicadors',
   'swarm.kpiActive': 'Agents actius (24 h)',
   'swarm.kpiCommits': 'Commits d’agents',
   'swarm.kpiShare': '{pct} del total',

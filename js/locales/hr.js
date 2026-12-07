@@ -1107,6 +1107,8 @@ GB.i18n.define('hr', {
   'agents.netHint': 'Prijeđi preko sudionika da vidiš njegove veze; odaberi ga da se popisi i vremenska crta usmjere na njega.',
   'agents.view': 'Agenti',
   'agents.viewTitle': 'Tko s kim radi, uživo: ljudi i agenti umjesto grafa',
+  'agents.fold': 'Sakrij ili prikaži: {name}',
+  'swarm.kpis': 'Pokazatelji',
   'swarm.kpiActive': 'Aktivni agenti (24 h)',
   'swarm.kpiCommits': 'Commitovi agenata',
   'swarm.kpiShare': '{pct} od svih',

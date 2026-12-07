@@ -1099,6 +1099,8 @@ GB.i18n.define('tr', {
   'agents.netHint': 'Bağlantılarını görmek için birinin üzerine gelin; listeleri ve zaman çizelgesini ona odaklamak için seçin.',
   'agents.view': 'Ajanlar',
   'agents.viewTitle': 'Kim kiminle çalışıyor, canlı: grafın yerinde kişiler ve ajanlar',
+  'agents.fold': 'Gizle veya göster: {name}',
+  'swarm.kpis': 'Göstergeler',
   'swarm.kpiActive': 'Etkin ajanlar (24 sa)',
   'swarm.kpiCommits': 'Ajan commit’leri',
   'swarm.kpiShare': 'Toplamda {pct}',

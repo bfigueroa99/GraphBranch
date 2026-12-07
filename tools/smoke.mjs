@@ -7720,6 +7720,92 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
       if (await page.evaluate(() => document.documentElement.classList.contains('tv'))) await page.keyboard.press('Escape');
     }
   });
+  await step(page, 'plegar las partes del tablero: cada una lleva su flecha, los indicadores y lo último quedan en su título, se recuerda al rehacerse y al volver, y el título las despliega', async () => {
+    const fold = () =>
+      page.evaluate(() => {
+        const secs = [...document.querySelectorAll('#agents-body section.ab-card[id], #agents-body section.ab-kpis[id]')];
+        const one = (id) => {
+          const sec = document.getElementById(id);
+          const b = sec?.querySelector(':scope > h3 > .ab-fold');
+          const body = sec?.querySelector(':scope > .ab-fold-body');
+          return { expanded: b?.getAttribute('aria-expanded'), controls: !!body && b?.getAttribute('aria-controls') === body.id, label: b?.getAttribute('aria-label') || '', shown: !!body?.querySelector('*')?.getClientRects().length, title: !!sec?.querySelector(':scope > h3')?.getClientRects().length, folded: !!sec?.classList.contains('is-folded'), h: Math.round(sec?.getBoundingClientRect().height || 0) };
+        };
+        return {
+          missing: secs.filter((s) => !s.querySelector(':scope > h3 > button.ab-fold')).map((s) => s.id),
+          count: secs.length,
+          kpis: one('sw-kpis-sec'),
+          recent: one('ag-recent'),
+          tiles: !!document.querySelector('#sw-kpis')?.getClientRects().length,
+          saved: localStorage.getItem('graphbranch:agentsFolded'),
+          focus: document.activeElement?.closest?.('section')?.id || null,
+          text: document.querySelector('#agents-body').textContent,
+        };
+      });
+    const open = await fold();
+    if (open.missing.length || open.count < 10) throw new Error(`partes del tablero sin su flecha: ${open.missing.join(', ') || 'ninguna'} (de ${open.count})`);
+    if (open.kpis.expanded !== 'true' || !open.kpis.controls || !open.tiles || open.recent.expanded !== 'true' || !open.recent.shown) throw new Error('desplegado al empezar: ' + JSON.stringify(open));
+    if (!/^Ocultar o mostrar: Indicadores$/.test(open.kpis.label) || !/^Ocultar o mostrar: Lo último$/.test(open.recent.label)) throw new Error(`el nombre de la flecha: «${open.kpis.label}», «${open.recent.label}»`);
+    if (/undefined|NaN|agents\.|swarm\./.test(open.text)) throw new Error('texto sin resolver: ' + open.text.slice(0, 160));
+    await page.click('#sw-kpis-sec .ab-fold');
+    await page.click('#ag-recent .ab-fold');
+    const shut = await fold();
+    if (shut.kpis.expanded !== 'false' || shut.tiles || !shut.kpis.title || shut.recent.expanded !== 'false' || shut.recent.shown || !shut.recent.title) throw new Error('plegar los indicadores y lo último: ' + JSON.stringify(shut));
+    if (!(shut.recent.h < open.recent.h / 2) || shut.focus !== 'ag-recent') throw new Error(`lo último plegado mide ${shut.recent.h}px (antes ${open.recent.h}px) y el foco quedó en ${shut.focus}`);
+    if (JSON.stringify(JSON.parse(shut.saved || '[]').sort()) !== '["ag-recent","sw-kpis-sec"]') throw new Error('no se recuerda lo plegado: ' + shut.saved);
+    // el tablero se rehace entero (solo entre agentes, y de vuelta): lo plegado sigue plegado
+    await page.click('#agents-only');
+    await page.click('#agents-only');
+    const redone = await fold();
+    if (redone.kpis.expanded !== 'false' || redone.tiles || redone.recent.shown) throw new Error('al rehacerse el tablero se desplegó: ' + JSON.stringify(redone));
+    // y al volver a la página
+    await page.reload();
+    await loaded(page);
+    await page.waitForSelector('#agents:not([hidden]) #sw-kpis-sec .ab-fold', { timeout: T(5000) });
+    const back = await fold();
+    if (back.kpis.expanded !== 'false' || back.tiles || back.recent.expanded !== 'false') throw new Error('al volver no abre plegado: ' + JSON.stringify(back));
+    await page.click('#sw-kpis-sec > h3');
+    await page.click('#ag-recent > h3');
+    const reopened = await fold();
+    if (reopened.kpis.expanded !== 'true' || !reopened.tiles || reopened.recent.expanded !== 'true' || !reopened.recent.shown || reopened.saved !== null) throw new Error('desplegar con el título: ' + JSON.stringify(reopened));
+  });
+  await step(page, 'en modo TV también se pliegan: lo último cede su alto al log, la actividad queda en una franja y el tablero sigue entrando en la pantalla; al salir, todo desplegado otra vez', async () => {
+    const tvState = () =>
+      page.evaluate(() => {
+        const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+        const b = document.querySelector('#agents');
+        return {
+          tv: document.documentElement.classList.contains('tv'),
+          arrows: [...document.querySelectorAll('#sw-kpis-sec .ab-fold, #sw-cortex-card .ab-fold, #ag-recent .ab-fold, #sw-log .ab-fold, #feed-fold')].filter((x) => x.getClientRects().length).length,
+          log: Math.round(r('#sw-log')?.height || 0),
+          recent: Math.round(r('#ag-recent')?.height || 0),
+          feed: Math.round(r('#feed-panel')?.width || 0),
+          board: Math.round(b.getBoundingClientRect().width),
+          over: b.scrollHeight - b.clientHeight,
+          page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+          feedFolded: localStorage.getItem('graphbranch:feedFolded'),
+          agentsFolded: localStorage.getItem('graphbranch:agentsFolded'),
+        };
+      });
+    try {
+      await page.click('#tv-btn');
+      await page.waitForFunction(() => document.documentElement.classList.contains('tv') && !document.querySelector('#agents').hidden, null, { timeout: T(5000) });
+      const before = await tvState();
+      if (before.arrows !== 5) throw new Error(`en TV se ven ${before.arrows} de 5 flechas de plegar (indicadores, corteza, lo último, log y actividad)`);
+      await page.click('#ag-recent .ab-fold');
+      const noRecent = await tvState();
+      if (!(noRecent.log > before.log + 40) || !(noRecent.recent < before.recent / 2)) throw new Error(`plegar lo último en TV: el log pasó de ${before.log} a ${noRecent.log}px y lo último de ${before.recent} a ${noRecent.recent}px`);
+      await page.click('#feed-fold');
+      const noFeed = await tvState();
+      if (!(noFeed.feed < before.feed / 2) || !(noFeed.board > before.board + 100) || noFeed.feedFolded !== 'true') throw new Error(`plegar la actividad en TV: ${JSON.stringify({ before, noFeed })}`);
+      if (noFeed.over > 1 || noFeed.page > 1) throw new Error(`con lo plegado el tablero no entra en la pantalla: se desplaza ${noFeed.over}px (la página, ${noFeed.page}px)`);
+      await page.click('#feed-fold');
+      await page.click('#ag-recent .ab-fold');
+      const again = await tvState();
+      if (Math.abs(again.log - before.log) > 2 || Math.abs(again.feed - before.feed) > 2 || again.feedFolded !== null || again.agentsFolded !== null) throw new Error(`desplegar en TV no dejó todo como estaba: ${JSON.stringify({ before, again })}`);
+    } finally {
+      if (await page.evaluate(() => document.documentElement.classList.contains('tv'))) await page.keyboard.press('Escape');
+    }
+  });
   await step(page, 'el gasto: el diálogo de claves rechaza una dirección de OmniRoute que no es http(s) y se cierra sin guardar', async () => {
     await page.click('#spend-connect');
     await page.waitForSelector('#spend-keys[open]', { timeout: T(3000) });

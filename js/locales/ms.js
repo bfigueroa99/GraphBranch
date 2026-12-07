@@ -437,6 +437,8 @@ GB.i18n.define('ms', {
   'status.connectingAzure': 'Menyambung ke Azure DevOps…',
   'err.notFoundAzure': '{repo} tidak ditemui di Azure DevOps. Hanya projek awam dibaca.',
   'err.authAzure': 'Token Azure DevOps tidak sah, telah tamat tempoh atau tiada skop Code (Read). Semaknya dalam Tetapan.',
+  'status.connectingHf': 'Menyambung ke Hugging Face…',
+  'err.notFoundHf': '{repo} tidak ditemui di Hugging Face. Hanya model awam tanpa akses terhad dibaca.',
   'status.connectingForge': 'Menyambung ke pelayan Forgejo/Gitea…',
   'err.notFoundForge': '{repo} tidak ditemui pada pelayan. Hanya repositori awam dibaca.',
   'err.authBbdc': 'Token untuk {host} tidak sah atau telah tamat tempoh. Semak dalam Tetapan.',

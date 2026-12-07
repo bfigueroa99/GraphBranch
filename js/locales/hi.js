@@ -437,6 +437,8 @@ GB.i18n.define('hi', {
   'status.connectingAzure': 'Azure DevOps से कनेक्ट हो रहा है…',
   'err.notFoundAzure': 'Azure DevOps पर {repo} नहीं मिला। केवल सार्वजनिक प्रोजेक्ट पढ़े जाते हैं।',
   'err.authAzure': 'Azure DevOps टोकन मान्य नहीं है, उसकी अवधि समाप्त हो गई है या उसमें Code (Read) अनुमति नहीं है। उसे सेटिंग में जाँचें।',
+  'status.connectingHf': 'Hugging Face से कनेक्ट हो रहा है…',
+  'err.notFoundHf': 'Hugging Face पर {repo} नहीं मिला। केवल बिना प्रतिबंधित पहुँच वाले सार्वजनिक मॉडल पढ़े जाते हैं।',
   'status.connectingForge': 'Forgejo/Gitea सर्वर से जुड़ रहे हैं…',
   'err.notFoundForge': 'सर्वर पर {repo} नहीं मिला। केवल सार्वजनिक रिपॉज़िटरी पढ़ी जाती हैं।',
   'err.authBbdc': '{host} का टोकन मान्य नहीं है या उसकी अवधि समाप्त हो गई है। इसे सेटिंग्स में जाँचें।',

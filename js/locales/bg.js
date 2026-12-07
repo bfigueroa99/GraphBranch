@@ -437,6 +437,8 @@ GB.i18n.define('bg', {
   'status.connectingAzure': 'Свързване с Azure DevOps…',
   'err.notFoundAzure': '{repo} не е намерено в Azure DevOps. Четат се само публични проекти.',
   'err.authAzure': 'Токенът за Azure DevOps е невалиден, изтекъл е или няма право Code (Read). Проверете го в Настройки.',
+  'status.connectingHf': 'Свързване с Hugging Face…',
+  'err.notFoundHf': '{repo} не е намерено в Hugging Face. Четат се само публични модели без ограничен достъп.',
   'status.connectingForge': 'Свързване със сървъра на Forgejo/Gitea…',
   'err.notFoundForge': '{repo} не е намерен на сървъра. Четат се само публични хранилища.',
   'err.authBbdc': 'Токенът за {host} е невалиден или е изтекъл. Провери го в Настройки.',

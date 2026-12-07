@@ -437,6 +437,8 @@ GB.i18n.define('zh-Hant', {
   'status.connectingAzure': '正在連線至 Azure DevOps…',
   'err.notFoundAzure': '在 Azure DevOps 上找不到 {repo}。只讀取公開專案。',
   'err.authAzure': 'Azure DevOps 權杖無效、已過期或缺少 Code (Read) 範圍。請在「設定」中檢查。',
+  'status.connectingHf': '正在連線至 Hugging Face…',
+  'err.notFoundHf': '在 Hugging Face 上找不到 {repo}。只讀取不受存取限制的公開模型。',
   'status.connectingForge': '正在連線到 Forgejo/Gitea 伺服器…',
   'err.notFoundForge': '在伺服器上找不到 {repo}。只讀取公開儲存庫。',
   'err.authBbdc': '{host} 的權杖無效或已過期。請在設定中檢查。',

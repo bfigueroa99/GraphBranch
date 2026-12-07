@@ -480,6 +480,8 @@ GB.i18n.define('fa', {
   'status.connectingAzure': 'در حال اتصال به Azure DevOps…',
   'err.notFoundAzure': '{repo} در Azure DevOps پیدا نشد. فقط پروژه‌های عمومی خوانده می‌شوند.',
   'err.authAzure': 'توکن Azure DevOps معتبر نیست، منقضی شده یا مجوز Code (Read) را ندارد. آن را در تنظیمات بررسی کنید.',
+  'status.connectingHf': 'در حال اتصال به Hugging Face…',
+  'err.notFoundHf': '{repo} در Hugging Face پیدا نشد. فقط مدل‌های عمومی بدون دسترسی محدود خوانده می‌شوند.',
   'status.connectingForge': 'در حال اتصال به سرور Forgejo/Gitea…',
   'err.notFoundForge': '{repo} روی سرور پیدا نشد. فقط مخزن‌های عمومی خوانده می‌شوند.',
   'err.authBbdc': 'توکن {host} معتبر نیست یا منقضی شده است. آن را در تنظیمات بررسی کنید.',

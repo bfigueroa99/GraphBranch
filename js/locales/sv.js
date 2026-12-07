@@ -437,6 +437,8 @@ GB.i18n.define('sv', {
   'status.connectingAzure': 'Ansluter till Azure DevOps…',
   'err.notFoundAzure': '{repo} hittades inte på Azure DevOps. Bara offentliga projekt läses.',
   'err.authAzure': 'Azure DevOps-token är ogiltig, har gått ut eller saknar behörigheten Code (Read). Kontrollera den under Inställningar.',
+  'status.connectingHf': 'Ansluter till Hugging Face…',
+  'err.notFoundHf': '{repo} hittades inte på Hugging Face. Bara offentliga modeller utan begränsad åtkomst läses.',
   'status.connectingForge': 'Ansluter till Forgejo/Gitea-servern…',
   'err.notFoundForge': '{repo} hittades inte på servern. Bara offentliga arkiv läses.',
   'err.authBbdc': 'Token för {host} är ogiltig eller har gått ut. Kontrollera den i Inställningar.',

@@ -192,8 +192,8 @@ test('el manifiesto, sus íconos y el CSP dejan instalar la página', () => {
   assert.ok(directive('img-src').includes("'self'"), 'los íconos del manifiesto se cargan como imágenes del propio sitio');
   assert.deepEqual(
     directive('connect-src'),
-    ['https://api.github.com', 'https://gitlab.com', 'https://codeberg.org', 'https://api.bitbucket.org', 'https://dev.azure.com', 'https://api.anthropic.com', 'https://api.openai.com', 'https://openrouter.ai', 'http://localhost:20128', 'http://127.0.0.1:20128', 'https://api.scorecard.dev'],
-    'el CSP sigue cerrado: solo las APIs de GitHub, GitLab, Codeberg, Bitbucket y Azure DevOps, las del gasto en IA (Anthropic, OpenAI, OpenRouter y un OmniRoute local en su puerto) y la de OpenSSF Scorecard',
+    ['https://api.github.com', 'https://gitlab.com', 'https://codeberg.org', 'https://api.bitbucket.org', 'https://dev.azure.com', 'https://api.anthropic.com', 'https://api.openai.com', 'https://openrouter.ai', 'http://localhost:20128', 'http://127.0.0.1:20128', 'https://api.scorecard.dev', 'https://huggingface.co'],
+    'el CSP sigue cerrado: solo las APIs de GitHub, GitLab, Codeberg, Bitbucket, Azure DevOps y el Hub de Hugging Face, las del gasto en IA (Anthropic, OpenAI, OpenRouter y un OmniRoute local en su puerto) y la de OpenSSF Scorecard',
   );
 });
 
@@ -222,6 +222,7 @@ test('compartir hacia la PWA: el manifiesto declara share_target y el enlace com
     ['https://codeberg.org/forgejo/forgejo', 'codeberg'],
     ['https://bitbucket.org/atlassian/python-bitbucket', 'bitbucket'],
     ['https://dev.azure.com/org/proyecto/_git/repo', 'azure'],
+    ['https://huggingface.co/openai-community/gpt2', 'huggingface'],
   ]) {
     assert.equal(shared({ shared_url: link }), link, link);
     assert.equal(U.parseRepo(shared({ shared_url: link })).host, host, link);

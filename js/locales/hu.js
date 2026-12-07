@@ -842,6 +842,7 @@ GB.i18n.define('hu', {
   'digest.perday': 'Commitok naponta: {n}',
   'digest.newcomers': 'Új közreműködők: {n}',
   'digest.newbranches': 'Új ágak: {n}',
+  'digest.newstars': 'Új csillagok: {n}',
   'digest.branch': 'Legaktívabb ág',
   'digest.org': '{owner} heti összefoglalója',
   'constellation.title': 'Csillagkép',

@@ -853,6 +853,7 @@ GB.i18n.define('sk', {
   'digest.perday': 'Commity za deň: {n}',
   'digest.newcomers': 'Noví prispievatelia: {n}',
   'digest.newbranches': 'Nové vetvy: {n}',
+  'digest.newstars': 'Nové hviezdičky: {n}',
   'digest.branch': 'Najaktívnejšia vetva',
   'digest.org': 'Súhrn týždňa pre {owner}',
   'constellation.title': 'Súhvezdie',

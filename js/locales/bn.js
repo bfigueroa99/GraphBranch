@@ -842,6 +842,7 @@ GB.i18n.define('bn', {
   'digest.perday': 'দিনপ্রতি কমিট: {n}',
   'digest.newcomers': 'নতুন অবদানকারী: {n}',
   'digest.newbranches': 'নতুন ব্রাঞ্চ: {n}',
+  'digest.newstars': 'নতুন তারা: {n}',
   'digest.branch': 'সবচেয়ে সক্রিয় ব্রাঞ্চ',
   'digest.org': '{owner}-এর সাপ্তাহিক সারাংশ',
   'constellation.title': 'নক্ষত্রমণ্ডল',

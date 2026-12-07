@@ -843,6 +843,7 @@ GB.i18n.define('fr', {
   'digest.perday': 'Commits par jour : {n}',
   'digest.newcomers': 'Nouveaux contributeurs : {n}',
   'digest.newbranches': 'Nouvelles branches : {n}',
+  'digest.newstars': 'Nouvelles étoiles : {n}',
   'digest.branch': 'Branche la plus active',
   'digest.org': 'Résumé de la semaine de {owner}',
   'constellation.title': 'Constellation',

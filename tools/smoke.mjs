@@ -997,6 +997,10 @@ if (seccion('Escritorio (1280×800)'))
     const closers = await page.evaluate(() => GB.i18n.t('digest.closers'));
     const closersAt = md.search(new RegExp(`\\n${closers.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: \\S.* \\(\\d+\\)\\n`));
     if (closersAt < 0 || md.indexOf('#84') < 0 || closersAt < md.indexOf('#84')) throw new Error('resumen de la semana sin «quién cerró más» debajo de los issues cerrados: ' + md.slice(0, 600));
+    // y pgarrido le pone una estrella hace unos 3 días: el resumen cuenta las estrellas nuevas de la semana (ítem 198)
+    const newStars = await page.evaluate(() => GB.i18n.t('digest.newstars'));
+    const starsRe = new RegExp(`\\n- ${newStars.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{n\\}', '[1-9]\\d*')}\\n`);
+    if (!starsRe.test(md)) throw new Error('resumen de la semana sin las estrellas nuevas de la demo: ' + md.slice(0, 400));
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#digest-save')]);
     if (!/^graphbranch-.*-semana-.*\.md$/.test(dl.suggestedFilename())) throw new Error('nombre del resumen: ' + dl.suggestedFilename());
     const [png] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#digest-png')]);

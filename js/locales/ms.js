@@ -842,6 +842,7 @@ GB.i18n.define('ms', {
   'digest.perday': 'Commit sehari: {n}',
   'digest.newcomers': 'Penyumbang baharu: {n}',
   'digest.newbranches': 'Cabang baharu: {n}',
+  'digest.newstars': 'Bintang baharu: {n}',
   'digest.branch': 'Cabang paling aktif',
   'digest.org': 'Ringkasan mingguan {owner}',
   'constellation.title': 'Buruj',

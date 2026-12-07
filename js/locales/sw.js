@@ -842,6 +842,7 @@ GB.i18n.define('sw', {
   'digest.perday': 'Commit kwa siku: {n}',
   'digest.newcomers': 'Wachangiaji wapya: {n}',
   'digest.newbranches': 'Matawi mapya: {n}',
+  'digest.newstars': 'Nyota mpya: {n}',
   'digest.branch': 'Tawi lenye shughuli zaidi',
   'digest.org': 'Muhtasari wa wiki wa {owner}',
   'constellation.title': 'Kundinyota',

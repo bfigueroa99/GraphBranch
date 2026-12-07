@@ -251,6 +251,34 @@ test('ramas nuevas: las creadas en la semana, cada nombre una vez', () => {
   assert.doesNotMatch(toMarkdown(sin, 'a/b', t), /Ramas:/);
 });
 
+test('estrellas nuevas: las de la semana, cada usuario una vez, en Markdown e imagen (ítem 198)', () => {
+  const star = (id, login, days) => ({ id, kind: 'star', time: ago(days), ...(login === undefined ? {} : { actor: { login, name: login } }) });
+  const estrellas = [
+    star('s1', 'Ana', 2),
+    star('s2', 'ana', 1), // la misma cuenta con otras mayúsculas (la quitó y la volvió a poner): una vez
+    star('s3', 'beto', 3),
+    star('s4', 'carla', 10), // de la semana anterior: no cuenta
+    star('s5', 'carla', 1), // y volver a ponerla esta semana tampoco: su primera estrella vista es de antes
+    star('s6', undefined, 4), // sin usuario: cuenta sola
+    star('s6', undefined, 4), // la misma actividad repetida (el feed y el sondeo): una vez
+    star('s7', 'dani', 9), // de la semana anterior
+    { id: 's8', kind: 'star', actor: { login: 'eva' } }, // sin hora: no cuenta
+    { id: 's9', kind: 'fork', time: ago(1), detail: 'fede/repo' }, // un fork no es una estrella
+  ];
+  const d = compute(repo(), [...acts, ...estrellas], NOW);
+  assert.equal(d.newStars, 3); // ana (una vez), beto y la anónima
+  const t = { head: 'S', commits: 'C {n}', merged: 'M', releases: 'R', people: 'P', branch: 'B', newstars: 'Estrellas: {n}' };
+  assert.match(toMarkdown(d, 'a/b', t), /- Estrellas: 3\n/);
+  assert.ok(imageLines(d, 'a/b', t).some((l) => l.text === 'Estrellas: 3' && l.kind === 'row'));
+  // dos semanas fabricadas: corrido el reloj una semana atrás, las de esa semana son carla y dani
+  const antes = compute(repo(), [...acts, ...estrellas], NOW - 7 * DAY);
+  assert.equal(antes.newStars, 2);
+  const sin = compute(repo(), acts, NOW);
+  assert.equal(sin.newStars, 0);
+  assert.doesNotMatch(toMarkdown(sin, 'a/b', t), /Estrellas:/);
+  assert.ok(!imageLines(sin, 'a/b', t).some((l) => /Estrellas:/.test(l.text)));
+});
+
 test('commits por día: siete cifras, del día más viejo al de hoy', () => {
   const d = compute(repo(), acts, NOW);
   assert.deepEqual([...d.perDay], [0, 1, 0, 0, 1, 1, 2]); // el de hace 40 días no cuenta; el de «ahora» cae en el último día

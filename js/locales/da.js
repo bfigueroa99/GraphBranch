@@ -842,6 +842,7 @@ GB.i18n.define('da', {
   'digest.perday': 'Commits pr. dag: {n}',
   'digest.newcomers': 'Nye bidragydere: {n}',
   'digest.newbranches': 'Nye grene: {n}',
+  'digest.newstars': 'Nye stjerner: {n}',
   'digest.branch': 'Mest aktive gren',
   'digest.org': 'Ugens resumé for {owner}',
   'constellation.title': 'Konstellation',

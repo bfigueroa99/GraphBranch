@@ -842,6 +842,7 @@ GB.i18n.define('bg', {
   'digest.perday': 'Комити по дни: {n}',
   'digest.newcomers': 'Нови автори: {n}',
   'digest.newbranches': 'Нови клонове: {n}',
+  'digest.newstars': 'Нови звезди: {n}',
   'digest.branch': 'Най-активен клон',
   'digest.org': 'Седмично обобщение на {owner}',
   'constellation.title': 'Съзвездие',

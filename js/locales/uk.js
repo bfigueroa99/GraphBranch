@@ -897,6 +897,7 @@ GB.i18n.define('uk', {
   'all.summary': 'репозиторії: {repos} · гілки: {branches} · відкриті PR: {prs}',
   'all.heavy': 'разом понад {n} гілок: вигляд може гальмувати, закрийте частину репозиторіїв',
   'all.prs.title': 'Відкриті pull request: {n}',
+  'all.prs.fold': 'Сховати або показати відкриті pull request',
   'all.prs.draft': 'Чернетки',
   'all.prs.failing': 'Невдалі перевірки',
   'all.prs.approved': 'Схвалені',

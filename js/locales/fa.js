@@ -924,6 +924,7 @@ GB.i18n.define('fa', {
   'all.summary': 'مخزن‌ها: {repos} · شاخه‌ها: {branches} · PR باز: {prs}',
   'all.heavy': 'در مجموع بیش از {n} شاخه: نما ممکن است کند شود، چند مخزن را ببندید',
   'all.prs.title': 'درخواست‌های ادغام باز: {n}',
+  'all.prs.fold': 'پنهان یا نمایان کردن درخواست‌های ادغام باز',
   'all.prs.draft': 'پیش‌نویس‌ها',
   'all.prs.failing': 'بررسی‌های ناموفق',
   'all.prs.approved': 'تأییدشده',

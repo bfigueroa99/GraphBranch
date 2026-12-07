@@ -881,6 +881,7 @@ GB.i18n.define('bn', {
   'all.summary': 'রিপোজিটরি: {repos} · ব্রাঞ্চ: {branches} · খোলা PR: {prs}',
   'all.heavy': 'মোট {n}টির বেশি ব্র্যাঞ্চ: দৃশ্য ধীর হতে পারে, কিছু রেপো বন্ধ করুন',
   'all.prs.title': 'খোলা পুল রিকোয়েস্ট: {n}',
+  'all.prs.fold': 'খোলা পুল রিকোয়েস্ট লুকান বা দেখান',
   'all.prs.draft': 'খসড়া',
   'all.prs.failing': 'ব্যর্থ চেক',
   'all.prs.approved': 'অনুমোদিত',

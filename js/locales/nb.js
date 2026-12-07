@@ -881,6 +881,7 @@ GB.i18n.define('nb', {
   'all.summary': 'repoer: {repos} · grener: {branches} · åpne PR-er: {prs}',
   'all.heavy': 'mer enn {n} grener til sammen: visningen kan bli treg, lukk noen repoer',
   'all.prs.title': 'Åpne pull requests: {n}',
+  'all.prs.fold': 'Skjul eller vis åpne pull requests',
   'all.prs.draft': 'Utkast',
   'all.prs.failing': 'Feilende sjekker',
   'all.prs.approved': 'Godkjent',

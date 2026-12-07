@@ -892,6 +892,7 @@ GB.i18n.define('pl', {
   'all.summary': 'repozytoria: {repos} · gałęzie: {branches} · otwarte PR-y: {prs}',
   'all.heavy': 'łącznie ponad {n} gałęzi: widok może zwolnić, zamknij kilka repozytoriów',
   'all.prs.title': 'Otwarte pull requesty: {n}',
+  'all.prs.fold': 'Ukryj lub pokaż otwarte pull requesty',
   'all.prs.draft': 'Szkice',
   'all.prs.failing': 'Nieudane testy',
   'all.prs.approved': 'Zatwierdzone',

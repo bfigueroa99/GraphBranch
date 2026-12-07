@@ -253,6 +253,7 @@
    *   getPins(): los PRs fijados (lista de pinId); onPin(id, on): fijar o soltar uno
    *   getSnoozes(): los PRs pospuestos ({ pinId: hasta (ms) }); onSnooze(id, on): posponer uno un día o dejar de posponerlo
    *   prsRoot, onOpenPr(key, head): el Launchpad (los PRs de todos los repos por estado) y la salida de una fila
+   *   prsFolded: si el Launchpad abre plegado a su título; onPrsFold(folded): se plegó o se desplegó (para recordarlo)
    *   onOpenIssue(key): la salida de un issue sin enlace (el que tiene `url` se abre en una pestaña nueva, como un enlace)
    * Devuelve { sync(items), draw(key, data, ctx), stats(), celebrate(key, acts), focus(key, { sha, branch }), select(key, sha),
    *   graphOf(key), layoutOf(key), relocalize(), size }.
@@ -385,6 +386,7 @@
     let prPerson = opts.person || ''; // el filtro por persona del Launchpad ('' = todas; autora, revisora pedida o asignada); viaja en ?by=
     let prRepo = ''; // el filtro por repo ('' = todos); no se recuerda ni viaja en la URL
     let snoozeTimer = 0; // repinta cuando vence el primer PR pospuesto, para que vuelva a su lugar sin esperar datos nuevos
+    let prFolded = !!opts.prsFolded; // plegado, el Launchpad es solo su título (con la cuenta) y el botón para desplegarlo
     function setPulls(entries) {
       lastEntries = entries.map((e) => ({ ...e, pulls: [...(e.pulls || [])], issues: [...(e.issues || [])] })); // `pulls` puede ser un iterador, de un solo uso
       entries = lastEntries;
@@ -411,9 +413,35 @@
       const num = opts.num || String;
       const total = groups.reduce((n, g) => n + (g.id === ISSUE_GROUP ? 0 : g.items.length), 0); // el título cuenta los PRs
       box.hidden = !people.length && !groups.length;
+      const foldFocused = document.activeElement?.classList?.contains('ap-fold'); // tras repintar, el foco vuelve al botón de plegar
       box.replaceChildren();
       if (box.hidden) return;
-      box.append(mk('h3', 'ap-title', t('all.prs.title', { n: num(total) })));
+      // el título con la cuenta queda siempre a la vista; lo demás (selectores y grupos) va en `body`, que se pliega. Plegar
+      // no repinta: solo esconde `body`, y el próximo repintado lo arma ya plegado
+      const title = mk('h3', 'ap-title', t('all.prs.title', { n: num(total) }));
+      const fold = mk('button', 'ap-fold');
+      const body = mk('div', 'ap-body');
+      body.id = `${box.id || 'ap'}-body`;
+      fold.type = 'button';
+      fold.innerHTML = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>'; // fijo, sin datos
+      fold.setAttribute('aria-controls', body.id);
+      fold.setAttribute('aria-label', t('all.prs.fold'));
+      fold.title = t('all.prs.fold');
+      const setFold = (on) => {
+        prFolded = on;
+        box.classList.toggle('folded', on);
+        fold.setAttribute('aria-expanded', String(!on));
+        body.hidden = on;
+      };
+      const toggle = () => {
+        setFold(!prFolded);
+        opts.onPrsFold?.(prFolded);
+      };
+      fold.addEventListener('click', toggle);
+      title.addEventListener('click', toggle); // el título también: es lo que queda a la vista y el blanco más grande
+      setFold(prFolded);
+      box.append(title, fold, body);
+      if (foldFocused) fold.focus();
       if (people.length > 1) {
         const sel = mk('select', 'ap-person');
         sel.setAttribute('aria-label', t('all.prs.person'));
@@ -427,7 +455,7 @@
           setPulls(lastEntries);
           box.querySelector('.ap-person')?.focus(); // el repintado reemplaza el selector: el foco vuelve a él
         });
-        box.append(sel);
+        body.append(sel);
       }
       if (repos.length > 1) {
         const sel = mk('select', 'ap-repo');
@@ -441,7 +469,7 @@
           setPulls(lastEntries);
           box.querySelector('.ap-repo')?.focus();
         });
-        box.append(sel);
+        body.append(sel);
       }
       const cols = mk('div', 'ap-groups');
       for (const g of groups) {
@@ -517,7 +545,7 @@
         sec.append(ul);
         cols.append(sec);
       }
-      box.append(cols);
+      body.append(cols);
     }
 
     return {

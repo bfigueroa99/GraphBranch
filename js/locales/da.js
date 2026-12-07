@@ -881,6 +881,7 @@ GB.i18n.define('da', {
   'all.summary': 'repositories: {repos} · grene: {branches} · åbne PR\'er: {prs}',
   'all.heavy': 'mere end {n} grene i alt: visningen kan blive langsom, luk nogle repos',
   'all.prs.title': 'Åbne pull requests: {n}',
+  'all.prs.fold': 'Skjul eller vis åbne pull requests',
   'all.prs.draft': 'Kladder',
   'all.prs.failing': 'Fejlende checks',
   'all.prs.approved': 'Godkendt',

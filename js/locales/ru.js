@@ -897,6 +897,7 @@ GB.i18n.define('ru', {
   'all.summary': 'репозитории: {repos} · ветки: {branches} · открытые PR: {prs}',
   'all.heavy': 'всего больше {n} веток: вид может тормозить, закройте часть репозиториев',
   'all.prs.title': 'Открытые pull request: {n}',
+  'all.prs.fold': 'Скрыть или показать открытые pull request',
   'all.prs.draft': 'Черновики',
   'all.prs.failing': 'Проверки не пройдены',
   'all.prs.approved': 'Одобрены',

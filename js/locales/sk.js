@@ -892,6 +892,7 @@ GB.i18n.define('sk', {
   'all.summary': 'repozitáre: {repos} · vetvy: {branches} · otvorené PR: {prs}',
   'all.heavy': 'spolu viac ako {n} vetiev: zobrazenie môže spomaliť, zatvorte niektoré repozitáre',
   'all.prs.title': 'Otvorené pull requesty: {n}',
+  'all.prs.fold': 'Skryť alebo zobraziť otvorené pull requesty',
   'all.prs.draft': 'Koncepty',
   'all.prs.failing': 'Zlyhané kontroly',
   'all.prs.approved': 'Schválené',

@@ -2626,6 +2626,20 @@ if (seccion('Varios repos a la vez'))
     await page.click(zzSel);
     const unsnoozed = await page.evaluate((sel) => ({ pressed: document.querySelector(sel)?.getAttribute('aria-pressed'), saved: localStorage.getItem('graphbranch:prsnooze') }), zzSel);
     if (unsnoozed.pressed !== 'false' || unsnoozed.saved !== null) throw new Error('dejar de posponer un PR del Launchpad: ' + JSON.stringify(unsnoozed));
+    // plegar el Launchpad a su título: queda la cuenta, se recuerda y el título (o el mismo botón) lo despliega
+    const foldState = () => page.evaluate(() => {
+      const box = document.querySelector('#all-prs');
+      const b = box.querySelector('.ap-fold');
+      const body = box.querySelector('.ap-body');
+      return { expanded: b?.getAttribute('aria-expanded'), controls: b?.getAttribute('aria-controls') === body?.id, label: b?.getAttribute('aria-label'), shown: !!body?.getClientRects().length, title: box.querySelector('.ap-title')?.getClientRects().length > 0, saved: localStorage.getItem('graphbranch:prsFolded'), focus: document.activeElement === b, h: Math.round(box.getBoundingClientRect().height) };
+    });
+    const unfoldedLp = await foldState();
+    await page.click('#all-prs .ap-fold');
+    const foldedLp = await foldState();
+    if (unfoldedLp.expanded !== 'true' || !unfoldedLp.shown || !unfoldedLp.controls || foldedLp.expanded !== 'false' || foldedLp.shown || !foldedLp.title || foldedLp.saved !== 'true' || !foldedLp.focus || !(foldedLp.h < unfoldedLp.h / 2) || /\{|undefined/.test(foldedLp.label || '')) throw new Error('plegar el Launchpad: ' + JSON.stringify({ unfoldedLp, foldedLp }));
+    await page.click('#all-prs .ap-title');
+    const reopenedLp = await foldState();
+    if (reopenedLp.expanded !== 'true' || !reopenedLp.shown || reopenedLp.saved !== null) throw new Error('desplegar el Launchpad con su título: ' + JSON.stringify(reopenedLp));
     // los issues abiertos que vio la actividad de cada repo, en su grupo: un enlace a su página, se fijan como un PR y un
     // cierre los saca. Sin token los eventos se leen cada 2 minutos: mientras tanto se leen en cada ciclo
     await page.evaluate(() => {

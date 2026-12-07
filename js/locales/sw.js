@@ -881,6 +881,7 @@ GB.i18n.define('sw', {
   'all.summary': 'hazina: {repos} · matawi: {branches} · PR zilizo wazi: {prs}',
   'all.heavy': 'zaidi ya matawi {n} kwa jumla: mwonekano unaweza kuwa polepole, funga baadhi ya hazina',
   'all.prs.title': 'Pull request zilizo wazi: {n}',
+  'all.prs.fold': 'Ficha au onyesha pull request zilizo wazi',
   'all.prs.draft': 'Rasimu',
   'all.prs.failing': 'Ukaguzi ulioshindwa',
   'all.prs.approved': 'Zilizoidhinishwa',

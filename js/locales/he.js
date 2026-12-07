@@ -938,6 +938,7 @@ GB.i18n.define('he', {
   'all.summary': 'מאגרים: {repos} · ענפים: {branches} · PR פתוחים: {prs}',
   'all.heavy': 'יותר מ-{n} ענפים בסך הכול: התצוגה עלולה להאט, סגור כמה מאגרים',
   'all.prs.title': 'בקשות משיכה פתוחות: {n}',
+  'all.prs.fold': 'הסתרה או הצגה של בקשות המשיכה הפתוחות',
   'all.prs.draft': 'טיוטות',
   'all.prs.failing': 'בדיקות כושלות',
   'all.prs.approved': 'מאושרות',

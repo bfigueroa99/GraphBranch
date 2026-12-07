@@ -881,6 +881,7 @@ GB.i18n.define('vi', {
   'all.summary': 'kho: {repos} · nhánh: {branches} · PR đang mở: {prs}',
   'all.heavy': 'tổng cộng hơn {n} nhánh: giao diện có thể chậm, hãy đóng bớt kho',
   'all.prs.title': 'Pull request đang mở: {n}',
+  'all.prs.fold': 'Ẩn hoặc hiện các pull request đang mở',
   'all.prs.draft': 'Bản nháp',
   'all.prs.failing': 'Kiểm tra thất bại',
   'all.prs.approved': 'Đã duyệt',

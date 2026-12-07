@@ -1428,6 +1428,8 @@
     diffing: () => diffView.isOpen,
     onStats: (list) => renderAllSum(list),
     prsRoot: $('#all-prs'),
+    prsFolded: U.store.get('prsFolded', false) === true, // el Launchpad plegado a su título se recuerda en este navegador
+    onPrsFold: (on) => U.store.set('prsFolded', on || null),
     person: initialBy,
     onPerson: (login) => setUrlParam('by', login),
     getPins: () => U.store.get('prpins', []),

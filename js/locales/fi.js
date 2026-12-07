@@ -881,6 +881,7 @@ GB.i18n.define('fi', {
   'all.summary': 'repositoriot: {repos} · haarat: {branches} · avoimet PR:t: {prs}',
   'all.heavy': 'yli {n} haaraa yhteensä: näkymä voi hidastua, sulje joitakin repoja',
   'all.prs.title': 'Avoimet pull requestit: {n}',
+  'all.prs.fold': 'Piilota tai näytä avoimet pull requestit',
   'all.prs.draft': 'Luonnokset',
   'all.prs.failing': 'Epäonnistuneet tarkistukset',
   'all.prs.approved': 'Hyväksytyt',

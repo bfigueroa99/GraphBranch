@@ -881,6 +881,7 @@ GB.i18n.define('sv', {
   'all.summary': 'repon: {repos} · grenar: {branches} · öppna PR: {prs}',
   'all.heavy': 'mer än {n} grenar totalt: vyn kan bli långsam, stäng några repon',
   'all.prs.title': 'Öppna pull requests: {n}',
+  'all.prs.fold': 'Dölj eller visa öppna pull requests',
   'all.prs.draft': 'Utkast',
   'all.prs.failing': 'Misslyckade kontroller',
   'all.prs.approved': 'Godkända',

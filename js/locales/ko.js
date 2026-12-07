@@ -881,6 +881,7 @@ GB.i18n.define('ko', {
   'all.summary': '저장소: {repos} · 브랜치: {branches} · 열린 PR: {prs}',
   'all.heavy': '전체 브랜치가 {n}개를 넘습니다: 화면이 느려질 수 있으니 저장소를 몇 개 닫으세요',
   'all.prs.title': '열린 풀 리퀘스트: {n}',
+  'all.prs.fold': '열린 풀 리퀘스트 숨기기 또는 표시',
   'all.prs.draft': '초안',
   'all.prs.failing': '실패한 검사',
   'all.prs.approved': '승인됨',

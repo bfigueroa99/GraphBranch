@@ -882,6 +882,7 @@ GB.i18n.define('de', {
   'all.summary': 'Repositorys: {repos} · Branches: {branches} · offene PRs: {prs}',
   'all.heavy': 'insgesamt mehr als {n} Branches: die Ansicht kann langsam werden, schließe einige Repos',
   'all.prs.title': 'Offene Pull Requests: {n}',
+  'all.prs.fold': 'Offene Pull Requests aus- oder einblenden',
   'all.prs.draft': 'Entwürfe',
   'all.prs.failing': 'Fehlgeschlagene Checks',
   'all.prs.approved': 'Genehmigt',

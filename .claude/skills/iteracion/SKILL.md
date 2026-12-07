@@ -23,7 +23,7 @@ está en esta skill y en sus protocolos); el ítem o el pendiente que imprime `-
 el archivo con ese número); Mantenimiento, si la iteración es de mantenimiento; y las dos últimas entradas de la
 bitácora (el formato). Los ítems hechos (`docs/HOJA.md`) y las entradas viejas (`docs/BITACORA.md`) son historia:
 se buscan con `grep` y no se leen enteros. Del README, solo las secciones que el cambio toca. Siete protocolos de
-esta skill viven aparte, en su carpeta, y se leen solo cuando el paso que los nombra dice que tocan:
+esta skill viven aparte, en su carpeta, y se leen solo cuando su paso lo dice:
 `GUIAS.md` (la skill del repo de cada paso), `CONSTRUIR.md` (skills de afuera, plan por consenso y arena),
 `MANTENIMIENTO.md` (el de cada subtipo), `REANUDAR.md` (una iteración vencida), `REPONER.md` (la hoja de ruta),
 `ISSUES.md` (los issues de GitHub) y `ARNES.md` (la frontera y la guardia).
@@ -72,7 +72,7 @@ clon sigue superficial, `--check` lo avisa en R3 y `--salud` y `--reclamar` lo c
   (`--reclamar` ya lo elige). Las `loop/K` ya fusionadas salen en una sola línea y no son una Acción: la
   sesión no las borra (en la nube el proxy niega el push `--delete`) ni lo anota; son de Benjamin (Para
   Benjamin). `En cola: loop/K` es una iteración reclamada antes de su turno: no se toca, se reanuda cuando
-  le toque (código 4). Las líneas `Cadencia`, `Cumplimiento`, `Rebanado` y `Para Benjamin` van al resumen, y un
+  le toque (código 4). Las líneas `Cadencia`, `Corridas muertas`, `Cumplimiento`, `Rebanado` y `Para Benjamin` van al resumen, y un
   `Hueco` solo si es de la última semana (los anteriores van contados en una línea).
 - `node --test` en rojo sin haber tocado nada: `dev` está en rojo. Se repite una vez; si sigue, la
   iteración pasa a arreglarlo (como un pendiente Alta, `[Errores]` o `[Deuda]`) y lo dice la bitácora.
@@ -99,6 +99,7 @@ código de salida:
   una sesión que murió o dejó su reclamo sin fusionar la releva el disparo siguiente): reanudación. Se sigue
   `.claude/skills/iteracion/REANUDAR.md` según lo que diga su `PR abierto:` (una URL, `ninguno` o `no se pudo
   consultar`). Una reanudación no es la iteración del disparo: después se vuelve a `--reclamar`.
+- **6** `Retomar`: el reclamo es de esta sesión (tras un reinicio): `REANUDAR.md`, al final.
 - **5** `Sin acceso a origin`: resumen de 3 líneas con el motivo y fin.
 - **1** o **2**: `IMPROVEMENTS.md` tiene un problema de formato o se quedó sin ítems. Se arregla primero
   (regla 5 de la directiva: reponer la hoja de ruta hasta 15) y se repite `--reclamar`. Un **1** con
@@ -351,8 +352,8 @@ capacidades en un PR.
 ## Programador
 
 Desde el 2026-11-16 (pedido de Benjamin) cada iteración la lanza como subagente la tarea programada «Rotación cada
-12 h: Brunell_Node, Brunell_Hub, CIT, PantherIA, GraphBranch, AI Lab», a las 3 y a las 15 h de Santiago, junto a
-las de otros cinco proyectos en el mismo contenedor (con la CPU compartida, la puerta tarda más). Su
+12 h» de seis proyectos, a las 3 y a las 15 h de Santiago, en un solo
+contenedor (con la CPU compartida, la puerta tarda más). Su
 prompt es de los seis y marca lo propio de la rotación; en lo demás manda esta skill. La Routine «GraphBranch:
 iteración del loop (sesión nueva por disparo)», id `trig_01LHabndgZv5AWjKwQvp14Ho`, cron `3 */2 * * *` (UTC), quedó
 pausada; su prompt es `.claude/skills/iteracion/PROMPT.md` (paso 0). Para mirarla,

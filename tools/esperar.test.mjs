@@ -8,12 +8,12 @@
      node tools/esperar.test.mjs      solo estas */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { MAX_S, MURIO, SIGUE, USO_MAL, carpeta, esperar, lanzar, opciones, vivo } from './esperar.mjs';
+import { MAX_S, MURIO, SIGUE, USO_MAL, arranqueDelEquipo, carpeta, esperar, lanzar, opciones, vivo } from './esperar.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const script = join(root, 'tools', 'esperar.mjs');
@@ -109,6 +109,34 @@ describe('lanzar y esperar', () => {
     } finally {
       process.kill(hijo, 'SIGKILL'); // el comando quedó huérfano: no se dejan procesos vivos
     }
+  });
+
+  test('un estado lanzado antes del arranque del equipo es de una corrida muerta aunque su pid exista: tras un reinicio el número se reusa', async () => {
+    // rotación del 2026-11-17: el contenedor se reinició a las 07:08 con la puerta de la 308 a medias (pid 12981, sin
+    // fin.json) y el estado en el temporal sobrevivió; con el pid reusado, la espera saldría 124 para siempre y
+    // --lanzar diría «Ya corre». El pid de este proceso hace de ese número reusado: está vivo.
+    const dir = dirNuevo();
+    writeFileSync(join(dir, 'puerta.json'), JSON.stringify({ nombre: 'puerta', comando: ['npm', 'run', 'check'], pid: process.pid, inicio: '2026-11-17T07:01:00.000Z', log: join(dir, 'puerta.log') }));
+    writeFileSync(join(dir, 'puerta.log'), 'smoke: a medias\n');
+    const arranque = Date.parse('2026-11-17T07:08:00Z');
+    const e = juntar();
+    assert.equal(await esperar({ nombre: 'puerta', dir, max: 1, print: e.print, sondeo: 50, arranque }), MURIO);
+    assert.match(e.lineas.join('\n'), /murió sin dejar su código \(pid \d+, lanzado 2026-11-17T07:01:00\.000Z, antes del arranque del equipo/);
+    const l = juntar();
+    assert.equal(lanzar({ nombre: 'puerta', comando: nodo(0), dir, print: l.print, arranque }), 0, l.lineas.join('\n'));
+    assert.equal(await esperar({ nombre: 'puerta', dir, max: 20, print: () => {}, sondeo: 50, arranque }), 0);
+    // lanzado después del arranque, el mismo pid vivo sigue siendo «ya corre»
+    writeFileSync(join(dir, 'otra.json'), JSON.stringify({ nombre: 'otra', comando: ['x'], pid: process.pid, inicio: new Date().toISOString(), log: join(dir, 'otra.log') }));
+    assert.equal(lanzar({ nombre: 'otra', comando: nodo(0), dir, print: () => {}, arranque }), 3);
+  });
+
+  test('el arranque del equipo sale de la línea btime de /proc/stat; sin ella, no se sabe (null) y manda solo el pid', () => {
+    assert.equal(arranqueDelEquipo('cpu  1 2 3\nbtime 1700000000\nprocesses 9\n'), 1700000000000);
+    assert.equal(arranqueDelEquipo('cpu  1 2 3\n'), null);
+    assert.equal(arranqueDelEquipo(null), null);
+    // un arranque en el futuro (un reloj raro) no mata nada: sin él, cada puerta se relanzaría sin fin
+    assert.equal(arranqueDelEquipo(`btime ${Math.floor(Date.now() / 1000) + 3600}\n`), null);
+    if (existsSync('/proc/stat')) assert.ok(arranqueDelEquipo() <= Date.now());
   });
 
   test('no se lanzan dos con el mismo nombre a la vez; terminado el primero, sí', async () => {

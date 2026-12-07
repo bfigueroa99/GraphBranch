@@ -22,7 +22,9 @@
 
    Salida de --lanzar: 0 lanzado · 3 ya corre uno con ese nombre · 64 uso.
    Salida de la espera: la del comando si terminó · 124 sigue corriendo (llamar otra vez) · 125 el vigilante
-   murió sin dejar el código (la máquina se reinició o alguien lo mató) · 64 uso o nada lanzado con ese nombre. */
+   murió sin dejar el código (la máquina se reinició o alguien lo mató; un estado lanzado antes del arranque del
+   equipo, btime de /proc/stat, es de una corrida muerta aunque su pid exista) · 64 uso o nada lanzado con ese
+   nombre. */
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -116,6 +118,27 @@ export function vivo(pid) {
   }
 }
 
+const leerStat = () => {
+  try {
+    return readFileSync('/proc/stat', 'utf8');
+  } catch {
+    return null;
+  }
+};
+/** Cuándo arrancó el equipo (ms), de la línea `btime` de /proc/stat; null si no se sabe (fuera de Linux) o si cae en
+    el futuro (un reloj raro: con él, cada estado parecería muerto y la puerta se relanzaría sin fin). */
+export function arranqueDelEquipo(stat = leerStat()) {
+  const m = /^btime (\d+)$/m.exec(stat ?? '');
+  const ms = m ? +m[1] * 1000 : null;
+  return ms !== null && ms <= Date.now() ? ms : null;
+}
+/** Un estado vive si su pid existe y se lanzó después del arranque del equipo. El estado vive en el temporal, que
+    sobrevive a un reinicio del contenedor, y los pid se reusan: el 2026-11-17 el contenedor se reinició a las 07:08
+    con la puerta de la 308 a medias (pid 12981, sin fin.json). Con solo el pid, la espera saldría 124 para siempre
+    y --lanzar diría «Ya corre». */
+const antesDelArranque = (estado, arranque) => arranque !== null && Date.parse(estado.inicio) < arranque;
+const sigueVivo = (estado, arranque) => !antesDelArranque(estado, arranque) && vivo(estado.pid);
+
 const dur = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
 function cola(ruta, n) {
   if (!existsSync(ruta)) return [];
@@ -125,11 +148,11 @@ function cola(ruta, n) {
 }
 
 /** Lanza el vigilante desprendido (otra sesión de procesos: sobrevive al fin de la llamada) y vuelve. */
-export function lanzar({ nombre, comando, dir = carpeta(), cwd = process.cwd(), print = console.log }) {
+export function lanzar({ nombre, comando, dir = carpeta(), cwd = process.cwd(), print = console.log, arranque = arranqueDelEquipo() }) {
   mkdirSync(dir, { recursive: true });
   const r = rutas(dir, nombre);
   const previo = leerJson(r.estado);
-  if (previo && !existsSync(r.fin) && vivo(previo.pid)) {
+  if (previo && !existsSync(r.fin) && sigueVivo(previo, arranque)) {
     print(`Ya corre «${nombre}» (pid ${previo.pid}, desde ${previo.inicio}): esperalo con node tools/esperar.mjs ${nombre}`);
     return 3;
   }
@@ -169,7 +192,7 @@ export function correr({ nombre, comando, dir = carpeta() }) {
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /** Espera en primer plano hasta `max` segundos; devuelve el código del comando, SIGUE o MURIO. */
-export async function esperar({ nombre, max = MAX_S, cada = CADA_S, dir = carpeta(), print = console.log, sondeo = SONDEO_MS }) {
+export async function esperar({ nombre, max = MAX_S, cada = CADA_S, dir = carpeta(), print = console.log, sondeo = SONDEO_MS, arranque = arranqueDelEquipo() }) {
   const r = rutas(dir, nombre);
   const estado = leerJson(r.estado);
   if (!estado) {
@@ -186,12 +209,13 @@ export async function esperar({ nombre, max = MAX_S, cada = CADA_S, dir = carpet
       print(`«${nombre}» terminó con código ${fin.codigo} en ${dur(fin.segundos ?? (Date.now() - desde) / 1000)}${fin.error ? ` (${fin.error})` : ''} · log: ${r.log}`);
       return fin.codigo;
     }
-    if (!vivo(estado.pid)) {
+    if (!sigueVivo(estado, arranque)) {
       // el vigilante pudo terminar entre la lectura de fin y esta: se mira una vez más
       await pausa(Math.min(sondeo, 200));
       if (existsSync(r.fin)) continue;
       for (const l of cola(r.log, COLA)) print(l);
-      print(`«${nombre}» murió sin dejar su código (pid ${estado.pid}, lanzado ${estado.inicio}): relanzarlo con --lanzar · log: ${r.log}`);
+      const previo = antesDelArranque(estado, arranque) ? `, antes del arranque del equipo (${new Date(arranque).toISOString()}): el pid pudo reusarse` : '';
+      print(`«${nombre}» murió sin dejar su código (pid ${estado.pid}, lanzado ${estado.inicio}${previo}): relanzarlo con --lanzar · log: ${r.log}`);
       return MURIO;
     }
     const ahora = Date.now();

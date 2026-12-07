@@ -1,7 +1,7 @@
 # Reanudar una iteración vencida
 
 Parte de la skill `iteracion` (`.claude/skills/iteracion/SKILL.md`, paso 1). Se lee solo cuando `node
-tools/loop.mjs --reclamar` sale **4**, `Vencida`: la rama `loop/N` lleva más de `RECLAMO_H` horas sin commits
+tools/loop.mjs --reclamar` sale **4**, `Vencida` (o **6**, `Retomar`: la última sección): la rama `loop/N` lleva más de `RECLAMO_H` horas sin commits
 (una sesión que murió o dejó su reclamo sin fusionar) y este disparo la releva. Su línea termina en `PR abierto:`
 y lo que sigue decide:
 
@@ -21,3 +21,15 @@ y lo que sigue decide:
 - `PR abierto: ninguno`: no hay PR que cerrar; se releva directo con `--reclamar --relevo`.
 - `PR abierto: no se pudo consultar (…)`: `mcp__github__list_pull_requests` (head `bfigueroa99:loop/N`, state
   `open`) y se sigue como `<url>` o como `ninguno`.
+
+## Retomar (código 6)
+
+`--reclamar` sale **6**, `Retomar`, cuando el último commit de reclamo o relevo de `loop/N` firma con la sesión de
+esta corrida (`sesión <id>`: la de la nube, que comparten la sesión y sus subagentes y sobrevive a un reinicio del
+contenedor, o `LOOP_SESION` en OpenCode), vigente o vencido. No es «Ocupada» ni hace falta relevar: el checkout
+quedó en `loop/N` con lo empujado y no se publicó nada. Es la iteración del disparo. Lo hecho se reconstruye de
+`git log origin/dev..loop/N` (lo que no se empujó se perdió con el contenedor) y de su entrada en la bitácora; una
+puerta lanzada antes del reinicio sale 125 en `node tools/esperar.mjs puerta` (su estado es de antes del arranque
+del equipo, aunque el pid exista) y se relanza. Con `PR abierto: <url>` se sigue como arriba, sin relevar; con
+`ninguno`, desde el paso que quedó a medias (construir, validar o publicar). La 308 (2026-11-17) salió 3 frente a
+su propio reclamo y se retomó a mano.

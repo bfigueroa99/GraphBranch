@@ -874,7 +874,7 @@ GB.i18n.define('id', {
   'all.spaceAria': 'Semua repositori dalam 3D ({n}): masing-masing sebuah pohon, makin besar makin tinggi',
   'all.spaceHint': 'Setiap pohon adalah repositori: tingginya adalah ukurannya, tajuknya melebar seiring cabangnya, dan batangnya adalah cabang bawaan, yang terbaru di atas. Seret untuk memutar hutan, roda untuk memperbesar; nama membuka repositori di tabnya.',
   'all.walk': 'Berjalan di hutan',
-  'all.walkHint': 'Berjalan di antara pepohonan: W A S D atau tombol panah untuk bergerak, seret untuk melihat sekeliling, Shift untuk berlari. Di layar sentuh, seret di separuh kiri untuk berjalan dan di separuh kanan untuk melihat. Esc kembali ke atas.',
+  'all.walkHint': 'Berjalan di antara pepohonan: W A S D atau tombol panah untuk bergerak, Shift untuk berlari. Untuk melihat sekeliling, klik hutan lalu gerakkan mouse tanpa menahan tombol. Di layar sentuh, seret di separuh kiri untuk berjalan dan di separuh kanan untuk melihat. Esc melepaskan mouse, dan Esc sekali lagi kembali ke atas.',
   'all.open': 'buka di tabnya',
   'all.graphAria': 'Grafik cabang {repo}',
   'all.stats': 'cabang: {branches} · commit: {commits} · PR terbuka: {prs}',

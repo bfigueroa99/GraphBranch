@@ -2926,7 +2926,60 @@ if (seccion('Varios repos a la vez'))
     await page.keyboard.up('w');
     await page.waitForTimeout(400);
     if ((await spots()) === before) throw new Error('a pie, la W no movió la cámara: los rótulos siguen donde estaban');
+    // se mira como en primera persona: un clic captura el mouse (con una mira en el centro) y moverlo a la derecha gira a
+    // la derecha, así que los rótulos se corren a la izquierda; el primer Esc suelta el mouse sin salir del bosque. Los
+    // movimientos de Playwright con el mouse capturado llegan como un salto y su vuelta, así que se mandan como eventos
+    // dónde queda en la pantalla el rótulo que estaba más al centro (uno solo: al girar, otros salen de cuadro)
+    let watched = null;
+    const labelsX = () =>
+      page.evaluate((key) => {
+        const at = (b) => { const r = b.getBoundingClientRect(); return r.left + r.width / 2; };
+        const shown = [...document.querySelectorAll('#all-space .as-label:not(.is-off)')];
+        const mid = document.querySelector('#all-space').getBoundingClientRect();
+        const b = key ? document.querySelector(`#all-space .as-label[data-key="${key}"]`) : shown.sort((p, q) => Math.abs(at(p) - mid.left - mid.width / 2) - Math.abs(at(q) - mid.left - mid.width / 2))[0];
+        return b ? { key: b.dataset.key, x: at(b) } : { key: null, x: NaN };
+      }, watched).then((r) => ((watched = r.key), r.x));
+    const lockState = () => page.evaluate(() => ({ locked: document.pointerLockElement === document.querySelector('#all-space .as-canvas'), cls: document.querySelector('#all-space').classList.contains('is-locked'), walk: document.querySelector('#all-space').dataset.walk }));
+    // un punto del suelo donde el lienzo no tenga nada encima (un rótulo es un botón: abriría su repo)
+    const mid = await page.evaluate(() => {
+      const c = document.querySelector('#all-space .as-canvas');
+      const r = c.getBoundingClientRect();
+      for (const fy of [0.8, 0.7, 0.9, 0.6, 0.5])
+        for (const fx of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+          const p = [r.left + r.width * fx, r.top + r.height * fy];
+          if (document.elementFromPoint(...p) === c) return p;
+        }
+      return [r.left + r.width / 2, r.top + r.height * 0.8];
+    });
+    await page.mouse.click(...mid);
+    await page.waitForFunction(() => document.pointerLockElement === document.querySelector('#all-space .as-canvas'), null, { timeout: T(3000), polling: 100 }); // por tiempo: con el mouse capturado, la espera por cuadros no avanza
+    watched = null;
+    const lx0 = await labelsX();
+    await page.evaluate(() => {
+      const c = document.querySelector('#all-space .as-canvas');
+      for (let i = 0; i < 6; i++) c.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementX: 25, movementY: 0, bubbles: true }));
+    });
+    await page.waitForTimeout(300);
+    const lx1 = await labelsX();
+    const locked = await lockState();
+    if (!locked.cls || !(lx1 < lx0 - 20)) throw new Error('a pie, mover el mouse capturado a la derecha no giró a la derecha: ' + JSON.stringify({ lx0, lx1, locked }));
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    const freed = await lockState();
+    if (freed.locked || freed.cls || freed.walk !== 'on') throw new Error('el primer Esc debía soltar el mouse y seguir a pie: ' + JSON.stringify(freed));
+    // sin captura (un navegador o un marco que no la deja), arrastrar mira igual y hacia el mismo lado
+    await page.evaluate(() => (document.querySelector('#all-space .as-canvas').requestPointerLock = undefined));
+    watched = null;
+    const dx0 = await labelsX();
+    await page.mouse.move(...mid);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(mid[0] + i * 15, mid[1]);
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    const dx1 = await labelsX();
+    await page.evaluate(() => delete document.querySelector('#all-space .as-canvas').requestPointerLock);
+    if (!(dx1 < dx0 - 20) || (await lockState()).locked) throw new Error('a pie, arrastrar a la derecha no giró a la derecha: ' + JSON.stringify({ dx0, dx1 }));
+    await page.keyboard.press('Escape'); // con el mouse suelto, Esc vuelve a la vista de arriba
     await page.waitForFunction(() => document.querySelector('#all-space').dataset.walk === 'off' && document.querySelector('#all-space .as-walk').getAttribute('aria-pressed') === 'false' && document.querySelector('#all-space .as-walktip').hidden, null, { timeout: T(3000) });
     if (await page.evaluate(() => document.querySelector('#all-space').hidden)) throw new Error('Esc a pie también cerró el 3D');
     // lo que llega a un repo enciende su árbol

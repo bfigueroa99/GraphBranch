@@ -12,8 +12,10 @@
    en el suelo.
 
    Se puede entrar al bosque a pie (el botón «Caminar»): la cámara baja a la altura de los ojos, W A S D o las flechas
-   caminan (Mayús corre), arrastrar mira alrededor y Esc vuelve a la vista de arriba; en una pantalla táctil, la mitad
-   izquierda es para caminar y la derecha para mirar. No se atraviesan troncos ni pinos y el suelo sube y baja.
+   caminan (Mayús corre) y Esc vuelve a la vista de arriba. Se mira como en un juego en primera persona: un clic en el
+   bosque captura el mouse (Pointer Lock) y moverlo mira alrededor sin apretar nada (Esc lo suelta); si el navegador no
+   lo deja, arrastrar mira igual. En una pantalla táctil, la mitad izquierda es para caminar y la derecha para mirar.
+   No se atraviesan troncos ni pinos y el suelo sube y baja.
 
    El mundo se arma con el método de la skill mundo-procedural (skillsf99): todo sale de código y de una semilla fija
    (el relieve, los pinos del borde, el pasto, las hojas y las luciérnagas), así dos capturas de las mismas poses se
@@ -53,6 +55,9 @@
   const WALK = 6; // lo que camina en un segundo…
   const RUN = 15; // …y lo que corre (con Mayús)
   const TURN = 1.9; // lo que gira con las flechas, en radianes por segundo
+  const LOOK = 0.0022; // lo que gira la cabeza por cada píxel que se mueve el mouse capturado
+  const LOOK_JUMP = 250; // un movimiento de más píxeles que esto de una vez es un salto del mouse, no un giro
+  const PITCH = 1.2; // lo más que sube o baja la cabeza (no se da vuelta)
   const SEED = 0x6b1a7e; // la semilla del mundo: siempre el mismo relieve, los mismos pinos
   const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduceMotion = () => !!motionQuery?.matches;
@@ -432,6 +437,15 @@
     const center = [0, 0, 0];
     for (const f of tufts) for (let i = 0; i < 3; i++) center[i] += f.p[i] / tufts.length;
     return { segs, tufts, center };
+  }
+
+  /** Mirar a pie: el puntero se movió (dx, dy) píxeles y cada uno gira `k` radianes. Como en un juego en primera
+      persona, a la derecha mira a la derecha y hacia arriba mira hacia arriba (no se arrastra el mundo, como en la vista
+      de arriba: a pie eso se siente al revés). Un salto absurdo (el que a veces da el mouse capturado al volver de otra
+      ventana) no se cuenta. Devuelve [yaw, pitch]; con `yaw` 0 se mira hacia -z y adelante es (-sen yaw, -cos yaw). */
+  function look(yaw, pitch, dx, dy, k) {
+    if (!(Math.abs(dx) <= LOOK_JUMP && Math.abs(dy) <= LOOK_JUMP)) return [yaw, pitch];
+    return [yaw - dx * k, clamp(pitch - dy * k, -PITCH, PITCH)];
   }
 
   /** Un paso de quien camina por el bosque, hasta (x, z): sin atravesar troncos ni pinos (`obstacles`: [{ x, z, r }],
@@ -862,6 +876,8 @@
       this.keys = new Set();
       this.pointers = new Map();
       this.joy = { x: 0, y: 0 };
+      this.locked = false; // el mouse capturado (Pointer Lock) mientras se camina: moverlo mira
+      this.unlockedAt = -Infinity;
       this.walking = false;
       this.walker = null;
       this.obstacles = [];
@@ -949,6 +965,7 @@
       this.canvas.addEventListener('pointerup', (e) => this.walkUp(e));
       this.canvas.addEventListener('pointercancel', (e) => this.walkUp(e));
       this.canvas.addEventListener('wheel', (e) => this.walkWheel(e), { passive: false });
+      document.addEventListener('pointerlockchange', () => this.lockChanged());
       this.u = { time: { value: 10 }, cut: { value: 0 } };
 
       // la luz: el cielo desde arriba, el suelo desde abajo y el sol (la luna) de lado, con sus sombras
@@ -1838,7 +1855,7 @@
       [w.x, w.z] = collide(x, z, this.obstacles, this.walkLimit);
       w.y = this.groundAt(w.x, w.z) + EYE;
       w.yaw = yaw;
-      w.pitch = clamp(pitch, -1.2, 1.2);
+      w.pitch = clamp(pitch, -PITCH, PITCH);
       w.vx = w.vz = 0;
       this.placeWalker();
       this.kick();
@@ -1864,6 +1881,29 @@
       this.run = false;
       if (this.walker) this.walker.vx = this.walker.vz = 0;
       this.dragging = false;
+      if (this.locked) document.exitPointerLock?.(); // al salir o al dejar de verse, el mouse vuelve a ser de la página
+    }
+
+    /** Captura el mouse para mirar sin apretar nada (y sin topar con el borde de la pantalla). Si el navegador no lo
+        deja (no lo tiene, el marco no lo permite o se soltó hace un instante), no pasa nada: arrastrar mira igual. */
+    lockPointer() {
+      const c = this.canvas;
+      if (!c?.requestPointerLock || document.pointerLockElement === c) return;
+      try {
+        c.requestPointerLock()?.catch?.(() => {});
+      } catch {
+        /* sin captura: queda arrastrar */
+      }
+    }
+
+    /** El mouse se capturó o se soltó (con Esc, al cambiar de ventana o al salir del bosque). */
+    lockChanged() {
+      const on = !!this.canvas && document.pointerLockElement === this.canvas;
+      if (on === this.locked) return;
+      this.locked = on;
+      if (!on) this.unlockedAt = performance.now();
+      this.wrap.classList.toggle('is-locked', on);
+      this.kick();
     }
 
     /** Un cuadro a pie (`dt` segundos): gira con las flechas (o hacia un árbol elegido), camina hacia donde mira (con
@@ -1912,6 +1952,12 @@
       this.run = e.shiftKey;
       if (down && e.key === 'Escape') {
         e.preventDefault();
+        // el primer Esc suelta el mouse capturado (el navegador lo hace, y a veces igual avisa la tecla): recién el
+        // siguiente sale del bosque
+        if (this.locked || performance.now() - this.unlockedAt < 300) {
+          document.exitPointerLock?.();
+          return;
+        }
         this.setWalk(false);
         this.walkBtn.focus({ preventScroll: true });
         return;
@@ -1924,31 +1970,47 @@
       this.kick();
     }
 
-    /** A pie, el puntero mira alrededor (como si se arrastrara la escena); en una pantalla táctil, un dedo en la mitad
-        izquierda camina (hacia donde se arrastra) y otro en la derecha mira. */
+    /** A pie, un clic con el mouse lo captura para mirar (lockPointer) y, mientras tanto (o si no se puede capturar),
+        arrastrar mira; en una pantalla táctil, un dedo en la mitad izquierda camina (hacia donde se arrastra) y otro en
+        la derecha mira. */
     walkDown(e) {
       if (!this.walking) return;
       e.preventDefault();
       this.wrap.focus({ preventScroll: true });
-      this.canvas.setPointerCapture?.(e.pointerId);
+      if (this.locked) return; // capturado, mover ya mira: el clic no hace nada más
+      try {
+        this.canvas.setPointerCapture?.(e.pointerId); // el arrastre sigue aunque el puntero salga del lienzo
+      } catch {
+        /* con el mouse ya capturado no hace falta (y el navegador no lo deja) */
+      }
       const box = this.canvas.getBoundingClientRect();
       const move = e.pointerType === 'touch' && e.clientX - box.left < box.width * 0.45;
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, move });
       this.dragging = true;
+      // al final: si el navegador captura el mouse en el acto, lo de arriba ya quedó hecho
+      if (e.pointerType === 'mouse' && e.button === 0) this.lockPointer();
       this.kick();
     }
 
     walkMove(e) {
-      const p = this.walking && this.pointers.get(e.pointerId);
+      if (!this.walking) return;
+      const w = this.walker;
+      if (this.locked) {
+        // capturado, el puntero no se mueve en la pantalla: cuenta lo que se movió el mouse
+        [w.yaw, w.pitch] = look(w.yaw, w.pitch, e.movementX || 0, e.movementY || 0, LOOK);
+        w.yawGoal = null;
+        this.placeWalker();
+        this.kick();
+        return;
+      }
+      const p = this.pointers.get(e.pointerId);
       if (!p) return;
       if (p.move) {
         this.joy.x = clamp((e.clientX - p.sx) / 60, -1, 1);
         this.joy.y = clamp((e.clientY - p.sy) / 60, -1, 1);
       } else {
-        const w = this.walker;
         const k = ((this.camera.fov * Math.PI) / 180 / Math.max(200, this.h || 600)) * 1.6;
-        w.yaw += (e.clientX - p.x) * k;
-        w.pitch = clamp(w.pitch + (e.clientY - p.y) * k, -1.2, 1.2);
+        [w.yaw, w.pitch] = look(w.yaw, w.pitch, e.clientX - p.x, e.clientY - p.y, k);
         w.yawGoal = null;
         this.placeWalker();
       }
@@ -2071,5 +2133,5 @@
     }
   }
 
-  GB.allspace = { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER, EYE };
+  GB.allspace = { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, look, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER, EYE };
 })(window.GB);

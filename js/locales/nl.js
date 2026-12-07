@@ -875,7 +875,7 @@ GB.i18n.define('nl', {
   'all.spaceAria': 'Alle repository’s in 3D ({n}): elk is een boom, hoger naarmate het groter is',
   'all.spaceHint': 'Elke boom is een repository: de hoogte is de grootte, de kruin wordt breder met de branches en de stam is de standaardbranch, het nieuwste bovenaan. Sleep om het bos te draaien, het wieltje zoomt; de naam opent de repository in zijn tabblad.',
   'all.walk': 'Door het bos wandelen',
-  'all.walkHint': 'Je loopt tussen de bomen: W A S D of de pijltjestoetsen om te bewegen, sleep om rond te kijken, Shift om te rennen. Op een touchscreen sleep je in de linkerhelft om te lopen en in de rechter om te kijken. Esc brengt je weer naar boven.',
+  'all.walkHint': 'Je loopt tussen de bomen: W A S D of de pijltjestoetsen om te bewegen, Shift om te rennen. Klik in het bos en beweeg de muis om rond te kijken, zonder een knop ingedrukt te houden. Op een touchscreen sleep je in de linkerhelft om te lopen en in de rechter om te kijken. Esc laat de muis los en nog een Esc brengt je weer naar boven.',
   'all.open': 'openen in eigen tabblad',
   'all.graphAria': 'Branchgraaf van {repo}',
   'all.stats': 'branches: {branches} · commits: {commits} · open PR’s: {prs}',

@@ -874,7 +874,7 @@ GB.i18n.define('ca', {
   'all.spaceAria': 'Tots els repositoris en 3D ({n}): cadascun és un arbre, més alt com més gran és',
   'all.spaceHint': 'Cada arbre és un repositori: la seva alçada és la seva mida, la capçada s’obre amb les seves branques i el tronc és la branca per defecte, amb el més nou a dalt. Arrossega per girar el bosc i apropa amb la roda; el nom obre el repositori a la seva pestanya.',
   'all.walk': 'Caminar pel bosc',
-  'all.walkHint': 'Camines entre els arbres: W A S D o les fletxes per moure’t, arrossega per mirar al voltant i Maj per córrer. En una pantalla tàctil, arrossega a la meitat esquerra per caminar i a la dreta per mirar. Esc et torna a dalt.',
+  'all.walkHint': 'Camines entre els arbres: W A S D o les fletxes per moure’t i Maj per córrer. Per mirar al voltant, fes clic al bosc i mou el ratolí, sense prémer cap botó. En una pantalla tàctil, arrossega a la meitat esquerra per caminar i a la dreta per mirar. Esc allibera el ratolí i un altre Esc et torna a dalt.',
   'all.open': 'obre a la seva pestanya',
   'all.graphAria': 'Graf de branques de {repo}',
   'all.stats': 'branques: {branches} · commits: {commits} · PR oberts: {prs}',

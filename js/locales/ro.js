@@ -850,6 +850,7 @@ GB.i18n.define('ro', {
   'digest.perday': 'Commituri pe zi: {n}',
   'digest.newcomers': 'Autori noi: {n}',
   'digest.newbranches': 'Ramuri noi: {n}',
+  'digest.newstars': 'Stele noi: {n}',
   'digest.branch': 'Cea mai activă ramură',
   'digest.org': 'Rezumatul săptămânii pentru {owner}',
   'constellation.title': 'Constelație',

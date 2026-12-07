@@ -842,6 +842,7 @@ GB.i18n.define('fi', {
   'digest.perday': 'Commitit päivittäin: {n}',
   'digest.newcomers': 'Uudet tekijät: {n}',
   'digest.newbranches': 'Uudet haarat: {n}',
+  'digest.newstars': 'Uudet tähdet: {n}',
   'digest.branch': 'Aktiivisin haara',
   'digest.org': 'Viikon yhteenveto: {owner}',
   'constellation.title': 'Tähtikuvio',

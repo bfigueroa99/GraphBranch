@@ -673,9 +673,9 @@
   const STAGGER = 700; // los repos que arrancan juntos, escalonados: GitHub no recibe todo a la vez
   /** Clave de un repo (de su fuente o de { owner, name }): con ella se guarda lo suyo (fijadas, filtro, logros). */
   /** Los proyectos de GitLab llevan "gitlab:" delante (en la clave, en lo que se guarda y en la URL). */
-  const hostPrefix = (src) => (src.host === 'gitlab' ? 'gitlab:' : src.host === 'codeberg' ? 'codeberg:' : src.host === 'forgejo' ? 'forgejo:' : src.host === 'bitbucket' ? 'bitbucket:' : src.host === 'bitbucketdc' ? 'bitbucketdc:' : src.host === 'azure' ? 'azure:' : src.host === 'local' ? 'local:' : '');
+  const hostPrefix = (src) => (src.host === 'gitlab' ? 'gitlab:' : src.host === 'codeberg' ? 'codeberg:' : src.host === 'forgejo' ? 'forgejo:' : src.host === 'bitbucket' ? 'bitbucket:' : src.host === 'bitbucketdc' ? 'bitbucketdc:' : src.host === 'azure' ? 'azure:' : src.host === 'huggingface' ? 'huggingface:' : src.host === 'local' ? 'local:' : '');
   /** Los servicios que no son GitHub, con el nombre que lleva su etiqueta. */
-  const FORGES = { gitlab: 'GitLab', codeberg: 'Codeberg', forgejo: 'Forgejo', bitbucket: 'Bitbucket', bitbucketdc: 'Bitbucket', azure: 'Azure DevOps' };
+  const FORGES = { gitlab: 'GitLab', codeberg: 'Codeberg', forgejo: 'Forgejo', bitbucket: 'Bitbucket', bitbucketdc: 'Bitbucket', azure: 'Azure DevOps', huggingface: 'Hugging Face' };
   /** Las claves de un GitLab propio llevan su host: lo guardado de `grupo/proyecto` en gitlab.com no se mezcla con el suyo. */
   const keyPrefix = (src) =>
     src.host === 'gitlab' && GITLAB_URL ? `gitlab@${new URL(GITLAB_URL).host}:` : src.host === 'forgejo' && FORGE_URL ? `forgejo@${new URL(FORGE_URL).host}:` : src.host === 'bitbucketdc' && BITBUCKET_URL ? `bitbucketdc@${new URL(BITBUCKET_URL).host}:` : hostPrefix(src);
@@ -695,6 +695,7 @@
     const remembered = { depth: settings.depth, marks: settings.marks, filter: U.store.get('filter:' + key, ''), pins: U.store.get('pins:' + key, []) };
     if (host === 'local') return new GB.LocalGitSource({ id: owner, name, ...remembered });
     if (host === 'azure') return new GB.AzureSource({ owner, name, token: settings.azureToken, ...remembered });
+    if (host === 'huggingface') return new GB.HuggingFaceSource({ owner, name, ...remembered }); // sin token: ninguno va al Hub
     if (host === 'bitbucketdc') return new GB.BitbucketServerSource({ owner, name, webUrl: BITBUCKET_URL, serverToken: settings.bbdcToken, ...remembered });
     if (host === 'bitbucket') return new GB.BitbucketSource({ owner, name, token: settings.bitbucketToken, ...remembered });
     if (host === 'codeberg') return new GB.CodebergSource({ owner, name, token: settings.codebergToken, ...remembered });
@@ -1134,7 +1135,7 @@
   /** ¿Hay una pestaña de GitHub de lo que sigue `who` (un dueño, o una tarea con su prefijo)? */
   function ownerHasTab(who) {
     const low = who.owner.toLowerCase();
-    return realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
+    return realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'huggingface', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
   }
 
   /** Una organización (o una tarea) deja de seguirse cuando se cierra el último de sus repos. */
@@ -4356,12 +4357,13 @@
     } else if (kind === 'empty') {
       o.innerHTML = `<div class="ov-card"><p class="ov-title">${U.esc(t('overlay.empty.title'))}</p><p>${U.esc(t('overlay.empty.body'))}</p></div>`;
     } else {
+      const settingsOk = fatal && !HOST && source?.host !== 'huggingface'; // el Hub de Hugging Face no tiene token en Ajustes: no hay nada que cambiar ahí
       o.innerHTML = `<div class="ov-card" role="alert">
           <p class="ov-title">${U.esc(t('overlay.error.title'))}</p>
           <p>${U.esc(i18n.text(message))}</p>
           <div class="ov-actions">
-            ${fatal && !HOST ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
-            <button type="button" class="btn ${fatal && !HOST ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
+            ${settingsOk ? `<button type="button" class="btn btn-primary" data-ov="settings">${U.esc(t('overlay.openSettings'))}</button>` : ''}
+            <button type="button" class="btn ${settingsOk ? 'btn-ghost' : 'btn-primary'}" data-ov="retry">${U.esc(t('overlay.retry'))}</button>
             ${HOST ? '' : `<button type="button" class="btn btn-ghost" data-ov="demo">${U.esc(t('overlay.viewDemo'))}</button>`}
           </div>
         </div>`;
@@ -5215,7 +5217,7 @@
     // se reconecta lo que cambió: un token de GitLab nuevo no gasta la cuota de GitHub. Si no cambió
     // nada, todo, como dice el botón
     const changed = (tab) =>
-      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
+      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
     if (realTabs().length) reconnectAll(realTabs().some(changed) ? changed : undefined);
     else el.tokenBanner.hidden = true;
     // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida

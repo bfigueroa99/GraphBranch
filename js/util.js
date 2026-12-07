@@ -45,6 +45,9 @@ window.GB = window.GB || {};
   U.forgeBase = ''; // la dirección de un Forgejo/Gitea propio (?forge=, --forge-url=): sus URLs también se reconocen, como "forgejo:dueño/repo" (ver app.js)
   U.bitbucketBase = ''; // la dirección de un Bitbucket Data Center/Server propio (?bitbucket=, --bitbucket-url=): sus URLs también se reconocen, como "bitbucketdc:CLAVE/repo" (ver app.js)
   U.gitlabBase = ''; // la dirección de un GitLab propio (?gitlab=, --gitlab-url=): sus URLs también se reconocen (ver app.js)
+  /** Las primeras partes de una ruta de huggingface.co que no son un dueño: los datasets y los spaces (otra entrega) y las
+      páginas del Hub. */
+  const HF_RESERVED = new Set('api blog changelog chat collections datasets docs enterprise join learn login models new notifications organizations papers posts pricing search settings spaces tasks'.split(' '));
   U.parseRepo = (input) => {
     // un repo de esta máquina (app de escritorio): local:<id de la carpeta>/<nombre>; el id lo da el proceso principal
     const here = String(input || '').trim().match(/^local:([0-9a-f]{12})\/(.{1,200})$/);
@@ -97,6 +100,16 @@ window.GB = window.GB || {};
       if (parts.length < 2 || !parts.every((p) => /^[\w.-]+$/.test(p) && !/^\.+$/.test(p))) return null;
       return { host: 'gitlab', owner: parts.slice(0, -1).join('/'), name: parts[parts.length - 1] };
     }
+    // el Hub de Hugging Face: huggingface:dueño/modelo o la URL de un modelo en huggingface.co (o hf.co), también la de
+    // una rama, un archivo o un commit. Los datasets y los spaces (y las páginas del Hub que no son un repo), todavía no
+    const hf = s.match(/^huggingface:(.+)$/i) || s.match(/^(?:https?:\/\/)?(?:www\.)?(?:huggingface|hf)\.co\/(.+)$/i);
+    if (hf) {
+      const parts = hf[1].split(/[?#]/)[0].split('/').filter(Boolean);
+      if (parts.length < 2 || HF_RESERVED.has(parts[0].toLowerCase())) return null;
+      const [owner, name] = [parts[0], parts[1].replace(/\.git$/, '')];
+      if (![owner, name].every((p) => /^[\w.-]{1,96}$/.test(p) && !/^\.+$/.test(p))) return null;
+      return { host: 'huggingface', owner, name };
+    }
     // Azure DevOps: azure:org/proyecto/repo, dev.azure.com/org/proyecto/_git/repo (con o sin usuario@, o una ruta dentro) o git@ssh.dev.azure.com:v3/org/proyecto/repo
     const az = s.match(/^azure:(.+)$/i) || s.match(/^https:\/\/(?:[^@/]+@)?dev\.azure\.com\/(.+)$/i) || s.match(/^(?:ssh:\/\/)?git@ssh\.dev\.azure\.com[:/]v3\/(.+)$/i);
     if (az) {
@@ -148,7 +161,7 @@ window.GB = window.GB || {};
     }
     const host = url.hostname.toLowerCase();
     if (host === 'github.com' || host === 'www.github.com') return !GITHUB_RESERVED.has((url.pathname.split('/')[1] || '').toLowerCase());
-    if (['gitlab.com', 'www.gitlab.com', 'codeberg.org', 'bitbucket.org', 'dev.azure.com'].includes(host)) return true;
+    if (['gitlab.com', 'www.gitlab.com', 'codeberg.org', 'bitbucket.org', 'dev.azure.com', 'huggingface.co', 'hf.co'].includes(host)) return true;
     return [U.gitlabBase, U.forgeBase, U.bitbucketBase].some((base) => {
       try {
         return !!base && new URL(base).hostname.toLowerCase() === host;

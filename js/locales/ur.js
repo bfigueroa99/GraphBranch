@@ -480,6 +480,8 @@ GB.i18n.define('ur', {
   'status.connectingAzure': 'Azure DevOps سے جڑ رہا ہے…',
   'err.notFoundAzure': 'Azure DevOps پر {repo} نہیں ملا۔ صرف عوامی پراجیکٹ پڑھے جاتے ہیں۔',
   'err.authAzure': 'Azure DevOps ٹوکن درست نہیں ہے، اس کی میعاد ختم ہو چکی ہے یا اس میں Code (Read) اجازت نہیں ہے۔ سیٹنگز میں اسے چیک کریں۔',
+  'status.connectingHf': 'Hugging Face سے جڑ رہا ہے…',
+  'err.notFoundHf': 'Hugging Face پر {repo} نہیں ملا۔ صرف محدود رسائی کے بغیر عوامی ماڈل پڑھے جاتے ہیں۔',
   'status.connectingForge': 'Forgejo/Gitea سرور سے جڑ رہا ہے…',
   'err.notFoundForge': 'سرور پر {repo} نہیں ملا۔ صرف عوامی ریپوزٹریز پڑھی جاتی ہیں۔',
   'err.authBbdc': '{host} کا ٹوکن درست نہیں یا اس کی میعاد ختم ہو گئی ہے۔ اسے ترتیبات میں دیکھیں۔',

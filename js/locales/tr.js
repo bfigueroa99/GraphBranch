@@ -437,6 +437,8 @@ GB.i18n.define('tr', {
   'status.connectingAzure': 'Azure DevOps\'a bağlanılıyor…',
   'err.notFoundAzure': '{repo} Azure DevOps\'ta bulunamadı. Yalnızca herkese açık projeler okunur.',
   'err.authAzure': 'Azure DevOps token’ı geçerli değil, süresi dolmuş veya Code (Read) kapsamı yok. Ayarlar’dan kontrol edin.',
+  'status.connectingHf': 'Hugging Face\'e bağlanılıyor…',
+  'err.notFoundHf': '{repo} Hugging Face\'te bulunamadı. Yalnızca erişimi kısıtlı olmayan herkese açık modeller okunur.',
   'status.connectingForge': 'Forgejo/Gitea sunucusuna bağlanılıyor…',
   'err.notFoundForge': '{repo} sunucuda bulunamadı. Yalnızca herkese açık depolar okunur.',
   'err.authBbdc': '{host} belirteci geçersiz veya süresi dolmuş. Ayarlar\'dan kontrol et.',

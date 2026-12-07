@@ -437,6 +437,8 @@ GB.i18n.define('vi', {
   'status.connectingAzure': 'Đang kết nối với Azure DevOps…',
   'err.notFoundAzure': 'Không tìm thấy {repo} trên Azure DevOps. Chỉ đọc các dự án công khai.',
   'err.authAzure': 'Token Azure DevOps không hợp lệ, đã hết hạn hoặc thiếu quyền Code (Read). Hãy kiểm tra trong Cài đặt.',
+  'status.connectingHf': 'Đang kết nối với Hugging Face…',
+  'err.notFoundHf': 'Không tìm thấy {repo} trên Hugging Face. Chỉ đọc các mô hình công khai không giới hạn quyền truy cập.',
   'status.connectingForge': 'Đang kết nối tới máy chủ Forgejo/Gitea…',
   'err.notFoundForge': 'Không tìm thấy {repo} trên máy chủ. Chỉ đọc các kho công khai.',
   'err.authBbdc': 'Token của {host} không hợp lệ hoặc đã hết hạn. Hãy kiểm tra trong Cài đặt.',

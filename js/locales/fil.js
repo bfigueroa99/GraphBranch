@@ -438,6 +438,8 @@ GB.i18n.define('fil', {
   'status.connectingAzure': 'Kumokonekta sa Azure DevOps…',
   'err.notFoundAzure': 'Hindi nahanap ang {repo} sa Azure DevOps. Mga pampublikong proyekto lang ang binabasa.',
   'err.authAzure': 'Hindi valid, expired na, o walang scope na Code (Read) ang Azure DevOps token. Suriin ito sa mga setting.',
+  'status.connectingHf': 'Kumokonekta sa Hugging Face…',
+  'err.notFoundHf': 'Hindi nahanap ang {repo} sa Hugging Face. Mga pampublikong model lang na walang limitadong access ang binabasa.',
   'status.connectingForge': 'Kumokonekta sa server ng Forgejo/Gitea…',
   'err.notFoundForge': 'Hindi nahanap ang {repo} sa server. Mga pampublikong repository lang ang binabasa.',
   'err.authBbdc': 'Hindi valid o expired na ang token para sa {host}. Tingnan ito sa Mga Setting.',

@@ -438,6 +438,8 @@ GB.i18n.define('th', {
   'status.connectingAzure': 'กำลังเชื่อมต่อกับ Azure DevOps…',
   'err.notFoundAzure': 'ไม่พบ {repo} บน Azure DevOps อ่านได้เฉพาะโปรเจกต์สาธารณะ',
   'err.authAzure': 'token ของ Azure DevOps ไม่ถูกต้อง หมดอายุแล้ว หรือไม่มีสิทธิ์ Code (Read) ตรวจสอบได้ในการตั้งค่า',
+  'status.connectingHf': 'กำลังเชื่อมต่อกับ Hugging Face…',
+  'err.notFoundHf': 'ไม่พบ {repo} บน Hugging Face อ่านได้เฉพาะโมเดลสาธารณะที่ไม่จำกัดการเข้าถึง',
   'status.connectingForge': 'กำลังเชื่อมต่อกับเซิร์ฟเวอร์ Forgejo/Gitea…',
   'err.notFoundForge': 'ไม่พบ {repo} บนเซิร์ฟเวอร์ อ่านเฉพาะที่เก็บสาธารณะเท่านั้น',
   'err.authBbdc': 'โทเค็นของ {host} ไม่ถูกต้องหรือหมดอายุ ตรวจสอบได้ในการตั้งค่า',

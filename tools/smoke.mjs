@@ -5019,6 +5019,101 @@ if (seccion('Azure DevOps'))
   await page.context().close();
 }
 
+/* ---------- Hub de Hugging Face ---------- */
+
+/** huggingface.co simulado para la web: el modelo ana/modelo con main (4 commits, un tag) y una rama de dos commits. Como el
+    Hub real, la lista de commits no trae los padres y se pagina con la cabecera `Link` (aquí, de a 3: así se ve la segunda
+    página), y un modelo que no existe responde 401. */
+function fakeHub() {
+  const API = '/api/models/ana/modelo';
+  const commits = new Map();
+  const branches = new Map();
+  const calls = [];
+  const auths = [];
+  let n = 0;
+  const commit = (branch, title) => {
+    const id = createHash('sha1').update(`hf:${++n}`).digest('hex');
+    const date = new Date(Date.now() - 3600e3 + n * 1000).toISOString();
+    commits.set(id, { id, title, message: '', authors: [{ user: 'bea', avatar: 'https://cdn-avatars.huggingface.co/v1/production/uploads/bea.png' }], date, parent: branches.get(branch) || null });
+    branches.set(branch, id);
+  };
+  for (let i = 0; i < 4; i++) commit('main', `inicio ${i}`);
+  const tagged = [...commits.keys()][1];
+  branches.set('feature/x', branches.get('main'));
+  commit('feature/x', 'feat: primera parte');
+  commit('feature/x', 'feat: segunda parte');
+  const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Link,X-Total-Count' };
+  const json = (body, headers = {}) => ({ status: 200, contentType: 'application/json', headers: { ...cors, ...headers }, body: JSON.stringify(body) });
+  return {
+    calls,
+    auths,
+    handle: (route) => {
+      const u = new URL(route.request().url());
+      auths.push(route.request().headers().authorization || null);
+      calls.push(u.pathname + u.search);
+      const p = u.pathname;
+      if (p === API) return route.fulfill(json({ _id: 'x', id: 'ana/modelo', private: false }));
+      if (p === `${API}/refs`) return route.fulfill(json({ tags: [{ name: 'v1.0-hf', ref: 'refs/tags/v1.0-hf', targetCommit: tagged }], branches: [...branches].map(([name, targetCommit]) => ({ name, ref: `refs/heads/${name}`, targetCommit })), converts: [] }));
+      const m = p.match(/^\/api\/models\/ana\/modelo\/commits\/([^/]+)$/);
+      if (m && commits.has(decodeURIComponent(m[1]))) {
+        const all = [];
+        for (let s = decodeURIComponent(m[1]); s && commits.has(s); s = commits.get(s).parent) all.push(commits.get(s));
+        const page = Number(u.searchParams.get('p') || 0);
+        const list = all.slice(page * 3, page * 3 + 3).map(({ parent, ...c }) => c);
+        const next = (page + 1) * 3 < all.length ? { link: `<https://huggingface.co${p}?p=${page + 1}&limit=${u.searchParams.get('limit')}>; rel="next"` } : {};
+        return route.fulfill(json(list, { 'x-total-count': String(all.length), ...next }));
+      }
+      return route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: '{"error":"Invalid username or password."}' });
+    },
+  };
+}
+
+if (seccion('Hugging Face'))
+{
+  const hf = fakeHub();
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.route('https://huggingface.co/**', hf.handle);
+
+  await step(page, 'conecta un modelo del Hub de Hugging Face (huggingface:ana/modelo), con su etiqueta y sin token', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=huggingface:ana/modelo`);
+    await loaded(page);
+    const link = await page.evaluate(() => {
+      const a = document.querySelector('#repo-link');
+      const b = document.querySelector('#repo-badge');
+      return { text: a.textContent, href: a.href, badge: b.hidden ? null : b.textContent, banner: !document.querySelector('#token-banner').hidden };
+    });
+    if (link.text !== 'ana/modelo' || link.href !== 'https://huggingface.co/ana/modelo') throw new Error(`el título dice ${link.text} (${link.href})`);
+    if (link.badge !== 'Hugging Face') throw new Error(`la etiqueta dice ${link.badge}`);
+    if (link.banner) throw new Error('muestra el aviso del token de GitHub');
+    const saved = await page.evaluate(() => localStorage.getItem('graphbranch:repos'));
+    if (saved !== '["huggingface:ana/modelo"]') throw new Error(`se guardó ${saved}`);
+    if (hf.auths.some(Boolean)) throw new Error('una consulta al Hub llevó un encabezado Authorization');
+  });
+
+  await step(page, 'en 2D se ven sus dos ramas, su historia de dos páginas (cabecera Link) y el tag de refs', async () => {
+    await page.click('#view-2d');
+    await page.waitForSelector('#graph .tag-flag .tag-text', { timeout: T(15000) });
+    const text = await page.$eval('#graph .tag-flag .tag-text', (n) => n.textContent);
+    if (text !== 'v1.0-hf') throw new Error(`la bandera dice ${text}`);
+    const names = await page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | '));
+    if (!names.includes('feature/x') || !names.includes('main')) throw new Error(`ramas: ${names}`);
+    if (!hf.calls.some((c) => /\/commits\/[0-9a-f]{40}\?p=1&limit=41$/.test(c))) throw new Error(`no siguió la página de Link: ${hf.calls.join(', ')}`);
+    const nodes = await page.$$eval('#graph .node', (ns) => ns.length);
+    if (nodes !== 6) throw new Error(`dibuja ${nodes} commits (son 6)`);
+  });
+
+  await step(page, 'se acepta pegar la URL de huggingface.co y un modelo que no existe lo dice con el texto de Hugging Face', async () => {
+    await page.fill('#repo-input', 'https://huggingface.co/ana/nada');
+    await page.press('#repo-input', 'Enter');
+    await page.waitForSelector('#overlay[data-kind=error]:not([hidden])', { timeout: T(15000) });
+    const text = await page.textContent('#overlay');
+    if (!text.includes('No se encontró ana/nada en Hugging Face. Solo se leen modelos públicos, sin acceso restringido.')) throw new Error(`el aviso dice ${text}`);
+    if (await page.$('#overlay [data-ov=settings]')) throw new Error('ofrece abrir Ajustes, donde no hay nada del Hub que cambiar');
+    if (!(await page.$('#overlay [data-ov=retry].btn-primary'))) throw new Error('«Reintentar» no es la acción principal');
+  }, { allow: /401/ });
+  await page.context().close();
+}
+
 if (seccion('Bitbucket propio con token'))
 {
   // el CSP de la web no nombra hosts propios (eso lo hace la app de escritorio con --bitbucket-url=): aquí se salta para ver qué sale

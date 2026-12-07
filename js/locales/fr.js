@@ -438,6 +438,8 @@ GB.i18n.define('fr', {
   'status.connectingAzure': 'Connexion à Azure DevOps…',
   'err.notFoundAzure': '{repo} est introuvable sur Azure DevOps. Seuls les projets publics sont lus.',
   'err.authAzure': 'Le jeton Azure DevOps n’est pas valide, a expiré ou n’a pas la portée Code (Read). Vérifiez-le dans les Paramètres.',
+  'status.connectingHf': 'Connexion à Hugging Face…',
+  'err.notFoundHf': '{repo} est introuvable sur Hugging Face. Seuls les modèles publics sans accès restreint sont lus.',
   'status.connectingForge': 'Connexion au serveur Forgejo/Gitea…',
   'err.notFoundForge': '{repo} est introuvable sur le serveur. Seuls les dépôts publics sont lus.',
   'err.authBbdc': 'Le jeton de {host} n’est pas valide ou a expiré. Vérifiez-le dans les Réglages.',

@@ -438,6 +438,8 @@ GB.i18n.define('de', {
   'status.connectingAzure': 'Verbindung zu Azure DevOps wird hergestellt…',
   'err.notFoundAzure': '{repo} wurde auf Azure DevOps nicht gefunden. Es werden nur öffentliche Projekte gelesen.',
   'err.authAzure': 'Der Azure-DevOps-Token ist ungültig, abgelaufen oder hat den Bereich Code (Read) nicht. Prüfe ihn in den Einstellungen.',
+  'status.connectingHf': 'Verbindung zu Hugging Face wird hergestellt…',
+  'err.notFoundHf': '{repo} wurde auf Hugging Face nicht gefunden. Es werden nur öffentliche Modelle ohne beschränkten Zugang gelesen.',
   'status.connectingForge': 'Verbinde mit dem Forgejo/Gitea-Server…',
   'err.notFoundForge': '{repo} wurde auf dem Server nicht gefunden. Es werden nur öffentliche Repositories gelesen.',
   'err.authBbdc': 'Das Token für {host} ist ungültig oder abgelaufen. Prüfe es in den Einstellungen.',

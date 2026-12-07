@@ -875,7 +875,7 @@ GB.i18n.define('de', {
   'all.spaceAria': 'Alle Repositorys in 3D ({n}): jedes ist ein Baum, je größer, desto höher',
   'all.spaceHint': 'Jeder Baum ist ein Repository: Seine Höhe ist seine Größe, die Krone wächst mit seinen Branches, und der Stamm ist der Standard-Branch, das Neueste oben. Ziehen dreht den Wald, das Mausrad zoomt; der Name öffnet das Repository in seinem Tab.',
   'all.walk': 'Durch den Wald gehen',
-  'all.walkHint': 'Zu Fuß zwischen den Bäumen: W A S D oder die Pfeiltasten zum Gehen, Ziehen zum Umschauen, Umschalt zum Rennen. Auf einem Touchscreen links ziehen zum Gehen und rechts zum Schauen. Esc führt wieder nach oben.',
+  'all.walkHint': 'Zu Fuß zwischen den Bäumen: W A S D oder die Pfeiltasten zum Gehen, Umschalt zum Rennen. Zum Umschauen in den Wald klicken und die Maus bewegen, ohne eine Taste zu halten. Auf einem Touchscreen links ziehen zum Gehen und rechts zum Schauen. Esc gibt die Maus frei, ein weiteres Esc führt wieder nach oben.',
   'all.open': 'in seinem Tab öffnen',
   'all.graphAria': 'Branch-Graph von {repo}',
   'all.stats': 'Branches: {branches} · Commits: {commits} · offene PRs: {prs}',

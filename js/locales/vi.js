@@ -874,7 +874,7 @@ GB.i18n.define('vi', {
   'all.spaceAria': 'Tất cả các kho ở dạng 3D ({n}): mỗi kho là một cái cây, càng lớn càng cao',
   'all.spaceHint': 'Mỗi cái cây là một kho: chiều cao là kích thước, tán cây xòe ra theo các nhánh và thân cây là nhánh mặc định, mới nhất ở trên cùng. Kéo để xoay khu rừng, con lăn để thu phóng; tên mở kho trong thẻ của nó.',
   'all.walk': 'Đi bộ trong rừng',
-  'all.walkHint': 'Bạn đang đi giữa những hàng cây: W A S D hoặc các phím mũi tên để di chuyển, kéo để nhìn xung quanh, Shift để chạy. Trên màn hình cảm ứng, kéo ở nửa bên trái để đi và nửa bên phải để nhìn. Esc đưa bạn trở lại phía trên.',
+  'all.walkHint': 'Bạn đang đi giữa những hàng cây: W A S D hoặc các phím mũi tên để di chuyển, Shift để chạy. Để nhìn xung quanh, nhấp vào khu rừng rồi di chuột mà không cần giữ nút nào. Trên màn hình cảm ứng, kéo ở nửa bên trái để đi và nửa bên phải để nhìn. Esc thả chuột, và nhấn Esc lần nữa để trở lại phía trên.',
   'all.open': 'mở trong tab của nó',
   'all.graphAria': 'Đồ thị nhánh của {repo}',
   'all.stats': 'nhánh: {branches} · commit: {commits} · PR đang mở: {prs}',

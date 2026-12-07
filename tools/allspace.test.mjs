@@ -15,7 +15,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(join(root, 'js', 'allspace.js'), 'utf8'), ctx, { filename: 'allspace.js' });
-const { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER } = ctx.window.GB.allspace;
+const { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, look, MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER } = ctx.window.GB.allspace;
 const q = (s) => new URLSearchParams(s);
 const plain = (x) => JSON.parse(JSON.stringify(x)); // los arreglos del contexto de la prueba son de otro reino
 
@@ -302,4 +302,23 @@ test('collide: quien camina no atraviesa un tronco ni se va más allá del borde
   ];
   const [a, b] = collide(1.5, 0.2, two);
   assert.ok(two.every((o) => Math.hypot(a - o.x, b - o.z) >= o.r - 0.05), `queda en (${a.toFixed(2)}, ${b.toFixed(2)})`);
+});
+
+test('look: a pie se mira como en un juego en primera persona: a la derecha mira a la derecha y arriba mira arriba', () => {
+  // adelante, con la cabeza en `yaw`, es (-sen, -cos); arriba, una cabeza más alta (`pitch` positivo)
+  const ahead = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
+  const [right] = plain(look(0, 0, 40, 0, 0.01));
+  assert.ok(ahead(right)[0] > 0.3, `mover a la derecha gira a la derecha (+x): ${ahead(right)[0].toFixed(2)}`);
+  const [left] = plain(look(0, 0, -40, 0, 0.01));
+  assert.ok(ahead(left)[0] < -0.3, 'y a la izquierda, a la izquierda');
+  const [, up] = plain(look(0, 0, 0, -30, 0.01));
+  assert.ok(up > 0.2, `mover hacia arriba levanta la cabeza: ${up.toFixed(2)}`);
+  const [, down] = plain(look(0, 0, 0, 30, 0.01));
+  assert.ok(down < -0.2, 'y hacia abajo la baja');
+  assert.deepEqual(plain(look(0.5, 0.1, 0, 0, 0.01)), [0.5, 0.1], 'sin moverse, nada cambia');
+  let top = 0;
+  for (let i = 0; i < 50; i++) [, top] = plain(look(0, top, 0, -100, 0.01));
+  assert.ok(top <= 1.2 && top > 1, `no se da vuelta mirando hacia arriba: ${top}`);
+  assert.deepEqual(plain(look(0.5, 0.1, 900, 0, 0.01)), [0.5, 0.1], 'un salto absurdo del mouse capturado no se cuenta');
+  assert.deepEqual(plain(look(0.5, 0.1, NaN, 0, 0.01)), [0.5, 0.1], 'ni un movimiento que no es número');
 });

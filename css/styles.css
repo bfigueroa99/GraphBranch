@@ -7897,6 +7897,21 @@ a.ap-row {
   cursor: crosshair;
   touch-action: none;
 }
+/* con el mouse capturado para mirar no se ve el puntero: una mira chica en el centro dice hacia dónde se mira */
+.as-wrap.is-locked::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 300000;
+  width: 6px;
+  height: 6px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 60%, transparent);
+  pointer-events: none;
+}
 /* la escena toma el foco al hacer clic en ella mientras se camina (para las teclas): sin aro con el puntero */
 .as-wrap:focus:not(:focus-visible) {
   outline: none;

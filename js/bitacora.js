@@ -122,7 +122,7 @@
   function compute(data, acts = [], { now = Date.now(), prev = [], text = (x) => (x == null ? '' : String(x)) } = {}) {
     prev = sanitize(prev);
     const last = prev[prev.length - 1] || null;
-    const since = last && last.hasta < now ? last.hasta : now - WINDOW_DAYS * DAY;
+    const since = last && last.hasta <= now ? last.hasta : now - WINDOW_DAYS * DAY;
     const n = (last ? last.n : 0) + 1;
     const commits = data.commits;
     const base = data.repo?.defaultBranch || null;

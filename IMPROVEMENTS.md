@@ -706,8 +706,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: la API del Hub es la misma de la entrega 229, comprobada directo contra huggingface.co; el cambio sigue la fuente que ya existe.
 - Arena: no aplica: una sola forma obvia (el tipo en el dueño, como los subgrupos de GitLab, que ya dan clave, pestaña y lo guardado sin tocar `app.js`).
 - Guías: ninguna: el cambio repite el patrón de la entrega 229 (la misma fuente, sus pruebas y su sección del smoke), y las pruebas nuevas se vieron fallar con el `js/` de `dev`.
-- OMC: plan=— (esfuerzo 2, un solo frente; ni CSP, ni token, ni la forma de lo guardado) · revisión=pendiente · verificación=—
+- OMC: plan=— (esfuerzo 2, un solo frente; ni CSP, ni token, ni la forma de lo guardado) · revisión=4 hallazgos LOW (0 arreglados: la caja del repo sin el prefijo del servicio es el pendiente 32, que ya existía; la clave de la prueba unitaria sale de parseRepo y no de `keyOf`, cubierta por el paso del smoke; la ruta del Hub simulado del smoke no anclada al final, sin efecto en ningún paso; el número del PR, que se confirma al abrirlo) · verificación=— (en su lugar, el ciclo rojo-verde de las pruebas y del paso del smoke, y la QA contra el Hub real)
 - Reclamo: loop/322, sin colisión
 - Issues: sin pedidos
-- Validado: pendiente
+- Validado: 1001 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 36 e2e en verde.
 - **Siguiente:** iteración 323, mantenimiento · Rendimiento: pendiente 25 (La tarea larga de la carga (unos 600 ms sin GPU, de 2 que suman unos 1.150) es …)

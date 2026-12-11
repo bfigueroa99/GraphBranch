@@ -214,11 +214,15 @@ window.GB = window.GB || {};
     const at = (p) => Date.parse(p.pushedAt) || 0;
     const byPush = (a, b) => at(b) - at(a);
     const all = (Array.isArray(lists) ? lists : []).map((l) => (Array.isArray(l) ? l.filter((p) => p && p.name) : []));
-    const pick = new Set();
+    const pick = new Map();
     const firsts = all.filter((l) => l.length && !l.some(isOpen)).map((l) => l[0]).sort(byPush);
     const rest = all.flat().filter((p) => !isOpen(p)).sort(byPush);
-    for (const p of [...firsts, ...rest]) if (pick.size < room) pick.add(p);
-    return [...pick].sort(byPush);
+    for (const p of [...firsts, ...rest]) {
+      if (pick.size >= room) break;
+      const key = `${p.owner || ''}/${p.name}`.toLowerCase();
+      if (!pick.has(key)) pick.set(key, p);
+    }
+    return [...pick.values()].sort(byPush);
   };
 
   /** Un grupo de GitLab entero: group:ruta (con subgrupos, `group:gitlab-org/ci-cd`) o la URL de su página

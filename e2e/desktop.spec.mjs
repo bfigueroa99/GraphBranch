@@ -349,6 +349,15 @@ test('el gasto en IA: la clave de OmniRoute queda en el llavero y la consulta la
     // la clave, en su archivo de la app y no en el almacenamiento de la página
     expect(readdirSync(dir).some((f) => /^omniroute-token\.(enc|txt)$/.test(f))).toBe(true);
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }))).not.toContain('sk-e2e-manage');
+    // y la página no la recibe: el puente solo dice que hay una y la dirección (la consulta la hace el proceso principal)
+    expect(await page.evaluate(() => window.GBDesktop.getToken('omniroute'))).toMatchObject({ token: '', saved: true, url: base });
+    // al volver a abrir el diálogo, el campo de la clave queda vacío con el marcador, y guardar sin tocarlo la conserva
+    await page.click('#spend-connect');
+    await expect(page.locator('#spend-omniroute')).toHaveValue('');
+    await expect(page.locator('#spend-omniroute')).toHaveAttribute('placeholder', '••••••••');
+    await page.click('#spend-form button[type=submit]');
+    await expect(page.locator('#spend-keys[open]')).toHaveCount(0);
+    expect(await page.evaluate(() => window.GBDesktop.getToken('omniroute'))).toMatchObject({ saved: true });
     await app.close();
   } finally {
     server.close();

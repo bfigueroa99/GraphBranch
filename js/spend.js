@@ -202,6 +202,42 @@
     return { service, at: cfg.now || Date.now(), ...merge(pages) };
   }
 
+  /** Lo que la página de la app de escritorio ve de lo guardado para `service`: nunca la clave (la consulta la hace el
+      proceso principal, que es el único que la lee), solo si hay una y, en OmniRoute, su dirección, que no es secreta.
+      → { saved, url }. */
+  function forPage(service, stored) {
+    const s = String(stored ?? '');
+    if (service !== 'omniroute') return { saved: s.trim() !== '', url: '' };
+    let o = {};
+    try {
+      o = JSON.parse(s || '{}') || {};
+    } catch {
+      /* guardado a mano o dañado: como si no hubiera */
+    }
+    return { saved: String(o.key || '').trim() !== '', url: String(o.url || '') };
+  }
+
+  /** Lo que se guarda de OmniRoute cuando la página manda `incoming` (JSON { url, key } o { url, keep: true }): con `keep`,
+      la página cambió la dirección sin volver a escribir la clave, que no conoce, y se conserva la que ya estaba en
+      `stored`. Cualquier otra cosa se guarda tal cual ('' borra). */
+  function toStore(incoming, stored) {
+    const v = String(incoming ?? '').trim();
+    let o;
+    try {
+      o = JSON.parse(v);
+    } catch {
+      return v;
+    }
+    if (!o || typeof o !== 'object' || o.keep !== true) return v;
+    let old = {};
+    try {
+      old = JSON.parse(String(stored || '') || '{}') || {};
+    } catch {
+      /* lo guardado no se lee: no hay clave que conservar */
+    }
+    return JSON.stringify({ url: String(o.url || ''), key: String(old.key || '') });
+  }
+
   /** Un ejemplo para la demo (sin clave ni conexión): cuatro servicios y los agentes de la demo en OmniRoute. Se marca
       como ejemplo donde se muestra. `now`, para que las fechas caigan en el período. */
   function demo({ days = 30, now = Date.now() } = {}) {
@@ -236,5 +272,5 @@
     return { days: keys, series, total: round(ok.reduce((n, r) => n + (r.total || 0), 0)) };
   }
 
-  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, SpendError };
+  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, forPage, toStore, SpendError };
 });

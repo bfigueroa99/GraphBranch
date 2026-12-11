@@ -7,7 +7,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('GBDesktop', {
   /** El token de `service` ('github', 'gitlab', 'codeberg', 'bitbucket', 'bitbucketdc', el de un Bitbucket propio, o 'azure') → { token, where }: where es 'keychain' (cifrado con
-      el llavero) o 'plain' (el sistema no tiene llavero). */
+      el llavero) o 'plain' (el sistema no tiene llavero). De los servicios de IA (js/spend.js) nunca llega la clave:
+      { token: '', saved, url, where }, con saved si hay una guardada y, en OmniRoute, su dirección. */
   getToken: (service = 'github') => ipcRenderer.invoke('token:get', String(service)),
   /** Guarda el token de `service` ('' lo borra) → where. */
   setToken: (token, service = 'github') => ipcRenderer.invoke('token:set', String(token), String(service)),

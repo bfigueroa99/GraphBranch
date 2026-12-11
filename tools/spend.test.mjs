@@ -7,10 +7,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const spend = require('../js/spend.js');
-const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, SERVICES, PERIODS } = spend;
+const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, forPage, toStore, SERVICES, PERIODS } = spend;
 
 const NOW = Date.UTC(2026, 10, 6, 15, 30);
 const DAY = 864e5;
@@ -192,4 +193,36 @@ test('demo y combine: cuatro servicios de ejemplo en el período, las barras por
   const c = combine([{ service: 'openai', error: 'auth' }, { service: 'anthropic', total: 2, days: [['2026-11-06', 2]] }], { days: 7, now: NOW });
   assert.equal(c.total, 2);
   assert.deepEqual(c.series.map((x) => x.service), ['anthropic']);
+});
+
+test('escritorio: la página nunca recibe una clave de IA guardada, solo si hay una y la dirección de OmniRoute', () => {
+  assert.deepEqual(forPage('anthropic', 'sk-ant-admin01-secreta'), { saved: true, url: '' });
+  assert.deepEqual(forPage('openai', ''), { saved: false, url: '' });
+  assert.deepEqual(forPage('openrouter', '   '), { saved: false, url: '' });
+  const o = forPage('omniroute', JSON.stringify({ url: 'http://localhost:20128', key: 'sk-manage-secreta' }));
+  assert.deepEqual(o, { saved: true, url: 'http://localhost:20128' });
+  assert.deepEqual(forPage('omniroute', JSON.stringify({ url: 'http://localhost:20128', key: '' })), { saved: false, url: 'http://localhost:20128' });
+  assert.deepEqual(forPage('omniroute', 'no es JSON'), { saved: false, url: '' });
+  assert.deepEqual(forPage('omniroute', 'null'), { saved: false, url: '' });
+  for (const s of SERVICES) assert.ok(!JSON.stringify(forPage(s, s === 'omniroute' ? '{"url":"http://x","key":"sk-secreta"}' : 'sk-secreta')).includes('secreta'), s);
+});
+
+test('escritorio: OmniRoute con «keep» cambia la dirección y conserva la clave guardada; lo demás se guarda tal cual', () => {
+  const stored = JSON.stringify({ url: 'http://localhost:20128', key: 'sk-manage' });
+  assert.deepEqual(JSON.parse(toStore(JSON.stringify({ url: 'http://127.0.0.1:20128', keep: true }), stored)), { url: 'http://127.0.0.1:20128', key: 'sk-manage' });
+  assert.deepEqual(JSON.parse(toStore(JSON.stringify({ url: 'http://127.0.0.1:20128', key: 'sk-nueva' }), stored)), { url: 'http://127.0.0.1:20128', key: 'sk-nueva' });
+  assert.deepEqual(JSON.parse(toStore(JSON.stringify({ url: 'http://localhost:20128', keep: true }), '')), { url: 'http://localhost:20128', key: '' }, 'sin nada guardado, no hay clave que conservar');
+  assert.deepEqual(JSON.parse(toStore(JSON.stringify({ url: 'http://localhost:20128', keep: true }), 'dañado')), { url: 'http://localhost:20128', key: '' });
+  assert.equal(toStore('', stored), '', 'vacío borra');
+  assert.equal(toStore('  sk-otra  ', stored), 'sk-otra');
+  assert.equal(toStore(JSON.stringify({ url: 'u', keep: 'true' }), stored), JSON.stringify({ url: 'u', keep: 'true' }), 'solo keep === true conserva');
+});
+
+test('escritorio: token:get pasa las claves de IA por forPage y token:set de OmniRoute por toStore (electron/main.js)', () => {
+  const main = readFileSync(new URL('../electron/main.js', import.meta.url), 'utf8');
+  const get = main.slice(main.indexOf("ipcMain.handle('token:get'"), main.indexOf("ipcMain.handle('token:set'"));
+  assert.match(get, /if \(spend\.SERVICES\.includes\(service\)\) return \{ token: '', \.\.\.spend\.forPage\(service, value\), where \};/);
+  assert.ok(get.indexOf('spend.forPage') < get.lastIndexOf('return { token: value'), 'el filtro va antes de devolver el valor');
+  const set = main.slice(main.indexOf("ipcMain.handle('token:set'"), main.indexOf("ipcMain.handle('webhook:send'"));
+  assert.match(set, /spend\.toStore\(value, await token\.read\(service\)\)/);
 });

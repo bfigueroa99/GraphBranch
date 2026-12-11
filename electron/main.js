@@ -312,6 +312,9 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('token:get', async (ev, service = 'github') => {
       fromApp(ev, service);
       const [value, where] = await Promise.all([token.read(service), token.where()]);
+      // las claves de los servicios de IA (de administración, las de Anthropic y OpenAI) no llegan a la página: la
+      // consulta del gasto la hace este proceso (spend:fetch); la página solo sabe si hay una y la dirección de OmniRoute
+      if (spend.SERVICES.includes(service)) return { token: '', ...spend.forPage(service, value), where };
       return { token: value, where };
     });
     ipcMain.handle('token:set', async (ev, value, service = 'github') => {
@@ -319,7 +322,8 @@ if (!app.requestSingleInstanceLock()) {
       // 'github2' guarda las otras cuentas de GitHub juntas: hasta 5 dueños con su token, que GitHub dice que puede
       // llegar a 255 caracteres (unos 1.600 en total)
       if (typeof value !== 'string' || value.length > (service === 'github2' ? 2000 : 1000)) throw new Error('token inválido');
-      await token.write(value.trim(), service);
+      // OmniRoute con { keep: true }: la página cambió la dirección y la clave guardada se conserva (ella no la conoce)
+      await token.write(service === 'omniroute' ? spend.toStore(value, await token.read(service)) : value.trim(), service);
       return token.where();
     });
     // avisos a Slack, Discord y Teams (electron/webhooks.js): la URL no sale del proceso principal

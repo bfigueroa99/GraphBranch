@@ -3413,7 +3413,10 @@
   let spendDays = U.store.get('spendDays', 30) === 7 ? 7 : 30;
   /* keys: las claves ({ anthropic, openai, openrouter, omniroute: { url, key } }); results: Map servicio -> lo de
      collect o { error, status }; at: cuándo se consultó; loaded: si las claves ya se leyeron */
-  const spendState = { keys: {}, results: new Map(), at: 0, busy: false, loaded: false };
+  // en escritorio, `keys` no lleva las claves (el proceso principal no las entrega): `saved` dice cuáles hay guardadas
+  const spendState = { keys: {}, saved: {}, results: new Map(), at: 0, busy: false, loaded: false };
+  let spendClear = false; // «Borrar claves» en escritorio: al guardar, se borran también las que la página no ve
+  const SPEND_SAVED = '••••••••'; // el marcador de un campo con una clave guardada que no se muestra
   const spendEl = {
     dialog: $('#spend-keys'),
     form: $('#spend-form'),
@@ -3424,14 +3427,23 @@
     omniroute: $('#spend-omniroute'),
     where: $('#spend-where'),
   };
-  const spendConnected = (s) => (s === 'omniroute' ? !!GB.spend.baseUrl(spendState.keys.omniroute?.url || '') && !!spendState.keys.omniroute?.url : !!spendState.keys[s]);
+  const spendConnected = (s) => (s === 'omniroute' ? !!GB.spend.baseUrl(spendState.keys.omniroute?.url || '') && !!spendState.keys.omniroute?.url : !!spendState.keys[s] || !!spendState.saved[s]);
   const spendAny = () => GB.spend.SERVICES.some(spendConnected);
 
-  /** Lee las claves guardadas: en la web, de este navegador (U.secret); en escritorio, del llavero. */
+  /** Lee las claves guardadas: en la web, de este navegador (U.secret); en escritorio, solo si hay una en el llavero
+      (y la dirección de OmniRoute): la clave no sale del proceso principal, que es quien consulta. */
   async function loadSpendKeys() {
     const k = {};
+    const saved = {};
     for (const s of GB.spend.SERVICES) {
-      const raw = desktop ? (await desktop.getToken(s).catch(() => ({ token: '' }))).token : U.secret.get('spend:' + s, '');
+      if (desktop) {
+        const r = (await desktop.getToken(s).catch(() => null)) || {};
+        saved[s] = r.saved === true;
+        if (s === 'omniroute') k.omniroute = { url: String(r.url || ''), key: '' };
+        else k[s] = '';
+        continue;
+      }
+      const raw = U.secret.get('spend:' + s, '');
       if (s !== 'omniroute') k[s] = String(raw || '');
       else {
         let o = raw;
@@ -3446,6 +3458,7 @@
       }
     }
     spendState.keys = k;
+    spendState.saved = saved;
     spendState.loaded = true;
   }
 
@@ -3574,10 +3587,20 @@
     spendEl.openrouter.value = k.openrouter || '';
     spendEl.omnirouteUrl.value = k.omniroute?.url || '';
     spendEl.omniroute.value = k.omniroute?.key || '';
+    // en escritorio la página no tiene las claves: un campo vacío con el marcador conserva la guardada
+    spendClear = false;
+    for (const s of GB.spend.SERVICES) spendMark(s, !!spendState.saved[s]);
     spendEl.where.textContent = t(desktop ? 'spend.whereDesktop' : 'spend.whereWeb');
     spendEl.omnirouteUrl.setCustomValidity('');
     if (typeof spendEl.dialog.showModal === 'function') spendEl.dialog.showModal();
     else spendEl.dialog.setAttribute('open', '');
+  }
+  /** El marcador de un campo de clave: el de una guardada o el de fábrica (index.html). */
+  function spendMark(s, saved) {
+    const f = spendEl[s];
+    if (!f) return;
+    if (f.dataset.placeholder == null) f.dataset.placeholder = f.placeholder;
+    f.placeholder = saved ? SPEND_SAVED : f.dataset.placeholder;
   }
   const closeSpendKeys = () => (typeof spendEl.dialog.close === 'function' ? spendEl.dialog.close() : spendEl.dialog.removeAttribute('open'));
   spendEl.form.addEventListener('submit', async (ev) => {
@@ -3595,9 +3618,25 @@
       omniroute: { url, key: spendEl.omniroute.value.trim() },
     };
     for (const s of GB.spend.SERVICES) {
+      if (desktop) {
+        // un campo vacío conserva la clave guardada (la página no la conoce), salvo tras «Borrar claves»
+        const keep = !!spendState.saved[s] && !spendClear;
+        const typed = s === 'omniroute' ? keys.omniroute.key : keys[s];
+        let v;
+        if (s === 'omniroute') v = !url ? '' : JSON.stringify(typed || !keep ? { url, key: typed } : { url, keep: true });
+        else if (typed || !keep) v = typed;
+        else continue;
+        await desktop.setToken(v, s).catch((err) => console.error('No se pudo guardar la clave:', err));
+        spendState.saved[s] = s === 'omniroute' ? !!url && (!!typed || keep) : !!typed;
+        continue;
+      }
       const v = s === 'omniroute' ? (keys.omniroute.url ? JSON.stringify(keys.omniroute) : '') : keys[s];
-      if (desktop) await desktop.setToken(v, s).catch((err) => console.error('No se pudo guardar la clave:', err));
-      else U.secret.set('spend:' + s, s === 'omniroute' ? (keys.omniroute.url ? keys.omniroute : null) : v || null);
+      U.secret.set('spend:' + s, s === 'omniroute' ? (keys.omniroute.url ? keys.omniroute : null) : v || null);
+    }
+    // en escritorio la página no se queda con las claves que se escribieron: ya están en el llavero
+    if (desktop) {
+      for (const s of GB.spend.SERVICES) if (s !== 'omniroute') keys[s] = '';
+      keys.omniroute.key = '';
     }
     spendState.keys = keys;
     spendState.loaded = true;
@@ -3613,6 +3652,8 @@
   $('#spend-cancel').addEventListener('click', closeSpendKeys);
   $('#spend-clear').addEventListener('click', () => {
     for (const f of [spendEl.anthropic, spendEl.openai, spendEl.openrouter, spendEl.omnirouteUrl, spendEl.omniroute]) f.value = '';
+    spendClear = true;
+    for (const s of GB.spend.SERVICES) spendMark(s, false);
     spendEl.anthropic.focus();
   });
   // los controles de la tarjeta viven en el tablero, que se rehace: se escuchan desde él

@@ -278,13 +278,17 @@ window.GB = window.GB || {};
       pestaña) y el que ya estuviera en `localStorage` pasa a la sesión y se borra. Lo mismo en el panel de la
       extensión de VS Code (su `vscode-session.js` pone `GBSessionSecrets`): el servidor local cambia de puerto, y
       con él de origen, en cada sesión, así que un token en `localStorage` se quedaría en el disco, en un origen
-      que nadie vuelve a abrir. En otro origen sigue en `store`. */
+      que nadie vuelve a abrir. En otro origen sigue en `store`, salvo las claves de los servicios de IA (`spend:…`, ver
+      js/spend.js): las de Anthropic y OpenAI son de administración de la organización, y en cualquier origen viven
+      solo en la sesión, nunca en el disco sin cifrar (la que hubiera quedado en `localStorage` pasa a la sesión y se borra). */
+  const SESSION_ONLY = /^spend:/;
   U.secret = {
-    shared: () =>
+    shared: (key) =>
+      (typeof key === 'string' && SESSION_ONLY.test(key)) ||
       (typeof window !== 'undefined' && window.GBSessionSecrets === true) ||
       /\.github\.io$/i.test((typeof location !== 'undefined' && location.hostname) || ''),
     get(key, fallback) {
-      if (!U.secret.shared()) return U.store.get(key, fallback);
+      if (!U.secret.shared(key)) return U.store.get(key, fallback);
       try {
         const own = sessionStorage.getItem('graphbranch:' + key);
         if (own != null) return JSON.parse(own);
@@ -299,7 +303,7 @@ window.GB = window.GB || {};
       return old;
     },
     set(key, value) {
-      if (!U.secret.shared()) return U.store.set(key, value);
+      if (!U.secret.shared(key)) return U.store.set(key, value);
       U.store.set(key, null);
       try {
         if (value == null) sessionStorage.removeItem('graphbranch:' + key);

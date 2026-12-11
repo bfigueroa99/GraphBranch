@@ -78,6 +78,25 @@ test('U.secret: en el panel de VS Code (GBSessionSecrets) el token no toca local
   assert.equal(load({}, '127.0.0.1', {}, { GBSessionSecrets: 'sí' }).secret.shared(), false);
 });
 
+test('U.secret: las claves de IA (spend:…) viven solo en la sesión en cualquier origen, y la que quedó en localStorage se muda y se borra', () => {
+  const local = { 'graphbranch:spend:anthropic': '"sk-ant-admin01-vieja"', 'graphbranch:token': '"ghp_x"' };
+  const session = {};
+  const U = load(local, 'graphbranch.ejemplo.com', session);
+  assert.equal(U.secret.shared(), false, 'el origen no es compartido');
+  assert.equal(U.secret.shared('spend:openai'), true);
+  assert.equal(U.secret.get('spend:anthropic', ''), 'sk-ant-admin01-vieja');
+  assert.equal('graphbranch:spend:anthropic' in local, false, 'ya no queda en el disco');
+  assert.equal(session['graphbranch:spend:anthropic'], '"sk-ant-admin01-vieja"');
+  U.secret.set('spend:openai', 'sk-admin-y');
+  U.secret.set('spend:omniroute', { url: 'http://localhost:20128', key: 'sk-m' });
+  assert.equal(session['graphbranch:spend:openai'], '"sk-admin-y"');
+  assert.equal(Object.keys(local).join(), 'graphbranch:token', 'el token de GitHub sigue donde estaba: solo las claves de IA cambian');
+  assert.equal(JSON.stringify(U.secret.get('spend:omniroute', null)), JSON.stringify({ url: 'http://localhost:20128', key: 'sk-m' })); // otro contexto de vm: se compara el JSON
+  U.secret.set('spend:openai', null);
+  assert.equal('graphbranch:spend:openai' in session, false);
+  assert.equal(U.secret.get('token', ''), 'ghp_x');
+});
+
 test('U.secret: en otro origen el token sigue en localStorage', () => {
   const local = {};
   const session = {};

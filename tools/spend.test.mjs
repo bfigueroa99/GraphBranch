@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const spend = require('../js/spend.js');
-const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, forPage, toStore, SERVICES, PERIODS } = spend;
+const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, keyOwner, forPage, toStore, SERVICES, PERIODS } = spend;
 
 const NOW = Date.UTC(2026, 10, 6, 15, 30);
 const DAY = 864e5;
@@ -225,4 +225,32 @@ test('escritorio: token:get pasa las claves de IA por forPage y token:set de Omn
   assert.ok(get.indexOf('spend.forPage') < get.lastIndexOf('return { token: value'), 'el filtro va antes de devolver el valor');
   const set = main.slice(main.indexOf("ipcMain.handle('token:set'"), main.indexOf("ipcMain.handle('webhook:send'"));
   assert.match(set, /spend\.toStore\(value, await token\.read\(service\)\)/);
+});
+
+test('una clave pegada en el campo de otro servicio no sale: se reconoce por su prefijo y se dice como clave que no sirve', async () => {
+  assert.equal(keyOwner('sk-ant-admin01-abc'), 'anthropic');
+  assert.equal(keyOwner('  sk-ant-api03-abc'), 'anthropic');
+  assert.equal(keyOwner('sk-or-v1-abc'), 'openrouter');
+  assert.equal(keyOwner('sk-admin-abc'), 'openai');
+  assert.equal(keyOwner('sk-proj-abc'), 'openai');
+  assert.equal(keyOwner('sk-svcacct-abc'), 'openai');
+  assert.equal(keyOwner('sk-abc123'), null, 'las viejas de OpenAI y las de OmniRoute no dicen de quién son');
+  assert.equal(keyOwner(''), null);
+  const ajenas = { anthropic: 'sk-admin-x', openai: 'sk-ant-admin01-x', openrouter: 'sk-ant-admin01-x', omniroute: 'sk-ant-admin01-x' };
+  for (const [service, key] of Object.entries(ajenas)) {
+    assert.throws(() => request(service, { key, url: 'http://localhost:20128', now: NOW }), (err) => err.kind === 'auth' && /la clave es de/.test(err.message), service);
+    let llamadas = 0;
+    await assert.rejects(
+      collect(service, { key, url: 'http://localhost:20128', now: NOW }, async () => {
+        llamadas++;
+        return { status: 200, json: {} };
+      }),
+      (err) => err.kind === 'auth',
+    );
+    assert.equal(llamadas, 0, `${service}: la clave ajena no llega a consultarse`);
+  }
+  // las propias, y las que no dicen de quién son, siguen saliendo
+  assert.ok(request('omniroute', { key: 'sk-abc123', url: 'http://localhost:20128' }));
+  assert.ok(request('openai', { key: 'sk-abc123' }));
+  assert.ok(request('openrouter', { key: 'sk-or-v1-z' }));
 });

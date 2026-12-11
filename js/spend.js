@@ -67,11 +67,29 @@
     return null;
   }
 
+  /** De qué servicio es una clave por su prefijo, si lo dice: las de Anthropic empiezan con sk-ant-, las de OpenRouter con
+      sk-or- y las de OpenAI que no son las viejas con sk-admin-, sk-proj- o sk-svcacct-. Las de OmniRoute (y las viejas de
+      OpenAI, sk- a secas) no dicen de quién son: null. */
+  const KEY_OWNERS = [
+    ['anthropic', /^sk-ant-/i],
+    ['openrouter', /^sk-or-/i],
+    ['openai', /^sk-(?:admin|proj|svcacct)-/i],
+  ];
+  function keyOwner(key) {
+    const k = String(key || '').trim();
+    for (const [service, re] of KEY_OWNERS) if (re.test(k)) return service;
+    return null;
+  }
+
   /** La consulta de una página: { url, headers }. `cfg`: { key, url (OmniRoute), days, now, page, browser }. Con
       `browser`, lo que el navegador necesita además (Anthropic pide permiso explícito para llamarlo desde una página). */
   function request(service, { key = '', url = '', days = 30, now = Date.now(), page = null, browser = false } = {}) {
     const start = Date.parse(day(now - (days - 1) * DAY)); // desde el comienzo del primer día del período (UTC)
     const end = Date.parse(day(now)) + DAY;
+    // cada clave va solo a la API de su servicio: una pegada en el campo de otro (la de administración de Anthropic en
+    // el de OpenRouter, por ejemplo) no sale; se dice como una clave que no sirve
+    const owner = keyOwner(key);
+    if (owner && owner !== service && SERVICES.includes(service)) throw new SpendError('auth', 0, `la clave es de ${NAMES[owner]}`);
     const q = (params) => Object.entries(params).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
     if (service === 'anthropic') {
       const headers = { 'x-api-key': key, 'anthropic-version': '2026-10-21' };
@@ -272,5 +290,5 @@
     return { days: keys, series, total: round(ok.reduce((n, r) => n + (r.total || 0), 0)) };
   }
 
-  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, forPage, toStore, SpendError };
+  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, keyOwner, forPage, toStore, SpendError };
 });

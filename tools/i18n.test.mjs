@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** i18n.js aislado, con los scripts de idioma en espera: `soltar(código)` los termina de cargar. */
-function cargar() {
+function cargar(extra = {}) {
   const pendientes = new Map();
   const ctx = vm.createContext({
+    ...extra,
     console,
     setTimeout,
     clearTimeout,
@@ -68,6 +69,23 @@ test('fmtWeeksAgo y fmtList: la semana de cada cifra y el separador de lista, en
   await q;
   assert.equal(i18n.fmtWeeksAgo(0), 'هذا الأسبوع');
   assert.ok(i18n.fmtList(['1', '2', '3']).includes('،'), 'en árabe, la coma árabe');
+});
+
+test('dayLabel reconoce ayer tras el salto al horario de verano', async () => {
+  const tz = process.env.TZ;
+  process.env.TZ = 'America/New_York';
+  try {
+    class FixedDate extends Date {
+      static now() { return new Date('2026-03-09T04:30:00Z').getTime(); }
+    }
+    const { i18n, soltar } = cargar({ Date: FixedDate });
+    soltar('en');
+    await i18n.ready;
+    assert.equal(i18n.dayLabel(Date.parse('2026-03-08T16:00:00Z')), 'yesterday');
+  } finally {
+    if (tz === undefined) delete process.env.TZ;
+    else process.env.TZ = tz;
+  }
 });
 
 test('cada tipo del panel de actividad (GB.Feed.KINDS) tiene su rótulo kind.* en inglés', () => {

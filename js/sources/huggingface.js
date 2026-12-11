@@ -219,7 +219,7 @@
         if (name && SHA.test(r?.targetCommit) && !remote.has(name)) remote.set(name, { sha: r.targetCommit, protected: false });
       }
       const names = [...remote.keys()].sort();
-      if (!this.data.repo.defaultBranch || !remote.has(this.data.repo.defaultBranch)) this.data.repo.defaultBranch = remote.has('main') ? 'main' : names[0] || null;
+      this.data.repo.defaultBranch = remote.has('main') ? 'main' : names[0] || null;
       // con más de MAX_BRANCHES, la por defecto y las fijadas siempre, y después por orden alfabético
       if (remote.size > MAX_BRANCHES) {
         const keep = new Set([this.data.repo.defaultBranch, ...this.pins].filter((n) => remote.has(n)));

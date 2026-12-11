@@ -57,6 +57,12 @@ test('quién aportó: orden por commits y empate por nombre', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(d.people.rows)), [{ name: 'beto', commits: 3 }, { name: 'ana', commits: 2 }]);
 });
 
+test('un commit sin fecha válida no deja de considerar nuevo a un autor', () => {
+  const d = repo();
+  d.commits.set('sin-fecha', { sha: 'sin-fecha', date: 'sin fecha', parents: [], author: { login: 'beto' } });
+  assert.equal(compute(d, acts, NOW).newcomers, 1);
+});
+
 test('la rama más activa es la que alcanza más commits de la semana', () => {
   const d = compute(repo(), acts, NOW);
   assert.equal(d.branch.name, 'main');

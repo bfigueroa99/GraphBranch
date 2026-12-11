@@ -158,4 +158,9 @@ test('U.spreadRepos: «Mis repos» da primero una pestaña a cada dueño sin nin
   // listas vacías, rotas o sin fecha no rompen nada
   assert.deepEqual(names(U.spreadRepos([[], null, [{ owner: 'x', name: 'y', pushedAt: null }, null]], 5)), ['x/y']);
   assert.deepEqual(names(U.spreadRepos(null, 5)), []);
+  const listedTwice = [
+    [{ owner: 'Acme', name: 'Core', pushedAt: '2026-10-10' }],
+    [{ owner: 'acme', name: 'core', pushedAt: '2026-10-09' }, { owner: 'acme', name: 'docs', pushedAt: '2026-10-08' }],
+  ];
+  assert.deepEqual(names(U.spreadRepos(listedTwice, 2)), ['Acme/Core', 'acme/docs']);
 });

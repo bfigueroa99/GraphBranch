@@ -48,12 +48,30 @@
   const clean = (s, max = 80) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
   const round = (x) => Math.round(x * 1e6) / 1e6;
 
-  /** La dirección de OmniRoute, si sirve: http o https, sin usuario ni clave en ella, sin lo que venga después de la
-      ruta. null si no es una dirección. */
+  /** ¿Es `host` de esta máquina o de una red propia? localhost, 127/8, ::1, las redes privadas (10/8, 172.16/12,
+      192.168/16, 169.254/16, fc00::/7, fe80::/10), la de Tailscale (100.64/10 y *.ts.net, cifrada por WireGuard), un
+      nombre sin punto y los de .local, .lan, .internal, .home.arpa y .localhost. */
+  function privateHost(host) {
+    const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (!h) return false;
+    if (!h.includes('.') && !h.includes(':')) return true; // un nombre de la red local, sin dominio
+    if (/(^|\.)(localhost|local|lan|internal|home\.arpa|ts\.net)$/.test(h)) return true;
+    const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+    if (v4) {
+      const [a, b] = [Number(v4[1]), Number(v4[2])];
+      return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+    }
+    return h === '::1' || /^f[cd][0-9a-f]{0,2}:/.test(h) || /^fe[89ab][0-9a-f]?:/.test(h);
+  }
+
+  /** La dirección de OmniRoute, si sirve: https, o http solo en esta máquina o en una red propia (la clave de OmniRoute
+      no viaja en claro por internet: en escritorio la consulta la hace el proceso principal, sin la CSP de la página);
+      sin usuario ni clave en ella, sin lo que venga después de la ruta. null si no es una dirección que sirva. */
   function baseUrl(url) {
     try {
       const u = new URL(String(url || '').trim() || OMNIROUTE_URL);
       if (!/^https?:$/.test(u.protocol) || u.username || u.password) return null;
+      if (u.protocol === 'http:' && !privateHost(u.hostname)) return null;
       return u.origin + u.pathname.replace(/\/+$/, '');
     } catch {
       return null;
@@ -290,5 +308,5 @@
     return { days: keys, series, total: round(ok.reduce((n, r) => n + (r.total || 0), 0)) };
   }
 
-  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, keyOwner, forPage, toStore, SpendError };
+  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, privateHost, keyOwner, forPage, toStore, SpendError };
 });

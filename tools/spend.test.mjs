@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const spend = require('../js/spend.js');
-const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, keyOwner, forPage, toStore, SERVICES, PERIODS } = spend;
+const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, privateHost, keyOwner, forPage, toStore, SERVICES, PERIODS } = spend;
 
 const NOW = Date.UTC(2026, 10, 6, 15, 30);
 const DAY = 864e5;
@@ -53,6 +53,15 @@ test('baseUrl: solo http y https, sin credenciales en la dirección, y sin lo qu
   assert.equal(baseUrl('https://omni.ejemplo.cl/router/?x=1#y'), 'https://omni.ejemplo.cl/router');
   assert.equal(baseUrl(''), 'http://localhost:20128');
   for (const bad of ['javascript:alert(1)', 'ftp://h', 'file:///x', 'http://user:pw@h', 'no es url', 'data:text/html,x']) assert.equal(baseUrl(bad), null, bad);
+});
+
+test('baseUrl: http solo en esta máquina o en una red propia; a internet, https (la clave de OmniRoute no va en claro)', () => {
+  for (const ok of ['http://localhost:20128', 'http://127.0.0.1:20128', 'http://[::1]:20128', 'http://192.168.1.50:20128', 'http://10.0.0.7:20128', 'http://172.20.3.4:20128', 'http://100.101.102.103:20128', 'http://minipc:20128', 'http://minipc.local:20128', 'http://omni.lan', 'http://omni.home.arpa', 'http://minipc.tail1234.ts.net:20128', 'http://[fd12:3456::1]:20128', 'https://omni.ejemplo.cl'])
+    assert.ok(baseUrl(ok), ok);
+  for (const bad of ['http://omni.ejemplo.cl:20128', 'http://203.0.113.9:20128', 'http://172.32.0.1', 'http://100.128.0.1', 'http://8.8.8.8', 'http://[2001:db8::1]:20128', 'http://localhost.ejemplo.cl'])
+    assert.equal(baseUrl(bad), null, bad);
+  assert.throws(() => request('omniroute', { url: 'http://omni.ejemplo.cl:20128', key: 'sk-m' }), /dirección/, 'la consulta no se arma');
+  assert.equal(privateHost(''), false);
 });
 
 test('Anthropic: el costo viene en centavos, por día y por modelo, y sigue la página siguiente', () => {

@@ -5094,9 +5094,10 @@ if (seccion('Azure DevOps'))
 
 /** huggingface.co simulado para la web: el modelo ana/modelo con main (4 commits, un tag) y una rama de dos commits. Como el
     Hub real, la lista de commits no trae los padres y se pagina con la cabecera `Link` (aquí, de a 3: así se ve la segunda
-    página), y un modelo que no existe responde 401. */
+    página), y un modelo que no existe responde 401. El dataset ana/modelo (homónimo del modelo) es el mismo repo bajo
+    `/api/datasets/`, la ruta de su tipo. */
 function fakeHub() {
-  const API = '/api/models/ana/modelo';
+  const API = /^\/api\/(?:models|datasets)\/ana\/modelo/;
   const commits = new Map();
   const branches = new Map();
   const calls = [];
@@ -5123,9 +5124,10 @@ function fakeHub() {
       auths.push(route.request().headers().authorization || null);
       calls.push(u.pathname + u.search);
       const p = u.pathname;
-      if (p === API) return route.fulfill(json({ _id: 'x', id: 'ana/modelo', private: false }));
-      if (p === `${API}/refs`) return route.fulfill(json({ tags: [{ name: 'v1.0-hf', ref: 'refs/tags/v1.0-hf', targetCommit: tagged }], branches: [...branches].map(([name, targetCommit]) => ({ name, ref: `refs/heads/${name}`, targetCommit })), converts: [] }));
-      const m = p.match(/^\/api\/models\/ana\/modelo\/commits\/([^/]+)$/);
+      const rest = API.test(p) ? p.replace(API, '') : null;
+      if (rest === '') return route.fulfill(json({ _id: 'x', id: 'ana/modelo', private: false }));
+      if (rest === '/refs') return route.fulfill(json({ tags: [{ name: 'v1.0-hf', ref: 'refs/tags/v1.0-hf', targetCommit: tagged }], branches: [...branches].map(([name, targetCommit]) => ({ name, ref: `refs/heads/${name}`, targetCommit })), converts: [] }));
+      const m = rest?.match(/^\/commits\/([^/]+)$/);
       if (m && commits.has(decodeURIComponent(m[1]))) {
         const all = [];
         for (let s = decodeURIComponent(m[1]); s && commits.has(s); s = commits.get(s).parent) all.push(commits.get(s));
@@ -5173,12 +5175,30 @@ if (seccion('Hugging Face'))
     if (nodes !== 6) throw new Error(`dibuja ${nodes} commits (son 6)`);
   });
 
+  await step(page, 'la URL de un dataset del Hub abre el suyo en otra pestaña, con su tipo en el nombre, su enlace y su clave', async () => {
+    await page.fill('#repo-input', 'https://huggingface.co/datasets/ana/modelo');
+    await page.press('#repo-input', 'Enter');
+    await page.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'datasets/ana/modelo', null, { timeout: T(15000) });
+    const r = await page.evaluate(() => ({
+      href: document.querySelector('#repo-link').href,
+      badge: document.querySelector('#repo-badge').textContent,
+      tabs: document.querySelectorAll('#repo-tabs .rt').length,
+      saved: localStorage.getItem('graphbranch:repos'),
+    }));
+    if (r.href !== 'https://huggingface.co/datasets/ana/modelo') throw new Error(`el enlace va a ${r.href}`);
+    if (r.badge !== 'Hugging Face') throw new Error(`la etiqueta dice ${r.badge}`);
+    if (r.tabs !== 2) throw new Error(`hay ${r.tabs} pestañas: el dataset no es el modelo homónimo`);
+    if (r.saved !== '["huggingface:ana/modelo","huggingface:datasets/ana/modelo"]') throw new Error(`se guardó ${r.saved}`);
+    await page.waitForFunction(() => document.querySelectorAll('#graph .node').length === 6, null, { timeout: T(15000) });
+    if (!hf.calls.some((c) => c.startsWith('/api/datasets/ana/modelo/refs'))) throw new Error(`no consultó la ruta de los datasets: ${hf.calls.join(', ')}`);
+  });
+
   await step(page, 'se acepta pegar la URL de huggingface.co y un modelo que no existe lo dice con el texto de Hugging Face', async () => {
     await page.fill('#repo-input', 'https://huggingface.co/ana/nada');
     await page.press('#repo-input', 'Enter');
     await page.waitForSelector('#overlay[data-kind=error]:not([hidden])', { timeout: T(15000) });
     const text = await page.textContent('#overlay');
-    if (!text.includes('No se encontró ana/nada en Hugging Face. Solo se leen modelos públicos, sin acceso restringido.')) throw new Error(`el aviso dice ${text}`);
+    if (!text.includes('No se encontró ana/nada en Hugging Face. Solo se leen repos públicos, sin acceso restringido.')) throw new Error(`el aviso dice ${text}`);
     if (await page.$('#overlay [data-ov=settings]')) throw new Error('ofrece abrir Ajustes, donde no hay nada del Hub que cambiar');
     if (!(await page.$('#overlay [data-ov=retry].btn-primary'))) throw new Error('«Reintentar» no es la acción principal');
   }, { allow: /401/ });

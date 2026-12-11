@@ -439,7 +439,7 @@ GB.i18n.define('pt', {
   'err.notFoundAzure': '{repo} não foi encontrado no Azure DevOps. Só são lidos projetos públicos.',
   'err.authAzure': 'O token do Azure DevOps não é válido, expirou ou não tem o escopo Code (Read). Verifique-o em Configurações.',
   'status.connectingHf': 'Conectando ao Hugging Face…',
-  'err.notFoundHf': '{repo} não foi encontrado no Hugging Face. Só são lidos modelos públicos sem acesso restrito.',
+  'err.notFoundHf': '{repo} não foi encontrado no Hugging Face. Só são lidos repositórios públicos sem acesso restrito.',
   'status.connectingForge': 'Conectando ao servidor Forgejo/Gitea…',
   'err.notFoundForge': '{repo} não foi encontrado no servidor. Só se leem repositórios públicos.',
   'err.authBbdc': 'O token de {host} não é válido ou expirou. Verifique-o em Configurações.',

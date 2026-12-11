@@ -7,7 +7,8 @@
    La API falsa sirve el modelo ana/modelo como la del Hub (comprobada contra huggingface.co el 2026-12-07): el
    modelo (`?expand[]=private`), `refs` (ramas y tags con su `targetCommit`) y la lista de commits de una revisión,
    que NO trae los padres, en páginas de `limit` con la siguiente en la cabecera `Link` (`?p=1&limit=…`). Un modelo
-   privado, que no existe o de acceso restringido responde 401, como el real. */
+   privado, que no existe o de acceso restringido responde 401, como el real. Un dataset o un space (`kind`) se sirve
+   igual bajo su ruta (`/api/datasets/…`, `/api/spaces/…`; comprobadas el 2026-12-11), y lo de otra ruta es 401. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -57,7 +58,7 @@ function load(hf) {
 /** El Hub simulado. `cap`: el tope de commits por página del servidor (el real da hasta el `limit` pedido; uno más
     chico obliga a seguir `Link`). `id`: el nombre que el Hub devuelve para el modelo (el suyo, con sus mayúsculas). */
 function fakeHub() {
-  const hf = { commits: new Map(), branches: new Map(), tags: [], calls: [], init: [], cap: 1000, status: 200, id: 'ana/modelo', override: null, link: null, quota: null };
+  const hf = { commits: new Map(), branches: new Map(), tags: [], calls: [], init: [], cap: 1000, status: 200, id: 'ana/modelo', override: null, link: null, quota: null, kind: 'models' };
   let n = 0;
   /** Un commit `id` hijo de `parent` (el Hub no lo dice: solo el orden de la lista). */
   hf.commit = (id, parent = null, more = {}) => {
@@ -80,6 +81,7 @@ function fakeHub() {
     const u = new URL(HOST + path);
     const p = u.pathname;
     const q = u.searchParams;
+    const API = `/api/${hf.kind}/ana/modelo`; // el repo servido, bajo la ruta de su tipo
     if (hf.status !== 200) return { status: hf.status, body: { error: 'Access to model ana/modelo is restricted.' } };
     if (p === API) {
       assert.deepEqual(q.getAll('expand[]'), ['private'], 'del modelo se pide solo si es privado');
@@ -92,7 +94,7 @@ function fakeHub() {
         converts: [],
       });
     }
-    const m = p.match(/^\/api\/models\/ana\/modelo\/commits\/([^/]+)$/);
+    const m = p.startsWith(`${API}/commits/`) && p.slice(API.length).match(/^\/commits\/([^/]+)$/);
     if (m) {
       const rev = decodeURIComponent(m[1]);
       const head = hf.branches.get(rev) || rev;
@@ -153,7 +155,7 @@ function repo() {
   return hf;
 }
 
-test('parseRepo entiende huggingface:dueño/modelo y las URL de un modelo en huggingface.co, y deja los datasets y los spaces', () => {
+test('parseRepo entiende huggingface:dueño/modelo y las URL de un modelo en huggingface.co', () => {
   const { GB } = connect(fakeHub());
   const plain = (x) => JSON.parse(JSON.stringify(x));
   const want = { host: 'huggingface', owner: 'openai-community', name: 'gpt2' };
@@ -173,9 +175,11 @@ test('parseRepo entiende huggingface:dueño/modelo y las URL de un modelo en hug
     assert.deepEqual(plain(GB.U.parseRepo(s)), want, s);
   assert.deepEqual(plain(GB.U.parseRepo('https://huggingface.co/Qwen/Qwen2.5-7B-Instruct')), { host: 'huggingface', owner: 'Qwen', name: 'Qwen2.5-7B-Instruct' }, 'con puntos y mayúsculas');
   for (const s of [
-    'https://huggingface.co/datasets/ana/datos', // otra entrega
-    'https://huggingface.co/spaces/ana/demo',
-    'huggingface:datasets/ana',
+    'huggingface:datasets/ana', // un dataset sin nombre
+    'https://huggingface.co/spaces/ana',
+    'https://huggingface.co/datasets',
+    'huggingface:datasets/ana/..',
+    'https://huggingface.co/models/ana/modelo', // la página de modelos del Hub no lleva tipo delante
     'https://huggingface.co/ana', // un usuario, no un modelo
     'https://huggingface.co/docs/hub',
     'https://huggingface.co/models',
@@ -193,7 +197,76 @@ test('compartir hacia la PWA un modelo del Hub lo abre; una página del Hub que 
   const shared = (o) => GB.U.sharedRepo(new URLSearchParams(o));
   assert.equal(shared({ shared_url: 'https://huggingface.co/openai-community/gpt2' }), 'https://huggingface.co/openai-community/gpt2');
   assert.equal(shared({ shared_text: 'Mira https://hf.co/ana/modelo.' }), 'https://hf.co/ana/modelo');
-  assert.equal(shared({ shared_url: 'https://huggingface.co/spaces/ana/demo' }), '');
+  assert.equal(shared({ shared_url: 'https://huggingface.co/spaces/ana/demo' }), 'https://huggingface.co/spaces/ana/demo', 'un space también');
+  assert.equal(shared({ shared_url: 'https://huggingface.co/spaces' }), '', 'la lista de spaces no es un repo');
+});
+
+test('parseRepo entiende los datasets y los spaces del Hub, con su tipo en el dueño: no son el modelo homónimo', () => {
+  const { GB } = connect(fakeHub());
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const ds = { host: 'huggingface', owner: 'datasets/stanfordnlp', name: 'imdb' };
+  for (const s of [
+    'huggingface:datasets/stanfordnlp/imdb',
+    'huggingface:Datasets/stanfordnlp/imdb',
+    'https://huggingface.co/datasets/stanfordnlp/imdb',
+    'https://huggingface.co/datasets/stanfordnlp/imdb/tree/main/plain_text',
+    'https://huggingface.co/datasets/stanfordnlp/imdb/commit/e6281661ce1c48d982bc483cf8a173c1bbeb5d31',
+    'https://hf.co/datasets/stanfordnlp/imdb?row=3',
+    'huggingface.co/datasets/stanfordnlp/imdb.git',
+  ])
+    assert.deepEqual(plain(GB.U.parseRepo(s)), ds, s);
+  const sp = { host: 'huggingface', owner: 'spaces/gradio', name: 'hello_world' };
+  for (const s of ['huggingface:spaces/gradio/hello_world', 'https://huggingface.co/spaces/gradio/hello_world', 'https://huggingface.co/spaces/gradio/hello_world/blob/main/app.py'])
+    assert.deepEqual(plain(GB.U.parseRepo(s)), sp, s);
+  // un modelo que se llama como un tipo sigue siendo un modelo
+  assert.deepEqual(plain(GB.U.parseRepo('huggingface:ana/datasets')), { host: 'huggingface', owner: 'ana', name: 'datasets' });
+  const keys = ['huggingface:ana/modelo', 'huggingface:datasets/ana/modelo', 'huggingface:spaces/ana/modelo'].map((s) => {
+    const r = GB.U.parseRepo(s);
+    return `${r.owner}/${r.name}`;
+  });
+  assert.equal(new Set(keys).size, 3, `cada tipo con su clave: ${keys.join(', ')}`);
+});
+
+for (const kind of ['datasets', 'spaces'])
+  test(`carga un ${kind === 'datasets' ? 'dataset' : 'space'}: la API y la página del Hub de su tipo, y nunca las del modelo homónimo`, async () => {
+    const hf = repo();
+    hf.kind = kind;
+    hf.tags = [['v1.0', 'm2']];
+    const { src, errors } = connect(hf, { owner: `${kind}/ana`, name: 'modelo' });
+    await src.cycle();
+    assert.deepEqual(errors, []);
+    const api = `/api/${kind}/ana/modelo`;
+    const web = `${HOST}/${kind}/ana/modelo`;
+    assert.equal(src.kind, kind);
+    assert.deepEqual([src.data.repo.owner, src.data.repo.name, src.data.repo.url], [`${kind}/ana`, 'modelo', web], 'el nombre a la vista lleva su tipo, y el enlace va a su página del Hub');
+    assert.deepEqual([src.owner, src.name], [`${kind}/ana`, 'modelo'], 'lo escrito, con su tipo: es la clave de lo que se guarda');
+    assert.deepEqual([...src.data.branches.keys()].sort(), ['feature', 'main']);
+    assert.deepEqual([...src.data.commits.get(sha('f1')).parents], [sha('m3')]);
+    assert.equal(src.data.commits.get(sha('f2')).url, `${web}/commit/${sha('f2')}`);
+    assert.deepEqual([...src.data.tags.get(sha('m2'))], ['v1.0']);
+    assert.equal(src.link('tree', 'main'), `${web}/tree/main`);
+    assert.ok(hf.calls.length >= 3);
+    assert.ok(hf.calls.every((p) => p.startsWith(api)), `solo la ruta de su tipo: ${hf.calls.join(', ')}`);
+    assert.ok(!hf.calls.some((p) => p.startsWith('/api/models/')), 'ninguna consulta al modelo homónimo');
+  });
+
+test('un dataset que no existe se dice con su tipo delante, y uno con otras mayúsculas toma el nombre del Hub sin perder su tipo', async () => {
+  const hf = repo();
+  hf.kind = 'datasets';
+  hf.status = 401;
+  const lost = connect(hf, { owner: 'datasets/ana', name: 'nada' });
+  await lost.src.cycle();
+  assert.equal(lost.errors.length, 1);
+  assert.equal(lost.errors[0].message.key, 'err.notFoundHf');
+  assert.deepEqual({ ...lost.errors[0].message.params }, { repo: 'datasets/ana/nada' });
+  const hf2 = repo();
+  hf2.kind = 'spaces';
+  const { src, errors } = connect(hf2, { owner: 'spaces/Ana', name: 'MODELO' });
+  hf2.override = (path) => (path.startsWith('/api/spaces/Ana/MODELO?') ? { status: 200, body: { id: 'ana/modelo', private: false } } : null);
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.deepEqual([src.data.repo.owner, src.data.repo.name, src.data.repo.url], ['spaces/ana', 'modelo', `${HOST}/spaces/ana/modelo`]);
+  assert.ok(hf2.calls.slice(1).every((p) => p.startsWith('/api/spaces/ana/modelo')), hf2.calls.join(', '));
 });
 
 test('carga un modelo: ramas y tags de refs, la historia de cada rama en línea, sin token y solo contra la API del Hub', async () => {

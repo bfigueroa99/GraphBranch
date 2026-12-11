@@ -454,7 +454,7 @@ GB.i18n.define('uk', {
   'err.notFoundAzure': '{repo} не знайдено в Azure DevOps. Читаються лише публічні проєкти.',
   'err.authAzure': 'Токен Azure DevOps недійсний, термін його дії минув або він не має права Code (Read). Перевірте його в налаштуваннях.',
   'status.connectingHf': 'Підключення до Hugging Face…',
-  'err.notFoundHf': '{repo} не знайдено в Hugging Face. Читаються лише публічні моделі без обмеженого доступу.',
+  'err.notFoundHf': '{repo} не знайдено в Hugging Face. Читаються лише публічні репозиторії без обмеженого доступу.',
   'status.connectingForge': 'Підключення до сервера Forgejo/Gitea…',
   'err.notFoundForge': '{repo} не знайдено на сервері. Читаються лише публічні репозиторії.',
   'err.authBbdc': 'Токен для {host} недійсний або закінчився. Перевірте його в налаштуваннях.',

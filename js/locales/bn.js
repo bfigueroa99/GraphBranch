@@ -438,7 +438,7 @@ GB.i18n.define('bn', {
   'err.notFoundAzure': 'Azure DevOps-এ {repo} পাওয়া যায়নি। শুধু পাবলিক প্রজেক্ট পড়া হয়।',
   'err.authAzure': 'Azure DevOps টোকেনটি বৈধ নয়, এর মেয়াদ শেষ হয়ে গেছে অথবা এতে Code (Read) অনুমতি নেই। সেটিংসে এটি পরীক্ষা করুন।',
   'status.connectingHf': 'Hugging Face-এর সাথে সংযোগ হচ্ছে…',
-  'err.notFoundHf': 'Hugging Face-এ {repo} পাওয়া যায়নি। শুধু সীমাবদ্ধ অ্যাক্সেস ছাড়া পাবলিক মডেল পড়া হয়।',
+  'err.notFoundHf': 'Hugging Face-এ {repo} পাওয়া যায়নি। শুধু সীমাবদ্ধ অ্যাক্সেস ছাড়া পাবলিক রিপোজিটরি পড়া হয়।',
   'status.connectingForge': 'Forgejo/Gitea সার্ভারের সঙ্গে সংযুক্ত হচ্ছে…',
   'err.notFoundForge': 'সার্ভারে {repo} পাওয়া যায়নি। শুধু পাবলিক রিপোজিটরি পড়া হয়।',
   'err.authBbdc': '{host}-এর টোকেন বৈধ নয় বা মেয়াদ শেষ হয়েছে। সেটিংসে দেখুন।',

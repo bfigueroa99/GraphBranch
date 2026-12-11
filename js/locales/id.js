@@ -438,7 +438,7 @@ GB.i18n.define('id', {
   'err.notFoundAzure': '{repo} tidak ditemukan di Azure DevOps. Hanya proyek publik yang dibaca.',
   'err.authAzure': 'Token Azure DevOps tidak valid, sudah kedaluwarsa, atau tidak punya cakupan Code (Read). Periksa di Pengaturan.',
   'status.connectingHf': 'Menyambung ke Hugging Face…',
-  'err.notFoundHf': '{repo} tidak ditemukan di Hugging Face. Hanya model publik tanpa akses terbatas yang dibaca.',
+  'err.notFoundHf': '{repo} tidak ditemukan di Hugging Face. Hanya repositori publik tanpa akses terbatas yang dibaca.',
   'status.connectingForge': 'Menyambung ke server Forgejo/Gitea…',
   'err.notFoundForge': '{repo} tidak ditemukan di server. Hanya repositori publik yang dibaca.',
   'err.authBbdc': 'Token untuk {host} tidak valid atau sudah kedaluwarsa. Periksa di Pengaturan.',

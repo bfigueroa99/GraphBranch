@@ -439,7 +439,7 @@ GB.i18n.define('nl', {
   'err.notFoundAzure': '{repo} is niet gevonden op Azure DevOps. Alleen openbare projecten worden gelezen.',
   'err.authAzure': 'Het Azure DevOps-token is ongeldig, verlopen of mist het bereik Code (Read). Controleer het in Instellingen.',
   'status.connectingHf': 'Verbinden met Hugging Face…',
-  'err.notFoundHf': '{repo} is niet gevonden op Hugging Face. Alleen openbare modellen zonder beperkte toegang worden gelezen.',
+  'err.notFoundHf': '{repo} is niet gevonden op Hugging Face. Alleen openbare repository\'s zonder beperkte toegang worden gelezen.',
   'status.connectingForge': 'Verbinden met de Forgejo/Gitea-server…',
   'err.notFoundForge': '{repo} is niet gevonden op de server. Alleen openbare repositories worden gelezen.',
   'err.authBbdc': 'Het token voor {host} is ongeldig of verlopen. Controleer het in Instellingen.',

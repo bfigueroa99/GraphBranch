@@ -438,7 +438,7 @@ GB.i18n.define('nb', {
   'err.notFoundAzure': '{repo} ble ikke funnet på Azure DevOps. Bare offentlige prosjekter leses.',
   'err.authAzure': 'Azure DevOps-tokenet er ugyldig, utløpt eller mangler tillatelsen Code (Read). Sjekk det under Innstillinger.',
   'status.connectingHf': 'Kobler til Hugging Face…',
-  'err.notFoundHf': '{repo} ble ikke funnet på Hugging Face. Bare offentlige modeller uten begrenset tilgang leses.',
+  'err.notFoundHf': '{repo} ble ikke funnet på Hugging Face. Bare offentlige repositorier uten begrenset tilgang leses.',
   'status.connectingForge': 'Kobler til Forgejo/Gitea-serveren…',
   'err.notFoundForge': 'Fant ikke {repo} på serveren. Bare offentlige repoer leses.',
   'err.authBbdc': 'Tokenet for {host} er ugyldig eller utløpt. Sjekk det i Innstillinger.',

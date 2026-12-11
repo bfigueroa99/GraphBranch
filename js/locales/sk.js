@@ -449,7 +449,7 @@ GB.i18n.define('sk', {
   'err.notFoundAzure': '{repo} sa v Azure DevOps nenašlo. Čítajú sa iba verejné projekty.',
   'err.authAzure': 'Token Azure DevOps nie je platný, skončila mu platnosť alebo nemá oprávnenie Code (Read). Skontrolujte ho v nastaveniach.',
   'status.connectingHf': 'Pripája sa k Hugging Face…',
-  'err.notFoundHf': '{repo} sa na Hugging Face nenašlo. Čítajú sa iba verejné modely bez obmedzeného prístupu.',
+  'err.notFoundHf': '{repo} sa na Hugging Face nenašlo. Čítajú sa iba verejné repozitáre bez obmedzeného prístupu.',
   'status.connectingForge': 'Pripája sa k serveru Forgejo/Gitea…',
   'err.notFoundForge': 'Na serveri sa nenašlo {repo}. Čítajú sa iba verejné repozitáre.',
   'err.authBbdc': 'Token pre {host} nie je platný alebo vypršal. Skontroluj ho v Nastaveniach.',

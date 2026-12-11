@@ -537,7 +537,7 @@ GB.i18n.define('ar', {
   'err.notFoundAzure': 'لم يُعثر على {repo} في Azure DevOps. تُقرأ المشاريع العامة فقط.',
   'err.authAzure': 'رمز وصول Azure DevOps غير صالح أو انتهت صلاحيته أو تنقصه صلاحية Code (Read). تحقق منه في الإعدادات.',
   'status.connectingHf': 'جارٍ الاتصال بـ Hugging Face…',
-  'err.notFoundHf': 'لم يُعثر على {repo} في Hugging Face. تُقرأ النماذج العامة غير المقيّدة الوصول فقط.',
+  'err.notFoundHf': 'لم يُعثر على {repo} في Hugging Face. تُقرأ المستودعات العامة غير المقيّدة الوصول فقط.',
   'status.connectingForge': 'جارٍ الاتصال بخادم Forgejo/Gitea…',
   'err.notFoundForge': 'لم يتم العثور على {repo} على الخادم. تُقرأ المستودعات العامة فقط.',
   'err.authBbdc': 'رمز {host} غير صالح أو انتهت صلاحيته. راجعه في الإعدادات.',

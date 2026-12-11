@@ -150,6 +150,16 @@ test('cerrar la bitácora: la siguiente empieza ahí, compara la nota y sigue lo
   assert.equal(b.findings.find((x) => x.id === 'prs-red').desde, NOW, 'el hallazgo que sigue conserva su fecha de origen');
 });
 
+test('cerrar y repintar en el mismo milisegundo no vuelve a contar la ventana cerrada', () => {
+  const first = B.compute(repo(), acts(), { now: NOW });
+  const prev = B.append([], B.closeEntry(first, 'Primera'));
+  const next = B.compute(repo(), acts(), { now: NOW, prev });
+  assert.equal(next.n, 2);
+  assert.equal(next.since, NOW);
+  assert.equal(next.commits, 0);
+  assert.equal(next.merged.length, 0);
+});
+
 test('a medias: un hallazgo que bajó pero no se cerró', () => {
   const prev = [{ n: 3, desde: ago(14), hasta: ago(7), titulo: 'x', nota: { total: 70 }, hallazgos: [{ id: 'prs-red', sev: 'medio', n: 3, desde: ago(14) }] }];
   const pulls = new Map([[4, { number: 4, title: 'Rojo', head: 'wip', sameRepo: true, createdAt: ago(1) }]]);

@@ -22,11 +22,12 @@ iteración», «Lo que trae cada expansión» y «Lo que no cambia» (lo de Repl
 está en esta skill y en sus protocolos); el ítem o el pendiente que imprime `--reclamar` (su texto entero está en
 el archivo con ese número); Mantenimiento, si la iteración es de mantenimiento; y las dos últimas entradas de la
 bitácora (el formato). Los ítems hechos (`docs/HOJA.md`) y las entradas viejas (`docs/BITACORA.md`) son historia:
-se buscan con `grep` y no se leen enteros. Del README, solo las secciones que el cambio toca. Siete protocolos de
+se buscan con `grep` y no se leen enteros. Del README, solo las secciones que el cambio toca. Ocho protocolos de
 esta skill viven aparte, en su carpeta, y se leen solo cuando su paso lo dice:
 `GUIAS.md` (la skill del repo de cada paso), `CONSTRUIR.md` (skills de afuera, plan por consenso y arena),
 `MANTENIMIENTO.md` (el de cada subtipo), `REANUDAR.md` (una iteración vencida), `REPONER.md` (la hoja de ruta),
-`ISSUES.md` (los issues de GitHub) y `ARNES.md` (la frontera y la guardia).
+`ISSUES.md` (los issues de GitHub), `ARNES.md` (la frontera y la guardia) y
+`.claude/skills/iteracion/PARALELO.md` (iteraciones simultáneas).
 
 ### Comandos largos: se esperan en primer plano
 
@@ -93,7 +94,8 @@ código de salida:
 - **0** `Reclamada la iteración N`: el checkout quedó en `loop/N`, con un commit vacío ya publicado en
   origin. Se sigue con el ítem que imprimió o, si imprimió `Pedido:`, con ese issue:
   `.claude/skills/iteracion/ISSUES.md`, entero.
-- **3** `Ocupada`: otra sesión la está haciendo. Esa línea va al resumen de 3 líneas y la sesión termina,
+- Con `En paralelo`: se sigue su ítem, y `PARALELO.md`.
+- **3** `Ocupada`: otra sesión la está haciendo (o todas las del tope). Esa línea va al resumen de 3 líneas y la sesión termina,
   sin PR.
 - **4** `Vencida` (sin commits desde hace más de `RECLAMO_H` horas, menos que el intervalo del programador:
   una sesión que murió o dejó su reclamo sin fusionar la releva el disparo siguiente): reanudación. Se sigue
@@ -351,16 +353,14 @@ capacidades en un PR.
 
 ## Programador
 
-Desde el 2026-11-16 (pedido de Benjamin) cada iteración la lanza como subagente la tarea programada «Rotación cada
-12 h» de seis proyectos, a las 3 y a las 15 h de Santiago, en un solo
-contenedor (con la CPU compartida, la puerta tarda más). Su
-prompt es de los seis y marca lo propio de la rotación; en lo demás manda esta skill. La Routine «GraphBranch:
+Desde el 2026-11-16 cada iteración la lanza como subagente la tarea programada «Rotación cada 12 h» de seis
+proyectos, a las 3 y a las 15 h de Santiago, en un solo contenedor. Su prompt es de los seis y marca lo propio de la rotación; en lo demás manda esta skill. La Routine «GraphBranch:
 iteración del loop (sesión nueva por disparo)», id `trig_01LHabndgZv5AWjKwQvp14Ho`, cron `3 */2 * * *` (UTC), quedó
 pausada; su prompt es `.claude/skills/iteracion/PROMPT.md` (paso 0). Para mirarla,
-`mcp__claude-code-remote__get_trigger` con ese id (de lectura); nunca `list_triggers`: devuelve la cuenta entera
-(más de 40 KB), paginada, y de no verla en la primera página salió un «El loop no tiene quién lo dispare» falso.
-Que falten disparos (`Hueco` en `--salud`, que mide cada tramo de `CADENCIAS` con su intervalo) tampoco prueba que
-falte el programador (el del 2026-11-06 al 09 fue el límite de uso de la cuenta): va a Para Benjamin
+`mcp__claude-code-remote__get_trigger` con ese id (de lectura); nunca `list_triggers` (la cuenta entera, paginada:
+de no verla en la primera página salió un «El loop no tiene quién lo dispare» falso).
+Que falten disparos (`Hueco` en `--salud`) tampoco prueba que falte el programador (el del 2026-11-06 al 09 fue
+la cuota de la cuenta): va a Para Benjamin
 solo si `--salud` lo da como `Acción:`. `--check` (R8) vigila que la skill y sus protocolos nombren lo que existe y
 entren en una lectura, y que el prompt no lleve hechos que se pudren.
 
@@ -379,7 +379,7 @@ tiene, `--reclamar` le sale 3 a la otra. El cron de esa vía, como el programado
   reactiva) y, si Benjamin lo puso, el cron de `node tools/opencode.mjs`.
 - Terminar el turno con algo corriendo o «esperando la notificación», `run_in_background`, `Monitor` o un
   `sleep` suelto: lo largo se espera con `node tools/esperar.mjs` («Comandos largos»).
-- Reclamar a mano una `loop/K` más allá de la que da `--reclamar`, o varias a la vez: la 172 a la 174, juntas el
+- Reclamar a mano una `loop/K` más allá de la que da `--reclamar`, o varias en una sesión: la 172 a la 174, juntas el
   2026-10-30, se esperaron entre sí y dos quedaron más de un día con su PR abierto.
 - Empujar a `dev` o a `master` directo (a `dev` se llega solo por el PR de `loop/N`); abrir un PR contra
   `master` o fusionar en él: la promoción es de Benjamin; force-push (salvo el lease interno de

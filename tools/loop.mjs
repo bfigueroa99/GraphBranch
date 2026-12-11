@@ -60,6 +60,22 @@ export const FLAGS = ['--siguiente', '--check', '--reclamar', '--publicado', '--
     reclamo. Con el cron cada 2 h (2026-10-28), 1,5 h: vence antes del disparo siguiente y no antes de lo
     que tardó entera la iteración más larga. Con la rotación de 5 h y después de 6 h (2026-11-16), la siguiente llega mucho después. */
 export const RECLAMO_H = 1.5;
+/** Iteraciones simultáneas (pedido de Benjamin, 2026-12-11): cuántas loop/K puede haber abiertas a la vez, de sesiones
+    distintas. LOOP_MAX_PARALELO lo sube hasta PARALELO_TOPE; por defecto 1, como siempre: la segunda sesión sale
+    «Ocupada». Con más, --reclamar salta las abiertas y toma la M+2, la M+3…, cada una con un ítem que no tomó otra
+    (PARALELO.md, en la carpeta de la skill). El tope: más ramas abiertas son más conflictos al final de
+    IMPROVEMENTS.md y más relevos si mueren. */
+export const PARALELO = 1;
+export const PARALELO_TOPE = 4;
+/** El tope de iteraciones simultáneas del entorno (LOOP_MAX_PARALELO), entre 1 y PARALELO_TOPE; lanza LoopError (1)
+    con un valor que no es un entero positivo. */
+export function maxParalelo(env = process.env) {
+  const v = env.LOOP_MAX_PARALELO;
+  if (v === undefined || v === '') return PARALELO;
+  const k = Number(v);
+  if (!Number.isInteger(k) || k < 1) throw new LoopError(`LOOP_MAX_PARALELO=${v}: tiene que ser un entero de 1 a ${PARALELO_TOPE}`, 1);
+  return Math.min(k, PARALELO_TOPE);
+}
 /** La rama de integración: cada loop/N sale de ella, su PR se fusiona en ella y de ella se leen la hoja de
     ruta y la bitácora. Pedido de Benjamin, 2026-10-27: el loop trabaja en dev y master queda de release. */
 export const BASE = 'dev';
@@ -406,17 +422,35 @@ const textoPrimero = (it) => `el primero (ítem ${it.n}, ${it.must ? 'must de Re
 
 const textoNecesidad = (x) => `${x.subtipo} ${x.valor} (espera ${x.espera}, ${x.media} Media, ${x.baja} Baja${x.subtipo === 'QA' ? `, ${x.codigo} expansiones sin auditar` : ''})`;
 
+/** Lo que tienen tomado las iteraciones en paralelo (las loop/K vivas de otras sesiones): los ítems de la hoja, en
+    el orden de sus K, los pendientes de mantenimiento, los subtipos que auditan y los pedidos de issues. */
+export const sinTomados = () => ({ items: [], pendientes: new Set(), auditorias: new Set(), pedidos: new Set() });
+
+/** Suma a `t` lo que toma el reclamo cuyo asunto es `asunto` («Iteración N: reclamo … · ítem k (…) · sesión …»). */
+export function tomadoDe(asunto, t = sinTomados()) {
+  const a = asunto ?? '';
+  let m;
+  if ((m = / · ítem (\d+) \(/.exec(a))) t.items.push(+m[1]);
+  else if ((m = / · pendiente (\d+) \(/.exec(a))) t.pendientes.add(+m[1]);
+  else if ((m = / · pendiente auditoría \(auditoría de (\S+)/.exec(a))) t.auditorias.add(m[1]);
+  else if ((m = / · pedido (\S+#\d+) \(/.exec(a))) t.pedidos.add(m[1]);
+  return t;
+}
+
 /** Qué iteración toca según IMPROVEMENTS.md (y `archivo`, la bitácora vieja): número, tipo, eje o subtipo,
-    ítem y por qué. Lanza LoopError. */
-export function siguiente(texto, { archivo = null, hoja = null } = {}) {
+    ítem y por qué. Lanza LoopError. Con `n` y `tomados` (iteraciones simultáneas, LOOP_MAX_PARALELO), la que toca en
+    el lugar `n` (> M + 1) mientras las de antes siguen abiertas: su tipo es el de `n` y no repite lo que ellas
+    tomaron (código 2 si no queda nada libre). */
+export function siguiente(texto, { archivo = null, hoja = null, n: enLugar = null, tomados = sinTomados() } = {}) {
   const doc = parse(texto, { archivo, hoja });
   const its = doc.bitacora.filter((e) => e.n !== null);
   if (!its.length) throw new LoopError('no hay ninguna «Iteración N» en la bitácora', 1);
   const M = Math.max(...its.map((e) => e.n));
-  const n = M + 1;
+  const n = enLugar ?? M + 1;
   let tipo = n % 4 === 3 ? 'Mantenimiento' : 'Expansión';
-  const pend = doc.hoja.filter((i) => !i.hecho);
-  const alta = doc.mantenimiento.find((p) => p.alta);
+  const enItems = new Set(tomados.items);
+  const pend = doc.hoja.filter((i) => !i.hecho && !enItems.has(i.n));
+  const alta = doc.mantenimiento.find((p) => p.alta && !tomados.pendientes.has(p.n));
   let item = null;
   let motivo;
   let eje = null;
@@ -428,8 +462,10 @@ export function siguiente(texto, { archivo = null, hoja = null } = {}) {
     subtipo = subtipoDe(alta.subtipo);
     motivo = 'pendiente Alta: va antes que todo';
   } else if (tipo === 'Expansión') {
-    if (!pend.length) throw new LoopError('no hay ítem para expansión: reponer la hoja de ruta (regla 5)', 2);
-    const ant = [...its].reverse().find((e) => e.tipo === 'Expansión');
+    if (!pend.length) throw new LoopError(enItems.size ? `no queda ítem libre para la iteración ${n}: lo tienen las abiertas en paralelo` : 'no hay ítem para expansión: reponer la hoja de ruta (regla 5)', 2);
+    // en paralelo, la expansión anterior es la última que está abierta (su eje, del ítem que tomó)
+    const abierta = doc.hoja.find((i) => i.n === tomados.items[tomados.items.length - 1]);
+    const ant = abierta ? { n: n - 1, eje: abierta.eje } : [...its].reverse().find((e) => e.tipo === 'Expansión');
     const ejeAnt = ant?.eje ?? null;
     const orden = ordenHoja(pend);
     item = orden.slice(0, 3).find((i) => i.eje !== ejeAnt) ?? orden[0];
@@ -441,10 +477,14 @@ export function siguiente(texto, { archivo = null, hoja = null } = {}) {
     else motivo = `${primero} es del mismo eje que la ${ant.n} (${ejeAnt}) y no hay otro eje entre los tres primeros`;
   } else {
     lista = necesidades(doc);
-    subtipo = lista[0].subtipo;
-    const propios = doc.mantenimiento.filter((p) => p.subtipo === subtipo);
+    // el primer subtipo con algo libre: un pendiente propio que no tomó otra, o su auditoría si nadie la hace
+    const libres = (st) => doc.mantenimiento.filter((p) => p.subtipo === st && !tomados.pendientes.has(p.n));
+    const x = lista.find((x) => libres(x.subtipo).length || (AUDITABLES.includes(x.subtipo) && !tomados.auditorias.has(x.subtipo)));
+    if (!x) throw new LoopError(`no queda mantenimiento libre para la iteración ${n}: lo tienen las abiertas en paralelo`, 2);
+    subtipo = x.subtipo;
+    const propios = libres(subtipo);
     item = propios.find((p) => p.prioridad === 'Media') ?? propios[0] ?? null;
-    motivo = `${n} mod 4 = 3; necesidad: ${lista.slice(0, 3).map(textoNecesidad).join(' > ')}`;
+    motivo = `${n} mod 4 = 3; necesidad: ${lista.slice(0, 3).map(textoNecesidad).join(' > ')}${x !== lista[0] ? `; ${lista[0].subtipo} ya lo tiene otra iteración abierta` : ''}`;
   }
   const ultima = doc.bitacora[doc.bitacora.length - 1];
   const s = {
@@ -1475,25 +1515,44 @@ export function reclamoDe(repo, ref) {
   return null;
 }
 
+/** Lo que toma el reclamo vigente de `ref` (su commit de reclamo o relevo fuera de origin/BASE), sumado a `t`. */
+function tomadoDeRef(repo, ref, t) {
+  const asuntos = git(repo, ['log', '--format=%s', `origin/${BASE}..${ref}`]).stdout.split('\n');
+  return tomadoDe(asuntos.find((x) => /^Iteración \d+: (?:reclamo|relevo) /.test(x)), t);
+}
+
 /** Reclama la iteración que toca creando loop/N en origin con un commit vacío; devuelve el código de salida.
     Si hay un pedido de Benjamin en un issue (y no un pendiente Alta, que va antes), la iteración lo toma en lugar del
     ítem que calculó --siguiente y el commit del reclamo lo nombra; sin poder leer los issues, sigue igual y lo dice.
+    Con `paralelo` > 1 (LOOP_MAX_PARALELO), una loop/K viva de otra sesión no la frena: mira la K+1, hasta M+paralelo,
+    con lo que las abiertas ya tomaron fuera (siguiente() con `n` y `tomados`). El push que crea la rama es el
+    candado: si otra sesión la creó entre el fetch y el push, falla, y se vuelve a mirar (hasta paralelo + 1 veces).
     `antesDelPush` es un gancho de las pruebas: corre entre el fetch y el push con lease del relevo; `issues`, el que
     lee los issues (estadoIssues). */
-export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO_H, repo = root, fetchFn = globalThis.fetch, print = console.log, sesion = sesionDelEntorno(), antesDelPush = () => {}, issues = (o) => estadoIssues(o) } = {}) {
-  let pedido;
-  // una vez por reclamo, solo cuando hay algo que reclamar (una iteración ocupada no los lee)
+export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO_H, repo = root, fetchFn = globalThis.fetch, print = console.log, sesion = sesionDelEntorno(), antesDelPush = () => {}, issues = (o) => estadoIssues(o), paralelo } = {}) {
+  try {
+    paralelo ??= maxParalelo();
+  } catch (err) {
+    print(`ERROR: ${err.message}`);
+    return err.codigo ?? 1;
+  }
+  let leidos;
+  let tomados = sinTomados();
+  let pedido = null;
+  // los issues, una vez por reclamo y solo cuando hay algo que reclamar (una iteración ocupada no los lee); el pedido,
+  // el primero que no tomó otra iteración abierta
   const tomarPedido = (s) => {
-    if (pedido !== undefined) return pedido;
+    const nueva = leidos === undefined;
+    if (nueva) leidos = sinRed ? { motivo: '--sin-red' } : issues({ repo });
+    const e = leidos;
     pedido = null;
-    const e = sinRed ? { motivo: '--sin-red' } : issues({ repo });
     if (e.motivo) {
-      print(lineaSinIssues(e.motivo));
+      if (nueva) print(lineaSinIssues(e.motivo));
       return pedido;
     }
-    const p = e.clas.pedidos[0];
+    const p = e.clas.pedidos.find((x) => !tomados.pedidos.has(`${e.repo}#${x.numero}`));
     const ajenos = e.clas.sinConfianza.length ? `, ${e.clas.sinConfianza.length} sin confianza` : '';
-    if (!p) print(`Issues: sin pedidos (${e.clas.total} abierto(s)${ajenos})`);
+    if (!p) print(`Issues: sin pedidos (${e.clas.total} abierto(s)${ajenos}${e.clas.pedidos.length ? `; ${e.clas.pedidos.length} ya en otra iteración abierta` : ''})`);
     else if (s.alta) print(`Pedido en espera: ${e.repo}#${p.numero} «${corta(p.titulo, 80)}»: el pendiente Alta va antes; lo toma la iteración siguiente`);
     else {
       pedido = { ...p, ref: `${e.repo}#${p.numero}` };
@@ -1501,7 +1560,8 @@ export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO
     }
     return pedido;
   };
-  for (let intento = 0; intento < 2; intento++) {
+  const intentos = paralelo + 1;
+  for (let intento = 0; intento < intentos; intento++) {
     const f = fetchOrigin(repo, [REF_BASE, '+refs/heads/loop/*:refs/remotes/origin/loop/*']);
     if (f.status !== 0) {
       print(`Sin acceso a origin: no se puede reclamar ni publicar (${primera(f.stderr)})`);
@@ -1512,110 +1572,140 @@ export async function reclamar({ relevo = false, sinRed = false, horas = RECLAMO
       print(`ERROR: no se pudo leer IMPROVEMENTS.md de origin/${BASE} (${primera(show.stderr)})`);
       return 1;
     }
-    let s;
+    let base;
     try {
-      s = siguiente(show.texto, { archivo: show.archivo, hoja: show.hoja });
+      base = siguiente(show.texto, { archivo: show.archivo, hoja: show.hoja });
     } catch (err) {
       if (!(err instanceof LoopError)) throw err;
       print(`ERROR: ${err.message}`);
       return err.codigo;
     }
-    if (intento === 0) print(textoSiguiente(s));
-    const M = s.n - 1;
-    const rama = s.rama;
-    const ref = `refs/remotes/origin/${rama}`;
-    const que = s.tipo === 'Expansión' ? `ítem ${s.item} (${s.titulo})` : `pendiente ${s.item} (${corta(s.titulo, 60)})`;
-    const resumen = s.tipo === 'Expansión' ? `ítem ${s.item}, ${s.eje}` : `pendiente ${s.item}`;
-    const viejas = () => {
-      const lista = git(repo, ['for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin/loop/'])
-        .stdout.split('\n')
-        .map((r) => /^origin\/(loop\/(\d+))$/.exec(r))
-        .filter((m) => m && +m[2] <= M)
-        .map((m) => m[1]);
-      print(`Ramas loop/* de iteraciones ya fusionadas (inocuas): ${lista.length ? lista.join(', ') : 'ninguna'}`);
-    };
-    const commitVacio = (verbo, extra = '') => {
-      const co = git(repo, ['checkout', '-q', '-B', rama, `origin/${BASE}`]);
-      if (co.status !== 0) return co;
-      // el reclamo nombra el pedido que toma: así otra sesión (y Benjamin) sabe qué issue está en curso
-      const p = tomarPedido(s);
-      const lo = p ? `pedido ${p.ref} (${corta(p.titulo, 60)})` : que;
-      return git(repo, ['commit', '-q', '--allow-empty', '-m', `Iteración ${s.n}: ${verbo} ${new Date().toISOString()} · ${lo}${extra} · sesión ${sesion}`]);
-    };
-    const de = () => (pedido ? `pedido ${pedido.ref}` : resumen);
+    if (intento === 0) print(textoSiguiente(base));
+    const M = base.n - 1;
+    tomados = sinTomados();
+    let carrera = false;
+    for (let lugar = 0; lugar < paralelo && !carrera; lugar++) {
+      let s = base;
+      if (lugar > 0) {
+        try {
+          s = siguiente(show.texto, { archivo: show.archivo, hoja: show.hoja, n: M + 1 + lugar, tomados });
+        } catch (err) {
+          if (!(err instanceof LoopError)) throw err;
+          print(`Ocupada: ${err.message} (LOOP_MAX_PARALELO=${paralelo})`);
+          return 3;
+        }
+      }
+      // lo que toca en este lugar, antes del resultado: la sesión sigue el ítem que se imprime (también tras una carrera)
+      const enParalelo = () => lugar && print(`En paralelo (LOOP_MAX_PARALELO=${paralelo}): ${lugar === 1 ? `la ${M + 1} está abierta` : `de la ${M + 1} a la ${M + lugar} están abiertas`}; toca la ${s.n}\n${textoSiguiente(s)}`);
+      const rama = s.rama;
+      const ref = `refs/remotes/origin/${rama}`;
+      const que = s.tipo === 'Expansión' ? `ítem ${s.item} (${s.titulo})` : `pendiente ${s.item} (${corta(s.titulo, 60)})`;
+      const resumen = s.tipo === 'Expansión' ? `ítem ${s.item}, ${s.eje}` : `pendiente ${s.item}`;
+      const viejas = () => {
+        const lista = git(repo, ['for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin/loop/'])
+          .stdout.split('\n')
+          .map((r) => /^origin\/(loop\/(\d+))$/.exec(r))
+          .filter((m) => m && +m[2] <= M)
+          .map((m) => m[1]);
+        print(`Ramas loop/* de iteraciones ya fusionadas (inocuas): ${lista.length ? lista.join(', ') : 'ninguna'}`);
+      };
+      const commitVacio = (verbo, extra = '') => {
+        const co = git(repo, ['checkout', '-q', '-B', rama, `origin/${BASE}`]);
+        if (co.status !== 0) return co;
+        // el reclamo nombra el pedido que toma: así otra sesión (y Benjamin) sabe qué issue está en curso
+        const p = tomarPedido(s);
+        const lo = p ? `pedido ${p.ref} (${corta(p.titulo, 60)})` : que;
+        return git(repo, ['commit', '-q', '--allow-empty', '-m', `Iteración ${s.n}: ${verbo} ${new Date().toISOString()} · ${lo}${extra} · sesión ${sesion}`]);
+      };
+      const de = () => (pedido ? `pedido ${pedido.ref}` : resumen);
 
-    if (git(repo, ['rev-parse', '--verify', '-q', ref]).status !== 0) {
-      const c = commitVacio('reclamo');
+      if (git(repo, ['rev-parse', '--verify', '-q', ref]).status !== 0) {
+        const c = commitVacio('reclamo');
+        if (c.status !== 0) {
+          print(`ERROR: no se pudo crear ${rama} (${primera(c.stderr)})`);
+          return 1;
+        }
+        const p = git(repo, ['push', '-q', 'origin', rama]);
+        if (p.status === 0) {
+          enParalelo();
+          print(`Reclamada la iteración ${s.n} (${de()}): rama ${rama}`);
+          viejas();
+          return 0;
+        }
+        // otra sesión pudo crear la rama entre el fetch y el push: se vuelve a mirar
+        if (intento < intentos - 1) {
+          carrera = true;
+          continue;
+        }
+        print(`Sin acceso a origin: no se puede reclamar ni publicar (${primera(p.stderr)})`);
+        return 5;
+      }
+
+      const ct = +git(repo, ['log', '-1', '--format=%ct', ref]).stdout.trim();
+      const edad = Date.now() / 1000 - ct;
+      const asunto = git(repo, ['log', '-1', '--format=%s', ref]).stdout.trim();
+      const viejo = git(repo, ['rev-parse', ref]).stdout.trim();
+      const sha7 = viejo.slice(0, 7);
+      // el reclamo de esta misma sesión (un reinicio del contenedor, un subagente relanzado) se retoma, vigente o
+      // vencido: no es «Ocupada» ni hace falta relevarlo. La 308 (2026-11-17) salió 3 frente al suyo y se retomó a mano
+      const dueno = reclamoDe(repo, ref);
+      if (dueno && dueno.sesion === sesion) {
+        const actual = git(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).stdout.trim();
+        // con el checkout ya en loop/N y lo de origin dentro, se queda: puede traer commits sin empujar
+        const yaEsta = actual === rama && git(repo, ['merge-base', '--is-ancestor', ref, 'HEAD']).status === 0;
+        const co = yaEsta ? { status: 0 } : git(repo, ['checkout', '-q', '-B', rama, ref]);
+        if (co.status !== 0) {
+          print(`ERROR: no se pudo crear ${rama} (${primera(co.stderr)})`);
+          return 1;
+        }
+        enParalelo();
+        print(`Retomar: la iteración ${s.n} es de esta sesión (${sesion}): ${rama}, reclamada el ${fechaUTC(dueno.fecha)} UTC, último commit hace ${Math.round(edad / 60)} min (${sha7}) · PR abierto: ${await prAbierto(repo, rama, { sinRed, fetchFn })}`);
+        viejas();
+        return 6;
+      }
+      if (edad < horas * 3600) {
+        // en paralelo, se sigue con la siguiente, sin repetir lo que esta tomó
+        if (lugar + 1 < paralelo) {
+          if (intento === 0) print(`Abierta: la iteración ${s.n} la trabaja otra sesión desde hace ${Math.round(edad / 60)} min (${rama}: "${asunto}")`);
+          tomadoDeRef(repo, ref, tomados);
+          continue;
+        }
+        print(`Ocupada: la iteración ${s.n} la trabaja otra sesión desde hace ${Math.round(edad / 60)} min (${rama}: "${asunto}")`);
+        if (paralelo > 1) print(`Las ${paralelo} iteraciones simultáneas que permite LOOP_MAX_PARALELO están abiertas (de la ${M + 1} a la ${M + paralelo})`);
+        viejas();
+        return 3;
+      }
+      const h = Math.floor(edad / 3600);
+      // un reclamo vencido sin fusionar es una corrida muerta: se dice de quién, y el relevo lo deja escrito para --salud
+      const muerta = dueno ? ` · corrida muerta: la sesión ${dueno.sesion}, reclamada el ${fechaUTC(dueno.fecha)} UTC` : '';
+      if (!relevo) {
+        enParalelo();
+        print(`Vencida: ${rama} lleva ${h} h sin commits (${sha7})${muerta} · PR abierto: ${await prAbierto(repo, rama, { sinRed, fetchFn })}`);
+        viejas();
+        return 4;
+      }
+      // relevo: se conserva el trabajo de la rama vencida (si hay más que el reclamo) y se reemplaza con lease
+      if (+git(repo, ['rev-list', '--count', `origin/${BASE}..${ref}`]).stdout.trim() > 1) {
+        const g = git(repo, ['push', '-q', 'origin', `${viejo}:refs/heads/${rama}-vencida-${sha7}`]);
+        if (g.status !== 0) print(`aviso: no se pudo conservar el trabajo de ${rama} en ${rama}-vencida-${sha7} (${primera(g.stderr)})`);
+      }
+      const c = commitVacio('relevo', ` · releva ${sha7}${dueno ? ` (sesión ${dueno.sesion}, ${fechaUTC(dueno.fecha)} UTC)` : ''}`);
       if (c.status !== 0) {
         print(`ERROR: no se pudo crear ${rama} (${primera(c.stderr)})`);
         return 1;
       }
-      const p = git(repo, ['push', '-q', 'origin', rama]);
+      await antesDelPush();
+      const p = git(repo, ['push', '-q', `--force-with-lease=refs/heads/${rama}:${viejo}`, 'origin', `HEAD:refs/heads/${rama}`]);
       if (p.status === 0) {
-        print(`Reclamada la iteración ${s.n} (${de()}): rama ${rama}`);
+        enParalelo();
+        print(`Relevada la iteración ${s.n} (${de()}): rama ${rama}`);
         viejas();
         return 0;
       }
-      // otra sesión pudo crear la rama entre el fetch y el push: se vuelve a mirar una vez
-      if (intento === 0) continue;
-      print(`Sin acceso a origin: no se puede reclamar ni publicar (${primera(p.stderr)})`);
-      return 5;
-    }
-
-    const ct = +git(repo, ['log', '-1', '--format=%ct', ref]).stdout.trim();
-    const edad = Date.now() / 1000 - ct;
-    const asunto = git(repo, ['log', '-1', '--format=%s', ref]).stdout.trim();
-    const viejo = git(repo, ['rev-parse', ref]).stdout.trim();
-    const sha7 = viejo.slice(0, 7);
-    // el reclamo de esta misma sesión (un reinicio del contenedor, un subagente relanzado) se retoma, vigente o
-    // vencido: no es «Ocupada» ni hace falta relevarlo. La 308 (2026-11-17) salió 3 frente al suyo y se retomó a mano
-    const dueno = reclamoDe(repo, ref);
-    if (dueno && dueno.sesion === sesion) {
-      const actual = git(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).stdout.trim();
-      // con el checkout ya en loop/N y lo de origin dentro, se queda: puede traer commits sin empujar
-      const yaEsta = actual === rama && git(repo, ['merge-base', '--is-ancestor', ref, 'HEAD']).status === 0;
-      const co = yaEsta ? { status: 0 } : git(repo, ['checkout', '-q', '-B', rama, ref]);
-      if (co.status !== 0) {
-        print(`ERROR: no se pudo crear ${rama} (${primera(co.stderr)})`);
-        return 1;
-      }
-      print(`Retomar: la iteración ${s.n} es de esta sesión (${sesion}): ${rama}, reclamada el ${fechaUTC(dueno.fecha)} UTC, último commit hace ${Math.round(edad / 60)} min (${sha7}) · PR abierto: ${await prAbierto(repo, rama, { sinRed, fetchFn })}`);
-      viejas();
-      return 6;
-    }
-    if (edad < horas * 3600) {
-      print(`Ocupada: la iteración ${s.n} la trabaja otra sesión desde hace ${Math.round(edad / 60)} min (${rama}: "${asunto}")`);
+      print(`Ocupada: otra sesión relevó ${rama}`);
       viejas();
       return 3;
     }
-    const h = Math.floor(edad / 3600);
-    // un reclamo vencido sin fusionar es una corrida muerta: se dice de quién, y el relevo lo deja escrito para --salud
-    const muerta = dueno ? ` · corrida muerta: la sesión ${dueno.sesion}, reclamada el ${fechaUTC(dueno.fecha)} UTC` : '';
-    if (!relevo) {
-      print(`Vencida: ${rama} lleva ${h} h sin commits (${sha7})${muerta} · PR abierto: ${await prAbierto(repo, rama, { sinRed, fetchFn })}`);
-      viejas();
-      return 4;
-    }
-    // relevo: se conserva el trabajo de la rama vencida (si hay más que el reclamo) y se reemplaza con lease
-    if (+git(repo, ['rev-list', '--count', `origin/${BASE}..${ref}`]).stdout.trim() > 1) {
-      const g = git(repo, ['push', '-q', 'origin', `${viejo}:refs/heads/${rama}-vencida-${sha7}`]);
-      if (g.status !== 0) print(`aviso: no se pudo conservar el trabajo de ${rama} en ${rama}-vencida-${sha7} (${primera(g.stderr)})`);
-    }
-    const c = commitVacio('relevo', ` · releva ${sha7}${dueno ? ` (sesión ${dueno.sesion}, ${fechaUTC(dueno.fecha)} UTC)` : ''}`);
-    if (c.status !== 0) {
-      print(`ERROR: no se pudo crear ${rama} (${primera(c.stderr)})`);
-      return 1;
-    }
-    await antesDelPush();
-    const p = git(repo, ['push', '-q', `--force-with-lease=refs/heads/${rama}:${viejo}`, 'origin', `HEAD:refs/heads/${rama}`]);
-    if (p.status === 0) {
-      print(`Relevada la iteración ${s.n} (${de()}): rama ${rama}`);
-      viejas();
-      return 0;
-    }
-    print(`Ocupada: otra sesión relevó ${rama}`);
-    viejas();
-    return 3;
   }
   return 5;
 }
@@ -1748,7 +1838,7 @@ export function cumplimiento(doc, { n = CUMPLIMIENTO_N, rebanadoN = REBANADO_N, 
       issues: lo de estadoIssues ({ repo, total, clas, humano }), o un texto con el motivo si no se pudieron leer
       superficial: el clon no tiene toda la historia de dev (los huecos se miden desde su primer merge)
       release: los merges de dev que master todavía no tiene (null si no se pudo medir) */
-export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], ramas = [], relevos = [], issues = null, desde = DESDE_DIRECTIVA, cadencias = CADENCIAS, horas = RECLAMO_H, superficial = false, release = null }) {
+export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], ramas = [], relevos = [], issues = null, desde = DESDE_DIRECTIVA, cadencias = CADENCIAS, horas = RECLAMO_H, superficial = false, release = null, paralelo = PARALELO }) {
   const lineas = [];
   let acciones = 0;
   const accion = (t) => {
@@ -1793,7 +1883,8 @@ export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], 
     const k = +r.nombre.slice(5);
     const edad = ahora - r.fecha;
     if (k <= M) continue;
-    else if (k === M + 1) lineas.push(edad < horas * 3600e3 ? `En curso: ${r.nombre} (último commit hace ${Math.round(edad / 60e3)} min)` : `Vencida: ${r.nombre} lleva ${horasDe(edad)} h sin commits: --reclamar la releva${r.reclamo ? ` · corrida muerta: la sesión ${r.reclamo.sesion}, reclamada el ${fechaUTC(r.reclamo.fecha)} UTC` : ''}`);
+    // con iteraciones simultáneas (LOOP_MAX_PARALELO), de la M+1 a la M+paralelo están en su turno
+    else if (k <= M + paralelo) lineas.push(edad < horas * 3600e3 ? `En curso: ${r.nombre}${k > M + 1 ? ' (en paralelo)' : ''} (último commit hace ${Math.round(edad / 60e3)} min)` : `Vencida: ${r.nombre} lleva ${horasDe(edad)} h sin commits: --reclamar la releva${r.reclamo ? ` · corrida muerta: la sesión ${r.reclamo.sesion}, reclamada el ${fechaUTC(r.reclamo.fecha)} UTC` : ''}`);
     // reclamada antes de su turno (la 173 y la 174 junto con la 172, el 2026-10-30): no hay nada que hacer a mano;
     // cuando le toque, --reclamar la da vencida (4) y se reanuda su PR. Como Acción, ninguna sesión podía atenderla
     else lineas.push(`En cola: ${r.nombre} (último commit hace ${edad <= 3600e3 ? `${Math.round(edad / 60e3)} min` : `${horasDe(edad)} h`}) se reclamó antes de su turno: se retoma cuando toque la ${k}, con --reclamar (4: reanudar su PR); no se borra ni se reclama otra encima`);
@@ -1913,7 +2004,13 @@ export async function salud({ sinRed = false, repo = root, fetchFn = globalThis.
       }
     }
   }
-  const { lineas, acciones } = diagnostico({ ahora, doc, texto: show.texto, merges, ramas, relevos, issues, superficial: esSuperficial(repo), release });
+  let paralelo = PARALELO;
+  try {
+    paralelo = maxParalelo();
+  } catch (err) {
+    print(`aviso: ${err.message}; --salud cuenta ${PARALELO}`);
+  }
+  const { lineas, acciones } = diagnostico({ ahora, doc, texto: show.texto, merges, ramas, relevos, issues, superficial: esSuperficial(repo), release, paralelo });
   for (const l of lineas) print(l);
   return acciones ? 3 : 0;
 }

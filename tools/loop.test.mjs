@@ -12,9 +12,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { ANCHOS_MIN, MUERTAS_DIAS, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILL_MAX, SUBTIPOS, appReferencia, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, relevoDeAsunto, rotar, sesionDelEntorno, rotarHoja, siguiente, tramos, MARCA_SENTRY } from './loop.mjs';
+import { ANCHOS_MIN, MUERTAS_DIAS, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILL_MAX, SUBTIPOS, appReferencia, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, relevoDeAsunto, rotar, sesionDelEntorno, rotarHoja, siguiente, tramos, MARCA_SENTRY, PARALELO, PARALELO_TOPE, maxParalelo, sinTomados, tomadoDe } from './loop.mjs';
 import { TIPOS } from './audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -901,7 +901,10 @@ node tools/esperar.mjs puerta
     const real = readFileSync(join(carpeta, 'SKILL.md'), 'utf8');
     assert.ok(Buffer.byteLength(real) <= SKILL_MAX, `SKILL.md tiene ${Buffer.byteLength(real)} bytes`);
     const protocolos = readdirSync(carpeta).filter((f) => f.endsWith('.md') && !['SKILL.md', 'PROMPT.md'].includes(f));
-    assert.deepEqual(protocolos.sort(), ['ARNES.md', 'CONSTRUIR.md', 'GUIAS.md', 'ISSUES.md', 'MANTENIMIENTO.md', 'REANUDAR.md', 'REPONER.md']);
+    assert.deepEqual(protocolos.sort(), ['ARNES.md', 'CONSTRUIR.md', 'GUIAS.md', 'ISSUES.md', 'MANTENIMIENTO.md', 'PARALELO.md', 'REANUDAR.md', 'REPONER.md']);
+    // iteraciones simultáneas: el reclamo que imprime «En paralelo» manda al protocolo, que dice el tope del código
+    assert.match(real, /`En paralelo`[^]*?`PARALELO\.md`/);
+    assert.match(readFileSync(join(carpeta, 'PARALELO.md'), 'utf8'), new RegExp(`a ${PARALELO_TOPE} \\(\`PARALELO_TOPE\``));
     for (const f of protocolos) {
       const txt = readFileSync(join(carpeta, f), 'utf8');
       assert.ok(real.includes(`.claude/skills/iteracion/${f}`), `SKILL.md nombra ${f}`);
@@ -2554,6 +2557,170 @@ describe('los issues de GitHub (--issues, y lo que leen --reclamar y --salud)', 
       assert.equal(caido.codigo, 0, caido.salida);
       assert.match(caido.salida, /\nIssues: no se pudieron leer \(gh salió 1: HTTP 502\); el loop sigue con su hoja de ruta\./);
       assert.match(caido.asunto, / · ítem 6 \(Ítem 6\) · sesión prueba$/);
+    });
+  });
+});
+
+/* ------------------------------------------------- iteraciones simultáneas */
+
+describe('iteraciones simultáneas (LOOP_MAX_PARALELO)', () => {
+  test('el tope: 1 por defecto, LOOP_MAX_PARALELO lo sube hasta PARALELO_TOPE y un valor que no es entero es un error', () => {
+    assert.equal(PARALELO, 1);
+    assert.equal(maxParalelo({}), 1);
+    assert.equal(maxParalelo({ LOOP_MAX_PARALELO: '3' }), 3);
+    assert.equal(maxParalelo({ LOOP_MAX_PARALELO: '99' }), PARALELO_TOPE);
+    for (const v of ['0', '-1', '1.5', 'dos']) assert.equal(falla(() => maxParalelo({ LOOP_MAX_PARALELO: v })).codigo, 1, v);
+  });
+
+  test('tomadoDe() lee del asunto del reclamo el ítem, el pendiente, la auditoría o el pedido', () => {
+    const t = sinTomados();
+    tomadoDe('Iteración 28: reclamo 2026-12-11T12:00:00.000Z · ítem 6 (Ítem 6) · sesión a', t);
+    tomadoDe('Iteración 31: reclamo 2026-12-11T12:00:00.000Z · pendiente 2 (Pendiente 2) · sesión b', t);
+    tomadoDe('Iteración 35: relevo 2026-12-11T12:00:00.000Z · pendiente auditoría (auditoría de QA (sin pendientes de QA)) · releva abc1234 · sesión c', t);
+    tomadoDe('Iteración 29: reclamo 2026-12-11T12:00:00.000Z · pedido o/r#7 (La app no carga) · sesión d', t);
+    tomadoDe(undefined, t);
+    assert.deepEqual(t.items, [6]);
+    assert.deepEqual([...t.pendientes], [2]);
+    assert.deepEqual([...t.auditorias], ['QA']);
+    assert.deepEqual([...t.pedidos], ['o/r#7']);
+  });
+
+  test('siguiente() en el lugar n: el tipo es el de n y no repite lo que tomaron las abiertas', () => {
+    const txt = fixture();
+    const t = sinTomados();
+    t.items.push(6);
+    const s29 = siguiente(txt, { n: 29, tomados: t });
+    assert.equal(s29.n, 29);
+    assert.equal(s29.rama, 'loop/29');
+    assert.equal(s29.tipo, 'Expansión');
+    assert.notEqual(s29.item, 6);
+    // la anterior abierta (la 28, ítem 6) es de Fuentes: la 29 no repite el eje si hay otro entre los tres primeros
+    assert.notEqual(s29.eje, 'Fuentes');
+    const s31 = siguiente(txt, { n: 31, tomados: t });
+    assert.equal(s31.tipo, 'Mantenimiento');
+    // la 31 tomó una auditoría (QA no tiene pendientes en el fixture) o un pendiente: otra 31 no repite ninguno
+    if (s31.item === 'auditoría') t.auditorias.add(s31.subtipo);
+    else t.pendientes.add(s31.item);
+    const otro = siguiente(txt, { n: 31, tomados: t });
+    assert.equal(otro.tipo, 'Mantenimiento');
+    assert.notDeepEqual([otro.subtipo, otro.item], [s31.subtipo, s31.item]);
+    assert.match(otro.motivo, /ya lo tiene otra iteración abierta/);
+    // sin nada libre: código 2, no la misma tarea dos veces
+    const todos = sinTomados();
+    for (let k = 1; k <= 24; k++) todos.items.push(k);
+    assert.equal(falla(() => siguiente(txt, { n: 29, tomados: todos })).codigo, 2);
+    // sin n ni tomados, lo de siempre
+    assert.equal(siguiente(txt).item, 6);
+  });
+
+  test('--salud: con paralelo 2, la M+2 viva está en curso (en paralelo) y la M+3 sigue en cola', () => {
+    const H = 3600e3;
+    const ahora = Date.parse('2026-10-12T00:00:00Z');
+    const ramas = [
+      { nombre: 'loop/28', fecha: ahora - 0.5 * H },
+      { nombre: 'loop/29', fecha: ahora - 0.25 * H },
+      { nombre: 'loop/30', fecha: ahora - 0.25 * H },
+    ];
+    const r = diagnostico({ doc: parse(fixture()), texto: fixture(), desde: '2026-10-10T00:00:00Z', ahora, ramas, paralelo: 2 });
+    assert.ok(r.lineas.includes('En curso: loop/28 (último commit hace 30 min)'), r.lineas.join('\n'));
+    assert.ok(r.lineas.includes('En curso: loop/29 (en paralelo) (último commit hace 15 min)'), r.lineas.join('\n'));
+    assert.ok(r.lineas.some((l) => l.startsWith('En cola: loop/30')), r.lineas.join('\n'));
+    const uno = diagnostico({ doc: parse(fixture()), texto: fixture(), desde: '2026-10-10T00:00:00Z', ahora, ramas });
+    assert.ok(uno.lineas.some((l) => l.startsWith('En cola: loop/29')), uno.lineas.join('\n'));
+  });
+
+  describe('--reclamar en paralelo contra un repositorio bare', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'loop-paralelo-'));
+    const bare = join(dir, 'bare.git');
+    const ENV = { ...process.env, GIT_AUTHOR_NAME: 'prueba', GIT_AUTHOR_EMAIL: 'p@p', GIT_COMMITTER_NAME: 'prueba', GIT_COMMITTER_EMAIL: 'p@p' };
+    const git = (cwd, args) => {
+      const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: ENV });
+      assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+      return r.stdout.trim();
+    };
+    const clon = (nombre) => {
+      const c = join(dir, nombre);
+      git(dir, ['clone', '-q', bare, c]);
+      return c;
+    };
+    const env = (repo, paralelo) => ({ ...ENV, CLAUDE_CODE_REMOTE_SESSION_ID: `sesion-${basename(repo)}`, LOOP_MAX_PARALELO: String(paralelo) });
+    const reclamar = (repo, paralelo) => spawnSync(process.execPath, [loop, '--reclamar', '--sin-red', '--repo', repo], { encoding: 'utf8', env: env(repo, paralelo) });
+    // en paralelo de verdad: procesos a la vez, cada uno con su clon
+    const aLaVez = (repos, paralelo) =>
+      Promise.all(
+        repos.map(
+          (repo) =>
+            new Promise((ok) => {
+              const h = spawn(process.execPath, [loop, '--reclamar', '--sin-red', '--repo', repo], { env: env(repo, paralelo) });
+              let out = '';
+              h.stdout.on('data', (d) => (out += d));
+              h.stderr.on('data', (d) => (out += d));
+              h.on('close', (status) => ok({ repo, status, stdout: out }));
+            }),
+        ),
+      );
+    const reclamos = () =>
+      git(dir, ['ls-remote', '--heads', bare])
+        .split('\n')
+        .map((l) => /refs\/heads\/(loop\/\d+)$/.exec(l)?.[1])
+        .filter(Boolean)
+        .sort();
+    const asunto = (rama) => git(bare, ['log', '-1', '--format=%s', rama]);
+    const sembrar = () => {
+      rmSync(bare, { recursive: true, force: true });
+      git(dir, ['init', '-q', '--bare', '--initial-branch=dev', bare]);
+      const semilla = join(dir, `semilla-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+      git(dir, ['clone', '-q', bare, semilla]);
+      git(semilla, ['symbolic-ref', 'HEAD', 'refs/heads/dev']);
+      writeFileSync(join(semilla, 'IMPROVEMENTS.md'), fixture());
+      git(semilla, ['add', 'IMPROVEMENTS.md']);
+      git(semilla, ['commit', '-q', '-m', 'semilla']);
+      git(semilla, ['push', '-q', 'origin', 'dev']);
+    };
+    after(() => rmSync(dir, { recursive: true, force: true }));
+
+    test('con LOOP_MAX_PARALELO=2: la segunda sesión toma la 29 con otro ítem y la tercera sale 3 (tope)', () => {
+      sembrar();
+      const [A, B, C] = ['A', 'B', 'C'].map(clon);
+      const a = reclamar(A, 2);
+      assert.equal(a.status, 0, a.stdout + a.stderr);
+      assert.match(a.stdout, /Reclamada la iteración 28 \(ítem 6, Fuentes\): rama loop\/28/);
+      const b = reclamar(B, 2);
+      assert.equal(b.status, 0, b.stdout + b.stderr);
+      assert.match(b.stdout, /\nAbierta: la iteración 28 la trabaja otra sesión/);
+      assert.match(b.stdout, /\nEn paralelo \(LOOP_MAX_PARALELO=2\): la 28 está abierta; toca la 29\nIteración 29 · Expansión · /);
+      assert.match(b.stdout, /\nReclamada la iteración 29 \(ítem \d+, /);
+      assert.doesNotMatch(asunto('loop/29'), / · ítem 6 \(/);
+      assert.equal(git(B, ['rev-parse', '--abbrev-ref', 'HEAD']), 'loop/29');
+      // sale de origin/dev, como la 28: las dos se fusionan en dev por su PR
+      assert.equal(git(B, ['rev-parse', 'origin/loop/29~1']), git(B, ['rev-parse', 'origin/dev']));
+      const c = reclamar(C, 2);
+      assert.equal(c.status, 3, c.stdout + c.stderr);
+      assert.match(c.stdout, /\nOcupada: la iteración 29 la trabaja otra sesión/);
+      assert.match(c.stdout, /\nLas 2 iteraciones simultáneas que permite LOOP_MAX_PARALELO están abiertas \(de la 28 a la 29\)/);
+      assert.deepEqual(reclamos(), ['loop/28', 'loop/29']);
+      // sin la variable, lo de siempre: la segunda sesión sale 3 frente a la 28
+      const d = reclamar(clon('D'), 1);
+      assert.equal(d.status, 3);
+      assert.match(d.stdout, /\nOcupada: la iteración 28 /);
+      // la sesión dueña de la 29 la retoma aunque la 28 sea de otra
+      assert.equal(reclamar(B, 2).status, 6);
+    });
+
+    test('tres procesos a la vez con LOOP_MAX_PARALELO=3: la 28, la 29 y la 30, sin repetir ítem ni rama', async () => {
+      sembrar();
+      const repos = ['P1', 'P2', 'P3'].map(clon);
+      const rs = await aLaVez(repos, 3);
+      for (const r of rs) assert.equal(r.status, 0, r.stdout);
+      assert.deepEqual(reclamos(), ['loop/28', 'loop/29', 'loop/30']);
+      const items = ['loop/28', 'loop/29', 'loop/30'].map((rama) => / · ítem (\d+) \(/.exec(asunto(rama))?.[1]);
+      assert.ok(items.every(Boolean), items.join(','));
+      assert.equal(new Set(items).size, 3, `ítems repetidos: ${items}`);
+      // cada proceso quedó en la rama que reclamó, y son las tres distintas
+      const suyas = repos.map((r) => git(r, ['rev-parse', '--abbrev-ref', 'HEAD']));
+      assert.deepEqual([...suyas].sort(), ['loop/28', 'loop/29', 'loop/30']);
+      // una cuarta, con el tope en 3, sale 3
+      assert.equal(reclamar(clon('P4'), 3).status, 3);
     });
   });
 });

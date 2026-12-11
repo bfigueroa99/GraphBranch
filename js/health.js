@@ -391,6 +391,7 @@
     // la semana anterior solo se mide si la actividad cargada llega a ella entera: la más vieja (de cualquier tipo) es de
     // hace dos semanas o más. Si no (el feed de GitHub trae pocos eventos), la anterior es null y el panel no la compara
     const fullPrev = acts.some((a) => a.time && a.time <= now - 2 * 7 * DAY);
+    const activityWeekComplete = acts.some((a) => a.time && a.time <= now - 7 * DAY);
     // forks nuevos: cada fork (su nombre completo, sin distinguir mayúsculas) cuenta una vez, con la hora en que se vio
     // primero; sin nombre, cada actividad cuenta sola. Sale de la actividad ya cargada: no pide la lista de forks
     const forked = new Map();
@@ -483,6 +484,7 @@
       dora,
       leadSource: { fromCommit, total: lead.length },
       ci,
+      activityWeekComplete,
       forkTrend: { week: forkWeeks[WEEKS - 1], prev: fullPrev ? forkWeeks[WEEKS - 2] : null }, // forks nuevos en los últimos 7 días y en los 7 anteriores (null: sin medir)
       stars: { week: starWeeks[WEEKS - 1], prev: fullPrev ? starWeeks[WEEKS - 2] : null }, // estrellas nuevas en los últimos 7 días y en los 7 anteriores (null: sin medir)
       code: data.codeFreq ? { pending: data.codeFreq.state === 'pending' } : null, // las líneas por semana: null sin consulta; pending si GitHub todavía las calcula (202)

@@ -96,6 +96,17 @@ test('con el filtro por ruta solo quedan los commits que la tocaron, y las ramas
   assert.deepEqual(build(repo(), { paths: new Set(['zzz']) }).branches, []);
 });
 
+test('el filtro por ruta no consume el cupo con ramas que no tocaron la ruta', () => {
+  const d = repo();
+  d.branches.set('otra', { name: 'otra', sha: 'f2', movedAt: 2 });
+  const paths = new Set(['f2']); // main no lo alcanza por su primer padre
+  const t = build(d, { paths, maxBranches: 1 });
+  assert.deepEqual(t.branches.map((b) => b.name), ['feature']);
+  assert.deepEqual(t.branches[0].commits.map((c) => c.sha), ['f2']);
+  assert.equal(t.total, 3); // mantiene el total de ramas cargadas, antes del filtro
+  assert.deepEqual(build(d, { paths, maxBranches: 0 }).branches, []);
+});
+
 test('scopeText dice el filtro por autor y el de ruta, y nada sin filtros', () => {
   const text = (k, p) => `${k}:${JSON.stringify(p)}`;
   const st = ctx.window.GB.textview.scopeText;

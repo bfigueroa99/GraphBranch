@@ -438,7 +438,7 @@ GB.i18n.define('hu', {
   'err.notFoundAzure': 'A(z) {repo} nem található az Azure DevOpson. Csak nyilvános projektek olvashatók.',
   'err.authAzure': 'Az Azure DevOps-token érvénytelen, lejárt, vagy nincs Code (Read) jogosultsága. Ellenőrizd a Beállításokban.',
   'status.connectingHf': 'Csatlakozás a Hugging Face-hez…',
-  'err.notFoundHf': 'A(z) {repo} nem található a Hugging Face-en. Csak korlátozott hozzáférés nélküli nyilvános modellek olvashatók.',
+  'err.notFoundHf': 'A(z) {repo} nem található a Hugging Face-en. Csak korlátozott hozzáférés nélküli nyilvános tárolók olvashatók.',
   'status.connectingForge': 'Csatlakozás a Forgejo/Gitea szerverhez…',
   'err.notFoundForge': 'A(z) {repo} nem található a szerveren. Csak nyilvános tárolók olvashatók.',
   'err.authBbdc': 'A(z) {host} tokenje érvénytelen vagy lejárt. Ellenőrizd a Beállításokban.',

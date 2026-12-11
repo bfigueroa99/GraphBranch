@@ -438,7 +438,7 @@ GB.i18n.define('ca', {
   'err.notFoundAzure': 'No s\'ha trobat {repo} a Azure DevOps. Només es llegeixen projectes públics.',
   'err.authAzure': 'El token d\'Azure DevOps no és vàlid, ha caducat o no té el permís Code (Read). Revisa\'l a Configuració.',
   'status.connectingHf': 'S\'està connectant amb Hugging Face…',
-  'err.notFoundHf': 'No s\'ha trobat {repo} a Hugging Face. Només es llegeixen models públics sense accés restringit.',
+  'err.notFoundHf': 'No s\'ha trobat {repo} a Hugging Face. Només es llegeixen repositoris públics sense accés restringit.',
   'status.connectingForge': 'Connectant amb el servidor de Forgejo/Gitea…',
   'err.notFoundForge': 'No s\'ha trobat {repo} al servidor. Només es llegeixen repositoris públics.',
   'err.authBbdc': 'El token de {host} no és vàlid o ha caducat. Revisa\'l a Configuració.',

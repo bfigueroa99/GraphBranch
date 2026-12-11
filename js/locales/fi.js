@@ -438,7 +438,7 @@ GB.i18n.define('fi', {
   'err.notFoundAzure': '{repo} ei löytynyt Azure DevOpsista. Vain julkiset projektit luetaan.',
   'err.authAzure': 'Azure DevOps -token ei kelpaa, se on vanhentunut tai siltä puuttuu Code (Read) -oikeus. Tarkista se Asetuksissa.',
   'status.connectingHf': 'Yhdistetään Hugging Faceen…',
-  'err.notFoundHf': '{repo} ei löytynyt Hugging Facesta. Vain julkiset mallit ilman rajattua pääsyä luetaan.',
+  'err.notFoundHf': '{repo} ei löytynyt Hugging Facesta. Vain julkiset repositoriot ilman rajattua pääsyä luetaan.',
   'status.connectingForge': 'Yhdistetään Forgejo/Gitea-palvelimeen…',
   'err.notFoundForge': 'Kohdetta {repo} ei löytynyt palvelimelta. Vain julkisia repositorioita luetaan.',
   'err.authBbdc': 'Kohteen {host} tunnus ei kelpaa tai on vanhentunut. Tarkista se asetuksista.',

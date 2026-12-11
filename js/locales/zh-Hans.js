@@ -438,7 +438,7 @@ GB.i18n.define('zh-Hans', {
   'err.notFoundAzure': '在 Azure DevOps 上找不到 {repo}。只读取公开项目。',
   'err.authAzure': 'Azure DevOps 令牌无效、已过期或缺少 Code (Read) 权限。请在“设置”中检查。',
   'status.connectingHf': '正在连接 Hugging Face…',
-  'err.notFoundHf': '在 Hugging Face 上找不到 {repo}。只读取不受访问限制的公开模型。',
+  'err.notFoundHf': '在 Hugging Face 上找不到 {repo}。只读取不受访问限制的公开仓库。',
   'status.connectingForge': '正在连接 Forgejo/Gitea 服务器…',
   'err.notFoundForge': '在服务器上找不到 {repo}。只读取公开仓库。',
   'err.authBbdc': '{host} 的令牌无效或已过期。请在设置中检查。',

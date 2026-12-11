@@ -438,7 +438,7 @@ GB.i18n.define('el', {
   'err.notFoundAzure': 'Το {repo} δεν βρέθηκε στο Azure DevOps. Διαβάζονται μόνο δημόσια έργα.',
   'err.authAzure': 'Το token του Azure DevOps δεν είναι έγκυρο, έχει λήξει ή δεν έχει το δικαίωμα Code (Read). Ελέγξτε το στις Ρυθμίσεις.',
   'status.connectingHf': 'Σύνδεση με το Hugging Face…',
-  'err.notFoundHf': 'Το {repo} δεν βρέθηκε στο Hugging Face. Διαβάζονται μόνο δημόσια μοντέλα χωρίς περιορισμένη πρόσβαση.',
+  'err.notFoundHf': 'Το {repo} δεν βρέθηκε στο Hugging Face. Διαβάζονται μόνο δημόσια αποθετήρια χωρίς περιορισμένη πρόσβαση.',
   'status.connectingForge': 'Σύνδεση με τον διακομιστή Forgejo/Gitea…',
   'err.notFoundForge': 'Το {repo} δεν βρέθηκε στον διακομιστή. Διαβάζονται μόνο δημόσια αποθετήρια.',
   'err.authBbdc': 'Το token για το {host} δεν είναι έγκυρο ή έχει λήξει. Ελέγξτε το στις Ρυθμίσεις.',

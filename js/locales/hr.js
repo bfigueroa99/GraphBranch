@@ -446,7 +446,7 @@ GB.i18n.define('hr', {
   'err.notFoundAzure': '{repo} nije pronađen na Azure DevOpsu. Čitaju se samo javni projekti.',
   'err.authAzure': 'Azure DevOps token nije valjan, istekao je ili nema ovlast Code (Read). Provjerite ga u Postavkama.',
   'status.connectingHf': 'Povezivanje s Hugging Faceom…',
-  'err.notFoundHf': '{repo} nije pronađen na Hugging Faceu. Čitaju se samo javni modeli bez ograničenog pristupa.',
+  'err.notFoundHf': '{repo} nije pronađen na Hugging Faceu. Čitaju se samo javni repozitoriji bez ograničenog pristupa.',
   'status.connectingForge': 'Povezivanje s Forgejo/Gitea poslužiteljem…',
   'err.notFoundForge': '{repo} nije pronađen na poslužitelju. Čitaju se samo javni repozitoriji.',
   'err.authBbdc': 'Token za {host} nije valjan ili je istekao. Provjeri ga u Postavkama.',

@@ -438,7 +438,7 @@ GB.i18n.define('sw', {
   'err.notFoundAzure': '{repo} haikupatikana kwenye Azure DevOps. Miradi ya umma pekee ndiyo husomwa.',
   'err.authAzure': 'Token ya Azure DevOps si halali, imeisha muda wake au haina ruhusa ya Code (Read). Iangalie kwenye Mipangilio.',
   'status.connectingHf': 'Inaunganisha na Hugging Face…',
-  'err.notFoundHf': '{repo} haikupatikana kwenye Hugging Face. Miundo ya umma isiyo na ufikiaji uliozuiliwa pekee ndiyo husomwa.',
+  'err.notFoundHf': '{repo} haikupatikana kwenye Hugging Face. Hazina za umma zisizo na ufikiaji uliozuiliwa pekee ndizo husomwa.',
   'status.connectingForge': 'Inaunganisha na seva ya Forgejo/Gitea…',
   'err.notFoundForge': '{repo} haikupatikana kwenye seva. Hifadhi za umma pekee ndizo husomwa.',
   'err.authBbdc': 'Tokeni ya {host} si sahihi au imeisha muda. Iangalie kwenye Mipangilio.',

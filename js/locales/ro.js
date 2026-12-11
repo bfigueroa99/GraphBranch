@@ -446,7 +446,7 @@ GB.i18n.define('ro', {
   'err.notFoundAzure': '{repo} nu a fost găsit în Azure DevOps. Se citesc doar proiectele publice.',
   'err.authAzure': 'Tokenul Azure DevOps nu este valid, a expirat sau nu are permisiunea Code (Read). Verificați-l în Setări.',
   'status.connectingHf': 'Se conectează la Hugging Face…',
-  'err.notFoundHf': '{repo} nu a fost găsit pe Hugging Face. Se citesc doar modelele publice fără acces restricționat.',
+  'err.notFoundHf': '{repo} nu a fost găsit pe Hugging Face. Se citesc doar depozitele publice fără acces restricționat.',
   'status.connectingForge': 'Se conectează la serverul Forgejo/Gitea…',
   'err.notFoundForge': '{repo} nu a fost găsit pe server. Se citesc doar depozitele publice.',
   'err.authBbdc': 'Tokenul pentru {host} nu este valid sau a expirat. Verifică-l în Setări.',

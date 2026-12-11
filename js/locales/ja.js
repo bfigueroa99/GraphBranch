@@ -438,7 +438,7 @@ GB.i18n.define('ja', {
   'err.notFoundAzure': 'Azure DevOps に {repo} が見つかりません。読み取れるのは公開プロジェクトだけです。',
   'err.authAzure': 'Azure DevOps のトークンが無効か、有効期限が切れているか、Code (Read) スコープがありません。「設定」で確認してください。',
   'status.connectingHf': 'Hugging Face に接続中…',
-  'err.notFoundHf': 'Hugging Face に {repo} が見つかりません。読み取れるのは、アクセス制限のない公開モデルだけです。',
+  'err.notFoundHf': 'Hugging Face に {repo} が見つかりません。読み取れるのは、アクセス制限のない公開リポジトリだけです。',
   'status.connectingForge': 'Forgejo/Gitea サーバーに接続しています…',
   'err.notFoundForge': 'サーバーに {repo} が見つかりません。読み取るのは公開リポジトリだけです。',
   'err.authBbdc': '{host} のトークンが無効か期限切れです。設定で確認してください。',

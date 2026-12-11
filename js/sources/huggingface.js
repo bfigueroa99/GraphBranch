@@ -1,17 +1,20 @@
 /* GraphBranch — fuente de datos en vivo desde el Hub de Hugging Face (huggingface.co): el repo de git de un
-   modelo público, con sus ramas, sus tags y sus últimos commits (ítem 229, primera entrega).
+   modelo, un dataset o un space públicos, con sus ramas, sus tags y sus últimos commits (ítem 229, primera entrega;
+   los datasets y los spaces, ítem 234).
 
    Hereda de la fuente de GitHub todo lo que no depende del servicio: el ciclo de sondeo con sus reintentos y su
    espera sin red, la prioridad para traer la historia de las ramas de a poco, la comparación entre ciclos que da
    las actividades (ramas nuevas, movidas y borradas) y la limpieza de commits. Cambia:
 
    - El repo se escribe `huggingface:dueño/modelo` (o con la URL de `huggingface.co/dueño/modelo`, también la de
-     una rama, un archivo o un commit). Los datasets y los spaces (`huggingface.co/datasets/…`, `…/spaces/…`) son
-     otra entrega: por ahora parseRepo no los toma.
+     una rama, un archivo o un commit). Un dataset o un space lleva su tipo delante, como en el Hub
+     (`huggingface:datasets/dueño/nombre`, `huggingface.co/spaces/dueño/nombre`), y la fuente lo recibe en el dueño
+     (`datasets/dueño`): así su clave y su pestaña no son las de un modelo homónimo. Los tres tipos usan la misma API,
+     cada uno bajo su ruta (`/api/models/…`, `/api/datasets/…`, `/api/spaces/…`), y su página del Hub, bajo la suya.
    - huggingface.co responde con CORS para cualquier origen (`Access-Control-Allow-Origin` con el de la página, y
      `Link` entre las cabeceras expuestas; comprobado el 2026-12-07), así que la web lo lee directo, sin la app de
      escritorio. Cada consulta va sin cookies (`credentials: 'omit'`) y sin referer: la URL de la página no sale.
-   - Sin token: solo modelos públicos. Uno privado, uno que no existe y uno de acceso restringido (gated) responden
+   - Sin token: solo repos públicos. Uno privado, uno que no existe y uno de acceso restringido (gated) responden
      401; los tres se dicen como «no se encontró», que nombra a los tres.
    - Las ramas y los tags salen de una sola consulta, `refs` (la que usa `list_repo_refs` del cliente de Python),
      en cada ciclo; sin los `refs/pr/N` de las discusiones, que la API solo da si se le piden. La rama por defecto
@@ -33,7 +36,8 @@
   const M = i18n.msg;
   const { ApiError } = GB.GitHubSource;
   const WEB = 'https://huggingface.co';
-  const KIND = 'models'; // la primera entrega: solo modelos (datasets y spaces son `datasets` y `spaces`)
+  /** Los tipos de repo del Hub que no son un modelo: van delante del dueño (`datasets/ana`), en la API y en la web. */
+  const KINDS = new Set(['datasets', 'spaces']);
   const POLL_MS = 60000; // entre ciclos
   const PAGE = 100; // commits pedidos por página (el Hub da 50 si no se le dice)
   const MAX_PAGES = 4; // y páginas como mucho por historia pedida (un Hub que corte las páginas más cortas)
@@ -60,9 +64,16 @@
   const nextLink = (link) => /<([^>]+)>\s*;\s*rel="?next"?/.exec(String(link || ''))?.[1] || '';
 
   class HuggingFaceSource extends GB.GitHubSource {
-    /** `owner` es el usuario u organización del Hub; `name`, el modelo. Sin token: el de GitHub no va nunca al Hub. */
+    /** `owner` es el usuario u organización del Hub, con `datasets/` o `spaces/` delante si el repo no es un modelo;
+        `name`, el repo. Sin token: el de GitHub no va nunca al Hub. */
     constructor({ owner, name, depth = 40, filter = '', pins = [], marks = true }) {
       super({ owner, name, token: '', depth, filter, pins, marks });
+      const [first, ...rest] = String(owner).split('/');
+      const kind = rest.length === 1 && KINDS.has(first) ? first : '';
+      /** `models`, `datasets` o `spaces`: la ruta de la API; y lo que va delante del dueño en la web y en el nombre. */
+      this.kind = kind || 'models';
+      this.prefix = kind ? kind + '/' : '';
+      this.hubOwner = kind ? rest[0] : String(owner);
       this.host = 'huggingface';
       this.mode = 'list';
       this.data.repo.url = this.web;
@@ -72,15 +83,21 @@
       for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
     }
 
-    /** Con el nombre como lo escribe el Hub una vez cargado el modelo: así ninguna consulta pasa por su redirección. */
-    get web() {
+    /** El dueño y el nombre como los escribe el Hub una vez cargado el repo (así ninguna consulta pasa por su
+        redirección), escapados y sin el tipo delante. */
+    get path() {
       const { owner, name } = this.data.repo;
-      return `${WEB}/${enc(owner)}/${enc(name)}`;
+      const bare = String(owner).startsWith(this.prefix) ? String(owner).slice(this.prefix.length) : this.hubOwner;
+      return `${enc(bare)}/${enc(name)}`;
+    }
+
+    /** La página del repo en el Hub: la de un dataset o un space, con su tipo delante. */
+    get web() {
+      return `${WEB}/${this.prefix}${this.path}`;
     }
 
     get base() {
-      const { owner, name } = this.data.repo;
-      return `/api/${KIND}/${enc(owner)}/${enc(name)}`;
+      return `/api/${this.kind}/${this.path}`;
     }
 
     term(key) {
@@ -182,14 +199,14 @@
       return acts;
     }
 
-    /** El modelo: su nombre como lo escribe el Hub (uno con otras mayúsculas, o uno que se mudó, redirige al suyo) y si
-        es privado. Desde aquí las consultas van al nombre del Hub. */
+    /** El repo: su nombre como lo escribe el Hub (uno con otras mayúsculas, o uno que se mudó, redirige al suyo) y si
+        es privado. Desde aquí las consultas van al nombre del Hub, y el de un dataset o un space lleva su tipo delante. */
     async loadRepo() {
       const { data: m } = await this.api(`${this.base}?expand%5B%5D=private`);
       const [owner, name, ...rest] = typeof m?.id === 'string' ? m.id.split('/') : [];
       const ok = (s) => typeof s === 'string' && /^[\w.-]{1,96}$/.test(s) && !/^\.+$/.test(s);
       const valid = !rest.length && ok(owner) && ok(name); // otra cosa (un id raro) deja el nombre escrito
-      Object.assign(this.data.repo, { owner: valid ? owner : this.owner, name: valid ? name : this.name, private: m?.private === true, description: '', sizeKB: null });
+      Object.assign(this.data.repo, { owner: valid ? this.prefix + owner : this.owner, name: valid ? name : this.name, private: m?.private === true, description: '', sizeKB: null });
       this.data.repo.url = this.web;
     }
 

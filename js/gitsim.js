@@ -756,7 +756,9 @@
         if (clash.length) fail(`error: Your local changes to the following files would be overwritten by merge:\n${clash.map((f) => `\t${f}`).join('\n')}\nPlease commit your changes or stash them before you merge.\nAborting`);
         const taken = entry.untracked.filter((f) => this.untracked.includes(f) || this.dirty().includes(f));
         if (taken.length) fail(`${taken.map((f) => `${f} already exists, no checkout`).join('\n')}\nerror: could not restore untracked files from stash`);
-        this.work = [...this.work, ...entry.files];
+        const added = new Set(entry.added || []);
+        this.staged = [...this.staged, ...entry.files.filter((f) => added.has(f)).map((file) => ({ file, isNew: true }))];
+        this.work = [...this.work, ...entry.files.filter((f) => !added.has(f))];
         this.deleted = [...this.deleted, ...(entry.removed || [])];
         this.untracked = [...this.untracked, ...entry.untracked];
         this.stashBack.add(entry.id);
@@ -1216,6 +1218,7 @@
       const { flags, rest } = parse(args);
       const modes = ['--soft', '--mixed', '--hard'].filter((m) => flags[m]);
       if (modes.length > 1) fail(`fatal: ${modes.join(', ')} are incompatible: use only one of --soft, --mixed or --hard`);
+      if (flags['--soft'] && this.merging) fail('fatal: Cannot do a soft reset in the middle of a merge.');
       const to = rest[0] || 'HEAD';
       const sha = this.resolve(to);
       if (!sha) fail(`fatal: ambiguous argument '${to}': unknown revision`);

@@ -203,6 +203,16 @@
     };
   }
 
+  /** Las opciones de fetch de una consulta (la de la página y la del proceso principal): sin cookies ni referer, sin
+      caché y **sin seguir redirecciones**: una clave en una cabecera propia (`x-api-key` de Anthropic) se reenvía tal
+      cual a donde apunte una redirección, aunque sea otro servidor, así que una respuesta 3xx falla como red en vez de
+      llevarse la clave. `signal`, si se da (el tope de tiempo de quien llama). */
+  function fetchInit(req, signal) {
+    const init = { headers: { ...(req?.headers || {}) }, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' };
+    if (signal) init.signal = signal;
+    return init;
+  }
+
   /** Por qué falló una consulta, para decirlo: 'auth' (401 o 403: la clave no sirve o no tiene permiso), 'net' (no se
       llegó: sin red, CORS o el servicio apagado), 'http' (otro código) o 'shape' (no respondió lo esperado). */
   class SpendError extends Error {
@@ -308,5 +318,5 @@
     return { days: keys, series, total: round(ok.reduce((n, r) => n + (r.total || 0), 0)) };
   }
 
-  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, privateHost, keyOwner, forPage, toStore, SpendError };
+  return { SERVICES, NAMES, PERIODS, OMNIROUTE_URL, request, parse, merge, collect, demo, combine, agentOf, baseUrl, privateHost, keyOwner, forPage, toStore, fetchInit, SpendError };
 });

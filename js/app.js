@@ -3462,9 +3462,9 @@
     spendState.loaded = true;
   }
 
-  /** Una consulta desde la página (la web): sin cookies ni referer, con un tope de 15 s. */
+  /** Una consulta desde la página (la web): sin cookies ni referer ni redirecciones (GB.spend.fetchInit), con un tope de 15 s. */
   async function spendFetchJson(req) {
-    const r = await fetch(req.url, { headers: req.headers, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout?.(15_000) });
+    const r = await fetch(req.url, GB.spend.fetchInit(req, AbortSignal.timeout?.(15_000)));
     let json = null;
     try {
       json = await r.json();

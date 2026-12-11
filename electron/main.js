@@ -352,7 +352,8 @@ if (!app.requestSingleInstanceLock()) {
         if (!spend.baseUrl(cfg.url)) return { error: 'shape' };
       } else if (!stored) return { error: 'auth', status: 0 };
       const fetchJson = async (req) => {
-        const r = await net.fetch(req.url, { headers: req.headers, signal: AbortSignal.timeout(15_000) });
+        // sin seguir redirecciones: la clave no se reenvía a otro servidor (spend.fetchInit)
+        const r = await net.fetch(req.url, spend.fetchInit(req, AbortSignal.timeout(15_000)));
         let json = null;
         try {
           json = await r.json();

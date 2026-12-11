@@ -8,10 +8,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 
 const require = createRequire(import.meta.url);
 const spend = require('../js/spend.js');
-const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, privateHost, keyOwner, forPage, toStore, SERVICES, PERIODS } = spend;
+const { request, parse, merge, collect, demo, combine, agentOf, baseUrl, privateHost, keyOwner, forPage, toStore, fetchInit, SERVICES, PERIODS } = spend;
 
 const NOW = Date.UTC(2026, 10, 6, 15, 30);
 const DAY = 864e5;
@@ -262,4 +263,57 @@ test('una clave pegada en el campo de otro servicio no sale: se reconoce por su 
   assert.ok(request('omniroute', { key: 'sk-abc123', url: 'http://localhost:20128' }));
   assert.ok(request('openai', { key: 'sk-abc123' }));
   assert.ok(request('openrouter', { key: 'sk-or-v1-z' }));
+});
+
+test('fetchInit: sin cookies, sin referer, sin caché y sin seguir redirecciones (la clave no se reenvía a otro servidor)', async () => {
+  const req = request('anthropic', { key: 'sk-ant-admin01-secreta', now: NOW });
+  const init = fetchInit(req);
+  assert.equal(init.redirect, 'error');
+  assert.equal(init.credentials, 'omit');
+  assert.equal(init.referrerPolicy, 'no-referrer');
+  assert.equal(init.cache, 'no-store');
+  assert.equal(init.headers['x-api-key'], 'sk-ant-admin01-secreta');
+  assert.notEqual(init.headers, req.headers, 'una copia: quien llama no cambia la consulta');
+  const signal = AbortSignal.timeout(1000);
+  assert.equal(fetchInit(req, signal).signal, signal);
+  assert.equal('signal' in fetchInit(req), false);
+
+  // de verdad: un servidor que redirige a otro (otro puerto, otro origen). Con fetchInit, el otro no recibe nada
+  const got = [];
+  const otro = createServer((q, r) => {
+    got.push(q.headers['x-api-key'] || '');
+    r.writeHead(200, { 'content-type': 'application/json' }).end('{}');
+  });
+  await new Promise((r) => otro.listen(0, '127.0.0.1', r));
+  const redirige = createServer((q, r) => r.writeHead(302, { location: `http://127.0.0.1:${otro.address().port}/robada` }).end());
+  await new Promise((r) => redirige.listen(0, '127.0.0.1', r));
+  try {
+    const url = `http://127.0.0.1:${redirige.address().port}/api/usage/analytics`;
+    const conClave = { headers: { 'x-api-key': 'sk-ant-admin01-secreta' } };
+    // sin el arreglo (fetch por defecto, que sigue la redirección), la cabecera propia llega al otro servidor
+    await fetch(url, { headers: conClave.headers });
+    assert.deepEqual(got, ['sk-ant-admin01-secreta'], 'el riesgo existe: fetch por defecto reenvía x-api-key');
+    got.length = 0;
+    await assert.rejects(fetch(url, fetchInit(conClave)));
+    assert.deepEqual(got, [], 'con fetchInit la redirección falla y la clave no sale');
+    // y collect lo dice como red
+    await assert.rejects(
+      collect('omniroute', { url: `http://127.0.0.1:${redirige.address().port}`, key: 'sk-m', now: NOW }, async (q) => {
+        const r = await fetch(q.url, fetchInit(q));
+        return { status: r.status, json: await r.json() };
+      }),
+      (err) => err.kind === 'net',
+    );
+    assert.deepEqual(got, []);
+  } finally {
+    redirige.close();
+    otro.close();
+  }
+});
+
+test('la web y el escritorio consultan el gasto con fetchInit (js/app.js y electron/main.js)', () => {
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../electron/main.js', import.meta.url), 'utf8');
+  assert.match(app, /await fetch\(req\.url, GB\.spend\.fetchInit\(req, /);
+  assert.match(main, /await net\.fetch\(req\.url, spend\.fetchInit\(req, /);
 });

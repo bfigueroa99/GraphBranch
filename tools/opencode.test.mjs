@@ -103,6 +103,16 @@ describe('el entorno de la iteración', () => {
   test('la sesión dice opencode, el equipo y la fecha en UTC', () => {
     assert.equal(sesionNueva(new Date('2026-10-21T04:05:06.789Z'), 'mi-pc.local'), 'opencode-mi-pc-20261021T040506Z');
   });
+
+  test('dos corridas en el mismo segundo y el mismo equipo, cada una en su worktree, firman distinto (iteraciones simultáneas)', () => {
+    const t = new Date('2026-12-11T13:00:00.000Z');
+    const a = sesionNueva(t, 'mi-pc', 'GraphBranch-loop');
+    const b = sesionNueva(t, 'mi-pc', 'GraphBranch-loop-2');
+    assert.equal(a, 'opencode-mi-pc-GraphBranch-loop-20261211T130000Z');
+    assert.notEqual(a, b);
+    // una carpeta con espacios o barras no rompe el asunto del reclamo (RE_RECLAMO lee la sesión hasta el final, sin espacios)
+    assert.equal(sesionNueva(t, 'mi-pc', 'mi loop/2'), 'opencode-mi-pc-mi_loop_2-20261211T130000Z');
+  });
 });
 
 describe('una corrida contra un repositorio bare y un opencode de mentira', { skip: process.platform === 'win32' && 'el opencode de mentira es un script de sh' }, () => {

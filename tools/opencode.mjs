@@ -105,7 +105,13 @@ export function configOmniRoute({ modelo, env = process.env, yaConfigurado = fal
 }
 
 /** El id con que firma el reclamo (`sesión …` en el commit de loop/N), como el cse_… de una sesión cloud. */
-export const sesionNueva = (fecha = new Date(), equipo = hostname()) => `opencode-${equipo.split('.')[0] || 'pc'}-${fecha.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}`;
+/** La sesión que firma el reclamo: opencode, el equipo, la carpeta del worktree (si se da) y la fecha en UTC. Con iteraciones simultáneas (LOOP_MAX_PARALELO), dos corridas lanzadas en el mismo segundo desde el mismo
+    equipo firmaban igual, y --reclamar le habría dado a la segunda «Retomar» sobre la loop/N de la primera: la carpeta,
+    distinta por corrida (la misma la frena el candado del worktree), las separa. */
+export const sesionNueva = (fecha = new Date(), equipo = hostname(), carpeta = null) => {
+  const donde = carpeta ? `-${carpeta.replace(/[^\w.-]+/g, '_')}` : '';
+  return `opencode-${equipo.split('.')[0] || 'pc'}${donde}-${fecha.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}`;
+};
 
 /** El entorno de opencode run: el proveedor, la sesión, el modelo y el autor de los commits. */
 export function entorno({ env = process.env, config = null, sesion, modelo }) {
@@ -264,7 +270,7 @@ export async function main(argv, { env = process.env, print = console.log } = {}
     const resuelta = spawnSync(bin, ['debug', 'config'], { cwd: repo, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: WIN, timeout: 120000 });
     const yaConfigurado = tieneOmniRoute(resuelta.stdout);
     const config = configOmniRoute({ modelo: o.modelo, env, yaConfigurado });
-    const sesion = sesionNueva();
+    const sesion = sesionNueva(new Date(), hostname(), basename(dir));
     run = { bin, dir, modelo: o.modelo, env: entorno({ env, config, sesion, modelo: o.modelo }), minutos: o.minutos, print };
     const proveedor = !config ? 'el de la configuración de OpenCode' : yaConfigurado && !env.OMNIROUTE_URL ? 'omniroute, el de la configuración de OpenCode' : `omniroute en ${urlV1(env.OMNIROUTE_URL || OMNIROUTE_URL)}`;
     print(`OpenCode ${primera(version.stdout)} · modelo ${o.modelo} (${proveedor})`);

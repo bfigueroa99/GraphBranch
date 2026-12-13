@@ -508,14 +508,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     su `code` y su `span.pr-card-desc`) se salen del borde en es, ar, de y ta (12 hallazgos `borde` de la auditoría
     completa en la iteración 295, fuera de la base; la de la puerta no corre ese escenario). Reproducción:
     `node tools/audit.mjs` → `Baja [Errores] borde · practica-320-es · #practice > div.pr-cards[role=toolbar] > button.pr-card`.
-25. [Rendimiento] La tarea larga de la carga (unos 600 ms sin GPU, de 2 que suman unos 1.150) es la compilación de los 13
-    programas de shaders en el primer cuadro 3D (`acquireProgram` de three.js y trabajo nativo, medido con el perfil de
-    CPU en la iteración 295), no código de la app. three.js r128 no tiene `compileAsync` (con
-    `KHR_parallel_shader_compile`, desde la r158): sacarla del hilo principal pide subir la versión vendorizada de
-    three.js (plan por consenso: toca todo el 3D) o juntar materiales (los nodos usan `MeshStandardMaterial`, el
-    más caro, y cambia cómo se ven). La auditoría ahora cuenta los programas (`programas3d`) y `--comparar` los vigila.
-    Reproducción: `node tools/audit.mjs --repetir 3` → `programas3d: 13`, `tareasLargasMs` de unos 1.150 en la nube.
-26. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
+25. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
     Codeberg, Forgejo, Bitbucket y Bitbucket Data Center cada PR abierto de más de 7 días que no es borrador, aunque esas
     fuentes no digan si se revisó: su `mapPull` no trae `review` ni votos y su actividad no trae revisiones
     (`givesReviews()` en false, iteración 300). Encontrado en la revisión de la iteración 300: el tiempo de ciclo por
@@ -523,18 +516,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     la fuente no da revisiones, como el tiempo de ciclo (o se lee el estado de revisión de su API, si lo tiene).
     Reproducción: `node --test` con `compute()` sobre un PR de 10 días sin `review` y sin actividad → `unreviewed.total`
     1; en la app, `?repo=codeberg:…` con un PR de más de 7 días → sale en la lista.
-27. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
+26. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
     contribuyeron por su clave (la cuenta o, sin ella, el nombre), así que la misma persona puede salir dos veces: como
     `@bob` (autor del PR, por su cuenta) y como «Bob Smith» (sus commits firmados sin cuenta). Encontrado en la revisión
     de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
     nombre. Reproducción: `node --test` con `releaseNotes()` sobre un PR de `bob` (actividad con `author.login`) cuyos
     commits traen `author: { name: 'Bob Smith', login: null }` → `people.rows` con `bob` y `Bob Smith`.
-28. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
+27. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
     desde la iteración 303 el indicador dice «Error del servicio» (antes, «Sin conexión»): mejor, pero no hay servicio de por
     medio. Arreglo posible: su propio `kind` (`git`), que `local.js` siga tratando como hoy donde mira `'http'`, y un rótulo
     «Error de git» en los 40 idiomas. Reproducción: `toError({ message: 'fatal: bad object' })` de la fuente local →
     `kind: 'http'` → `U.statusKey` da `status.errorService`.
-29. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
+28. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
     máximo) crece hacia la izquierda con el texto de «Salir del modo TV» y deja fuera de la pantalla, sin poder tocarlo,
     «Agentes e interacciones» en 37 de los 40 idiomas (todos menos coreano y chino), y también «Pausar» en 14 y «Sonido en
     cada alerta» en griego y tamil; a 390 px pasa en griego y tamil, y con un repo de GitHub en tamil la página se desborda
@@ -542,21 +535,21 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     máximo y, a ≤ 560 px, «Salir del modo TV» solo con su ícono (con su nombre accesible), o la barra en dos filas.
     Reproducción: Playwright a 320 × 844 con `index.html?lang=es&tv=1` → `#tv-agents` de -26 a 8 px (`#tv-bar` de -31 a
     287).
-30. [Accesibilidad] El modo TV en 3D: la etiqueta de rama que tiene el foco (`.g3-head`, a la que se llega con Tab) se
+29. [Accesibilidad] El modo TV en 3D: la etiqueta de rama que tiene el foco (`.g3-head`, a la que se llega con Tab) se
     oculta con `display: none` cuando la cámara del modo TV la saca de cuadro (`placeLabels` de `js/graph3d.js` solo
     guarda la de la rama resaltada de quedar tapada, no de salir de la pantalla), y el foco cae al `body` (WCAG 2.4.3 y
     2.4.7): en la demo a 1920 × 1080, 5 de 8 veces en español y árabe, de 1 a 9 s después de llegar con Tab. Sin el modo
     TV la cámara no se mueve sola y el foco se queda (0 de 4). Arreglo posible: con el foco en una etiqueta, el recorrido
     de la cámara del modo TV se detiene, o el foco pasa al contenedor del grafo en vez de caer al `body`. Reproducción:
     `?tv=1`, Tab hasta una `.g3-head` y mirar `document.activeElement` en cada cuadro → `BODY` a los pocos segundos.
-31. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
+30. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
     de red: «No se pudo conectar con api.github.com. Revisa la conexión; si abriste GraphBranch dentro de un visor que
     bloquea la red, usa la versión de GitHub Pages o el archivo local», cuando el navegador ya sabe que no hay red (el
     indicador dice «Sin conexión» y la fuente espera el evento `online` para reintentar, `js/sources/github.js`): la
     segunda mitad manda a buscar una causa que no es. Arreglo posible: con `offline`, un texto propio («Sin conexión a
     internet: GraphBranch vuelve a intentarlo cuando vuelva la red», 40 idiomas). Reproducción: con el service worker
     instalado, `context.setOffline(true)` y `index.html?repo=acme/web` → el panel de error dice la frase del visor.
-32. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
+31. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
     dice `dueño/nombre` sin su prefijo (`nameOf` de `js/app.js`) detrás de un `github.com/` fijo (`.repo-prefix` de
     `index.html`): se lee como el repo de GitHub de ese nombre, y pulsar «Conectar» sin tocarla abre ese repo de GitHub
     en otra pestaña. Visto en la QA de la iteración 320. Arreglo posible: la caja con el nombre que se guarda
@@ -711,3 +704,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos
 - Validado: 1001 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 36 e2e en verde.
 - **Siguiente:** iteración 323, mantenimiento · Rendimiento: pendiente 25 (La tarea larga de la carga (unos 600 ms sin GPU, de 2 que suman unos 1.150) es …)
+
+### 2026-12-13 · Iteración 323 · Mantenimiento · Rendimiento
+
+- **Arreglo: el 3D estrena sus programas de shaders de a pocos antes del primer cuadro, y la tarea larga mayor de la carga baja de unos 690 ms a unos 150 sin GPU** (pendiente 25). Sin subir three.js ni juntar materiales: `warmUp` (`js/graph3d.js`), antes del primer cuadro, dibuja cada objeto de material nuevo solo, en un píxel (tijera de 1×1 y una capa aparte, con las luces, así el programa es el mismo que el del cuadro de verdad) y deja el resto para el cuadro siguiente; de a uno si el cuadro anterior tardó, el doble si llegó en menos de 40 ms, con un tope de 60 cuadros. El cuadro que se ve sale igual, unos cuadros después. Lo que no se esperaba: el enlace de los 13 programas era solo unos 150 ms de la tarea; el resto era el primer dibujo con cada uno (el rasterizador sin GPU compila al dibujar, al entregar el cuadro), así que `renderer.compile` solo no alcanzaba (690 → 560 ms en un prototipo) y hizo falta dibujar. El primer cuadro sale aunque el lienzo quede fuera de la vista (en el celular queda bajo el panel): antes salía en el primero, que llegaba antes de saberlo, y sin eso `celular-320-3d` se quedaba sin etiquetas. La auditoría mide además la tarea larga mayor (`tareaLargaMaxMs`) y `--comparar` la vigila.
+- **Reproducción:** un script de Playwright en el scratchpad que registra cada `linkProgram`, sus cuadros y las tareas largas: con `origin/dev`, los 13 programas en el cuadro 2 y una tarea de 683 a 701 ms (el enlace, 144 ms en `getProgramParameter`); con el arreglo, de a uno del cuadro 2 al 15, la mayor de 148 a 161 ms en tres corridas, la suma de las de los primeros 2 s de 841 a 1.047 (antes 830 a 850).
+- **Pruebas que fallan sin el arreglo:** `node --test tools/rendimiento.test.mjs` («el 3D estrena sus programas de shaders de a pocos antes del primer cuadro…»): corre `warmUp` con un renderizador y capas falsas: un dibujo por programa (dos objetos del mismo material, uno; el instanciado, aparte), las luces en cada dibujo, de a uno y el doble cuando el cuadro llega rápido, en un píxel, la cámara, las capas y la sombra pendiente como estaban, el tope de 60 cuadros si cada uno trae materiales nuevos y nada con el contexto perdido; y mira que `frame` espere al estreno y dibuje el primer cuadro fuera de la vista. Falla con el `js/graph3d.js` de `dev` (`warmUp existe`). `node --test tools/audit.test.mjs` («la carga mide la tarea larga mayor…»), en rojo sin el cambio de `tools/audit.mjs`.
+- README: Pruebas (la medida nueva `tareaLargaMaxMs`, y por qué la mayor y no solo la suma).
+- QA: Rendimiento: base `--repetir 3` antes y `--comparar` después, con el código final: carga 1519 → 902 ms (−41 %), tareas largas 1294 → 831 ms (−36 %), la mayor 143 ms, 3D 24,7 → 26 fps, 2D 60,3 → 60,2, `escena3dUs` 101 → 122,7 µs (+21 %), `etiquetas3dUs` 52 → 53,3, memoria 17 → 18 MB, 10 consultas, `programas3d: 13` igual. La base era de otra escena (64 nodos contra 76) y de otro momento del equipo, así que se midió `dev` otra vez justo después, en el mismo equipo y con la misma auditoría nueva: `escena3dUs` 126,7 µs con 76 nodos (el +21 % no es del cambio: después del primer cuadro `frame` solo suma `!this.drawn`), tareas largas 786 ms y la mayor 644 ms. O sea: la mayor baja de 644 a 143 ms (−78 %) y la suma queda casi igual (786 → 831, +6 %; el −36 % contra la base es el equipo). Una primera auditoría completa, antes de la parte de fuera de la vista, dio `celular-320-3d` sin etiquetas (Alta, «no terminó»): arreglado (el primer cuadro sale fuera de la vista) y comprobado con Playwright a 320 px (las etiquetas en 15 y 24 ms, como en `dev`); la del código final, 0 Alta y los 12 de la práctica a 320 px de siempre (pendiente 24). Lo que se ve: el smoke y las e2e en verde, sin una comparación de píxeles aparte. Auditoría: la de la puerta.
+- Skills: no aplica: el estreno de programas con el renderizador que ya hay; lo cubren el protocolo de Rendimiento y `systematic-debugging`.
+- Arena: no aplica: los enfoques del pendiente (subir three.js, juntar materiales) quedaban fuera por su costo o porque cambian cómo se ve; el de compilar solo, medido, no alcanzaba.
+- Guías: systematic-debugging (medir dónde va el tiempo del cuadro antes de suponer que era el enlace), test-driven-development (las dos pruebas vistas fallar antes del cambio)
+- OMC: plan=— (no toca la CSP, ni tokens, ni `sw.js`, ni lo guardado: un cambio de un solo frente) · revisión=4 hallazgos LOW (3 arreglados: el estreno se corta si el contexto se pierde a mitad de un cuadro, con su prueba; dos comentarios, la clave que cuenta como estrenada aunque no se dibuje y la salida temprana de `frame`; el cuarto era esta entrada a medias) · verificación=INCOMPLETE (omc-verifier: faltaban la puerta sobre el código final y el `--comparar` con él, y la suma de las tareas largas se contradecía entre el README y la QA); completada después: las dos están arriba, con `dev` medido otra vez, que también aclara la suma
+- Reclamo: loop/323, sin colisión
+- Issues: sin pedidos
+- Validado: 1003 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 36 e2e en verde.
+- **Siguiente:** iteración 324, expansión: ítem 199 (Resumen de la semana: forks nuevos, Salidas)

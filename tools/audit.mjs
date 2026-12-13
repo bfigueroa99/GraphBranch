@@ -121,7 +121,7 @@ export function comparar(hallazgos, base, medidas = {}) {
 
 /** Las medidas de dos informes, con su diferencia en porcentaje (positivo = peor). */
 export function compararMedidas(antes, ahora) {
-  const sube = { cargaMs: true, tareasLargasMs: true, nodosDOM: true, heapMB: true, consultas: true, consultasCarga: true, fps3d: false, fps2d: false, escena3dUs: true, etiquetas3dUs: true, programas3d: true };
+  const sube = { cargaMs: true, tareasLargasMs: true, tareaLargaMaxMs: true, nodosDOM: true, heapMB: true, consultas: true, consultasCarga: true, fps3d: false, fps2d: false, escena3dUs: true, etiquetas3dUs: true, programas3d: true };
   return Object.keys(sube)
     .filter((k) => typeof antes?.[k] === 'number' && typeof ahora?.[k] === 'number')
     .map((k) => {
@@ -208,7 +208,7 @@ export function instrumentar(estado) {
   const ESTADO = new Set(estado);
   window.__audit = {
     csp: [],
-    tareas: { n: 0, ms: 0 },
+    tareas: { n: 0, ms: 0, max: 0 },
     programas: 0,
     firma(el) {
       const partes = [];
@@ -241,6 +241,8 @@ export function instrumentar(estado) {
       for (const e of l.getEntries()) {
         window.__audit.tareas.n++;
         window.__audit.tareas.ms += e.duration;
+        // la mayor: lo que la página estuvo sin responder de un tirón (el primer cuadro 3D, pendiente 25)
+        window.__audit.tareas.max = Math.max(window.__audit.tareas.max, e.duration);
       }
     }).observe({ type: 'longtask', buffered: true });
   } catch {
@@ -816,6 +818,7 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
         if (m.heap) medidas.heapMB = Math.round(m.heap);
         medidas.tareasLargasMs = Math.round(m.tareas.ms);
         medidas.tareasLargas = m.tareas.n;
+        medidas.tareaLargaMaxMs = Math.round(m.tareas.max);
         medidas.programas3d = m.programas;
       },
     };

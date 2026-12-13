@@ -110,6 +110,8 @@ function paraCuadros() {
     opts: { onFirstFrame: () => log.first++ },
     canvas: {},
     renderer: { getContext: () => gl, render: () => log.renders++ },
+    // una escena sin nada que estrenar: warmUp (pendiente 25) deja pasar el primer cuadro enseguida
+    scene: { traverseVisible() {} }, camera: { layers: { mask: 1 } },
     world: null, gx: null, flight: null,
     stepCamera: () => false, stepScene: () => false, beforeRender() {}, placeLabels() {}, adapt() {}, hover() {},
   });

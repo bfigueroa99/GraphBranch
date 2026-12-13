@@ -106,6 +106,7 @@
   const CLEAR_D = 10; // en el espacio, fuera de las galaxias, las aristas se apagan a menos de esto de la cámara
   const AMBIENT_MS = 31; // en reposo, los efectos se dibujan a ~30 fps
   const WARM_LAYER = 31; // la capa en que se estrena cada lote de programas antes del primer cuadro (warmUp)
+  const WARM_FRAMES = 60; // y el tope de cuadros de ese estreno: después, el primer cuadro estrena lo que quede
   const WARM_MS = 40; // si un cuadro de ese estreno llega antes que esto desde el anterior, el siguiente estrena el doble
   const MAX_PIXELS = 4.6e6; // tope de píxeles del lienzo (pantallas 4K a pantalla completa)
   const SPIN_SPEED = 0.037; // rad/s del giro lento
@@ -2117,7 +2118,9 @@
 
     frame(now) {
       this.raf = this.active ? requestAnimationFrame(this.frame) : 0;
-      if (!this.active || !this.W || !this.onScreen) {
+      // fuera de la vista no se dibuja, salvo el primer cuadro: el estreno de los programas (warmUp) lleva varios cuadros
+      // y antes salía en el primero, que llegaba antes de saber que el lienzo no se ve (en el celular queda bajo el panel)
+      if (!this.active || !this.W || (!this.onScreen && this.drawn)) {
         this.lastNow = 0;
         return;
       }
@@ -3092,7 +3095,8 @@
         const k = mats.map((m) => m.uuid).join() + (o.isInstancedMesh ? (o.instanceColor ? '/ic' : '/i') : '') + (o.isSkinnedMesh ? '/s' : '');
         if (!done.has(k)) lote.push([k, o]);
       });
-      if (!lote.length) return true;
+      // con un tope: si cada cuadro trajera materiales nuevos, el primer cuadro no llegaría nunca
+      if (!lote.length || (this.warmF = (this.warmF || 0) + 1) > WARM_FRAMES) return true;
       const mask = cam.layers.mask;
       const sombras = r.shadowMap.needsUpdate;
       r.shadowMap.needsUpdate = false;

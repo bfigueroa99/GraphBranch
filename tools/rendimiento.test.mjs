@@ -81,8 +81,10 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   const s = src('graph3d.js');
   // el primer cuadro espera a que warmUp diga que no queda nada que estrenar
   assert.match(metodo3d(s, 'frame'), /this\.beforeRender\(\);\n\s+if \(!this\.drawn && !this\.warmUp\(\)\) return;/);
+  // fuera de la vista también: el estreno lleva varios cuadros y el lienzo puede salir de la vista en el medio (celular-320-3d)
+  assert.match(metodo3d(s, 'frame'), /\(!this\.onScreen && this\.drawn\)/);
   const cuerpo = metodo3d(s, 'warmUp').replace(/^[^{]*\{/, '');
-  const warmUp = new Function('WARM_LAYER', 'WARM_MS', 'performance', cuerpo);
+  const warmUp = new Function('WARM_LAYER', 'WARM_MS', 'WARM_FRAMES', 'performance', cuerpo);
   // capas como las de three: una máscara de bits
   const capas = () => ({ mask: 1, test(o) { return (this.mask & o.mask) !== 0; }, set(n) { this.mask = 1 << n; }, enable(n) { this.mask |= 1 << n; }, disable(n) { this.mask &= ~(1 << n); } });
   const obj = (mat, extra = {}) => ({ material: mat, layers: capas(), ...extra });
@@ -107,7 +109,7 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   const camera = { layers: capas() };
   let reloj = 0;
   const g = { renderer, camera, scene: { traverseVisible: (f) => objs.forEach(f) } };
-  const paso = () => warmUp.call(g, 31, 40, { now: () => reloj });
+  const paso = () => warmUp.call(g, 31, 40, 60, { now: () => reloj });
   assert.equal(paso(), false, 'primer cuadro: uno solo');
   reloj += 100; // el cuadro tardó: otra vez uno
   assert.equal(paso(), false);
@@ -121,4 +123,9 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   assert.equal(renderer.shadowMap.needsUpdate, true, 'la sombra pendiente sigue pendiente');
   assert.deepEqual(estado.slice(0, 2), [['tijera', true], ['recorte', 0, 0, 1, 1]], 'se dibuja en un píxel');
   assert.deepEqual(estado.at(-1), ['tijera', false]);
+  // con un tope de cuadros: si cada cuadro trae un material nuevo, al pasarlo se dibuja igual
+  const g2 = { renderer, camera, warmF: 0, scene: { traverseVisible: (f) => f(obj({ uuid: `m${Math.random()}` })) } };
+  let n = 0;
+  while (!warmUp.call(g2, 31, 40, 60, { now: () => (reloj += 100) }) && n < 1000) n++;
+  assert.equal(n, 60, 'sesenta cuadros de estreno y el primero se dibuja');
 });

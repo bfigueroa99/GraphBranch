@@ -105,6 +105,8 @@
   const pxAt = (fov, h) => (2 * Math.tan((fov * Math.PI) / 360)) / Math.max(1, h);
   const CLEAR_D = 10; // en el espacio, fuera de las galaxias, las aristas se apagan a menos de esto de la cámara
   const AMBIENT_MS = 31; // en reposo, los efectos se dibujan a ~30 fps
+  const WARM_LAYER = 31; // la capa en que se estrena cada lote de programas antes del primer cuadro (warmUp)
+  const WARM_MS = 40; // si un cuadro de ese estreno llega antes que esto desde el anterior, el siguiente estrena el doble
   const MAX_PIXELS = 4.6e6; // tope de píxeles del lienzo (pantallas 4K a pantalla completa)
   const SPIN_SPEED = 0.037; // rad/s del giro lento
   const SWAY = 0.55; // en el valle el giro es un vaivén: hasta tantos radianes a cada lado…
@@ -2135,6 +2137,7 @@
          contexto perdido, y getProgramInfoLog da null («Cannot read properties of null (reading 'trim')»). */
       if ((full || ambient) && !this.renderer.getContext().isContextLost()) {
         this.beforeRender();
+        if (!this.drawn && !this.warmUp()) return;
         this.renderer.render(this.scene, this.camera);
         // el primer cuadro dibujado (con el contexto vivo): el nivel alcanzó (ver app.js)
         if (!this.drawn && !this.renderer.getContext().isContextLost()) {
@@ -3069,6 +3072,53 @@
       this.portal.scale.setScalar(this.portalR);
       this.nowLight.position.set(this.portalR * 0.4, this.portalR * 0.7, this.portalZ + 4);
       return moving;
+    }
+
+    /** Antes del primer cuadro, estrena los programas de shaders de a pocos por cuadro (pendiente 25): cada lote de lo
+        que se va a ver se dibuja solo, en un píxel, y el resto espera al cuadro siguiente. Compilar y estrenar un programa
+        (el enlace y el primer dibujo, que sin GPU es lo más caro) se hacía todo en el primer cuadro, una tarea de más de
+        medio segundo sin GPU; así se reparte en tareas cortas, y el cuadro que se ve sale igual. Devuelve true cuando ya
+        no queda nada que estrenar. */
+    warmUp() {
+      const r = this.renderer;
+      const cam = this.camera;
+      const done = (this.warmed ||= new Set());
+      const lote = [];
+      const luces = [];
+      this.scene.traverseVisible((o) => {
+        if (o.isLight) return void luces.push(o);
+        if (!o.material || !o.layers.test(cam.layers)) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const k = mats.map((m) => m.uuid).join() + (o.isInstancedMesh ? (o.instanceColor ? '/ic' : '/i') : '') + (o.isSkinnedMesh ? '/s' : '');
+        if (!done.has(k)) lote.push([k, o]);
+      });
+      if (!lote.length) return true;
+      const mask = cam.layers.mask;
+      const sombras = r.shadowMap.needsUpdate;
+      r.shadowMap.needsUpdate = false;
+      r.setScissorTest(true);
+      r.setScissor(0, 0, 1, 1);
+      for (const l of luces) l.layers.enable(WARM_LAYER);
+      cam.layers.set(WARM_LAYER);
+      /* Cuánto se estrena en este cuadro: lo caro no se ve al dibujar (el navegador compila después, al entregar el
+         cuadro), sino en cuánto tardó en llegar este cuadro desde el anterior. Si llegó rápido, el doble que la vez
+         anterior; si no, uno solo. */
+      const now = performance.now();
+      this.warmN = this.warmAt && now - this.warmAt < WARM_MS ? Math.min(64, (this.warmN || 1) * 2) : 1;
+      this.warmAt = now;
+      let i = 0;
+      while (i < lote.length && i < this.warmN) {
+        const [k, o] = lote[i++];
+        done.add(k);
+        o.layers.enable(WARM_LAYER);
+        r.render(this.scene, cam);
+        o.layers.disable(WARM_LAYER);
+      }
+      cam.layers.mask = mask;
+      for (const l of luces) l.layers.disable(WARM_LAYER);
+      r.setScissorTest(false);
+      r.shadowMap.needsUpdate = sombras;
+      return i >= lote.length;
     }
 
     beforeRender() {

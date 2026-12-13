@@ -188,6 +188,25 @@ describe('tools/audit.mjs', () => {
     assert.deepEqual(compararMedidas({ programas3d: 13 }, { programas3d: 15 }).map((x) => [x.medida, x.peor]), [['programas3d', 15]]);
   });
 
+  test('la carga mide la tarea larga mayor, además de la suma, y --comparar la vigila (pendiente 25, iteración 323)', () => {
+    // el primer cuadro 3D compilaba y estrenaba los 13 programas de una vez: una tarea de unos 700 ms sin GPU. Repartido
+    // en cuadros (warmUp de graph3d.js), la suma casi no cambia y la tarea mayor baja: eso es lo que se mide
+    let cb = null;
+    const PO = function (f) {
+      cb = f;
+    };
+    PO.prototype.observe = () => {};
+    const win = {};
+    const corre = new Function('window', 'document', 'PerformanceObserver', `(${instrumentar.toString()})([])`);
+    corre(win, { addEventListener() {} }, PO);
+    cb({ getEntries: () => [{ duration: 120 }, { duration: 690 }, { duration: 60 }] });
+    assert.deepEqual([win.__audit.tareas.n, win.__audit.tareas.ms, win.__audit.tareas.max], [3, 870, 690]);
+    const src = readFileSync(new URL('./audit.mjs', import.meta.url), 'utf8');
+    assert.match(src, /medidas\.tareaLargaMaxMs = Math\.round\(m\.tareas\.max\)/, 'medir("3d") la guarda');
+    // subir es peor
+    assert.deepEqual(compararMedidas({ tareaLargaMaxMs: 690 }, { tareaLargaMaxMs: 150 }).map((x) => [x.medida, x.peor]), [['tareaLargaMaxMs', -78]]);
+  });
+
   test('la base del repo es válida: tipos conocidos de la puerta, escenarios de la puerta y la cuota', () => {
     const base = leerBase(BASE);
     const nombres = new Set(escenarios().map((e) => e.nombre));

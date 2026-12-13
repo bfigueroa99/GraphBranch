@@ -76,3 +76,49 @@ for (const m of ['writeAgents', 'writeNodes', 'writeEdges', 'stub', 'laneCurve']
     } else assert.doesNotMatch(cuerpo, /new Float32Array\(/);
   });
 }
+
+test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro, y el cuadro que se ve no cambia (pendiente 25)', () => {
+  const s = src('graph3d.js');
+  // el primer cuadro espera a que warmUp diga que no queda nada que estrenar
+  assert.match(metodo3d(s, 'frame'), /this\.beforeRender\(\);\n\s+if \(!this\.drawn && !this\.warmUp\(\)\) return;/);
+  const cuerpo = metodo3d(s, 'warmUp').replace(/^[^{]*\{/, '');
+  const warmUp = new Function('WARM_LAYER', 'WARM_MS', 'performance', cuerpo);
+  // capas como las de three: una máscara de bits
+  const capas = () => ({ mask: 1, test(o) { return (this.mask & o.mask) !== 0; }, set(n) { this.mask = 1 << n; }, enable(n) { this.mask |= 1 << n; }, disable(n) { this.mask &= ~(1 << n); } });
+  const obj = (mat, extra = {}) => ({ material: mat, layers: capas(), ...extra });
+  const A = { uuid: 'a' };
+  const B = { uuid: 'b' };
+  const C = { uuid: 'c' };
+  const luz = { isLight: true, layers: capas() };
+  // dos objetos con el mismo material comparten programa; uno instanciado, no
+  const objs = [luz, obj(A), obj(A), obj(A, { isInstancedMesh: true }), obj(B), obj(C), { layers: capas() }];
+  const dibujos = [];
+  const estado = [];
+  const renderer = {
+    shadowMap: { needsUpdate: true },
+    setScissorTest(on) { estado.push(['tijera', on]); },
+    setScissor(...a) { estado.push(['recorte', ...a]); },
+    render(_scene, cam) {
+      assert.equal(renderer.shadowMap.needsUpdate, false, 'el estreno no gasta la sombra pendiente');
+      assert.ok(luz.layers.test(cam.layers), 'las luces entran: el programa es el mismo que el del cuadro de verdad');
+      dibujos.push(objs.filter((o) => o.material && o.layers.test(cam.layers)).map((o) => o.material.uuid + (o.isInstancedMesh ? 'i' : '')));
+    },
+  };
+  const camera = { layers: capas() };
+  let reloj = 0;
+  const g = { renderer, camera, scene: { traverseVisible: (f) => objs.forEach(f) } };
+  const paso = () => warmUp.call(g, 31, 40, { now: () => reloj });
+  assert.equal(paso(), false, 'primer cuadro: uno solo');
+  reloj += 100; // el cuadro tardó: otra vez uno
+  assert.equal(paso(), false);
+  reloj += 16; // llegó rápido: el doble
+  assert.equal(paso(), true, 'el tercero estrena los dos que quedaban');
+  assert.deepEqual(dibujos, [['a'], ['ai'], ['b'], ['c']], 'cada programa una vez, de a uno por dibujo');
+  assert.equal(paso(), true, 'sin nada que estrenar no dibuja');
+  assert.equal(dibujos.length, 4);
+  assert.equal(camera.layers.mask, 1, 'la cámara vuelve a sus capas');
+  assert.ok(objs.every((o) => o.layers.mask === 1), 'los objetos y las luces vuelven a las suyas');
+  assert.equal(renderer.shadowMap.needsUpdate, true, 'la sombra pendiente sigue pendiente');
+  assert.deepEqual(estado.slice(0, 2), [['tijera', true], ['recorte', 0, 0, 1, 1]], 'se dibuja en un píxel');
+  assert.deepEqual(estado.at(-1), ['tijera', false]);
+});

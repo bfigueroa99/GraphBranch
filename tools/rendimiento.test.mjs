@@ -123,8 +123,8 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   assert.equal(renderer.shadowMap.needsUpdate, true, 'la sombra pendiente sigue pendiente');
   assert.deepEqual(estado.slice(0, 2), [['tijera', true], ['recorte', 0, 0, 1, 1]], 'se dibuja en un píxel');
   assert.deepEqual(estado.at(-1), ['tijera', false]);
-  // con un tope de cuadros: si cada cuadro trae un material nuevo, al pasarlo se dibuja igual
-  const g2 = { renderer, camera, warmF: 0, scene: { traverseVisible: (f) => [luz, obj({ uuid: `m${Math.random()}` })].forEach(f) } };
+  // con un tope de cuadros: si cada cuadro trae más materiales nuevos de los que estrena, al pasarlo se dibuja igual
+  const g2 = { renderer, camera, warmF: 0, scene: { traverseVisible: (f) => [luz, obj({ uuid: `m${Math.random()}` }), obj({ uuid: `n${Math.random()}` })].forEach(f) } };
   let n = 0;
   while (!warmUp.call(g2, 31, 40, 60, { now: () => (reloj += 100) }) && n < 1000) n++;
   assert.equal(n, 60, 'sesenta cuadros de estreno y el primero se dibuja');

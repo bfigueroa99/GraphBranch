@@ -96,7 +96,9 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   const objs = [luz, obj(A), obj(A), obj(A, { isInstancedMesh: true }), obj(B), obj(C), { layers: capas() }];
   const dibujos = [];
   const estado = [];
+  const gl = { lost: false, isContextLost() { return this.lost; } };
   const renderer = {
+    getContext: () => gl,
     shadowMap: { needsUpdate: true },
     setScissorTest(on) { estado.push(['tijera', on]); },
     setScissor(...a) { estado.push(['recorte', ...a]); },
@@ -128,4 +130,11 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   let n = 0;
   while (!warmUp.call(g2, 31, 40, 60, { now: () => (reloj += 100) }) && n < 1000) n++;
   assert.equal(n, 60, 'sesenta cuadros de estreno y el primero se dibuja');
+  // con el contexto perdido no se estrena nada (compilar lanzaría) y queda para el cuadro siguiente
+  gl.lost = true;
+  const antes = dibujos.length;
+  const g3 = { renderer, camera, scene: { traverseVisible: (f) => [luz, obj({ uuid: 'z' })].forEach(f) } };
+  assert.equal(warmUp.call(g3, 31, 40, 60, { now: () => 0 }), false);
+  assert.equal(dibujos.length, antes);
+  assert.equal(g3.warmed.size, 0, 'la clave no cuenta como estrenada');
 });

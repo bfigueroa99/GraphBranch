@@ -2140,7 +2140,7 @@
          contexto perdido, y getProgramInfoLog da null («Cannot read properties of null (reading 'trim')»). */
       if ((full || ambient) && !this.renderer.getContext().isContextLost()) {
         this.beforeRender();
-        if (!this.drawn && !this.warmUp()) return;
+        if (!this.drawn && !this.warmUp()) return; // antes del primer cuadro no hay nada que señalar ni que adaptar
         this.renderer.render(this.scene, this.camera);
         // el primer cuadro dibujado (con el contexto vivo): el nivel alcanzó (ver app.js)
         if (!this.drawn && !this.renderer.getContext().isContextLost()) {
@@ -3093,6 +3093,8 @@
         if (!o.material || !o.layers.test(cam.layers)) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         const k = mats.map((m) => m.uuid).join() + (o.isInstancedMesh ? (o.instanceColor ? '/ic' : '/i') : '') + (o.isSkinnedMesh ? '/s' : '');
+        // la clave cuenta como estrenada aunque no se dibuje (fuera del encuadre) o aunque otra geometría con el mismo
+        // material pida otro programa: ese se compila al dibujarlo, de una, como antes
         if (!done.has(k)) lote.push([k, o]);
       });
       // con un tope: si cada cuadro trajera materiales nuevos, el primer cuadro no llegaría nunca
@@ -3111,7 +3113,8 @@
       this.warmN = this.warmAt && now - this.warmAt < WARM_MS ? Math.min(64, (this.warmN || 1) * 2) : 1;
       this.warmAt = now;
       let i = 0;
-      while (i < lote.length && i < this.warmN) {
+      // con el contexto perdido a mitad del estreno, compilar lanza (ver frame()): lo que queda espera al cuadro siguiente
+      while (i < lote.length && i < this.warmN && !r.getContext().isContextLost()) {
         const [k, o] = lote[i++];
         done.add(k);
         o.layers.enable(WARM_LAYER);

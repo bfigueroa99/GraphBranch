@@ -964,8 +964,24 @@ if (seccion('Escritorio (1280×800)'))
       document.querySelector('#cmp-a').value = 'main';
       document.querySelector('#cmp-b').value = 'develop';
       document.querySelector('#cmp-go').click();
-      await new Promise((r) => setTimeout(r, 800));
     });
+    // las marcas se pintan en el cuadro siguiente: se esperan (antes, 800 ms fijos), y solo las de los commits dibujados
+    const drawnMarks = () =>
+      page
+        .waitForFunction(() => document.querySelector('#graph .node.cmp-base') && document.querySelector('#graph .node.pfx') && document.querySelector('#graph .node.cmp-a, #graph .node.cmp-b'), null, { timeout: T(5000), polling: 100 })
+        .then(() => true, () => false);
+    let viaRow = false;
+    if (!(await drawnMarks())) {
+      // el 2D crea cada commit al entrar en pantalla, y el punto de separación de main y develop es un commit viejo que,
+      // con la demo corriendo unos minutos, puede no haber entrado nunca (pendiente 1: `"baseDibujado":false` en 11
+      // mediciones, con a y b marcados). Su fila lo lleva a la vista, como haría la persona: ahí tiene que salir marcado.
+      viaRow = await page.evaluate(() => {
+        const row = [...document.querySelectorAll('#cmp-out .hl-row')].find((b) => /separ/i.test(b.textContent));
+        row?.click();
+        return !!row;
+      });
+      if (viaRow) await drawnMarks();
+    }
     const marked = await page.evaluate(() => {
       // el commit del punto de separación, por su SHA corto en la fila «Punto de separación»: si falta su marca, el fallo
       // dice si estaba dibujado (el 2D crea cada commit al entrar en pantalla; pendiente 1, `"base":0` con a y b marcados)
@@ -982,10 +998,13 @@ if (seccion('Escritorio (1280×800)'))
         dibujados: nodes.length,
       };
     });
+    marked.viaFila = viaRow;
     if (marked.a + marked.b < 1 || marked.base !== 1 || marked.dim < 1) throw new Error('comparar ramas: el grafo no marca los tramos ni el punto de separación: ' + JSON.stringify(marked));
+    // «Quitar el resaltado» sigue en el panel aunque la fila del punto de separación lo haya cerrado
     await page.evaluate(() => [...document.querySelectorAll('#cmp-out .hl-row')].find((b) => b.textContent.includes(document.documentElement.lang === 'es' ? 'Quitar el resaltado' : 'Clear the highlight'))?.click());
     const left = await page.evaluate(() => document.querySelectorAll('#graph .node.cmp-a, #graph .node.cmp-b, #graph .node.cmp-base').length);
     if (left) throw new Error(`comparar ramas: «Quitar el resaltado» deja ${left} commits marcados`);
+    if (viaRow && !(await page.$('#health[open]'))) await open();
     const md = await page.evaluate(() => document.querySelector('#digest-md')?.textContent || '');
     if (!/^# /.test(md) || !/## .*\(\d+\)/.test(md)) throw new Error('resumen de la semana sin formato Markdown: ' + md.slice(0, 120));
     if (!/\d( · \d+){6}\n/.test(md)) throw new Error('resumen de la semana sin los commits de cada día: ' + md.slice(0, 160));

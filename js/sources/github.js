@@ -177,6 +177,43 @@
     open.sort((a, b) => (a.due && b.due ? a.due - b.due : a.due ? -1 : b.due ? 1 : 0) || a.number - b.number);
     return { state: 'ok', list: open.slice(0, MILESTONES_SHOWN), total: open.length, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
+      la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
+  const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
+  const DISCUSSIONS_SHOWN = 5;
+  const DISCUSSION_TITLE = 120; // un título más largo se corta: es una fila del panel, no la discusión
+  const DISCUSSION_CATEGORY = 60;
+  const oneLine = (x, max) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const DISCUSSIONS_QUERY = `query($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) {
+      hasDiscussionsEnabled
+      discussions(first: ${DISCUSSIONS_PAGE}, answered: false, orderBy: { field: CREATED_AT, direction: ASC }) {
+        pageInfo { hasNextPage }
+        nodes { number title createdAt closed isAnswered category { name isAnswerable } }
+      }
+    }
+  }`;
+  /** La respuesta de esa consulta como `{ state: 'ok', list, total, more }`; `{ state: 'none' }` si el repo no tiene las
+      discusiones activadas; null si no se entiende. Sin respuesta es una discusión abierta de una categoría de preguntas
+      (las que aceptan una respuesta, como «Q&A») sin respuesta marcada: un anuncio o una idea no esperan una. `list`: hasta
+      DISCUSSIONS_SHOWN, la más vieja primero; de cada una solo su número, su título, el nombre de su categoría y cuándo se
+      abrió, nunca el texto ni quién la abrió. Una sin número entero o sin título se salta. `total`: las sin respuesta de la
+      página; `more`: GraphQL dice que hay otra página. */
+  const discussionsOf = (repo) => {
+    if (!repo || typeof repo !== 'object') return null;
+    if (repo.hasDiscussionsEnabled === false) return { state: 'none' };
+    const conn = repo.discussions;
+    if (!conn || !Array.isArray(conn.nodes)) return null;
+    const open = [];
+    for (const d of conn.nodes.slice(0, DISCUSSIONS_PAGE)) {
+      if (!d || !Number.isInteger(d.number) || d.number < 1 || d.closed === true || d.isAnswered === true || d.category?.isAnswerable !== true) continue;
+      const title = oneLine(d.title, DISCUSSION_TITLE);
+      if (!title) continue;
+      open.push({ number: d.number, title, category: oneLine(d.category.name, DISCUSSION_CATEGORY), created: Date.parse(d.createdAt) || null });
+    }
+    open.sort((a, b) => (a.created && b.created ? a.created - b.created : a.created ? -1 : b.created ? 1 : 0) || a.number - b.number);
+    return { state: 'ok', list: open.slice(0, DISCUSSIONS_SHOWN), total: open.length, more: conn.pageInfo?.hasNextPage === true };
+  };
   /** Las revisiones de un PR como las da `/pulls/:n/reviews` (ítem 223), con su hora y su tipo como los del feed de
       eventos: aprobada (`review-ok`), con cambios pedidos (`review-changes`) o de comentario, descartada incluida (`review`,
       como la trae el feed). Una pendiente (sin enviar: solo la ve su autor) o sin una fecha que se entienda no cuenta. */
@@ -936,6 +973,44 @@
         if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 410) next = { state: 'none' };
       }
       this.data.milestones = next || { state: 'error', at: Date.now() };
+      return true;
+    }
+
+    /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con
+        `answered: false`, de la más vieja a la más nueva, 100 por página), solo cuando el panel de salud lo pide, no más de
+        una cada 15 minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise (las fuentes que heredan de esta no la
+        hacen) y solo con token, porque GraphQL lo pide siempre: sin él no se pregunta, y la salud dice cómo verlas. Un repo
+        sin las discusiones activadas, o que el token ya no ve, queda como «sin discusiones», la salud no muestra nada y en
+        esta visita no se vuelve a preguntar. Otro fallo (un 5xx, un error de GraphQL, la red, una respuesta que no se
+        entiende) queda como fallo y se vuelve a preguntar en la próxima apertura; la cuota agotada lanza su error y no
+        cambia nada. Nada de esto corta el ciclo del grafo. Devuelve si cambió lo que muestra la salud. */
+    syncDiscussions() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const prev = this.data.discussions;
+      if (!this.token) {
+        if (prev?.state === 'notoken') return Promise.resolve(false);
+        this.data.discussions = { state: 'notoken' };
+        return Promise.resolve(true);
+      }
+      if (prev?.state === 'none') return Promise.resolve(false);
+      if (this.discussionsAsk) return this.discussionsAsk.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll.discussions < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll.discussions = Date.now();
+      const ask = this.askDiscussions().finally(() => (this.discussionsAsk = null));
+      this.discussionsAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askDiscussions() {
+      let next;
+      try {
+        const data = await this.gql(DISCUSSIONS_QUERY);
+        next = data?.repository === null ? { state: 'none' } : discussionsOf(data?.repository);
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'notfound' || err?.status === 404) next = { state: 'none' };
+      }
+      this.data.discussions = next || { state: 'error', at: Date.now() };
       return true;
     }
 

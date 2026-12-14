@@ -2057,6 +2057,154 @@ test('hitos: un 404 o un 410 es «sin hitos» y no vuelve a preguntar; un fallo 
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).milestones.rows[0].url, 'https://ghe.example.com/o/r/milestone/2');
 });
 
+/* Discusiones sin respuesta (ítem 238): GraphQL `repository.discussions(answered: false)`, solo al abrir la salud y con
+   token, y solo lo que muestra la salud. */
+
+/** Una discusión como la da GraphQL, con lo que la consulta no pide pero un servidor podría mandar igual. */
+const discussion = (n, extra = {}) => ({
+  number: n,
+  title: `Pregunta ${n}`,
+  createdAt: new Date(Date.now() - (100 - n) * DAY).toISOString(),
+  closed: false,
+  isAnswered: false,
+  category: { name: 'Q&A', isAnswerable: true },
+  body: 'el texto entero de la discusión',
+  author: { login: 'quien-pregunta' },
+  ...extra,
+});
+const isDiscussions = (path, opts) => path === '/graphql' && /discussions\(/.test(JSON.parse(opts?.body || '{}').query || '');
+
+test('discusiones sin respuesta: una consulta GraphQL al abrir la salud, con token; las de preguntas, la más vieja primero, y solo lo que se muestra', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const now = Date.now();
+  const iso = (ms) => new Date(ms).toISOString();
+  let reply = {
+    hasDiscussionsEnabled: true,
+    discussions: {
+      pageInfo: { hasNextPage: false },
+      nodes: [
+        discussion(30, { createdAt: iso(now - 2 * DAY), category: { name: 'Ayuda', isAnswerable: true } }),
+        discussion(4, { createdAt: iso(now - 40 * DAY) }),
+        discussion(9, { createdAt: iso(now - 30 * DAY), category: { name: 'Anuncios', isAnswerable: false } }), // un anuncio no espera respuesta
+        discussion(10, { createdAt: iso(now - 20 * DAY), closed: true }), // cerrada: ya no espera
+        discussion(11, { createdAt: iso(now - 19 * DAY), isAnswered: true }), // respondida aunque llegue
+        discussion(12, { createdAt: iso(now - 18 * DAY), title: '  <img src=x onerror=alert(1)>\n  con\tespacios ', category: { name: '  Preguntas\n y  respuestas ', isAnswerable: true } }),
+        discussion(13, { createdAt: 'no es una fecha' }),
+        discussion(14, { title: '   ' }), // sin título: se salta
+        discussion(2.5), // sin número entero: se salta
+        discussion(15, { category: null }), // sin categoría: no se sabe si espera respuesta
+        discussion(16, { createdAt: iso(now - 10 * DAY) }),
+        discussion(17, { createdAt: iso(now - 5 * DAY) }),
+        null,
+      ],
+    },
+  };
+  const sent = [];
+  gh.override = (path, opts) => {
+    if (!isDiscussions(path, opts)) return null;
+    sent.push(JSON.parse(opts.body));
+    return { body: { data: { repository: reply } } };
+  };
+  const { src, errors, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(sent.length, 0, 'sin abrir la salud no se consulta');
+  assert.equal(await src.syncDiscussions(), true);
+  assert.equal(sent.length, 1, 'una consulta');
+  assert.match(sent[0].query, /discussions\(first: 100, answered: false, orderBy: \{ field: CREATED_AT, direction: ASC \}\)/, 'las sin respuesta, de la más vieja a la más nueva, 100 por página');
+  assert.deepEqual([sent[0].variables.owner, sent[0].variables.name], ['o', 'r']);
+  assert.equal(errors.length, 0);
+  const d = plain(src.data.discussions);
+  assert.deepEqual(d.list.map((x) => x.number), [4, 12, 16, 17, 30], 'las cinco más viejas de preguntas, abiertas y sin respuesta');
+  assert.equal(d.total, 6, 'seis esperan respuesta (la 13, sin fecha, va al final)');
+  assert.equal(d.more, false);
+  assert.deepEqual(d.list[1], { number: 12, title: '<img src=x onerror=alert(1)> con espacios', category: 'Preguntas y respuestas', created: now - 18 * DAY }, 'título y categoría en una línea');
+  const saved = JSON.stringify(d);
+  assert.ok(!/texto entero|quien-pregunta|Anuncios/.test(saved), `ni el texto ni quién la abrió quedan en la página: ${saved}`);
+  const v = plain(GB.health.compute(src.data, [], now).discussions);
+  assert.equal(v.state, 'ok');
+  assert.deepEqual([v.total, v.more, v.rows.length], [6, false, 5]);
+  assert.equal(v.rows[0].url, 'https://github.com/o/r/discussions/4', 'el enlace sale del repo');
+  assert.equal(await src.syncDiscussions(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  const [a, b] = await Promise.all([src.syncDiscussions(), src.syncDiscussions()]);
+  assert.deepEqual([a, b], [true, false], 'dos aperturas seguidas: una sola consulta en vuelo');
+  assert.equal(sent.length, 2);
+  // más de una página: lo dice
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: true }, nodes: Array.from({ length: 100 }, (_, i) => discussion(i + 1)) } };
+  assert.equal(await src.syncDiscussions(), true);
+  const many = plain(GB.health.compute(src.data, [], now).discussions);
+  assert.deepEqual([many.total, many.more, many.rows.map((r) => r.number)], [100, true, [1, 2, 3, 4, 5]]);
+  // ninguna sin respuesta: la sección lo dice
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: false }, nodes: [discussion(1, { isAnswered: true })] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.deepEqual(plain(GB.health.compute(src.data, [], now).discussions), { state: 'ok', rows: [], total: 0, more: false });
+  // las discusiones desactivadas: la sección no sale y no vuelve a preguntar
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: false, discussions: { pageInfo: { hasNextPage: false }, nodes: [] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.deepEqual(plain(src.data.discussions), { state: 'none' });
+  assert.equal(GB.health.compute(src.data, [], now).discussions, null);
+  src.lastPoll.discussions = Date.now() - 24 * 3600e3;
+  assert.equal(await src.syncDiscussions(), false, 'en esa visita no vuelve a preguntar');
+  assert.equal(sent.length, 5);
+  assert.equal(errors.length, 0);
+});
+
+test('discusiones sin respuesta: sin token no consulta y lo dice; un fallo se reintenta; la cuota lanza; un repo que no se ve no sale; en GitHub Enterprise va a su host', async () => {
+  {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    const { src, GB } = connect(gh);
+    await src.cycle();
+    gh.calls.length = 0;
+    assert.equal(await src.syncDiscussions(), true);
+    assert.equal(await src.syncDiscussions(), false, 'dice lo mismo: nada que rehacer');
+    assert.deepEqual(gh.calls.filter((c) => c.includes('graphql') || c.includes('discussions')), [], 'sin token, ninguna consulta');
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).discussions), { state: 'notoken' });
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  gh.override = (path, opts) => (isDiscussions(path, opts) ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  await assert.rejects(src.syncDiscussions(), (err) => err.kind === 'rate');
+  assert.equal(src.data.discussions ?? null, null, 'la cuota no cambia nada');
+  const ok = { body: { data: { repository: { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: false }, nodes: [discussion(1)] } } } } };
+  for (const r of [{ status: 502, body: { message: 'Bad Gateway' } }, { body: { errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }, { body: { data: { repository: { hasDiscussionsEnabled: true } } } }]) {
+    src.lastPoll.discussions = Date.now() - 16 * 60000;
+    reply = r;
+    assert.equal(await src.syncDiscussions(), true);
+    assert.equal(src.data.discussions.state, 'error', `${JSON.stringify(r).slice(0, 60)}: un fallo`);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).discussions), { state: 'error' });
+    reply = ok;
+    assert.equal(await src.syncDiscussions(), true, 'la próxima apertura vuelve a preguntar enseguida');
+    assert.equal(src.data.discussions.list.length, 1);
+  }
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { body: { data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.deepEqual(plain(src.data.discussions), { state: 'none' }, 'un repo que el token ya no ve: sin sección');
+  const ghe = fakeGitHub();
+  ghe.base = GHE;
+  ghe.repo.html_url = 'https://ghe.example.com/o/r';
+  ghe.push('main', 'a1');
+  const fetch0 = ghe.fetch; // GraphQL de Enterprise va a https://host/api/graphql, fuera de la base REST del GitHub simulado
+  ghe.fetch = (url, opts = {}) =>
+    url === 'https://ghe.example.com/api/graphql' && isDiscussions('/graphql', opts)
+      ? (ghe.urls.push(url), Promise.resolve(new Response(JSON.stringify(ok.body), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+      : fetch0(url, opts);
+  const c = connect(ghe, 'tok', GHE);
+  await c.src.cycle();
+  ghe.urls.length = 0;
+  assert.equal(await c.src.syncDiscussions(), true);
+  assert.deepEqual([...ghe.urls], ['https://ghe.example.com/api/graphql']);
+  assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).discussions.rows[0].url, 'https://ghe.example.com/o/r/discussions/1');
+});
+
 /* La cola de fusión (ítem 231): con token, la consulta de PRs de siempre pide la entrada de cada PR en la cola de su base
    (`mergeQueueEntry { position state estimatedTimeToMerge }`), sin otra consulta; un PR fuera de la cola no cambia. */
 

@@ -259,6 +259,19 @@ test('la demo trae sus alertas de Dependabot (ítem 232) sin consultar nada: abi
   assert.ok(GB);
 });
 
+test('la demo trae sus hitos (ítem 236) sin consultar nada: uno vencido primero, uno sin issues, uno sin fecha al final y sin enlace', () => {
+  const { src } = demo(7);
+  const health = vm.createContext({ window: { GB: {} } });
+  vm.runInContext(code('health.js'), health, { filename: 'health.js' });
+  const m = health.window.GB.health.compute(src.view(), [], Date.now()).milestones;
+  assert.equal(m?.state, 'ok', 'la salud de la demo muestra la sección');
+  assert.ok(m.rows[0].overdue, 'el primero es el vencido');
+  assert.ok(m.rows.some((r) => r.total === 0 && r.pct === null), 'uno sin issues');
+  assert.equal(m.rows.at(-1).due, null, 'el sin fecha va al final');
+  assert.ok(m.rows.every((r) => r.url === null), 'la demo no es un repo de GitHub: sin enlace');
+  assert.equal(typeof src.syncMilestones, 'undefined', 'y no tiene a quién preguntar');
+});
+
 test('la demo trae un PR en la cola de fusión (ítem 231): el aprobado de feature/login, el primero, esperando los checks', () => {
   for (const seed of [1, 7, 42]) {
     const { src } = demo(seed);

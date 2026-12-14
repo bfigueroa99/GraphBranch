@@ -304,6 +304,19 @@
       // las alertas de Dependabot abiertas, como las contaría la fuente de GitHub (solo las cifras, ítem 232): una de cada
       // gravedad por lo menos, para que se vean todas; la demo no es un repo de GitHub, así que la salud no lleva enlace
       this.data.dependabot = { state: 'ok', critical: 1, high: 2, medium: 4, low: 3, more: false };
+      // los hitos abiertos, como los daría la fuente de GitHub (ítem 236): uno vencido, uno con fecha, uno sin issues y uno
+      // sin fecha, en el orden en que la salud los muestra; la demo no es un repo de GitHub, así que no llevan enlace
+      this.data.milestones = {
+        state: 'ok',
+        list: [
+          { number: 3, title: 'v2.3 · login nuevo', open: 2, closed: 9, due: Date.now() - 2 * 864e5 },
+          { number: 4, title: 'v2.4 · modo oscuro', open: 5, closed: 3, due: Date.now() + 12 * 864e5 },
+          { number: 6, title: 'v3.0 · app de escritorio', open: 0, closed: 0, due: Date.now() + 60 * 864e5 },
+          { number: 5, title: 'Deuda técnica', open: 7, closed: 14, due: null },
+        ],
+        total: 4,
+        more: false,
+      };
       this.data.forks = [
         { fullName: 'maya-dev/orbita', url: 'https://github.com/maya-dev/orbita', pushedAt: Date.now() - 6 * 36e5, stars: 4 },
         { fullName: 'lucas-r/orbita', url: 'https://github.com/lucas-r/orbita', pushedAt: Date.now() - 9 * 864e5, stars: 0 },

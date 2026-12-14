@@ -317,6 +317,20 @@
         total: 4,
         more: false,
       };
+      // las discusiones sin respuesta, como las daría la fuente de GitHub con token (ítem 238): siete esperan respuesta y van
+      // las cinco más viejas, de dos categorías de preguntas; la demo no es un repo de GitHub, así que no llevan enlace
+      this.data.discussions = {
+        state: 'ok',
+        list: [
+          { number: 12, title: '¿Cómo se usa órbita detrás de un proxy?', category: 'Q&A', created: Date.now() - 41 * 864e5 },
+          { number: 15, title: 'El modo oscuro no respeta el tema del sistema', category: 'Ayuda', created: Date.now() - 23 * 864e5 },
+          { number: 18, title: '¿Se puede exportar el mapa a SVG?', category: 'Q&A', created: Date.now() - 9 * 864e5 },
+          { number: 21, title: 'Error al iniciar sesión con SSO', category: 'Ayuda', created: Date.now() - 3 * 864e5 },
+          { number: 22, title: '¿Hay planes para una app móvil?', category: 'Q&A', created: Date.now() - 20 * 36e5 },
+        ],
+        total: 7,
+        more: false,
+      };
       this.data.forks = [
         { fullName: 'maya-dev/orbita', url: 'https://github.com/maya-dev/orbita', pushedAt: Date.now() - 6 * 36e5, stars: 4 },
         { fullName: 'lucas-r/orbita', url: 'https://github.com/lucas-r/orbita', pushedAt: Date.now() - 9 * 864e5, stars: 0 },

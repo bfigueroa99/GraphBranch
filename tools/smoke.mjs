@@ -7453,6 +7453,120 @@ if (seccion('Hitos de GitHub en la salud'))
   await page.context().close();
 }
 
+if (seccion('Discusiones sin respuesta en la salud'))
+{
+  // ítem 238: con token, al abrir la salud, una consulta GraphQL de las discusiones sin respuesta y las 5 más viejas
+  const gh = fakeGitHub();
+  gh.repo('o/q'); // con discusiones sin respuesta
+  gh.repo('o/s'); // sin discusiones activadas
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  const asked = [];
+  const now = Date.now();
+  const disc = (n, title, days, category = 'Q&A', extra = {}) => ({ number: n, title, createdAt: new Date(now - days * 864e5).toISOString(), closed: false, isAnswered: false, category: { name: category, isAnswerable: true }, body: 'texto-secreto', ...extra });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', (r) => {
+    const u = new URL(r.request().url());
+    const { query = '', variables = {} } = u.pathname === '/graphql' && r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : {};
+    if (!/discussions\(/.test(query)) return gh.handle(r);
+    asked.push({ repo: `${variables.owner}/${variables.name}`, auth: r.request().headers().authorization || '' });
+    const repository =
+      variables.name === 'q'
+        ? {
+            hasDiscussionsEnabled: true,
+            discussions: {
+              pageInfo: { hasNextPage: false },
+              nodes: [
+                disc(3, '<img src=x onerror="document.body.dataset.pwned=1">', 50),
+                disc(5, 'Anuncio de la versión', 40, 'Anuncios', { category: { name: 'Anuncios', isAnswerable: false } }),
+                disc(6, '¿Cómo se configura el proxy?', 30, 'Ayuda'),
+                disc(7, 'Ya respondida', 20, 'Q&A', { isAnswered: true }),
+                ...[8, 9, 10, 11, 12].map((n, i) => disc(n, `Pregunta ${n}`, 10 - i)),
+              ],
+            },
+          }
+        : { hasDiscussionsEnabled: false, discussions: { pageInfo: { hasNextPage: false }, nodes: [] } };
+    return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' }, body: JSON.stringify({ data: { repository } }) });
+  });
+  const rows = () => page.$$eval('#hl-discussions .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside')?.textContent || '', href: e.getAttribute('href') })));
+  const text = (sel) => page.$eval(sel, (e) => e.textContent).catch(() => null);
+  await step(page, 'la demo muestra sus discusiones sin respuesta, las más viejas primero, sin consultarlas ni enlace', async () => {
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(5000) }).catch(() => {
+      throw new Error('la salud de la demo no muestra las discusiones');
+    });
+    const got = await rows();
+    if (got.length !== 5 || got[0].title !== '¿Cómo se usa órbita detrás de un proxy?' || !/^Q&A · /.test(got[0].aside)) throw new Error(`las discusiones dicen ${JSON.stringify(got)}`);
+    if ((await text('#hl-discussions h3')) !== 'Discusiones sin respuesta 7' || (await text('#hl-discussions-oldest')) !== 'Aquí van las 5 más viejas.') throw new Error(`el encabezado o la nota: ${await text('#hl-discussions')}`);
+    if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
+    if (asked.length) throw new Error(`la demo consultó las discusiones: ${JSON.stringify(asked)}`);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'sin token no consulta y dice cómo verlas', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&health=1`);
+    await loaded(page);
+    const hint = await page.waitForSelector('#health[open] #hl-discussions-notoken', { timeout: T(10000) });
+    if (!/^Con un token, aquí se cuentan las discusiones de GitHub/.test(await hint.textContent())) throw new Error(`sin token dice ${await hint.textContent()}`);
+    await page.waitForTimeout(500);
+    if (asked.length) throw new Error(`sin token se consultaron las discusiones: ${JSON.stringify(asked)}`);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'con token, una consulta al abrir la salud (y no otra al volver a abrirla), las de preguntas sin respuesta, la más vieja primero, con su enlace', async () => {
+    await page.evaluate(() => localStorage.setItem('graphbranch:token', JSON.stringify('ghp_discusiones0123')));
+    await page.goto(`${base}/index.html?lang=es&repo=o/q`);
+    await loaded(page);
+    await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
+    await page.waitForTimeout(1500);
+    if (asked.length) throw new Error(`se consultaron las discusiones sin abrir la salud: ${JSON.stringify(asked)}`);
+    await page.click('#health-btn');
+    await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(8000) });
+    const got = await rows();
+    if (JSON.stringify(got.map((r) => r.title)) !== JSON.stringify(['<img src=x onerror="document.body.dataset.pwned=1">', '¿Cómo se configura el proxy?', 'Pregunta 8', 'Pregunta 9', 'Pregunta 10'])) throw new Error(`el orden o el filtro: ${JSON.stringify(got)}`);
+    if (got[0].href !== 'https://github.com/o/q/discussions/3' || !/^Q&A · \S/.test(got[0].aside) || !/^Ayuda · /.test(got[1].aside)) throw new Error(`la primera fila: ${JSON.stringify(got.slice(0, 2))}`);
+    if ((await text('#hl-discussions h3')) !== 'Discusiones sin respuesta 7') throw new Error(`el encabezado: ${await text('#hl-discussions h3')}`);
+    if (asked.length !== 1 || asked[0].repo !== 'o/q' || asked[0].auth !== 'Bearer ghp_discusiones0123') throw new Error(`consultas: ${JSON.stringify(asked)}`);
+    const html = await page.$eval('#health', (e) => e.innerHTML);
+    if (/texto-secreto|Anuncio de la versión|Ya respondida|<img/.test(html)) throw new Error('el texto, un anuncio o una respondida entraron a la página');
+    if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
+    await page.keyboard.press('Escape');
+    await page.click('#health-btn');
+    await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(5000) });
+    await page.waitForTimeout(500);
+    if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
+    await page.keyboard.press('Escape');
+  }, { allow: /404/ }); // el GitHub simulado no tiene el GraphQL del ciclo ni Dependabot: la fuente sigue por REST
+  await step(page, 'a 320 px y en árabe, las discusiones no desbordan el panel y van de derecha a izquierda', async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/q&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(10000) });
+    const m = await page.evaluate(() => {
+      const w = document.querySelector('#health .tr-wrap');
+      const a = document.querySelector('#hl-discussions .hl-row').getBoundingClientRect();
+      return { sw: w.scrollWidth, cw: w.clientWidth, dir: getComputedStyle(document.querySelector('#hl-discussions')).direction, row: [Math.round(a.width), Math.round(a.height)] };
+    });
+    if (m.sw > m.cw) throw new Error(`las discusiones desbordan el panel: scrollWidth ${m.sw} > clientWidth ${m.cw}`);
+    if (m.dir !== 'rtl') throw new Error(`las discusiones no van de derecha a izquierda en árabe: ${m.dir}`);
+    if (m.row[0] < 24 || m.row[1] < 24) throw new Error(`la fila es chica para pulsarla: ${m.row.join('×')} px`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  }, { allow: /404/ });
+  await step(page, 'un repo sin discusiones activadas no muestra la sección ni vuelve a preguntar', async () => {
+    const before = asked.length;
+    await page.goto(`${base}/index.html?lang=es&repo=o/s&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open]', { timeout: T(10000) });
+    await page.waitForTimeout(1500);
+    if (asked.length !== before + 1) throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
+    if (await page.$('#hl-discussions')) throw new Error('sin discusiones salió la sección');
+    await page.keyboard.press('Escape');
+    await page.click('#health-btn');
+    await page.waitForTimeout(800);
+    if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
+  }, { allow: /404/ });
+  await page.context().close();
+}
+
 if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
 {
   // ítem 231: con token, la consulta de PRs de siempre trae la entrada de cada uno en la cola de fusión de su base; la

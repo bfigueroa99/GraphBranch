@@ -272,6 +272,19 @@ test('la demo trae sus hitos (ítem 236) sin consultar nada: uno vencido primero
   assert.equal(typeof src.syncMilestones, 'undefined', 'y no tiene a quién preguntar');
 });
 
+test('la demo trae sus discusiones sin respuesta (ítem 238) sin consultar nada: siete, las cinco más viejas primero y sin enlace', () => {
+  const { src } = demo(7);
+  const health = vm.createContext({ window: { GB: {} } });
+  vm.runInContext(code('health.js'), health, { filename: 'health.js' });
+  const d = health.window.GB.health.compute(src.view(), [], Date.now()).discussions;
+  assert.equal(d?.state, 'ok', 'la salud de la demo muestra la sección');
+  assert.equal(d.total, 7);
+  assert.equal(d.rows.length, 5);
+  assert.ok(d.rows.every((r, i) => i === 0 || r.created >= d.rows[i - 1].created), 'la más vieja primero');
+  assert.ok(d.rows.every((r) => r.category && r.url === null), 'con su categoría y, como la demo no es un repo de GitHub, sin enlace');
+  assert.equal(typeof src.syncDiscussions, 'undefined', 'y no tiene a quién preguntar');
+});
+
 test('la demo trae un PR en la cola de fusión (ítem 231): el aprobado de feature/login, el primero, esperando los checks', () => {
   for (const seed of [1, 7, 42]) {
     const { src } = demo(seed);

@@ -2313,6 +2313,29 @@
     return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}</section>`;
   }
 
+  /** Las discusiones de GitHub sin respuesta (ítem 238): cuántas hay y las más viejas, cada una con su categoría y hace
+      cuánto se abrió; cada fila lleva a su página, salvo en la demo. Sin token, ninguna o con un fallo, lo dice; sin
+      consulta o sin discusiones, no sale. El título y la categoría los escribió alguien: van como texto. */
+  function discussionsHtml(d) {
+    if (!d) return '';
+    const head = (n) => `<h3>${U.esc(t('health.discussions'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    const note = (id, key, p) => `<p class="hl-none" id="hl-discussions-${id}">${U.esc(t(key, p))}</p>`;
+    if (d.state === 'notoken') return `<section class="hl-sec" id="hl-discussions">${head('')}${note('notoken', 'health.discussionsNoToken')}</section>`;
+    if (d.state !== 'ok') return `<section class="hl-sec" id="hl-discussions">${head('')}${note('error', 'health.discussionsError')}</section>`;
+    if (!d.total) return `<section class="hl-sec" id="hl-discussions">${head('0')}${note('zero', 'health.discussionsZero')}</section>`;
+    const now = Date.now();
+    const rows = d.rows
+      .map((r) => {
+        const aside = [r.category, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · ');
+        const body = `<span class="hl-main">${U.esc(r.title)}</span>${aside ? `<span class="hl-aside">${U.esc(aside)}</span>` : ''}`;
+        return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
+      })
+      .join('');
+    const n = U.fmtNum(d.total) + (d.more ? '+' : '');
+    const tail = d.more || d.total > d.rows.length ? note('oldest', 'health.discussionsOldest', { shown: U.fmtNum(d.rows.length) }) : '';
+    return `<section class="hl-sec" id="hl-discussions">${head(n)}<ul class="hl-list" data-list="discussions">${rows}</ul>${tail}</section>`;
+  }
+
   /** La firma de un commit en palabras (ítem 230), para las filas de la salud: sin firma, o firmado sin verificar con el
       motivo que da GitHub. */
   const sigText = (r) => (r.state === 'UNSIGNED' ? t('tip.sigNone') : t('tip.sigBad', { reason: r.state }));
@@ -2377,6 +2400,7 @@
       }</section>` +
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
+      discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
@@ -2658,6 +2682,7 @@
     if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
+    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
     if (asked.syncFirstCommits) {
       const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
       asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});

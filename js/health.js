@@ -1,7 +1,7 @@
 /* GraphBranch — salud del repo: lo que ya está cargado, leído como señales de equipo.
    Ramas sin actividad hace más de 30 días y sin PR, pull requests abiertos por edad y por estado (borrador, checks en rojo, aprobado, esperando revisión) y los que llevan más de 7 días sin ninguna revisión, cuánto tardaron
    en fusionarse los últimos, el ritmo de merges y releases y, los PRs fusionados y abiertos, los issues cerrados y las ramas nuevas y los commits, sus autores distintos y los autores nuevos por semana y, en el idioma de DORA, la frecuencia de
-   despliegues (cada release cuenta como uno, también por semana) y el tiempo de entrega (de abierto a fusionado), el estado del último despliegue de cada entorno y las estrellas nuevas de la semana frente a las de la anterior y, con lo que trajo la fuente al abrir el panel, las líneas añadidas y borradas por semana y el puntaje de OpenSSF Scorecard con sus comprobaciones más bajas y las alertas de Dependabot abiertas por gravedad y los hitos abiertos con su avance, y los commits de la rama por defecto de las últimas 4 semanas sin firma verificada (de las fuentes que dan la firma). No hace ninguna consulta: parte del
+   despliegues (cada release cuenta como uno, también por semana) y el tiempo de entrega (de abierto a fusionado), el estado del último despliegue de cada entorno y las estrellas nuevas de la semana frente a las de la anterior y, con lo que trajo la fuente al abrir el panel, las líneas añadidas y borradas por semana y el puntaje de OpenSSF Scorecard con sus comprobaciones más bajas y las alertas de Dependabot abiertas por gravedad y los hitos abiertos con su avance y las discusiones sin respuesta, y los commits de la rama por defecto de las últimas 4 semanas sin firma verificada (de las fuentes que dan la firma). No hace ninguna consulta: parte del
    estado del grafo y de la actividad que ya llegó, y cuenta lo que pasa en el repo, no a personas. */
 (function (GB) {
   'use strict';
@@ -72,6 +72,23 @@
       });
     if (!rows.length) return null;
     return { state: 'ok', rows, hidden: Math.max(0, count(d.total) - rows.length), more: !!d.more };
+  }
+
+  /** Las discusiones sin respuesta que trajo la fuente al abrir el panel (`data.discussions`, ítem 238) listas para mostrar:
+      null sin consulta (otra fuente, un repo local) o con un repo sin discusiones (la sección no sale); `{ state }` sin
+      token (`notoken`) o con un fallo (`error`, también un estado que no se conoce); y con la respuesta, cuántas hay sin
+      respuesta (`total`; `more`: más de una página), las más viejas con su categoría, cuándo se abrieron y el enlace a su
+      página (null sin repo de verdad, como en la demo). */
+  function discussionsView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state === 'notoken') return { state: 'notoken' };
+    if (d.state !== 'ok') return { state: 'error' };
+    const rows = (Array.isArray(d.list) ? d.list : [])
+      .filter((x) => x && Number.isInteger(x.number) && x.number > 0 && typeof x.title === 'string' && x.title)
+      .map((x) => ({ number: x.number, title: x.title, category: typeof x.category === 'string' ? x.category : '', created: Number.isFinite(x.created) && x.created > 0 ? x.created : null, url: repoUrl ? `${repoUrl}/discussions/${x.number}` : null }));
+    const total = Math.max(rows.length, Number.isFinite(d.total) && d.total > 0 ? Math.floor(d.total) : 0);
+    if (!total && d.more) return null; // la primera página fue toda de anuncios o ideas y hay otra: no se sabe, y no se dice «ninguna»
+    return { state: 'ok', rows, total, more: !!d.more };
   }
 
   /** Cuenta los eventos (releases, PRs fusionados, PRs abiertos, issues cerrados, ramas creadas, forks nuevos…) de cada una de las últimas WEEKS semanas (bloques de 7 días hacia atrás desde `now`). */
@@ -508,6 +525,7 @@
       code: data.codeFreq ? { pending: data.codeFreq.state === 'pending' } : null, // las líneas por semana: null sin consulta; pending si GitHub todavía las calcula (202)
       scorecard: scorecardView(data.scorecard), // OpenSSF Scorecard: null sin consulta; sin análisis, un fallo, o el puntaje con las comprobaciones más bajas
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
+      discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)

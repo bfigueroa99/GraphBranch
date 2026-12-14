@@ -632,6 +632,17 @@ test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo n
   assert.equal(src.data.milestones ?? null, null, 'la salud no muestra la sección');
 });
 
+test('las discusiones sin respuesta (ítem 238) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
+  for (const opts of [{}, { token: 'de-codeberg' }]) {
+    const cb = repo();
+    const { src } = connect(cb, opts);
+    await src.cycle();
+    assert.equal(await src.syncDiscussions(), false);
+    assert.ok(cb.calls.every((c) => !/graphql|discussions/.test(c)), `consultó ${JSON.stringify(cb.calls.filter((c) => /graphql|discussions/.test(c)))}`);
+    assert.equal(src.data.discussions ?? null, null, 'la salud no muestra la sección');
+  }
+});
+
 test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
   for (const opts of [{}, { token: 'de-codeberg' }]) {
     const cb = repo();

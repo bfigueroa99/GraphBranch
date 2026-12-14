@@ -843,6 +843,7 @@ GB.i18n.define('hi', {
   'digest.newcomers': 'नए योगदानकर्ता: {n}',
   'digest.newbranches': 'नई ब्रांच: {n}',
   'digest.newstars': 'नए स्टार: {n}',
+  'digest.newforks': 'नए फ़ोर्क: {n}',
   'digest.branch': 'सबसे सक्रिय ब्रांच',
   'digest.org': '{owner} का साप्ताहिक सारांश',
   'constellation.title': 'तारामंडल',

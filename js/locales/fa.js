@@ -886,6 +886,7 @@ GB.i18n.define('fa', {
   'digest.newcomers': 'مشارکت‌کنندگان جدید: {n}',
   'digest.newbranches': 'شاخه‌های جدید: {n}',
   'digest.newstars': 'ستاره\u200cهای تازه: {n}',
+  'digest.newforks': 'فورک‌های تازه: {n}',
   'digest.branch': 'فعال‌ترین شاخه',
   'digest.org': 'خلاصه هفته {owner}',
   'constellation.title': 'صورت فلکی',

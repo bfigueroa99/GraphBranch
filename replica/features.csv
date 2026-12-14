@@ -48,6 +48,8 @@ Varios perfiles o cuentas,cuentas,should,yes,partial,"un token por servicio y ha
 Temas claro y oscuro,interfaz,should,yes,yes,
 Atajos de teclado,interfaz,should,yes,yes,"README: Controles"
 Enlaces profundos a un repo y su vista,compartir,should,yes,yes,"README: URL para compartir (repo vista filtros)"
+Explicar commits con IA,ia,could,yes,skip,"sin servicios externos ni telemetría (lo que no cambia); notas de versión y portada releídas el 2026-12-14"
+Rebase de toda una pila de PRs,operaciones,could,yes,skip,"escribe en el repo (12.7.1, 2026-12-01); GraphBranch dibuja las pilas pero no las mueve"
 Vista 3D y modo galaxias,grafo,could,no,yes,"original de GraphBranch"
 Replay de la historia y video,salidas,could,no,yes,"original de GraphBranch"
 Widget embebible y capa para streaming,plataformas,could,no,yes,"original de GraphBranch (?embed=1)"

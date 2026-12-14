@@ -1,5 +1,5 @@
 /* GraphBranch — resumen de la semana: lo que pasó en los últimos 7 días, con lo ya cargado.
-   Commits, autores nuevos, estrellas nuevas, pull requests fusionados (y quién los fusionó) y abiertos (y quién abrió más), issues cerrados (y quién cerró más), releases, quién aportó y la rama más activa. No hace ninguna
+   Commits, autores nuevos, estrellas y forks nuevos, pull requests fusionados (y quién los fusionó) y abiertos (y quién abrió más), issues cerrados (y quién cerró más), releases, quién aportó y la rama más activa. No hace ninguna
    consulta; sale como Markdown para copiar o guardar. Lo que no llegó a cargarse no cuenta: es un
    resumen de lo visible, no del repo entero. */
 (function (GB) {
@@ -83,6 +83,20 @@
     }
     let newStars = 0;
     for (const time of firstStar.values()) if (time > since && time <= now) newStars++;
+
+    // forks nuevos en la semana: cada fork (su nombre completo, sin distinguir mayúsculas) una vez, con la hora en que se vio
+    // primero, como en el panel de salud: uno que ya se había visto antes de la semana no cuenta; sin nombre, cada actividad
+    // cuenta sola (por su id)
+    const firstFork = new Map();
+    for (const a of acts) {
+      if (a.kind !== 'fork' || !a.time) continue;
+      const name = String(a.detail || '').trim().toLowerCase();
+      const k = name ? `f:${name}` : a.id;
+      if (k == null) continue;
+      if (!firstFork.has(k) || a.time < firstFork.get(k)) firstFork.set(k, a.time);
+    }
+    let newForks = 0;
+    for (const time of firstFork.values()) if (time > since && time <= now) newForks++;
 
     const seenIds = new Set();
     const inWeek = (a, kind) => a.kind === kind && a.time && a.time > since && a.time <= now && !seenIds.has(a.id) && seenIds.add(a.id);
@@ -172,6 +186,7 @@
       perDay,
       newBranches: bornNames.size, // ramas creadas en la semana, de las actividades ya cargadas
       newStars, // estrellas nuevas en la semana (cada usuario una vez), de las actividades ya cargadas
+      newForks, // forks nuevos en la semana (cada fork una vez), de las actividades ya cargadas
       newcomers: [...people.keys()].filter((who) => !before.has(who)).length, // con lo cargado: sin commit anterior a la semana
       merged: { total: merged.length, rows: merged.slice(0, LIST) },
       opened: { total: opened.length, rows: opened.slice(0, LIST) },
@@ -190,7 +205,7 @@
   /** Texto que va en una línea de Markdown: sin saltos ni caracteres que lo rompan. */
   const md = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/([\\`*_{}[\]<>|])/g, '\\$1');
 
-  /** Markdown del resumen. `t`: las etiquetas ya traducidas { head, commits, perday, newstars, merged, mergers, closed, closers, releases, tags, people,
+  /** Markdown del resumen. `t`: las etiquetas ya traducidas { head, commits, perday, newstars, newforks, merged, mergers, closed, closers, releases, tags, people,
       branch }; `none`: el texto de «nada»; `fmtDate`: cómo escribir un día. */
   function toMarkdown(d, repo, t, fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10), none = '—') {
     const out = [`# ${md(t.head.replace('{repo}', repo))}`, '', `${fmtDate(d.since)} – ${fmtDate(d.now)}`, '', `- ${t.commits.replace('{n}', d.commits)}`];
@@ -198,6 +213,7 @@
     if (d.newcomers && t.newcomers) out.push(`- ${t.newcomers.replace('{n}', d.newcomers)}`);
     if (d.newBranches && t.newbranches) out.push(`- ${t.newbranches.replace('{n}', d.newBranches)}`);
     if (d.newStars && t.newstars) out.push(`- ${t.newstars.replace('{n}', d.newStars)}`);
+    if (d.newForks && t.newforks) out.push(`- ${t.newforks.replace('{n}', d.newForks)}`);
     if (d.branch) out.push(`- ${t.branch}: \`${String(d.branch.name).replace(/`/g, "'")}\` (${d.branch.commits})`);
     const link = (r, text) => (r.url && /^https?:\/\//.test(r.url) ? `[${text}](${r.url.replace(/[()\s]/g, encodeURIComponent)})` : text);
     out.push('', `## ${t.merged} (${d.merged.total})`, '');
@@ -291,6 +307,7 @@
     if (d.newcomers && t.newcomers) L.push({ text: cut(t.newcomers.replace('{n}', d.newcomers)), kind: 'row' });
     if (d.newBranches && t.newbranches) L.push({ text: cut(t.newbranches.replace('{n}', d.newBranches)), kind: 'row' });
     if (d.newStars && t.newstars) L.push({ text: cut(t.newstars.replace('{n}', d.newStars)), kind: 'row' });
+    if (d.newForks && t.newforks) L.push({ text: cut(t.newforks.replace('{n}', d.newForks)), kind: 'row' });
     if (d.branch) L.push({ text: cut(`${t.branch}: ${flat(d.branch.name)} (${d.branch.commits})`), kind: 'row' });
     const section = (label, total, rows) => {
       L.push({ text: `${label} (${total})`, kind: 'head' });

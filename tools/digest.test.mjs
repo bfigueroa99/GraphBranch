@@ -279,6 +279,35 @@ test('estrellas nuevas: las de la semana, cada usuario una vez, en Markdown e im
   assert.ok(!imageLines(sin, 'a/b', t).some((l) => /Estrellas:/.test(l.text)));
 });
 
+test('forks nuevos: los de la semana, cada fork una vez, en Markdown e imagen (ítem 199)', () => {
+  const fork = (id, name, days) => ({ id, kind: 'fork', time: ago(days), ...(name === undefined ? {} : { detail: name }) });
+  const forks = [
+    fork('f1', 'Ana/repo', 2),
+    fork('f2', 'ana/REPO', 1), // el mismo fork con otras mayúsculas (el feed y el sondeo): una vez
+    fork('f3', 'beto/repo', 3),
+    fork('f4', 'carla/repo', 10), // de la semana anterior: no cuenta
+    fork('f5', 'carla/repo', 1), // y verlo otra vez esta semana tampoco: se vio primero antes
+    fork('f6', undefined, 4), // sin nombre: cuenta solo
+    fork('f6', undefined, 4), // la misma actividad repetida: una vez
+    fork('f7', 'dani/repo', 9), // de la semana anterior
+    { id: 'f8', kind: 'fork', detail: 'eva/repo' }, // sin hora: no cuenta
+    { id: 'f9', kind: 'star', time: ago(1), actor: { login: 'fede' } }, // una estrella no es un fork
+  ];
+  const d = compute(repo(), [...acts, ...forks], NOW);
+  assert.equal(d.newForks, 3); // ana/repo (una vez), beto/repo y el sin nombre
+  const t = { head: 'S', commits: 'C {n}', merged: 'M', releases: 'R', people: 'P', branch: 'B', newstars: 'Estrellas: {n}', newforks: 'Forks: {n}' };
+  const md = toMarkdown(d, 'a/b', t);
+  assert.match(md, /- Estrellas: 1\n- Forks: 3\n/); // debajo de las estrellas nuevas
+  assert.ok(imageLines(d, 'a/b', t).some((l) => l.text === 'Forks: 3' && l.kind === 'row'));
+  // dos semanas fabricadas: corrido el reloj una semana atrás, los de esa semana son carla/repo y dani/repo
+  const antes = compute(repo(), [...acts, ...forks], NOW - 7 * DAY);
+  assert.equal(antes.newForks, 2);
+  const sin = compute(repo(), acts, NOW);
+  assert.equal(sin.newForks, 0);
+  assert.doesNotMatch(toMarkdown(sin, 'a/b', t), /Forks:/);
+  assert.ok(!imageLines(sin, 'a/b', t).some((l) => /Forks:/.test(l.text)));
+});
+
 test('commits por día: siete cifras, del día más viejo al de hoy', () => {
   const d = compute(repo(), acts, NOW);
   assert.deepEqual([...d.perDay], [0, 1, 0, 0, 1, 1, 2]); // el de hace 40 días no cuenta; el de «ahora» cae en el último día

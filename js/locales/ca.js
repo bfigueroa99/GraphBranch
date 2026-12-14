@@ -843,6 +843,7 @@ GB.i18n.define('ca', {
   'digest.newcomers': 'Autors nous: {n}',
   'digest.newbranches': 'Branques noves: {n}',
   'digest.newstars': 'Estrelles noves: {n}',
+  'digest.newforks': 'Forks nous: {n}',
   'digest.branch': 'Branca més activa',
   'digest.org': 'Resum de la setmana de {owner}',
   'constellation.title': 'Constel·lació',

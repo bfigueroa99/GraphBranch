@@ -886,6 +886,7 @@ GB.i18n.define('ur', {
   'digest.newcomers': 'نئے معاونین: {n}',
   'digest.newbranches': 'نئی برانچیں: {n}',
   'digest.newstars': 'نئے ستارے: {n}',
+  'digest.newforks': 'نئے فورکس: {n}',
   'digest.branch': 'سب سے فعال برانچ',
   'digest.org': '{owner} کا ہفتہ وار خلاصہ',
   'constellation.title': 'برج',

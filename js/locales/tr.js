@@ -843,6 +843,7 @@ GB.i18n.define('tr', {
   'digest.newcomers': 'Yeni katkıda bulunanlar: {n}',
   'digest.newbranches': 'Yeni dallar: {n}',
   'digest.newstars': 'Yeni yıldızlar: {n}',
+  'digest.newforks': 'Yeni fork\'lar: {n}',
   'digest.branch': 'En etkin dal',
   'digest.org': '{owner} haftalık özeti',
   'constellation.title': 'Takımyıldızı',

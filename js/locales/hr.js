@@ -851,6 +851,7 @@ GB.i18n.define('hr', {
   'digest.newcomers': 'Novi suradnici: {n}',
   'digest.newbranches': 'Nove grane: {n}',
   'digest.newstars': 'Nove zvjezdice: {n}',
+  'digest.newforks': 'Novi forkovi: {n}',
   'digest.branch': 'Najaktivnija grana',
   'digest.org': 'Tjedni sažetak za {owner}',
   'constellation.title': 'Zviježđe',

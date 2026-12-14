@@ -386,6 +386,53 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** el panel de salud podría contar las alertas abiertas por gravedad con una consulta al abrirlo, con el
   token de siempre y solo si tiene el permiso; sin él, decirlo y no insistir.
 
+### 2026-12-14 · Hitos de un repo de GitHub (API REST)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/milestones` lista los hitos de un repo (`state` open, closed o all;
+  orden por `due_on` o `completeness`), cada uno con `title`, `open_issues`, `closed_issues` y `due_on`.
+- **Fuente:** https://docs.github.com/en/rest/issues/milestones (consultada el 2026-12-14)
+- **Implica:** el panel de salud podría mostrar el avance de cada hito abierto (cerrados sobre el total y su
+  fecha) con una consulta al abrirlo, para los equipos que planifican con hitos. La página no dice si se lee sin
+  token en un repo público («no consta»): se comprueba al construir.
+
+### 2026-12-14 · Avisos de seguridad publicados de un repo de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/security-advisories` lista los avisos de seguridad del repo; con
+  `state=published`, los publicados, cada uno con `ghsa_id`, `cve_id`, `severity`, `summary` y `published_at`.
+- **Fuente:** https://docs.github.com/en/rest/security-advisories/repository-advisories (consultada el 2026-12-14)
+- **Implica:** la página dice que cualquiera puede ver un aviso publicado de un repo público; el panel de salud
+  podría listar los publicados con su gravedad y su fecha, distinto de las alertas de Dependabot (que piden
+  permiso de administración).
+
+### 2026-12-14 · Discusiones de GitHub (GraphQL)
+
+- **Qué es:** `repository.discussions` lista las discusiones de un repo, con filtro `answered` y orden por
+  `CREATED_AT` o `UPDATED_AT`; cada una trae `title`, `createdAt`, `isAnswered`, `answer`, `category` y
+  `comments.totalCount`. Para un repo público pide un token con `public_repo`.
+- **Fuente:** https://docs.github.com/en/graphql/guides/using-the-graphql-api-for-discussions (consultada el 2026-12-14)
+- **Implica:** hoy el feed solo muestra las discusiones nuevas y sus comentarios; con token, el panel de salud
+  podría contar las preguntas sin respuesta y su edad, como hace con los issues abiertos.
+
+### 2026-12-14 · GitHub Projects (GraphQL)
+
+- **Qué es:** los Projects se leen con la API GraphQL (`ProjectV2`): sus `items`, con `fieldValues` (el
+  `Status` es un campo de selección única) y su `content` (issue, PR o borrador). Leer pide un token con
+  `read:project`; sin permiso, un ítem sale como `REDACTED`. La página no dice si un project público se lee sin
+  token («no consta»).
+- **Fuente:** https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects (consultada el 2026-12-14)
+- **Implica:** un tablero del project (columnas por `Status`) junto al grafo, con las ramas de cada issue o PR,
+  para los equipos que planifican en Projects; pide un permiso más del token.
+
+### 2026-12-14 · Gerrit (API REST)
+
+- **Qué es:** el servidor de revisión de código de Android, Chromium y Go, entre otros. Su API REST responde
+  sin autenticar con lo que un anónimo puede leer; cada respuesta JSON empieza con `)]}'`, que hay que quitar;
+  con token, el prefijo `/a/`. El acceso desde otro origen (CORS) existe solo si el administrador configuró
+  `site.allowOriginRegex`. Paginación: no consta en esa página.
+- **Fuente:** https://gerrit-review.googlesource.com/Documentation/rest-api.html (consultada el 2026-12-14)
+- **Implica:** una fuente nueva para un público que hoy no llega (proyectos grandes en Gerrit); por el CORS, la
+  primera entrega encaja en la app de escritorio, y en la web solo donde el servidor lo permita.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -570,7 +617,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Más de dos cuentas de GitHub | Fuentes | 2×2/2 | 2,0 | Replica (GitKraken) | ítem 212 |
 | Cargar más historia de una rama | Escala | 2×2/2 | 2,0 | Replica (GitKraken) | ítem 213 |
 | Constelación de una organización entera | Escala | 2×2/3 | 1,3 | GitKraken, Mapa de alcance | ítem 214 |
-| Galaxias por antigüedad del último cambio (carpetas locales) | Análisis | 1×2/2 | 1,0 | Git Truck | candidata |
+| Galaxias por antigüedad del último cambio (carpetas locales) | Análisis | 1×2/2 | 1,0 | Git Truck | ítem 241 |
+| Hitos de GitHub en la salud del repo | Análisis | 2×2/2 | 2,0 | API de hitos de GitHub | ítem 236 |
+| Avisos de seguridad publicados en la salud del repo | Análisis | 2×2/2 | 2,0 | Avisos de seguridad de GitHub | ítem 237 |
+| Discusiones de GitHub sin respuesta | Datos | 2×2/2 | 2,0 | Discusiones de GitHub | ítem 238 |
+| Tablero de un GitHub Project | Datos | 2×2/3 | 1,3 | GitHub Projects | ítem 239 |
+| Gerrit como fuente (escritorio) | Fuentes | 2×2/3 | 1,3 | Gerrit | ítem 240 |
 | Una tarea de GitHub Classroom: los repos de un prefijo | Público | 2×3/2 | 3,0 | GitHub Classroom | ítem 216 |
 | Salud del repo: el tiempo de ciclo de un PR por etapas | Análisis | 2×2/2 | 2,0 | Swarmia | ítem 217 |
 | Puntaje de OpenSSF Scorecard en la salud | Datos | 2×2/2 | 2,0 | OpenSSF Scorecard | ítem 218 |

@@ -843,6 +843,7 @@ GB.i18n.define('ko', {
   'digest.newcomers': '새 기여자: {n}',
   'digest.newbranches': '새 브랜치: {n}',
   'digest.newstars': '새 스타: {n}',
+  'digest.newforks': '새 포크: {n}',
   'digest.branch': '가장 활발한 브랜치',
   'digest.org': '{owner} 주간 요약',
   'constellation.title': '별자리',

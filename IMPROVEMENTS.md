@@ -771,5 +771,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— (esfuerzo 2, un solo frente; ni CSP, ni token nuevo, ni lo guardado, ni la URL) · revisión=3 hallazgos (3 arreglados), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (sin CRITICAL ni HIGH; esquema de GraphQL, escapado, enlaces, CSP y token en orden): MEDIUM, una primera página toda de cerradas o anuncios con otra detrás decía «ninguna» (ahora `states: [OPEN]` y la sección no sale en ese caso); LOW, la cifra contaba las cerradas de la página (lo mismo); LOW, un token rechazado se volvía a preguntar en cada apertura (ahora «sin discusiones», como Dependabot); cada uno con su prueba · verificación=— (en su lugar, el ciclo rojo-verde de las pruebas y del smoke)
 - Reclamo: loop/326, sin colisión
 - Issues: sin pedidos
-- Validado: pendiente
+- Validado: 1012 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) en verde; e2e no corridas (saltadas por --sin-e2e). e2e (web y escritorio): sin verificar (Electron no disponible: `npm run check` salió 2 al no poder instalarlo, y el cambio no toca `electron/`).
 - **Siguiente:** iteración 327, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)

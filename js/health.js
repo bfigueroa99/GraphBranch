@@ -87,6 +87,7 @@
       .filter((x) => x && Number.isInteger(x.number) && x.number > 0 && typeof x.title === 'string' && x.title)
       .map((x) => ({ number: x.number, title: x.title, category: typeof x.category === 'string' ? x.category : '', created: Number.isFinite(x.created) && x.created > 0 ? x.created : null, url: repoUrl ? `${repoUrl}/discussions/${x.number}` : null }));
     const total = Math.max(rows.length, Number.isFinite(d.total) && d.total > 0 ? Math.floor(d.total) : 0);
+    if (!total && d.more) return null; // la primera página fue toda de anuncios o ideas y hay otra: no se sabe, y no se dice «ninguna»
     return { state: 'ok', rows, total, more: !!d.more };
   }
 

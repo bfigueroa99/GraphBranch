@@ -187,7 +187,7 @@
   const DISCUSSIONS_QUERY = `query($owner: String!, $name: String!) {
     repository(owner: $owner, name: $name) {
       hasDiscussionsEnabled
-      discussions(first: ${DISCUSSIONS_PAGE}, answered: false, orderBy: { field: CREATED_AT, direction: ASC }) {
+      discussions(first: ${DISCUSSIONS_PAGE}, answered: false, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) {
         pageInfo { hasNextPage }
         nodes { number title createdAt closed isAnswered category { name isAnswerable } }
       }
@@ -977,7 +977,7 @@
     }
 
     /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con
-        `answered: false`, de la más vieja a la más nueva, 100 por página), solo cuando el panel de salud lo pide, no más de
+        `answered: false` y abiertas, de la más vieja a la más nueva, 100 por página), solo cuando el panel de salud lo pide, no más de
         una cada 15 minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise (las fuentes que heredan de esta no la
         hacen) y solo con token, porque GraphQL lo pide siempre: sin él no se pregunta, y la salud dice cómo verlas. Un repo
         sin las discusiones activadas, o que el token ya no ve, queda como «sin discusiones», la salud no muestra nada y en
@@ -1008,7 +1008,7 @@
         next = data?.repository === null ? { state: 'none' } : discussionsOf(data?.repository);
       } catch (err) {
         if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
-        if (err?.kind === 'notfound' || err?.status === 404) next = { state: 'none' };
+        if (err?.kind === 'notfound' || err?.kind === 'auth' || err?.status === 404) next = { state: 'none' }; // el token rechazado: como Dependabot, no se vuelve a preguntar en esta visita
       }
       this.data.discussions = next || { state: 'error', at: Date.now() };
       return true;

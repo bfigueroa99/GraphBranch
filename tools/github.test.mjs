@@ -2111,7 +2111,7 @@ test('discusiones sin respuesta: una consulta GraphQL al abrir la salud, con tok
   assert.equal(sent.length, 0, 'sin abrir la salud no se consulta');
   assert.equal(await src.syncDiscussions(), true);
   assert.equal(sent.length, 1, 'una consulta');
-  assert.match(sent[0].query, /discussions\(first: 100, answered: false, orderBy: \{ field: CREATED_AT, direction: ASC \}\)/, 'las sin respuesta, de la más vieja a la más nueva, 100 por página');
+  assert.match(sent[0].query, /discussions\(first: 100, answered: false, states: \[OPEN\], orderBy: \{ field: CREATED_AT, direction: ASC \}\)/, 'las abiertas sin respuesta, de la más vieja a la más nueva, 100 por página');
   assert.deepEqual([sent[0].variables.owner, sent[0].variables.name], ['o', 'r']);
   assert.equal(errors.length, 0);
   const d = plain(src.data.discussions);
@@ -2141,6 +2141,11 @@ test('discusiones sin respuesta: una consulta GraphQL al abrir la salud, con tok
   reply = { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: false }, nodes: [discussion(1, { isAnswered: true })] } };
   assert.equal(await src.syncDiscussions(), true);
   assert.deepEqual(plain(GB.health.compute(src.data, [], now).discussions), { state: 'ok', rows: [], total: 0, more: false });
+  // una página entera de anuncios con otra detrás: no se sabe cuántas esperan, y la sección no dice «ninguna»
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: true }, nodes: [discussion(1, { category: { name: 'Anuncios', isAnswerable: false } })] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.equal(GB.health.compute(src.data, [], now).discussions, null);
   // las discusiones desactivadas: la sección no sale y no vuelve a preguntar
   src.lastPoll.discussions = Date.now() - 16 * 60000;
   reply = { hasDiscussionsEnabled: false, discussions: { pageInfo: { hasNextPage: false }, nodes: [] } };
@@ -2149,7 +2154,7 @@ test('discusiones sin respuesta: una consulta GraphQL al abrir la salud, con tok
   assert.equal(GB.health.compute(src.data, [], now).discussions, null);
   src.lastPoll.discussions = Date.now() - 24 * 3600e3;
   assert.equal(await src.syncDiscussions(), false, 'en esa visita no vuelve a preguntar');
-  assert.equal(sent.length, 5);
+  assert.equal(sent.length, 6);
   assert.equal(errors.length, 0);
 });
 
@@ -2188,6 +2193,15 @@ test('discusiones sin respuesta: sin token no consulta y lo dice; un fallo se re
   reply = { body: { data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }] } };
   assert.equal(await src.syncDiscussions(), true);
   assert.deepEqual(plain(src.data.discussions), { state: 'none' }, 'un repo que el token ya no ve: sin sección');
+  {
+    const g = fakeGitHub();
+    g.push('main', 'a1');
+    g.override = (path, opts) => (isDiscussions(path, opts) ? { status: 401, body: { message: 'Bad credentials' } } : null);
+    const t = connect(g, 'tok');
+    await t.src.cycle();
+    await t.src.syncDiscussions();
+    assert.deepEqual(plain(t.src.data.discussions), { state: 'none' }, 'el token rechazado: sin sección y sin volver a preguntar');
+  }
   const ghe = fakeGitHub();
   ghe.base = GHE;
   ghe.repo.html_url = 'https://ghe.example.com/o/r';

@@ -942,7 +942,7 @@ GB.i18n.define('ar', {
   'digest.newcomers': 'مساهمون جدد: {n}',
   'digest.newbranches': 'فروع جديدة: {n}',
   'digest.newstars': 'نجوم جديدة: {n}',
-  'digest.newforks': 'فروع جديدة: {n}',
+  'digest.newforks': 'فروع (forks) جديدة: {n}',
   'digest.branch': 'أنشط فرع',
   'digest.org': 'ملخص الأسبوع لـ {owner}',
   'constellation.title': 'كوكبة',

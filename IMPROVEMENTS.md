@@ -740,5 +740,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Replica: pasada del 2026-12-14 (portada y notas de versión de GitKraken releídas; 2 filas nuevas, las dos `skip`: explicar commits con IA y rebase de toda una pila de PRs; reseñas: la muestra de la pasada del 2026-10-28, sin reseñas nuevas en esta), paridad 97/100, must hechos 13 de 13; ítems 236 a 241 (la hoja repuesta a 15: cinco de alcance 2 de una investigación nueva del 2026-12-14 —hitos, avisos de seguridad, discusiones, GitHub Projects y Gerrit— y la candidata de Git Truck)
 - Reclamo: loop/324, sin colisión
 - Issues: sin pedidos
-- Validado: pendiente
+- Validado: 1004 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) en verde; e2e no corridas (saltadas por --sin-e2e). e2e (web y escritorio): sin verificar (Electron no disponible: `npm run check` salió 2 al no poder instalarlo, y el cambio no toca `electron/`).
 - **Siguiente:** iteración 325, expansión: ítem 236 (Salud del repo: hitos de GitHub, Análisis)

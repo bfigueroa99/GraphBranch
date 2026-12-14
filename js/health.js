@@ -1,7 +1,7 @@
 /* GraphBranch — salud del repo: lo que ya está cargado, leído como señales de equipo.
    Ramas sin actividad hace más de 30 días y sin PR, pull requests abiertos por edad y por estado (borrador, checks en rojo, aprobado, esperando revisión) y los que llevan más de 7 días sin ninguna revisión, cuánto tardaron
    en fusionarse los últimos, el ritmo de merges y releases y, los PRs fusionados y abiertos, los issues cerrados y las ramas nuevas y los commits, sus autores distintos y los autores nuevos por semana y, en el idioma de DORA, la frecuencia de
-   despliegues (cada release cuenta como uno, también por semana) y el tiempo de entrega (de abierto a fusionado), el estado del último despliegue de cada entorno y las estrellas nuevas de la semana frente a las de la anterior y, con lo que trajo la fuente al abrir el panel, las líneas añadidas y borradas por semana y el puntaje de OpenSSF Scorecard con sus comprobaciones más bajas y las alertas de Dependabot abiertas por gravedad, y los commits de la rama por defecto de las últimas 4 semanas sin firma verificada (de las fuentes que dan la firma). No hace ninguna consulta: parte del
+   despliegues (cada release cuenta como uno, también por semana) y el tiempo de entrega (de abierto a fusionado), el estado del último despliegue de cada entorno y las estrellas nuevas de la semana frente a las de la anterior y, con lo que trajo la fuente al abrir el panel, las líneas añadidas y borradas por semana y el puntaje de OpenSSF Scorecard con sus comprobaciones más bajas y las alertas de Dependabot abiertas por gravedad y los hitos abiertos con su avance, y los commits de la rama por defecto de las últimas 4 semanas sin firma verificada (de las fuentes que dan la firma). No hace ninguna consulta: parte del
    estado del grafo y de la actividad que ya llegó, y cuenta lo que pasa en el repo, no a personas. */
 (function (GB) {
   'use strict';
@@ -52,6 +52,26 @@
     const count = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
     const n = { critical: count(d.critical), high: count(d.high), medium: count(d.medium), low: count(d.low) };
     return { state: 'ok', total: n.critical + n.high + n.medium + n.low, ...n, more: !!d.more, url: repoUrl ? `${repoUrl}/security/dependabot` : null };
+  }
+
+  /** Los hitos abiertos que trajo la fuente al abrir el panel (`data.milestones`, ítem 236) listos para mostrar: null sin
+      consulta (otra fuente, un repo local), sin hitos o con un repo que no los tiene (la sección no sale); `{ state:
+      'error' }` con un fallo (también un estado que no se conoce); y con la respuesta, cada hito con su avance (cerrados
+      sobre el total: null sin ningún issue), su fecha, si venció (la fecha ya pasó) y el enlace a su página (null sin
+      repo de verdad, como en la demo), y cuántos abiertos hay que no se muestran (`hidden`; `more`: más de una página). */
+  function milestonesView(d, repoUrl, now) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    const count = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
+    const rows = (Array.isArray(d.list) ? d.list : [])
+      .filter((m) => m && Number.isInteger(m.number) && m.number > 0 && typeof m.title === 'string' && m.title)
+      .map((m) => {
+        const open = count(m.open), closed = count(m.closed), total = open + closed;
+        const due = Number.isFinite(m.due) && m.due > 0 ? m.due : null;
+        return { number: m.number, title: m.title, open, closed, total, pct: total ? Math.round((closed / total) * 100) : null, due, overdue: !!due && due < now, url: repoUrl ? `${repoUrl}/milestone/${m.number}` : null };
+      });
+    if (!rows.length) return null;
+    return { state: 'ok', rows, hidden: Math.max(0, count(d.total) - rows.length), more: !!d.more };
   }
 
   /** Cuenta los eventos (releases, PRs fusionados, PRs abiertos, issues cerrados, ramas creadas, forks nuevos…) de cada una de las últimas WEEKS semanas (bloques de 7 días hacia atrás desde `now`). */
@@ -487,6 +507,7 @@
       stars: { week: starWeeks[WEEKS - 1], prev: fullPrev ? starWeeks[WEEKS - 2] : null }, // estrellas nuevas en los últimos 7 días y en los 7 anteriores (null: sin medir)
       code: data.codeFreq ? { pending: data.codeFreq.state === 'pending' } : null, // las líneas por semana: null sin consulta; pending si GitHub todavía las calcula (202)
       scorecard: scorecardView(data.scorecard), // OpenSSF Scorecard: null sin consulta; sin análisis, un fallo, o el puntaje con las comprobaciones más bajas
+      milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)

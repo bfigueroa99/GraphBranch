@@ -5543,6 +5543,26 @@ a.hl-row:focus-visible {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* los hitos (ítem 236): el avance y la fecha son una frase larga en algunos idiomas; como en las firmas, en una pantalla
+   angosta pasan a su propia línea al final en vez de desbordar, y «venció» se marca con peso, no solo con color */
+#hl-milestones .hl-row {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+#hl-milestones .hl-main {
+  flex: 1 1 14em;
+}
+#hl-milestones .hl-aside {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.hl-overdue {
+  font-weight: 700;
+  color: var(--ink);
+}
 #hl-signed .hl-aside {
   flex: 0 1 auto;
   min-width: 0;

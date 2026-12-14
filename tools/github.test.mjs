@@ -1921,6 +1921,142 @@ test('alertas de Dependabot: la cuota agotada no es «sin permiso», un fallo se
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).dependabot.url, 'https://ghe.example.com/o/r/security/dependabot');
 });
 
+/* Hitos (ítem 236): /milestones, solo al abrir la salud, con token o sin él, y solo lo que muestra la salud. */
+
+const MILESTONES = '/repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100';
+const DAY = 864e5;
+/** Un hito como lo da la API, con la descripción y el creador que la página no guarda. */
+const milestone = (n, extra = {}) => ({
+  url: `https://api.github.com/repos/o/r/milestones/${n}`,
+  html_url: `https://github.com/o/r/milestone/${n}`,
+  number: n,
+  state: 'open',
+  title: `Hito ${n}`,
+  description: 'la descripción entera del hito',
+  creator: { login: 'quien-lo-creo' },
+  open_issues: 3,
+  closed_issues: 1,
+  due_on: null,
+  ...extra,
+});
+const msAsked = (gh) => gh.calls.filter((c) => c.includes('/milestones'));
+
+test('hitos: una consulta al abrir la salud (con ETag, también sin token), los abiertos por fecha y solo lo que se muestra', async () => {
+  for (const token of ['tok', undefined]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    const now = Date.now();
+    const iso = (ms) => new Date(ms).toISOString();
+    let reply = {
+      body: [
+        milestone(1, { title: 'Sin fecha', due_on: null }),
+        milestone(2, { title: 'Vencido', due_on: iso(now - 3 * DAY), open_issues: 2, closed_issues: 6 }),
+        milestone(3, { title: 'Próximo', due_on: iso(now + 5 * DAY) }),
+        milestone(4, { title: 'Sin issues', due_on: iso(now + 40 * DAY), open_issues: 0, closed_issues: 0 }),
+        milestone(5, { title: '  <img src=x onerror=alert(1)>\n  con\tespacios ', due_on: 'no es una fecha', open_issues: -4, closed_issues: 'x' }),
+        milestone(6, { state: 'closed', due_on: iso(now + DAY) }), // cerrado: aunque llegue, no es abierto
+        milestone(7, { title: '   ' }), // sin título: se salta
+        milestone(1.5), // sin número entero: se salta
+        null,
+      ],
+    };
+    const inm = [];
+    gh.override = (path, opts) => {
+      if (!path.includes('/milestones')) return null;
+      inm.push(opts.headers?.['If-None-Match'] || null);
+      return reply;
+    };
+    const { src, errors, GB } = connect(gh, token);
+    await src.cycle();
+    assert.deepEqual(msAsked(gh), [], 'sin abrir la salud no se consulta');
+    assert.equal(await src.syncMilestones(), true);
+    assert.deepEqual(msAsked(gh), [MILESTONES], 'una consulta: los abiertos, por fecha, 100 por página');
+    assert.equal(errors.length, 0);
+    const d = plain(src.data.milestones);
+    assert.deepEqual(d.list.map((m) => m.number), [2, 3, 4, 1, 5], 'con fecha primero (la más cercana, vencidos incluidos) y después sin fecha, por número');
+    assert.equal(d.total, 5);
+    assert.equal(d.more, false);
+    assert.deepEqual(d.list[4], { number: 5, title: '<img src=x onerror=alert(1)> con espacios', open: 0, closed: 0, due: null }, 'una cifra rara cuenta 0 y una fecha rara es sin fecha');
+    const saved = JSON.stringify([d, plain([...src.etags.values()])]);
+    assert.ok(!/descripción|quien-lo-creo|html_url|api\.github/.test(saved), `ni la descripción ni el creador quedan en la página: ${saved}`);
+    const v = plain(GB.health.compute(src.data, [], now).milestones);
+    assert.equal(v.state, 'ok');
+    assert.deepEqual(v.rows.map((r) => [r.number, r.total, r.pct, r.overdue]), [[2, 8, 75, true], [3, 4, 25, false], [4, 0, null, false], [1, 4, 25, false], [5, 0, null, false]]);
+    assert.equal(v.rows[0].url, 'https://github.com/o/r/milestone/2', 'el enlace sale del repo, no de lo que dijo la API');
+    assert.equal(v.hidden, 0);
+    assert.equal(await src.syncMilestones(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    const [a, b] = await Promise.all([src.syncMilestones(), src.syncMilestones()]);
+    assert.deepEqual([a, b], [true, false], 'dos aperturas seguidas: una sola consulta en vuelo');
+    assert.equal(msAsked(gh).length, 2);
+    assert.ok(!inm[0] && inm[1], 'la segunda llevó el ETag de la primera (y la respuesta fue un 304)');
+    assert.deepEqual(plain(src.data.milestones), d, 'el 304 deja lo mismo');
+    // más de 10: se muestran los 10 más cercanos, y se dice cuántos hay; más de una página, también
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    reply = { body: Array.from({ length: 100 }, (_, i) => milestone(i + 1, { due_on: iso(now + (100 - i) * DAY) })), headers: { Link: `<${gh.base}${MILESTONES}&page=2>; rel="next"` } };
+    assert.equal(await src.syncMilestones(), true);
+    const many = GB.health.compute(src.data, [], now).milestones;
+    assert.deepEqual([...many.rows.map((r) => r.number)], [100, 99, 98, 97, 96, 95, 94, 93, 92, 91]);
+    assert.deepEqual([many.hidden, many.more], [90, true]);
+    // ninguno abierto: la sección no sale
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    reply = { body: [] };
+    assert.equal(await src.syncMilestones(), true);
+    assert.equal(GB.health.compute(src.data, [], now).milestones, null, 'sin hitos, nada');
+    assert.equal(errors.length, 0);
+  }
+});
+
+test('hitos: un 404 o un 410 es «sin hitos» y no vuelve a preguntar; un fallo se reintenta; la cuota lanza; en GitHub Enterprise va a su host', async () => {
+  for (const r of [{ status: 404, body: { message: 'Not Found' } }, { status: 410, body: { message: 'Issues are disabled for this repo' } }]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    gh.override = (path) => (path.includes('/milestones') ? r : null);
+    const { src, errors, GB } = connect(gh, 'tok');
+    await src.cycle();
+    assert.equal(await src.syncMilestones(), true);
+    assert.deepEqual(plain(src.data.milestones), { state: 'none' }, `${r.status}`);
+    assert.equal(GB.health.compute(src.data, [], Date.now()).milestones, null, 'la salud no muestra la sección');
+    src.lastPoll.milestones = Date.now() - 24 * 3600e3;
+    assert.equal(await src.syncMilestones(), false, 'en esa visita no vuelve a preguntar');
+    assert.equal(msAsked(gh).length, 1);
+    assert.equal(errors.length, 0, 'el grafo no se entera');
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  gh.override = (path) => (path.includes('/milestones') ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  await assert.rejects(src.syncMilestones(), (err) => err.kind === 'rate');
+  assert.equal(src.data.milestones ?? null, null, 'la cuota no cambia nada');
+  for (const r of [{ status: 500, body: { message: 'Server Error' } }, { body: { message: 'no es una lista' } }]) {
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    reply = r;
+    assert.equal(await src.syncMilestones(), true);
+    assert.equal(src.data.milestones.state, 'error', `${r.status || 200}: un fallo`);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).milestones), { state: 'error' });
+    reply = { body: [milestone(1)] };
+    assert.equal(await src.syncMilestones(), true, 'la próxima apertura vuelve a preguntar enseguida');
+    assert.equal(src.data.milestones.list.length, 1);
+  }
+  gh.failOnce = (path) => path.includes('/milestones');
+  src.lastPoll.milestones = Date.now() - 16 * 60000;
+  assert.equal(await src.syncMilestones(), true);
+  assert.equal(src.data.milestones.state, 'error', 'sin red, también un fallo que se reintenta');
+  const ghe = fakeGitHub();
+  ghe.base = GHE;
+  ghe.repo.html_url = 'https://ghe.example.com/o/r';
+  ghe.push('main', 'a1');
+  ghe.override = (path) => (path.includes('/milestones') ? { body: [milestone(2)] } : null);
+  const c = connect(ghe, 'tok', GHE);
+  await c.src.cycle();
+  assert.equal(await c.src.syncMilestones(), true);
+  assert.deepEqual(msAsked(ghe), [MILESTONES]);
+  assert.ok(ghe.urls.filter((u) => u.includes('/milestones')).every((u) => u.startsWith(GHE + '/')));
+  assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).milestones.rows[0].url, 'https://ghe.example.com/o/r/milestone/2');
+});
+
 /* La cola de fusión (ítem 231): con token, la consulta de PRs de siempre pide la entrada de cada PR en la cola de su base
    (`mergeQueueEntry { position state estimatedTimeToMerge }`), sin otra consulta; un PR fuera de la cola no cambia. */
 

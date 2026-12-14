@@ -2343,7 +2343,7 @@ function fakeGitHub() {
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
-    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency') return { body: [] }; // /activity: solo con token
+    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/milestones') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
       let s = r.branches.get(q.get('sha')) || q.get('sha');
       const out = [];
@@ -7363,6 +7363,93 @@ if (seccion('Alertas de Dependabot en la salud'))
     await page.waitForTimeout(500);
     if (asked.length !== before + 1) throw new Error(`sin token se consultaron las alertas: ${JSON.stringify(asked.slice(before + 1))}`);
   }, { allow: /40[34]/ });
+  await page.context().close();
+}
+
+if (seccion('Hitos de GitHub en la salud'))
+{
+  // ítem 236: al abrir la salud, una consulta de los hitos abiertos (también sin token) y hasta 10, el más cercano primero
+  const gh = fakeGitHub();
+  gh.repo('o/m'); // con hitos
+  gh.repo('o/n'); // sin issues: 410
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  const asked = [];
+  const now = Date.now();
+  const hito = (n, title, open, closed, due) => ({ number: n, state: 'open', title, open_issues: open, closed_issues: closed, due_on: due ? new Date(due).toISOString() : null, description: 'descripcion-secreta', html_url: `https://evil.example/${n}` });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', (r) => {
+    const u = new URL(r.request().url());
+    if (!u.pathname.endsWith('/milestones')) return gh.handle(r);
+    asked.push(u.pathname + u.search);
+    const headers = { 'access-control-allow-origin': '*' };
+    if (u.pathname === '/repos/o/m/milestones') return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify([hito(1, 'Sin fecha', 1, 1, null), hito(2, '<img src=x onerror="document.body.dataset.pwned=1">', 1, 3, now - 2 * 864e5), hito(3, 'Próximo', 4, 0, now + 9 * 864e5)]) });
+    return r.fulfill({ status: 410, contentType: 'application/json', headers, body: JSON.stringify({ message: 'Issues are disabled for this repo' }) });
+  });
+  const rows = () => page.$$eval('#hl-milestones .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent, href: e.getAttribute('href'), overdue: !!e.querySelector('.hl-overdue') })));
+  await step(page, 'la demo muestra sus hitos con su avance y su fecha, el vencido marcado, sin consultarlos ni enlace', async () => {
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(5000) }).catch(() => {
+      throw new Error('la salud de la demo no muestra los hitos');
+    });
+    const got = await rows();
+    if (got.length !== 4 || got[0].title !== 'v2.3 · login nuevo' || !got[0].overdue || !/^9 de 11 cerrados \(82 %\) · venció el /.test(got[0].aside)) throw new Error(`los hitos dicen ${JSON.stringify(got)}`);
+    if (!got.some((r) => /^sin issues · vence el /.test(r.aside)) || !/· sin fecha$/.test(got[3].aside)) throw new Error(`falta el sin issues o el sin fecha: ${JSON.stringify(got)}`);
+    if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
+    if (asked.length) throw new Error(`la demo consultó los hitos: ${JSON.stringify(asked)}`);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'sin token, una consulta al abrir la salud (y no otra al volver a abrirla), el vencido primero y cada fila lleva a su hito', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/m`);
+    await loaded(page);
+    await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
+    await page.waitForTimeout(1500);
+    if (asked.length) throw new Error(`se consultaron los hitos sin abrir la salud: ${JSON.stringify(asked)}`);
+    await page.click('#health-btn');
+    await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(8000) });
+    const got = await rows();
+    if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
+    if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);
+    if (asked.length !== 1 || asked[0] !== '/repos/o/m/milestones?state=open&sort=due_on&direction=asc&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked)}`);
+    const html = await page.$eval('#health', (e) => e.innerHTML);
+    if (/descripcion-secreta|evil\.example|<img/.test(html)) throw new Error('la descripción o el enlace de la API entraron a la página');
+    if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
+    await page.keyboard.press('Escape');
+    await page.click('#health-btn');
+    await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(5000) });
+    await page.waitForTimeout(500);
+    if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'a 320 px y en árabe, los hitos no desbordan el panel y van de derecha a izquierda', async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/m&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(10000) });
+    const m = await page.evaluate(() => {
+      const w = document.querySelector('#health .tr-wrap');
+      const a = document.querySelector('#hl-milestones .hl-row').getBoundingClientRect();
+      return { sw: w.scrollWidth, cw: w.clientWidth, dir: getComputedStyle(document.querySelector('#hl-milestones')).direction, row: [Math.round(a.width), Math.round(a.height)] };
+    });
+    if (m.sw > m.cw) throw new Error(`los hitos desbordan el panel: scrollWidth ${m.sw} > clientWidth ${m.cw}`);
+    if (m.dir !== 'rtl') throw new Error(`los hitos no van de derecha a izquierda en árabe: ${m.dir}`);
+    if (m.row[0] < 24 || m.row[1] < 24) throw new Error(`la fila es chica para pulsarla: ${m.row.join('×')} px`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'un repo sin issues (410) no muestra la sección ni vuelve a preguntar', async () => {
+    const before = asked.length;
+    await page.goto(`${base}/index.html?lang=es&repo=o/n&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open]', { timeout: T(10000) });
+    await page.waitForTimeout(1500);
+    if (asked.length !== before + 1) throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
+    if (await page.$('#hl-milestones')) throw new Error('sin hitos salió la sección');
+    await page.keyboard.press('Escape');
+    await page.click('#health-btn');
+    await page.waitForTimeout(800);
+    if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
+  }, { allow: /410/ });
   await page.context().close();
 }
 

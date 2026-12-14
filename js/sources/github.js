@@ -154,6 +154,29 @@
     }
     return { state: 'ok', ...n, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Hitos de GitHub (ítem 236): una página de `/milestones?state=open`, ordenada por fecha de vencimiento. La salud muestra
+      hasta MILESTONES_SHOWN, el de fecha más cercana primero. */
+  const MILESTONES_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
+  const MILESTONES_SHOWN = 10;
+  const MILESTONE_TITLE = 120; // un título más largo se corta: es una fila del panel, no la descripción del hito
+  const issueCount = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0); // una cifra rara cuenta 0
+  /** Una página de hitos como `{ state: 'ok', list, total, more }`, o null si no es una lista. `list`: los abiertos, hasta
+      MILESTONES_SHOWN, primero los que tienen fecha (la más cercana primero, vencidos incluidos) y después los que no (por
+      número); de cada uno solo su número, su título, sus issues abiertos y cerrados y su fecha, nunca la descripción ni el
+      creador. Un hito sin número entero o sin título se salta. `total`: los abiertos de la página; `more`: la cabecera
+      `Link` dice que hay otra página. */
+  const milestonesOf = (body, headers) => {
+    if (!Array.isArray(body)) return null;
+    const open = [];
+    for (const m of body.slice(0, MILESTONES_PAGE)) {
+      if (!m || m.state !== 'open' || !Number.isInteger(m.number) || m.number < 1) continue;
+      const title = typeof m.title === 'string' ? m.title.replace(/\s+/g, ' ').trim().slice(0, MILESTONE_TITLE) : '';
+      if (!title) continue;
+      open.push({ number: m.number, title, open: issueCount(m.open_issues), closed: issueCount(m.closed_issues), due: Date.parse(m.due_on) || null });
+    }
+    open.sort((a, b) => (a.due && b.due ? a.due - b.due : a.due ? -1 : b.due ? 1 : 0) || a.number - b.number);
+    return { state: 'ok', list: open.slice(0, MILESTONES_SHOWN), total: open.length, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
+  };
   /** Las revisiones de un PR como las da `/pulls/:n/reviews` (ítem 223), con su hora y su tipo como los del feed de
       eventos: aprobada (`review-ok`), con cambios pedidos (`review-changes`) o de comentario, descartada incluida (`review`,
       como la trae el feed). Una pendiente (sin enviar: solo la ve su autor) o sin una fecha que se entienda no cuenta. */
@@ -876,6 +899,43 @@
         if (err?.kind === 'notfound' || err?.kind === 'auth' || err?.status === 403) next = { state: 'denied' };
       }
       this.data.dependabot = next || { state: 'error', at: Date.now() };
+      return true;
+    }
+
+    /** Los hitos abiertos del repo (ítem 236, `data.milestones`): una consulta
+        (`/milestones?state=open&sort=due_on&direction=asc&per_page=100`, con ETag), solo cuando el panel de salud lo pide,
+        no más de una cada 15 minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise (las fuentes que heredan de
+        esta no la hacen); con token o sin él, porque los hitos de un repo público los ve cualquiera. Un 404 o un 410 (sin
+        issues, o un repo que el token ya no ve) quedan como «sin hitos», y la salud no muestra nada; en esta visita no se
+        vuelve a preguntar. Otro fallo (un 5xx, la red, una respuesta que no es una lista) queda como fallo y se vuelve a
+        preguntar en la próxima apertura; la cuota agotada lanza su error y no cambia nada. Nada de esto corta el ciclo del
+        grafo. Devuelve si cambió lo que muestra la salud. */
+    syncMilestones() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const prev = this.data.milestones;
+      if (prev?.state === 'none') return Promise.resolve(false);
+      if (this.milestonesAsk) return this.milestonesAsk.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll.milestones < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll.milestones = Date.now();
+      const ask = this.askMilestones().finally(() => (this.milestonesAsk = null));
+      this.milestonesAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askMilestones() {
+      let next;
+      try {
+        const { data, fresh, headers } = await this.api(`${this.base}/milestones?state=open&sort=due_on&direction=asc&per_page=${MILESTONES_PAGE}`, { cacheKey: 'milestones' });
+        // con un 304, lo de la vez anterior: junto a su ETag se guarda solo lo que muestra la salud, no la página entera
+        next = fresh ? milestonesOf(data, headers) : data?.state === 'ok' ? { ...data } : null;
+        const kept = this.etags.get('milestones');
+        if (kept && next && (!fresh || kept.etag === headers?.get?.('ETag'))) kept.data = { ...next };
+        else this.etags.delete('milestones');
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 410) next = { state: 'none' };
+      }
+      this.data.milestones = next || { state: 'error', at: Date.now() };
       return true;
     }
 

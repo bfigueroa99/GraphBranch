@@ -623,6 +623,15 @@ test('la firma de los commits (ítem 230) es solo de GitHub: el verification de 
   for (const sha of ['m1', 'm2', 'm3']) assert.equal(src.data.commits.get(sha).sig, undefined, `${sha} no dice nada de su firma`);
 });
 
+test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {
+  const cb = repo();
+  const { src } = connect(cb);
+  await src.cycle();
+  assert.equal(await src.syncMilestones(), false);
+  assert.ok(cb.calls.every((c) => !c.includes('milestones')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('milestones')))}`);
+  assert.equal(src.data.milestones ?? null, null, 'la salud no muestra la sección');
+});
+
 test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
   for (const opts of [{}, { token: 'de-codeberg' }]) {
     const cb = repo();

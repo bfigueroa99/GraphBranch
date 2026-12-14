@@ -643,6 +643,17 @@ test('las discusiones sin respuesta (ítem 238) son solo de GitHub: Codeberg y F
   }
 });
 
+test('los avisos de seguridad publicados (ítem 237) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {
+  for (const opts of [{}, { token: 'de-codeberg' }]) {
+    const cb = repo();
+    const { src } = connect(cb, opts);
+    await src.cycle();
+    assert.equal(await src.syncAdvisories(), false);
+    assert.ok(cb.calls.every((c) => !c.includes('security-advisories')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('security-advisories')))}`);
+    assert.equal(src.data.advisories ?? null, null, 'la salud no muestra la sección');
+  }
+});
+
 test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
   for (const opts of [{}, { token: 'de-codeberg' }]) {
     const cb = repo();

@@ -331,6 +331,20 @@
         total: 7,
         more: false,
       };
+      // los avisos de seguridad publicados, como los daría la fuente de GitHub (ítem 237): uno de cada gravedad y uno sin
+      // CVE, el más nuevo primero; la demo no es un repo de GitHub, así que no llevan enlace
+      this.data.advisories = {
+        state: 'ok',
+        counts: { critical: 1, high: 1, medium: 1, low: 1, unknown: 0 },
+        list: [
+          { ghsa: 'GHSA-4wf5-vphf-c2xc', cve: null, severity: 'medium', summary: 'El enlace de invitación no caduca al cambiar de equipo', published: Date.now() - 3 * 864e5 },
+          { ghsa: 'GHSA-8r3f-844c-mc37', cve: 'CVE-2026-31204', severity: 'critical', summary: 'Ejecución de código al importar un tema con un SVG manipulado', published: Date.now() - 19 * 864e5 },
+          { ghsa: 'GHSA-mh63-6h87-95cp', cve: 'CVE-2026-28811', severity: 'high', summary: 'El token de sesión queda en el registro de errores', published: Date.now() - 47 * 864e5 },
+          { ghsa: 'GHSA-p6mc-m468-83gw', cve: 'CVE-2025-49010', severity: 'low', summary: 'Redirección abierta en la página de salida', published: Date.now() - 140 * 864e5 },
+        ],
+        total: 4,
+        more: false,
+      };
       this.data.forks = [
         { fullName: 'maya-dev/orbita', url: 'https://github.com/maya-dev/orbita', pushedAt: Date.now() - 6 * 36e5, stars: 4 },
         { fullName: 'lucas-r/orbita', url: 'https://github.com/lucas-r/orbita', pushedAt: Date.now() - 9 * 864e5, stars: 0 },

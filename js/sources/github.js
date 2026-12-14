@@ -214,6 +214,34 @@
     open.sort((a, b) => (a.created && b.created ? a.created - b.created : a.created ? -1 : b.created ? 1 : 0) || a.number - b.number);
     return { state: 'ok', list: open.slice(0, DISCUSSIONS_SHOWN), total: open.length, more: conn.pageInfo?.hasNextPage === true };
   };
+  /** Avisos de seguridad publicados del repo (ítem 237): una página de `/security-advisories?state=published`, los más
+      recientes primero. La salud cuenta los de la página por gravedad y lista los ADVISORIES_SHOWN más nuevos. */
+  const ADVISORIES_PAGE = 100; // el máximo de la API: con más, la salud dice que las cifras son de los 100 más recientes
+  const ADVISORIES_SHOWN = 5;
+  const ADVISORY_SUMMARY = 160; // un resumen más largo se corta: es una fila del panel, no el aviso entero
+  const ADVISORY_LEVELS = ['critical', 'high', 'medium', 'low'];
+  const GHSA = /^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/; // el identificador de un aviso de GitHub: con él se arma el enlace
+  const CVE = /^CVE-\d{4}-\d{4,7}$/;
+  /** Una página de avisos como `{ state: 'ok', counts, list, total, more }`, o null si no es una lista. `counts`: cuántos
+      de cada gravedad (`unknown`: sin una de las cuatro); `list`: hasta ADVISORIES_SHOWN, el publicado más nuevo primero,
+      de cada uno solo su identificador GHSA, su CVE (null si no tiene uno que se entienda), su gravedad, su resumen (como
+      texto, en una línea y cortado) y cuándo se publicó; nunca la descripción, los paquetes, quién lo informó ni sus
+      créditos. Un aviso sin un GHSA válido o sin resumen se salta. `page`: cuántos trajo la página (de ellos salen las cifras); `more`: la cabecera `Link` dice que hay otra página. */
+  const advisoriesOf = (body, headers) => {
+    if (!Array.isArray(body)) return null;
+    const counts = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
+    const all = [];
+    for (const a of body.slice(0, ADVISORIES_PAGE)) {
+      if (!a || (a.state && a.state !== 'published') || typeof a.ghsa_id !== 'string' || !GHSA.test(a.ghsa_id)) continue;
+      const summary = typeof a.summary === 'string' ? a.summary.replace(/\s+/g, ' ').trim().slice(0, ADVISORY_SUMMARY) : '';
+      if (!summary) continue;
+      const severity = ADVISORY_LEVELS.includes(a.severity) ? a.severity : null;
+      counts[severity || 'unknown']++;
+      all.push({ ghsa: a.ghsa_id, cve: typeof a.cve_id === 'string' && CVE.test(a.cve_id) ? a.cve_id : null, severity, summary, published: Date.parse(a.published_at) || null });
+    }
+    all.sort((a, b) => (b.published || 0) - (a.published || 0));
+    return { state: 'ok', counts, list: all.slice(0, ADVISORIES_SHOWN), total: all.length, page: Math.min(body.length, ADVISORIES_PAGE), more: /\brel="next"/.test(headers?.get?.('Link') || '') };
+  };
   /** Las revisiones de un PR como las da `/pulls/:n/reviews` (ítem 223), con su hora y su tipo como los del feed de
       eventos: aprobada (`review-ok`), con cambios pedidos (`review-changes`) o de comentario, descartada incluida (`review`,
       como la trae el feed). Una pendiente (sin enviar: solo la ve su autor) o sin una fecha que se entienda no cuenta. */
@@ -936,6 +964,43 @@
         if (err?.kind === 'notfound' || err?.kind === 'auth' || err?.status === 403) next = { state: 'denied' };
       }
       this.data.dependabot = next || { state: 'error', at: Date.now() };
+      return true;
+    }
+
+    /** Los avisos de seguridad publicados del repo (ítem 237, `data.advisories`): una consulta
+        (`/security-advisories?state=published&sort=published&direction=desc&per_page=100`, con ETag), solo cuando el
+        panel de salud lo pide, no más de una cada 15 minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise (las
+        fuentes que heredan de esta no la hacen); con token o sin él, porque los avisos publicados de un repo público los ve
+        cualquiera. Un 404 (un repo que el token ya no ve, o un GitHub Enterprise sin esta API) o un 403 que no es la cuota
+        quedan como «sin avisos que mostrar», y la salud no muestra la sección; en esta visita no se vuelve a preguntar.
+        Otro fallo (un 5xx, la red, una respuesta que no es una lista) queda como fallo y se vuelve a preguntar en la
+        próxima apertura; la cuota agotada lanza su error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
+    syncAdvisories() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const prev = this.data.advisories;
+      if (prev?.state === 'none') return Promise.resolve(false);
+      if (this.advisoriesAsk) return this.advisoriesAsk.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll.advisories < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll.advisories = Date.now();
+      const ask = this.askAdvisories().finally(() => (this.advisoriesAsk = null));
+      this.advisoriesAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askAdvisories() {
+      let next;
+      try {
+        const { data, fresh, headers } = await this.api(`${this.base}/security-advisories?state=published&sort=published&direction=desc&per_page=${ADVISORIES_PAGE}`, { cacheKey: 'advisories' });
+        // con un 304, lo de la vez anterior: junto a su ETag se guarda solo lo que muestra la salud, no la página entera
+        next = fresh ? advisoriesOf(data, headers) : data?.state === 'ok' ? { ...data } : null;
+        const kept = this.etags.get('advisories');
+        if (kept && next && (!fresh || kept.etag === headers?.get?.('ETag'))) kept.data = { ...next };
+        else this.etags.delete('advisories');
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 403) next = { state: 'none' };
+      }
+      this.data.advisories = next || { state: 'error', at: Date.now() };
       return true;
     }
 

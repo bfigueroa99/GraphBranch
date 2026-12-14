@@ -5566,6 +5566,29 @@ a.hl-row:focus-visible {
   font-weight: 700;
   color: var(--ink);
 }
+/* los avisos de seguridad (ítem 237): el resumen es largo y la gravedad con su CVE y su fecha, también; como en los hitos,
+   en una pantalla angosta la segunda parte pasa a su propia línea, y lo crítico y lo alto se marcan con peso, no solo con color */
+#hl-advisories .hl-row {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+#hl-advisories .hl-main {
+  flex: 1 1 14em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#hl-advisories .hl-aside {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.hl-sev-critical,
+.hl-sev-high {
+  font-weight: 700;
+  color: var(--ink);
+}
 #hl-signed .hl-aside {
   flex: 0 1 auto;
   min-width: 0;

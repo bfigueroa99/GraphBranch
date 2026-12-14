@@ -2362,7 +2362,7 @@ function fakeGitHub() {
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
-    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/milestones') return { body: [] }; // /activity: solo con token
+    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
       let s = r.branches.get(q.get('sha')) || q.get('sha');
       const out = [];
@@ -7578,6 +7578,103 @@ if (seccion('Discusiones sin respuesta en la salud'))
     await page.waitForTimeout(1500);
     if (asked.length !== before + 1) throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
     if (await page.$('#hl-discussions')) throw new Error('sin discusiones salió la sección');
+    await page.keyboard.press('Escape');
+    await page.click('#health-btn');
+    await page.waitForTimeout(800);
+    if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
+  }, { allow: /404/ });
+  await page.context().close();
+}
+
+if (seccion('Avisos de seguridad publicados en la salud'))
+{
+  // ítem 237: al abrir la salud, una consulta de los avisos publicados (también sin token): cuántos por gravedad y los 5 últimos
+  const gh = fakeGitHub();
+  gh.repo('o/s'); // con avisos
+  gh.repo('o/t'); // sin ninguno
+  gh.repo('o/u'); // que no los deja ver: 404
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  const asked = [];
+  const aviso = (ghsa, severity, summary, cve, days) => ({ ghsa_id: ghsa, cve_id: cve, severity, summary, state: 'published', published_at: new Date(Date.now() - days * 864e5).toISOString(), description: 'descripcion-secreta', html_url: `https://evil.example/${ghsa}`, vulnerabilities: [{ package: { name: 'paquete-secreto' } }] });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', (r) => {
+    const u = new URL(r.request().url());
+    if (!u.pathname.endsWith('/security-advisories')) return gh.handle(r);
+    asked.push(u.pathname + u.search);
+    const headers = { 'access-control-allow-origin': '*' };
+    if (u.pathname === '/repos/o/s/security-advisories') return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify([aviso('GHSA-2222-3333-4444', 'low', 'Viejo y bajo', 'CVE-2025-0001', 90), aviso('GHSA-cccc-ffff-gggg', 'critical', '<img src=x onerror="document.body.dataset.pwned=1">', null, 2), aviso('GHSA-hhhh-jjjj-mmmm', 'high', 'Alto con CVE', 'CVE-2026-4242', 10)]) });
+    if (u.pathname === '/repos/o/t/security-advisories') return r.fulfill({ contentType: 'application/json', headers, body: '[]' });
+    return r.fulfill({ status: 404, contentType: 'application/json', headers, body: JSON.stringify({ message: 'Not Found' }) });
+  });
+  const rows = () => page.$$eval('#hl-advisories .hl-row', (els) => els.map((e) => ({ main: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent, href: e.getAttribute('href'), bold: getComputedStyle(e.querySelector('.hl-sev')).fontWeight })));
+  await step(page, 'la demo muestra sus avisos por gravedad y los últimos con su CVE, sin consultarlos ni enlace', async () => {
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-advisories .hl-row', { timeout: T(5000) }).catch(() => {
+      throw new Error('la salud de la demo no muestra los avisos de seguridad');
+    });
+    const count = await page.$eval('#hl-advisories-count', (e) => e.textContent);
+    if (count !== 'Publicados: 4 — críticos: 1, altos: 1, medios: 1, bajos: 1') throw new Error(`la cuenta dice «${count}»`);
+    const got = await rows();
+    if (got.length !== 4 || !/^gravedad media · GHSA-4wf5-vphf-c2xc · /.test(got[0].aside) || !/^gravedad crítica · CVE-2026-31204 · /.test(got[1].aside)) throw new Error(`los avisos dicen ${JSON.stringify(got)}`);
+    if (Number(got[1].bold) < 700) throw new Error(`lo crítico no va en negrita: ${got[1].bold}`);
+    if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
+    if (asked.length) throw new Error(`la demo consultó los avisos: ${JSON.stringify(asked)}`);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'sin token, una consulta al abrir la salud (y no otra al volver a abrirla), el más nuevo primero y cada fila lleva a su aviso', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/s`);
+    await loaded(page);
+    await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
+    await page.waitForTimeout(1500);
+    if (asked.length) throw new Error(`se consultaron los avisos sin abrir la salud: ${JSON.stringify(asked)}`);
+    await page.click('#health-btn');
+    await page.waitForSelector('#health[open] #hl-advisories .hl-row', { timeout: T(8000) });
+    const got = await rows();
+    if (JSON.stringify(got.map((r) => r.main)) !== JSON.stringify(['<img src=x onerror="document.body.dataset.pwned=1">', 'Alto con CVE', 'Viejo y bajo'])) throw new Error(`el orden: ${JSON.stringify(got)}`);
+    if (got[0].href !== 'https://github.com/o/s/security/advisories/GHSA-cccc-ffff-gggg' || !/^gravedad crítica · GHSA-cccc-ffff-gggg · /.test(got[0].aside) || !/^gravedad alta · CVE-2026-4242 · /.test(got[1].aside)) throw new Error(`las filas: ${JSON.stringify(got)}`);
+    const count = await page.$eval('#hl-advisories-count', (e) => e.textContent);
+    if (count !== 'Publicados: 3 — críticos: 1, altos: 1, medios: 0, bajos: 1') throw new Error(`la cuenta dice «${count}»`);
+    if (asked.length !== 1 || asked[0] !== '/repos/o/s/security-advisories?state=published&sort=published&direction=desc&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked)}`);
+    const html = await page.$eval('#health', (e) => e.innerHTML);
+    if (/descripcion-secreta|paquete-secreto|evil\.example|<img/.test(html)) throw new Error('la descripción, los paquetes o el enlace de la API entraron a la página');
+    if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un resumen corrió código');
+    await page.keyboard.press('Escape');
+    await page.click('#health-btn');
+    await page.waitForSelector('#health[open] #hl-advisories .hl-row', { timeout: T(5000) });
+    await page.waitForTimeout(500);
+    if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'a 320 px y en árabe, los avisos no desbordan el panel y van de derecha a izquierda', async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/s&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-advisories .hl-row', { timeout: T(10000) });
+    const m = await page.evaluate(() => {
+      const w = document.querySelector('#health .tr-wrap');
+      const a = document.querySelector('#hl-advisories .hl-row').getBoundingClientRect();
+      return { sw: w.scrollWidth, cw: w.clientWidth, dir: getComputedStyle(document.querySelector('#hl-advisories')).direction, row: [Math.round(a.width), Math.round(a.height)] };
+    });
+    if (m.sw > m.cw) throw new Error(`los avisos desbordan el panel: scrollWidth ${m.sw} > clientWidth ${m.cw}`);
+    if (m.dir !== 'rtl') throw new Error(`los avisos no van de derecha a izquierda en árabe: ${m.dir}`);
+    if (m.row[0] < 24 || m.row[1] < 24) throw new Error(`la fila es chica para pulsarla: ${m.row.join('×')} px`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'un repo sin avisos lo dice en una línea; uno que no los deja ver (404) no muestra la sección ni vuelve a preguntar', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/t&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-advisories-zero', { timeout: T(10000) });
+    if (await page.$('#hl-advisories .hl-row')) throw new Error('sin avisos salieron filas');
+    await page.keyboard.press('Escape');
+    const before = asked.length;
+    await page.goto(`${base}/index.html?lang=es&repo=o/u&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open]', { timeout: T(10000) });
+    await page.waitForTimeout(1500);
+    if (asked.length !== before + 1) throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
+    if (await page.$('#hl-advisories')) throw new Error('con un 404 salió la sección');
     await page.keyboard.press('Escape');
     await page.click('#health-btn');
     await page.waitForTimeout(800);

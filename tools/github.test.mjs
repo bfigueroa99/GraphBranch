@@ -2219,6 +2219,147 @@ test('discusiones sin respuesta: sin token no consulta y lo dice; un fallo se re
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).discussions.rows[0].url, 'https://ghe.example.com/o/r/discussions/1');
 });
 
+/* Avisos de seguridad publicados (ítem 237): /security-advisories, solo al abrir la salud, con token o sin él, y solo lo que
+   muestra la salud. */
+
+const ADVISORIES = '/repos/o/r/security-advisories?state=published&sort=published&direction=desc&per_page=100';
+/** Un aviso como lo da la API, con la descripción, los paquetes y los créditos que la página no guarda. */
+const advisory = (ghsa, extra = {}) => ({
+  ghsa_id: ghsa,
+  cve_id: null,
+  url: `https://api.github.com/repos/o/r/security-advisories/${ghsa}`,
+  html_url: `https://github.com/o/r/security/advisories/${ghsa}`,
+  summary: `Aviso ${ghsa}`,
+  description: 'la descripción entera del aviso',
+  severity: 'high',
+  state: 'published',
+  published_at: '2026-01-01T00:00:00Z',
+  author: { login: 'quien-lo-informo' },
+  credits: [{ login: 'quien-lo-encontro' }],
+  vulnerabilities: [{ package: { ecosystem: 'npm', name: 'paquete-secreto' } }],
+  ...extra,
+});
+const advAsked = (gh) => gh.calls.filter((c) => c.includes('/security-advisories'));
+
+test('avisos de seguridad: una consulta al abrir la salud (con ETag, también sin token), cuántos por gravedad y los 5 últimos, y solo lo que se muestra', async () => {
+  for (const token of ['tok', undefined]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    let reply = {
+      body: [
+        advisory('GHSA-2222-3333-4444', { severity: 'critical', cve_id: 'CVE-2026-1234', published_at: '2026-03-01T00:00:00Z' }),
+        advisory('GHSA-cccc-ffff-gggg', { severity: 'high', published_at: '2026-05-01T00:00:00Z' }), // sin CVE
+        advisory('GHSA-hhhh-jjjj-mmmm', { severity: 'medium', cve_id: 'no es un CVE', published_at: '2026-02-01T00:00:00Z' }),
+        advisory('GHSA-pppp-qqqq-rrrr', { severity: 'low', published_at: '2026-04-01T00:00:00Z' }),
+        advisory('GHSA-vvvv-wwww-xxxx', { severity: null, summary: '  <img src=x onerror=alert(1)>\n  con\tespacios ', published_at: 'no es una fecha' }),
+        advisory('GHSA-2345-6789-cfgh', { severity: 'low', published_at: '2025-01-01T00:00:00Z' }),
+        advisory('GHSA-mal-formado'), // sin un GHSA que se entienda: se salta
+        advisory('GHSA-3333-4444-5555', { summary: '   ' }), // sin resumen: se salta
+        advisory('GHSA-4444-5555-6666', { state: 'draft' }), // un borrador, aunque llegue, no es publicado
+        null,
+      ],
+    };
+    const inm = [];
+    gh.override = (path, opts) => {
+      if (!path.includes('/security-advisories')) return null;
+      inm.push(opts.headers?.['If-None-Match'] || null);
+      return reply;
+    };
+    const { src, errors, GB } = connect(gh, token);
+    await src.cycle();
+    assert.deepEqual(advAsked(gh), [], 'sin abrir la salud no se consulta');
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual(advAsked(gh), [ADVISORIES], 'una consulta: los publicados, el más nuevo primero, 100 por página');
+    assert.equal(errors.length, 0);
+    const d = plain(src.data.advisories);
+    assert.deepEqual(d.counts, { critical: 1, high: 1, medium: 1, low: 2, unknown: 1 });
+    assert.equal(d.total, 6);
+    assert.equal(d.more, false);
+    assert.deepEqual(d.list.map((a) => a.ghsa), ['GHSA-cccc-ffff-gggg', 'GHSA-pppp-qqqq-rrrr', 'GHSA-2222-3333-4444', 'GHSA-hhhh-jjjj-mmmm', 'GHSA-2345-6789-cfgh'], 'los 5 publicados más nuevos, el más nuevo primero (uno sin fecha, al final y fuera)');
+    assert.deepEqual(d.list[2], { ghsa: 'GHSA-2222-3333-4444', cve: 'CVE-2026-1234', severity: 'critical', summary: 'Aviso GHSA-2222-3333-4444', published: Date.parse('2026-03-01T00:00:00Z') });
+    assert.equal(d.list[0].cve, null, 'sin CVE');
+    assert.equal(d.list[3].cve, null, 'un CVE que no se entiende es sin CVE');
+    const saved = JSON.stringify([d, plain([...src.etags.values()])]);
+    assert.ok(!/descripción|quien-lo|paquete-secreto|html_url|api\.github/.test(saved), `ni la descripción, ni los paquetes, ni quién lo informó quedan en la página: ${saved}`);
+    const v = plain(GB.health.compute(src.data, [], Date.now()).advisories);
+    assert.deepEqual([v.state, v.total, v.critical, v.high, v.medium, v.low, v.unknown, v.more], ['ok', 6, 1, 1, 1, 2, 1, false]);
+    assert.equal(v.rows[0].url, 'https://github.com/o/r/security/advisories/GHSA-cccc-ffff-gggg', 'el enlace sale del repo y del GHSA, no de lo que dijo la API');
+    assert.equal(await src.syncAdvisories(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    const [a, b] = await Promise.all([src.syncAdvisories(), src.syncAdvisories()]);
+    assert.deepEqual([a, b], [true, false], 'dos aperturas seguidas: una sola consulta en vuelo');
+    assert.equal(advAsked(gh).length, 2);
+    assert.ok(!inm[0] && inm[1], 'la segunda llevó el ETag de la primera (y la respuesta fue un 304)');
+    assert.deepEqual(plain(src.data.advisories), d, 'el 304 deja lo mismo');
+    // uno sin gravedad y con HTML en el resumen: queda como texto, en una línea
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = { body: [advisory('GHSA-vvvv-wwww-xxxx', { severity: 'moderate', summary: '  <img src=x onerror=alert(1)>\n  con\tespacios ', published_at: '2026-06-01T00:00:00Z' })] };
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual(plain(src.data.advisories.list[0]), { ghsa: 'GHSA-vvvv-wwww-xxxx', cve: null, severity: null, summary: '<img src=x onerror=alert(1)> con espacios', published: Date.parse('2026-06-01T00:00:00Z') }, 'una gravedad que no es de las cuatro es sin gravedad');
+    // más de una página: se dice
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = { body: [advisory('GHSA-2222-3333-4444')], headers: { Link: `<${gh.base}${ADVISORIES}&after=x>; rel="next"` } };
+    assert.equal(await src.syncAdvisories(), true);
+    assert.equal(GB.health.compute(src.data, [], Date.now()).advisories.more, true);
+    // ninguno publicado: la sección sale y lo dice
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = { body: [] };
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual([GB.health.compute(src.data, [], Date.now()).advisories.state, GB.health.compute(src.data, [], Date.now()).advisories.total], ['ok', 0], 'sin avisos, una línea que lo dice');
+    assert.equal(errors.length, 0);
+  }
+});
+
+test('avisos de seguridad: un 404 o un 403 es «sin avisos que mostrar» y no vuelve a preguntar; un fallo se reintenta; la cuota lanza; en GitHub Enterprise va a su host', async () => {
+  for (const r of [{ status: 404, body: { message: 'Not Found' } }, { status: 403, body: { message: 'Resource not accessible by integration' } }]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    gh.override = (path) => (path.includes('/security-advisories') ? r : null);
+    const { src, errors, GB } = connect(gh, 'tok');
+    await src.cycle();
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual(plain(src.data.advisories), { state: 'none' }, `${r.status}`);
+    assert.equal(GB.health.compute(src.data, [], Date.now()).advisories, null, 'la salud no muestra la sección');
+    src.lastPoll.advisories = Date.now() - 24 * 3600e3;
+    assert.equal(await src.syncAdvisories(), false, 'en esa visita no vuelve a preguntar');
+    assert.equal(advAsked(gh).length, 1);
+    assert.equal(errors.length, 0, 'el grafo no se entera');
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  gh.override = (path) => (path.includes('/security-advisories') ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  await assert.rejects(src.syncAdvisories(), (err) => err.kind === 'rate');
+  assert.equal(src.data.advisories ?? null, null, 'la cuota no cambia nada');
+  for (const r of [{ status: 500, body: { message: 'Server Error' } }, { body: { message: 'no es una lista' } }]) {
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = r;
+    assert.equal(await src.syncAdvisories(), true);
+    assert.equal(src.data.advisories.state, 'error', `${r.status || 200}: un fallo`);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).advisories), { state: 'error' });
+    reply = { body: [advisory('GHSA-2222-3333-4444')] };
+    assert.equal(await src.syncAdvisories(), true, 'la próxima apertura vuelve a preguntar enseguida');
+    assert.equal(src.data.advisories.list.length, 1);
+  }
+  gh.failOnce = (path) => path.includes('/security-advisories');
+  src.lastPoll.advisories = Date.now() - 16 * 60000;
+  assert.equal(await src.syncAdvisories(), true);
+  assert.equal(src.data.advisories.state, 'error', 'sin red, también un fallo que se reintenta');
+  const ghe = fakeGitHub();
+  ghe.base = GHE;
+  ghe.repo.html_url = 'https://ghe.example.com/o/r';
+  ghe.push('main', 'a1');
+  ghe.override = (path) => (path.includes('/security-advisories') ? { body: [advisory('GHSA-2222-3333-4444')] } : null);
+  const c = connect(ghe, 'tok', GHE);
+  await c.src.cycle();
+  assert.equal(await c.src.syncAdvisories(), true);
+  assert.deepEqual(advAsked(ghe), [ADVISORIES]);
+  assert.ok(ghe.urls.filter((u) => u.includes('/security-advisories')).every((u) => u.startsWith(GHE + '/')));
+  assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).advisories.rows[0].url, 'https://ghe.example.com/o/r/security/advisories/GHSA-2222-3333-4444');
+});
+
 /* La cola de fusión (ítem 231): con token, la consulta de PRs de siempre pide la entrada de cada PR en la cola de su base
    (`mergeQueueEntry { position state estimatedTimeToMerge }`), sin otra consulta; un PR fuera de la cola no cambia. */
 

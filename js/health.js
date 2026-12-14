@@ -91,6 +91,32 @@
     return { state: 'ok', rows, total, more: !!d.more };
   }
 
+  /** Los avisos de seguridad publicados que trajo la fuente al abrir el panel (`data.advisories`, ítem 237) listos para
+      mostrar: null sin consulta (otra fuente, un repo local) o con un repo que no los deja ver (la sección no sale);
+      `{ state: 'error' }` con un fallo (también un estado que no se conoce); y con la respuesta, cuántos hay de cada
+      gravedad (una cifra rara cuenta 0; `unknown`: sin gravedad), su total (0: ninguno publicado, y la salud lo dice), si
+      había más de una página y los últimos publicados, cada uno con el enlace a su página (null sin repo de verdad, como
+      en la demo, o sin un GHSA que se entienda). */
+  function advisoriesView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    const count = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
+    const c = d.counts || {};
+    const counts = { critical: count(c.critical), high: count(c.high), medium: count(c.medium), low: count(c.low), unknown: count(c.unknown) };
+    const rows = (Array.isArray(d.list) ? d.list : [])
+      .filter((a) => a && typeof a.ghsa === 'string' && /^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/.test(a.ghsa) && typeof a.summary === 'string' && a.summary)
+      .map((a) => ({
+        ghsa: a.ghsa,
+        cve: typeof a.cve === 'string' && a.cve ? a.cve : null,
+        severity: ['critical', 'high', 'medium', 'low'].includes(a.severity) ? a.severity : null,
+        summary: a.summary,
+        published: Number.isFinite(a.published) && a.published > 0 ? a.published : null,
+        url: repoUrl ? `${repoUrl}/security/advisories/${a.ghsa}` : null,
+      }));
+    const total = counts.critical + counts.high + counts.medium + counts.low + counts.unknown;
+    return { state: 'ok', total, ...counts, rows, more: !!d.more };
+  }
+
   /** Cuenta los eventos (releases, PRs fusionados, PRs abiertos, issues cerrados, ramas creadas, forks nuevos…) de cada una de las últimas WEEKS semanas (bloques de 7 días hacia atrás desde `now`). */
   function weekly(list, now) {
     const weeks = new Array(WEEKS).fill(0);
@@ -524,6 +550,7 @@
       stars: { week: starWeeks[WEEKS - 1], prev: fullPrev ? starWeeks[WEEKS - 2] : null }, // estrellas nuevas en los últimos 7 días y en los 7 anteriores (null: sin medir)
       code: data.codeFreq ? { pending: data.codeFreq.state === 'pending' } : null, // las líneas por semana: null sin consulta; pending si GitHub todavía las calcula (202)
       scorecard: scorecardView(data.scorecard), // OpenSSF Scorecard: null sin consulta; sin análisis, un fallo, o el puntaje con las comprobaciones más bajas
+      advisories: advisoriesView(data.advisories, data.repo?.url), // los avisos de seguridad publicados: null sin consulta; un fallo, o las cifras por gravedad y los últimos 5
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras

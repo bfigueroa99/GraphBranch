@@ -2295,6 +2295,27 @@
     return `<section class="hl-sec" id="hl-dependabot"><h3>${U.esc(t('health.dependabot'))}</h3>${body}</section>`;
   }
 
+  /** Los avisos de seguridad publicados del repo (ítem 237): cuántos hay por gravedad (o una línea que dice que no hay
+      ninguno) y los últimos 5, cada uno con su gravedad, su CVE (o su GHSA si no tiene) y su fecha; cada fila lleva a la
+      página del aviso, salvo en la demo. Con un fallo, lo dice; sin consulta, no sale. El resumen lo escribió alguien: va
+      como texto. */
+  const ADVISORY_LEVEL = { critical: 'health.advisoryCritical', high: 'health.advisoryHigh', medium: 'health.advisoryMedium', low: 'health.advisoryLow' };
+  function advisoriesHtml(a) {
+    if (!a) return '';
+    if (a.state !== 'ok') return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))}</h3><p class="hl-none" id="hl-advisories-error">${U.esc(t('health.advisoriesError'))}</p></section>`;
+    if (!a.total) return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))}</h3><p class="hl-line" id="hl-advisories-zero">${U.esc(t('health.advisoriesZero'))}</p></section>`;
+    const rows = a.rows
+      .map((r) => {
+        const aside = [t(ADVISORY_LEVEL[r.severity] || 'health.advisoryUnknown'), r.cve || r.ghsa, r.published ? U.fmtDate(r.published) : ''].filter(Boolean).join(' · ');
+        const body = `<span class="hl-main">${U.esc(r.summary)}</span><span class="hl-aside"><span class="hl-sev hl-sev-${r.severity || 'unknown'}">${U.esc(aside)}</span></span>`;
+        return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.ghsa)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.ghsa)}">${body}</span>`}</li>`;
+      })
+      .join('');
+    const count = `<p class="hl-line" id="hl-advisories-count">${U.esc(t('health.advisoriesCount', { n: U.fmtNum(a.total), critical: U.fmtNum(a.critical), high: U.fmtNum(a.high), medium: U.fmtNum(a.medium), low: U.fmtNum(a.low) }))}</p>`;
+    const more = a.more ? `<p class="hl-none" id="hl-advisories-more">${U.esc(t('health.advisoriesMore', { n: U.fmtNum(a.total) }))}</p>` : '';
+    return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))} <span class="hl-n">${U.fmtNum(a.total)}${a.more ? '+' : ''}</span></h3>${count}${more}<ul class="hl-list" data-list="advisories">${rows}</ul></section>`;
+  }
+
   /** Los hitos abiertos de GitHub (ítem 236): hasta 10, el de fecha más cercana primero, cada uno con su avance (issues
       cerrados sobre el total), su fecha y, si ya pasó, «venció»; cada fila lleva a la página del hito, salvo en la demo.
       Con un fallo, lo dice; sin consulta o sin hitos, no sale. El título lo escribió alguien: va como texto. */
@@ -2402,6 +2423,7 @@
       milestonesHtml(h.milestones) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
+      advisoriesHtml(h.advisories) +
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-cmp"><h3>${U.esc(t('cmp.title'))}</h3><p class="hl-none">${U.esc(t('cmp.help'))}</p><div class="sr-row"><select id="cmp-a" aria-label="${U.esc(t('cmp.a'))}"></select><select id="cmp-b" aria-label="${U.esc(t('cmp.b'))}"></select></div><button type="button" class="btn btn-ghost" id="cmp-go">${U.esc(t('cmp.go'))}</button><div id="cmp-out" role="status" aria-live="polite"></div></section>` +
@@ -2681,6 +2703,7 @@
     if (asked.syncDeployStatuses && asked.data.deploys?.size) asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
     if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
+    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
     if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
     if (asked.syncFirstCommits) {

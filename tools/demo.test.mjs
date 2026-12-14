@@ -285,6 +285,20 @@ test('la demo trae sus discusiones sin respuesta (ítem 238) sin consultar nada:
   assert.equal(typeof src.syncDiscussions, 'undefined', 'y no tiene a quién preguntar');
 });
 
+test('la demo trae sus avisos de seguridad publicados (ítem 237) sin consultar nada: uno de cada gravedad, uno sin CVE y sin enlace', () => {
+  const { src } = demo(7);
+  const health = vm.createContext({ window: { GB: {} } });
+  vm.runInContext(code('health.js'), health, { filename: 'health.js' });
+  const a = health.window.GB.health.compute(src.view(), [], Date.now()).advisories;
+  assert.equal(a?.state, 'ok', 'la salud de la demo muestra la sección');
+  assert.deepEqual([a.total, a.critical, a.high, a.medium, a.low], [4, 1, 1, 1, 1]);
+  assert.deepEqual([...new Set(a.rows.map((r) => r.severity))].sort(), ['critical', 'high', 'low', 'medium']);
+  assert.ok(a.rows.some((r) => r.cve === null), 'uno sin CVE');
+  assert.ok(a.rows.every((r, i, all) => !i || all[i - 1].published >= r.published), 'el más nuevo primero');
+  assert.ok(a.rows.every((r) => r.url === null), 'la demo no es un repo de GitHub: sin enlace');
+  assert.equal(typeof src.syncAdvisories, 'undefined', 'y no tiene a quién preguntar');
+});
+
 test('la demo trae un PR en la cola de fusión (ítem 231): el aprobado de feature/login, el primero, esperando los checks', () => {
   for (const seed of [1, 7, 42]) {
     const { src } = demo(seed);

@@ -803,5 +803,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— (esfuerzo 2, un solo frente; ni CSP, ni token nuevo, ni lo guardado, ni la URL) · revisión=3 hallazgos LOW (2 arreglados), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes y con mirada de seguridad (sin CRITICAL, HIGH ni MEDIUM; escapado, enlaces, lo guardado y los 40 idiomas en orden): la cuenta no sumaba el total con avisos sin gravedad (ahora dice «sin gravedad: n» aparte), «hay más de N» contaba solo los válidos de la página (ahora `page`, los que trajo); el tercero, un 403 con un token sin el permiso que esconde la sección, va al pendiente 32 · verificación=—
 - Reclamo: loop/328, sin colisión
 - Issues: sin pedidos
-- Validado: pendiente
+- Validado: 1016 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) en verde; e2e no corridas (saltadas por --sin-e2e). Las e2e, aparte y sobre el mismo código (`xvfb-run -a npx playwright test`): 37 en verde. La primera puerta, entera y antes de los dos arreglos de la revisión, dio 1016 pruebas, smoke, auditoría y 36 e2e en verde.
 - **Siguiente:** iteración 329, expansión: ítem 239 (Tablero de un GitHub Project, Datos)

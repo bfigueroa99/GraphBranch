@@ -787,5 +787,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— (mantenimiento fuera de la lista de lo difícil de deshacer) · revisión=— (el diff no toca código de la app: solo un paso del smoke y esta entrada) · verificación=—
 - Reclamo: loop/327, sin colisión
 - Issues: sin pedidos
-- Validado: pendiente
+- Validado: 1012 pruebas (`node --test`), frontera, smoke, i18n (0 errores) en verde; e2e no corridas (no toca la página ni el escritorio).
 - **Siguiente:** iteración 328, expansión: ítem 237 (Salud del repo: avisos de seguridad publicados, Análisis)

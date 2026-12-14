@@ -35,6 +35,8 @@ features 97.0  (38 counted, must-haves 13 of 13 done)
 - Worktrees y submódulos: son del clon local
 - Mensajes de commit y de PR con IA: sin servicios externos ni telemetría (lo que no cambia)
 - Sesiones de agentes de código: GraphBranch no corre agentes; arma el prompt del loop autónomo
+- Explicar commits con IA: sin servicios externos ni telemetría (lo que no cambia); notas de versión y portada releídas el 2026-12-14
+- Rebase de toda una pila de PRs: escribe en el repo (12.7.1, 2026-12-01); GraphBranch dibuja las pilas pero no las mueve
 
 ## Yours, not in the original (not scored)
 - Vista 3D y modo galaxias

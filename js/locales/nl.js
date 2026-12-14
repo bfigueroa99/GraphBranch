@@ -844,6 +844,7 @@ GB.i18n.define('nl', {
   'digest.newcomers': 'Nieuwe bijdragers: {n}',
   'digest.newbranches': 'Nieuwe branches: {n}',
   'digest.newstars': 'Nieuwe sterren: {n}',
+  'digest.newforks': 'Nieuwe forks: {n}',
   'digest.branch': 'Actiefste branch',
   'digest.org': 'Weekoverzicht van {owner}',
   'constellation.title': 'Sterrenbeeld',

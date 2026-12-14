@@ -843,6 +843,7 @@ GB.i18n.define('sv', {
   'digest.newcomers': 'Nya bidragsgivare: {n}',
   'digest.newbranches': 'Nya grenar: {n}',
   'digest.newstars': 'Nya stjärnor: {n}',
+  'digest.newforks': 'Nya forkar: {n}',
   'digest.branch': 'Mest aktiva gren',
   'digest.org': 'Veckans sammanfattning för {owner}',
   'constellation.title': 'Konstellation',

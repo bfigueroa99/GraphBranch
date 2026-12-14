@@ -843,6 +843,7 @@ GB.i18n.define('ja', {
   'digest.newcomers': '新しい貢献者: {n}',
   'digest.newbranches': '新しいブランチ: {n}',
   'digest.newstars': '新しいスター: {n}',
+  'digest.newforks': '新しいフォーク: {n}',
   'digest.branch': '最も活発なブランチ',
   'digest.org': '{owner} の週間サマリー',
   'constellation.title': '星座',

@@ -843,6 +843,7 @@ GB.i18n.define('vi', {
   'digest.newcomers': 'Người đóng góp mới: {n}',
   'digest.newbranches': 'Nhánh mới: {n}',
   'digest.newstars': 'Sao mới: {n}',
+  'digest.newforks': 'Fork mới: {n}',
   'digest.branch': 'Nhánh hoạt động nhất',
   'digest.org': 'Tóm tắt tuần của {owner}',
   'constellation.title': 'Chòm sao',

@@ -844,6 +844,7 @@ GB.i18n.define('pt', {
   'digest.newcomers': 'Novos autores: {n}',
   'digest.newbranches': 'Novos branches: {n}',
   'digest.newstars': 'Estrelas novas: {n}',
+  'digest.newforks': 'Forks novos: {n}',
   'digest.branch': 'Branch mais ativa',
   'digest.org': 'Resumo da semana de {owner}',
   'constellation.title': 'Constelação',

@@ -900,6 +900,7 @@ GB.i18n.define('he', {
   'digest.newcomers': 'תורמים חדשים: {n}',
   'digest.newbranches': 'ענפים חדשים: {n}',
   'digest.newstars': 'כוכבים חדשים: {n}',
+  'digest.newforks': 'פורקים חדשים: {n}',
   'digest.branch': 'הענף הפעיל ביותר',
   'digest.org': 'סיכום השבוע של {owner}',
   'constellation.title': 'קבוצת כוכבים',

@@ -844,6 +844,7 @@ GB.i18n.define('fil', {
   'digest.newcomers': 'Mga bagong contributor: {n}',
   'digest.newbranches': 'Mga bagong branch: {n}',
   'digest.newstars': 'Mga bagong star: {n}',
+  'digest.newforks': 'Mga bagong fork: {n}',
   'digest.branch': 'Pinakaaktibong branch',
   'digest.org': 'Buod ng linggo ng {owner}',
   'constellation.title': 'Konstelasyon',

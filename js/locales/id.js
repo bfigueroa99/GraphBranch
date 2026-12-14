@@ -843,6 +843,7 @@ GB.i18n.define('id', {
   'digest.newcomers': 'Kontributor baru: {n}',
   'digest.newbranches': 'Cabang baru: {n}',
   'digest.newstars': 'Bintang baru: {n}',
+  'digest.newforks': 'Fork baru: {n}',
   'digest.branch': 'Cabang paling aktif',
   'digest.org': 'Ringkasan mingguan {owner}',
   'constellation.title': 'Rasi bintang',

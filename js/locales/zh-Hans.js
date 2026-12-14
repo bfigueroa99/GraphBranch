@@ -843,6 +843,7 @@ GB.i18n.define('zh-Hans', {
   'digest.newcomers': '新贡献者:{n}',
   'digest.newbranches': '新分支:{n}',
   'digest.newstars': '新增星标:{n}',
+  'digest.newforks': '新 fork:{n}',
   'digest.branch': '最活跃的分支',
   'digest.org': '{owner} 的每周摘要',
   'constellation.title': '星座',

@@ -1001,6 +1001,10 @@ if (seccion('Escritorio (1280×800)'))
     const newStars = await page.evaluate(() => GB.i18n.t('digest.newstars'));
     const starsRe = new RegExp(`\\n- ${newStars.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{n\\}', '[1-9]\\d*')}\\n`);
     if (!starsRe.test(md)) throw new Error('resumen de la semana sin las estrellas nuevas de la demo: ' + md.slice(0, 400));
+    // y icortes hizo un fork hace uno o dos días: el resumen cuenta los forks nuevos de la semana (ítem 199)
+    const newForks = await page.evaluate(() => GB.i18n.t('digest.newforks'));
+    const forksRe = new RegExp(`\\n- ${newForks.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{n\\}', '[1-9]\\d*')}\\n`);
+    if (!forksRe.test(md)) throw new Error('resumen de la semana sin los forks nuevos de la demo: ' + md.slice(0, 400));
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#digest-save')]);
     if (!/^graphbranch-.*-semana-.*\.md$/.test(dl.suggestedFilename())) throw new Error('nombre del resumen: ' + dl.suggestedFilename());
     const [png] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#digest-png')]);

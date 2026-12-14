@@ -859,6 +859,7 @@ GB.i18n.define('uk', {
   'digest.newcomers': 'Нові автори: {n}',
   'digest.newbranches': 'Нові гілки: {n}',
   'digest.newstars': 'Нові зірки: {n}',
+  'digest.newforks': 'Нові форки: {n}',
   'digest.branch': 'Найактивніша гілка',
   'digest.org': 'Підсумки тижня для {owner}',
   'constellation.title': 'Сузір’я',

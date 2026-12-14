@@ -843,6 +843,7 @@ GB.i18n.define('el', {
   'digest.newcomers': 'Νέοι συνεισφέροντες: {n}',
   'digest.newbranches': 'Νέοι κλάδοι: {n}',
   'digest.newstars': 'Νέα αστέρια: {n}',
+  'digest.newforks': 'Νέα forks: {n}',
   'digest.branch': 'Πιο ενεργός κλάδος',
   'digest.org': 'Εβδομαδιαία σύνοψη του {owner}',
   'constellation.title': 'Αστερισμός',

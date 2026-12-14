@@ -859,6 +859,7 @@ GB.i18n.define('ru', {
   'digest.newcomers': 'Новые авторы: {n}',
   'digest.newbranches': 'Новые ветки: {n}',
   'digest.newstars': 'Новые звёзды: {n}',
+  'digest.newforks': 'Новые форки: {n}',
   'digest.branch': 'Самая активная ветка',
   'digest.org': 'Итоги недели для {owner}',
   'constellation.title': 'Созвездие',

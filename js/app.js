@@ -2311,8 +2311,8 @@
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.ghsa)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.ghsa)}">${body}</span>`}</li>`;
       })
       .join('');
-    const count = `<p class="hl-line" id="hl-advisories-count">${U.esc(t('health.advisoriesCount', { n: U.fmtNum(a.total), critical: U.fmtNum(a.critical), high: U.fmtNum(a.high), medium: U.fmtNum(a.medium), low: U.fmtNum(a.low) }))}</p>`;
-    const more = a.more ? `<p class="hl-none" id="hl-advisories-more">${U.esc(t('health.advisoriesMore', { n: U.fmtNum(a.total) }))}</p>` : '';
+    const count = `<p class="hl-line" id="hl-advisories-count">${U.esc(t('health.advisoriesCount', { n: U.fmtNum(a.total), critical: U.fmtNum(a.critical), high: U.fmtNum(a.high), medium: U.fmtNum(a.medium), low: U.fmtNum(a.low) }) + (a.unknown ? ` · ${t('health.advisoryUnknown')}: ${U.fmtNum(a.unknown)}` : ''))}</p>`; // sin gravedad, aparte: así la cuenta suma el total
+    const more = a.more ? `<p class="hl-none" id="hl-advisories-more">${U.esc(t('health.advisoriesMore', { n: U.fmtNum(a.page || a.total) }))}</p>` : '';
     return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))} <span class="hl-n">${U.fmtNum(a.total)}${a.more ? '+' : ''}</span></h3>${count}${more}<ul class="hl-list" data-list="advisories">${rows}</ul></section>`;
   }
 

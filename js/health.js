@@ -114,7 +114,7 @@
         url: repoUrl ? `${repoUrl}/security/advisories/${a.ghsa}` : null,
       }));
     const total = counts.critical + counts.high + counts.medium + counts.low + counts.unknown;
-    return { state: 'ok', total, ...counts, rows, more: !!d.more };
+    return { state: 'ok', total, ...counts, rows, page: Math.max(total, count(d.page)), more: !!d.more };
   }
 
   /** Cuenta los eventos (releases, PRs fusionados, PRs abiertos, issues cerrados, ramas creadas, forks nuevos…) de cada una de las últimas WEEKS semanas (bloques de 7 días hacia atrás desde `now`). */

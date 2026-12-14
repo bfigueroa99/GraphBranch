@@ -226,7 +226,7 @@
       de cada gravedad (`unknown`: sin una de las cuatro); `list`: hasta ADVISORIES_SHOWN, el publicado más nuevo primero,
       de cada uno solo su identificador GHSA, su CVE (null si no tiene uno que se entienda), su gravedad, su resumen (como
       texto, en una línea y cortado) y cuándo se publicó; nunca la descripción, los paquetes, quién lo informó ni sus
-      créditos. Un aviso sin un GHSA válido o sin resumen se salta. `more`: la cabecera `Link` dice que hay otra página. */
+      créditos. Un aviso sin un GHSA válido o sin resumen se salta. `page`: cuántos trajo la página (de ellos salen las cifras); `more`: la cabecera `Link` dice que hay otra página. */
   const advisoriesOf = (body, headers) => {
     if (!Array.isArray(body)) return null;
     const counts = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
@@ -240,7 +240,7 @@
       all.push({ ghsa: a.ghsa_id, cve: typeof a.cve_id === 'string' && CVE.test(a.cve_id) ? a.cve_id : null, severity, summary, published: Date.parse(a.published_at) || null });
     }
     all.sort((a, b) => (b.published || 0) - (a.published || 0));
-    return { state: 'ok', counts, list: all.slice(0, ADVISORIES_SHOWN), total: all.length, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
+    return { state: 'ok', counts, list: all.slice(0, ADVISORIES_SHOWN), total: all.length, page: Math.min(body.length, ADVISORIES_PAGE), more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
   /** Las revisiones de un PR como las da `/pulls/:n/reviews` (ítem 223), con su hora y su tipo como los del feed de
       eventos: aprobada (`review-ok`), con cambios pedidos (`review-changes`) o de comentario, descartada incluida (`review`,

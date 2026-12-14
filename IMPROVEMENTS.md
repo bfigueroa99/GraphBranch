@@ -565,6 +565,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
+32. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
 
 ## Bitácora
 
@@ -799,7 +800,7 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: una consulta más del panel de salud con la misma forma que la de los hitos (#427) y la de Dependabot (#391); lo cubren las reglas del repo y sus skills.
 - Arena: no aplica: una sola forma obvia (la de los hitos y Dependabot en la misma salud).
 - Guías: test-driven-development (las pruebas de la fuente, de la demo y de Codeberg, vistas fallar con el `js/` de `dev`), content-translation (los 10 textos en los 40 idiomas, sin plurales que pidan formas por idioma)
-- OMC: plan=— (esfuerzo 2, un solo frente; ni CSP, ni token nuevo, ni lo guardado, ni la URL) · revisión=pendiente · verificación=pendiente
+- OMC: plan=— (esfuerzo 2, un solo frente; ni CSP, ni token nuevo, ni lo guardado, ni la URL) · revisión=3 hallazgos LOW (2 arreglados), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes y con mirada de seguridad (sin CRITICAL, HIGH ni MEDIUM; escapado, enlaces, lo guardado y los 40 idiomas en orden): la cuenta no sumaba el total con avisos sin gravedad (ahora dice «sin gravedad: n» aparte), «hay más de N» contaba solo los válidos de la página (ahora `page`, los que trajo); el tercero, un 403 con un token sin el permiso que esconde la sección, va al pendiente 32 · verificación=—
 - Reclamo: loop/328, sin colisión
 - Issues: sin pedidos
 - Validado: pendiente

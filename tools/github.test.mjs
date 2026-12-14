@@ -2274,6 +2274,7 @@ test('avisos de seguridad: una consulta al abrir la salud (con ETag, también si
     const d = plain(src.data.advisories);
     assert.deepEqual(d.counts, { critical: 1, high: 1, medium: 1, low: 2, unknown: 1 });
     assert.equal(d.total, 6);
+    assert.equal(d.page, 10, 'cuántos trajo la página, los saltados incluidos: de ellos salen las cifras');
     assert.equal(d.more, false);
     assert.deepEqual(d.list.map((a) => a.ghsa), ['GHSA-cccc-ffff-gggg', 'GHSA-pppp-qqqq-rrrr', 'GHSA-2222-3333-4444', 'GHSA-hhhh-jjjj-mmmm', 'GHSA-2345-6789-cfgh'], 'los 5 publicados más nuevos, el más nuevo primero (uno sin fecha, al final y fuera)');
     assert.deepEqual(d.list[2], { ghsa: 'GHSA-2222-3333-4444', cve: 'CVE-2026-1234', severity: 'critical', summary: 'Aviso GHSA-2222-3333-4444', published: Date.parse('2026-03-01T00:00:00Z') });
@@ -2282,7 +2283,7 @@ test('avisos de seguridad: una consulta al abrir la salud (con ETag, también si
     const saved = JSON.stringify([d, plain([...src.etags.values()])]);
     assert.ok(!/descripción|quien-lo|paquete-secreto|html_url|api\.github/.test(saved), `ni la descripción, ni los paquetes, ni quién lo informó quedan en la página: ${saved}`);
     const v = plain(GB.health.compute(src.data, [], Date.now()).advisories);
-    assert.deepEqual([v.state, v.total, v.critical, v.high, v.medium, v.low, v.unknown, v.more], ['ok', 6, 1, 1, 1, 2, 1, false]);
+    assert.deepEqual([v.state, v.total, v.critical, v.high, v.medium, v.low, v.unknown, v.page, v.more], ['ok', 6, 1, 1, 1, 2, 1, 10, false]);
     assert.equal(v.rows[0].url, 'https://github.com/o/r/security/advisories/GHSA-cccc-ffff-gggg', 'el enlace sale del repo y del GHSA, no de lo que dijo la API');
     assert.equal(await src.syncAdvisories(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
     src.lastPoll.advisories = Date.now() - 16 * 60000;

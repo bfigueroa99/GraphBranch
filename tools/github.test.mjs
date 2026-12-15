@@ -2640,6 +2640,17 @@ test('tablero de un project: sin token no consulta; sin read:project, SSO, inexi
     assert.equal(await src.syncProject('acme', 3), true);
     assert.equal(src.data.project.state, state, JSON.stringify(r).slice(0, 120));
   }
+  src.lastPoll.project = 0;
+  reply = cases[0][0];
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(src.data.project.state, 'scope');
+  reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([]) } } } };
+  assert.equal(await src.syncProject('acme', 3), true, 'sin el permiso, la próxima apertura vuelve a preguntar enseguida (pudo darse)');
+  assert.equal(src.data.project.state, 'ok');
+  src.lastPoll.project = 0;
+  reply = cases[6][0];
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(src.data.project.state, 'error');
   reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([]) } } } };
   assert.equal(await src.syncProject('acme', 3), true, 'tras un fallo, la próxima apertura vuelve a preguntar enseguida');
   assert.equal(src.data.project.state, 'ok');

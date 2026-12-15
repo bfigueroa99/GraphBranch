@@ -1085,8 +1085,8 @@
         (`notoken`). Los errores de GraphQL se leen por su `path`: los de un ítem (un `REDACTED` que el token no ve) no
         cortan nada y ese ítem solo se cuenta; los de la raíz o del project dicen qué pasó: `INSUFFICIENT_SCOPES`, el token
         sin permiso de leer projects (`scope`); `FORBIDDEN`, una organización que no lo deja (SSO sin autorizar: `denied`);
-        `NOT_FOUND` o un project null, no existe o no se ve (`none`). Otro fallo queda como `error` y se reintenta en la
-        próxima apertura; la cuota lanza su error y no cambia nada. Devuelve si cambió lo que muestra el tablero. */
+        `NOT_FOUND` o un project null, no existe o no se ve (`none`). Esos tres y otro fallo (`error`) se vuelven a preguntar
+        en la próxima apertura (alguien pudo autorizar el SSO o sumarse al project); solo un tablero que llegó espera 5 minutos; la cuota lanza su error y no cambia nada. Devuelve si cambió lo que muestra el tablero. */
     syncProject(owner, number) {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
       if (!GB.project || typeof owner !== 'string' || !Number.isInteger(number)) return Promise.resolve(false);
@@ -1098,7 +1098,7 @@
         return Promise.resolve(true);
       }
       if (this.projectAsk) return this.projectAsk.then(() => false);
-      if (prev?.key === key && prev.state !== 'error' && Date.now() - (this.lastPoll.project || 0) < 5 * 60000) return Promise.resolve(false);
+      if (prev?.key === key && prev.state === 'ok' && Date.now() - (this.lastPoll.project || 0) < 5 * 60000) return Promise.resolve(false);
       this.lastPoll.project = Date.now();
       const ask = this.askProject(owner, number, key).finally(() => (this.projectAsk = null));
       this.projectAsk = ask.catch(() => {});

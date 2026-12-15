@@ -4079,7 +4079,7 @@
     if (asked?.syncProject)
       asked.syncProject(wantProject.owner, wantProject.number).then(
         (ran) => ran && source === asked && el.project.open && renderProject(),
-        () => source === asked && el.project.open && renderProject(),
+        () => source === asked && el.project.open && !source.data.project && (el.projectBody.innerHTML = pjNote('error', 'project.error')), // la cuota o un corte: lo dice en vez de quedar «cargando»
       );
     if (!el.project.open) {
       if (typeof el.project.showModal === 'function') el.project.showModal();

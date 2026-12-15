@@ -7700,6 +7700,7 @@ if (seccion('Tablero de un GitHub Project'))
     if (!/projectV2\(/.test(query)) return gh.handle(r);
     asked.push({ variables, auth: r.request().headers().authorization || '' });
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' };
+    if (variables.number === 8) return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ data: null, errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }) });
     if (variables.number === 9)
       return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ data: { repositoryOwner: { __typename: 'Organization', projectV2: null } }, errors: [{ type: 'INSUFFICIENT_SCOPES', message: "requires one of the following scopes: ['read:project']" }] }) });
     const projectV2 = {
@@ -7775,11 +7776,17 @@ if (seccion('Tablero de un GitHub Project'))
     await page.waitForTimeout(300);
     if (await page.$('#project[open]')) throw new Error('ir a la rama no cerró el tablero');
   }, { allow: /graphql/ }); // el GitHub simulado no responde el GraphQL del ciclo (404): la fuente sigue por REST
-  await step(page, 'un token sin read:project lo dice; a 320 px y en árabe, las columnas no desbordan y van de derecha a izquierda', async () => {
+  await step(page, 'un token sin read:project lo dice, la cuota agotada también; a 320 px y en árabe, las columnas no desbordan y van de derecha a izquierda', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/q&project=acme/9`);
     await loaded(page);
     const hint = await page.waitForSelector('#project[open] #pj-scope', { timeout: T(15000) });
     if (!/read:project/.test(await hint.textContent())) throw new Error(`sin el permiso dice ${await hint.textContent()}`);
+    await page.keyboard.press('Escape');
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&project=acme/8`);
+    await loaded(page);
+    await page.waitForSelector('#project[open] #pj-error', { timeout: T(15000) }).catch(() => {
+      throw new Error('con la cuota de GraphQL agotada, el tablero no dice el fallo (queda cargando)');
+    });
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(`${base}/index.html?lang=ar&repo=o/q&project=acme/3`);

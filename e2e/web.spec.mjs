@@ -54,6 +54,20 @@ test('abierta con doble clic y sin red funciona igual', async ({ page, context }
   expect(problems).toEqual([]);
 });
 
+test('?project=dueño/N abre el tablero del project en columnas por Status, y un PR lleva a su rama en el grafo (la demo, sin red)', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto(`${WEB}/index.html?project=acme/3`);
+  await expectWorks(page);
+  const board = page.locator('#project[open]');
+  await expect(board.locator('.pj-col h3')).toHaveText([/^Todo/, /^In progress/, /^In review/, /^Done/, /^Sin estado/]);
+  await expect(board.locator('#pj-redacted')).toHaveText('Ítems que no puedes ver: 1');
+  await board.locator('.pj-go').first().click();
+  await expect(page.locator('#project')).not.toHaveAttribute('open');
+  await page.locator('#project-btn').click();
+  await expect(board.locator('.pj-col').first()).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('en la web no hay Abrir carpeta, y un repo local guardado avisa que solo la app de escritorio lo lee', async ({ page }) => {
   const problems = watch(page);
   await page.goto(`${WEB}/index.html?repo=local:0123456789ab/mi-repo`);

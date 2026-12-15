@@ -45,6 +45,7 @@ function load(gh) {
     ctx,
   );
   vm.runInContext(code('agents.js'), ctx, { filename: 'agents.js' });
+  vm.runInContext(code('project.js'), ctx, { filename: 'project.js' }); // el tablero de un GitHub Project (ítem 239)
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('health.js'), ctx, { filename: 'health.js' }); // para ver lo que el panel de salud hace con lo cargado
   return ctx.GB;
@@ -2552,4 +2553,133 @@ test('un 304 por el anfitrión reusa la caché', async () => {
   assert.ok(hits.length > 0, 'la segunda vuelta recibió al menos un 304');
   assert.ok(hits.every((e) => !e.bodyRead), 'de un 304 no se vuelve a pedir el cuerpo');
   assert.deepEqual([...src.data.branches.keys()], branches, 'el 304 deja los mismos datos');
+});
+
+
+/* El tablero de un GitHub Project (ítem 239): GraphQL `repositoryOwner.projectV2`, solo cuando la URL lo pide y con
+   token; los errores se leen por su path. */
+
+const isProject = (path, opts) => path === '/graphql' && /projectV2\(/.test(JSON.parse(opts?.body || '{}').query || '');
+const projectNode = (nodes, more = false) => ({
+  title: 'Hoja de ruta',
+  url: 'https://github.com/orgs/acme/projects/3',
+  closed: false,
+  field: { options: [{ id: 'a', name: 'Todo' }, { id: 'b', name: 'Done' }] },
+  items: { totalCount: nodes.length + (more ? 50 : 0), pageInfo: { hasNextPage: more }, nodes },
+});
+const prItem = (n, head, status) => ({ type: 'PULL_REQUEST', fieldValueByName: { name: status }, content: { __typename: 'PullRequest', number: n, title: `PR ${n}`, url: `https://github.com/o/r/pull/${n}`, state: 'OPEN', isDraft: false, headRefName: head, repository: { nameWithOwner: 'o/r' } } });
+const redactedError = (i) => ({ type: 'FORBIDDEN', path: ['repositoryOwner', 'projectV2', 'items', 'nodes', i, 'content'], message: 'Resource not accessible by personal access token' });
+
+test('tablero de un project: una consulta GraphQL con el dueño y el número, con token; un ítem sin permiso solo se cuenta, con o sin su error', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { body: { data: { rateLimit: { limit: 5000, remaining: 4990, resetAt: new Date(Date.now() + 3600e3).toISOString(), cost: 1 }, repositoryOwner: { __typename: 'Organization', projectV2: projectNode([prItem(4, 'feat/x', 'Todo'), { type: 'REDACTED', fieldValueByName: null, content: null }, prItem(5, 'feat/y', 'Done')]) } }, errors: [redactedError(1)] } };
+  const sent = [];
+  gh.override = (path, opts) => {
+    if (!isProject(path, opts)) return null;
+    sent.push({ body: JSON.parse(opts.body), auth: opts.headers.Authorization });
+    return reply;
+  };
+  const { src, errors } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(sent.length, 0, 'sin ?project= no se consulta');
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].body.variables, { login: 'acme', number: 3 }, 'solo el dueño y el número del project');
+  assert.equal(sent[0].auth, 'Bearer tok');
+  const p = plain(src.data.project);
+  assert.equal(p.state, 'ok', 'un error de un ítem no corta el tablero');
+  assert.equal(p.key, 'acme/3');
+  assert.equal(p.redacted, 1);
+  assert.deepEqual(p.columns.map((c) => [c.name, c.items.map((i) => i.branch)]), [['Todo', ['feat/x']], ['Done', ['feat/y']]], 'cada PR de este repo con su rama');
+  assert.equal(src.gqlRate.remaining, 4990);
+  assert.equal(await src.syncProject('acme', 3), false, 'otra apertura antes de 5 minutos no vuelve a preguntar');
+  const [a, b] = await Promise.all([src.syncProject('acme', 4), src.syncProject('acme', 4)]);
+  assert.deepEqual([a, b], [true, false], 'otro project: una sola consulta en vuelo');
+  assert.equal(sent.length, 2);
+  // el mismo ítem sin permiso, sin error (otro tipo de token): igual
+  src.lastPoll.project = 0;
+  reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([{ type: 'REDACTED', fieldValueByName: null, content: null }], true) } } } };
+  assert.equal(await src.syncProject('acme', 4), true);
+  assert.deepEqual([src.data.project.state, src.data.project.redacted, src.data.project.more], ['ok', 1, true]);
+  assert.equal(errors.length, 0);
+});
+
+test('tablero de un project: sin token no consulta; sin read:project, SSO, inexistente, fallo, cuota; otra forja no lo hace', async () => {
+  {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    const { src } = connect(gh);
+    await src.cycle();
+    gh.calls.length = 0;
+    assert.equal(await src.syncProject('acme', 3), true);
+    assert.equal(await src.syncProject('acme', 3), false);
+    assert.deepEqual(gh.calls.filter((c) => c.includes('graphql')), [], 'sin token, ninguna consulta');
+    assert.deepEqual(plain(src.data.project), { key: 'acme/3', state: 'notoken' });
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply;
+  gh.override = (path, opts) => (isProject(path, opts) ? reply : null);
+  const { src } = connect(gh, 'tok');
+  await src.cycle();
+  const cases = [
+    [{ body: { data: { repositoryOwner: { __typename: 'Organization', projectV2: null } }, errors: [{ type: 'INSUFFICIENT_SCOPES', message: "Your token has not been granted the required scopes to execute this query. The 'id' field requires one of the following scopes: ['read:project']" }] } }, 'scope'],
+    [{ body: { data: { repositoryOwner: { __typename: 'Organization', projectV2: null } }, errors: [{ type: 'FORBIDDEN', path: ['repositoryOwner', 'projectV2'], message: 'Resource protected by organization SAML enforcement.' }] } }, 'denied'],
+    [{ body: { data: { repositoryOwner: { __typename: 'User', projectV2: null } }, errors: [{ type: 'NOT_FOUND', path: ['repositoryOwner', 'projectV2'], message: 'Could not resolve to a ProjectV2 with the number 3.' }] } }, 'none'],
+    [{ body: { data: { repositoryOwner: null } } }, 'none'],
+    [{ body: { data: { repositoryOwner: { __typename: 'User', projectV2: null } } } }, 'none'],
+    [{ status: 401, body: { message: 'Bad credentials' } }, 'denied'],
+    [{ status: 502, body: { message: 'Bad Gateway' } }, 'error'],
+    [{ body: { errors: [{ message: "Field 'projectV2' doesn't exist on type 'User'" }] } }, 'error'], // un Enterprise viejo, sin ProjectV2
+    [{ body: { data: { repositoryOwner: { __typename: 'User' } } } }, 'error'],
+  ];
+  for (const [r, state] of cases) {
+    src.lastPoll.project = 0;
+    reply = r;
+    assert.equal(await src.syncProject('acme', 3), true);
+    assert.equal(src.data.project.state, state, JSON.stringify(r).slice(0, 120));
+  }
+  src.lastPoll.project = 0;
+  reply = cases[0][0];
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(src.data.project.state, 'scope');
+  reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([]) } } } };
+  assert.equal(await src.syncProject('acme', 3), true, 'sin el permiso, la próxima apertura vuelve a preguntar enseguida (pudo darse)');
+  assert.equal(src.data.project.state, 'ok');
+  src.lastPoll.project = 0;
+  reply = cases[6][0];
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(src.data.project.state, 'error');
+  reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([]) } } } };
+  assert.equal(await src.syncProject('acme', 3), true, 'tras un fallo, la próxima apertura vuelve a preguntar enseguida');
+  assert.equal(src.data.project.state, 'ok');
+  src.lastPoll.project = 0;
+  reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  await assert.rejects(src.syncProject('acme', 3), (err) => err.kind === 'rate');
+  assert.equal(src.data.project.state, 'ok', 'la cuota no cambia nada');
+  src.lastPoll.project = 0;
+  reply = { body: { data: null, errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] } };
+  await assert.rejects(src.syncProject('acme', 3), (err) => err.kind === 'rate');
+  {
+    const GHE = 'https://ghe.example.com/api/v3';
+    const g = fakeGitHub();
+    g.base = GHE;
+    g.repo.html_url = 'https://ghe.example.com/o/r';
+    g.push('main', 'a1');
+    const fetch0 = g.fetch; // GraphQL de Enterprise va a https://host/api/graphql, fuera de la base REST del GitHub simulado
+    const answer = { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([prItem(4, 'feat/x', 'Todo')]) } } };
+    g.fetch = (url, opts = {}) =>
+      url === 'https://ghe.example.com/api/graphql' && isProject('/graphql', opts)
+        ? (g.urls.push(url), Promise.resolve(new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+        : fetch0(url, opts);
+    const c = connect(g, 'tok', GHE);
+    await c.src.cycle();
+    g.urls.length = 0;
+    assert.equal(await c.src.syncProject('acme', 3), true);
+    assert.equal(c.src.data.project.state, 'ok');
+    assert.equal(c.src.data.project.columns[0].items[0].url, null, 'un enlace de github.com no es de este Enterprise');
+    assert.ok(g.urls.some((u) => u.includes('graphql')));
+    assert.deepEqual(g.urls, ['https://ghe.example.com/api/graphql'], 'en Enterprise, a su GraphQL y nada más');
+  }
 });

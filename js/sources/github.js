@@ -1079,6 +1079,66 @@
       return true;
     }
 
+    /** El tablero de un GitHub Project (ítem 239, `data.project`): `owner` (persona u organización) y su `number`. Una
+        consulta GraphQL (`GB.project.QUERY`, hasta 100 ítems), solo cuando la URL lo pide (`?project=`), no más de una cada
+        5 minutos por project y nunca dos a la vez. Solo GitHub y GitHub Enterprise, y solo con token: sin él no se pregunta
+        (`notoken`). Los errores de GraphQL se leen por su `path`: los de un ítem (un `REDACTED` que el token no ve) no
+        cortan nada y ese ítem solo se cuenta; los de la raíz o del project dicen qué pasó: `INSUFFICIENT_SCOPES`, el token
+        sin permiso de leer projects (`scope`); `FORBIDDEN`, una organización que no lo deja (SSO sin autorizar: `denied`);
+        `NOT_FOUND` o un project null, no existe o no se ve (`none`). Esos tres y otro fallo (`error`) se vuelven a preguntar
+        en la próxima apertura (alguien pudo autorizar el SSO o sumarse al project); solo un tablero que llegó espera 5 minutos; la cuota lanza su error y no cambia nada. Devuelve si cambió lo que muestra el tablero. */
+    syncProject(owner, number) {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      if (!GB.project || typeof owner !== 'string' || !Number.isInteger(number)) return Promise.resolve(false);
+      const key = owner.toLowerCase() + '/' + number;
+      const prev = this.data.project;
+      if (!this.token) {
+        if (prev?.key === key && prev.state === 'notoken') return Promise.resolve(false);
+        this.data.project = { key, state: 'notoken' };
+        return Promise.resolve(true);
+      }
+      if (this.projectAsk) return this.projectAsk.then(() => false);
+      if (prev?.key === key && prev.state === 'ok' && Date.now() - (this.lastPoll.project || 0) < 5 * 60000) return Promise.resolve(false);
+      this.lastPoll.project = Date.now();
+      const ask = this.askProject(owner, number, key).finally(() => (this.projectAsk = null));
+      this.projectAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askProject(owner, number, key) {
+      let next;
+      try {
+        const { res, body } = await this.request(this.ep.graphql, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: GB.project.QUERY, variables: { login: owner, number } }),
+          cache: 'no-store',
+        });
+        this.readRate(res);
+        if (!res.ok) throw this.toError(res, body);
+        const rl = body?.data?.rateLimit;
+        if (rl) this.gqlRate = { limit: rl.limit, remaining: rl.remaining, reset: Date.parse(rl.resetAt) / 1000 };
+        this.gqlCost += rl?.cost || 1;
+        // los errores de un ítem (su path pasa por `items`) no cuentan: ese ítem llega REDACTED y solo se cuenta
+        const top = (Array.isArray(body?.errors) ? body.errors : []).filter((e) => !(Array.isArray(e?.path) && e.path.includes('items')));
+        const types = top.map((e) => String(e?.type || ''));
+        if (types.includes('RATE_LIMITED')) throw new ApiError(M('err.rateGraphql'), { kind: 'rate', resetAt: (this.gqlRate?.reset || Date.now() / 1000 + 60) * 1000 });
+        const p = body?.data?.repositoryOwner?.projectV2;
+        if (types.includes('INSUFFICIENT_SCOPES')) next = { key, state: 'scope' };
+        else if (types.includes('FORBIDDEN')) next = { key, state: 'denied' };
+        else if (types.includes('NOT_FOUND') || (body?.data && (body.data.repositoryOwner === null || p === null) && !top.length)) next = { key, state: 'none' };
+        else if (!top.length && p) {
+          const b = GB.project.board(p, { repo: this.owner + '/' + this.name, web: this.ep.web });
+          if (b) next = { key, ...b };
+        }
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'auth') next = { key, state: 'denied' };
+      }
+      this.data.project = next || { key, state: 'error', at: Date.now() };
+      return true;
+    }
+
     /** Fecha del primer commit de cada PR fusionado reciente (`numbers`): una consulta por PR (`/pulls/:n/commits`, solo el
         primero), solo cuando el panel de salud las pide y una vez por PR. Un PR que falla se salta; la cuota o la red se avisan. */
     async syncFirstCommits(numbers) {

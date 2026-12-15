@@ -7683,6 +7683,129 @@ if (seccion('Avisos de seguridad publicados en la salud'))
   await page.context().close();
 }
 
+if (seccion('Tablero de un GitHub Project'))
+{
+  // ítem 239: ?project=dueño/N abre el tablero del project en columnas por Status; con token, una consulta GraphQL
+  const gh = fakeGitHub();
+  const Q = gh.repo('o/q');
+  Q.branches.set('feat/tablero', Q.branches.get('main'));
+  gh.push('o/q', 'feat/tablero', 'cambio del tablero');
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  const asked = [];
+  const item = (status, content, type = 'ISSUE') => ({ type, fieldValueByName: status ? { name: status } : null, content });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', (r) => {
+    const u = new URL(r.request().url());
+    const { query = '', variables = {} } = u.pathname === '/graphql' && r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : {};
+    if (!/projectV2\(/.test(query)) return gh.handle(r);
+    asked.push({ variables, auth: r.request().headers().authorization || '' });
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' };
+    if (variables.number === 8) return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ data: null, errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }) });
+    if (variables.number === 9)
+      return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ data: { repositoryOwner: { __typename: 'Organization', projectV2: null } }, errors: [{ type: 'INSUFFICIENT_SCOPES', message: "requires one of the following scopes: ['read:project']" }] }) });
+    const projectV2 = {
+      title: 'Hoja de ruta',
+      url: 'https://github.com/orgs/acme/projects/3',
+      closed: false,
+      field: { options: [{ id: 'a', name: 'Todo' }, { id: 'b', name: 'In progress' }, { id: 'c', name: 'Done' }] },
+      items: {
+        totalCount: 4,
+        pageInfo: { hasNextPage: false },
+        nodes: [
+          item('Todo', { __typename: 'Issue', number: 4, title: '<img src=x onerror="document.body.dataset.pwned=1">', url: 'https://github.com/o/q/issues/4', state: 'OPEN', repository: { nameWithOwner: 'o/q' }, body: 'texto-secreto' }),
+          item('In progress', { __typename: 'PullRequest', number: 7, title: 'El tablero', url: 'https://github.com/o/q/pull/7', state: 'OPEN', isDraft: false, headRefName: 'feat/tablero', repository: { nameWithOwner: 'o/q' } }, 'PULL_REQUEST'),
+          { type: 'REDACTED', fieldValueByName: null, content: null },
+          item(null, { __typename: 'DraftIssue', title: 'Una idea suelta' }, 'DRAFT_ISSUE'),
+        ],
+      },
+    };
+    return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ data: { repositoryOwner: { __typename: 'Organization', projectV2 } }, errors: [{ type: 'FORBIDDEN', path: ['repositoryOwner', 'projectV2', 'items', 'nodes', 2, 'content'], message: 'Resource not accessible' }] }) });
+  });
+  const cols = () => page.$$eval('#project .pj-col', (els) => els.map((c) => ({ head: c.querySelector('h3').textContent, rows: [...c.querySelectorAll('.pj-item')].map((li) => ({ title: li.querySelector('.hl-main').textContent, aside: li.querySelector('.hl-aside').textContent, href: li.querySelector('a.hl-row')?.getAttribute('href') || null, go: !!li.querySelector('.pj-go') })) })));
+  await step(page, 'sin ?project= no hay botón ni consulta; la demo con ?project= abre el tablero en columnas, sin consultar nada', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    if (await page.isVisible('#project-btn')) throw new Error('sin ?project= se ve el botón del tablero');
+    await page.goto(`${base}/index.html?lang=es&project=acme/3`);
+    await loaded(page);
+    await page.waitForSelector('#project[open] .pj-col', { timeout: T(5000) }).catch(() => {
+      throw new Error('la demo con ?project= no abre el tablero');
+    });
+    const got = await cols();
+    if (JSON.stringify(got.map((c) => c.head.replace(/\s*\d+$/, ''))) !== JSON.stringify(['Todo', 'In progress', 'In review', 'Done', 'Sin estado'])) throw new Error(`las columnas: ${JSON.stringify(got.map((c) => c.head))}`);
+    if (!(await page.$('#pj-redacted'))) throw new Error('no dice cuántos ítems no se ven');
+    if (!got.some((c) => c.rows.some((r) => r.go))) throw new Error('ningún PR de la demo lleva a su rama');
+    if (asked.length) throw new Error(`la demo consultó: ${JSON.stringify(asked)}`);
+    await page.click('#project .pj-go');
+    await page.waitForTimeout(300);
+    if (await page.$('#project[open]')) throw new Error('ir a la rama no cerró el tablero');
+    if (!(await page.isVisible('#project-btn'))) throw new Error('con ?project= no se ve el botón para volver al tablero');
+    await page.click('#project-btn');
+    await page.waitForSelector('#project[open] .pj-col', { timeout: T(3000) });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'sin token no consulta y dice qué hace falta', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&project=acme/3`);
+    await loaded(page);
+    const hint = await page.waitForSelector('#project[open] #pj-notoken', { timeout: T(15000) });
+    if (!/read:project/.test(await hint.textContent())) throw new Error(`sin token dice ${await hint.textContent()}`);
+    if (asked.length) throw new Error(`sin token se consultó el project: ${JSON.stringify(asked)}`);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'con token, una consulta con el dueño y el número; columnas por Status, el ítem sin permiso solo contado, HTML como texto y la rama del PR en el grafo', async () => {
+    await page.evaluate(() => localStorage.setItem('graphbranch:token', JSON.stringify('ghp_tablero0123')));
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&project=acme/3`);
+    await loaded(page);
+    await page.waitForSelector('#project[open] .pj-col', { timeout: T(15000) });
+    const got = await cols();
+    if (JSON.stringify(got.map((c) => c.head)) !== JSON.stringify(['Todo 1', 'In progress 1', 'Done 0', 'Sin estado 1'])) throw new Error(`las columnas: ${JSON.stringify(got.map((c) => c.head))}`);
+    if (got[0].rows[0].title !== '<img src=x onerror="document.body.dataset.pwned=1">' || got[0].rows[0].href !== 'https://github.com/o/q/issues/4') throw new Error(`el issue: ${JSON.stringify(got[0].rows)}`);
+    if (!got[1].rows[0].go || !/^PR #7/.test(got[1].rows[0].aside)) throw new Error(`el PR: ${JSON.stringify(got[1].rows)}`);
+    if (got[3].rows[0].href !== null || !/^Borrador/.test(got[3].rows[0].aside)) throw new Error(`el borrador: ${JSON.stringify(got[3].rows)}`);
+    const red = await page.$eval('#pj-redacted', (e) => e.textContent);
+    if (red !== 'Ítems que no puedes ver: 1') throw new Error(`los sin permiso: «${red}»`);
+    if (asked.length !== 1 || JSON.stringify(asked[0].variables) !== '{"login":"acme","number":3}' || asked[0].auth !== 'Bearer ghp_tablero0123') throw new Error(`consultas: ${JSON.stringify(asked)}`);
+    if (/texto-secreto/.test(await page.$eval('#project', (e) => e.innerHTML))) throw new Error('el texto del issue entró a la página');
+    if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
+    await page.keyboard.press('Escape');
+    await page.click('#project-btn');
+    await page.waitForSelector('#project[open] .pj-col', { timeout: T(3000) });
+    await page.waitForTimeout(500);
+    if (asked.length !== 1) throw new Error(`al volver a abrirlo se consultó otra vez: ${asked.length}`);
+    await page.click('#project .pj-go');
+    await page.waitForTimeout(300);
+    if (await page.$('#project[open]')) throw new Error('ir a la rama no cerró el tablero');
+  }, { allow: /graphql/ }); // el GitHub simulado no responde el GraphQL del ciclo (404): la fuente sigue por REST
+  await step(page, 'un token sin read:project lo dice, la cuota agotada también; a 320 px y en árabe, las columnas no desbordan y van de derecha a izquierda', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&project=acme/9`);
+    await loaded(page);
+    const hint = await page.waitForSelector('#project[open] #pj-scope', { timeout: T(15000) });
+    if (!/read:project/.test(await hint.textContent())) throw new Error(`sin el permiso dice ${await hint.textContent()}`);
+    await page.keyboard.press('Escape');
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&project=acme/8`);
+    await loaded(page);
+    await page.waitForSelector('#project[open] #pj-error', { timeout: T(15000) }).catch(() => {
+      throw new Error('con la cuota de GraphQL agotada, el tablero no dice el fallo (queda cargando)');
+    });
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/q&project=acme/3`);
+    await loaded(page);
+    await page.waitForSelector('#project[open] .pj-col', { timeout: T(15000) });
+    const m = await page.evaluate(() => {
+      const w = document.querySelector('#project .tr-wrap');
+      const go = document.querySelector('#project .pj-go').getBoundingClientRect();
+      return { sw: w.scrollWidth, cw: w.clientWidth, dir: getComputedStyle(document.querySelector('#project .pj-col')).direction, go: [Math.round(go.width), Math.round(go.height)] };
+    });
+    if (m.sw > m.cw) throw new Error(`el tablero desborda el panel: scrollWidth ${m.sw} > clientWidth ${m.cw}`);
+    if (m.dir !== 'rtl') throw new Error(`el tablero no va de derecha a izquierda en árabe: ${m.dir}`);
+    if (m.go[0] < 24 || m.go[1] < 24) throw new Error(`el botón de la rama es chico para pulsarlo: ${m.go.join('×')} px`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => localStorage.removeItem('graphbranch:token'));
+  }, { allow: /graphql/ });
+  await page.context().close();
+}
+
 if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
 {
   // ítem 231: con token, la consulta de PRs de siempre trae la entrada de cada uno en la cola de fusión de su base; la

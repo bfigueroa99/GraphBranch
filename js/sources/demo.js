@@ -849,6 +849,33 @@
       return new Promise((resolve) => setTimeout(() => resolve(out), 150 + Math.random() * 250));
     }
 
+    /** El tablero de un GitHub Project en la demo (ítem 239): uno fabricado con sus PRs abiertos (cada uno con su rama en
+        el grafo), issues, un borrador, un ítem sin permiso y uno sin `Status`, sin consultar nada y sin enlaces. Cualquier
+        `?project=` lo muestra con el título del project pedido. */
+    syncProject(owner, number) {
+      if (typeof owner !== 'string' || !Number.isInteger(number) || !GB.project) return Promise.resolve(false);
+      const key = owner.toLowerCase() + '/' + number;
+      if (this.data.project?.key === key) return Promise.resolve(false);
+      const pr = (p) => ({ type: 'PULL_REQUEST', content: { __typename: 'PullRequest', number: p.number, title: p.title, url: null, state: 'OPEN', isDraft: !!p.draft, headRefName: p.head, repository: { nameWithOwner: 'acme/orbita' } } });
+      const issue = (number, title, state = 'OPEN') => ({ type: 'ISSUE', content: { __typename: 'Issue', number, title, url: null, state, repository: { nameWithOwner: 'acme/orbita' } } });
+      const at = (node, name) => ({ ...node, fieldValueByName: name ? { name } : null });
+      const open = [...this.data.pulls.values()].filter((p) => p.base !== p.head).slice(0, 4);
+      const nodes = [
+        at(issue(3, 'Exportar el mapa a SVG'), 'Todo'),
+        at({ type: 'DRAFT_ISSUE', content: { __typename: 'DraftIssue', title: 'Idea: atajos de teclado para el zoom' } }, 'Todo'),
+        ...open.map((p, i) => at(pr(p), i % 2 ? 'In review' : 'In progress')),
+        at(issue(1, 'El modo oscuro no respeta el tema del sistema', 'CLOSED'), 'Done'),
+        at({ type: 'REDACTED', content: null }, 'Done'),
+        at(issue(7, 'Documentar el proxy de la API'), ''),
+      ];
+      const b = GB.project.board(
+        { title: `Roadmap · ${owner}/${number}`, url: null, field: { options: ['Todo', 'In progress', 'In review', 'Done'].map((name, i) => ({ id: 'o' + i, name })) }, items: { totalCount: nodes.length, pageInfo: { hasNextPage: false }, nodes } },
+        { repo: 'acme/orbita' },
+      );
+      this.data.project = { key, ...b };
+      return Promise.resolve(true);
+    }
+
     /** La descripción y los comentarios de un PR de la demo (inventados, siempre los mismos para el mismo PR). */
     prDetail(number) {
       const pr = this.data.pulls.get(Number(number));

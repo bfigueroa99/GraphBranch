@@ -45,6 +45,7 @@ function load(cb) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('project.js'), ctx, { filename: 'project.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/codeberg.js'), ctx, { filename: 'sources/codeberg.js' });
   return ctx.GB;
@@ -663,5 +664,16 @@ test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forge
     assert.equal(await src.syncDependabot(), false);
     assert.ok(cb.calls.every((c) => !c.includes('dependabot')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('dependabot')))}`);
     assert.equal(src.data.dependabot ?? null, null, 'la salud no muestra la sección');
+  }
+});
+
+test('el tablero de un GitHub Project (ítem 239) es solo de GitHub: Codeberg y Forgejo no lo piden, con token o sin él', async () => {
+  for (const opts of [{}, { token: 'de-codeberg' }]) {
+    const cb = repo();
+    const { src } = connect(cb, opts);
+    await src.cycle();
+    assert.equal(await src.syncProject('acme', 3), false);
+    assert.ok(cb.calls.every((c) => !/graphql/.test(c)), `consultó ${JSON.stringify(cb.calls.filter((c) => /graphql/.test(c)))}`);
+    assert.equal(src.data.project ?? null, null);
   }
 });

@@ -850,6 +850,7 @@
       renderSummary(data, L);
       if (initialText && L.nodes.length) startUrlText();
       if (initialPr && L.nodes.length) startUrlPr();
+      if (initialProject && L.nodes.length) openProject();
       if (initialQuery && L.nodes.length) startUrlQuery();
       if (initialPath && L.nodes.length) startUrlPath(); // la demo y los repos ya cargados no pasan por onUpdate
       if (initialConflicts && L.nodes.length) startUrlConflicts();
@@ -1801,6 +1802,7 @@
     if (initialReplay && L.nodes.length) startUrlReplay();
     if (initialText && tab === active && L.nodes.length) startUrlText();
     if (initialPr && tab === active && L.nodes.length) startUrlPr();
+    if (initialProject && tab === active && L.nodes.length) openProject();
     if (initialQuery && tab === active && L.nodes.length) startUrlQuery();
     if (initialPath && tab === active && L.nodes.length) startUrlPath();
     if (initialConflicts && tab === active && L.nodes.length) startUrlConflicts();
@@ -4012,6 +4014,81 @@
   }
   $('#textview-close').addEventListener('click', closeTextview);
 
+  /* ---------- el tablero de un GitHub Project: ?project=dueño/N (ver project.js), de solo lectura ---------- */
+  let wantProject = null; // { owner, number } de la URL: sin él, ni botón ni consulta
+  let initialProject = false; // se abre solo una vez, en cuanto el repo a la vista tiene grafo
+  el.project = $('#project');
+  el.projectBody = $('#project-body');
+  el.projectBtn = $('#project-btn');
+  function closeProject() {
+    if (typeof el.project.close === 'function') el.project.close();
+    else el.project.removeAttribute('open');
+  }
+  /** Una línea de aviso del tablero (sin project que mostrar, o una nota sobre el que se muestra). */
+  const pjNote = (id, key, params) => `<p class="hl-none" id="pj-${id}">${U.esc(t(key, params))}</p>`;
+  function renderProject() {
+    const want = wantProject;
+    const d = source?.data?.project;
+    const key = want ? want.owner.toLowerCase() + '/' + want.number : '';
+    let html;
+    if (!want) html = '';
+    else if (!source?.syncProject) html = pjNote('unsupported', 'project.unsupported');
+    else if (!d || d.key !== key) html = pjNote('busy', 'project.busy');
+    else if (d.state !== 'ok') html = pjNote(d.state, { notoken: 'project.notoken', scope: 'project.scope', denied: 'project.denied', none: 'project.none' }[d.state] || 'project.error');
+    else {
+      const loaded = source.data.branches;
+      const item = (it, i, c) => {
+        const ref = it.number ? '#' + it.number : '';
+        const kind = it.kind === 'pr' ? t('project.pr') : it.kind === 'issue' ? t('project.issue') : t('project.draft');
+        const meta = [kind + (ref ? ' ' + ref : ''), it.repo && it.repo.toLowerCase() !== (source.data.repo.owner + '/' + source.data.repo.name).toLowerCase() ? '\u2068' + it.repo + '\u2069' : '', it.draft ? t('project.prDraft') : '', it.state === 'closed' || it.state === 'merged' ? t('project.' + it.state) : ''].filter(Boolean).join(' · ');
+        const main = `<span class="hl-main">${U.esc(it.title || ref || '—')}</span><span class="hl-aside">${U.esc(meta)}</span>`;
+        const row = it.url ? `<a class="hl-row" href="${U.esc(U.safeUrl(it.url))}" target="_blank" rel="noopener noreferrer">${main}</a>` : `<span class="hl-row">${main}</span>`;
+        const go = it.branch && loaded?.has(it.branch) ? `<button type="button" class="btn pj-go" data-col="${c}" data-go="${i}">${U.esc(t('project.goBranch', { branch: '\u2068' + it.branch + '\u2069' }))}</button>` : '';
+        return `<li class="pj-item">${row}${go}</li>`;
+      };
+      const cols = d.columns
+        .map((col, c) => {
+          const name = col.none ? t('project.noStatus') : col.name;
+          const id = 'pj-col-' + c;
+          return `<section class="pj-col" aria-labelledby="${id}"><h3 id="${id}">${U.esc(name)} <span class="hl-n">${U.fmtNum(col.items.length)}</span></h3>${col.items.length ? `<ul class="hl-list">${col.items.map((it, i) => item(it, i, c)).join('')}</ul>` : `<p class="hl-none">${U.esc(t('project.empty'))}</p>`}</section>`;
+        })
+        .join('');
+      const head = `<p class="hl-line pj-name" id="pj-name">${d.url ? `<a href="${U.esc(U.safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">${U.esc(d.title || key)}</a>` : U.esc(d.title || key)} <span class="hl-n">${U.fmtNum(d.total)}${d.more ? '+' : ''}</span></p>`;
+      html =
+        head +
+        (d.redacted ? pjNote('redacted', 'project.redacted', { n: U.fmtNum(d.redacted) }) : '') +
+        (d.more ? pjNote('more', 'project.more', { n: U.fmtNum(GB.project.PAGE) }) : '') +
+        (d.columns.length ? `<div class="pj-cols">${cols}</div>` : pjNote('empty', 'project.emptyBoard'));
+    }
+    el.projectBody.innerHTML = html;
+    el.projectBody.querySelectorAll('.pj-go').forEach((b) =>
+      b.addEventListener('click', () => {
+        const it = d.columns[Number(b.dataset.col)]?.items[Number(b.dataset.go)];
+        if (!it?.branch) return;
+        closeProject();
+        shownGraph().focusBranch(it.branch);
+      }),
+    );
+  }
+  /** Abre el tablero del project de la URL y lo pide a la fuente (una consulta, con token; la demo lo fabrica). */
+  function openProject() {
+    initialProject = false;
+    if (!wantProject) return;
+    renderProject();
+    const asked = source;
+    if (asked?.syncProject)
+      asked.syncProject(wantProject.owner, wantProject.number).then(
+        (ran) => ran && source === asked && el.project.open && renderProject(),
+        () => source === asked && el.project.open && renderProject(),
+      );
+    if (!el.project.open) {
+      if (typeof el.project.showModal === 'function') el.project.showModal();
+      else el.project.setAttribute('open', '');
+    }
+  }
+  el.projectBtn.addEventListener('click', openProject);
+  $('#project-close').addEventListener('click', closeProject);
+
   /* ---------- constelación: cada repo seguido, una galaxia (ver constellation.js) ---------- */
   const constellation = GB.constellation.mount($('#constellation-body'), {
     text: t,
@@ -5522,6 +5599,9 @@
     initialQuery = EMBED ? '' : GB.search.queryParam(q);
     initialText = !EMBED && GB.textview.openParam(q);
     initialPr = EMBED ? 0 : GB.search.prParam(q);
+    wantProject = EMBED ? null : GB.project.param(q); // ?project=dueño/N: el tablero de ese GitHub Project, junto al grafo
+    initialProject = !!wantProject;
+    el.projectBtn.hidden = !wantProject;
     initialConflicts = !EMBED && GB.health.conflictsParam(q);
     initialTV = !EMBED && !HOST && q.has('tv') && !/^(0|false|no|off)$/i.test(q.get('tv'));
     initialAll = EMBED ? false : GB.overview.allParam(q);

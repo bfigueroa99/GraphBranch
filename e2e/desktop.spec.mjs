@@ -23,7 +23,7 @@ test('arranca sin red: la demo, las librerías y las fuentes van dentro de la ap
   });
   expect(info.libs).toEqual(['object', 'object', 'function']);
   expect(info.node).toEqual(['undefined', 'undefined']); // la página no ve Node
-  expect(info.bridge).toEqual(['errors', 'getToken', 'git', 'setLabels', 'setToken', 'show', 'spend', 'webhook']);
+  expect(info.bridge).toEqual(['errors', 'gerrit', 'getToken', 'git', 'setLabels', 'setToken', 'show', 'spend', 'webhook']);
   expect(info.fonts).toEqual(['Bricolage Grotesque', 'Instrument Sans', 'JetBrains Mono']);
   // corre el Electron que fija package.json: con un node_modules viejo (sin npm ci tras subirlo) se probaría otro
   const fijada = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).devDependencies.electron;
@@ -410,6 +410,45 @@ test('los avisos a Slack, Discord y Teams: la URL se guarda cifrada y la prueba 
     await expect(page.locator('#hook-slack')).toHaveValue(`${base}/slack/${SECRET}`);
     await expect(page.locator('#hooks-box .hook').first().locator('[data-event=force]')).not.toBeChecked();
     await expect(page.locator('#hooks-box .hook').first().locator('[data-event=release]')).toBeChecked();
+    await app.close();
+  } finally {
+    server.close();
+  }
+});
+
+test('Gerrit: el proceso principal consulta el servidor sin credenciales y el grafo muestra sus ramas; los cambios abiertos se piden', async ({}, testInfo) => {
+  // un Gerrit falso en esta máquina: GB_GERRIT_TEST_PREFIX (solo sin empaquetar) lo pone en lugar de https://host
+  const P = encodeURIComponent('demo/proyecto');
+  const c = (id, parents, i) => ({ commit: id, parents: parents.map((p) => ({ commit: p })), author: { name: 'Ana', date: `2026-01-0${i} 10:00:00.000000000` }, committer: { name: 'Ana', date: `2026-01-0${i} 10:00:00.000000000` }, subject: `commit ${i}`, message: `commit ${i}\n` });
+  const [a, b, f] = ['a', 'b', 'f'].map((x) => x.repeat(40));
+  const commits = { [a]: c(a, [], 1), [b]: c(b, [a], 2), [f]: c(f, [a], 3) };
+  const seen = [];
+  const routes = {
+    [`/projects/${P}`]: { name: 'demo/proyecto', description: '' },
+    [`/projects/${P}/HEAD`]: 'refs/heads/main',
+    [`/projects/${P}/branches/?n=100&S=0`]: [{ ref: 'HEAD', revision: 'main' }, { ref: 'refs/heads/main', revision: b }, { ref: 'refs/heads/feature', revision: f }],
+    [`/projects/${P}/tags/?n=100`]: [],
+  };
+  const server = createServer((req, res) => {
+    seen.push({ url: req.url, cookie: req.headers.cookie || '', auth: req.headers.authorization || '' });
+    const u = req.url;
+    const commit = /\/commits\/([0-9a-f]{40})$/.exec(u)?.[1];
+    const body = u.startsWith('/changes/?') ? [{ _number: 7, project: 'demo/proyecto', branch: 'main', subject: 'Arreglo del cambio siete', status: 'NEW', created: '2026-01-04 10:00:00.000000000', owner: { name: 'Ana' } }] : commit ? commits[commit] : routes[u];
+    if (body === undefined) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'GerritAccount=secreto' }).end(`)]}'\n${JSON.stringify(body)}`);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const extraEnv = { GB_GERRIT_TEST_PREFIX: `http://127.0.0.1:${server.address().port}` };
+  try {
+    const { app, page } = await launch(testInfo, { args: ['--lang=es', '--repo=gerrit:review.example.org/demo/proyecto'], extraEnv });
+    await expect(page.locator('#repo-badge')).toHaveText('Gerrit', { timeout: 20_000 });
+    await expect(page.locator('#repo-link')).toHaveText('review.example.org/demo/proyecto');
+    await page.click('#view-2d');
+    await expect.poll(() => page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | ')), { timeout: 20_000 }).toMatch(/feature.*main|main.*feature/);
+    await expect.poll(() => page.$$eval('#graph .node', (ns) => ns.length)).toBe(3);
+    expect(seen.some((r) => r.url.startsWith('/changes/?q='))).toBe(true);
+    expect(seen.every((r) => !r.cookie && !r.auth)).toBe(true); // la cookie que dio el servidor no vuelve: la sesión es aparte y sin credenciales
+    expect(seen.filter((r) => r.url === `/projects/${P}`).length).toBe(1);
     await app.close();
   } finally {
     server.close();

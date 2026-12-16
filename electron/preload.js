@@ -1,6 +1,6 @@
 /* Lo único que la página ve de la app de escritorio: leer y guardar los tokens de GitHub y de
    GitLab, que el proceso principal guarda cifrados con el llavero del sistema (electron/token.js),
-   leer repositorios locales por su id (electron/git.js), mandar los textos de la bandeja (electron/tray.js) en su idioma, traer la ventana
+   leer repositorios locales por su id (electron/git.js), consultar un servidor Gerrit (electron/gerrit.js), mandar los textos de la bandeja (electron/tray.js) en su idioma, traer la ventana
    y, si quien la usa lo prende, mandar a Sentry los errores de la página (electron/sentry.js). La página usa
    window.GBDesktop si existe; en la web no está y los tokens siguen en localStorage. */
 const { contextBridge, ipcRenderer } = require('electron');
@@ -35,6 +35,9 @@ contextBridge.exposeInMainWorld('GBDesktop', {
   /** Avisos a Slack, Discord o Teams: lo manda el proceso principal con la URL guardada de `service`
       ('slack', 'discord' o 'teams'). ev = { repo, kind, title, detail, url } → { ok, status }. */
   webhook: (service, ev) => ipcRenderer.invoke('webhook:send', String(service), ev && typeof ev === 'object' ? ev : {}),
+  /** Una consulta de solo lectura a la API de un servidor Gerrit (`host`, ruta `/projects/…` o `/changes/…`): la hace el
+      proceso principal, sin credenciales, y solo a un host de internet (electron/gerrit.js) → { status, body }. */
+  gerrit: (host, apiPath) => ipcRenderer.invoke('gerrit:get', String(host), String(apiPath)),
   /** El gasto de un servicio de IA (js/spend.js) con la clave guardada: lo consulta el proceso principal. */
   spend: (service, opts) => ipcRenderer.invoke('spend:fetch', String(service), { days: Number(opts?.days) || 30 }),
   /** El reporte de errores opcional (electron/sentry.js): el DSN y el envío quedan en el proceso principal. */

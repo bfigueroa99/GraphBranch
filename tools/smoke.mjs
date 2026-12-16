@@ -5228,6 +5228,27 @@ if (seccion('Hugging Face'))
   await page.context().close();
 }
 
+if (seccion('Gerrit en la web'))
+{
+  // Gerrit se lee desde la app de escritorio (ítem 240): en la web, gerrit:host/proyecto lo dice sin consultar nada
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  const hits = [];
+  await page.route(/^https:\/\/review\.example\.org\//, (route) => (hits.push(route.request().url()), route.abort()));
+  await step(page, 'en la web, gerrit:host/proyecto dice que se abre en la app de escritorio, con su etiqueta, sin Ajustes y sin consultar el servidor', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=gerrit:review.example.org/demo/proyecto`);
+    await page.waitForFunction(() => document.querySelector('#overlay[data-kind=error]:not([hidden])')?.textContent.includes('Gerrit se lee'), null, { timeout: T(15000) });
+    const text = await page.textContent('#overlay');
+    if (!text.includes('Abre review.example.org/demo/proyecto en la app de escritorio de GraphBranch.')) throw new Error(`el aviso dice ${text}`);
+    if (await page.$('#overlay [data-ov=settings]')) throw new Error('ofrece abrir Ajustes, donde no hay nada de Gerrit que cambiar');
+    const badge = await page.$eval('#repo-badge', (b) => (b.hidden ? null : b.textContent));
+    if (badge !== 'Gerrit') throw new Error(`la etiqueta dice ${badge}`);
+    const saved = await page.evaluate(() => localStorage.getItem('graphbranch:repos'));
+    if (saved !== '["gerrit:review.example.org/demo/proyecto"]') throw new Error(`se guardó ${saved}`);
+    if (hits.length) throw new Error(`consultó el servidor desde la web: ${hits.join(', ')}`);
+  });
+  await page.context().close();
+}
+
 if (seccion('Bitbucket propio con token'))
 {
   // el CSP de la web no nombra hosts propios (eso lo hace la app de escritorio con --bitbucket-url=): aquí se salta para ver qué sale

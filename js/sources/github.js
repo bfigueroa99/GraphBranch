@@ -655,7 +655,7 @@
         ctl.abort();
       }, REQUEST_MS);
       try {
-        const res = await (GB.host?.active ? GB.host.fetch : fetch)(url, { ...opts, signal: ctl.signal }); // en modo anfitrión (marco aislado) la red es del anfitrión
+        const res = await (this.fetcher || (GB.host?.active ? GB.host.fetch : fetch))(url, { ...opts, signal: ctl.signal }); // en modo anfitrión (marco aislado) la red es del anfitrión; una fuente con su propio camino (Gerrit, por la app de escritorio) lo pone en `fetcher`
         let body = null;
         if (res.status !== 204 && res.status !== 304) {
           const text = await res.text(); // el cuerpo también entra en el tope de tiempo

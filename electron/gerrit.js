@@ -1,0 +1,113 @@
+/* Las consultas a un servidor Gerrit desde la app de escritorio (ítem 240, primera entrega). El host de Gerrit es
+   libre (android-review.googlesource.com, review.opendev.org, uno propio) y el CORS depende de cada servidor, así que
+   la página no lo consulta: se lo pide al proceso principal por IPC (`gerrit:get`), y el CSP de la página no cambia.
+   Como aquí la página elige el destino, lo que se acepta es poco y se mira dos veces:
+
+   - El host: un nombre DNS en minúsculas con al menos un punto, sin puerto, sin IP literal ni `localhost`, y que no
+     resuelva a una dirección privada, de bucle local, de enlace local ni compartida (CGNAT): no sirve para leer la red
+     de la casa o de la oficina.
+   - La ruta: solo GET a la API anónima de lectura (`/projects/…` o `/changes/…`, nunca `/a/…`), validada sobre la URL
+     ya normalizada (un `%2e%2e` no la saca de ahí) y con el mismo origen.
+   - Sin credenciales: la consulta sale de una sesión aparte, en memoria (sin cookies ni caché de la ventana), sin
+     redirecciones, con un tope de 15 s, de 4 MB de cuerpo (leído por partes) y de 6 consultas a la vez.
+
+   Devuelve `{ status, body }`, con el cuerpo sin el prefijo `)]}'` con que Gerrit abre cada JSON. Este archivo no usa
+   Electron: lo prueba tools/gerrit.test.mjs y, con un Gerrit falso, la e2e de escritorio. */
+const dns = require('node:dns');
+const net = require('node:net');
+
+const TIMEOUT = 15_000;
+const MAX_BYTES = 4 * 1024 * 1024;
+const PARALLEL = 6;
+const HOST = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const PATH = /^\/(?:projects|changes)\/[A-Za-z0-9%._~\-/]*$/;
+const QUERY = /^(?:\?[A-Za-z0-9%._~\-+:=&,]*)?$/;
+const PREFIX = ")]}'";
+
+/** ¿Es `host` un nombre que se puede consultar? Sin IP literal (el último tramo es de letras), sin localhost. */
+function validHost(host) {
+  if (typeof host !== 'string' || !HOST.test(host) || net.isIP(host)) return false;
+  return !/(?:^|\.)localhost$/.test(host);
+}
+
+/** ¿Es `ip` de una red que no es internet: privada, de bucle local, de enlace local, CGNAT, multidifusión o sin
+    especificar? Las IPv6 que llevan una IPv4 dentro se miran por ella. */
+function privateIp(ip) {
+  const v4 = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/i.exec(String(ip));
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19));
+  }
+  const s = String(ip).toLowerCase();
+  if (!net.isIPv6(s)) return true; // lo que no se reconoce, no sale
+  return s === '::' || s === '::1' || /^f[cd]/.test(s) || /^fe[89ab]/.test(s) || /^ff/.test(s) || /^64:ff9b:/.test(s);
+}
+
+/** La URL que se consulta, o '' si `host` o `path` no valen. `base` (solo en las pruebas) reemplaza a https://host. */
+function target(host, path, base = '') {
+  if (!validHost(host) || typeof path !== 'string' || path.length > 2000) return '';
+  const q = path.indexOf('?');
+  const [p, query] = q < 0 ? [path, ''] : [path.slice(0, q), path.slice(q)];
+  if (!PATH.test(p) || !QUERY.test(query) || p.includes('//')) return '';
+  const origin = `https://${host}`;
+  let url;
+  try {
+    url = new URL(path, origin);
+  } catch {
+    return '';
+  }
+  // ya normalizada: un %2e%2e o un /./ que la saquen de la API no pasan
+  if (url.origin !== origin || !PATH.test(url.pathname) || url.pathname !== p || /%2e|%5c/i.test(url.pathname)) return '';
+  return (base || origin) + url.pathname + url.search;
+}
+
+/** El cuerpo de `res` como texto, cortando si pasa de MAX_BYTES. */
+async function readCapped(res) {
+  const len = Number(res.headers?.get?.('content-length'));
+  if (len > MAX_BYTES) throw new Error('gerrit: respuesta demasiado grande');
+  if (!res.body?.getReader) return String(await res.text()).slice(0, MAX_BYTES + 1);
+  const reader = res.body.getReader();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BYTES) {
+      reader.cancel().catch(() => {});
+      throw new Error('gerrit: respuesta demasiado grande');
+    }
+    parts.push(value);
+  }
+  return Buffer.concat(parts.map((v) => Buffer.from(v))).toString('utf8');
+}
+
+/** El texto sin el prefijo de Gerrit (y el salto de línea que lo sigue). */
+const strip = (text) => (text.startsWith(PREFIX) ? text.slice(PREFIX.length).replace(/^\r?\n/, '') : text);
+
+/** Crea el que consulta: `fetch` (el de una sesión aparte, en memoria), `lookup` (dns.promises.lookup) y `base` (solo
+    sin empaquetar: un servidor de prueba en lugar de https://host, sin mirar el DNS). */
+function create({ fetch, lookup = dns.promises.lookup, base = '' } = {}) {
+  let running = 0;
+  const queue = [];
+  const slot = () => (running < PARALLEL ? (running++, Promise.resolve()) : new Promise((r) => queue.push(r)));
+  const release = () => (queue.length ? queue.shift()() : running--);
+  return async function get(host, path) {
+    const url = target(host, path, base);
+    if (!url) throw new Error('gerrit: dirección no permitida');
+    if (!base) {
+      const addrs = await lookup(host, { all: true, verbatim: true });
+      if (!Array.isArray(addrs) || !addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error('gerrit: el host no es de internet');
+    }
+    await slot();
+    try {
+      const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' }, redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) });
+      const text = await readCapped(res);
+      return { status: res.status, body: strip(text) };
+    } finally {
+      release();
+    }
+  };
+}
+
+module.exports = { create, target, validHost, privateIp, strip, MAX_BYTES, PARALLEL };

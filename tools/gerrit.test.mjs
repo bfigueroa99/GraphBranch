@@ -358,7 +358,7 @@ test('el proceso principal solo consulta la API de lectura de un host de interne
     await assert.rejects(get(host, '/projects/x'), /no permitida/, host);
   assert.equal(urls.length, 0, 'nada de eso salió');
   // un nombre que resuelve a la red interna no sale (tampoco si una de sus direcciones lo es)
-  for (const addrs of [[{ address: '127.0.0.1' }], [{ address: '10.1.2.3' }], [{ address: '192.168.0.5' }], [{ address: '169.254.169.254' }], [{ address: '100.64.0.1' }], [{ address: '::1', family: 6 }], [{ address: 'fd00::1', family: 6 }], [{ address: '::ffff:10.0.0.1', family: 6 }], [{ address: '93.184.216.34' }, { address: '172.16.0.1' }], []]) {
+  for (const addrs of [[{ address: '127.0.0.1' }], [{ address: '10.1.2.3' }], [{ address: '192.168.0.5' }], [{ address: '169.254.169.254' }], [{ address: '100.64.0.1' }], [{ address: '::1', family: 6 }], [{ address: 'fd00::1', family: 6 }], [{ address: '::ffff:10.0.0.1', family: 6 }], [{ address: '::7f00:1', family: 6 }], [{ address: 'fec0::1', family: 6 }], [{ address: '2002:c0a8:1::1', family: 6 }], [{ address: '192.0.0.8' }], [{ address: '93.184.216.34' }, { address: '172.16.0.1' }], []]) {
     const inner = gerrit.create({ fetch, lookup: async () => addrs });
     await assert.rejects(inner('gerrit.corp.example', '/projects/x'), /no es de internet/, JSON.stringify(addrs));
   }
@@ -445,4 +445,43 @@ test('con más de 500 ramas, la por defecto (HEAD) y las fijadas entran aunque l
   assert.ok(src.data.branches.has('main'));
   assert.equal(src.data.totalExact, false);
   assert.ok(g.calls.includes(`/projects/${P}/branches/main`));
+});
+
+test('las ramas que esperan porque se acabaron las consultas del ciclo no quedan perdidas: entran en los ciclos siguientes', async () => {
+  const g = fakeGerrit();
+  // cinco ramas con historias separadas de 40 commits cada una: cada ciclo alcanza para dos
+  for (const r of ['a', 'b', 'c', 'd', 'e']) {
+    g.push(r, `${r}0`);
+    for (let i = 1; i < 40; i++) g.push(r, `${r}${i}`, [`${r}${i - 1}`]);
+  }
+  g.head = 'refs/heads/a';
+  const { src, errors } = connect(g);
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.ok(src.data.branches.size < 5, `el primer ciclo no alcanza para todas: ${src.data.branches.size}`);
+  assert.ok(![...src.known.values()].some((e) => e.miss), 'ninguna marcada como perdida');
+  for (let i = 0; i < 4 && src.data.branches.size < 5; i++) {
+    src.lastPoll.branches = 0;
+    await src.cycle();
+  }
+  assert.equal(src.data.branches.size, 5, 'todas entran');
+});
+
+test('una rama fijada con paréntesis se pide escapada, y un host que el proceso principal rechaza se dice como no encontrado sin reintentar', async () => {
+  const g = repo();
+  for (let i = 0; i < 600; i++) g.branches.set(`aml/${String(i).padStart(3, '0')}`, sha('m1'));
+  g.branches.set('fix(ui)', sha('m2'));
+  const { src, errors } = connect(g, { pins: ['fix(ui)'] });
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.ok(g.calls.includes(`/projects/${P}/branches/fix%28ui%29`));
+  assert.ok(src.known.has('fix(ui)'));
+  const blocked = fakeGerrit();
+  const desktop = { gerrit: gerrit.create({ fetch: blocked.fetch, lookup: async () => [{ address: '10.0.0.7' }] }) };
+  const lost = connect(blocked, {}, desktop);
+  await lost.src.cycle();
+  assert.equal(lost.errors.length, 1);
+  assert.equal(lost.errors[0].message.key, 'err.notFoundGerrit');
+  assert.equal(lost.src.running, false, 'fatal: no reintenta para siempre');
+  assert.equal(blocked.calls.length, 0);
 });

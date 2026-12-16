@@ -4,8 +4,9 @@
    Como aquí la página elige el destino, lo que se acepta es poco y se mira dos veces:
 
    - El host: un nombre DNS en minúsculas con al menos un punto, sin puerto, sin IP literal ni `localhost`, y que no
-     resuelva a una dirección privada, de bucle local, de enlace local ni compartida (CGNAT): no sirve para leer la red
-     de la casa o de la oficina.
+     resuelva a una dirección privada, de bucle local, de enlace local ni compartida (CGNAT). Queda una ventana: la
+     conexión vuelve a resolver el nombre, y un DNS que cambie de respuesta entre las dos (rebinding) la lleva a otra
+     dirección; lo que se lee igual solo es la API de lectura de Gerrit y vuelve solo a la página.
    - La ruta: solo GET a la API anónima de lectura (`/projects/…` o `/changes/…`, nunca `/a/…`), validada sobre la URL
      ya normalizada (un `%2e%2e` no la saca de ahí) y con el mismo origen.
    - Sin credenciales: la consulta sale de una sesión aparte, en memoria (sin cookies ni caché de la ventana), sin
@@ -30,17 +31,19 @@ function validHost(host) {
   return !/(?:^|\.)localhost$/.test(host);
 }
 
-/** ¿Es `ip` de una red que no es internet: privada, de bucle local, de enlace local, CGNAT, multidifusión o sin
-    especificar? Las IPv6 que llevan una IPv4 dentro se miran por ella. */
+/** Las redes que no son internet: privadas, de bucle local, de enlace local, compartida (CGNAT), de documentación y de
+    pruebas, multidifusión, reservadas y sin especificar, en IPv4 y en IPv6 (con las de IPv6 que llevan una IPv4 dentro). */
+const BLOCKED = new net.BlockList();
+for (const [a, p] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4]]) BLOCKED.addSubnet(a, p, 'ipv4');
+for (const [a, p] of [['::', 96], ['64:ff9b::', 96], ['100::', 64], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8]]) BLOCKED.addSubnet(a, p, 'ipv6');
+
+/** ¿Es `ip` de una red que no es internet? Lo que no es una IP tampoco sale. Las IPv6 que llevan una IPv4 dentro
+    (`::ffff:a.b.c.d`, `::a.b.c.d`, 6to4, NAT64) quedan en sus rangos enteros. */
 function privateIp(ip) {
-  const v4 = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/i.exec(String(ip));
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19));
-  }
-  const s = String(ip).toLowerCase();
-  if (!net.isIPv6(s)) return true; // lo que no se reconoce, no sale
-  return s === '::' || s === '::1' || /^f[cd]/.test(s) || /^fe[89ab]/.test(s) || /^ff/.test(s) || /^64:ff9b:/.test(s);
+  const s = String(ip);
+  if (net.isIPv4(s)) return BLOCKED.check(s, 'ipv4');
+  if (net.isIPv6(s)) return BLOCKED.check(s, 'ipv6');
+  return true;
 }
 
 /** La URL que se consulta, o '' si `host` o `path` no valen. `base` (solo en las pruebas) reemplaza a https://host. */
@@ -95,12 +98,12 @@ function create({ fetch, lookup = dns.promises.lookup, base = '' } = {}) {
   return async function get(host, path) {
     const url = target(host, path, base);
     if (!url) throw new Error('gerrit: dirección no permitida');
-    if (!base) {
-      const addrs = await lookup(host, { all: true, verbatim: true });
-      if (!Array.isArray(addrs) || !addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error('gerrit: el host no es de internet');
-    }
-    await slot();
+    await slot(); // también la consulta al DNS va dentro del cupo
     try {
+      if (!base) {
+        const addrs = await Promise.race([lookup(host, { all: true, verbatim: true }), new Promise((resolve, reject) => setTimeout(() => reject(new Error('gerrit: el DNS no respondió')), TIMEOUT).unref?.())]);
+        if (!Array.isArray(addrs) || !addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error('gerrit: el host no es de internet');
+      }
       const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' }, redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) });
       const text = await readCapped(res);
       return { status: res.status, body: strip(text) };

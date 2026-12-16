@@ -53,7 +53,8 @@
     'err.network': 'err.networkForge',
     'err.timeout': 'err.timeoutForge',
   };
-  const enc = encodeURIComponent;
+  /** Escapa una parte de la ruta, también `!'()*`, que la ruta que acepta el proceso principal no admite sueltos. */
+  const enc = (v) => encodeURIComponent(v).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
   const HEADS = 'refs/heads/';
   const TAGS = 'refs/tags/';
   const SHA = /^[0-9a-f]{40}$/;
@@ -121,7 +122,12 @@
       const u = new URL(url);
       const signal = opts.signal;
       if (signal?.aborted) throw new Error('aborted');
-      const call = globalThis.GBDesktop.gerrit(u.host, u.pathname + u.search);
+      // el proceso principal se niega a un host que no es de internet o a una ruta fuera de la API: es un 403 (que se dice
+      // como «no se encontró», fatal al empezar), no una red caída que se reintenta para siempre
+      const call = globalThis.GBDesktop.gerrit(u.host, u.pathname + u.search).catch((err) => {
+        if (/no permitida|no es de internet/.test(String(err?.message))) return { status: 403, body: '' };
+        throw err;
+      });
       if (!signal) return asResponse(await call);
       let off;
       const cut = new Promise((resolve, reject) => {
@@ -339,6 +345,14 @@
       return this.data.commits.has(sha) ? sha : null;
     }
 
+    /** Una rama cuya historia no se pidió porque se acabaron las consultas del ciclo no está perdida: sigue en la lista
+        de espera para el ciclo siguiente (la de GitHub la marcaría `miss` hasta que su cabeza se moviera). */
+    settle(name) {
+      const e = this.known.get(name);
+      if (e?.sha && !this.data.commits.has(e.sha) && this.calls >= CYCLE_CALLS) return;
+      super.settle(name);
+    }
+
     /** Pasa un commit de Gerrit a la forma que entiende la fuente de GitHub. */
     addCommit(c) {
       if (!SHA.test(c?.commit)) return false;
@@ -360,8 +374,13 @@
       const from = b && U.historyCut(this.data.commits, b.sha);
       if (!from) return 0;
       const added = new Set();
+      const spent = this.calls; // «Cargar más» tiene su propia tanda: no gasta ni libera las del ciclo
       this.calls = 0;
-      await this.walk([from], Math.min(this.depth, HISTORY), added);
+      try {
+        await this.walk([from], Math.min(this.depth, HISTORY), added);
+      } finally {
+        this.calls = spent;
+      }
       if (!added.size) throw new Error('No se pudo traer la historia desde ' + from);
       for (const sha of added) this.kept.add(sha);
       if (this.running) this.emit('update', { activities: [], initial: false, calm: true });

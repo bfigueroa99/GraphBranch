@@ -461,13 +461,16 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 10. [Errores] Práctica de git: `add` ignora sin avisar las banderas que no conoce, así que `add -n .` (o `--dry-run`)
     prepara de verdad en vez de solo listar, y `add -p` prepara todo. Negarse con el `error: unknown switch` de git (o
     admitir `-n`). Reproducción: `node --test` con `touch a.txt`, `add -n .` → `a.txt` queda preparado.
-11. [Seguridad] `npm audit` da 8 avisos (1 alto, 7 moderados) en dependencias de desarrollo, ninguna dentro de la app
-    (iteración 299): `undici` 6.29.0 (de `node-gyp`, por `electron-builder`) y 7.30.0 (de `@electron/get`, el que baja
-    Electron al instalar, que igual compara el SHA-256 con su `checksums.json`), `fast-uri` 3.1.8 (de `ajv`) y `minimatch`
-    (de `@electron/universal`, cuyo `npm audit fix --force` bajaría `electron-builder` a 24). `npm audit fix` sin `--force`
-    sube `undici` y `fast-uri` dentro de sus rangos; `electron-builder` va en 26.15.3 y la última es 26.18.0. Subir lo que
-    no rompe, mirar que `npm run dist` siga armando el AppImage y dejar el resto anotado. Reproducción: `npm audit` →
-    `8 vulnerabilities (7 moderate, 1 high)`.
+11. [Seguridad] `npm audit` da 13 avisos (1 alto, 12 moderados) en dependencias de desarrollo que arman el instalador,
+    ninguna dentro de la app (iteración 331, que bajó de 16 avisos, 1 crítico y 2 altos, con `npm audit fix` y
+    `electron-builder` 26.18.0): el alto es `tar` 7.5.24, que `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo
+    está en la 8.0.2); los moderados, `glob`, `minimatch`, `semver`, `rimraf` y `temp`, por `app-builder-lib`,
+    `@electron/asar`, `@electron/universal` y `electron-winstaller`, y su `npm audit fix --force` bajaría `electron-builder` a 24. Se van
+    cuando `electron-builder` suba sus rangos: mirar en cada auditoría de Seguridad `npm view electron-builder version`,
+    subirlo fijado exacto con su piso en `PISOS_DESARROLLO` de `tools/electron.test.mjs` y comprobar que
+    `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
+    es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
+    `13 vulnerabilities (12 moderate, 1 high)`.
 12. [Errores] Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de armarlo, así que un detalle
     largo se lleva la línea `<enlace>` del final (el aviso queda sin enlace). Recortar título y detalle antes y dejar el
     enlace siempre. Reproducción: `payload('discord', {title: 'x'.repeat(5000), url: 'https://github.com/a/b'})` →
@@ -560,6 +563,12 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 32. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
+33. [Seguridad] Electron va en 45.3.2 (el piso de la iteración 299) y `npm view electron version` da 45.8.1: cinco
+    menores de la 45 con sus Chromium más nuevos. Subirlo con `npm install --save-dev --save-exact electron@<última>`,
+    su `PISO` en `tools/electron.test.mjs` tras leer sus notas en releases.electronjs.org (qué Chromium trae y sus
+    arreglos), y la e2e de escritorio en verde. Baja y no Media: la 45.3.2 ya trae el Chromium del Extended Stable del
+    2026-11-11 y la app de escritorio solo abre la página propia (`app://graphbranch/`), sin navegar a otras. (Auditoría de la iteración 331, punto 4 del protocolo de Seguridad.)
+    Reproducción: `npm view electron version` → `45.8.1`, con `package.json` en `45.3.2`.
 
 ## Bitácora
 
@@ -688,3 +697,20 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos
 - Validado: 1040 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «vista de un PR: la ficha de una rama con PR muestra su descripción y…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 331, mantenimiento · Seguridad: pendiente 11 (`npm audit` da 8 avisos (1 alto, 7 moderados) en dependencias de desarrollo, ni…)
+
+### 2026-12-17 · Iteración 331 · Mantenimiento · Seguridad
+
+- **Arreglo: las dependencias del instalador sin el aviso crítico ni dos de los altos, y sin poder volver a ellos** (pendiente 11). `npm audit` daba ya 16 avisos (1 crítico, 2 altos, 13 moderados; eran 8 en la 299): `cross-spawn` 7.0.6 (crítico por debajo de 7.1.0 y alto por debajo de 7.1.1), `undici` 6.29.0 y 7.30.0 y `tar` 7.5.22 (altos), `fast-uri` 3.1.8 y la cadena de `electron-builder`. `npm audit fix` sin `--force` sube dentro de sus rangos `cross-spawn` a 7.1.2, `undici` a 6.29.2 y 7.30.5, `fast-uri` a 3.1.9 y `tar` a 7.5.24, y `electron-builder` pasa de 26.15.3 a 26.18.0, la última, fijado exacto: quedan 13 (ningún crítico, 1 alto, 12 moderados). El alto que queda es `tar` 7, que `app-builder-lib` y `node-gyp` piden en `^7` (su arreglo está en la 8.0.2), y los moderados son de `app-builder-lib`, `@electron/asar`, `@electron/universal` y `electron-winstaller`, cuyo `--force` bajaría `electron-builder` a 24: el pendiente 11 queda con eso y con por qué no un `overrides`. `npx electron-builder --linux AppImage --publish never` sigue armando `GraphBranch-0.1.0-linux-x86_64.AppImage` (en 19 s). Nada de esto va dentro de la app.
+- **Reproducción:** `npm audit` → `16 vulnerabilities (13 moderate, 2 high, 1 critical)`, con el `package-lock.json` de `dev`.
+- **Hallazgos:** 1 nuevo (pendiente 33, Baja): Electron va en 45.3.2 y la última estable es 45.8.1 (punto 4 del protocolo); los puntos 1 a 3 no cambian (no se tocó la página, ni `sw.js`, ni los tokens).
+- **Pruebas que fallan sin el arreglo:** `node --test tools/electron.test.mjs`: «las dependencias del instalador no bajan de lo que dejó la auditoría de Seguridad (iteración 331)», en rojo con el `package.json` y el `package-lock.json` de `dev` (`package-lock.json trae cross-spawn 7.0.6 (node_modules/cross-spawn), por debajo de 7.1.1`) y en verde con los nuevos; mira cada copia de esos paquetes en el lock, anidada donde sea, con un piso por mayor, y falla con una mayor sin piso.
+- README: el paso 1 de los instaladores sube también `electron-builder`, con `npm audit fix` sin `--force` y sus pisos en `PISOS_DESARROLLO`.
+- QA: solo cambian dependencias de desarrollo: el instalador de Linux armado con `electron-builder` 26.18.0, y las e2e web y de escritorio de la puerta; auditoría: no toca la página.
+- Skills: no aplica: subir dependencias de desarrollo dentro de sus rangos, como en la 299.
+- Arena: no aplica: una sola forma obvia (`npm audit fix` sin `--force` y la última `electron-builder`).
+- Guías: verification-before-completion (la prueba nueva vista en rojo con el lock de `dev` y el AppImage armado antes de darlo por bueno)
+- OMC: plan=— · revisión=6 hallazgos (6 arreglados o dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (el lock sin paquetes nuevos ni de otro registro, y el 16 → 13 comprobado con el lock de `dev`): MEDIUM, la prueba se saltaba una ruta que faltara y no miraba las copias anidadas (ahora recorre todas, por mayor); LOW, `electron-builder` de `package.json` sin compararlo con el lock (comparado); LOW, los rangos de `cross-spawn` y de `tar` y el origen de `semver` mal dichos (corregidos); LOW o MEDIUM, el pendiente 33 en Baja (queda en Baja, con el motivo en el pendiente) · verificación=—
+- Reclamo: loop/331, sin colisión
+- Issues: sin pedidos
+- Validado: 1041 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke, i18n (0 errores) y 38 e2e en verde.
+- **Siguiente:** iteración 332, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

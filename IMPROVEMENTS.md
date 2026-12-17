@@ -712,5 +712,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=6 hallazgos (6 arreglados o dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (el lock sin paquetes nuevos ni de otro registro, y el 16 → 13 comprobado con el lock de `dev`): MEDIUM, la prueba se saltaba una ruta que faltara y no miraba las copias anidadas (ahora recorre todas, por mayor); LOW, `electron-builder` de `package.json` sin compararlo con el lock (comparado); LOW, los rangos de `cross-spawn` y de `tar` y el origen de `semver` mal dichos (corregidos); LOW o MEDIUM, el pendiente 33 en Baja (queda en Baja, con el motivo en el pendiente) · verificación=—
 - Reclamo: loop/331, sin colisión
 - Issues: sin pedidos
-- Validado: pendiente
+- Validado: 1041 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke, i18n (0 errores) y 38 e2e en verde.
 - **Siguiente:** iteración 332, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

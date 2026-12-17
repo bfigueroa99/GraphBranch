@@ -302,6 +302,7 @@ Los instaladores se arman en cada sistema, sin GitHub Actions:
 
 1. Sube la versión: `npm version 0.2.0 --no-git-tag-version` (cambia `package.json`).
    Si `npm view electron version` da un Electron más nuevo que el de `package.json`, súbelo también (trae los arreglos de seguridad de Chromium): `npm install --save-dev --save-exact electron@<versión>` y el mismo número en `PISO` de `tools/electron.test.mjs`, que no deja bajar de ahí y mira que `package.json` y `package-lock.json` fijen la misma.
+   Lo mismo con `electron-builder` (`npm view electron-builder version`), seguido de `npm audit fix` sin `--force`: sus pisos van en `PISOS_DESARROLLO` del mismo archivo, que no deja volver a las versiones con avisos que ya se quitaron.
 2. Corre las pruebas: `npm run test:e2e`.
 3. Si quieres los informes de errores en Sentry (ver [Opciones y detalles](#opciones-y-detalles)), deja el DSN de tu proyecto en `electron/sentry-dsn.txt` (una línea, `https://<clave>@<host>/<proyecto>`; git lo ignora). Sin ese archivo el instalador no los ofrece.
    En cada sistema, `npm run dist` deja el instalador en `dist/`:

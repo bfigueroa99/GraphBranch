@@ -21,7 +21,7 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "electron": "45.3.2",
-    "electron-builder": "26.15.3"
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "io.github.bfigueroa99.graphbranch",

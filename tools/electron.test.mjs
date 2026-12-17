@@ -49,3 +49,27 @@ test('la comparación de versiones mira mayor, menor y parche como números', ()
   assert.equal(menor('45.3.2', '45.3.2'), false);
   assert.equal(menor('44.11.3', '45.0.0'), true);
 });
+
+/* Las dependencias de desarrollo que arma el instalador (`npm run dist`) no vuelven por debajo de lo que dejó la
+   auditoría de Seguridad de la iteración 331: `npm audit` daba 16 avisos (1 crítico, 2 altos) y con estas versiones da
+   13 (ningún crítico; el alto que queda es `tar` 7, que electron-builder fija en ^7). Un `npm install` o un conflicto de
+   package-lock.json resuelto hacia el lado viejo las haría bajar sin que nadie lo vea. Cada entrada: la ruta en
+   package-lock.json y la primera versión sin el aviso. */
+const PISOS_DESARROLLO = {
+  'node_modules/electron-builder': '26.18.0',
+  'node_modules/cross-spawn': '7.1.1',     // crítico: 7.0.0 - 7.1.0
+  'node_modules/undici': '7.30.1',         // alto: 7.0.0 - 7.30.0 (la de @electron/get)
+  'node_modules/node-gyp/node_modules/undici': '6.29.1', // alto: 4.0.0 - 6.29.0
+  'node_modules/fast-uri': '3.1.9',        // moderado: 3.0.0 - 3.1.8
+  'node_modules/tar': '7.5.24',            // la última 7; el aviso alto sigue hasta la 8.0.2
+};
+
+test('las dependencias del instalador no bajan de lo que dejó la auditoría de Seguridad (iteración 331)', () => {
+  const lock = json('package-lock.json');
+  assert.match(json('package.json').devDependencies['electron-builder'], /^\d+\.\d+\.\d+$/, 'electron-builder fijado exacto');
+  for (const [ruta, piso] of Object.entries(PISOS_DESARROLLO)) {
+    const v = lock.packages[ruta]?.version;
+    if (!v) continue; // una que ya no se instala no tiene aviso que volver a traer
+    assert.ok(!menor(v, piso), `package-lock.json trae ${ruta.replace(/^.*node_modules\//, '')} ${v}, por debajo de ${piso}`);
+  }
+});

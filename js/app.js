@@ -84,6 +84,7 @@
     stBitScore: $('#st-bitacora-score'),
     stBitTrend: $('#st-bitacora-trend'),
     stBitSub: $('#st-bitacora-sub'),
+    stBitDesc: $('#st-bitacora-desc'),
     bitacora: $('#bitacora'),
     btEyebrow: $('#bt-eyebrow'),
     btTitle: $('#bt-title'),
@@ -2122,6 +2123,8 @@
   function renderGame(v = game?.view()) {
     el.trophyCount.hidden = !v?.count;
     if (v) el.trophyCount.textContent = U.fmtNum(v.count);
+    // con la cifra a la vista, el nombre la lleva (WCAG 2.5.3): «Trofeos 3»
+    el.trophyBtn.setAttribute('aria-label', v?.count ? `${t('game.trophies')} ${U.fmtNum(v.count)}` : t('game.trophies'));
     el.gameStrip.hidden = !v?.enabled;
     if (!v) return;
     const pct = `${Math.round(Math.min(1, (v.xp - v.floor) / Math.max(1, v.next - v.floor)) * 100)}%`;
@@ -3759,7 +3762,9 @@
     setText(el.stBitTrend, d ? `${d > 0 ? '▲' : '▼'}${U.fmtNum(Math.abs(d))}` : '');
     el.stBitTrend.className = `bt-trend${d > 0 ? ' up' : d < 0 ? ' down' : ''}`;
     setText(el.stBitSub, `${t('status.live')} · ${t('bitacora.cardFindings', { n: b.findings.length })}`);
-    el.stBit.setAttribute('aria-label', `${t('bitacora.card', { n: b.n })}. ${t('bitacora.score', { score: b.score.total, trend: bitTrend(b) })} ${t('bitacora.cardFindings', { n: b.findings.length })}.`);
+    // el nombre es lo que se ve (número, nota, ▲2, hallazgos), para quien la maneja por voz (WCAG 2.5.3); la nota
+    // explicada, de descripción
+    setText(el.stBitDesc, t('bitacora.score', { score: b.score.total, trend: bitTrend(b) }));
   }
 
   /** El panel entero. Las secciones solo se reemplazan si cambiaron y nadie está parado con el foco en ellas. */
@@ -4227,6 +4232,10 @@
     });
     // el botón de la barra: la misma paleta, para quien no sabe del atajo (que se ve a su lado: ⌘K en Mac)
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')) $('#cmdk-kbd').textContent = '⌘K';
+    // su nombre empieza por el atajo que se ve en él, para quien lo dice por voz (WCAG 2.5.3): «Ctrl K, Paleta de comandos»
+    const cmdkName = () => $('#cmdk-btn').setAttribute('aria-label', `${$('#cmdk-kbd').textContent}, ${t('cmdk.title')}`);
+    cmdkName();
+    i18n.onChange(cmdkName);
     $('#cmdk-btn').addEventListener('click', () => palette.open());
   } else $('#cmdk-btn').hidden = true;
   $('#search-input').addEventListener('input', () => {
@@ -4475,7 +4484,7 @@
     el.stBitScore.textContent = '–';
     el.stBitTrend.textContent = '';
     el.stBitSub.textContent = '';
-    el.stBit.removeAttribute('aria-label');
+    el.stBitDesc.textContent = '';
     el.stBit.hidden = !bitOn();
   }
 

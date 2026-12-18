@@ -27,6 +27,25 @@ describe('tools/audit.mjs', () => {
     }
   });
 
+  test('nombre-visible (WCAG 2.5.3): el nombre contiene lo que se ve, sin mayúsculas, signos ni símbolos', () => {
+    const win = {};
+    new Function('window', 'document', 'PerformanceObserver', `(${instrumentar.toString()})([])`)(win, { addEventListener() {} }, undefined);
+    const ok = win.__audit.etiquetaEnNombre;
+    assert.equal(TIPOS['nombre-visible'].puerta, true);
+    // los tres del estudio de UX (GraphBranch#434), antes y después
+    assert.equal(ok('Paleta de comandos', 'Ctrl K'), false);
+    assert.equal(ok('Ctrl K, Paleta de comandos', 'Ctrl K'), true);
+    assert.equal(ok('⌘K, Paleta de comandos', '⌘K'), true);
+    assert.equal(ok('Bitácora n.º 5. La nota es 63/100: sube de 61. 1 hallazgo.', 'Bitácora n.º 5 63 /100 ▲2 En vivo · 1 hallazgo'), false);
+    assert.equal(ok('Bitácora n.º 5 63 /100 ▲2 En vivo · 1 hallazgo', 'Bitácora n.º 5 63 /100 ▲2 En vivo · 1 hallazgo'), true);
+    assert.equal(ok('Rama fix/rate-limit, PR #38 hacia main, Checks fallidos', 'fix/rate-limit #38 ✗'), false);
+    assert.equal(ok('Rama fix/rate-limit #38, PR #38 hacia main, Checks fallidos', 'fix/rate-limit #38 ✗'), true);
+    assert.equal(ok('Rama feature/una-rama-con-nombre-muy… #4, feature/una-rama-con-nombre-muy-largo', 'feature/una-rama-con-nombre-muy… #4'), true);
+    // sin letras ni cifras a la vista (un ícono, un ✓) no hay nada que contener
+    assert.equal(ok('Buscar commits', ''), true);
+    assert.equal(ok('Checks aprobados', '✓'), true);
+  });
+
   test('la clave no lleva cifras ni detalle: el mismo problema con otra medida es el mismo hallazgo', () => {
     assert.equal(clave(h('objetivo-chico', 'celular-es', '#branch-filter', { detalle: '296×19 px' })), 'objetivo-chico|celular-es|#branch-filter');
     assert.equal(clave(h('objetivo-chico', 'celular-es', '#branch-filter', { detalle: '140×19 px' })), 'objetivo-chico|celular-es|#branch-filter');

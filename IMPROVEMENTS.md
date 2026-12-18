@@ -398,7 +398,7 @@ bitácora lo dice en `- QA:` (qué filas tocó el cambio y cómo se miraron; la 
 | Demo sin token | smoke (falla si la demo consulta `api.github.com`); auditoría (`externa`) | que se vea en la demo |
 | Sin conexión e instalable | e2e web (abre sin red); `tools/pwa.test.mjs` (la lista `FILES` de `sw.js`) | un archivo nuevo en `js/` va a `FILES` |
 | 40 idiomas, derecha a izquierda, textos largos | `check-i18n`; smoke `--langs`; auditoría (es, ar, de, ta; completa con `--langs`) | el texto nuevo en árabe y en tamil |
-| Teclado y lector de pantalla | auditoría (`sin-nombre`, `foco-*`, `dialogo-foco`, `trampa`); smoke (foco) | recorrer la capacidad solo con Tab, Enter y Esc |
+| Teclado y lector de pantalla | auditoría (`sin-nombre`, `nombre-visible`, `foco-*`, `dialogo-foco`, `trampa`); smoke (foco) | recorrer la capacidad solo con Tab, Enter y Esc |
 | Movimiento reducido | smoke; auditoría completa (`animacion-infinita`) | animaciones nuevas con su versión quieta |
 | Celular angosto | smoke (390 px); auditoría (390 px; completa, 320 px) | |
 | Consola limpia y CSP | smoke; e2e web; auditoría (`error`, `csp`) | un servidor nuevo, solo en su directiva |
@@ -714,3 +714,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos
 - Validado: 1041 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke, i18n (0 errores) y 38 e2e en verde.
 - **Siguiente:** iteración 332, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-18 · Iteración 332 · Mantenimiento · Accesibilidad
+
+- **Arreglo: los controles se nombran con lo que muestran (WCAG 2.5.3)** (pedido bfigueroa99/GraphBranch#434, hallazgo GB-1 del estudio de UX). Quien maneja la página por voz dice lo que ve, y cinco controles no lo tenían en su nombre: el botón de la paleta se veía «Ctrl K» (o «⌘K») y se llamaba «Paleta de comandos» (ahora «Ctrl K, Paleta de comandos», que sigue al idioma y al atajo de Mac); la tarjeta de la bitácora se veía «Bitácora n.º 5 63/100 ▲2 En vivo · 1 hallazgo» y se llamaba «Bitácora n.º 5. La nota es 63/100…» (ahora su nombre es lo que muestra y la nota explicada va de descripción, `aria-describedby`); las etiquetas de rama del 3D y del 2D se veían «fix/rate-limit #38 ✗» y se llamaban «Rama fix/rate-limit, PR #38 hacia main…» (ahora «Rama fix/rate-limit #38, PR #38 hacia main…», con el nombre recortado como se ve y el entero después si no cabe: `headAria` en `js/graph.js`, compartido por los dos grafos); y el botón de Trofeos mostraba su cifra y se llamaba «Trofeos» (ahora «Trofeos 3»). La auditoría suma el tipo `nombre-visible` (Media, Accesibilidad, en la puerta): en los botones, enlaces, pestañas y demás controles que toman el nombre de su contenido y llevan `aria-label` o `aria-labelledby`, el nombre tiene que contener el texto que se ve (aunque esté en `aria-hidden`; no el `sr-only`), sin mayúsculas, signos ni símbolos, como la regla `label-content-name-mismatch` de axe.
+- **Reproducción:** `node tools/audit.mjs --puerta` con la regla nueva y la página de `dev` → `FALLA auditoría: 34 hallazgo(s) nuevo(s)`, entre ellos `nombre-visible · escritorio-3d · #cmdk-btn — «Ctrl K» no está en «Paleta de comandos»`, `#st-bitacora`, `#graph3d > div > button (×4)`, `g.head[role=button] (×4)` del 2D y `#trophy-btn` en galaxias y vuelo; con el arreglo, `0 hallazgos nuevos, 0 conocidos`.
+- **Pruebas que fallan sin el arreglo:** la puerta de la auditoría (arriba); `node --test tools/audit.test.mjs` suma «nombre-visible (WCAG 2.5.3): el nombre contiene lo que se ve…», con los nombres de antes (en rojo) y los de ahora (en verde) de los tres controles del estudio.
+- README: la auditoría busca también nombres que no contienen el texto que muestran.
+- QA: teclado y lector de pantalla: la fila suma `nombre-visible`; los nombres nuevos, mirados en la auditoría en es, ar, de y ta, en escritorio y en celular; auditoría: 0 hallazgos nuevos, 0 conocidos.
+- Skills: no aplica: un arreglo de nombres accesibles que cubren el protocolo de Accesibilidad y la auditoría del repo.
+- Arena: no aplica: la forma la da la regla (el nombre empieza por lo que se ve).
+- Guías: ninguna: la reproducción es la auditoría del repo, con su regla nueva vista fallar antes del arreglo.
+- OMC: plan=— · revisión=pendiente · verificación=—
+- Reclamo: loop/332, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#434 (cerrado al fusionar)
+- Validado: pendiente
+- **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

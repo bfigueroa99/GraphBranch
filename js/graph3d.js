@@ -1336,13 +1336,13 @@
         const cls = it.cls + (it.el.classList.contains('moved') ? ' moved' : '') + (it.el.classList.contains('tapada') ? ' tapada' : '');
         if (it.el.className !== cls) it.el.className = cls;
       }
-      const aria = [tr(h.isDefault ? 'branch.ariaDefault' : 'branch.aria', { name: h.name })];
-      const { prRef, prKey, CI_MARK, ciText } = GB.graphShared;
+      const { prRef, prKey, CI_MARK, ciText, headAria } = GB.graphShared;
+      const name = U.truncate(h.name, 34);
+      const aria = headAria(h, name, pr);
       const ci = ctx.ci?.get(h.name);
       if (pr) aria.push(tr(prKey(pr, pr.draft ? 'branch.prDraftAria' : 'branch.prAria'), { num: pr.number, base: pr.base }));
       if (ci) aria.push(ciText(ci));
       if (pinned) aria.push(tr('branch.pinned'));
-      const name = U.truncate(h.name, 34);
       const html =
         `<span class="h3-dot" aria-hidden="true"></span><span class="h3-name">${U.esc(name)}</span>` +
         (pr ? `<span class="h3-pr${pr.draft ? ' draft' : ''}">${prRef(pr)}</span>` : '') +

@@ -47,6 +47,7 @@ export const TIPOS = {
   trampa: { prioridad: 'Alta', subtipo: 'Accesibilidad', puerta: true, que: 'trampa de teclado: Tab no sale de un par de elementos' },
   desborde: { prioridad: 'Media', subtipo: 'Errores', puerta: true, que: 'la página es más ancha que la pantalla' },
   'sin-nombre': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'control sin nombre accesible' },
+  'nombre-visible': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'el nombre accesible no contiene el texto visible del control (WCAG 2.5.3)' },
   'id-duplicado': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'id repetido (rompe aria-labelledby, label for y los anclajes)' },
   'foco-oculto': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'elemento enfocable dentro de aria-hidden' },
   'foco-invisible': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'Tab lleva el foco a algo que no se ve' },
@@ -223,6 +224,14 @@ export function instrumentar(estado) {
       }
       return partes.join(' > ') || el.tagName.toLowerCase();
     },
+    /** WCAG 2.5.3 (etiqueta en el nombre), como la regla label-content-name-mismatch de axe: el nombre contiene el
+        texto que se ve, sin mayúsculas, signos ni símbolos (⌘, ▲, ✓, «#», «/»). Quien maneja la página por voz
+        dice lo que ve. Sin letras ni cifras a la vista (un ícono), no hay nada que contener. */
+    etiquetaEnNombre(nombre, visible) {
+      const limpio = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const v = limpio(visible);
+      return !v || limpio(nombre).includes(v);
+    },
   };
   document.addEventListener('securitypolicyviolation', (e) => window.__audit.csp.push(`${e.violatedDirective} ${e.blockedURI || ''}`.trim()));
   // cada programa de shaders que se enlaza: su compilación en el primer cuadro 3D es casi todo el tiempo de las tareas
@@ -274,6 +283,13 @@ function revisar({ ambito, rtl }) {
     if (n.tagName.toLowerCase() === 'svg') return n.querySelector('title')?.textContent || '';
     return [...n.childNodes].map(texto).join(' ');
   };
+  // el texto que se ve dentro de un control, aunque esté en aria-hidden (se ve igual: ⌘K, una cifra); no el sr-only
+  const aLaVista = (el) => {
+    const out = [];
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.data.trim() && visible(n.parentElement, 2)) out.push(n.data);
+    return out.join(' ');
+  };
   const nombre = (el) => {
     const by = el.getAttribute('aria-labelledby');
     if (by) {
@@ -298,12 +314,19 @@ function revisar({ ambito, rtl }) {
     return (el.getAttribute('title') || el.getAttribute('placeholder') || '').trim();
   };
   const INTERACTIVOS = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch], [role=menuitem], [role=option], [tabindex]:not([tabindex="-1"])';
+  const DESDE_CONTENIDO = 'button, a[href], summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch], [role=radio], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=treeitem]';
   const enfocable = (el) => el.matches('button, a[href], input, select, textarea, summary, [tabindex]') && !el.disabled && el.tabIndex >= 0;
 
   // controles: nombre accesible y tamaño del objetivo
   for (const el of raiz.querySelectorAll(INTERACTIVOS)) {
     if (!visible(el) && !(el.matches('select, input') && visible(el.parentElement))) continue;
     if (!nombre(el)) out.push({ tipo: 'sin-nombre', donde: firma(el) });
+    // solo los controles que toman el nombre de su contenido (botón, enlace, pestaña…), como axe: un contenedor
+    // enfocable (el lienzo 3D, una lista con scroll) se nombra aparte de lo que muestra
+    else if ((el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) && el.matches(DESDE_CONTENIDO)) {
+      const vista = aLaVista(el);
+      if (!window.__audit.etiquetaEnNombre(nombre(el), vista)) out.push({ tipo: 'nombre-visible', donde: firma(el), detalle: `«${vista.replace(/\s+/g, ' ').trim().slice(0, 40)}» no está en «${nombre(el).slice(0, 60)}»` });
+    }
     if (!visible(el)) continue;
     let r = el.getBoundingClientRect();
     // una casilla con su etiqueta se pulsa en las dos: cuenta la caja que las abarca

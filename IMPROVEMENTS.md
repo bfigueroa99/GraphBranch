@@ -725,8 +725,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: un arreglo de nombres accesibles que cubren el protocolo de Accesibilidad y la auditoría del repo.
 - Arena: no aplica: la forma la da la regla (el nombre empieza por lo que se ve).
 - Guías: ninguna: la reproducción es la auditoría del repo, con su regla nueva vista fallar antes del arreglo.
-- OMC: plan=— · revisión=pendiente · verificación=—
+- OMC: plan=— · revisión=4 hallazgos (0 arreglados, 4 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: LOW, el paso del smoke de la bitácora lee un `aria-label` que ya no existe (no se rompe; el texto de la nota lo cubren `check-i18n` y la auditoría); LOW, con `aria-describedby` el `title` deja de ser la descripción (lo que hace la tarjeta lo dice su `aria-haspopup`); LOW, la regla no ve el texto de `::before` ni ignora cifras sueltas como axe (más estricta: así salió Trofeos); LOW, Validado y revisión pendientes (completados) · verificación=—
 - Reclamo: loop/332, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#434 (cerrado al fusionar)
-- Validado: pendiente
+- Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

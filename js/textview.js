@@ -89,7 +89,10 @@
     }
     // `paths` (Set de shas, el filtro por ruta): solo cuentan los commits que tocaron esa ruta; sin ninguno, la rama no entra
     const keep = (sha) => !paths || paths.has(sha);
-    const rows = list.slice(0, maxBranches).map((b) => {
+    const rows = [];
+    // El cupo es para ramas visibles: una rama descartada por el filtro no ocupa lugar.
+    for (const b of list) {
+      if (rows.length >= maxBranches) break;
       const commits = [];
       const seen = new Set();
       let sha = b.sha;
@@ -114,6 +117,7 @@
         });
         sha = c.parents?.[0];
       }
+      if (paths && !commits.length) continue;
       // la actividad es la del grafo (js/layout.js): el commit de la punta o, si fue después, cuando se movió la rama (creada
       // hoy desde un commit viejo no está quieta); con el filtro por ruta cuenta igual la punta, no el último commit que la tocó
       const last = Math.max(at(data.commits.get(b.sha)?.date), at(b.movedAt));
@@ -126,8 +130,8 @@
       const tipAuthor = String(tip?.name || tip?.login || '');
       const prs = open.get(b.name) || 0;
       const noPr = !!pullsKnown && !isDefault && !merged && !prs;
-      return { name: b.name, isDefault, tipAuthor, prs, drafts: drafts.get(b.name) || 0, approved: approved.get(b.name) || 0, noPr, quiet, merged, ciFailing: data.ci?.get?.(b.name) === 'failure', fresh: !isDefault && !!fresh?.has(b.name), commits };
-    }).filter((b) => !paths || b.commits.length);
+      rows.push({ name: b.name, isDefault, tipAuthor, prs, drafts: drafts.get(b.name) || 0, approved: approved.get(b.name) || 0, noPr, quiet, merged, ciFailing: data.ci?.get?.(b.name) === 'failure', fresh: !isDefault && !!fresh?.has(b.name), commits });
+    }
     return { total, branches: rows, ciPulls: failingPulls(data), forks: withForks ? forks(data) : { total: 0, rows: [] } };
   }
 

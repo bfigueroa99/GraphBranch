@@ -1929,6 +1929,33 @@ test('stash show y stash list solo leen: pasan con un rebase a medias; un archiv
   assert.deepEqual(plain(n.run('stash show --name-status').lines), ['M\tapp.js']);
 });
 
+test('stash apply y pop restauran los archivos nuevos como preparados', () => {
+  for (const sub of ['apply', 'pop']) {
+    const r = fresh();
+    assert.ok(run(r, 'touch --new nuevo.txt', 'add nuevo.txt', 'touch app.js', 'stash').every((x) => x.ok));
+    assert.ok(r.run('stash ' + sub).ok);
+    assert.deepEqual(plain(r.staged), [{ file: 'nuevo.txt', isNew: true }]);
+    assert.deepEqual(plain(r.work), ['app.js']);
+    assert.ok(r.run('stash').ok);
+    assert.deepEqual(plain(r.run('stash show --name-status').lines), ['M\tapp.js', 'A\tnuevo.txt']);
+  }
+});
+
+test('reset --soft no abandona una fusión en conflicto', () => {
+  const r = start(EXERCISES.findIndex((e) => e.id === 'conflict'), NOW);
+  r.run('merge feature');
+  assert.ok(r.merging);
+  assert.ok(r.conflicts.length);
+  const head = r.headSha;
+  const conflicts = plain(r.conflicts);
+  const res = r.run('reset --soft HEAD');
+  assert.equal(res.ok, false);
+  assert.equal(res.lines[0], 'fatal: Cannot do a soft reset in the middle of a merge.');
+  assert.equal(r.headSha, head);
+  assert.ok(r.merging);
+  assert.deepEqual(plain(r.conflicts), conflicts);
+});
+
 test('show imprime el sha, el mensaje y los archivos de un commit (HEAD sin otro) sin mover nada', () => {
   const r = fresh();
   const first = r.headSha;

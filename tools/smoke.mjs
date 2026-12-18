@@ -875,8 +875,9 @@ if (seccion('Escritorio (1280×800)'))
     if (nweeks.split(': ').pop().split(' · ').some((n, i) => Number(n) > Number(aweeks.split(': ').pop().split(' · ')[i]))) throw new Error(`alguna semana tiene más autores nuevos que autores distintos: ${nweeks} frente a ${aweeks}`);
     // el factor de ausencia (ítem 202): una sola cifra, al menos 1 y no más que los autores, sin nombres de la demo
     const absence = await page.$eval('#hl-absence', (p) => p.textContent).catch(() => '');
-    const absN = absence.match(/:\s*(\d+)\D+(\d+)\D+(\d+)/);
-    if (!absN || Number(absN[1]) < 1 || Number(absN[1]) > Number(absN[2]) || Number(absN[2]) > Number(absN[3])) throw new Error(`el factor de ausencia no sale o no cuadra (personas ≤ autores ≤ commits): ${absence}`);
+    const absN = absence.match(/:\s*(\d(?:[\d.,\u00a0\u202f ]*\d)?)\D+(\d(?:[\d.,\u00a0\u202f ]*\d)?)\D+(\d(?:[\d.,\u00a0\u202f ]*\d)?)/)
+      ?.slice(1).map((n) => Number(n.replace(/\D/g, '')));
+    if (!absN || absN[0] < 1 || absN[0] > absN[1] || absN[1] > absN[2]) throw new Error(`el factor de ausencia no sale o no cuadra (personas ≤ autores ≤ commits): ${absence}`);
     // las líneas añadidas y borradas por semana (ítem 206): 8 cifras con el separador del idioma, alguna distinta de cero, y sin «calculando» en la demo
     const lines = {};
     for (const k of ['added', 'deleted']) {

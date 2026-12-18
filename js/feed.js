@@ -111,7 +111,11 @@
 
     add(acts, { live }) {
       const known = new Set(this.items.map((a) => a.id));
-      const fresh = acts.filter((a) => a && !known.has(a.id));
+      const fresh = acts.filter((a) => {
+        if (!a || known.has(a.id)) return false;
+        known.add(a.id);
+        return true;
+      });
       if (!fresh.length) return;
       const now = Date.now();
       for (const a of fresh) {

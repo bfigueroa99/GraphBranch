@@ -476,6 +476,19 @@ test('sin main, la rama por defecto es la primera por orden alfabético; las ram
   assert.deepEqual([...src.data.tags.entries()].map(([k, v]) => [k, [...v]]), [[sha('a1'), ['ok']]]);
 });
 
+test('la primera rama cambia a main cuando aparece después del primer sondeo', async () => {
+  const hf = fakeHub();
+  const { src } = connect(hf);
+  let branches = [{ name: 'alpha', targetCommit: sha('a1') }];
+  src.api = async () => ({ data: { branches, tags: [] } });
+  src.applyBranchList = async () => {};
+  await src.syncRefs([], true);
+  assert.equal(src.data.repo.defaultBranch, 'alpha');
+  branches = [...branches, { name: 'main', targetCommit: sha('b1') }];
+  await src.syncRefs([], true);
+  assert.equal(src.data.repo.defaultBranch, 'main');
+});
+
 test('con «Mostrar tags» apagado no se guardan tags; el resto de lo que el Hub no da no se ofrece ni se consulta', async () => {
   const hf = repo();
   hf.tags = [['v1', 'm1']];

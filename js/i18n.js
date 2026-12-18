@@ -359,8 +359,11 @@ window.GB = window.GB || {};
     };
     const k = key(ms);
     const auto = () => intl('RelativeTimeFormat', { numeric: 'auto' });
-    if (k === key(Date.now())) return auto().format(0, 'day');
-    if (k === key(Date.now() - 864e5)) return auto().format(-1, 'day');
+    const now = Date.now();
+    if (k === key(now)) return auto().format(0, 'day');
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (k === key(yesterday)) return auto().format(-1, 'day');
     return fmtWeekdayDate(ms);
   }
 

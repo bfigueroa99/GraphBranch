@@ -28,16 +28,17 @@ resultados, y marca las que el repo ya tiene.
 - **Sale 1:** el catálogo no tiene nada (el control sí dio). Recién ahí se busca afuera, con find-skills (abajo).
 - **Sale 5:** sin el catálogo (en la nube, `add_repo` de `bfigueroa99/skillsf99` y `export SKILLSF99=<su clon>`) o
   sin comprobar: `- Skills: no aplica: sin el catálogo de skillsf99 (<lo que dijo>)`, y se sigue.
-- **Registro:** la línea `Bitácora:` que imprime, completa: `"<consulta>" → bfigueroa99/skillsf99@<skill>, consultada
-  (<qué se tomó>)`, `"<consulta>" → descartadas: <skill> (<motivo>)` o `"<consulta>" → ninguna en el catálogo de
-  skillsf99 (<lo que dio find-skills>)`. Desde la entrada «Cambio de maquinaria: las skills de skillsf99», R5 no
-  acepta otro «no aplica».
+- **Registro:** la línea `Bitácora:` que imprime, llena: `"<consulta>" → bfigueroa99/skillsf99@<skill>, consultada
+  (<qué se tomó>)`, `"<consulta>" → descartadas: bfigueroa99/skillsf99@<skill> (<motivo>)` o `"<consulta>" →
+  ninguna en el catálogo de skillsf99 (<lo que dio find-skills, o por qué no se buscó afuera>)`. Desde la entrada
+  «Cambio de maquinaria: las skills de skillsf99», R5 no acepta otro «no aplica», una skill de afuera sin lo que dio
+  el catálogo ni la plantilla sin llenar.
 
 ## Skills de afuera: find-skills, solo si el catálogo no tiene
 
-Si `--skills` salió 1 y la tarea entra en un dominio donde una guía experta ahorra errores, se busca una vez en el
-ecosistema abierto con `find-skills`. Sin red no aplica (desde la iteración 308 el índice no responde desde la nube),
-y se dice. Lo que sirva se anota para que entre al catálogo (`loop/DESEOS.md` de skillsf99, o un issue allí).
+Si `--skills` salió 1 y la tarea entra en un dominio donde una guía experta ahorra errores que el repo no cubre ya
+con sus reglas o sus skills, se busca una vez en el ecosistema abierto con `find-skills`. Sin red no se busca (desde
+la iteración 308 el índice no responde desde la nube), y el paréntesis de «ninguna en el catálogo» lo dice. Lo que sirva se anota para que entre al catálogo (`loop/DESEOS.md` de skillsf99, o un issue allí).
 
 La skill se lee por su ruta, `.claude/skills/find-skills/SKILL.md`, y se sigue con los cambios de abajo.
 La CLI va con la versión fija y la telemetría apagada (que apaga también su consulta de auditoría a
@@ -79,9 +80,10 @@ DISABLE_TELEMETRY=1 npx skills@1.7.4 use <dueño/repo>@<skill>
   `-g`, nunca sin `--copy` (sin él crea `.agents/`), nunca `update`, `remove` ni `experimental_sync`.
 - **La autorización:** los pasos 5 y 6 de la skill (presentar opciones y preguntar; instalar con `-g -y`)
   no rigen: nadie mira, estas reglas son la autorización y se instala en el proyecto.
-- **Registro:** la bitácora lleva `- Skills: "<consulta>" → <dueño/repo>@<skill>, consultada (<qué se
-  tomó>)`, `…, instalada (<commit7>, <licencia>)`, `- Skills: "<consulta>" → descartadas: <dueño/repo>@<skill>
-  (<motivo>)`; si find-skills no corrió, vale la línea que dejó `--skills` (R5 la exige en cada iteración).
+- **Registro:** lo de afuera va dentro del paréntesis de la línea del catálogo, porque desde la entrada «Cambio de
+  maquinaria: las skills de skillsf99» R5 pide que diga lo que dio el catálogo: `- Skills: "<consulta>" → ninguna
+  en el catálogo de skillsf99 (find-skills: <dueño/repo>@<skill>, consultada: <qué se tomó>)`, `(…, instalada:
+  <commit7>, <licencia>)` o `(find-skills: descartadas <dueño/repo>@<skill>: <motivo>)`.
 
 ## Plan por consenso: solo lo grande o difícil de deshacer
 

@@ -109,7 +109,7 @@ export const MARCA_SKILLS = 'Cambio de maquinaria: find-skills';
     afuera (191 «no aplica», 4 descartadas), y desde la 308 el índice no responde desde la nube. --skills corre el
     buscador del catálogo (elegir.py, solo la biblioteca de Python, sin red) donde lo deja la rotación (SKILLSF99),
     en la caché de elegir.py o en un clon hermano del repo. */
-export const SKILLSF99 = { script: 'skills/elegir-skills/scripts/elegir.py', indice: 'loop/catalogo.json', cache: ['.cache', 'skillsf99', 'skillsf99'], repo: 'bfigueroa99/skillsf99' };
+export const SKILLSF99 = { script: 'skills/elegir-skills/scripts/elegir.py', indice: 'loop/catalogo.json', cache: ['skillsf99', 'skillsf99'], repo: 'bfigueroa99/skillsf99' };
 /** La consulta de control de --skills: tiene que dar resultados en cualquier catálogo. Si vuelve vacía, la búsqueda
     no dio «ninguna»: no se pudo comprobar (una búsqueda vacía no es «no hay», §6 de crear-loop en skillsf99). */
 export const CONTROL_SKILLS = 'pruebas';
@@ -837,13 +837,20 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
       // las skills: qué buscó y qué hizo con lo que encontró, o por qué no aplicaba; desde MARCA_CATALOGO la búsqueda
       // en el catálogo de skillsf99 (--skills) va siempre, y «no aplica» solo vale sin el catálogo
       if (conSkills.has(it)) {
-        const skills = it.cuerpo.split('\n').find((l) => RE_SKILLS.test(l));
+        // sin las comillas invertidas de un nombre en código: cuentan igual con ellas o sin ellas
+        const skills = it.cuerpo.split('\n').find((l) => RE_SKILLS.test(l))?.replace(/`/g, '');
         const catalogo = conCatalogo.has(it);
         if (!skills) e.push(`iteración ${it.n} sin la viñeta «- Skills:» (la búsqueda y qué se hizo con la skill, o «no aplica: <por qué>»)`);
         else if (/^- Skills:\s*no aplica\b/i.test(skills)) {
           if (!/^- Skills:\s*no aplica\s*[:,(—–-]\s*\S.{9,}/i.test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» sin el porqué`);
-          else if (catalogo && !/^- Skills:\s*no aplica\s*[:,(—–-]\s*sin el catálogo de skillsf99\b/i.test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» solo vale sin el catálogo («no aplica: sin el catálogo de skillsf99 (<lo que dijo --skills>)»); con él, la búsqueda (node tools/loop.mjs --skills <palabras>) y lo que se hizo`);
-        } else if (!/"[^"]+"\s*→/.test(skills) || !(/[\w.-]+\/[\w.-]+@[\w.:-]+.*\b(?:consultada|instalada)\b/.test(skills) || /→\s*descartadas?\b/.test(skills) || (catalogo && /→\s*ninguna en el catálogo\b/.test(skills)))) e.push(`iteración ${it.n}: «- Skills:» sin la consulta y lo que se hizo («"<consulta>" → dueño/repo@skill, consultada (…)», «…, instalada (…)»${catalogo ? ', «"<consulta>" → ninguna en el catálogo (…)»' : ''} o «"<consulta>" → descartadas: …»)`);
+          else if (catalogo && !/^- Skills:\s*no aplica\s*[:,(—–-]\s*sin el catálogo de skillsf99\s*\(\s*\S[^)]{4,}/i.test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» solo vale sin el catálogo y con lo que dijo --skills («no aplica: sin el catálogo de skillsf99 (<lo que dijo>)»); con él, la búsqueda (node tools/loop.mjs --skills <palabras>) y lo que se hizo`);
+        } else if (catalogo) {
+          // desde la marca, la línea nombra lo que dio el catálogo: una skill suya (consultada, instalada o descartada,
+          // con el porqué) o «ninguna en el catálogo» (y, después, lo de afuera); nunca la plantilla sin llenar
+          const deCatalogo = `${SKILLSF99.repo.replace('/', '\\/')}@[\\w.:-]+`;
+          if (/<[^<>\s][^<>]*>/.test(skills)) e.push(`iteración ${it.n}: «- Skills:» con la plantilla de --skills sin llenar («${corta(skills.match(/<[^<>]*>/)[0], 30)}»)`);
+          else if (!/"[^"]+"\s*→/.test(skills) || !(new RegExp(`${deCatalogo},\\s*(?:consultada|instalada)\\s*\\(\\S`).test(skills) || new RegExp(`→\\s*descartadas?:\\s*${deCatalogo}\\s*\\(\\S`).test(skills) || /→\s*ninguna en el catálogo de skillsf99\s*\(\S/.test(skills))) e.push(`iteración ${it.n}: «- Skills:» sin lo que dio el catálogo de skillsf99 («"<consulta>" → ${SKILLSF99.repo}@<skill>, consultada (…)», «"<consulta>" → descartadas: ${SKILLSF99.repo}@<skill> (…)» o «"<consulta>" → ninguna en el catálogo de skillsf99 (…)»: la línea Bitácora de node tools/loop.mjs --skills)`);
+        } else if (!/"[^"]+"\s*→/.test(skills) || !(/[\w.-]+\/[\w.-]+@[\w.:-]+.*\b(?:consultada|instalada)\b/.test(skills) || /→\s*descartadas?\b/.test(skills))) e.push(`iteración ${it.n}: «- Skills:» sin la consulta y lo que se hizo («"<consulta>" → dueño/repo@skill, consultada (…)», «…, instalada (…)» o «"<consulta>" → descartadas: …»)`);
       }
       // las guías: las skills del mapa (GUIAS.md) que leyó, cada una con su para qué, o por qué ninguna; sin mapa, al
       // menos que existan
@@ -1763,8 +1770,9 @@ export function cumplimiento(doc, { n = CUMPLIMIENTO_N, rebanadoN = REBANADO_N, 
   const verificadas = ultimas.filter((e) => /verificación=(PASS|FAIL|INCOMPLETE)\b/.test(omc(e))).length;
   const grandes = ultimas.filter((e) => e.tipo === 'Expansión' && hoja.get(itemDe(e))?.puntaje?.e === 3);
   const conPlan = grandes.filter((e) => /plan=(APPROVE|ITERATE|REJECT)\b/.test(omc(e))).length;
-  const buscadas = ultimas.filter((e) => /^"[^"]+"\s*→/.test(vineta(e.cuerpo, /^- Skills:\s*/) ?? '')).length;
-  const skills = ultimas.filter((e) => /^"[^"]+"\s*→.*[\w.-]+\/[\w.-]+@[\w.:-]+,\s*(?:consultada|instalada)\b/.test(vineta(e.cuerpo, /^- Skills:\s*/) ?? '')).length;
+  const sk = (e) => (vineta(e.cuerpo, /^- Skills:\s*/) ?? '').replace(/`/g, '');
+  const buscadas = ultimas.filter((e) => /^"[^"]+"\s*→/.test(sk(e))).length;
+  const skills = ultimas.filter((e) => /^"[^"]+"\s*→.*[\w.-]+\/[\w.-]+@[\w.:-]+,\s*(?:consultada|instalada)\b/.test(sk(e))).length;
   const lineas = [`Cumplimiento (últimas ${ultimas.length}): verificador ${verificadas}/${ultimas.length} · plan ${conPlan}/${grandes.length} en ítems de esfuerzo 3 · Skills buscadas ${buscadas}/${ultimas.length}, consultadas ${skills}/${ultimas.length}`];
   // el rebanado: de qué ítem es parte cada una de las últimas capacidades nuevas (su ítem de la hoja lo dice con
   // «[parte del ítem K]»; si el ítem ya no está, la entrada de la bitácora, «parte del ítem K»)
@@ -1816,7 +1824,7 @@ export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], 
     const antes = its.filter((e) => e.n >= 20 && e.fecha < corte).length;
     const enTurnos = fusiones.filter((x) => x.fecha >= Date.parse(ult.desde)).map((x) => x.fecha);
     const med = mediana(enTurnos.slice(1).map((f, i) => f - enTurnos[i]));
-    lineas.push(`Cadencia: ${hechas} iteraciones desde la directiva (${desde.slice(0, 10)}); hasta el ${corte}, ${antes} para ${esperados} disparos esperados (${esperados ? Math.round((antes / esperados) * 100) : 100} %); desde entonces, turnos de la rotación según su peso: ${hechas - antes} iteraciones y ${enTurnos.length} fusiones${med === null ? '' : `, una cada ${horasDe(med)} h de mediana`}${haceUltima}`);
+    lineas.push(`Cadencia: ${hechas} iteraciones desde la directiva (${desde.slice(0, 10)}); hasta el ${corte}, ${antes} para ${esperados} disparos esperados (${esperados ? Math.round((antes / esperados) * 100) : 100} %); desde entonces, turnos de la rotación según su peso: ${hechas - antes} iteraci${hechas - antes === 1 ? 'ón' : 'ones'} y ${enTurnos.length} fusi${enTurnos.length === 1 ? 'ón' : 'ones'}${med === null ? '' : `, una cada ${horasDe(med)} h de mediana`}${haceUltima}`);
   }
   // sin la historia entera, lo de antes del primer merge visible no es un hueco: es lo que el clon no trajo
   const visible = superficial && fusiones.length ? fusiones[0].fecha : t0;
@@ -2209,9 +2217,10 @@ export function frontera({ repo = root, python = 'python3', print = console.log 
 /* ------------------------------------------------------------------ skills */
 
 /** Dónde está el catálogo de skillsf99: SKILLSF99 (lo exporta la rotación de turnos), la caché de elegir.py
-    (~/.cache/skillsf99/skillsf99) o un clon hermano del repo; el primero que trae el buscador y su índice. */
+    (${XDG_CACHE_HOME:-~/.cache}/skillsf99/skillsf99, como la busca él) o un clon hermano del repo; el primero que
+    trae el buscador y su índice. */
 export function catalogoSkills({ env = process.env, repo = root, home = homedir() } = {}) {
-  const candidatos = [env.SKILLSF99, join(home, ...SKILLSF99.cache), join(repo, '..', 'skillsf99')].filter(Boolean);
+  const candidatos = [env.SKILLSF99, join(env.XDG_CACHE_HOME || join(home, '.cache'), ...SKILLSF99.cache), join(repo, '..', 'skillsf99')].filter(Boolean);
   for (const c of candidatos) if (existsSync(join(c, SKILLSF99.script)) && existsSync(join(c, SKILLSF99.indice))) return resolve(c);
   return null;
 }
@@ -2220,9 +2229,13 @@ export function catalogoSkills({ env = process.env, repo = root, home = homedir(
     catálogo (elegir.py, en modo aislado: solo su biblioteca) y una consulta de control que tiene que dar resultados.
     Imprime las candidatas (las que el repo ya tiene van marcadas) y la forma de la viñeta «- Skills:». Devuelve el
     código de salida: 0 con candidatas, 1 ninguna (con el control en verde), 5 sin catálogo o sin comprobar. */
-export function buscarSkills(palabras, { repo = root, env = process.env, home = homedir(), python = 'python3', print = console.log } = {}) {
-  const consulta = palabras.join(' ').trim();
+export function buscarSkills(palabras, { repo = root, env = process.env, home = homedir(), python = 'python3', print = console.log, timeoutMs = 60000 } = {}) {
+  // sin comillas: la consulta va entre comillas en la bitácora
+  const consulta = palabras.join(' ').replace(/"/g, '').replace(/\s+/g, ' ').trim();
   if (!consulta) throw new LoopError('--skills necesita de 1 a 4 palabras del ítem o del pendiente, en inglés o en español', 2);
+  // una palabra con «-» delante, elegir.py la tomaría por una opción (y su error, por un catálogo que no está)
+  const opcion = consulta.split(' ').find((w) => w.startsWith('-'));
+  if (opcion) throw new LoopError(`--skills: «${opcion}» no es una palabra de búsqueda (empieza con «-»)`, 2);
   const detalle = (err) => ((err || '').trim() ? `: ${primera(err)}` : '');
   const sin = (motivo) => {
     print(`Sin comprobar: ${motivo}`);
@@ -2230,18 +2243,18 @@ export function buscarSkills(palabras, { repo = root, env = process.env, home = 
     return 5;
   };
   const cat = catalogoSkills({ env, repo, home });
-  if (!cat) return sin(`no está en SKILLSF99, ~/${SKILLSF99.cache.join('/')} ni ../skillsf99; en la nube, add_repo ${SKILLSF99.repo} y export SKILLSF99=<su clon>`);
-  const elegir = (args) => spawnSync(python, ['-I', join(cat, SKILLSF99.script), '--repo', cat, 'buscar', ...args, '--proyecto', repo], { encoding: 'utf8', timeout: 60000 });
+  if (!cat) return sin(`no está en SKILLSF99, \${XDG_CACHE_HOME:-~/.cache}/${SKILLSF99.cache.join('/')} ni ../skillsf99; en la nube, add_repo ${SKILLSF99.repo} y SKILLSF99 con la ruta de su clon`);
+  const elegir = (args) => spawnSync(python, ['-I', join(cat, SKILLSF99.script), '--repo', cat, 'buscar', ...args, '--proyecto', repo], { encoding: 'utf8', timeout: timeoutMs });
   const control = elegir([CONTROL_SKILLS, '-n', '1']);
   if (control.error || control.status !== 0 || !control.stdout.trim()) return sin(`la consulta de control («${CONTROL_SKILLS}») no dio resultados (${control.error?.code ?? `salió ${control.status}`}${detalle(control.stderr)})`);
-  const r = elegir([...consulta.split(/\s+/), '-n', '8']);
+  const r = elegir([...consulta.split(' '), '-n', '8']);
   const commit = git(cat, ['rev-parse', '--short=7', 'HEAD']).stdout.trim();
   const donde = `${cat}${commit ? ` en ${commit}` : ''}`;
   if (r.status === 0 && r.stdout.trim()) {
     print(`Catálogo de skillsf99 (${donde}) para «${consulta}»:`);
     print(r.stdout.trimEnd());
     print(`Leer la que calza, entera: ${join(cat, 'skills', '<nombre>', 'SKILL.md')} (la marcada «[ya está en el proyecto]», la del repo)`);
-    print(`Bitácora: - Skills: "${consulta}" → ${SKILLSF99.repo}@<skill>, consultada (<qué se tomó>), o "${consulta}" → descartadas: <skill> (<por qué no calza>); la que el repo ya tiene se lee por su ruta del repo`);
+    print(`Bitácora: - Skills: "${consulta}" → ${SKILLSF99.repo}@<skill>, consultada (<qué se tomó>), o "${consulta}" → descartadas: ${SKILLSF99.repo}@<skill> (<por qué no calza>); la que el repo ya tiene se lee por su ruta del repo`);
     return 0;
   }
   if (r.status === 1 && /Ninguna skill coincide/.test(r.stdout)) {

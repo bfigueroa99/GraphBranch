@@ -802,3 +802,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-5 hecho; queda GB-7, y sigue abierto)
 - Validado: 1043 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 338, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Iteración 338 · Mantenimiento · Accesibilidad
+
+- **Arreglo: el idioma elegido se ve junto al globo de la barra** (pedido bfigueroa99/GraphBranch#438, lo que quedaba de su punto GB-6 del estudio de UX, WCAG 3.1.2). La interfaz sigue el idioma del navegador, y quien llegaba con uno que no quería solo veía un globo sin texto: no sabía en qué idioma estaba ni que ahí se cambiaba. Ahora el botón muestra al lado del globo el código del idioma elegido («ES», «DE», «ZH-HANS»), que cambia con él. El selector, invisible encima, sigue siendo el control, con su nombre «Idioma». El código es `aria-hidden`: el lector de pantalla ya lee el idioma en la opción elegida. Del issue queda GB-7 (empaquetar y minificar), que choca con «app estática, sin compilación» de `CLAUDE.md`: es una decisión de Benjamin, y el issue pasa a esperarlo.
+- **Reproducción:** `node tools/smoke.mjs --solo "Escritorio (1280"` con el paso nuevo y la página de `dev` → `selector de idioma: … junto al globo se ve «undefined» (escondido) con el idioma es`.
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «selector de idioma: el idioma elegido se ve junto al globo y cambia con él». Comprueba el código a la vista e igual al idioma, el cambio a otro idioma desde el selector y la vuelta al de antes.
+- README: Idiomas dice que el globo muestra el código del idioma elegido.
+- QA: la barra a 1280×800 en es, de y ar (el botón crece unos 20 px y la barra sigue en una fila) y en el celular (la segunda fila de la barra ya tenía el idioma); auditoría: la de la puerta (`nombre-visible` no aplica: el código va `aria-hidden` dentro de una etiqueta, no de un control con `aria-label`).
+- Skills: no aplica: un texto más en un botón que ya existe.
+- Arena: no aplica: una sola forma obvia.
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- OMC: plan=— · revisión=— · verificación=—
+- Reclamo: loop/338, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#438 (GB-6 completo; GB-7 necesita a Benjamin: empaquetar contradice «sin compilación»)
+- Validado: pendiente
+- **Siguiente:** iteración 339, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)

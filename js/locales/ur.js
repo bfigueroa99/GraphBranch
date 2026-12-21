@@ -36,12 +36,13 @@ GB.i18n.define('ur', {
   'ctl.notify.title': 'ٹیب پس منظر میں ہونے پر سسٹم نوٹیفکیشنز',
   'ctl.notify.label': 'سسٹم نوٹیفکیشنز',
   'ctl.settings': 'سیٹنگز اور ٹوکن',
+  'ctl.more': 'مزید',
   'ctl.language': 'زبان',
 
   /* ---------- connection status ---------- */
   'status.loading': 'لوڈ ہو رہا ہے',
   'status.live': 'لائیو',
-  'status.demoLive': 'لائیو سمولیشن',
+  'status.demoLive': 'نقلی ڈیٹا',
   'status.limited': 'لائیو، سست رفتار',
   'status.paused': 'رکا ہوا',
   'status.error': 'آف لائن',
@@ -196,6 +197,7 @@ GB.i18n.define('ur', {
   'game.missionDone': 'مشن مکمل!',
   'game.combo': 'کومبو ×{n}',
   'game.enable': 'کامیابیاں اور چیلنجز دکھائیں',
+  'game.stripShow': 'گراف کے اوپر لیول اور آج کا مشن دکھائیں',
   'game.help': 'کامیابیاں اس کا جشن مناتی ہیں جو ریپوزٹری اور ٹیم حاصل کرتی ہے، کبھی انفرادی لوگوں کا نہیں۔ یہ صرف اسی براؤزر میں محفوظ ہوتی ہیں۔',
   'mission.merge': {
     one: '{n} Pull request merge کریں',
@@ -251,7 +253,7 @@ GB.i18n.define('ur', {
   'ach.timeTraveler.d': 'ہسٹری کا ری پلے آخر تک دیکھیں۔',
   'ach.cartographer': 'نقشہ نگار',
   'ach.cartographer.d': 'پرواز موڈ میں نقشے کی تمام برانچز دریافت کریں۔',
-  'follow.live': 'لائیو',
+  'follow.live': 'لائیو پیروی',
   'follow.jump': 'تازہ ترین پر جائیں',
   'follow.live.title': 'ویو نئے commits کے ساتھ چلتا ہے۔ ہسٹری دیکھنے کے لیے ڈریگ کریں۔',
   'follow.jump.title': 'تازہ ترین commits پر واپس جائیں اور انہیں فالو کریں',

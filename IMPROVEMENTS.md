@@ -294,25 +294,7 @@ cada iteración lo repite (`node tools/loop.mjs --salud` lo imprime) y se quita 
    estructura ARIA y el teclado con Playwright. Abre la demo, pulsa el botón de las líneas y recórrela con NVDA,
    VoiceOver u Orca (¿la región viva anuncia sin repetir? ¿el foco se queda al actualizar?); lo que falle va a
    Mantenimiento y lo que salga bien se anota en el README, en «Límites conocidos».
-6. **El loop estuvo más de 25 horas sin fusionar nada** (desde 2026-11-16). `node tools/loop.mjs --salud` lo dio como
-   `Acción:` en la iteración 302: entre el 2026-11-15 04:51 y el 2026-11-16 no hubo iteraciones (unos 11 disparos), y
-   esta corrió con normalidad. Si se repite, mirar en claude.ai/code si la tarea programada «Rotación cada 12 h: Brunell_Node, Brunell_Hub,
-   CIT, PantherIA, GraphBranch, AI Lab» está activa (es el programador desde el 2026-11-16; la Routine del proyecto
-   quedó pausada) y si la cuenta llegó al límite de uso; el loop no puede verlo ni corregirlo solo. Se repitió: del
-   2026-11-18 22:21 al 2026-11-21 (51 h sin fusionar, `Acción:` de `--salud` en la iteración 318). La 318 se reclamó el
-   2026-11-19 06:43, construyó su capacidad y su sesión terminó antes de la puerta, sin abrir el PR (¿la rotación cortó
-   el subagente por tiempo?); la relevó una corrida a mano del 2026-11-21, que abrió el PR (#392) y también terminó con
-   la puerta corriendo (un reinicio del contenedor a las 12:34 UTC). La reanudó la rotación del 2026-11-23 06:40 UTC,
-   con 104 h sin fusionar: las dos sesiones murieron en la puerta, que pasa de 30 min con la CPU compartida entre las
-   seis corridas. Volvió del 2026-11-26 al 2026-12-07: tres huecos (100 h, 41 h y 28 h) y, desde la fusión del
-   2026-12-03 21:52 UTC, 86 h sin fusionar (`Acción:` de `--salud` en la iteración 320, que no la lanzó la rotación sino
-   un pedido directo tuyo en una sesión interactiva; relevó la 320, reclamada el 2026-11-30 por dos corridas de OpenCode
-   que no dejaron más que sus commits de reclamo). Se quita cuando `--salud` deje de dar el hueco. Desde el
-   2026-12-21 (`Cambio de maquinaria: las skills de skillsf99…` en la bitácora) `--salud` mide la rotación de turnos
-   del 2026-12-09 sin huecos ni esa Acción: días sin fusionar son días sin turno, y una corrida que muere sale en
-   «Vencida» y «Corridas muertas». Lo de la «Rotación cada 12 h» de arriba es historia; con eso, este pedido se
-   puede quitar.
-7. **Un proyecto de Sentry para los informes de errores** (desde 2026-11-17). La app de escritorio (ítem 224, #380) y
+6. **Un proyecto de Sentry para los informes de errores** (desde 2026-11-17). La app de escritorio (ítem 224, #380) y
    la web (ítem 226, #384) ya los traen, pero sin un DSN no los ofrecen. Para recibirlos: crear el proyecto en Sentry
    (plataforma JavaScript, que sirve a las dos; región: sentry.io en EE. UU., de.sentry.io en la UE, o uno propio),
    dejar prendidos *Data Scrubber* y *Prevent Storing of IP Addresses* en sus ajustes de seguridad, y poner su DSN en
@@ -747,6 +729,92 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
 
+### 2026-12-21 · Iteración 333 · Mantenimiento · Accesibilidad
+
+- **Arreglo: lo secundario de la barra superior va en un menú «Más», cada acción con su nombre a la vista** (pedido bfigueroa99/GraphBranch#435, hallazgo GB-2 del estudio de UX, WCAG 3.3.2). La barra tenía 14 acciones solo con icono, cuyo significado dependía del tooltip y que en el celular ocupaban dos filas. Ahora salud del repo, el tablero (con `?project=`), agentes, constelación, trofeos y el prompt del loop viven en un desplegable **Más** (un `<details>` con texto e icono, traducido a los 40 idiomas como `ctl.more`), y cada una se ve con su nombre. Se cierra al elegir una acción, con `Esc` o con un clic afuera (que no sea en un diálogo), y el foco vuelve a **Más**: enseguida si la acción no abre un diálogo, o cuando el diálogo se cierra, porque el navegador lo devolvería al botón ya escondido y caería en `<body>`. La paleta de comandos los sigue pulsando con el menú cerrado. Afuera quedan los tres grupos de siempre con pausar, refrescar, sonido, avisos, la paleta, la búsqueda, la vista de texto, el idioma y los ajustes; mover el grafo antes de los controles en el celular es el pedido #436 (GB-3), aparte.
+- **Reproducción:** `node tools/smoke.mjs --solo "Escritorio (1280"` con el paso nuevo y la página de `dev` → `menú «Más»: … siguen sueltos en la barra: health-btn, agents-btn, constellation-btn, trophy-btn, loop-btn`.
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera» (las cinco acciones dentro, escondidas con el menú cerrado, cada una con texto que su nombre contiene, Esc y el clic afuera lo cierran, y al elegir el foco no se pierde). El paso del prompt del loop ahora pide que al cerrar el foco vuelva a **Más**, y los clics del smoke, de la e2e del anfitrión y de la auditoría de diálogos abren antes el menú, como una persona (`clickMas`).
+- README: «Más» en Controles, y salud, tablero, agentes, constelación, trofeos y el prompt del loop dicen que están en él.
+- QA: teclado (Tab, Enter, Esc: el foco vuelve a «Más» al cerrar un diálogo o elegir una acción) y el desplegable mirado a 1280×800 y a 390×844 en es; auditoría: la de la puerta, con los trofeos abiertos desde «Más».
+- Skills: no aplica: un desplegable nativo (`<details>`) que cubren el protocolo de Accesibilidad y la auditoría del repo.
+- Arena: no aplica: la forma la da el pedido (un menú «Más» con texto).
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- OMC: plan=— · revisión=6 hallazgos (4 arreglados, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, al cerrar Agentes el foco iba al grafo y no a «Más» (arreglado); MEDIUM, en una barra angosta el panel podía salirse de la pantalla (se corre al abrir: mirado a 320, 600 y 700 px, en es y ar); MEDIUM, la cifra de trofeos ya no se veía en la barra (un punto en «Más» cuando hay); LOW, el modo TV dejaba el menú abierto detrás (se cierra); LOW, Esc con el menú abierto y el foco afuera cierra también lo que tenga el foco (queda: los dos se cierran con el mismo Esc); LOW, el oyente de cierre solo ve los diálogos del HTML (son todos los de la app) · verificación=—
+- Reclamo: loop/333, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#435 (cerrado al fusionar); #373 verificado y cerrado (Benjamin le quitó `loop:necesita-humano`), y su punto sale de Para Benjamin. Las 84 h sin fusionar que dio `--salud` son de la rotación de turnos-loops, que reparte los turnos entre los proyectos según las prioridades de PantherIA; esta iteración es parte de una corrida a mano de diez.
+- Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 334, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Iteración 334 · Mantenimiento · QA
+
+- **Arreglo: en el celular el grafo empieza en la primera pantalla y ocupa la mitad** (pedido bfigueroa99/GraphBranch#436, hallazgo GB-3 del estudio de UX). A 390×844, la demo de quien llega dejaba el grafo en y=868, fuera de la primera pantalla, y con unos 230 px de alto. Por debajo de 561 px, las cinco cifras del resumen pasan a chips de una línea, con la cifra y su rótulo. El detalle sigue entero para el lector de pantalla, pero no ocupa lugar. El nivel y la misión del día salen de encima del grafo: siguen en Trofeos, en el menú «Más», que lleva un punto cuando hay trofeos. El grafo deja de tomar «lo que sobra» del panel y mide la mitad de la pantalla (`max(320px, 55svh)`). Así empieza en y≈611 y mide 464 px. No se mueven el campo de conexión, los controles del grafo ni el filtro de ramas.
+- **Reproducción:** `node tools/smoke.mjs --solo "Varios repos a la vez"` con el paso nuevo y el CSS de `dev` → `el grafo empieza en y=868 de 844`.
+- **Hallazgos:** 0 nuevos: el pedido es el hallazgo GB-3 del estudio de UX, y la mirada al celular no encontró otro.
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «en el celular, el grafo empieza en la primera pantalla y ocupa la mitad: cifras en chips, nivel y misión en Trofeos». Con la emulación de un celular (390×844, táctil) y la demo de quien llega, comprueba que el grafo empieza antes del 75 % del alto y mide al menos la mitad, que las cifras no pasan de 110 px, que la franja de nivel no se ve, que el detalle de las cifras no ocupa lugar y que no hay desborde horizontal.
+- README: la línea de la barra superior suma lo del celular.
+- QA: celular (390×844 en es y ar, de izquierda a derecha y de derecha a izquierda, mirado en capturas) y escritorio sin cambios (el CSS va solo por debajo de 561 px); auditoría: la de la puerta.
+- Skills: no aplica: CSS de un solo corte de pantalla, ya cubierto por el Protocolo de QA y el smoke.
+- Arena: no aplica: la forma la da el pedido (chips, el nivel fuera, el grafo más alto).
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- Sentry: sin acceso
+- OMC: plan=— · revisión=10 hallazgos (4 arreglados, 6 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes: HIGH, con `?embed=1` en un marco angosto y en pantalla completa en el celular el grafo quedaba en el 55 % y sobraba abajo (las reglas ya no rigen ahí); MEDIUM, sin respaldo para `svh` (va antes `vh`); MEDIUM, un chip largo no se encogía (ahora sí, hasta el ancho de la fila); LOW, con la leyenda de interacciones o la práctica abierta el grafo sigue en 42vh, como antes; LOW, el orden visual de cifra y rótulo distinto del DOM (el DOM, rótulo y cifra, es el que se lee); LOW, el punto de «Más» solo avisa de trofeos (la misión cumplida y el nivel siguen avisando con su aviso emergente); LOW, el smoke mira solo 390×844 · verificación=—
+- Reclamo: loop/334, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#436 (cerrado al fusionar)
+- Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 335, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-21 · Iteración 335 · Mantenimiento · QA
+
+- **Arreglo: la práctica de git va en una columna al lado del grafo, con lo suyo a la vista** (pedido bfigueroa99/GraphBranch#437, hallazgo GB-4 del estudio de UX). A 1280×800, «Practicar git» ponía la terminal en una franja bajo el grafo, que quedaba en 848×200 px. La franja se desplazaba por dentro, con el selector de ejercicio y sus botones cortados arriba al entrar. Desde 1240 px de ancho (no en el modo TV, ni con `?embed=1`, ni en la vista de agentes), el panel del grafo pasa a una grilla: el grafo a la izquierda y la práctica a la derecha, de todo el alto, en `clamp(320px, 36%, 440px)`. A 1280×800 el grafo queda en 528×379 y el selector a la vista. «Crear un ejercicio para compartir» va al final de la práctica, plegado y tras una raya. La salida de la terminal ya no tiene caja: lleva una raya a un lado, para no parecer otro campo. Así la única caja con borde es la línea de «$ git». Por debajo de 1240 px sigue debajo del grafo, como antes.
+- **Reproducción:** `node tools/smoke.mjs --solo "Varios repos a la vez"` con el paso nuevo y la página de `dev` → `a 1280×800 la práctica no va al lado del grafo`.
+- **Hallazgos:** 0 nuevos: el pedido es el hallazgo GB-4 del estudio de UX; por debajo de 1240 px la práctica sigue debajo del grafo y se desplaza por dentro, como antes.
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «la práctica de git va en una columna al lado del grafo, con su selector a la vista y «Crear un ejercicio» al final». Comprueba la columna al lado del grafo y a su altura, que el grafo mida 300 px o más, que el selector no quede cortado, que «Crear un ejercicio» sea lo último y que la salida no tenga caja mientras la línea sí. El paso de siempre («la práctica de git responde a los comandos en el grafo»: el grafo guarda su alto y la línea de comandos queda a la vista) sigue en verde.
+- README: «Practicar git» dice dónde va la terminal y dónde «Crear un ejercicio».
+- QA: la práctica abierta mirada a 1920×1080, 1280×800, 1100×700 y 900×800 (columna, columna, debajo y debajo); auditoría: la de la puerta.
+- Skills: no aplica: CSS de diseño de un panel, que cubren el Protocolo de QA y el smoke.
+- Arena: no aplica: el pedido da la forma (una columna lateral).
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- Sentry: sin acceso
+- OMC: plan=— · revisión=6 hallazgos (4 arreglados, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes: HIGH, la vista de agentes con la práctica abierta dejaba una columna vacía (la grilla no rige con `.agents-on`); MEDIUM, a 1100 px el grafo quedaba en unos 330 px de ancho (el corte sube a 1240); LOW, el margen de la columna en RTL (`margin-inline-end`); LOW, `?embed=1` fuera de la grilla; LOW, la raya de la salida es decorativa y de poco contraste (el texto guarda el suyo); LOW, la línea de comandos sigue nombrada por su `aria-label` y con «$ git» a la vista como rótulo, sin una etiqueta aparte · verificación=—
+- Reclamo: loop/335, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#437 (cerrado al fusionar)
+- Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «a 320 px, una etiqueta 3D tapada por otra no recibe el toque (sigue a…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 336, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Iteración 336 · Mantenimiento · Accesibilidad
+
+- **Arreglo: la insignia de la fuente y el botón que sigue lo nuevo ya no se llaman igual** (pedido bfigueroa99/GraphBranch#438, su punto GB-6 del estudio de UX, WCAG 3.1.2). Arriba, la demo decía «Simulación en vivo». Sobre el grafo, el botón que sigue los commits nuevos decía «En vivo», igual que el estado de una conexión real: dos «en vivo» con significados distintos. Ahora la insignia dice de dónde vienen los datos, **Datos simulados**, y el botón dice lo que hace la vista, **Siguiendo en vivo** (con «Ir a lo último», como antes, cuando se deja de seguir). El estado de un repo real conectado sigue siendo «En vivo». Las dos claves, `status.demoLive` y `follow.live`, cambian en los 40 idiomas. Del mismo punto queda el selector de idioma con texto en el primer uso; GB-5 (la capa de juego) y GB-7 (empaquetar) siguen en el issue.
+- **Reproducción:** `node --test tools/i18n.test.mjs` con la prueba nueva y los idiomas de `dev` → `not ok 4 - la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ningún idioma` (en `ar.js`: «محاكاة مباشرة» contiene «مباشر»).
+- **Pruebas que fallan sin el arreglo:** `tools/i18n.test.mjs`, «la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ningún idioma». En cada idioma, ni la insignia contiene al botón ni al revés, y el botón no se llama como el estado «En vivo» de la conexión. Las e2e web y de escritorio esperan «Datos simulados» en la insignia.
+- README: «Siguiendo en vivo / Ir a lo último» en Controles, y en qué se distingue de la insignia.
+- QA: textos en es, en, ar, ja y ta (los nuevos, en la puerta: el smoke mide desbordes en los 40 idiomas); auditoría: la de la puerta.
+- Skills: no aplica: un cambio de dos textos en los 40 idiomas, cubierto por `check-i18n` y la prueba nueva.
+- Arena: no aplica: el pedido da los nombres.
+- Guías: ninguna: la reproducción es la prueba nueva, vista fallar sin el arreglo.
+- OMC: plan=— · revisión=— (solo textos de dos claves en los 40 idiomas y las esperas de las e2e: lo cubren `check-i18n`, la prueba nueva y el smoke en los 40 idiomas) · verificación=—
+- Reclamo: loop/336, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-6 hecho; GB-5 y GB-7 quedan, y sigue abierto)
+- Validado: 1043 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 337, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Iteración 337 · Mantenimiento · QA
+
+- **Arreglo: el nivel y la misión del día ya no se ponen entre el filtro y el grafo de entrada** (pedido bfigueroa99/GraphBranch#438, su punto GB-5 del estudio de UX). La franja «Nivel 1 · 0/50 XP · Misión del día» competía con el grafo en una herramienta para mirar un repo, y a quien solo mira el cero de XP no le dice nada. Ahora viene apagada. Se enciende en Trofeos (menú «Más»), con la casilla nueva **Mostrar el nivel y la misión del día sobre el grafo**, que se recuerda en este navegador (`gameStrip`) y se deshabilita con la capa de juego apagada. Los logros, las misiones, sus avisos y el punto de «Más» siguen como estaban: solo cambia la franja. El texto nuevo (`game.stripShow`) va en los 40 idiomas.
+- **Reproducción:** `node tools/smoke.mjs --solo "Escritorio (1280"` con el paso nuevo y la página de `dev` → `nivel y misión del día: … de entrada, el nivel y la misión se ven sobre el grafo`.
+- **Hallazgos:** 0 nuevos: el pedido es el hallazgo GB-5 del estudio de UX. El paso ajeno «vista de un PR: la ficha de una rama con PR…» falló una vez en la corrida sin el arreglo (`Element is not attached to the DOM`) y pasó en la siguiente: es del pendiente 1 de Deuda (pasos ajenos intermitentes).
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «nivel y misión del día: apagados sobre el grafo de entrada, se encienden desde Trofeos y se recuerdan». Comprueba la franja escondida de entrada, la capa de juego encendida, la casilla sin marcar, y que al marcarla la franja aparece, se recuerda al recargar y se va al desmarcarla.
+- README: Trofeos dice que la franja viene apagada y dónde se enciende.
+- QA: Trofeos con teclado (la casilla nueva, después de la de la capa de juego) y la franja encendida y apagada a 1280×800; auditoría: la de la puerta, con el diálogo de Trofeos.
+- Skills: no aplica: una preferencia más en un diálogo que ya existe.
+- Arena: no aplica: el pedido da la forma (apagada de entrada, encendida en Trofeos).
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- Sentry: sin acceso
+- OMC: plan=— · revisión=4 hallazgos (0 arreglados, 4 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, si el paso nuevo del smoke falla a mitad deja `gameStrip` guardado para los siguientes de la sección (solo tras un fallo, que ya pone la puerta en rojo); LOW, en el celular la casilla no muestra la franja (el CSS del #436 la esconde ahí) y no lo dice; LOW, con la capa de juego apagada la casilla queda deshabilitada sin decir por qué; LOW, la preferencia no se sincroniza entre pestañas abiertas del navegador · verificación=—
+- Reclamo: loop/337, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-5 hecho; queda GB-7, y sigue abierto)
+- Validado: 1043 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 338, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
 ### 2026-12-21 · Cambio de maquinaria: las skills de skillsf99, la arena a mano y la rotación de turnos
 
 - **Motivo:** una revisión de los loops de la cuenta, desde afuera del loop (no es una iteración numerada y la
@@ -785,7 +853,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   listo · ciclos: 3 (el tope) · hallazgos: 3 bloquean, 10 importantes, 14 menores, 0 descartados; todos arreglados
   después del tercero, sin un cuarto ciclo. Ciclo 1: Bloqueaba: la directiva todavía decía
   «no aplica, y la bitácora dice por qué» para la arena y para find-skills (corregida, con la línea 3 de este archivo,
-  `GUIAS.md`, el README y una nota en el pedido 6 de Para Benjamin). Importantes, arreglados con su prueba: R5
+  `GUIAS.md` y el README; la nota que se le sumó al pedido 6 de Para Benjamin se fue con él, que la iteración 333
+  sacó en `dev`). Importantes, arreglados con su prueba: R5
   aceptaba «no aplica: sin el catálogo» sin motivo, una skill de afuera sin rastro del catálogo y la plantilla sin
   llenar; una palabra con «-» llegaba a `elegir.py` como opción; un `elegir.py` que revienta sale 1 como «ninguna» y
   no había prueba. Menores, arreglados: comillas en la consulta, `XDG_CACHE_HOME`, comillas invertidas en el conteo
@@ -802,4 +871,4 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   «(», descartadas unidas con «y», el puntero de `CLAUDE.md`, la directiva de find-skills y el borde del
   2026-12-09 sin prueba.
 - Validado: pendiente de la puerta.
-- **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+- **Siguiente:** iteración 338, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

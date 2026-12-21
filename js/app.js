@@ -124,6 +124,7 @@
     trProgress: $('#tr-progress'),
     trGrid: $('#tr-grid'),
     gameEnable: $('#game-enable'),
+    gameStripShow: $('#game-strip-show'),
     graphPanel: $('.graph-panel'),
     main: $('.main'),
     diffPanel: $('#diff-panel'),
@@ -2120,12 +2121,19 @@
     return n >= 5 && n > Math.max(0, ...perDay.values());
   }
 
+  // la franja de nivel y misión sobre el grafo: solo si se pidió en Trofeos (pedido GraphBranch#438, GB-5); los logros,
+  // las misiones y sus avisos siguen como estaban
+  // (una función declarada, no una variable: renderGame puede correr antes de llegar a esta línea)
+  function stripShown() {
+    return U.store.get('gameStrip', false) === true;
+  }
   function renderGame(v = game?.view()) {
     el.trophyCount.hidden = !v?.count;
+    $('#more-dot').hidden = !v?.count; // los trofeos viven en «Más»: un punto en él dice que hay (su cifra, adentro)
     if (v) el.trophyCount.textContent = U.fmtNum(v.count);
     // con la cifra a la vista, el nombre la lleva (WCAG 2.5.3): «Trofeos 3»
     el.trophyBtn.setAttribute('aria-label', v?.count ? `${t('game.trophies')} ${U.fmtNum(v.count)}` : t('game.trophies'));
-    el.gameStrip.hidden = !v?.enabled;
+    el.gameStrip.hidden = !v?.enabled || !stripShown();
     if (!v) return;
     const pct = `${Math.round(Math.min(1, (v.xp - v.floor) / Math.max(1, v.next - v.floor)) * 100)}%`;
     const lv = t('game.level', { n: v.level });
@@ -2170,6 +2178,8 @@
       })
       .join('');
     el.gameEnable.checked = v.enabled;
+    el.gameStripShow.checked = stripShown();
+    el.gameStripShow.disabled = !v.enabled;
   }
 
   function openTrophies() {
@@ -2183,6 +2193,11 @@
   // la capa de juego se apaga o enciende para todos los repos
   el.gameEnable.addEventListener('change', () => {
     for (const x of tabs) x.game.setEnabled(el.gameEnable.checked);
+    el.gameStripShow.disabled = !el.gameEnable.checked;
+  });
+  el.gameStripShow.addEventListener('change', () => {
+    U.store.set('gameStrip', el.gameStripShow.checked || null);
+    renderGame();
   });
 
   /* ---------- salud del repo: lo ya cargado como señales de equipo (ver health.js) ---------- */
@@ -3442,7 +3457,7 @@
   el.agentsGraph.addEventListener('change', () => setAgentGraph(el.agentsGraph.checked));
   $('#ag-key-close').addEventListener('click', () => {
     setAgentGraph(false);
-    (el.agentsBtn.offsetParent ? el.agentsBtn : shownGraph().wrap)?.focus?.({ preventScroll: true }); // el foco no cae a <body>
+    (el.agentsBtn.offsetParent ? el.agentsBtn : $('#more-btn').offsetParent ? $('#more-btn') : shownGraph().wrap)?.focus?.({ preventScroll: true }); // el foco no cae a <body>
   });
   el.agKeyFold.addEventListener('click', () => {
     foldAgentKey(!agKeyOpen);
@@ -3908,6 +3923,57 @@
     else lp.dialog.removeAttribute('open');
   }
   $('#loop-btn').addEventListener('click', openLoopPrompt);
+
+  // el menú «Más» (pedido GraphBranch#435): un <details> con lo secundario de la barra, cada acción con su nombre.
+  // Se cierra al elegir una acción, con Esc o con un clic afuera. Al elegir, el foco vuelve a «Más» (su botón ya no
+  // se ve): enseguida, si la acción no abrió un diálogo, o cuando este se cierra (el navegador lo devolvería al botón
+  // escondido, y caería en <body>).
+  {
+    const more = $('#more-menu');
+    const summary = $('#more-btn');
+    const close = (focus) => {
+      if (!more.open) return;
+      more.open = false;
+      if (focus) summary.focus({ preventScroll: true });
+    };
+    // en una barra angosta «Más» puede quedar al principio de su fila y el panel, alineado a su final, salirse de
+    // la pantalla: al abrirlo se corre lo justo para que entre (con transform, igual en los dos sentidos de escritura)
+    const panel = $('#more-panel');
+    more.addEventListener('toggle', () => {
+      panel.style.transform = '';
+      if (!more.open) return;
+      const r = panel.getBoundingClientRect();
+      const dx = Math.max(0, 8 - r.left) - Math.max(0, r.right - (innerWidth - 8));
+      if (dx) panel.style.transform = `translateX(${Math.round(dx)}px)`;
+    });
+    let volver = false;
+    $('#more-panel').addEventListener('click', (e) => {
+      if (!more.open || !e.target.closest('button')) return; // la paleta de comandos los pulsa con el menú cerrado
+      // los oyentes del botón ya corrieron (el clic llega aquí al subir): si abrió un diálogo, ya está abierto
+      volver = !!document.querySelector('dialog[open]');
+      close(false);
+      const a = document.activeElement;
+      if (!volver && (!a || a === document.body || more.contains(a))) summary.focus({ preventScroll: true });
+    });
+    for (const d of document.querySelectorAll('dialog')) {
+      d.addEventListener('close', () => {
+        if (!volver) return;
+        volver = false;
+        // el foco queda en <body>, en el diálogo ya cerrado o en el botón escondido del menú: se lleva a «Más»
+        const a = document.activeElement;
+        if (!a || a === document.body || a.closest('dialog:not([open])') || more.contains(a)) summary.focus({ preventScroll: true });
+      });
+    }
+    document.addEventListener('pointerdown', (e) => {
+      if (more.open && !more.contains(e.target) && !e.target.closest?.('dialog')) close(false);
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !more.open || document.querySelector('dialog[open]')) return;
+      const inside = more.contains(document.activeElement);
+      close(inside);
+      if (inside) e.preventDefault();
+    });
+  }
   $('#bt-loop').addEventListener('click', () => {
     closeBitacora();
     openLoopPrompt();
@@ -4834,6 +4900,7 @@
 
   /** Entra o sale del modo TV. `user`: viene de un clic (solo así se puede pedir pantalla completa). */
   function setTV(on, user = false) {
+    if (on) $('#more-menu').open = false; // el modo TV esconde la barra: el menú «Más» no queda abierto detrás
     if (tv.on === on) return;
     tv.on = on;
     const root = document.documentElement;

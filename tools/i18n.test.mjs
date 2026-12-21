@@ -79,3 +79,19 @@ test('cada tipo del panel de actividad (GB.Feed.KINDS) tiene su rótulo kind.* e
   vm.runInNewContext(readFileSync(join(root, 'js', 'locales', 'en.js'), 'utf8'), { GB: { i18n: { define: (c, dict) => (en = dict) } } });
   for (const k of tipos) assert.equal(typeof en[`kind.${k}`], 'string', `falta kind.${k} en en.js`);
 });
+
+test('la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ningún idioma (pedido GraphBranch#438, GB-6)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const dir = join(root, 'js', 'locales');
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+    let dict = null;
+    vm.runInNewContext(readFileSync(join(dir, f), 'utf8'), { GB: { i18n: { define: (_c, d) => (dict = d) } } }, { filename: f });
+    const fuente = dict['status.demoLive'].toLowerCase();
+    const boton = dict['follow.live'].toLowerCase();
+    const estado = dict['status.live'].toLowerCase();
+    // la insignia de arriba dice de dónde vienen los datos; el botón del grafo, que la vista sigue lo nuevo: ni uno
+    // contiene al otro ni el botón repite el estado «en vivo» de la conexión
+    assert.ok(!fuente.includes(boton) && !boton.includes(fuente), `${f}: «${dict['status.demoLive']}» y «${dict['follow.live']}» se confunden`);
+    assert.notEqual(boton, estado, `${f}: el botón «${dict['follow.live']}» se llama como el estado de la conexión`);
+  }
+});

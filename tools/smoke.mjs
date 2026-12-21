@@ -217,6 +217,16 @@ async function quietaConPr(page, fn) {
   throw new Error(`la demo no tuvo ningún PR abierto en ${Math.round(T(120000) / 1000)} s`);
 }
 
+/** Las acciones secundarias de la barra viven en el menú «Más» (pedido GraphBranch#435): se abre, como lo haría una
+    persona, si la acción está dentro y no se ve. `clickMas` abre el menú y hace clic en la acción. */
+async function abrirMas(page) {
+  if (await page.evaluate(() => !document.querySelector('#more-menu').open)) await page.click('#more-btn');
+}
+async function clickMas(page, sel) {
+  if (await page.evaluate((s) => !!document.querySelector(s)?.closest('#more-menu'), sel)) await abrirMas(page);
+  await page.click(sel);
+}
+
 /** `allow`: errores de consola que el paso provoca a propósito (por ejemplo, un 404 de la API simulada). */
 async function step(page, name, fn, { allow = null } = {}) {
   const before = page.errors.length;
@@ -822,7 +832,7 @@ if (seccion('Escritorio (1280×800)'))
   });
 
   await step(page, 'vitrina de logros', async () => {
-    await page.click('#trophy-btn');
+    await clickMas(page, '#trophy-btn');
     await page.waitForSelector('#trophies[open]', { timeout: T(3000) });
     await page.click('#trophies-close');
     await page.waitForSelector('#trophies:not([open])', { state: 'attached', timeout: T(3000) });
@@ -830,7 +840,7 @@ if (seccion('Escritorio (1280×800)'))
 
   await step(page, 'salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a su rama', async () => {
     const open = async () => {
-      await page.click('#health-btn');
+      await clickMas(page, '#health-btn');
       await page.waitForSelector('#health[open]', { timeout: T(3000) });
     };
     await open();
@@ -1112,8 +1122,55 @@ if (seccion('Escritorio (1280×800)'))
     if (!(await page.evaluate(() => document.activeElement?.id === 'st-bitacora'))) throw new Error('al cerrar el panel, el foco no vuelve a la tarjeta');
   });
 
+  await step(page, 'nivel y misión del día: apagados sobre el grafo de entrada, se encienden desde Trofeos y se recuerdan', async () => {
+    const franja = () => page.evaluate(() => !!document.querySelector('#game-strip')?.checkVisibility());
+    if (await franja()) throw new Error('de entrada, el nivel y la misión se ven sobre el grafo');
+    await clickMas(page, '#trophy-btn');
+    await page.waitForSelector('#trophies[open]', { timeout: T(3000) });
+    if (!(await page.isChecked('#game-enable'))) throw new Error('la capa de juego (logros y avisos) quedó apagada');
+    if (await page.isChecked('#game-strip-show')) throw new Error('la casilla de la franja viene marcada');
+    await page.check('#game-strip-show');
+    if (!(await franja())) throw new Error('marcar la casilla no muestra el nivel y la misión');
+    await page.reload();
+    await loaded(page);
+    if (!(await franja())) throw new Error('la franja no se recuerda al recargar');
+    await clickMas(page, '#trophy-btn');
+    await page.waitForSelector('#trophies[open]', { timeout: T(3000) });
+    await page.uncheck('#game-strip-show');
+    await page.keyboard.press('Escape');
+    if (await franja()) throw new Error('desmarcar la casilla no esconde la franja');
+  });
+
+  await step(page, 'menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera', async () => {
+    const ids = ['health-btn', 'agents-btn', 'constellation-btn', 'trophy-btn', 'loop-btn'];
+    const fuera = await page.evaluate((ids) => ids.filter((id) => !document.getElementById(id)?.closest('#more-menu')), ids);
+    if (fuera.length) throw new Error('siguen sueltos en la barra: ' + fuera.join(', '));
+    if (await page.isVisible('#health-btn')) throw new Error('con el menú cerrado se ve «Salud del repo»');
+    const rotulo = (await page.innerText('#more-btn')).trim();
+    if (!rotulo || /ctl\./.test(rotulo)) throw new Error(`el botón «Más» no tiene texto a la vista: «${rotulo}»`);
+    await page.click('#more-btn');
+    await page.waitForSelector('#more-panel', { state: 'visible', timeout: T(3000) });
+    const items = await page.evaluate(() => [...document.querySelectorAll('#more-panel button:not([hidden])')].map((b) => ({ id: b.id, texto: b.innerText.trim(), nombre: b.getAttribute('aria-label') || '' })));
+    if (items.length < ids.length) throw new Error('el menú muestra ' + items.length + ' acciones');
+    for (const it of items) {
+      if (!it.texto || /\.\w+$/.test(it.texto)) throw new Error(`${it.id} sin nombre a la vista: «${it.texto}»`);
+      if (!it.nombre.toLowerCase().includes(it.texto.split('\n')[0].toLowerCase())) throw new Error(`${it.id}: su nombre «${it.nombre}» no contiene lo que se ve «${it.texto}» (WCAG 2.5.3)`);
+    }
+    await page.focus('#health-btn');
+    await page.keyboard.press('Escape');
+    if (await page.evaluate(() => document.querySelector('#more-menu').open)) throw new Error('Esc no cierra el menú');
+    if (!(await page.evaluate(() => document.activeElement?.id === 'more-btn'))) throw new Error('al cerrar con Esc, el foco no vuelve a «Más»');
+    await page.click('#more-btn');
+    await page.click('#st-branches');
+    if (await page.evaluate(() => document.querySelector('#more-menu').open)) throw new Error('un clic afuera no cierra el menú');
+    await clickMas(page, '#agents-btn');
+    if (await page.evaluate(() => document.querySelector('#more-menu').open)) throw new Error('al elegir una acción, el menú sigue abierto');
+    if (!(await page.evaluate(() => document.activeElement?.id === 'more-btn' || !!document.activeElement?.closest('#agents')))) throw new Error('al elegir una acción sin diálogo, el foco se pierde');
+    await clickMas(page, '#agents-btn');
+  });
+
   await step(page, 'prompt del loop autónomo: se arma con el repo, el objetivo y la rama de release, y se guarda', async () => {
-    await page.click('#loop-btn');
+    await clickMas(page, '#loop-btn');
     await page.waitForSelector('#loop-prompt[open]', { timeout: T(3000) });
     await page.fill('#lp-repo', 'acme/orbita');
     await page.fill('#lp-integration', 'dev');
@@ -1134,7 +1191,7 @@ if (seccion('Escritorio (1280×800)'))
     if (readFileSync(await dl.path(), 'utf8') !== info.text) throw new Error('el .md guardado no es el prompt que se ve');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#loop-prompt:not([open])', { state: 'attached', timeout: T(3000) });
-    if (!(await page.evaluate(() => document.activeElement?.id === 'loop-btn'))) throw new Error('al cerrar, el foco no vuelve al botón');
+    if (!(await page.evaluate(() => document.activeElement?.id === 'more-btn'))) throw new Error('al cerrar, el foco no vuelve al botón «Más» de donde salió');
     // también se llega desde la bitácora
     await page.click('#st-bitacora');
     await page.waitForSelector('#bitacora[open]', { timeout: T(3000) });
@@ -1460,7 +1517,7 @@ if (seccion('Escritorio (1280×800)'))
   });
 
   await step(page, 'salud del repo: en pantalla ancha, sus secciones en dos columnas', async () => {
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #health-body .hl-sec', { timeout: T(5000) });
     const cols = await page.evaluate(() => new Set([...document.querySelectorAll('#health-body > .hl-sec')].map((s) => Math.round(s.getBoundingClientRect().left))).size);
     await page.keyboard.press('Escape');
@@ -1800,7 +1857,7 @@ if (seccion('Escritorio (1280×800)'))
     const said = (await sig.textContent()).trim();
     if (!/^(✓ Firma verificada|Sin firma|✗ Firma sin verificar \([A-Z_]+\))$/.test(said)) throw new Error(`la ficha de un commit dice su firma así: «${said}»`);
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-signed-count', { timeout: T(3000) });
     const signed = await page.evaluate(() => ({
       head: document.querySelector('#hl-signed h3')?.textContent || '',
@@ -2836,7 +2893,7 @@ if (seccion('Varios repos a la vez'))
     gh.push('o/b', 'claude/ab', 'mitad en b' + ses('enLosDos0003'));
     await page.click('#all-tab');
     await page.waitForSelector('#all-panel:not([hidden]) .rc-card', { timeout: T(5000) });
-    await page.click('#agents-btn');
+    await clickMas(page, '#agents-btn');
     await page.waitForSelector('#graph-panel.agents-all #agents:not([hidden]) #ag-list', { timeout: T(5000) });
     // las ramas nuevas llegan con el sondeo de cada repo: el tablero se rehace solo hasta tener las tres sesiones
     await page.waitForFunction(() => document.querySelectorAll('#ag-list .hl-main').length === 3, null, { timeout: T(20000) });
@@ -2862,7 +2919,7 @@ if (seccion('Varios repos a la vez'))
     await page.click('#agents-all');
     await page.waitForFunction(() => document.querySelectorAll('#ag-list .hl-main').length === 3, null, { timeout: T(5000) });
     // el botón de los agentes, otra vez: de vuelta a la vista conjunta
-    await page.click('#agents-btn');
+    await clickMas(page, '#agents-btn');
     await page.waitForSelector('#all-panel:not([hidden])', { timeout: T(3000) });
     // en el modo TV: A (o el robot de su barra) abre el de todos desde la vista conjunta y vuelve a ella
     await page.click('#all-tv-btn');
@@ -2877,7 +2934,7 @@ if (seccion('Varios repos a la vez'))
     // un commit de o/b, desde el tablero de todos con o/a a la vista: lleva a la pestaña de o/b y a su commit
     if ((await shown()) !== 'o/a') await page.click('#repo-tabs .rt:nth-child(1) .rt-main');
     await page.click('#all-tab');
-    await page.click('#agents-btn');
+    await clickMas(page, '#agents-btn');
     await page.waitForSelector('#graph-panel.agents-all #ag-list', { timeout: T(5000) });
     const row = page.locator('#ag-list button.hl-row', { hasText: 'Bbbbb2' });
     await row.click();
@@ -3098,6 +3155,33 @@ if (seccion('Varios repos a la vez'))
 
   /* aprender git: la terminal de práctica escribe en el grafo, sin red y sin interpretar HTML */
   const lab = await openPage({ viewport: { width: 1280, height: 800 } });
+  await step(lab, 'la práctica de git va en una columna al lado del grafo, con su selector a la vista y «Crear un ejercicio» al final', async () => {
+    await lab.goto(`${base}/index.html?lang=es`);
+    await loaded(lab);
+    await lab.click('#practice-btn');
+    await lab.waitForFunction(() => !document.querySelector('#practice').hidden, null, { timeout: T(15000) });
+    await lab.waitForTimeout(T(500));
+    const m = await lab.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const st = box('.graph-stage');
+      const pr = box('#practice');
+      const ex = box('.pr-ex');
+      const kids = [...document.querySelector('#practice').children];
+      return {
+        lado: pr.left >= st.right - 1 && Math.abs(pr.top - st.top) < 2,
+        alto: Math.round(st.height),
+        selector: ex.top >= pr.top - 1 && ex.bottom <= pr.bottom + 1,
+        ultimo: kids.filter((k) => !k.hidden).at(-1)?.className,
+        logBox: getComputedStyle(document.querySelector('.pr-log')).backgroundColor,
+        lineBox: getComputedStyle(document.querySelector('.pr-line')).borderTopStyle,
+      };
+    });
+    if (!m.lado) throw new Error('a 1280×800 la práctica no va al lado del grafo');
+    if (m.alto < 300) throw new Error(`con la práctica abierta el grafo mide ${m.alto} px de alto`);
+    if (!m.selector) throw new Error('el selector de ejercicio queda cortado al abrir la práctica');
+    if (m.ultimo !== 'pr-make') throw new Error(`«Crear un ejercicio» no va al final de la práctica (el último es ${m.ultimo})`);
+    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(m.logBox) || m.lineBox === 'none') throw new Error(`la salida de la terminal parece otro campo (${m.logBox}, borde de la línea ${m.lineBox})`);
+  });
   await step(lab, 'la práctica de git responde a los comandos en el grafo', async () => {
     await lab.goto(`${base}/index.html?lang=es`);
     await loaded(lab);
@@ -3602,7 +3686,7 @@ if (seccion('Varios repos a la vez'))
       if (n !== 20) throw new Error(`hay ${n} pestañas`);
       if (!why) throw new Error('no dice por qué no se suma el repo 21');
       // la constelación: una galaxia por repo seguido, con nombre, sin tocarse, y Intro lleva a su pestaña
-      await full.click('#constellation-btn');
+      await clickMas(full, '#constellation-btn');
       await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
       const gx = await full.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => ({ label: b.getAttribute('aria-label'), r: b.getBoundingClientRect().toJSON() })));
       if (gx.length !== 20) throw new Error(`la constelación tiene ${gx.length} galaxias`);
@@ -3632,14 +3716,14 @@ if (seccion('Varios repos a la vez'))
       // ?order=activity: la constelación abre ya ordenada por actividad, con el selector de acuerdo
       await full.goto(`${base}/index.html?lang=es&order=activity&repo=o/a`);
       await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
-      await full.click('#constellation-btn');
+      await clickMas(full, '#constellation-btn');
       await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
       if ((await full.$eval('#constellation-order', (s) => s.value)) !== 'activity') throw new Error('?order=activity no deja el selector en actividad');
       await full.click('#constellation-close');
       // ?order=prs: abre ordenada por PRs abiertos, con el selector de acuerdo
       await full.goto(`${base}/index.html?lang=es&order=prs&repo=o/a`);
       await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
-      await full.click('#constellation-btn');
+      await clickMas(full, '#constellation-btn');
       await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
       if ((await full.$eval('#constellation-order', (s) => s.value)) !== 'prs') throw new Error('?order=prs no deja el selector en PRs abiertos');
       await full.selectOption('#constellation-order', 'prs');
@@ -3661,7 +3745,7 @@ if (seccion('Varios repos a la vez'))
       try {
         await iss.goto(`${base}/index.html?lang=es&order=issues&repo=o/a&repo=o/b&repo=o/c`);
         await iss.waitForFunction(() => [...document.querySelectorAll('#repo-tabs .rt')].filter((t) => t.dataset.state === 'live').length === 3, null, { timeout: T(15000) });
-        await iss.click('#constellation-btn');
+        await clickMas(iss, '#constellation-btn');
         await iss.waitForSelector('#constellation[open]', { timeout: T(3000) });
         if ((await iss.$eval('#constellation-order', (s) => s.value)) !== 'issues') throw new Error('?order=issues no deja el selector en issues abiertos');
         const byIssues = await iss.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => b.dataset.key).join(' '));
@@ -3685,7 +3769,7 @@ if (seccion('Varios repos a la vez'))
         // ?order=forks: abre ya ordenada por forks, con el selector de acuerdo
         await iss.goto(`${base}/index.html?lang=es&order=forks&repo=o/a&repo=o/b&repo=o/c`);
         await iss.waitForFunction(() => [...document.querySelectorAll('#repo-tabs .rt')].filter((t) => t.dataset.state === 'live').length === 3, null, { timeout: T(15000) });
-        await iss.click('#constellation-btn');
+        await clickMas(iss, '#constellation-btn');
         await iss.waitForSelector('#constellation[open]', { timeout: T(3000) });
         if ((await iss.$eval('#constellation-order', (s) => s.value)) !== 'forks') throw new Error('?order=forks no deja el selector en forks');
         const openForks = await iss.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => b.dataset.key).join(' '));
@@ -3700,7 +3784,7 @@ if (seccion('Varios repos a la vez'))
           await rec.route('https://api.github.com/**', gh.handle);
           await rec.goto(`${base}/index.html?lang=es&order=recent&repo=rec/tres&repo=rec/dos&repo=rec/uno`);
           await rec.waitForFunction(() => { const t = [...document.querySelectorAll('#repo-tabs .rt')]; return t.length === 3 && t.every((x) => x.dataset.state === 'live'); }, null, { timeout: T(15000) });
-          await rec.click('#constellation-btn');
+          await clickMas(rec, '#constellation-btn');
           await rec.waitForSelector('#constellation[open]', { timeout: T(3000) });
           if ((await rec.$eval('#constellation-order', (s) => s.value)) !== 'recent') throw new Error('?order=recent no deja el selector en último commit');
           const byRecent = await rec.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => b.dataset.key).join(' '));
@@ -3725,7 +3809,7 @@ if (seccion('Varios repos a la vez'))
           await qui.route('https://api.github.com/**', gh.handle);
           await qui.goto(`${base}/index.html?lang=es&repo=rec/viejo&repo=rec/uno`);
           await qui.waitForFunction(() => { const t = [...document.querySelectorAll('#repo-tabs .rt')]; return t.length === 2 && t.every((x) => x.dataset.state === 'live'); }, null, { timeout: T(15000) });
-          await qui.click('#constellation-btn');
+          await clickMas(qui, '#constellation-btn');
           await qui.waitForSelector('#constellation[open]', { timeout: T(3000) });
           const quiet = await qui.$$eval('#constellation .cs-gx', (bs) => Object.fromEntries(bs.map((b) => [b.dataset.key, { label: b.getAttribute('aria-label'), title: b.title, quiet: b.dataset.quiet === 'true' }])));
           if (!/sin actividad hace más de 30 días/.test(quiet['rec/viejo'].label) || !/sin actividad hace más de 30 días/.test(quiet['rec/viejo'].title) || !quiet['rec/viejo'].quiet) throw new Error('la galaxia quieta no lo dice: ' + JSON.stringify(quiet['rec/viejo']));
@@ -3740,7 +3824,7 @@ if (seccion('Varios repos a la vez'))
       // ?order=new: abre ordenada por ramas nuevas de la semana, con el selector de acuerdo y el anuncio traducido
       await full.goto(`${base}/index.html?lang=es&order=new&repo=o/a`);
       await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
-      await full.click('#constellation-btn');
+      await clickMas(full, '#constellation-btn');
       await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
       if ((await full.$eval('#constellation-order', (s) => s.value)) !== 'new') throw new Error('?order=new no deja el selector en ramas nuevas');
       await full.selectOption('#constellation-order', 'new');
@@ -3750,14 +3834,14 @@ if (seccion('Varios repos a la vez'))
       // ?order=name: abre ordenada por nombre
       await full.goto(`${base}/index.html?lang=es&order=name&repo=o/a`);
       await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
-      await full.click('#constellation-btn');
+      await clickMas(full, '#constellation-btn');
       await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
       if ((await full.$eval('#constellation-order', (s) => s.value)) !== 'name') throw new Error('?order=name no deja el selector en nombre');
       await full.click('#constellation-close');
       // ?constellation=r1: solo las galaxias cuyo nombre contiene el texto, y lo anuncia
       await full.goto(`${base}/index.html?lang=es&constellation=R1&repo=o/a`);
       await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
-      await full.click('#constellation-btn');
+      await clickMas(full, '#constellation-btn');
       await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
       const filtered = await full.$$eval('#constellation .cs-gx', (b) => b.map((x) => x.dataset.key));
       if (!filtered.length || filtered.some((k) => !/r1/i.test(k)) || filtered.length >= 20) throw new Error('?constellation=R1 no filtra por nombre: ' + filtered);
@@ -3775,7 +3859,7 @@ if (seccion('Varios repos a la vez'))
         const ok = () => (want ? n > 0 : n === 0);
         for (let tries = 0; tries < 60 && !ok(); tries++) {
           if (tries) await full.waitForTimeout(500);
-          await full.click('#constellation-btn');
+          await clickMas(full, '#constellation-btn');
           await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
           n = (await full.$$('#constellation .cs-gx')).length;
           said = await full.$eval('#constellation-status', (e) => e.textContent.trim());
@@ -3806,6 +3890,31 @@ if (seccion('Varios repos a la vez'))
     if (over > 1) throw new Error(`la página es ${over}px más ancha que la pantalla`);
   });
   await phonePage.context().close();
+  // la demo de quien llega por primera vez (sin las pestañas guardadas del paso de arriba): el caso del estudio de UX
+  const firstPhone = await openPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await step(firstPhone, 'en el celular, el grafo empieza en la primera pantalla y ocupa la mitad: cifras en chips, nivel y misión en Trofeos', async () => {
+    await firstPhone.goto(`${base}/index.html?lang=es`);
+    await loaded(firstPhone);
+    const m = await firstPhone.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      const sub = document.querySelector('.stat-sub:not(:empty)');
+      return {
+        stage: r('.graph-stage'),
+        stats: r('.stats').height,
+        strip: !!document.querySelector('#game-strip')?.checkVisibility(),
+        sub: sub ? { texto: sub.textContent.trim(), ancho: sub.getBoundingClientRect().width } : null,
+        alto: innerHeight,
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    if (m.stage.top > m.alto * 0.75) throw new Error(`el grafo empieza en y=${Math.round(m.stage.top)} de ${m.alto}`);
+    if (m.stage.height < m.alto * 0.5) throw new Error(`el grafo mide ${Math.round(m.stage.height)} px de alto, menos de la mitad de ${m.alto}`);
+    if (m.stats > 110) throw new Error(`las cifras del resumen ocupan ${Math.round(m.stats)} px de alto`);
+    if (m.strip) throw new Error('el nivel y la misión del día siguen sobre el grafo');
+    if (m.sub && m.sub.ancho > 1) throw new Error('el detalle de las cifras sigue a la vista');
+    if (m.over > 1) throw new Error(`la página es ${m.over}px más ancha que la pantalla`);
+  });
+  await firstPhone.context().close();
 }
 
 if (seccion('Una organización o un usuario entero'))
@@ -3856,7 +3965,7 @@ if (seccion('Una organización o un usuario entero'))
       await gh.handle(r);
     });
     try {
-      await page.click('#health-btn');
+      await clickMas(page, '#health-btn');
       await page.waitForSelector('#health[open] #digest-org-md', { timeout: T(5000) });
       await page.focus('#digest-org-md');
       await page.evaluate(() => document.querySelector('#health-body .hl-sec').setAttribute('data-viejo', '')); // desaparece al rehacerse
@@ -3873,7 +3982,7 @@ if (seccion('Una organización o un usuario entero'))
   });
 
   await step(page, 'el resumen de la semana de la organización junta sus repos abiertos', async () => {
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#digest-org-md', { timeout: T(5000) });
     const md = await page.$eval('#digest-org-md', (e) => e.textContent);
     if (!/^# .*acme/.test(md) || !/## acme\/(api|web|viejo)/.test(md)) throw new Error('resumen de la organización sin sus repos: ' + JSON.stringify(md.slice(0, 400)));
@@ -3915,7 +4024,7 @@ if (seccion('Una organización o un usuario entero'))
   await step(page, 'la constelación dibuja tenue el repo de la organización sin pestaña, con su último push y sin consultarlo, y elegirlo lo abre', async () => {
     const viejo = () => gh.calls.filter((c) => c.startsWith('/repos/acme/viejo')).length;
     const before = viejo();
-    await page.click('#constellation-btn');
+    await clickMas(page, '#constellation-btn');
     await page.waitForSelector('#constellation[open] .cs-gx[data-state="ghost"]', { timeout: T(3000) });
     const gx = await page.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => ({ key: b.dataset.key, ghost: b.dataset.state === 'ghost', label: b.getAttribute('aria-label') })));
     const ghosts = gx.filter((g) => g.ghost);
@@ -4055,7 +4164,7 @@ if (seccion('Mis repos'))
     if (gh.calls.filter((c) => c === '/user/orgs').length <= before) throw new Error('no volvió a preguntar');
     if ((await repoTabs(page)).length !== 6) throw new Error(`pestañas: ${await names()}`);
     await page.locator('.rt', { hasText: 'ana/privado' }).locator('.rt-close').click();
-    await page.click('#constellation-btn');
+    await clickMas(page, '#constellation-btn');
     await page.waitForSelector('#constellation[open] .cs-gx[data-key="ana/privado"][data-state="ghost"]', { timeout: T(3000) });
     await page.keyboard.press('Escape');
   }, { allow: /40[14]/ });
@@ -4156,7 +4265,7 @@ if (seccion('Una tarea de GitHub Classroom'))
     await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 3, null, { timeout: T(5000) });
     await page.waitForTimeout(1000); // lo que la pestaña cerrada ya había pedido termina de llegar
     const before = asked('curso/tarea-1-caro');
-    await page.click('#constellation-btn');
+    await clickMas(page, '#constellation-btn');
     await page.waitForSelector('#constellation[open] .cs-gx[data-state="ghost"]', { timeout: T(3000) });
     const gx = await page.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => ({ key: b.dataset.key, ghost: b.dataset.state === 'ghost', label: b.getAttribute('aria-label') })));
     const ghosts = gx.filter((g) => g.ghost);
@@ -4251,7 +4360,7 @@ if (seccion('Una tarea de GitHub Classroom'))
       await tabsAre(p, 2);
       await p.waitForTimeout(1000); // lo que la pestaña cerrada ya había pedido termina de llegar
       const before = caro();
-      await p.click('#constellation-btn');
+      await clickMas(p, '#constellation-btn');
       await p.waitForSelector('#constellation[open] .cs-gx[data-late="true"]', { timeout: T(3000) });
       const read = () =>
         p.evaluate(() => {
@@ -4294,7 +4403,7 @@ if (seccion('Una tarea de GitHub Classroom'))
       // en-US: mm/dd/aaaa
       await p.goto(`${base}/index.html?lang=es&repo=org:curso/parcial-*`);
       await tabsAre(p, 3);
-      await p.click('#constellation-btn');
+      await clickMas(p, '#constellation-btn');
       await p.waitForSelector('#constellation[open] .cs-gx', { timeout: T(3000) });
       await p.focus('#constellation-due');
       const seen = [];
@@ -4312,7 +4421,7 @@ if (seccion('Una tarea de GitHub Classroom'))
     aparte({}, async (p) => {
       await p.goto(`${base}/index.html?lang=es&repo=org:curso&plazo=2026-01-15`);
       await p.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length > 1, null, { timeout: T(15000) });
-      await p.click('#constellation-btn');
+      await clickMas(p, '#constellation-btn');
       await p.waitForSelector('#constellation[open] .cs-gx', { timeout: T(3000) });
       const r = await p.evaluate(() => ({ field: !document.querySelector('#constellation-due-field').hidden, count: !document.querySelector('#constellation-late').hidden, late: document.querySelectorAll('#constellation .cs-gx[data-late]').length }));
       if (r.field || r.count || r.late) throw new Error('una organización entera no tiene entregas: ' + JSON.stringify(r));
@@ -4667,11 +4776,11 @@ if (seccion('GitLab'))
       await page.fill('#repo-input', `gitlab:${repo}`);
       await page.press('#repo-input', 'Enter');
       await page.waitForFunction((r) => document.querySelector('#repo-link')?.textContent === r && document.querySelector('#overlay').hidden && document.querySelector('#status')?.dataset.state !== 'loading', repo, { timeout: T(15000) });
-      await page.click('#health-btn');
+      await clickMas(page, '#health-btn');
       await page.waitForSelector('#health[open] #hl-dora', { timeout: T(10000) });
     };
     await page.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'g/privado', null, { timeout: T(5000) });
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-dora', { timeout: T(10000) });
     await page.waitForTimeout(1000);
     if (await page.$('#hl-scorecard')) throw new Error('un proyecto privado muestra la sección de Scorecard');
@@ -4686,7 +4795,7 @@ if (seccion('GitLab'))
     if (asked[0].auth || asked[0].cookie || asked[0].referer) throw new Error(`la consulta a Scorecard llevó credenciales o la URL de la página: ${JSON.stringify(asked[0])}`);
     if (!gl.auths.some((a) => a.path.includes('g%2Fabierto') && a.auth === `Bearer ${GITLAB_TOKEN}`)) throw new Error('GitLab no recibió el token de la prueba: la prueba no prueba nada');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-scorecard-score', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
@@ -4700,7 +4809,7 @@ if (seccion('GitLab'))
     await page.keyboard.press('Escape');
     await page.locator('.rt', { hasText: 'g/sub/p' }).locator('.rt-main').click();
     await page.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'g/sub/p', null, { timeout: T(10000) });
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     const sub = await page.waitForSelector('#health[open] #hl-scorecard-subgroup', { timeout: T(8000) });
     if (!/subgrupo de GitLab/.test(await sub.textContent())) throw new Error(`de un subgrupo dice ${await sub.textContent()}`);
     await page.waitForTimeout(500);
@@ -4802,7 +4911,7 @@ if (seccion('Codeberg'))
   // ítem 217: Codeberg no da las revisiones de sus PRs, así que la salud no parte el tiempo de ciclo en etapas y lo dice
   // (los 404 son los forks y las líneas por semana, que el GitHub simulado de Codeberg no sirve)
   await step(page, 'la salud dice que Codeberg no da revisiones para partir el tiempo de ciclo', async () => {
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-cycle', { timeout: T(5000) });
     const cycle = await page.evaluate(() => ({ text: document.querySelector('#hl-cycle-noreviews')?.textContent || '', stages: document.querySelectorAll('#hl-cycle .hl-line').length }));
     if (!/^Esta fuente no da las revisiones de sus pull requests/.test(cycle.text) || cycle.stages) throw new Error(`el tiempo de ciclo de Codeberg: ${JSON.stringify(cycle)}`);
@@ -6825,7 +6934,7 @@ if (seccion('Choques entre ramas desde la URL (?conflicts=1)'))
     await page.waitForFunction(() => !location.search.includes('conflicts'), null, { timeout: T(3000) }).catch(async () => {
       throw new Error('cerrar la salud deja ?conflicts= en la URL: ' + (await page.evaluate(() => location.search)));
     }); // el evento close del diálogo llega en la tarea siguiente
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open]', { timeout: T(3000) });
     if ((await page.evaluate(() => document.querySelector('#hl-clash-out').textContent.trim()))) throw new Error('reabrir la salud a mano volvió a buscar choques');
     await page.click('#hl-clash-go');
@@ -7251,7 +7360,7 @@ if (seccion('OpenSSF Scorecard en la salud'))
     await page.waitForTimeout(1500);
     if (asked.length) throw new Error(`se consultó Scorecard sin abrir la salud: ${JSON.stringify(asked)}`);
     if (!gh.calls.some((c) => c === '/repos/o/s')) throw new Error('no se cargó el repo simulado');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     const score = await page.waitForSelector('#health[open] #hl-scorecard-score', { timeout: T(8000) });
     if (!/^Puntaje: 5,2 de 10, analizado el /.test(await score.textContent())) throw new Error(`el puntaje dice ${await score.textContent()}`);
     const got = await lines();
@@ -7264,7 +7373,7 @@ if (seccion('OpenSSF Scorecard en la salud'))
     if (asked[0].referer) throw new Error(`la consulta a Scorecard llevó la URL de la página: ${asked[0].referer}`);
     if (!ghAuth.has('Bearer ghp_scorecard0123')) throw new Error(`GitHub no recibió el token de la prueba (${[...ghAuth].join(', ')}): la prueba no prueba nada`);
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-scorecard-score', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
@@ -7349,7 +7458,7 @@ if (seccion('Alertas de Dependabot en la salud'))
     await page.waitForTimeout(1500);
     if (asked.length) throw new Error(`se consultaron las alertas sin abrir la salud: ${JSON.stringify(asked)}`);
     if (!gh.calls.some((c) => c === '/repos/o/d')) throw new Error('no se cargó el repo simulado');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-dependabot-count', { timeout: T(8000) });
     const count = await text('#hl-dependabot-count');
     if (count !== 'Abiertas: 5 — críticas: 1, altas: 2, medias: 1, bajas: 1') throw new Error(`la cuenta dice ${JSON.stringify(count)} (la arreglada no cuenta)`);
@@ -7360,7 +7469,7 @@ if (seccion('Alertas de Dependabot en la salud'))
     if (/paquete-secreto|GHSA|security\/dependabot\/\d|<img/.test(html)) throw new Error('el paquete o el aviso entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('el aviso corrió código');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-dependabot-count', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
@@ -7390,7 +7499,7 @@ if (seccion('Alertas de Dependabot en la salud'))
     if (!/no puede leer las alertas de Dependabot.+«Dependabot alerts»/.test(await denied.textContent())) throw new Error(`sin permiso dice ${await denied.textContent()}`);
     if (asked.length !== before + 1 || asked.at(-1).path !== '/repos/o/x/dependabot/alerts?state=open&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-dependabot-denied', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (asked.length !== before + 1) throw new Error(`sin permiso volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
@@ -7445,7 +7554,7 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
     await page.waitForTimeout(1500);
     if (asked.length) throw new Error(`se consultaron los hitos sin abrir la salud: ${JSON.stringify(asked)}`);
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(8000) });
     const got = await rows();
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
@@ -7455,7 +7564,7 @@ if (seccion('Hitos de GitHub en la salud'))
     if (/descripcion-secreta|evil\.example|<img/.test(html)) throw new Error('la descripción o el enlace de la API entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
@@ -7486,7 +7595,7 @@ if (seccion('Hitos de GitHub en la salud'))
     if (asked.length !== before + 1) throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
     if (await page.$('#hl-milestones')) throw new Error('sin hitos salió la sección');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForTimeout(800);
     if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
   }, { allow: /410/ });
@@ -7558,7 +7667,7 @@ if (seccion('Discusiones sin respuesta en la salud'))
     await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
     await page.waitForTimeout(1500);
     if (asked.length) throw new Error(`se consultaron las discusiones sin abrir la salud: ${JSON.stringify(asked)}`);
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(8000) });
     const got = await rows();
     if (JSON.stringify(got.map((r) => r.title)) !== JSON.stringify(['<img src=x onerror="document.body.dataset.pwned=1">', '¿Cómo se configura el proxy?', 'Pregunta 8', 'Pregunta 9', 'Pregunta 10'])) throw new Error(`el orden o el filtro: ${JSON.stringify(got)}`);
@@ -7569,7 +7678,7 @@ if (seccion('Discusiones sin respuesta en la salud'))
     if (/texto-secreto|Anuncio de la versión|Ya respondida|<img/.test(html)) throw new Error('el texto, un anuncio o una respondida entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
@@ -7600,7 +7709,7 @@ if (seccion('Discusiones sin respuesta en la salud'))
     if (asked.length !== before + 1) throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
     if (await page.$('#hl-discussions')) throw new Error('sin discusiones salió la sección');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForTimeout(800);
     if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
   }, { allow: /404/ });
@@ -7649,7 +7758,7 @@ if (seccion('Avisos de seguridad publicados en la salud'))
     await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
     await page.waitForTimeout(1500);
     if (asked.length) throw new Error(`se consultaron los avisos sin abrir la salud: ${JSON.stringify(asked)}`);
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-advisories .hl-row', { timeout: T(8000) });
     const got = await rows();
     if (JSON.stringify(got.map((r) => r.main)) !== JSON.stringify(['<img src=x onerror="document.body.dataset.pwned=1">', 'Alto con CVE', 'Viejo y bajo'])) throw new Error(`el orden: ${JSON.stringify(got)}`);
@@ -7661,7 +7770,7 @@ if (seccion('Avisos de seguridad publicados en la salud'))
     if (/descripcion-secreta|paquete-secreto|evil\.example|<img/.test(html)) throw new Error('la descripción, los paquetes o el enlace de la API entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un resumen corrió código');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-advisories .hl-row', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
@@ -7697,7 +7806,7 @@ if (seccion('Avisos de seguridad publicados en la salud'))
     if (asked.length !== before + 1) throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
     if (await page.$('#hl-advisories')) throw new Error('con un 404 salió la sección');
     await page.keyboard.press('Escape');
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForTimeout(800);
     if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
   }, { allow: /404/ });
@@ -7746,6 +7855,7 @@ if (seccion('Tablero de un GitHub Project'))
   await step(page, 'sin ?project= no hay botón ni consulta; la demo con ?project= abre el tablero en columnas, sin consultar nada', async () => {
     await page.goto(`${base}/index.html?lang=es`);
     await loaded(page);
+    await abrirMas(page);
     if (await page.isVisible('#project-btn')) throw new Error('sin ?project= se ve el botón del tablero');
     await page.goto(`${base}/index.html?lang=es&project=acme/3`);
     await loaded(page);
@@ -7760,8 +7870,9 @@ if (seccion('Tablero de un GitHub Project'))
     await page.click('#project .pj-go');
     await page.waitForTimeout(300);
     if (await page.$('#project[open]')) throw new Error('ir a la rama no cerró el tablero');
+    await abrirMas(page);
     if (!(await page.isVisible('#project-btn'))) throw new Error('con ?project= no se ve el botón para volver al tablero');
-    await page.click('#project-btn');
+    await clickMas(page, '#project-btn');
     await page.waitForSelector('#project[open] .pj-col', { timeout: T(3000) });
     await page.keyboard.press('Escape');
   });
@@ -7789,7 +7900,7 @@ if (seccion('Tablero de un GitHub Project'))
     if (/texto-secreto/.test(await page.$eval('#project', (e) => e.innerHTML))) throw new Error('el texto del issue entró a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
     await page.keyboard.press('Escape');
-    await page.click('#project-btn');
+    await clickMas(page, '#project-btn');
     await page.waitForSelector('#project[open] .pj-col', { timeout: T(3000) });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrirlo se consultó otra vez: ${asked.length}`);
@@ -7959,7 +8070,7 @@ if (seccion('Tiempo de ciclo: las revisiones que el feed no trajo'))
     });
     await page.waitForTimeout(1000);
     if (reviews().length) throw new Error(`se consultaron revisiones sin abrir la salud: ${reviews().join(', ')}`);
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     const line = await page.waitForSelector('#health[open] #hl-cycle-fetched', { timeout: T(8000) }).catch(() => {
       throw new Error('la salud no dice cuántos PRs entraron con sus revisiones consultadas');
     });
@@ -7971,7 +8082,7 @@ if (seccion('Tiempo de ciclo: las revisiones que el feed no trajo'))
     if (JSON.stringify(reviews()) !== '["/repos/o/c/pulls/7/reviews"]') throw new Error(`consultas de revisiones: ${JSON.stringify(reviews())}`);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
-    await page.click('#health-btn');
+    await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-cycle-fetched', { timeout: T(5000) });
     await page.waitForTimeout(500);
     if (reviews().length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${reviews().length}`);
@@ -8312,9 +8423,9 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
     const back = await page.evaluate(() => ({ hidden: document.querySelector('#agents').hidden, url: location.search, stage: getComputedStyle(document.querySelector('.graph-stage')).display }));
     if (!back.hidden || back.stage === 'none') throw new Error('la fila no volvió al grafo');
     if (back.url.includes('agents=')) throw new Error('volver al grafo deja agents= en la URL');
-    await page.click('#agents-btn');
+    await clickMas(page, '#agents-btn');
     if (await page.evaluate(() => document.querySelector('#agents').hidden || document.querySelector('#agents-btn').getAttribute('aria-pressed') !== 'true')) throw new Error('el botón de arriba no abrió la vista');
-    await page.click('#agents-btn');
+    await clickMas(page, '#agents-btn');
     if (!(await page.evaluate(() => document.querySelector('#agents').hidden))) throw new Error('el botón de arriba no volvió al grafo');
   });
   await step(page, 'la ficha de un commit de agente dice cuál es, con su modelo y su sesión (2D)', async () => {
@@ -8323,7 +8434,7 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
     // el commit sale de la lista de agentes (el último de una sesión de Claude Code), no de las etiquetas de rama: con la
     // demo viva, la rama de las sesiones se fusiona y se borra, y en 3 de 8 corridas ninguna etiqueta a la vista quedaba
     // en un commit de agente (iteración 291)
-    const openAgents = async () => (await page.evaluate(() => document.querySelector('#agents').hidden)) && page.click('#agents-btn');
+    const openAgents = async () => (await page.evaluate(() => document.querySelector('#agents').hidden)) && clickMas(page, '#agents-btn');
     await openAgents();
     const rows = page.locator('#ag-list button.hl-row[data-sha]', { hasText: 'Claude Code' });
     await rows.first().waitFor({ timeout: T(5000) });

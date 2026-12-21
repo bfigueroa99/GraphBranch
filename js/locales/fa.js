@@ -36,12 +36,13 @@ GB.i18n.define('fa', {
   'ctl.notify.title': 'اعلان‌های سیستم هنگامی که زبانه در پس‌زمینه است',
   'ctl.notify.label': 'اعلان‌های سیستم',
   'ctl.settings': 'تنظیمات و توکن',
+  'ctl.more': 'بیشتر',
   'ctl.language': 'زبان',
 
   /* ---------- connection status ---------- */
   'status.loading': 'در حال بارگذاری',
   'status.live': 'زنده',
-  'status.demoLive': 'شبیه‌سازی زنده',
+  'status.demoLive': 'داده\u200cهای شبیه\u200cسازی\u200cشده',
   'status.limited': 'زنده، کندتر',
   'status.paused': 'موقتاً متوقف',
   'status.error': 'بدون اتصال',
@@ -196,6 +197,7 @@ GB.i18n.define('fa', {
   'game.missionDone': 'مأموریت انجام شد!',
   'game.combo': 'کمبو ×{n}',
   'game.enable': 'نمایش دستاوردها و چالش‌ها',
+  'game.stripShow': 'نمایش سطح و مأموریت روز بالای گراف',
   'game.help': 'دستاوردها کارهایی را جشن می‌گیرند که مخزن و تیم انجام می‌دهند، هرگز افراد را. فقط در همین مرورگر ذخیره می‌شوند.',
   'mission.merge': {
     one: '{n} Pull request را merge کنید',
@@ -251,7 +253,7 @@ GB.i18n.define('fa', {
   'ach.timeTraveler.d': 'بازپخش تاریخچه را تا انتها تماشا کنید.',
   'ach.cartographer': 'نقشه‌نگار',
   'ach.cartographer.d': 'در حالت پرواز همهٔ شاخه‌های نقشه را کشف کنید.',
-  'follow.live': 'زنده',
+  'follow.live': 'دنبال\u200cکردن زنده',
   'follow.jump': 'رفتن به آخرین',
   'follow.live.title': 'نما با commit‌های جدید همراه می‌شود. برای مرور تاریخچه بکشید.',
   'follow.jump.title': 'بازگشت به جدیدترین commit‌ها و دنبال کردن آن‌ها',

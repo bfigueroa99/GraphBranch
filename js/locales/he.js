@@ -36,12 +36,13 @@ GB.i18n.define('he', {
   'ctl.notify.title': 'התראות מערכת כשהלשונית ברקע',
   'ctl.notify.label': 'התראות מערכת',
   'ctl.settings': 'הגדרות ו-token',
+  'ctl.more': 'עוד',
   'ctl.language': 'שפה',
 
   /* ---------- connection status ---------- */
   'status.loading': 'טוען',
   'status.live': 'חי',
-  'status.demoLive': 'סימולציה חיה',
+  'status.demoLive': 'נתונים מדומים',
   'status.limited': 'חי, לאט יותר',
   'status.paused': 'מושהה',
   'status.error': 'לא מחובר',
@@ -199,6 +200,7 @@ GB.i18n.define('he', {
   'game.missionDone': 'המשימה הושלמה!',
   'game.combo': 'קומבו ×{n}',
   'game.enable': 'הצג הישגים ואתגרים',
+  'game.stripShow': 'הצגת הרמה ומשימת היום מעל הגרף',
   'game.help': 'ההישגים חוגגים את מה שהמאגר והצוות משיגים, אף פעם לא אנשים בודדים. הם נשמרים רק בדפדפן הזה.',
   'mission.merge': {
     one: 'בצע merge ל-{n} Pull request',
@@ -260,7 +262,7 @@ GB.i18n.define('he', {
   'ach.timeTraveler.d': 'צפה בהפעלה חוזרת של ההיסטוריה עד הסוף.',
   'ach.cartographer': 'קרטוגרף',
   'ach.cartographer.d': 'גלה במצב טיסה את כל הענפים שבמפה.',
-  'follow.live': 'חי',
+  'follow.live': 'מעקב חי',
   'follow.jump': 'קפוץ לאחרון',
   'follow.live.title': 'התצוגה עוקבת אחר commits חדשים. גרור כדי לעיין בהיסטוריה.',
   'follow.jump.title': 'חזור ל-commits האחרונים ועקוב אחריהם',

@@ -36,12 +36,13 @@ GB.i18n.define('ar', {
   'ctl.notify.title': 'إشعارات النظام عندما تكون علامة التبويب في الخلفية',
   'ctl.notify.label': 'إشعارات النظام',
   'ctl.settings': 'الإعدادات ورمز الوصول',
+  'ctl.more': 'المزيد',
   'ctl.language': 'اللغة',
 
   /* ---------- connection status ---------- */
   'status.loading': 'جارٍ التحميل',
   'status.live': 'مباشر',
-  'status.demoLive': 'محاكاة مباشرة',
+  'status.demoLive': 'بيانات محاكاة',
   'status.limited': 'مباشر، بوتيرة أبطأ',
   'status.paused': 'متوقف مؤقتًا',
   'status.error': 'غير متصل',
@@ -208,6 +209,7 @@ GB.i18n.define('ar', {
   'game.missionDone': 'اكتملت المهمة!',
   'game.combo': 'كومبو ×{n}',
   'game.enable': 'إظهار الإنجازات والتحديات',
+  'game.stripShow': 'إظهار المستوى ومهمة اليوم فوق الرسم',
   'game.help': 'تحتفي الإنجازات بما يحققه المستودع والفريق، وليس بأفراد بعينهم. تُحفظ في هذا المتصفح فقط.',
   'mission.merge': {
     zero: 'دمج {n} من الـ Pull requests',
@@ -287,7 +289,7 @@ GB.i18n.define('ar', {
   'ach.timeTraveler.d': 'مشاهدة إعادة تشغيل السجل حتى النهاية.',
   'ach.cartographer': 'رسّام الخرائط',
   'ach.cartographer.d': 'اكتشاف كل فروع الخريطة في وضع الطيران.',
-  'follow.live': 'مباشر',
+  'follow.live': 'متابعة مباشرة',
   'follow.jump': 'الانتقال إلى الأحدث',
   'follow.live.title': 'يتابع العرض الـ commits الجديدة. اسحب لتصفّح السجل.',
   'follow.jump.title': 'العودة إلى أحدث الـ commits ومتابعتها',

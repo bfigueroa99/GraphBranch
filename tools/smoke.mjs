@@ -3844,6 +3844,31 @@ if (seccion('Varios repos a la vez'))
     if (over > 1) throw new Error(`la página es ${over}px más ancha que la pantalla`);
   });
   await phonePage.context().close();
+  // la demo de quien llega por primera vez (sin las pestañas guardadas del paso de arriba): el caso del estudio de UX
+  const firstPhone = await openPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await step(firstPhone, 'en el celular, el grafo empieza en la primera pantalla y ocupa la mitad: cifras en chips, nivel y misión en Trofeos', async () => {
+    await firstPhone.goto(`${base}/index.html?lang=es`);
+    await loaded(firstPhone);
+    const m = await firstPhone.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      const sub = document.querySelector('.stat-sub:not(:empty)');
+      return {
+        stage: r('.graph-stage'),
+        stats: r('.stats').height,
+        strip: !!document.querySelector('#game-strip')?.checkVisibility(),
+        sub: sub ? { texto: sub.textContent.trim(), ancho: sub.getBoundingClientRect().width } : null,
+        alto: innerHeight,
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    if (m.stage.top > m.alto * 0.75) throw new Error(`el grafo empieza en y=${Math.round(m.stage.top)} de ${m.alto}`);
+    if (m.stage.height < m.alto * 0.5) throw new Error(`el grafo mide ${Math.round(m.stage.height)} px de alto, menos de la mitad de ${m.alto}`);
+    if (m.stats > 110) throw new Error(`las cifras del resumen ocupan ${Math.round(m.stats)} px de alto`);
+    if (m.strip) throw new Error('el nivel y la misión del día siguen sobre el grafo');
+    if (m.sub && m.sub.ancho > 1) throw new Error('el detalle de las cifras sigue a la vista');
+    if (m.over > 1) throw new Error(`la página es ${m.over}px más ancha que la pantalla`);
+  });
+  await firstPhone.context().close();
 }
 
 if (seccion('Una organización o un usuario entero'))

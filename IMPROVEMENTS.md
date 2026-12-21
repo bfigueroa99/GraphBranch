@@ -166,14 +166,16 @@ y qué piden los usuarios de esa app, y con eso se rellena y se ordena la hoja d
 Pedido de Benjamin, 2026-10-20: que la skill arena (`.claude/skills/arena/`, MIT, de
 <https://github.com/Jakeschincariol/arena-skill>, commit df07b8e) corra dentro del loop. Cuando la
 capacidad o el arreglo de una iteración admite enfoques genuinamente distintos, antes de escribir el
-código compiten en un torneo de eliminación simple que lleva `bracket.py`: cada subagente recibe la misma
+código compiten en un torneo de eliminación simple que lleva `bracket.py` (desde el 2026-12-21, a mano: ver
+«Cuándo»): cada subagente recibe la misma
 tarea y una carta de estrategia distinta, se atacan, se defienden y un juez puntúa cada cruce con la
 rúbrica de la skill. Los competidores nunca tocan el proyecto: el ganador vuelve como un diff o archivos
 completos, y la iteración lo aplica y lo pasa por la puerta como cualquier cambio. La skill `iteracion`
 dice cómo, en «Construir».
 
-- **Cuándo:** como máximo una arena por iteración, de cualquier tipo. Si hay una sola forma obvia, no
-  corre (y desde «Cambio de maquinaria: las skills de skillsf99» no se anota: ver «Registro»). No cambia qué se construye ni la proporción de la regla 2: solo
+- **Cuándo:** a mano: cuando Benjamin la pide o el plan deja dos o más enfoques genuinamente distintos;
+  como máximo una arena por iteración, de cualquier tipo. Si hay una sola forma obvia, no corre (y desde
+  «Cambio de maquinaria: las skills de skillsf99» no se anota: ver «Registro»). No cambia qué se construye ni la proporción de la regla 2: solo
   cómo se elige la implementación.
 - **Tamaño:** 4 competidores (2 rondas, 19 llamadas de subagente) y como tope 8 (3 rondas, 43); nunca
   los 100 por defecto de la skill (595 llamadas) ni su modo rápido de 16 (91). `bracket.py plan` siempre
@@ -201,7 +203,7 @@ skill `iteracion` dice cómo, en «Construir».
   (skillsf99) antes que afuera. `node tools/loop.mjs --skills <palabras>` lo busca con su `elegir.py`, y
   corre antes una consulta de control para que «ninguna» no sea un catálogo que no responde.
 - **Cuándo:** con la tarea ya elegida y antes de construir, una búsqueda por iteración (hasta 3
-  consultas), de cualquier tipo, solo si el catálogo no tiene. Si la tarea no la necesita (es mecánica, o ya
+  consultas), de cualquier tipo, solo si el catálogo no tiene o ninguna de sus candidatas calza. Si la tarea no la necesita (es mecánica, o ya
   la cubren la directiva o una skill del repo) o no hay red, no se busca afuera, y la línea del catálogo dice
   por qué («ninguna en el catálogo de skillsf99 (<por qué no se buscó afuera>)»). No cambia qué se construye
   ni la proporción de la regla 2.
@@ -780,7 +782,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   CLI. Cada guarda se vio fallar al quitarla del código: el tramo sin intervalo, la cadencia de turnos, el «no
   aplica» sin catálogo, la consulta de control, la arena opcional y el conteo de consultadas.
 - **Revisión:** adversaria (otra sesión por ciclo, con la tarea y el rango, sin esta entrada) · veredicto: no está
-  listo · ciclos: 2 · hallazgos: 2 bloquean, 8 importantes, 8 menores, 0 descartados. Ciclo 1: Bloqueaba: la directiva todavía decía
+  listo · ciclos: 3 (el tope) · hallazgos: 3 bloquean, 10 importantes, 14 menores, 0 descartados; todos arreglados
+  después del tercero, sin un cuarto ciclo. Ciclo 1: Bloqueaba: la directiva todavía decía
   «no aplica, y la bitácora dice por qué» para la arena y para find-skills (corregida, con la línea 3 de este archivo,
   `GUIAS.md`, el README y una nota en el pedido 6 de Para Benjamin). Importantes, arreglados con su prueba: R5
   aceptaba «no aplica: sin el catálogo» sin motivo, una skill de afuera sin rastro del catálogo y la plantilla sin
@@ -792,5 +795,11 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   coincidencias flojas (ahora se busca afuera también si ninguna calzó); menores: varias descartadas juntas,
   mayúsculas, la última línea del error de Python y la prosa de la skill. Todo arreglado con su prueba, salvo que
   R5 no puede saber si una skill nombrada existe en el catálogo (queda: `--check` no depende de tener el clon).
+  Ciclo 3: bloqueaba una prueba que existía (`**Skills de afuera**` … `aplica si`), rota por un salto de línea de
+  la prosa del ciclo 2; importantes: una consulta sin palabras que el buscador use («de la», «c++») daba «ninguna»
+  (ahora sale 2) y la directiva de la arena decía todavía «antes de escribir el código compiten»; menores: más
+  huecos de plantilla (`<motivo>`, `<dueño/repo>`…) y «(...)» como porqué, la arena sangrada o con «*», `—` o
+  «(», descartadas unidas con «y», el puntero de `CLAUDE.md`, la directiva de find-skills y el borde del
+  2026-12-09 sin prueba.
 - Validado: pendiente de la puerta.
 - **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

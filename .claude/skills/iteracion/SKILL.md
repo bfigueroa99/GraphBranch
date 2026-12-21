@@ -127,9 +127,9 @@ la iteración y cuándo no; las que se leen van a `- Guías:`. Después, en este
 
   Busca sin red, con una consulta de control. Sale 0 con candidatas: la que calza se lee entera por su ruta y se
   consulta; si ninguna calza (el buscador devuelve también coincidencias flojas), se descartan con su porqué. Sale
-  5 sin el catálogo o sin comprobar. Si sale 1, o ninguna calzó: **Skills de afuera** (`find-skills`), que aplica
-  si la tarea entra en un dominio donde una guía experta ahorra errores y hay red.
-  Imprime la forma de la viñeta `- Skills: …`.
+  5 sin el catálogo o sin comprobar. Si sale 1, o ninguna calzó: **Skills de afuera** (`find-skills`),
+  que aplica si la tarea entra en un dominio donde una guía experta ahorra errores y hay red. Imprime la forma
+  de la viñeta `- Skills: …`.
 - **Plan por consenso** (receta 1 de `.claude/skills/omc/SKILL.md`): solo en una **expansión grande** (su ítem
   tiene esfuerzo 3, el `e` de su `a×i/e`, o la entrega toca la web y el escritorio a la vez: `js/` y
   `electron/`) o en algo **difícil de deshacer**, en cualquier iteración: un servidor nuevo en la CSP, un token

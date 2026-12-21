@@ -573,6 +573,11 @@ describe('check()', () => {
     assert.equal(nivel(con('\n- Skills: "x" → descartadas: bfigueroa99/skillsf99@a-b, bfigueroa99/skillsf99@c-d (no calzan)'), 'R5'), 'ok');
     assert.equal(nivel(con('\n- Skills: "x" → Ninguna en el catálogo de skillsf99 (sin red para find-skills)'), 'R5'), 'ok');
     assert.equal(nivel(con('\n- Skills: "canvas" → bfigueroa99/skillsf99@three, consultada (el `<canvas>` con aria-label)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "pdf" → descartadas: bfigueroa99/skillsf99@pdf y bfigueroa99/skillsf99@docx (no calzan)'), 'R5'), 'ok');
+    // los huecos de CONSTRUIR.md también son plantilla, y «(...)» no es un porqué
+    assert.match(texto(con('\n- Skills: "pdf" → descartadas: bfigueroa99/skillsf99@pdf (<motivo>)'), 'R5'), /con la plantilla de --skills sin llenar \(«<motivo>»\)/);
+    assert.match(texto(con('\n- Skills: "pdf" → ninguna en el catálogo de skillsf99 (find-skills: <dueño/repo>@x, instalada: <commit7>, <licencia>)'), 'R5'), /con la plantilla de --skills sin llenar \(«<dueño\/repo>»\)/);
+    for (const vacio of ['(...)', '(…)']) assert.match(texto(con(`\n- Skills: "pdf" → bfigueroa99/skillsf99@pdf, consultada ${vacio}`), 'R5'), /sin lo que dio el catálogo de skillsf99/, vacio);
     for (const malo of ['"webgl" → otro/repo@three, consultada (algo)', '"x" → descartadas:', '"x" → descartadas: a11y-web (no calza)', '"x" → ninguna en el catálogo']) {
       assert.match(texto(con(`\n- Skills: ${malo}`), 'R5'), /iteración 31: «- Skills:» sin lo que dio el catálogo de skillsf99/, malo);
     }
@@ -586,7 +591,7 @@ describe('check()', () => {
     assert.match(texto(con(`${sk}\n- Arena: ganó la A3, muy bien.`), 'R5'), /iteración 31: «- Arena:» sin N, seed o rondas/);
     assert.match(texto(con(`${sk}\n- Arena: no aplica.`), 'R5'), /iteración 31: «- Arena: no aplica» sin el porqué/);
     // escrita de otra forma no es «no corrió»: antes de la marca era «sin la viñeta», y sigue sin pasar
-    for (const mal of ['- **Arena:** ganó la 3', '- arena: ganó la 3', '- Arena:']) {
+    for (const mal of ['- **Arena:** ganó la 3', '- arena: ganó la 3', '- Arena:', '  - Arena: ganó la 3', '* Arena: ganó la 3', '- *Arena:* ganó la 3', '- Arena — ganó la 3', '- Arena (N 4): ganó la 3']) {
       assert.match(texto(con(`${sk}\n${mal}`), 'R5'), /iteración 31: la viñeta de la arena va como «- Arena: N 4/, mal);
     }
     // antes de la marca, lo de antes: la arena se exige y «ninguna en el catálogo» no es una forma válida
@@ -1638,8 +1643,8 @@ describe('diagnostico() de --salud', () => {
     const merges = [5, 20, 30, 40].map((h) => ({ fecha: rt + h * H, titulo: 'x (#1)' }));
     const ahora = rt + 124 * H;
     const desdeDoce = CADENCIAS[4].desde;
-    // la 28, del 2026-12-10: ya en la rotación
-    const txt = fixture({ entradas: [...iteraciones(27), entrada({ n: 28, tipo: 'Expansión', eje: 'Fuentes' }).replace('### 2026-10-12', '### 2026-12-10')] });
+    // la 28, del mismo 2026-12-09: ya en la rotación
+    const txt = fixture({ entradas: [...iteraciones(27), entrada({ n: 28, tipo: 'Expansión', eje: 'Fuentes' }).replace('### 2026-10-12', '### 2026-12-09')] });
     const conTurno = { ...base, doc: parse(txt), texto: txt };
     const r = diagnostico({ ...conTurno, desde: desdeDoce, ahora, merges });
     assert.ok(r.lineas.includes('Cadencia: 9 iteraciones desde la directiva (2026-11-17); hasta el 2026-12-09, 8 para 42 disparos esperados (19 %); desde entonces, turnos de la rotación según su peso: 1 iteración y 4 fusiones, una cada 10,0 h de mediana; la última fusión fue hace 84,0 h'), r.lineas.join('\n'));
@@ -1881,6 +1886,11 @@ else:
     assert.ok(lento.lineas.includes('Sin comprobar: elegir.py salió ETIMEDOUT'), lento.lineas.join('\n'));
     // una palabra con «-» delante sería una opción de elegir.py: no se busca
     assert.throws(() => buscar(['pdf', '-x']), (e) => e instanceof LoopError && e.codigo === 2 && /«-x» no es una palabra/.test(e.message));
+    // sin ninguna palabra que el buscador use, su «Ninguna skill coincide» no diría nada del catálogo
+    for (const q of [['de', 'la'], ['???'], ['c++'], ['a', 'b'], ['日本語'], ['para', 'el', 'que']]) {
+      assert.throws(() => buscar(q), (e) => e instanceof LoopError && e.codigo === 2 && /no hay ninguna palabra que el buscador use/.test(e.message), q.join(' '));
+    }
+    assert.equal(buscar(['ui', 'de', 'la']).codigo, 0, 'dos letras que no son vacías sí se buscan');
     const sinCat = buscar(['git'], { env: {}, repo: join(dir, 'otro', 'repo') });
     assert.equal(sinCat.codigo, 5);
     assert.match(sinCat.lineas.at(-1), /^Bitácora: - Skills: no aplica: sin el catálogo de skillsf99 \(no está en SKILLSF99, \$\{XDG_CACHE_HOME:-~\/\.cache\}\/skillsf99\/skillsf99 ni \.\.\/skillsf99; en la nube, add_repo bfigueroa99\/skillsf99/);

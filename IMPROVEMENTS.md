@@ -737,12 +737,14 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 
 - **Arreglo: en el celular el grafo empieza en la primera pantalla y ocupa la mitad** (pedido bfigueroa99/GraphBranch#436, hallazgo GB-3 del estudio de UX). A 390×844, la demo de quien llega dejaba el grafo en y=868, fuera de la primera pantalla, y con unos 230 px de alto. Por debajo de 561 px, las cinco cifras del resumen pasan a chips de una línea, con la cifra y su rótulo. El detalle sigue entero para el lector de pantalla, pero no ocupa lugar. El nivel y la misión del día salen de encima del grafo: siguen en Trofeos, en el menú «Más», que lleva un punto cuando hay trofeos. El grafo deja de tomar «lo que sobra» del panel y mide la mitad de la pantalla (`max(320px, 55svh)`). Así empieza en y≈611 y mide 464 px. No se mueven el campo de conexión, los controles del grafo ni el filtro de ramas.
 - **Reproducción:** `node tools/smoke.mjs --solo "Varios repos a la vez"` con el paso nuevo y el CSS de `dev` → `el grafo empieza en y=868 de 844`.
+- **Hallazgos:** 0 nuevos: el pedido es el hallazgo GB-3 del estudio de UX, y la mirada al celular no encontró otro.
 - **Pruebas que fallan sin el arreglo:** el paso del smoke «en el celular, el grafo empieza en la primera pantalla y ocupa la mitad: cifras en chips, nivel y misión en Trofeos». Con la emulación de un celular (390×844, táctil) y la demo de quien llega, comprueba que el grafo empieza antes del 75 % del alto y mide al menos la mitad, que las cifras no pasan de 110 px, que la franja de nivel no se ve, que el detalle de las cifras no ocupa lugar y que no hay desborde horizontal.
 - README: la línea de la barra superior suma lo del celular.
 - QA: celular (390×844 en es y ar, de izquierda a derecha y de derecha a izquierda, mirado en capturas) y escritorio sin cambios (el CSS va solo por debajo de 561 px); auditoría: la de la puerta.
 - Skills: no aplica: CSS de un solo corte de pantalla, ya cubierto por el Protocolo de QA y el smoke.
 - Arena: no aplica: la forma la da el pedido (chips, el nivel fuera, el grafo más alto).
 - Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- Sentry: sin acceso
 - OMC: plan=— · revisión=— · verificación=—
 - Reclamo: loop/334, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#436 (cerrado al fusionar)

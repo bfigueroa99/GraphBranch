@@ -188,6 +188,7 @@ GB.i18n.define('hi', {
   'game.missionDone': 'मिशन पूरा!',
   'game.combo': 'कॉम्बो ×{n}',
   'game.enable': 'उपलब्धियाँ और चुनौतियाँ दिखाएँ',
+  'game.stripShow': 'ग्राफ़ के ऊपर स्तर और आज का मिशन दिखाएँ',
   'game.help': 'उपलब्धियाँ रिपॉज़िटरी और टीम के कामों का जश्न मनाती हैं, किसी एक व्यक्ति का नहीं। ये सिर्फ़ इसी ब्राउज़र में सहेजी जाती हैं।',
   'mission.merge': { one: '{n} Pull request मर्ज करें', other: '{n} Pull request मर्ज करें' },
   'mission.approve': { one: '{n} Pull request स्वीकृत करें', other: '{n} Pull request स्वीकृत करें' },

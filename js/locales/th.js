@@ -188,6 +188,7 @@ GB.i18n.define('th', {
   'game.missionDone': 'ภารกิจสำเร็จ!',
   'game.combo': 'คอมโบ ×{n}',
   'game.enable': 'แสดงความสำเร็จและภารกิจท้าทาย',
+  'game.stripShow': 'แสดงเลเวลและภารกิจประจำวันเหนือกราฟ',
   'game.help': 'ความสำเร็จมีไว้ฉลองสิ่งที่ repository และทีมทำได้ ไม่ใช่ของบุคคลใดคนหนึ่ง ข้อมูลจะบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น',
   'mission.merge': 'merge Pull request {n} รายการ',
   'mission.approve': 'อนุมัติ Pull request {n} รายการ',

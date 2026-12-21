@@ -188,6 +188,7 @@ GB.i18n.define('sv', {
   'game.missionDone': 'Uppdrag slutfört!',
   'game.combo': 'Kombo ×{n}',
   'game.enable': 'Visa prestationer och utmaningar',
+  'game.stripShow': 'Visa nivån och dagens uppdrag ovanför grafen',
   'game.help': 'Prestationer firar det som repot och teamet åstadkommer, aldrig enskilda personer. De sparas bara i den här webbläsaren.',
   'mission.merge': { one: 'Merga {n} pull request', other: 'Merga {n} pull requests' },
   'mission.approve': { one: 'Godkänn {n} pull request', other: 'Godkänn {n} pull requests' },

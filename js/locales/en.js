@@ -193,6 +193,7 @@ GB.i18n.define('en', {
   'game.missionDone': 'Mission complete!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Show achievements and challenges',
+  'game.stripShow': 'Show the level and the daily mission above the graph',
   'game.help': 'Achievements celebrate what the repository and the team accomplish, never individual people. They are saved only in this browser.',
   'mission.merge': { one: 'Merge {n} pull request', other: 'Merge {n} pull requests' },
   'mission.approve': { one: 'Approve {n} pull request', other: 'Approve {n} pull requests' },

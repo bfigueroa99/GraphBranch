@@ -188,6 +188,7 @@ GB.i18n.define('sw', {
   'game.missionDone': 'Jukumu limekamilika!',
   'game.combo': 'Mfululizo ×{n}',
   'game.enable': 'Onyesha mafanikio na changamoto',
+  'game.stripShow': 'Onyesha kiwango na misheni ya siku juu ya grafu',
   'game.help': 'Mafanikio yanasherehekea kile ambacho hazina na timu hukamilisha, kamwe si mtu mmoja mmoja. Yanahifadhiwa kwenye kivinjari hiki pekee.',
   'mission.merge': { one: 'Unganisha Pull request {n}', other: 'Unganisha Pull request {n}' },
   'mission.approve': { one: 'Kubali Pull request {n}', other: 'Kubali Pull request {n}' },

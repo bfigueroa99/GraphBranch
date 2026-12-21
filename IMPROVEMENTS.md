@@ -784,3 +784,21 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-6 hecho; GB-5 y GB-7 quedan, y sigue abierto)
 - Validado: 1043 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 337, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Iteración 337 · Mantenimiento · QA
+
+- **Arreglo: el nivel y la misión del día ya no se ponen entre el filtro y el grafo de entrada** (pedido bfigueroa99/GraphBranch#438, su punto GB-5 del estudio de UX). La franja «Nivel 1 · 0/50 XP · Misión del día» competía con el grafo en una herramienta para mirar un repo, y a quien solo mira el cero de XP no le dice nada. Ahora viene apagada. Se enciende en Trofeos (menú «Más»), con la casilla nueva **Mostrar el nivel y la misión del día sobre el grafo**, que se recuerda en este navegador (`gameStrip`) y se deshabilita con la capa de juego apagada. Los logros, las misiones, sus avisos y el punto de «Más» siguen como estaban: solo cambia la franja. El texto nuevo (`game.stripShow`) va en los 40 idiomas.
+- **Reproducción:** `node tools/smoke.mjs --solo "Escritorio (1280"` con el paso nuevo y la página de `dev` → `nivel y misión del día: … de entrada, el nivel y la misión se ven sobre el grafo`.
+- **Hallazgos:** 0 nuevos: el pedido es el hallazgo GB-5 del estudio de UX. El paso ajeno «vista de un PR: la ficha de una rama con PR…» falló una vez en la corrida sin el arreglo (`Element is not attached to the DOM`) y pasó en la siguiente: es del pendiente 1 de Deuda (pasos ajenos intermitentes).
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «nivel y misión del día: apagados sobre el grafo de entrada, se encienden desde Trofeos y se recuerdan». Comprueba la franja escondida de entrada, la capa de juego encendida, la casilla sin marcar, y que al marcarla la franja aparece, se recuerda al recargar y se va al desmarcarla.
+- README: Trofeos dice que la franja viene apagada y dónde se enciende.
+- QA: Trofeos con teclado (la casilla nueva, después de la de la capa de juego) y la franja encendida y apagada a 1280×800; auditoría: la de la puerta, con el diálogo de Trofeos.
+- Skills: no aplica: una preferencia más en un diálogo que ya existe.
+- Arena: no aplica: el pedido da la forma (apagada de entrada, encendida en Trofeos).
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- Sentry: sin acceso
+- OMC: plan=— · revisión=— · verificación=—
+- Reclamo: loop/337, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-5 hecho; queda GB-7, y sigue abierto)
+- Validado: pendiente
+- **Siguiente:** iteración 338, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

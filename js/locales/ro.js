@@ -192,6 +192,7 @@ GB.i18n.define('ro', {
   'game.missionDone': 'Misiune îndeplinită!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Afișare realizări și provocări',
+  'game.stripShow': 'Arată nivelul și misiunea zilei deasupra grafului',
   'game.help': 'Realizările sărbătoresc ce obțin depozitul și echipa, niciodată persoane individuale. Sunt salvate doar în acest browser.',
   'mission.merge': { one: 'Îmbinați {n} pull request', few: 'Îmbinați {n} pull request-uri', other: 'Îmbinați {n} de pull request-uri' },
   'mission.approve': { one: 'Aprobați {n} pull request', few: 'Aprobați {n} pull request-uri', other: 'Aprobați {n} de pull request-uri' },

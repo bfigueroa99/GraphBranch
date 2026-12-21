@@ -188,6 +188,7 @@ GB.i18n.define('vi', {
   'game.missionDone': 'Hoàn thành nhiệm vụ!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Hiện thành tích và thử thách',
+  'game.stripShow': 'Hiện cấp độ và nhiệm vụ trong ngày phía trên đồ thị',
   'game.help': 'Thành tích tôn vinh những gì kho lưu trữ và cả nhóm đạt được, không bao giờ nhắm vào cá nhân. Chúng chỉ được lưu trong trình duyệt này.',
   'mission.merge': 'Merge {n} pull request',
   'mission.approve': 'Duyệt {n} pull request',

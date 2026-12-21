@@ -193,6 +193,7 @@ GB.i18n.define('cs', {
   'game.missionDone': 'Mise splněna!',
   'game.combo': 'Kombo ×{n}',
   'game.enable': 'Zobrazovat úspěchy a výzvy',
+  'game.stripShow': 'Zobrazit úroveň a denní misi nad grafem',
   'game.help': 'Úspěchy oslavují, co dokáže repozitář a tým, nikdy jednotlivé lidi. Ukládají se jen v tomto prohlížeči.',
   'mission.merge': { one: 'Sloučit {n} pull request', few: 'Sloučit {n} pull requesty', many: 'Sloučit {n} pull requestu', other: 'Sloučit {n} pull requestů' },
   'mission.approve': { one: 'Schválit {n} pull request', few: 'Schválit {n} pull requesty', many: 'Schválit {n} pull requestu', other: 'Schválit {n} pull requestů' },

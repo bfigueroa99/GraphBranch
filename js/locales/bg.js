@@ -188,6 +188,7 @@ GB.i18n.define('bg', {
   'game.missionDone': 'Мисията е изпълнена!',
   'game.combo': 'Комбо ×{n}',
   'game.enable': 'Показване на постижения и предизвикателства',
+  'game.stripShow': 'Показване на нивото и мисията за деня над графа',
   'game.help': 'Постиженията отбелязват успехите на хранилището и екипа, никога на отделни хора. Пазят се само в този браузър.',
   'mission.merge': { one: 'Слейте {n} pull request', other: 'Слейте {n} pull request-а' },
   'mission.approve': { one: 'Одобрете {n} pull request', other: 'Одобрете {n} pull request-а' },

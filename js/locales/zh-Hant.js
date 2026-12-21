@@ -188,6 +188,7 @@ GB.i18n.define('zh-Hant', {
   'game.missionDone': '任務完成！',
   'game.combo': '連擊 ×{n}',
   'game.enable': '顯示成就與挑戰',
+  'game.stripShow': '在圖上方顯示等級和每日任務',
   'game.help': '成就只慶祝儲存庫與團隊的成果，從不針對個人。成就只會儲存在此瀏覽器中。',
   'mission.merge': '合併 {n} 個 Pull Request',
   'mission.approve': '核准 {n} 個 Pull Request',

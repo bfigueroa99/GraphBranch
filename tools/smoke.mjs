@@ -1122,6 +1122,25 @@ if (seccion('Escritorio (1280×800)'))
     if (!(await page.evaluate(() => document.activeElement?.id === 'st-bitacora'))) throw new Error('al cerrar el panel, el foco no vuelve a la tarjeta');
   });
 
+  await step(page, 'nivel y misión del día: apagados sobre el grafo de entrada, se encienden desde Trofeos y se recuerdan', async () => {
+    const franja = () => page.evaluate(() => !!document.querySelector('#game-strip')?.checkVisibility());
+    if (await franja()) throw new Error('de entrada, el nivel y la misión se ven sobre el grafo');
+    await clickMas(page, '#trophy-btn');
+    await page.waitForSelector('#trophies[open]', { timeout: T(3000) });
+    if (!(await page.isChecked('#game-enable'))) throw new Error('la capa de juego (logros y avisos) quedó apagada');
+    if (await page.isChecked('#game-strip-show')) throw new Error('la casilla de la franja viene marcada');
+    await page.check('#game-strip-show');
+    if (!(await franja())) throw new Error('marcar la casilla no muestra el nivel y la misión');
+    await page.reload();
+    await loaded(page);
+    if (!(await franja())) throw new Error('la franja no se recuerda al recargar');
+    await clickMas(page, '#trophy-btn');
+    await page.waitForSelector('#trophies[open]', { timeout: T(3000) });
+    await page.uncheck('#game-strip-show');
+    await page.keyboard.press('Escape');
+    if (await franja()) throw new Error('desmarcar la casilla no esconde la franja');
+  });
+
   await step(page, 'menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera', async () => {
     const ids = ['health-btn', 'agents-btn', 'constellation-btn', 'trophy-btn', 'loop-btn'];
     const fuera = await page.evaluate((ids) => ids.filter((id) => !document.getElementById(id)?.closest('#more-menu')), ids);

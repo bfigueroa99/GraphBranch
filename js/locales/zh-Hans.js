@@ -188,6 +188,7 @@ GB.i18n.define('zh-Hans', {
   'game.missionDone': '任务完成！',
   'game.combo': '连击 ×{n}',
   'game.enable': '显示成就与挑战',
+  'game.stripShow': '在图上方显示等级和每日任务',
   'game.help': '成就只庆祝仓库和团队的成果，从不针对个人。成就仅保存在此浏览器中。',
   'mission.merge': '合并 {n} 个 Pull Request',
   'mission.approve': '批准 {n} 个 Pull Request',

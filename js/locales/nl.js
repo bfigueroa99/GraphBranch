@@ -188,6 +188,7 @@ GB.i18n.define('nl', {
   'game.missionDone': 'Missie voltooid!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Prestaties en uitdagingen tonen',
+  'game.stripShow': 'Toon het niveau en de dagmissie boven de graaf',
   'game.help': 'Prestaties vieren wat de repository en het team bereiken, nooit individuele personen. Ze worden alleen in deze browser opgeslagen.',
   'mission.merge': { one: '{n} pull request mergen', other: '{n} pull requests mergen' },
   'mission.approve': { one: '{n} pull request goedkeuren', other: '{n} pull requests goedkeuren' },

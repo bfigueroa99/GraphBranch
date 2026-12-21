@@ -813,8 +813,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: un texto más en un botón que ya existe.
 - Arena: no aplica: una sola forma obvia.
 - Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=— (un `<span>` con el código del idioma, su CSS y una línea de JS: lo cubren el paso nuevo y el smoke en 40 idiomas) · verificación=—
 - Reclamo: loop/338, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#438 (GB-6 completo; GB-7 necesita a Benjamin: empaquetar contradice «sin compilación»)
-- Validado: pendiente
+- Validado: 1043 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 339, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)

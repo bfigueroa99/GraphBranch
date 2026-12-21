@@ -25,6 +25,9 @@
                                                   la frontera (tools/frontera.py) sobre lo que se va a publicar: sin
                                                   pruebas borradas ni debilitadas, umbrales ni config de la puerta
                                                   tocados sin declarar; la corre npm run check
+     node tools/loop.mjs --skills <palabras…> [--repo <dir>]
+                                                  busca en el catálogo de skillsf99 (sin red, con una consulta de
+                                                  control) las skills para el ítem o el pendiente elegido
      --archivo <ruta> | --ref <ref>               leen otro IMPROVEMENTS.md: un archivo, o git show <ref>:IMPROVEMENTS.md
 
    La bitácora vive en dos archivos: las últimas entradas en IMPROVEMENTS.md y las anteriores en
@@ -37,9 +40,11 @@
    --publicado: 0 al día · 2 atrasada o sin publicar · 4 no se pudo comprobar.
    --salud: 0 sin acciones · 3 con alguna «Acción:» · 5 sin acceso a origin. --issues: 0, aunque no los pueda leer.
    --rotar: 0 rotada o nada que rotar · 1 formato. --limpiar: 0 bien · 5 sin acceso a origin o push negado.
-   --frontera: 0 en verde · 1 rota · 2 no evaluada (sin python3, sin origin/dev o sin la frontera). */
+   --frontera: 0 en verde · 1 rota · 2 no evaluada (sin python3, sin origin/dev o sin la frontera).
+   --skills: 0 con candidatas · 1 ninguna en el catálogo (el control sí dio) · 2 sin palabras · 5 sin el catálogo o
+             sin comprobar (el control volvió vacío, o falló python3 o elegir.py). */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { hostname, tmpdir } from 'node:os';
+import { homedir, hostname, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -51,7 +56,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** Los ejes del Mapa de alcance, en su orden. */
 export const EJES = ['Fuentes', 'Datos', 'Plataformas', 'Escala', 'Salidas', 'Análisis', 'Público'];
 /** Todos los flags del CLI: --check (R8) comprueba que la skill no nombre otros. */
-export const FLAGS = ['--siguiente', '--check', '--reclamar', '--publicado', '--salud', '--issues', '--rotar', '--limpiar', '--frontera', '--borrar', '--relevo', '--sin-red', '--horas', '--repo', '--archivo', '--ref', '--entrada', '--json', '--help'];
+export const FLAGS = ['--siguiente', '--check', '--reclamar', '--publicado', '--salud', '--issues', '--rotar', '--limpiar', '--frontera', '--skills', '--borrar', '--relevo', '--sin-red', '--horas', '--repo', '--archivo', '--ref', '--entrada', '--json', '--help'];
 /** Horas sin commits a partir de las cuales una rama loop/N se da por abandonada y se puede relevar. Tiene
     que ser menos que CRON_H: si no, el disparo siguiente a una sesión muerta la encuentra «Ocupada» y se
     pierde también ese (loop/128: reclamada el 2026-10-23 a las 16:05 y dejada sin fusionar a las 16:30; el
@@ -98,6 +103,21 @@ export const SKILLS_CLI = 'skills@1.7.4';
 /** La entrada de la bitácora desde la que cada iteración lleva «- Skills:» (qué buscó en el ecosistema de
     skills y qué hizo con lo que encontró, o por qué no aplica). Por posición, como MARCA_ARENA. */
 export const MARCA_SKILLS = 'Cambio de maquinaria: find-skills';
+/** El catálogo de skills de la cuenta: CLAUDE.md (el bloque de skillsf99, pedido de Benjamin del 2026-12-09) manda
+    buscar ahí primero, también para un paso del loop, y afuera (find-skills) solo lo que el catálogo no tiene. Hasta
+    entonces el paso buscaba solo en skills.sh: en 195 iteraciones con «- Skills:», ninguna consultó una skill de
+    afuera (191 «no aplica», 4 descartadas), y desde la 308 el índice no responde desde la nube. --skills corre el
+    buscador del catálogo (elegir.py, solo la biblioteca de Python, sin red) donde lo deja la rotación (SKILLSF99),
+    en la caché de elegir.py o en un clon hermano del repo. */
+export const SKILLSF99 = { script: 'skills/elegir-skills/scripts/elegir.py', indice: 'loop/catalogo.json', cache: ['.cache', 'skillsf99', 'skillsf99'], repo: 'bfigueroa99/skillsf99' };
+/** La consulta de control de --skills: tiene que dar resultados en cualquier catálogo. Si vuelve vacía, la búsqueda
+    no dio «ninguna»: no se pudo comprobar (una búsqueda vacía no es «no hay», §6 de crear-loop en skillsf99). */
+export const CONTROL_SKILLS = 'pruebas';
+/** La entrada de la bitácora desde la que «- Skills:» registra la búsqueda en el catálogo de skillsf99 («no aplica»
+    solo sin el catálogo) y «- Arena:» va solo si la arena corrió: de 221 iteraciones con la viñeta, ninguna la
+    corrió (desde el 2026-12-09 la rotación lanza cada iteración en su sesión, con subagentes, y tampoco: «una sola
+    forma obvia»). Por posición, como MARCA_SKILLS. */
+export const MARCA_CATALOGO = 'Cambio de maquinaria: las skills de skillsf99';
 /** Los ítems de la hoja de ruta hasta este son anteriores a docs/investigacion.md; los que vienen después
     citan su fuente («[inv. AAAA-MM-DD]») o, si son una entrega más de otro, «[parte del ítem K]». */
 export const HOJA_SIN_FUENTE = 26;
@@ -175,16 +195,24 @@ export const PARA_BENJAMIN_MAX = 8;
     (las 15) está en las dos, el de las 0:00 del 2026-11-18 (las 21) ya no llegó y el de las 6:00 (las 3) fue el primero
     solo de la nueva. --salud mide cada tramo
     con su intervalo: con el de ahora para toda la historia, los disparos esperados no cuadraban y cada ventana más
-    larga de antes salía como un hueco (o, con un intervalo más corto que el real, cada una de ahora). */
+    larga de antes salía como un hueco (o, con un intervalo más corto que el real, cada una de ahora).
+    Desde el 2026-12-09, la rotación de turnos de la cuenta (su ficha, con quién dispara y cada cuánto: TAREA.md de
+    bfigueroa99/turnos-loops): cada hora elige qué proyecto corre según su peso, y GraphBranch corre cuando le toca,
+    en su propia sesión. Ese tramo no tiene intervalo (`horas: null`): no hay disparos esperados ni huecos que
+    contar, y no fusionar en días no es una Acción (del 2026-12-18 al 21, 84 h, la rotación no le dio turno y la
+    salud lo daba como «¿el programador está pausado?»). `vivaH` es lo que la rotación tarda en dar por perdida una
+    corrida que no cerró (VIVA_H de su turnos.py): hasta entonces no abre otra del mismo proyecto. */
 export const CADENCIAS = [
   { desde: '2026-10-10T04:32:04Z', horas: 4 },
   { desde: '2026-10-28T18:00:00Z', horas: 2 },
   { desde: '2026-11-16T13:00:00Z', horas: 4.8 },
   { desde: '2026-11-16T18:00:00Z', horas: 6 },
   { desde: '2026-11-17T18:00:00Z', horas: 12 },
+  { desde: '2026-12-09T00:00:00Z', horas: null, vivaH: 6 },
 ];
-/** El intervalo de ahora (el último tramo): RECLAMO_H tiene que ser menor. */
-export const CRON_H = CADENCIAS[CADENCIAS.length - 1].horas;
+/** Lo mínimo que separa una corrida muerta de la siguiente del loop: el intervalo del último tramo o, con la rotación
+    de turnos, lo que ella tarda en dar la corrida por perdida. RECLAMO_H tiene que ser menor. */
+export const CRON_H = CADENCIAS[CADENCIAS.length - 1].horas ?? CADENCIAS[CADENCIAS.length - 1].vivaH;
 export const DESDE_DIRECTIVA = CADENCIAS[0].desde;
 /** Las entradas viejas de la bitácora: --rotar las lleva ahí y deja ROTAR_DEJA en IMPROVEMENTS.md, que cada
     sesión lee (312 KB el 2026-10-25, 248 KB de bitácora). Con más de ROTAR_MAX, --check (R14) avisa: se rota
@@ -214,6 +242,8 @@ node tools/loop.mjs --limpiar [--borrar] [--repo <dir>]
                                              las ramas loop/K de iteraciones ya fusionadas (--borrar: las borra de origin)
 node tools/loop.mjs --frontera [--repo <dir>]
                                              la frontera (tools/frontera.py) sobre lo que se va a publicar (la corre npm run check)
+node tools/loop.mjs --skills <palabras…> [--repo <dir>]
+                                             las skills del catálogo de skillsf99 para el ítem o el pendiente (sin red, con control)
 --archivo <ruta> | --ref <ref>               leen otro IMPROVEMENTS.md: un archivo, o git show <ref>:IMPROVEMENTS.md
 --help                                       esta ayuda`;
 
@@ -775,6 +805,8 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
     const conArena = new Set(marcaArena < 0 ? [] : doc.bitacora.slice(marcaArena + 1).filter((x) => x.n !== null));
     const marcaSkills = doc.bitacora.findIndex((x) => x.n === null && x.titulo.startsWith(MARCA_SKILLS));
     const conSkills = new Set(marcaSkills < 0 ? [] : doc.bitacora.slice(marcaSkills + 1).filter((x) => x.n !== null));
+    const marcaCatalogo = doc.bitacora.findIndex((x) => x.n === null && x.titulo.startsWith(MARCA_CATALOGO));
+    const conCatalogo = new Set(marcaCatalogo < 0 ? [] : doc.bitacora.slice(marcaCatalogo + 1).filter((x) => x.n !== null));
     const marcaGuias = doc.bitacora.findIndex((x) => x.n === null && x.titulo.startsWith(MARCA_GUIAS));
     const conGuias = new Set(marcaGuias < 0 ? [] : doc.bitacora.slice(marcaGuias + 1).filter((x) => x.n !== null));
     const marcaIssues = doc.bitacora.findIndex((x) => x.n === null && x.titulo.startsWith(MARCA_ISSUES));
@@ -792,21 +824,26 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
       if (!it.tipo) e.push(`iteración ${it.n} sin tipo en la cabecera (Expansión · <Eje> o Mantenimiento)`);
       else if (!pedido && it.n % 4 === 3 && it.tipo !== 'Mantenimiento') e.push(`iteración ${it.n} tiene que ser de mantenimiento (${it.n} mod 4 = 3)`);
       else if (!pedido && it.n % 4 !== 3 && it.tipo === 'Mantenimiento' && !it.cuerpo.includes('**Alta**')) e.push(`iteración ${it.n} es de mantenimiento sin un pendiente **Alta** (${it.n} mod 4 = ${it.n % 4})`);
-      // la arena: lo que corrió (N, seed y rondas) o por qué no aplicaba
+      // la arena: lo que corrió (N, seed y rondas) o por qué no aplicaba; desde MARCA_CATALOGO va a mano y la viñeta,
+      // solo si corrió
       if (conArena.has(it)) {
         const arena = it.cuerpo.split('\n').find((l) => RE_ARENA.test(l));
-        if (!arena) e.push(`iteración ${it.n} sin la viñeta «- Arena:» (N, seed, rondas, carta y puntaje del ganador, o «no aplica: <por qué>»)`);
-        else if (/^- Arena:\s*no aplica\b/i.test(arena)) {
+        if (!arena) {
+          if (!conCatalogo.has(it)) e.push(`iteración ${it.n} sin la viñeta «- Arena:» (N, seed, rondas, carta y puntaje del ganador, o «no aplica: <por qué>»)`);
+        } else if (/^- Arena:\s*no aplica\b/i.test(arena)) {
           if (!/^- Arena:\s*no aplica\s*[:,(—–-]\s*\S.{9,}/i.test(arena)) e.push(`iteración ${it.n}: «- Arena: no aplica» sin el porqué`);
         } else if (!/\bN \d+\b/.test(arena) || !/\bseed \d+\b/.test(arena) || !/\b\d+ rondas?\b/.test(arena)) e.push(`iteración ${it.n}: «- Arena:» sin N, seed o rondas («N 4, seed 123, 2 rondas; ganador …»)`);
       }
-      // find-skills: qué buscó y qué hizo con lo que encontró, o por qué no aplicaba
+      // las skills: qué buscó y qué hizo con lo que encontró, o por qué no aplicaba; desde MARCA_CATALOGO la búsqueda
+      // en el catálogo de skillsf99 (--skills) va siempre, y «no aplica» solo vale sin el catálogo
       if (conSkills.has(it)) {
         const skills = it.cuerpo.split('\n').find((l) => RE_SKILLS.test(l));
+        const catalogo = conCatalogo.has(it);
         if (!skills) e.push(`iteración ${it.n} sin la viñeta «- Skills:» (la búsqueda y qué se hizo con la skill, o «no aplica: <por qué>»)`);
         else if (/^- Skills:\s*no aplica\b/i.test(skills)) {
           if (!/^- Skills:\s*no aplica\s*[:,(—–-]\s*\S.{9,}/i.test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» sin el porqué`);
-        } else if (!/"[^"]+"\s*→/.test(skills) || !(/[\w.-]+\/[\w.-]+@[\w.:-]+.*\b(?:consultada|instalada)\b/.test(skills) || /→\s*descartadas?\b/.test(skills))) e.push(`iteración ${it.n}: «- Skills:» sin la consulta y lo que se hizo («"<consulta>" → dueño/repo@skill, consultada (…)», «…, instalada (…)» o «"<consulta>" → descartadas: …»)`);
+          else if (catalogo && !/^- Skills:\s*no aplica\s*[:,(—–-]\s*sin el catálogo de skillsf99\b/i.test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» solo vale sin el catálogo («no aplica: sin el catálogo de skillsf99 (<lo que dijo --skills>)»); con él, la búsqueda (node tools/loop.mjs --skills <palabras>) y lo que se hizo`);
+        } else if (!/"[^"]+"\s*→/.test(skills) || !(/[\w.-]+\/[\w.-]+@[\w.:-]+.*\b(?:consultada|instalada)\b/.test(skills) || /→\s*descartadas?\b/.test(skills) || (catalogo && /→\s*ninguna en el catálogo\b/.test(skills)))) e.push(`iteración ${it.n}: «- Skills:» sin la consulta y lo que se hizo («"<consulta>" → dueño/repo@skill, consultada (…)», «…, instalada (…)»${catalogo ? ', «"<consulta>" → ninguna en el catálogo (…)»' : ''} o «"<consulta>" → descartadas: …»)`);
       }
       // las guías: las skills del mapa (GUIAS.md) que leyó, cada una con su para qué, o por qué ninguna; sin mapa, al
       // menos que existan
@@ -845,7 +882,7 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
     const max = Math.max(0, ...vistos);
     for (let k = 1; k <= max; k++) if (!vistos.has(k)) a.push(`falta la iteración ${k}`);
     if (!its.length) e.push('no hay ninguna «Iteración N» en la bitácora');
-    regla('R5', e, a, `${its.length} iteraciones, 1..${max}, con tipo desde la 20${marca < 0 ? '' : `; ${conProtocolo.size} con el protocolo de QA`}${marcaArena < 0 ? '' : `; ${conArena.size} con «- Arena:»`}${marcaSkills < 0 ? '' : `; ${conSkills.size} con «- Skills:»`}${marcaGuias < 0 ? '' : `; ${conGuias.size} con «- Guías:»`}${marcaSentry < 0 ? '' : `; ${conSentry.size} de Errores o QA con «- Sentry:»`}${marcaIssues < 0 ? '' : `; ${conIssues.size} con «- Issues:»`}`);
+    regla('R5', e, a, `${its.length} iteraciones, 1..${max}, con tipo desde la 20${marca < 0 ? '' : `; ${conProtocolo.size} con el protocolo de QA`}${marcaArena < 0 ? '' : `; ${[...conArena].filter((x) => x.cuerpo.split('\n').some((l) => RE_ARENA.test(l))).length} con «- Arena:»`}${marcaSkills < 0 ? '' : `; ${conSkills.size} con «- Skills:»`}${marcaCatalogo < 0 ? '' : ` (${conCatalogo.size} con el catálogo de skillsf99)`}${marcaGuias < 0 ? '' : `; ${conGuias.size} con «- Guías:»`}${marcaSentry < 0 ? '' : `; ${conSentry.size} de Errores o QA con «- Sentry:»`}${marcaIssues < 0 ? '' : `; ${conIssues.size} con «- Issues:»`}`);
   }
   // R6: la última entrada tiene Validado y un Siguiente que coincide con --siguiente
   {
@@ -1679,16 +1716,23 @@ export function tramos(nums) {
 }
 
 /** Cuántos disparos del programador caben entre a y b (ms), cada tramo de `cadencias` con su intervalo: el primero
-    vale también antes de su fecha y cada uno llega hasta el siguiente. Fraccionario: quien lo usa redondea. */
+    vale también antes de su fecha y cada uno llega hasta el siguiente. Un tramo sin intervalo (la rotación de
+    turnos) no suma. Fraccionario: quien lo usa redondea. */
 export function disparosEntre(a, b, cadencias = CADENCIAS) {
   let total = 0;
   cadencias.forEach((c, i) => {
     const ini = Math.max(a, i ? Date.parse(c.desde) : -Infinity);
     const fin = Math.min(b, i + 1 < cadencias.length ? Date.parse(cadencias[i + 1].desde) : Infinity);
-    if (fin > ini) total += (fin - ini) / (c.horas * 3600e3);
+    if (fin > ini && c.horas) total += (fin - ini) / (c.horas * 3600e3);
   });
   return total;
 }
+
+/** La mediana de una lista de números (null si está vacía). */
+const mediana = (xs) => {
+  const o = [...xs].sort((a, b) => a - b);
+  return o.length ? (o.length % 2 ? o[(o.length - 1) / 2] : (o[o.length / 2 - 1] + o[o.length / 2]) / 2) : null;
+};
 
 /** Las iteraciones que mira la línea «Cumplimiento» de --salud: lo que la skill pide en cada una y no frena nada si
     se salta (medido el 2026-11-08 sobre la bitácora entera: la arena corrió en 0 de 122 iteraciones, find-skills en
@@ -1705,9 +1749,10 @@ const RE_ITEM_DE_LA_HOJA = /\(ítem (\d+) de la hoja de ruta/;
 const RE_PARTE = /\[parte del ítem (\d+)\]/;
 
 /** Las líneas de cumplimiento de --salud (puras): cuántas de las últimas `n` iteraciones registran el verificador
-    de OMC, Skills consultadas y la arena corrida, y cuántas expansiones de un ítem de esfuerzo 3 (las que la skill
-    manda a plan por consenso) llevan su plan; y el aviso de rebanado si toca. Una viñeta que dice «no aplica» o «no
-    disponible», o un `—` en la de OMC, no cuenta como hecho. */
+    de OMC, una búsqueda de skills («- Skills: "<consulta>" → …») y una skill consultada, y cuántas expansiones de un
+    ítem de esfuerzo 3 (las que la skill manda a plan por consenso) llevan su plan; y el aviso de rebanado si toca.
+    Una viñeta que dice «no aplica» o «no disponible», o un `—` en la de OMC, no cuenta como hecho. La arena ya no
+    se cuenta: desde MARCA_CATALOGO es de uso a mano (0 de 221 la corrieron). */
 export function cumplimiento(doc, { n = CUMPLIMIENTO_N, rebanadoN = REBANADO_N, rebanadoMax = REBANADO_MAX } = {}) {
   const its = doc.bitacora.filter((e) => e.n !== null).sort((a, b) => a.n - b.n);
   const ultimas = its.slice(-n);
@@ -1715,16 +1760,12 @@ export function cumplimiento(doc, { n = CUMPLIMIENTO_N, rebanadoN = REBANADO_N, 
   const hoja = new Map(doc.hoja.map((it) => [it.n, it]));
   const itemDe = (e) => +(RE_ITEM_DE_LA_HOJA.exec(e.cuerpo) || [])[1] || null;
   const omc = (e) => vineta(e.cuerpo, RE_OMC) ?? '';
-  const hecha = (e, nombre) => {
-    const v = vineta(e.cuerpo, new RegExp(`^- ${nombre}:\\s*`));
-    return !!v && !/^no (aplica|disponible)\b/i.test(v);
-  };
   const verificadas = ultimas.filter((e) => /verificación=(PASS|FAIL|INCOMPLETE)\b/.test(omc(e))).length;
   const grandes = ultimas.filter((e) => e.tipo === 'Expansión' && hoja.get(itemDe(e))?.puntaje?.e === 3);
   const conPlan = grandes.filter((e) => /plan=(APPROVE|ITERATE|REJECT)\b/.test(omc(e))).length;
-  const skills = ultimas.filter((e) => hecha(e, 'Skills')).length;
-  const arena = ultimas.filter((e) => hecha(e, 'Arena')).length;
-  const lineas = [`Cumplimiento (últimas ${ultimas.length}): verificador ${verificadas}/${ultimas.length} · plan ${conPlan}/${grandes.length} en ítems de esfuerzo 3 · Skills consultadas ${skills}/${ultimas.length} · Arena ${arena}/${ultimas.length}`];
+  const buscadas = ultimas.filter((e) => /^"[^"]+"\s*→/.test(vineta(e.cuerpo, /^- Skills:\s*/) ?? '')).length;
+  const skills = ultimas.filter((e) => /^"[^"]+"\s*→.*[\w.-]+\/[\w.-]+@[\w.:-]+,\s*(?:consultada|instalada)\b/.test(vineta(e.cuerpo, /^- Skills:\s*/) ?? '')).length;
+  const lineas = [`Cumplimiento (últimas ${ultimas.length}): verificador ${verificadas}/${ultimas.length} · plan ${conPlan}/${grandes.length} en ítems de esfuerzo 3 · Skills buscadas ${buscadas}/${ultimas.length}, consultadas ${skills}/${ultimas.length}`];
   // el rebanado: de qué ítem es parte cada una de las últimas capacidades nuevas (su ítem de la hoja lo dice con
   // «[parte del ítem K]»; si el ítem ya no está, la entrada de la bitácora, «parte del ítem K»)
   const capacidades = its.filter((e) => e.tipo === 'Expansión').slice(-rebanadoN);
@@ -1759,12 +1800,24 @@ export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], 
   const its = doc.bitacora.filter((e) => e.n !== null);
   const M = Math.max(0, ...its.map((e) => e.n));
 
-  // cadencia: iteraciones desde la directiva frente a los disparos que tuvo que haber
+  // cadencia: iteraciones desde la directiva frente a los disparos que tuvo que haber; con la rotación de turnos (el
+  // último tramo sin intervalo) no hay disparos esperados: las de antes se cuentan contra los suyos y las de después,
+  // con la mediana entre fusiones
   const esperados = Math.max(0, Math.floor(disparosEntre(t0, ahora, cadencias)));
   const hechas = its.filter((e) => e.n >= 20).length;
   const fusiones = merges.filter((x) => x.fecha >= t0).sort((a, b) => a.fecha - b.fecha);
   const ultima = fusiones.length ? fusiones[fusiones.length - 1].fecha : null;
-  lineas.push(`Cadencia: ${hechas} iteraciones desde la directiva (${desde.slice(0, 10)}) para ${esperados} disparos esperados (${esperados ? Math.round((hechas / esperados) * 100) : 100} %)${ultima ? `; la última fusión fue hace ${horasDe(ahora - ultima)} h` : ''}`);
+  const ult = cadencias[cadencias.length - 1];
+  const turnos = !ult.horas && cadencias.length > 1 && ahora >= Date.parse(ult.desde) ? ult : null;
+  const haceUltima = ultima ? `; la última fusión fue hace ${horasDe(ahora - ultima)} h` : '';
+  if (!turnos) lineas.push(`Cadencia: ${hechas} iteraciones desde la directiva (${desde.slice(0, 10)}) para ${esperados} disparos esperados (${esperados ? Math.round((hechas / esperados) * 100) : 100} %)${haceUltima}`);
+  else {
+    const corte = ult.desde.slice(0, 10);
+    const antes = its.filter((e) => e.n >= 20 && e.fecha < corte).length;
+    const enTurnos = fusiones.filter((x) => x.fecha >= Date.parse(ult.desde)).map((x) => x.fecha);
+    const med = mediana(enTurnos.slice(1).map((f, i) => f - enTurnos[i]));
+    lineas.push(`Cadencia: ${hechas} iteraciones desde la directiva (${desde.slice(0, 10)}); hasta el ${corte}, ${antes} para ${esperados} disparos esperados (${esperados ? Math.round((antes / esperados) * 100) : 100} %); desde entonces, turnos de la rotación según su peso: ${hechas - antes} iteraciones y ${enTurnos.length} fusiones${med === null ? '' : `, una cada ${horasDe(med)} h de mediana`}${haceUltima}`);
+  }
   // sin la historia entera, lo de antes del primer merge visible no es un hueco: es lo que el clon no trajo
   const visible = superficial && fusiones.length ? fusiones[0].fecha : t0;
   if (superficial) lineas.push(`Clon superficial: ${BASE} se ve desde ${fusiones.length ? fechaUTC(visible) : 'ningún merge'} UTC; los huecos anteriores no se miden (git fetch --unshallow origin)`);
@@ -1780,7 +1833,13 @@ export function diagnostico({ ahora = Date.now(), doc, texto = '', merges = [], 
     else lineas.push(`Hueco: ${fechaUTC(puntos[i - 1])} → ${i === puntos.length - 1 ? 'ahora' : fechaUTC(puntos[i])} UTC (${horasDe(puntos[i] - puntos[i - 1])} h, ${k === 1 ? 'un disparo' : `unos ${k} disparos`} sin iteración)`);
   }
   if (viejos.length) lineas.push(`Huecos de hace más de ${HUECOS_DIAS} días: ${viejos.length} (${horasDe(viejos.reduce((x, y) => x + y, 0))} h en total), ya pasados`);
-  if (ultima && ahora - ultima > 24 * 3600e3) accion(`el loop no fusiona nada desde hace ${horasDe(ahora - ultima)} h: anotarlo en Para Benjamin (¿el programador está pausado o sin cuota?)`);
+  // con la rotación de turnos, días sin fusionar son días sin turno (su peso lo eligió Benjamin): la sesión que lee esto
+  // tuvo turno y no tiene nada que anotar; lo que sí es del loop (una corrida que murió) lo dicen Vencida y Corridas
+  // muertas
+  if (ultima && ahora - ultima > 24 * 3600e3) {
+    if (!turnos) accion(`el loop no fusiona nada desde hace ${horasDe(ahora - ultima)} h: anotarlo en Para Benjamin (¿el programador está pausado o sin cuota?)`);
+    else lineas.push(`Sin fusionar desde hace ${horasDe(ahora - ultima)} h: con la rotación de turnos el proyecto corre cuando le toca por su peso (TAREA.md de bfigueroa99/turnos-loops; el peso se elige en PantherIA, Turnos), así que no es una Acción ni va a Para Benjamin; una corrida que murió sale en «Vencida» y en «Corridas muertas»`);
+  }
 
   // reclamos: las ramas loop/K
   const loops = ramas.filter((r) => /^loop\/\d+$/.test(r.nombre));
@@ -2147,10 +2206,56 @@ export function frontera({ repo = root, python = 'python3', print = console.log 
   }
 }
 
+/* ------------------------------------------------------------------ skills */
+
+/** Dónde está el catálogo de skillsf99: SKILLSF99 (lo exporta la rotación de turnos), la caché de elegir.py
+    (~/.cache/skillsf99/skillsf99) o un clon hermano del repo; el primero que trae el buscador y su índice. */
+export function catalogoSkills({ env = process.env, repo = root, home = homedir() } = {}) {
+  const candidatos = [env.SKILLSF99, join(home, ...SKILLSF99.cache), join(repo, '..', 'skillsf99')].filter(Boolean);
+  for (const c of candidatos) if (existsSync(join(c, SKILLSF99.script)) && existsSync(join(c, SKILLSF99.indice))) return resolve(c);
+  return null;
+}
+
+/** --skills: las skills del catálogo de skillsf99 para las palabras del ítem o del pendiente, con el buscador del
+    catálogo (elegir.py, en modo aislado: solo su biblioteca) y una consulta de control que tiene que dar resultados.
+    Imprime las candidatas (las que el repo ya tiene van marcadas) y la forma de la viñeta «- Skills:». Devuelve el
+    código de salida: 0 con candidatas, 1 ninguna (con el control en verde), 5 sin catálogo o sin comprobar. */
+export function buscarSkills(palabras, { repo = root, env = process.env, home = homedir(), python = 'python3', print = console.log } = {}) {
+  const consulta = palabras.join(' ').trim();
+  if (!consulta) throw new LoopError('--skills necesita de 1 a 4 palabras del ítem o del pendiente, en inglés o en español', 2);
+  const detalle = (err) => ((err || '').trim() ? `: ${primera(err)}` : '');
+  const sin = (motivo) => {
+    print(`Sin comprobar: ${motivo}`);
+    print(`Bitácora: - Skills: no aplica: sin el catálogo de skillsf99 (${motivo})`);
+    return 5;
+  };
+  const cat = catalogoSkills({ env, repo, home });
+  if (!cat) return sin(`no está en SKILLSF99, ~/${SKILLSF99.cache.join('/')} ni ../skillsf99; en la nube, add_repo ${SKILLSF99.repo} y export SKILLSF99=<su clon>`);
+  const elegir = (args) => spawnSync(python, ['-I', join(cat, SKILLSF99.script), '--repo', cat, 'buscar', ...args, '--proyecto', repo], { encoding: 'utf8', timeout: 60000 });
+  const control = elegir([CONTROL_SKILLS, '-n', '1']);
+  if (control.error || control.status !== 0 || !control.stdout.trim()) return sin(`la consulta de control («${CONTROL_SKILLS}») no dio resultados (${control.error?.code ?? `salió ${control.status}`}${detalle(control.stderr)})`);
+  const r = elegir([...consulta.split(/\s+/), '-n', '8']);
+  const commit = git(cat, ['rev-parse', '--short=7', 'HEAD']).stdout.trim();
+  const donde = `${cat}${commit ? ` en ${commit}` : ''}`;
+  if (r.status === 0 && r.stdout.trim()) {
+    print(`Catálogo de skillsf99 (${donde}) para «${consulta}»:`);
+    print(r.stdout.trimEnd());
+    print(`Leer la que calza, entera: ${join(cat, 'skills', '<nombre>', 'SKILL.md')} (la marcada «[ya está en el proyecto]», la del repo)`);
+    print(`Bitácora: - Skills: "${consulta}" → ${SKILLSF99.repo}@<skill>, consultada (<qué se tomó>), o "${consulta}" → descartadas: <skill> (<por qué no calza>); la que el repo ya tiene se lee por su ruta del repo`);
+    return 0;
+  }
+  if (r.status === 1 && /Ninguna skill coincide/.test(r.stdout)) {
+    print(`Ninguna en el catálogo de skillsf99 (${donde}) para «${consulta}»; la consulta de control («${CONTROL_SKILLS}») sí dio. Afuera, find-skills (CONSTRUIR.md), si hay red.`);
+    print(`Bitácora: - Skills: "${consulta}" → ninguna en el catálogo de skillsf99 (<lo que dio find-skills, o por qué no se buscó afuera>)`);
+    return 1;
+  }
+  return sin(`elegir.py salió ${r.error?.code ?? r.status}${detalle(r.stderr)}`);
+}
+
 /* --------------------------------------------------------------------- CLI */
 
 function opciones(argv) {
-  const o = { modo: null, json: false, relevo: false, borrar: false, sinRed: false, horas: RECLAMO_H, repo: root, archivo: null, ref: null, entrada: null, help: false };
+  const o = { modo: null, json: false, relevo: false, borrar: false, sinRed: false, horas: RECLAMO_H, repo: root, archivo: null, ref: null, entrada: null, help: false, palabras: [] };
   const valor = (i, flag) => {
     if (i + 1 >= argv.length) throw new LoopError(`${flag} necesita un valor`, 1);
     return argv[i + 1];
@@ -2168,7 +2273,11 @@ function opciones(argv) {
     else if (a === '--ref') o.ref = valor(i++, a);
     else if (a === '--entrada') o.entrada = valor(i++, a);
     else if (a === '--help' || a === '-h') o.help = true;
-    else throw new LoopError(`opción desconocida: ${a} (node tools/loop.mjs --help)`, 1);
+    else if (a === '--skills') {
+      // las palabras de la búsqueda: todo lo que sigue hasta el próximo flag
+      o.modo = 'skills';
+      while (i + 1 < argv.length && !argv[i + 1].startsWith('--')) o.palabras.push(argv[++i]);
+    } else throw new LoopError(`opción desconocida: ${a} (node tools/loop.mjs --help)`, 1);
   }
   if (!(o.horas > 0)) throw new LoopError('--horas necesita un número de horas mayor que 0', 1);
   return o;
@@ -2262,6 +2371,7 @@ async function main(argv) {
   if (o.modo === 'salud') return salud({ sinRed: o.sinRed, repo: o.repo });
   if (o.modo === 'limpiar') return limpiar({ borrar: o.borrar, repo: o.repo });
   if (o.modo === 'frontera') return frontera({ repo: o.repo });
+  if (o.modo === 'skills') return buscarSkills(o.palabras, { repo: o.repo });
   const p = await publicado();
   console.log(p.linea);
   return p.codigo;

@@ -180,10 +180,13 @@ dice cómo, en «Construir».
   antes, y el seed queda en la bitácora.
 - **Autorización:** estas reglas reemplazan los pasos de la skill que piden un sí antes de empezar y
   antes de aplicar el ganador: nadie mira en vivo.
-- **Registro:** desde la entrada «Cambio de maquinaria: la arena en el loop», cada iteración lleva
-  `- Arena:` con N, seed, rondas, la carta del ganador y su puntaje, o «no aplica: <por qué>».
-  `node tools/loop.mjs --check` lo exige (R5) y vigila que la skill `iteracion` corra la arena con su
-  ruta y con `--agents` de 1 a 8 (R8). `.arena/` no se versiona.
+- **Registro:** la iteración que la corre lleva `- Arena:` con N, seed, rondas, la carta del ganador y
+  su puntaje; `node tools/loop.mjs --check` vigila ese formato (R5) y que la skill `iteracion` corra la
+  arena con su ruta y con `--agents` de 1 a 8 (R8). `.arena/` no se versiona. Desde «Cambio de
+  maquinaria: la arena en el loop» la viñeta era de todas; desde «Cambio de maquinaria: las skills de
+  skillsf99» va solo si corrió: de 221 iteraciones con ella, ninguna la corrió (todas, «una sola forma
+  obvia»), y una viñeta que siempre dice «no aplica» no cambia nada. La arena sigue a mano, para cuando
+  Benjamin la pida o el plan deje dos o más enfoques de verdad.
 
 ### Skills de afuera: find-skills
 
@@ -194,8 +197,11 @@ experta para el dominio de la tarea (WebGL, Electron, una PWA, accesibilidad, Pl
 la lee entera, la consulta y, si la aplicó y va a servir otra vez, la deja como skill del proyecto. La
 skill `iteracion` dice cómo, en «Construir».
 
+- **Primero skillsf99:** desde el 2026-12-09 `CLAUDE.md` manda buscar en el catálogo de la cuenta
+  (skillsf99) antes que afuera. `node tools/loop.mjs --skills <palabras>` lo busca con su `elegir.py`, y
+  corre antes una consulta de control para que «ninguna» no sea un catálogo que no responde.
 - **Cuándo:** con la tarea ya elegida y antes de construir, una búsqueda por iteración (hasta 3
-  consultas), de cualquier tipo. Si la tarea no la necesita (es mecánica, o ya la cubren la directiva o
+  consultas), de cualquier tipo, solo si el catálogo no tiene. Si la tarea no la necesita (es mecánica, o ya la cubren la directiva o
   una skill del repo) o no hay red, no aplica, y la bitácora dice por qué. No cambia qué se construye ni
   la proporción de la regla 2.
 - **Filtro:** los installs de skills.sh se inflan, así que no deciden. Pasa solo una skill de un repo
@@ -209,7 +215,9 @@ skill `iteracion` dice cómo, en «Construir».
   instalan con `-g -y`: nadie mira en vivo.
 - **Registro:** desde la entrada «Cambio de maquinaria: find-skills en el loop», cada iteración lleva
   `- Skills:` con la consulta y lo que se hizo (consultada, instalada o descartadas, con el motivo), o
-  «no aplica: <por qué>». `node tools/loop.mjs --check` lo exige (R5) y vigila que la skill `iteracion`
+  «no aplica: <por qué>». Desde «Cambio de maquinaria: las skills de skillsf99» la línea es la que deja
+  `--skills`: la skill del catálogo que se consultó, «ninguna en el catálogo» o «no aplica: sin el
+  catálogo de skillsf99 (…)»; otro «no aplica» ya no pasa (de 195 líneas, 191 lo eran). `node tools/loop.mjs --check` lo exige (R5) y vigila que la skill `iteracion`
   corra `npx skills@1.7.4` con `DISABLE_TELEMETRY=1` y solo `find`, `use` y `add --copy` (R8).
 
 ### Guías del repo: las skills vendorizadas
@@ -729,4 +737,38 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Reclamo: loop/332, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#434 (cerrado al fusionar)
 - Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Cambio de maquinaria: las skills de skillsf99, la arena a mano y la rotación de turnos
+
+- **Motivo:** una revisión de los loops de la cuenta, desde afuera del loop (no es una iteración numerada y la
+  proporción de la regla 2 sigue igual). Tres pasos no hacían lo que decían. Las skills: desde el 2026-12-09
+  `CLAUDE.md` manda buscar primero en el catálogo de skillsf99, y la skill solo buscaba en skills.sh; de 195
+  iteraciones con `- Skills:`, ninguna consultó una skill (191 «no aplica», 4 descartadas), y desde la 308 el índice
+  no responde desde la nube. La arena: de 221 iteraciones con `- Arena:`, ninguna la corrió («una sola forma
+  obvia»). La cadencia: `CADENCIAS` seguía en «cada 12 h», pero desde el 2026-12-09 la rotación de turnos elige el
+  proyecto por su peso, y el 2026-12-21 `--salud` dio «Acción: el loop no fusiona nada desde hace 84,5 h» cuando
+  solo no le había tocado turno.
+- **Lo nuevo:** `node tools/loop.mjs --skills <palabras>` busca en el catálogo de skillsf99 (`SKILLSF99`, la caché de
+  `elegir.py` o `../skillsf99`) con su `elegir.py`, sin red y con una consulta de control: sale 0 con candidatas
+  (y la ruta para leerlas), 1 si no hay ninguna (el control sí dio) y 5 sin el catálogo o sin comprobar, y deja la
+  línea de la bitácora. Desde esta entrada, R5 pide en `- Skills:` esa búsqueda (consultada, descartadas o «ninguna
+  en el catálogo»; «no aplica» solo «sin el catálogo de skillsf99») y `- Arena:` solo si la arena corrió, con su
+  formato de siempre. La línea `Cumplimiento` de `--salud` cuenta skills buscadas y consultadas y ya no la arena.
+  `CADENCIAS` suma el tramo de la rotación sin intervalo: no hay disparos esperados ni huecos desde el 2026-12-09, la
+  cadencia se dice con la mediana entre fusiones y días sin fusionar son una línea sin Acción (lo del loop sigue en
+  «Vencida» y «Corridas muertas»); `CRON_H` pasa a las 6 h en que la rotación da por perdida una corrida
+  (`RECLAMO_H` sigue en 1,5). La skill (paso 2, plantilla y «Programador»), `CONSTRUIR.md`, la directiva (Arena y
+  find-skills), el comando de OpenCode y `CLAUDE.md` lo dicen.
+- **Comprobado:** `--skills github projects graphql` contra el clon de skillsf99 → `github-ops` y `project-flow-ops`
+  (sale 0); `--skills zzqxw` → «Ninguna en el catálogo…; la consulta de control sí dio» (sale 1); sin catálogo
+  (`HOME` vacío y otro `--repo`) → «Sin comprobar» (sale 5). `--salud` de hoy: «…desde entonces, turnos de la
+  rotación según su peso: 11 iteraciones y 12 fusiones, una cada 17,4 h de mediana…» y «Sin fusionar desde hace
+  85,0 h…», sin la Acción; `Cumplimiento (últimas 20): … Skills buscadas 1/20, consultadas 0/20`.
+- **Pruebas que fallan sin el cambio:** `tools/loop.test.mjs` suma siete: R5 con la marca del catálogo, la rotación
+  de turnos en `--salud` (con y sin su tramo), `catalogoSkills`, las salidas 0, 1 y 5 de `--skills` (con un
+  `elegir.py` falso, el control vacío, sin python3 y sin palabras), que la línea que deja cada salida pase R5, y el
+  CLI. Cada guarda se vio fallar al quitarla del código: el tramo sin intervalo, la cadencia de turnos, el «no
+  aplica» sin catálogo, la consulta de control, la arena opcional y el conteo de consultadas.
+- Validado: pendiente de la puerta.
 - **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

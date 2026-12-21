@@ -24,7 +24,7 @@ el archivo con ese número); Mantenimiento, si la iteración es de mantenimiento
 bitácora (el formato). Los ítems hechos (`docs/HOJA.md`) y las entradas viejas (`docs/BITACORA.md`) son historia:
 se buscan con `grep` y no se leen enteros. Del README, solo las secciones que el cambio toca. Siete protocolos de
 esta skill viven aparte, en su carpeta, y se leen solo cuando su paso lo dice:
-`GUIAS.md` (la skill del repo de cada paso), `CONSTRUIR.md` (skills de afuera, plan por consenso y arena),
+`GUIAS.md` (la skill del repo de cada paso), `CONSTRUIR.md` (skills de skillsf99 y de afuera, plan por consenso y arena),
 `MANTENIMIENTO.md` (el de cada subtipo), `REANUDAR.md` (una iteración vencida), `REPONER.md` (la hoja de ruta),
 `ISSUES.md` (los issues de GitHub) y `ARNES.md` (la frontera y la guardia).
 
@@ -78,8 +78,8 @@ clon sigue superficial, `--check` lo avisa en R3 y `--salud` y `--reclamar` lo c
   iteración pasa a arreglarlo (como un pendiente Alta, `[Errores]` o `[Deuda]`) y lo dice la bitácora.
 - El prompt: solo si abrió la sesión la Routine (pausada: «Programador»), su primer mensaje se compara con
   `.claude/skills/iteracion/PROMPT.md` (el salto de línea final no cuenta) y, si difiere, va a Para Benjamin, una
-  vez (no se corrige sola); con la rotación, a mano o en OpenCode no hay nada que comparar. Que falten disparos
-  lo mide `--salud`, no la sesión.
+  vez (no se corrige sola); con la rotación, a mano o en OpenCode no hay nada que comparar. Una corrida que murió
+  la mide `--salud` («Vencida», «Corridas muertas»), no la sesión.
 
 ## 1. Reclamar
 
@@ -126,8 +126,9 @@ la iteración y cuándo no; las que se leen van a `- Guías:`. Después, en este
   ```
 
   Busca sin red, con una consulta de control. Sale 0 con candidatas: la que calza se lee entera por su ruta y se
-  consulta. Sale 5 sin el catálogo o sin comprobar. Sale 1 si no tiene nada: recién ahí, **Skills de afuera**
-  (`find-skills`), que aplica si la tarea entra en un dominio donde una guía experta ahorra errores y hay red.
+  consulta; si ninguna calza (el buscador devuelve también coincidencias flojas), se descartan con su porqué. Sale
+  5 sin el catálogo o sin comprobar. Si sale 1, o ninguna calzó: **Skills de afuera** (`find-skills`), que aplica
+  si la tarea entra en un dominio donde una guía experta ahorra errores y hay red.
   Imprime la forma de la viñeta `- Skills: …`.
 - **Plan por consenso** (receta 1 de `.claude/skills/omc/SKILL.md`): solo en una **expansión grande** (su ítem
   tiene esfuerzo 3, el `e` de su `a×i/e`, o la entrega toca la web y el escritorio a la vez: `js/` y

@@ -760,8 +760,9 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   (y la ruta para leerlas), 1 si no hay ninguna (el control sí dio) y 5 sin el catálogo o sin comprobar, y deja la
   línea de la bitácora. Desde esta entrada, R5 pide en `- Skills:` lo que dio el catálogo (una skill suya
   consultada, instalada o descartada con su porqué, o «ninguna en el catálogo de skillsf99 (…)», con lo de afuera
-  dentro; «no aplica» solo «sin el catálogo de skillsf99 (<lo que dijo>)»; nunca la plantilla sin llenar) y
-  `- Arena:` solo si la arena corrió, con su formato de siempre. La línea `Cumplimiento` de `--salud` cuenta skills buscadas y consultadas y ya no la arena.
+  dentro; «no aplica» solo «sin el catálogo de skillsf99 (…)» con el motivo que imprimió `--skills`; nunca la
+  plantilla sin llenar) y `- Arena:` solo si la arena corrió, con su formato de siempre (escrita de otra forma, no
+  pasa). La línea `Cumplimiento` de `--salud` cuenta skills buscadas y consultadas y ya no la arena.
   `CADENCIAS` suma el tramo de la rotación sin intervalo: no hay disparos esperados ni huecos desde el 2026-12-09, la
   cadencia se dice con la mediana entre fusiones y días sin fusionar son una línea sin Acción (lo del loop sigue en
   «Vencida» y «Corridas muertas»); `CRON_H` pasa a las 6 h en que la rotación da por perdida una corrida
@@ -778,13 +779,18 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   cuelga, sin python3, sin palabras o con una que empieza con «-»), que la línea que deja cada salida pase R5, y el
   CLI. Cada guarda se vio fallar al quitarla del código: el tramo sin intervalo, la cadencia de turnos, el «no
   aplica» sin catálogo, la consulta de control, la arena opcional y el conteo de consultadas.
-- **Revisión:** adversaria (otra sesión, con la tarea y el rango, sin esta entrada) · veredicto: no está listo ·
-  ciclos: 1 · hallazgos: 1 bloquea, 4 importantes, 4 menores, 0 descartados. Bloqueaba: la directiva todavía decía
+- **Revisión:** adversaria (otra sesión por ciclo, con la tarea y el rango, sin esta entrada) · veredicto: no está
+  listo · ciclos: 2 · hallazgos: 2 bloquean, 8 importantes, 8 menores, 0 descartados. Ciclo 1: Bloqueaba: la directiva todavía decía
   «no aplica, y la bitácora dice por qué» para la arena y para find-skills (corregida, con la línea 3 de este archivo,
   `GUIAS.md`, el README y una nota en el pedido 6 de Para Benjamin). Importantes, arreglados con su prueba: R5
   aceptaba «no aplica: sin el catálogo» sin motivo, una skill de afuera sin rastro del catálogo y la plantilla sin
   llenar; una palabra con «-» llegaba a `elegir.py` como opción; un `elegir.py` que revienta sale 1 como «ninguna» y
   no había prueba. Menores, arreglados: comillas en la consulta, `XDG_CACHE_HOME`, comillas invertidas en el conteo
-  de consultadas y la prosa de la arena.
+  de consultadas y la prosa de la arena. Ciclo 2: bloqueaba que una arena mal escrita («- **Arena:**», vacía) pasara
+  como «no corrió»; importantes: «no aplica» con cualquier paréntesis, `<canvas>` tomado por la plantilla, el
+  comando de OpenCode con la arena de antes, y find-skills casi inalcanzable porque el buscador devuelve también
+  coincidencias flojas (ahora se busca afuera también si ninguna calzó); menores: varias descartadas juntas,
+  mayúsculas, la última línea del error de Python y la prosa de la skill. Todo arreglado con su prueba, salvo que
+  R5 no puede saber si una skill nombrada existe en el catálogo (queda: `--check` no depende de tener el clon).
 - Validado: pendiente de la puerta.
 - **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

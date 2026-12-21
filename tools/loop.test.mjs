@@ -565,6 +565,14 @@ describe('check()', () => {
     // lo que no prueba una búsqueda en el catálogo: sin el porqué, una skill de afuera sola, descartadas sin nombre ni
     // motivo, y la plantilla que imprime --skills sin llenar
     assert.match(texto(con('\n- Skills: no aplica: sin el catálogo de skillsf99'), 'R5'), /iteración 31: «- Skills: no aplica» solo vale sin el catálogo y con lo que dijo --skills/);
+    // el motivo es el que imprime --skills, no uno cualquiera entre paréntesis
+    assert.match(texto(con('\n- Skills: no aplica: sin el catálogo de skillsf99 (un arreglo de una línea)'), 'R5'), /solo vale sin el catálogo y con lo que dijo --skills/);
+    assert.equal(nivel(con('\n- Skills: no aplica: sin el catálogo de skillsf99 (elegir.py salió 1: RuntimeError: x)'), 'R5'), 'ok');
+    // un porqué de verdad, varias descartadas juntas, mayúsculas y una etiqueta HTML que no es la plantilla
+    assert.match(texto(con('\n- Skills: "x" → ninguna en el catálogo de skillsf99 (.)'), 'R5'), /sin lo que dio el catálogo de skillsf99/);
+    assert.equal(nivel(con('\n- Skills: "x" → descartadas: bfigueroa99/skillsf99@a-b, bfigueroa99/skillsf99@c-d (no calzan)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "x" → Ninguna en el catálogo de skillsf99 (sin red para find-skills)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "canvas" → bfigueroa99/skillsf99@three, consultada (el `<canvas>` con aria-label)'), 'R5'), 'ok');
     for (const malo of ['"webgl" → otro/repo@three, consultada (algo)', '"x" → descartadas:', '"x" → descartadas: a11y-web (no calza)', '"x" → ninguna en el catálogo']) {
       assert.match(texto(con(`\n- Skills: ${malo}`), 'R5'), /iteración 31: «- Skills:» sin lo que dio el catálogo de skillsf99/, malo);
     }
@@ -577,6 +585,10 @@ describe('check()', () => {
     assert.equal(nivel(con(`${sk}\n- Arena: N 4, seed 412977, 2 rondas; ganador A3 (prototipo), 81,5 a 74`), 'R5'), 'ok');
     assert.match(texto(con(`${sk}\n- Arena: ganó la A3, muy bien.`), 'R5'), /iteración 31: «- Arena:» sin N, seed o rondas/);
     assert.match(texto(con(`${sk}\n- Arena: no aplica.`), 'R5'), /iteración 31: «- Arena: no aplica» sin el porqué/);
+    // escrita de otra forma no es «no corrió»: antes de la marca era «sin la viñeta», y sigue sin pasar
+    for (const mal of ['- **Arena:** ganó la 3', '- arena: ganó la 3', '- Arena:']) {
+      assert.match(texto(con(`${sk}\n${mal}`), 'R5'), /iteración 31: la viñeta de la arena va como «- Arena: N 4/, mal);
+    }
     // antes de la marca, lo de antes: la arena se exige y «ninguna en el catálogo» no es una forma válida
     const antes = check(fixture({ entradas: [...lista, ...marcas, it31(sk), catalogo] }), { log: LOG });
     assert.match(texto(antes, 'R5'), /iteración 31 sin la viñeta «- Arena:»/);
@@ -1863,7 +1875,7 @@ else:
     // Python sale 1 también con una excepción: sin «Ninguna skill coincide», no es «ninguna»
     const crash = buscar(['crash']);
     assert.equal(crash.codigo, 5, crash.lineas.join('\n'));
-    assert.ok(crash.lineas.includes('Sin comprobar: elegir.py salió 1: Traceback (most recent call last):'), crash.lineas.join('\n'));
+    assert.ok(crash.lineas.includes('Sin comprobar: elegir.py salió 1: RuntimeError: el índice está corrupto'), crash.lineas.join('\n'));
     const lento = buscar(['lento'], { timeoutMs: 1500 });
     assert.equal(lento.codigo, 5);
     assert.ok(lento.lineas.includes('Sin comprobar: elegir.py salió ETIMEDOUT'), lento.lineas.join('\n'));
@@ -1883,7 +1895,8 @@ else:
     const llenar = (l) => l.replace('<skill>', 'github-api').replace(/<[^>]+>/g, 'lo que se tomó');
     const conCandidatas = buscar(['github', 'graphql']).lineas.at(-1).replace(/^Bitácora: /, '');
     const [consultada, descartadas] = conCandidatas.replace(/; la que el repo .*$/, '').split(', o ');
-    const lineas = [consultada, `- Skills: ${descartadas}`, buscar(['"zzqxw"']).lineas.at(-1), buscar(['git'], { env: {}, repo: join(dir, 'otro', 'repo') }).lineas.at(-1)]
+    const sinComprobar = [buscar(['git'], { env: {}, repo: join(dir, 'otro', 'repo') }), buscar(['zzqxw'], { env: { SKILLSF99: mudo } }), buscar(['roto']), buscar(['crash'])].map((r) => r.lineas.at(-1));
+    const lineas = [consultada, `- Skills: ${descartadas}`, buscar(['"zzqxw"']).lineas.at(-1), ...sinComprobar]
       .map((l) => llenar(l.replace(/^Bitácora: /, '')));
     assert.equal(lineas[1], '- Skills: "github graphql" → descartadas: bfigueroa99/skillsf99@github-api (lo que se tomó)');
     const marcas = [`${MARCA_PROTOCOLO}, rotación y salud`, `${MARCA_SKILLS} en el loop`, `${MARCA_CATALOGO}, la arena a mano`].map((titulo) => entrada({ titulo }));
@@ -1898,7 +1911,7 @@ else:
     const env = { ...process.env, SKILLSF99: bueno, HOME: nadie };
     const sin = spawnSync(process.execPath, [loop, '--skills', '--repo', repo], { encoding: 'utf8', env });
     assert.equal(sin.status, 2, sin.stdout + sin.stderr);
-    assert.match(sin.stderr, /--skills necesita de 1 a 4 palabras/);
+    assert.match(sin.stderr, /--skills necesita palabras del ítem o del pendiente/);
     const opcion = spawnSync(process.execPath, [loop, '--skills', 'pdf', '-h'], { encoding: 'utf8', env });
     assert.equal(opcion.status, 2, opcion.stdout + opcion.stderr);
     const r = spawnSync(process.execPath, [loop, '--skills', 'github', 'graphql', '--repo', repo], { encoding: 'utf8', env });

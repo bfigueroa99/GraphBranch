@@ -118,6 +118,10 @@ export const CONTROL_SKILLS = 'pruebas';
     corrió (desde el 2026-12-09 la rotación lanza cada iteración en su sesión, con subagentes, y tampoco: «una sola
     forma obvia»). Por posición, como MARCA_SKILLS. */
 export const MARCA_CATALOGO = 'Cambio de maquinaria: las skills de skillsf99';
+/** Cómo empieza el motivo de «no aplica: sin el catálogo de skillsf99 (…)» que imprime --skills: R5 no acepta otro. */
+export const SIN_CATALOGO = ['no está en SKILLSF99', 'la consulta de control', 'elegir.py salió'];
+/** Los huecos de la plantilla que imprime --skills: una línea que todavía los tiene no se llenó. */
+const RE_PLANTILLA_SKILLS = /<(?:skill|nombre|consulta|qué se tomó|por qué no calza|lo que dijo|lo que dio find-skills[^<>]*)>/;
 /** Los ítems de la hoja de ruta hasta este son anteriores a docs/investigacion.md; los que vienen después
     citan su fuente («[inv. AAAA-MM-DD]») o, si son una entrega más de otro, «[parte del ítem K]». */
 export const HOJA_SIN_FUENTE = 26;
@@ -828,7 +832,11 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
       // solo si corrió
       if (conArena.has(it)) {
         const arena = it.cuerpo.split('\n').find((l) => RE_ARENA.test(l));
-        if (!arena) {
+        // desde MARCA_CATALOGO falta si no corrió, pero una viñeta de la arena escrita de otra forma («- **Arena:**»,
+        // «- arena:», vacía) no es «no corrió»: es un registro que no se lee
+        const otra = !arena && it.cuerpo.split('\n').find((l) => /^-\s*(?:\*\*)?arena(?:\*\*)?\s*:/i.test(l));
+        if (otra) e.push(`iteración ${it.n}: la viñeta de la arena va como «- Arena: N 4, seed …, 2 rondas; ganador …» («${corta(otra, 40)}»)`);
+        else if (!arena) {
           if (!conCatalogo.has(it)) e.push(`iteración ${it.n} sin la viñeta «- Arena:» (N, seed, rondas, carta y puntaje del ganador, o «no aplica: <por qué>»)`);
         } else if (/^- Arena:\s*no aplica\b/i.test(arena)) {
           if (!/^- Arena:\s*no aplica\s*[:,(—–-]\s*\S.{9,}/i.test(arena)) e.push(`iteración ${it.n}: «- Arena: no aplica» sin el porqué`);
@@ -843,13 +851,15 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
         if (!skills) e.push(`iteración ${it.n} sin la viñeta «- Skills:» (la búsqueda y qué se hizo con la skill, o «no aplica: <por qué>»)`);
         else if (/^- Skills:\s*no aplica\b/i.test(skills)) {
           if (!/^- Skills:\s*no aplica\s*[:,(—–-]\s*\S.{9,}/i.test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» sin el porqué`);
-          else if (catalogo && !/^- Skills:\s*no aplica\s*[:,(—–-]\s*sin el catálogo de skillsf99\s*\(\s*\S[^)]{4,}/i.test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» solo vale sin el catálogo y con lo que dijo --skills («no aplica: sin el catálogo de skillsf99 (<lo que dijo>)»); con él, la búsqueda (node tools/loop.mjs --skills <palabras>) y lo que se hizo`);
+          else if (catalogo && !new RegExp(`^- Skills:\\s*no aplica:\\s*sin el catálogo de skillsf99\\s*\\((?:${SIN_CATALOGO.join('|')})`, 'i').test(skills)) e.push(`iteración ${it.n}: «- Skills: no aplica» solo vale sin el catálogo y con lo que dijo --skills («no aplica: sin el catálogo de skillsf99 (no está en SKILLSF99…», «(la consulta de control…» o «(elegir.py salió…»); con él, la búsqueda (node tools/loop.mjs --skills <palabras>) y lo que se hizo`);
         } else if (catalogo) {
           // desde la marca, la línea nombra lo que dio el catálogo: una skill suya (consultada, instalada o descartada,
           // con el porqué) o «ninguna en el catálogo» (y, después, lo de afuera); nunca la plantilla sin llenar
           const deCatalogo = `${SKILLSF99.repo.replace('/', '\\/')}@[\\w.:-]+`;
-          if (/<[^<>\s][^<>]*>/.test(skills)) e.push(`iteración ${it.n}: «- Skills:» con la plantilla de --skills sin llenar («${corta(skills.match(/<[^<>]*>/)[0], 30)}»)`);
-          else if (!/"[^"]+"\s*→/.test(skills) || !(new RegExp(`${deCatalogo},\\s*(?:consultada|instalada)\\s*\\(\\S`).test(skills) || new RegExp(`→\\s*descartadas?:\\s*${deCatalogo}\\s*\\(\\S`).test(skills) || /→\s*ninguna en el catálogo de skillsf99\s*\(\S/.test(skills))) e.push(`iteración ${it.n}: «- Skills:» sin lo que dio el catálogo de skillsf99 («"<consulta>" → ${SKILLSF99.repo}@<skill>, consultada (…)», «"<consulta>" → descartadas: ${SKILLSF99.repo}@<skill> (…)» o «"<consulta>" → ninguna en el catálogo de skillsf99 (…)»: la línea Bitácora de node tools/loop.mjs --skills)`);
+          const porque = '\\(\\s*\\S[^)]{2,}';
+          const hueco = skills.match(RE_PLANTILLA_SKILLS);
+          if (hueco) e.push(`iteración ${it.n}: «- Skills:» con la plantilla de --skills sin llenar («${hueco[0]}»)`);
+          else if (!/"[^"]+"\s*→/.test(skills) || !(new RegExp(`${deCatalogo},\\s*(?:consultada|instalada)\\s*${porque}`, 'i').test(skills) || new RegExp(`→\\s*descartadas?:\\s*${deCatalogo}(?:\\s*,\\s*(?:${deCatalogo}|[\\w.:-]+))*\\s*${porque}`, 'i').test(skills) || new RegExp(`→\\s*ninguna en el catálogo de skillsf99\\s*${porque}`, 'i').test(skills))) e.push(`iteración ${it.n}: «- Skills:» sin lo que dio el catálogo de skillsf99 («"<consulta>" → ${SKILLSF99.repo}@<skill>, consultada (…)», «"<consulta>" → descartadas: ${SKILLSF99.repo}@<skill> (…)» o «"<consulta>" → ninguna en el catálogo de skillsf99 (…)»: la línea Bitácora de node tools/loop.mjs --skills)`);
         } else if (!/"[^"]+"\s*→/.test(skills) || !(/[\w.-]+\/[\w.-]+@[\w.:-]+.*\b(?:consultada|instalada)\b/.test(skills) || /→\s*descartadas?\b/.test(skills))) e.push(`iteración ${it.n}: «- Skills:» sin la consulta y lo que se hizo («"<consulta>" → dueño/repo@skill, consultada (…)», «…, instalada (…)» o «"<consulta>" → descartadas: …»)`);
       }
       // las guías: las skills del mapa (GUIAS.md) que leyó, cada una con su para qué, o por qué ninguna; sin mapa, al
@@ -2232,11 +2242,15 @@ export function catalogoSkills({ env = process.env, repo = root, home = homedir(
 export function buscarSkills(palabras, { repo = root, env = process.env, home = homedir(), python = 'python3', print = console.log, timeoutMs = 60000 } = {}) {
   // sin comillas: la consulta va entre comillas en la bitácora
   const consulta = palabras.join(' ').replace(/"/g, '').replace(/\s+/g, ' ').trim();
-  if (!consulta) throw new LoopError('--skills necesita de 1 a 4 palabras del ítem o del pendiente, en inglés o en español', 2);
+  if (!consulta) throw new LoopError('--skills necesita palabras del ítem o del pendiente (de 2 a 4 rinden más), en inglés o en español', 2);
   // una palabra con «-» delante, elegir.py la tomaría por una opción (y su error, por un catálogo que no está)
   const opcion = consulta.split(' ').find((w) => w.startsWith('-'));
   if (opcion) throw new LoopError(`--skills: «${opcion}» no es una palabra de búsqueda (empieza con «-»)`, 2);
-  const detalle = (err) => ((err || '').trim() ? `: ${primera(err)}` : '');
+  // de un error de Python, la última línea (la excepción), no la primera («Traceback …»)
+  const detalle = (err) => {
+    const l = (err || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    return l.length ? `: ${l[l.length - 1]}` : '';
+  };
   const sin = (motivo) => {
     print(`Sin comprobar: ${motivo}`);
     print(`Bitácora: - Skills: no aplica: sin el catálogo de skillsf99 (${motivo})`);

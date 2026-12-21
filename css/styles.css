@@ -9421,40 +9421,41 @@ html.tv #sw-log .sw-log-list {
   }
 }
 
-/* la práctica de git en una pantalla ancha (pedido GraphBranch#437, hallazgo GB-4): en una columna al lado del grafo, de
+/* la práctica de git en una pantalla ancha (desde 1240 px: más angosta, el grafo quedaría en menos de 400 px de ancho; pedido GraphBranch#437, hallazgo GB-4): en una columna al lado del grafo, de
    todo su alto, en vez de una franja debajo que lo dejaba en 200 px y se desplazaba dentro con el selector cortado */
-@media (min-width: 1100px) {
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) {
+@media (min-width: 1240px) {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(320px, 36%, 440px);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > * {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > * {
     grid-column: 1 / -1;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .panel-head {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .panel-head {
     grid-row: 1;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .game-strip {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .game-strip {
     grid-row: 2;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .token-banner {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .token-banner {
     grid-row: 3;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .graph-stage,
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .agents-board {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .graph-stage,
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .agents-board {
     grid-column: 1;
     grid-row: 4;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .practice {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .practice {
     grid-column: 2;
     grid-row: 4;
-    margin: 0 8px 0 0;
+    margin: 0;
+    margin-inline-end: 8px;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .agk-panel {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .agk-panel {
     grid-row: 5;
   }
-  html:not(.tv) .graph-panel:has(> .practice:not([hidden])) > .hint {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .hint {
     grid-row: 6;
   }
 }

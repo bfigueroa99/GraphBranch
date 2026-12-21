@@ -5457,6 +5457,17 @@ html:not([data-lang]) .toasts {
 .lang-btn {
   position: relative;
 }
+/* el globo y el código del idioma elegido («ES», «ZH-HANS»): el selector, invisible encima, sigue siendo el control */
+.icon-btn.lang-btn {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 5px;
+  padding-inline: 7px 8px;
+}
+.lang-code {
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.02em;
+}
 .lang-btn select {
   position: absolute;
   inset: 0;

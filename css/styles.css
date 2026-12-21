@@ -460,6 +460,12 @@ kbd {
 .more-item .trophy-count {
   position: static;
 }
+.more-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+}
 /* los tres grupos de la barra (en vivo · explorar · preferencias), separados por una raya fina */
 .ctl-sep {
   flex: none;

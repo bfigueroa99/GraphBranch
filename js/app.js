@@ -2122,6 +2122,7 @@
 
   function renderGame(v = game?.view()) {
     el.trophyCount.hidden = !v?.count;
+    $('#more-dot').hidden = !v?.count; // los trofeos viven en «Más»: un punto en él dice que hay (su cifra, adentro)
     if (v) el.trophyCount.textContent = U.fmtNum(v.count);
     // con la cifra a la vista, el nombre la lleva (WCAG 2.5.3): «Trofeos 3»
     el.trophyBtn.setAttribute('aria-label', v?.count ? `${t('game.trophies')} ${U.fmtNum(v.count)}` : t('game.trophies'));
@@ -3442,7 +3443,7 @@
   el.agentsGraph.addEventListener('change', () => setAgentGraph(el.agentsGraph.checked));
   $('#ag-key-close').addEventListener('click', () => {
     setAgentGraph(false);
-    (el.agentsBtn.offsetParent ? el.agentsBtn : shownGraph().wrap)?.focus?.({ preventScroll: true }); // el foco no cae a <body>
+    (el.agentsBtn.offsetParent ? el.agentsBtn : $('#more-btn').offsetParent ? $('#more-btn') : shownGraph().wrap)?.focus?.({ preventScroll: true }); // el foco no cae a <body>
   });
   el.agKeyFold.addEventListener('click', () => {
     foldAgentKey(!agKeyOpen);
@@ -3921,6 +3922,16 @@
       more.open = false;
       if (focus) summary.focus({ preventScroll: true });
     };
+    // en una barra angosta «Más» puede quedar al principio de su fila y el panel, alineado a su final, salirse de
+    // la pantalla: al abrirlo se corre lo justo para que entre (con transform, igual en los dos sentidos de escritura)
+    const panel = $('#more-panel');
+    more.addEventListener('toggle', () => {
+      panel.style.transform = '';
+      if (!more.open) return;
+      const r = panel.getBoundingClientRect();
+      const dx = Math.max(0, 8 - r.left) - Math.max(0, r.right - (innerWidth - 8));
+      if (dx) panel.style.transform = `translateX(${Math.round(dx)}px)`;
+    });
     let volver = false;
     $('#more-panel').addEventListener('click', (e) => {
       if (!more.open || !e.target.closest('button')) return; // la paleta de comandos los pulsa con el menú cerrado
@@ -4875,6 +4886,7 @@
 
   /** Entra o sale del modo TV. `user`: viene de un clic (solo así se puede pedir pantalla completa). */
   function setTV(on, user = false) {
+    if (on) $('#more-menu').open = false; // el modo TV esconde la barra: el menú «Más» no queda abierto detrás
     if (tv.on === on) return;
     tv.on = on;
     const root = document.documentElement;

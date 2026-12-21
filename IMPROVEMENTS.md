@@ -727,7 +727,7 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: un desplegable nativo (`<details>`) que cubren el protocolo de Accesibilidad y la auditoría del repo.
 - Arena: no aplica: la forma la da el pedido (un menú «Más» con texto).
 - Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=6 hallazgos (4 arreglados, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, al cerrar Agentes el foco iba al grafo y no a «Más» (arreglado); MEDIUM, en una barra angosta el panel podía salirse de la pantalla (se corre al abrir: mirado a 320, 600 y 700 px, en es y ar); MEDIUM, la cifra de trofeos ya no se veía en la barra (un punto en «Más» cuando hay); LOW, el modo TV dejaba el menú abierto detrás (se cierra); LOW, Esc con el menú abierto y el foco afuera cierra también lo que tenga el foco (queda: los dos se cierran con el mismo Esc); LOW, el oyente de cierre solo ve los diálogos del HTML (son todos los de la app) · verificación=—
 - Reclamo: loop/333, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#435 (cerrado al fusionar); #373 verificado y cerrado (Benjamin le quitó `loop:necesita-humano`), y su punto sale de Para Benjamin. Las 84 h sin fusionar que dio `--salud` son de la rotación de turnos-loops, que reparte los turnos entre los proyectos según las prioridades de PantherIA; esta iteración es parte de una corrida a mano de diez.
 - Validado: pendiente

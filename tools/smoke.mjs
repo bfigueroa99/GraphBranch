@@ -160,20 +160,45 @@ async function openPage(contextOptions = {}) {
     Elegir `heads[3]` a ciegas fallaba con la demo viva: una etiqueta puede estar fuera de la vista (`display: none`)
     o saliendo (`.exit`), y entonces el foco no llega y Enter no abre su ficha. Se lleva el grafo al último commit
     (End) para que haya etiquetas, y se prueban las primeras 6 a la vista, salvo la rama por defecto. */
+/** Las puntas de rama del 2D, buscadas de nuevo justo antes de usar cada una: el 2D repinta sus etiquetas (un cambio de
+    idioma, un dato nuevo de la demo) y un `ElementHandle` tomado antes queda suelto, y `focus` falla con «Element is not
+    attached to the DOM» (pendiente 1 de Deuda: «vista de un PR…», iteraciones 325 y 339). `sel` elige las puntas;
+    `fn(h)` recibe cada una recién buscada por su rama y devuelve algo para cortar, o nada para seguir. */
+async function cadaPunta(page, sel, fn) {
+  const names = await page.$$eval(sel, (hs) => hs.map((h) => h.__name));
+  const buscar = (n) => page.evaluateHandle(([s, name]) => [...document.querySelectorAll(s)].find((h) => h.__name === name) || null, [sel, n]);
+  for (const name of names) {
+    for (let intento = 0; intento < 2; intento++) {
+      const h = (await buscar(name)).asElement();
+      if (!h) break; // la rama ya no tiene punta (se fusionó)
+      try {
+        const r = await fn(h, name);
+        if (r) return r;
+        break;
+      } catch (e) {
+        if (intento || !/not attached to the DOM/.test(e.message)) throw e; // se repintó entre buscarla y usarla: otra vez
+      }
+    }
+  }
+  return null;
+}
+
 async function openBranchTip(page, inner) {
   await page.focus('#graph');
   await page.keyboard.press('End');
   await page.waitForFunction(() => [...document.querySelectorAll('#graph svg .head[role=button]:not(.exit)')].some((h) => getComputedStyle(h).display !== 'none'), null, { timeout: T(3000) });
-  const shown = [];
-  for (const h of await page.$$('#graph svg .head[role=button]:not(.exit)')) if (await h.isVisible()) shown.push(h);
-  for (const h of shown.slice(0, 6)) {
-    if (await h.evaluate((n) => n.classList.contains('default'))) continue; // la rama por defecto no se oculta
+  let probadas = 0;
+  const found = await cadaPunta(page, '#graph svg .head[role=button]:not(.exit)', async (h) => {
+    if (probadas >= 6 || !(await h.isVisible())) return null;
+    if (await h.evaluate((n) => n.classList.contains('default'))) return null; // la rama por defecto no se oculta
+    probadas++;
     await h.focus();
     await page.keyboard.press('Enter');
-    const found = await page.waitForSelector(`#graph .tip:not([hidden]) ${inner}`, { timeout: T(1000) }).catch(() => null);
-    if (found) return found;
-    await page.keyboard.press('Escape');
-  }
+    const tip = await page.waitForSelector(`#graph .tip:not([hidden]) ${inner}`, { timeout: T(1000) }).catch(() => null);
+    if (!tip) await page.keyboard.press('Escape');
+    return tip;
+  });
+  if (found) return found;
   throw new Error(`ninguna de las primeras 6 ramas a la vista abrió su ficha con ${inner}`);
 }
 
@@ -1831,17 +1856,16 @@ if (seccion('Escritorio (1280×800)'))
   await step(page, 'vista de un PR: la ficha de una rama con PR muestra su descripción y comentarios al pulsar, sin consultar api.github.com', () => quietaConPr(page, async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');
-    const heads = await page.$$('#graph svg .head[role=button]');
-    let btn = null;
     const seen = []; // de cada punta, su rama y qué botones trae su ficha: si falla, el error dice dónde (pendiente 1)
-    for (const h of heads) {
+    const btn = await cadaPunta(page, '#graph svg .head[role=button]', async (h, name) => {
       await h.focus();
       await page.keyboard.press('Enter');
-      btn = await page.$('#graph .tip .tip-prview');
-      if (btn) break;
-      seen.push(await h.evaluate((e) => `${e.__name}: ${[...document.querySelectorAll('#graph .tip .tip-actions button')].map((b) => b.className).join(' ') || (document.querySelector('#graph .tip') ? 'sin botones' : 'sin ficha')}`));
+      const b = await page.$('#graph .tip .tip-prview');
+      if (b) return b;
+      seen.push(await page.evaluate((n) => `${n}: ${[...document.querySelectorAll('#graph .tip .tip-actions button')].map((x) => x.className).join(' ') || (document.querySelector('#graph .tip') ? 'sin botones' : 'sin ficha')}`, name));
       await page.keyboard.press('Escape');
-    }
+      return null;
+    });
     if (!btn) {
       const st = await page.evaluate(() => ({ prs: document.querySelector('#st-prs')?.textContent, url: location.search, vista2d: document.querySelector('#view-2d')?.getAttribute('aria-pressed') })); // un filtro o una rama oculta quedan en la URL
       throw new Error(`ninguna ficha de rama con PR trae «Ver descripción y comentarios» (${JSON.stringify({ ...st, puntas: seen })})`);

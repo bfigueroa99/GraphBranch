@@ -36,6 +36,7 @@ GB.i18n.define('vi', {
   'ctl.notify.title': 'Thông báo hệ thống khi tab chạy nền',
   'ctl.notify.label': 'Thông báo hệ thống',
   'ctl.settings': 'Cài đặt và token',
+  'ctl.more': 'Thêm',
   'ctl.language': 'Ngôn ngữ',
 
   /* ---------- trạng thái kết nối ---------- */

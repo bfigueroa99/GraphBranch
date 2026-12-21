@@ -36,6 +36,7 @@ GB.i18n.define('fi', {
   'ctl.notify.title': 'Järjestelmäilmoitukset, kun välilehti on taustalla',
   'ctl.notify.label': 'Järjestelmäilmoitukset',
   'ctl.settings': 'Asetukset ja token',
+  'ctl.more': 'Lisää',
   'ctl.language': 'Kieli',
 
   /* ---------- yhteyden tila ---------- */

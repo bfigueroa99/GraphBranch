@@ -41,6 +41,7 @@ GB.i18n.define('en', {
   'ctl.notify.title': 'System notifications when the tab is in the background',
   'ctl.notify.label': 'System notifications',
   'ctl.settings': 'Settings and token',
+  'ctl.more': 'More',
   'ctl.language': 'Language',
 
   /* ---------- connection status ---------- */

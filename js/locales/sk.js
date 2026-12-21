@@ -36,6 +36,7 @@ GB.i18n.define('sk', {
   'ctl.notify.title': 'Systémové oznámenia, keď je karta na pozadí',
   'ctl.notify.label': 'Systémové oznámenia',
   'ctl.settings': 'Nastavenia a token',
+  'ctl.more': 'Viac',
   'ctl.language': 'Jazyk',
 
   /* ---------- connection status ---------- */

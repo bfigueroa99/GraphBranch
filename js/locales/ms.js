@@ -36,6 +36,7 @@ GB.i18n.define('ms', {
   'ctl.notify.title': 'Pemberitahuan sistem apabila tab berada di latar belakang',
   'ctl.notify.label': 'Pemberitahuan sistem',
   'ctl.settings': 'Tetapan dan token',
+  'ctl.more': 'Lagi',
   'ctl.language': 'Bahasa',
 
   /* ---------- status sambungan ---------- */

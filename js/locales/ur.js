@@ -36,6 +36,7 @@ GB.i18n.define('ur', {
   'ctl.notify.title': 'ٹیب پس منظر میں ہونے پر سسٹم نوٹیفکیشنز',
   'ctl.notify.label': 'سسٹم نوٹیفکیشنز',
   'ctl.settings': 'سیٹنگز اور ٹوکن',
+  'ctl.more': 'مزید',
   'ctl.language': 'زبان',
 
   /* ---------- connection status ---------- */

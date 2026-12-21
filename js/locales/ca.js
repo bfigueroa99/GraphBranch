@@ -36,6 +36,7 @@ GB.i18n.define('ca', {
   'ctl.notify.title': 'Notificacions del sistema quan la pestanya és en segon pla',
   'ctl.notify.label': 'Notificacions del sistema',
   'ctl.settings': 'Configuració i token',
+  'ctl.more': 'Més',
   'ctl.language': 'Idioma',
 
   /* ---------- estat de la connexió ---------- */

@@ -36,6 +36,7 @@ GB.i18n.define('cs', {
   'ctl.notify.title': 'Systémová oznámení, když je karta na pozadí',
   'ctl.notify.label': 'Systémová oznámení',
   'ctl.settings': 'Nastavení a token',
+  'ctl.more': 'Více',
   'ctl.language': 'Jazyk',
 
   /* ---------- stav připojení ---------- */

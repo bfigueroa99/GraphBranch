@@ -36,6 +36,7 @@ GB.i18n.define('fil', {
   'ctl.notify.title': 'Mga system notification kapag nasa background ang tab',
   'ctl.notify.label': 'Mga system notification',
   'ctl.settings': 'Mga setting at token',
+  'ctl.more': 'Iba pa',
   'ctl.language': 'Wika',
 
   /* ---------- connection status ---------- */

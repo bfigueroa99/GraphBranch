@@ -36,6 +36,7 @@ GB.i18n.define('id', {
   'ctl.notify.title': 'Notifikasi sistem saat tab berada di latar belakang',
   'ctl.notify.label': 'Notifikasi sistem',
   'ctl.settings': 'Pengaturan dan token',
+  'ctl.more': 'Lainnya',
   'ctl.language': 'Bahasa',
 
   /* ---------- status koneksi ---------- */

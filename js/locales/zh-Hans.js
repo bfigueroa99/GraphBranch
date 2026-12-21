@@ -36,6 +36,7 @@ GB.i18n.define('zh-Hans', {
   'ctl.notify.title': '标签页在后台时发送系统通知',
   'ctl.notify.label': '系统通知',
   'ctl.settings': '设置和令牌',
+  'ctl.more': '更多',
   'ctl.language': '语言',
 
   /* ---------- 连接状态 ---------- */

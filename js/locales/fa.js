@@ -36,6 +36,7 @@ GB.i18n.define('fa', {
   'ctl.notify.title': 'اعلان‌های سیستم هنگامی که زبانه در پس‌زمینه است',
   'ctl.notify.label': 'اعلان‌های سیستم',
   'ctl.settings': 'تنظیمات و توکن',
+  'ctl.more': 'بیشتر',
   'ctl.language': 'زبان',
 
   /* ---------- connection status ---------- */

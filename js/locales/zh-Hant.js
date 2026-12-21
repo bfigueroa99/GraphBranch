@@ -36,6 +36,7 @@ GB.i18n.define('zh-Hant', {
   'ctl.notify.title': '分頁在背景時顯示系統通知',
   'ctl.notify.label': '系統通知',
   'ctl.settings': '設定與權杖',
+  'ctl.more': '更多',
   'ctl.language': '語言',
 
   /* ---------- 連線狀態 ---------- */

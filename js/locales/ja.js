@@ -36,6 +36,7 @@ GB.i18n.define('ja', {
   'ctl.notify.title': 'タブがバックグラウンドのときにシステム通知を表示',
   'ctl.notify.label': 'システム通知',
   'ctl.settings': '設定とトークン',
+  'ctl.more': 'その他',
   'ctl.language': '言語',
 
   /* ---------- 接続状態 ---------- */

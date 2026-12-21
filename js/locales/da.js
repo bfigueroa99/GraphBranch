@@ -36,6 +36,7 @@ GB.i18n.define('da', {
   'ctl.notify.title': 'Systemnotifikationer, når fanen er i baggrunden',
   'ctl.notify.label': 'Systemnotifikationer',
   'ctl.settings': 'Indstillinger og token',
+  'ctl.more': 'Mere',
   'ctl.language': 'Sprog',
 
   /* ---------- forbindelsesstatus ---------- */

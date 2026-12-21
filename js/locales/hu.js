@@ -36,6 +36,7 @@ GB.i18n.define('hu', {
   'ctl.notify.title': 'Rendszerértesítések, amikor a lap a háttérben van',
   'ctl.notify.label': 'Rendszerértesítések',
   'ctl.settings': 'Beállítások és token',
+  'ctl.more': 'Továbbiak',
   'ctl.language': 'Nyelv',
 
   /* ---------- kapcsolat állapota ---------- */

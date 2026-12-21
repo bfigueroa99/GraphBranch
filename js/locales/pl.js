@@ -36,6 +36,7 @@ GB.i18n.define('pl', {
   'ctl.notify.title': 'Powiadomienia systemowe, gdy karta działa w tle',
   'ctl.notify.label': 'Powiadomienia systemowe',
   'ctl.settings': 'Ustawienia i token',
+  'ctl.more': 'Więcej',
   'ctl.language': 'Język',
 
   /* ---------- stan połączenia ---------- */

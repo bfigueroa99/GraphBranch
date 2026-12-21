@@ -36,6 +36,7 @@ GB.i18n.define('sw', {
   'ctl.notify.title': 'Arifa za mfumo wakati kichupo kiko mandharinyuma',
   'ctl.notify.label': 'Arifa za mfumo',
   'ctl.settings': 'Mipangilio na token',
+  'ctl.more': 'Zaidi',
   'ctl.language': 'Lugha',
 
   /* ---------- hali ya muunganisho ---------- */

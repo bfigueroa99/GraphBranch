@@ -36,6 +36,7 @@ GB.i18n.define('sv', {
   'ctl.notify.title': 'Systemaviseringar när fliken ligger i bakgrunden',
   'ctl.notify.label': 'Systemaviseringar',
   'ctl.settings': 'Inställningar och token',
+  'ctl.more': 'Mer',
   'ctl.language': 'Språk',
 
   /* ---------- anslutningsstatus ---------- */

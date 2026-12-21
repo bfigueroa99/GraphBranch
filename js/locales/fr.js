@@ -36,6 +36,7 @@ GB.i18n.define('fr', {
   'ctl.notify.title': 'Notifications système lorsque l’onglet est en arrière-plan',
   'ctl.notify.label': 'Notifications système',
   'ctl.settings': 'Paramètres et jeton',
+  'ctl.more': 'Plus',
   'ctl.language': 'Langue',
 
   /* ---------- état de la connexion ---------- */

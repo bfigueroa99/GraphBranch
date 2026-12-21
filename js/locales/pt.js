@@ -36,6 +36,7 @@ GB.i18n.define('pt', {
   'ctl.notify.title': 'Notificações do sistema quando a aba está em segundo plano',
   'ctl.notify.label': 'Notificações do sistema',
   'ctl.settings': 'Configurações e token',
+  'ctl.more': 'Mais',
   'ctl.language': 'Idioma',
 
   /* ---------- estado da conexão ---------- */

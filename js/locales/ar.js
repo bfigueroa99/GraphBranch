@@ -36,6 +36,7 @@ GB.i18n.define('ar', {
   'ctl.notify.title': 'إشعارات النظام عندما تكون علامة التبويب في الخلفية',
   'ctl.notify.label': 'إشعارات النظام',
   'ctl.settings': 'الإعدادات ورمز الوصول',
+  'ctl.more': 'المزيد',
   'ctl.language': 'اللغة',
 
   /* ---------- connection status ---------- */

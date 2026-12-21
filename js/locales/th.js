@@ -36,6 +36,7 @@ GB.i18n.define('th', {
   'ctl.notify.title': 'การแจ้งเตือนจากระบบเมื่อแท็บอยู่เบื้องหลัง',
   'ctl.notify.label': 'การแจ้งเตือนจากระบบ',
   'ctl.settings': 'การตั้งค่าและ token',
+  'ctl.more': 'เพิ่มเติม',
   'ctl.language': 'ภาษา',
 
   /* ---------- connection status ---------- */

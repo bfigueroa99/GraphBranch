@@ -36,6 +36,7 @@ GB.i18n.define('hr', {
   'ctl.notify.title': 'Sistemske obavijesti kad je kartica u pozadini',
   'ctl.notify.label': 'Sistemske obavijesti',
   'ctl.settings': 'Postavke i token',
+  'ctl.more': 'Više',
   'ctl.language': 'Jezik',
 
   /* ---------- stanje veze ---------- */

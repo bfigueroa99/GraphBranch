@@ -36,6 +36,7 @@ GB.i18n.define('ro', {
   'ctl.notify.title': 'Notificări de sistem când fila este în fundal',
   'ctl.notify.label': 'Notificări de sistem',
   'ctl.settings': 'Setări și token',
+  'ctl.more': 'Mai multe',
   'ctl.language': 'Limbă',
 
   /* ---------- starea conexiunii ---------- */

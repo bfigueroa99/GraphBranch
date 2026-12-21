@@ -63,6 +63,7 @@ test('?project=dueño/N abre el tablero del project en columnas por Status, y un
   await expect(board.locator('#pj-redacted')).toHaveText('Ítems que no puedes ver: 1');
   await board.locator('.pj-go').first().click();
   await expect(page.locator('#project')).not.toHaveAttribute('open');
+  await page.locator('#more-btn').click(); // el tablero vive en el menú «Más» (pedido GraphBranch#435)
   await page.locator('#project-btn').click();
   await expect(board.locator('.pj-col').first()).toBeVisible();
   expect(problems).toEqual([]);

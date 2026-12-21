@@ -779,8 +779,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: un cambio de dos textos en los 40 idiomas, cubierto por `check-i18n` y la prueba nueva.
 - Arena: no aplica: el pedido da los nombres.
 - Guías: ninguna: la reproducción es la prueba nueva, vista fallar sin el arreglo.
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=— (solo textos de dos claves en los 40 idiomas y las esperas de las e2e: lo cubren `check-i18n`, la prueba nueva y el smoke en los 40 idiomas) · verificación=—
 - Reclamo: loop/336, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-6 hecho; GB-5 y GB-7 quedan, y sigue abierto)
-- Validado: pendiente
+- Validado: 1043 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 337, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

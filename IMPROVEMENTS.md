@@ -797,8 +797,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Arena: no aplica: el pedido da la forma (apagada de entrada, encendida en Trofeos).
 - Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
 - Sentry: sin acceso
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=4 hallazgos (0 arreglados, 4 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, si el paso nuevo del smoke falla a mitad deja `gameStrip` guardado para los siguientes de la sección (solo tras un fallo, que ya pone la puerta en rojo); LOW, en el celular la casilla no muestra la franja (el CSS del #436 la esconde ahí) y no lo dice; LOW, con la capa de juego apagada la casilla queda deshabilitada sin decir por qué; LOW, la preferencia no se sincroniza entre pestañas abiertas del navegador · verificación=—
 - Reclamo: loop/337, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-5 hecho; queda GB-7, y sigue abierto)
-- Validado: pendiente
+- Validado: 1043 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 338, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

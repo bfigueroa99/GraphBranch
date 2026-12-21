@@ -1053,6 +1053,11 @@ kbd {
 .pr-link[hidden] {
   display: none;
 }
+.pr-make {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line-strong);
+}
 .pr-make summary {
   min-height: 32px;
   display: flex;
@@ -1100,9 +1105,11 @@ kbd {
   max-height: 9.5em;
   min-height: 3.2em;
   overflow-y: auto;
-  padding: 6px 8px;
-  border-radius: 7px;
-  background: var(--surface);
+  /* la salida de la terminal: sin caja, con una raya a un lado, para que no parezca otro campo donde escribir (lo es la
+     línea de «$ git», con su borde; pedido GraphBranch#437) */
+  padding: 4px 8px;
+  border-inline-start: 2px solid var(--line-strong);
+  background: transparent;
   font: 400 12px/1.5 var(--font-mono);
   overflow-wrap: anywhere;
 }
@@ -9411,5 +9418,44 @@ html.tv #sw-log .sw-log-list {
     flex: none;
     height: max(320px, 55vh);
     height: max(320px, 55svh);
+  }
+}
+
+/* la práctica de git en una pantalla ancha (desde 1240 px: más angosta, el grafo quedaría en menos de 400 px de ancho; pedido GraphBranch#437, hallazgo GB-4): en una columna al lado del grafo, de
+   todo su alto, en vez de una franja debajo que lo dejaba en 200 px y se desplazaba dentro con el selector cortado */
+@media (min-width: 1240px) {
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 36%, 440px);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > * {
+    grid-column: 1 / -1;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .panel-head {
+    grid-row: 1;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .game-strip {
+    grid-row: 2;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .token-banner {
+    grid-row: 3;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .graph-stage,
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .agents-board {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .practice {
+    grid-column: 2;
+    grid-row: 4;
+    margin: 0;
+    margin-inline-end: 8px;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .agk-panel {
+    grid-row: 5;
+  }
+  html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .hint {
+    grid-row: 6;
   }
 }

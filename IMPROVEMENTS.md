@@ -750,3 +750,21 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: pedido bfigueroa99/GraphBranch#436 (cerrado al fusionar)
 - Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 335, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-21 · Iteración 335 · Mantenimiento · QA
+
+- **Arreglo: la práctica de git va en una columna al lado del grafo, con lo suyo a la vista** (pedido bfigueroa99/GraphBranch#437, hallazgo GB-4 del estudio de UX). A 1280×800, «Practicar git» ponía la terminal en una franja bajo el grafo, que quedaba en 848×200 px. La franja se desplazaba por dentro, con el selector de ejercicio y sus botones cortados arriba al entrar. Desde 1240 px de ancho (no en el modo TV, ni con `?embed=1`, ni en la vista de agentes), el panel del grafo pasa a una grilla: el grafo a la izquierda y la práctica a la derecha, de todo el alto, en `clamp(320px, 36%, 440px)`. A 1280×800 el grafo queda en 528×379 y el selector a la vista. «Crear un ejercicio para compartir» va al final de la práctica, plegado y tras una raya. La salida de la terminal ya no tiene caja: lleva una raya a un lado, para no parecer otro campo. Así la única caja con borde es la línea de «$ git». Por debajo de 1240 px sigue debajo del grafo, como antes.
+- **Reproducción:** `node tools/smoke.mjs --solo "Varios repos a la vez"` con el paso nuevo y la página de `dev` → `a 1280×800 la práctica no va al lado del grafo`.
+- **Hallazgos:** 0 nuevos: el pedido es el hallazgo GB-4 del estudio de UX; por debajo de 1240 px la práctica sigue debajo del grafo y se desplaza por dentro, como antes.
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «la práctica de git va en una columna al lado del grafo, con su selector a la vista y «Crear un ejercicio» al final». Comprueba la columna al lado del grafo y a su altura, que el grafo mida 300 px o más, que el selector no quede cortado, que «Crear un ejercicio» sea lo último y que la salida no tenga caja mientras la línea sí. El paso de siempre («la práctica de git responde a los comandos en el grafo»: el grafo guarda su alto y la línea de comandos queda a la vista) sigue en verde.
+- README: «Practicar git» dice dónde va la terminal y dónde «Crear un ejercicio».
+- QA: la práctica abierta mirada a 1920×1080, 1280×800, 1100×700 y 900×800 (columna, columna, debajo y debajo); auditoría: la de la puerta.
+- Skills: no aplica: CSS de diseño de un panel, que cubren el Protocolo de QA y el smoke.
+- Arena: no aplica: el pedido da la forma (una columna lateral).
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- Sentry: sin acceso
+- OMC: plan=— · revisión=6 hallazgos (4 arreglados, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes: HIGH, la vista de agentes con la práctica abierta dejaba una columna vacía (la grilla no rige con `.agents-on`); MEDIUM, a 1100 px el grafo quedaba en unos 330 px de ancho (el corte sube a 1240); LOW, el margen de la columna en RTL (`margin-inline-end`); LOW, `?embed=1` fuera de la grilla; LOW, la raya de la salida es decorativa y de poco contraste (el texto guarda el suyo); LOW, la línea de comandos sigue nombrada por su `aria-label` y con «$ git» a la vista como rótulo, sin una etiqueta aparte · verificación=—
+- Reclamo: loop/335, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#437 (cerrado al fusionar)
+- Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «a 320 px, una etiqueta 3D tapada por otra no recibe el toque (sigue a…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 336, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

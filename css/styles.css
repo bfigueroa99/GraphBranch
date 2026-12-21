@@ -9359,3 +9359,57 @@ html.tv #sw-log .sw-log-list {
     overflow-x: visible;
   }
 }
+
+/* el celular (pedido GraphBranch#436, hallazgo GB-3): el grafo es lo primero que se ve. Las cifras del resumen van en
+   chips de una línea (cifra y rótulo, sin el detalle: entero en el lector de pantalla), el nivel y la misión del día
+   quedan en Trofeos (menú «Más», con un punto que avisa) y el grafo toma la mitad de la pantalla, no lo que sobra */
+@media (max-width: 560px) {
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border: 0;
+    background: transparent;
+  }
+  .stats > .stat:nth-child(n) {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 5px;
+    flex: 0 1 auto;
+    max-width: 100%;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  .stats .stat-label {
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+  }
+  .stats .stat-value {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .stats .stat-sub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .game-strip {
+    display: none;
+  }
+  /* no dentro de otra página (?embed=1) ni en pantalla completa: ahí el panel es todo el alto y el grafo lo llena */
+  html:not(.embed) .graph-panel:not(:fullscreen) {
+    height: auto;
+  }
+  html:not(.embed) .graph-panel:not(:fullscreen) .graph-stage {
+    flex: none;
+    height: max(320px, 55vh);
+    height: max(320px, 55svh);
+  }
+}

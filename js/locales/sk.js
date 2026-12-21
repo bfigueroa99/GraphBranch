@@ -42,7 +42,7 @@ GB.i18n.define('sk', {
   /* ---------- connection status ---------- */
   'status.loading': 'Načítava sa',
   'status.live': 'Naživo',
-  'status.demoLive': 'Simulácia naživo',
+  'status.demoLive': 'Simulované údaje',
   'status.limited': 'Naživo, pomalšie',
   'status.paused': 'Pozastavené',
   'status.error': 'Offline',
@@ -230,7 +230,7 @@ GB.i18n.define('sk', {
   'ach.timeTraveler.d': 'Prehrať históriu až do konca.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'V režime letu objaviť všetky vetvy na mape.',
-  'follow.live': 'Naživo',
+  'follow.live': 'Sledovanie naživo',
   'follow.jump': 'Prejsť na najnovšie',
   'follow.live.title': 'Zobrazenie sleduje nové commity. Ťahaním prechádzate históriu.',
   'follow.jump.title': 'Vrátiť sa k najnovším commitom a sledovať ich',

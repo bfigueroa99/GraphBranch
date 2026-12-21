@@ -42,7 +42,7 @@ GB.i18n.define('hu', {
   /* ---------- kapcsolat állapota ---------- */
   'status.loading': 'Betöltés',
   'status.live': 'Élő',
-  'status.demoLive': 'Élő szimuláció',
+  'status.demoLive': 'Szimulált adatok',
   'status.limited': 'Élő, lassabban',
   'status.paused': 'Szüneteltetve',
   'status.error': 'Nincs kapcsolat',
@@ -225,7 +225,7 @@ GB.i18n.define('hu', {
   'ach.timeTraveler.d': 'Nézd végig az előzmények visszajátszását.',
   'ach.cartographer': 'Térképész',
   'ach.cartographer.d': 'Repülés módban fedezd fel a térkép összes ágát.',
-  'follow.live': 'Élő',
+  'follow.live': 'Élő követés',
   'follow.jump': 'Ugrás a legújabbra',
   'follow.live.title': 'A nézet követi az új commitokat. Húzással böngészheted az előzményeket.',
   'follow.jump.title': 'Vissza a legfrissebb commitokhoz, és azok követése',

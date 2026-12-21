@@ -42,7 +42,7 @@ GB.i18n.define('pl', {
   /* ---------- stan połączenia ---------- */
   'status.loading': 'Ładowanie',
   'status.live': 'Na żywo',
-  'status.demoLive': 'Symulacja na żywo',
+  'status.demoLive': 'Dane symulowane',
   'status.limited': 'Na żywo, wolniej',
   'status.paused': 'Wstrzymano',
   'status.error': 'Brak połączenia',
@@ -230,7 +230,7 @@ GB.i18n.define('pl', {
   'ach.timeTraveler.d': 'Obejrzyj odtwarzanie historii do samego końca.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'W trybie lotu odkryj wszystkie gałęzie na mapie.',
-  'follow.live': 'Na żywo',
+  'follow.live': 'Śledzenie na żywo',
   'follow.jump': 'Do najnowszych commitów',
   'follow.live.title': 'Widok podąża za nowymi commitami. Przeciągnij, aby przeglądać historię.',
   'follow.jump.title': 'Wróć do najnowszych commitów i podążaj za nimi',

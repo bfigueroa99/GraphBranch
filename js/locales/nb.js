@@ -42,7 +42,7 @@ GB.i18n.define('nb', {
   /* ---------- tilkoblingsstatus ---------- */
   'status.loading': 'Laster',
   'status.live': 'Live',
-  'status.demoLive': 'Live-simulering',
+  'status.demoLive': 'Simulerte data',
   'status.limited': 'Live, tregere',
   'status.paused': 'På pause',
   'status.error': 'Frakoblet',
@@ -225,7 +225,7 @@ GB.i18n.define('nb', {
   'ach.timeTraveler.d': 'Spill av historikken helt til slutten.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'Oppdag alle branches på kartet i flymodus.',
-  'follow.live': 'Live',
+  'follow.live': 'Følger live',
   'follow.jump': 'Gå til siste',
   'follow.live.title': 'Visningen følger nye commits. Dra for å bla gjennom historikken.',
   'follow.jump.title': 'Gå tilbake til de nyeste commits og følg dem',

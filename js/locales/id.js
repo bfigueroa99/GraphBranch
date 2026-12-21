@@ -42,7 +42,7 @@ GB.i18n.define('id', {
   /* ---------- status koneksi ---------- */
   'status.loading': 'Memuat',
   'status.live': 'Langsung',
-  'status.demoLive': 'Simulasi langsung',
+  'status.demoLive': 'Data simulasi',
   'status.limited': 'Langsung, lebih lambat',
   'status.paused': 'Dijeda',
   'status.error': 'Offline',
@@ -225,7 +225,7 @@ GB.i18n.define('id', {
   'ach.timeTraveler.d': 'Menonton putar ulang riwayat sampai selesai.',
   'ach.cartographer': 'Kartografer',
   'ach.cartographer.d': 'Menemukan semua branch di peta dalam mode terbang.',
-  'follow.live': 'Langsung',
+  'follow.live': 'Mengikuti langsung',
   'follow.jump': 'Ke terbaru',
   'follow.live.title': 'Tampilan mengikuti commit baru. Seret untuk menelusuri riwayat.',
   'follow.jump.title': 'Kembali ke commit terbaru dan mengikutinya',

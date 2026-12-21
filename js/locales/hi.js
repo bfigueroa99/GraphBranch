@@ -42,7 +42,7 @@ GB.i18n.define('hi', {
   /* ---------- कनेक्शन की स्थिति ---------- */
   'status.loading': 'लोड हो रहा है',
   'status.live': 'लाइव',
-  'status.demoLive': 'लाइव सिमुलेशन',
+  'status.demoLive': 'सिम्युलेटेड डेटा',
   'status.limited': 'लाइव, धीमा',
   'status.paused': 'रुका हुआ',
   'status.error': 'ऑफ़लाइन',
@@ -225,7 +225,7 @@ GB.i18n.define('hi', {
   'ach.timeTraveler.d': 'इतिहास का रीप्ले अंत तक देखें।',
   'ach.cartographer': 'मानचित्रकार',
   'ach.cartographer.d': 'उड़ान मोड में नक्शे की सभी ब्रांच खोजें।',
-  'follow.live': 'लाइव',
+  'follow.live': 'लाइव फ़ॉलो',
   'follow.jump': 'ताज़ा पर जाएँ',
   'follow.live.title': 'व्यू नए कमिट के साथ चलता है। इतिहास देखने के लिए ड्रैग करें।',
   'follow.jump.title': 'सबसे हाल के कमिट पर लौटें और उन्हें फ़ॉलो करें',

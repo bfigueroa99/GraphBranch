@@ -42,7 +42,7 @@ GB.i18n.define('sv', {
   /* ---------- anslutningsstatus ---------- */
   'status.loading': 'Laddar',
   'status.live': 'Live',
-  'status.demoLive': 'Live-simulering',
+  'status.demoLive': 'Simulerade data',
   'status.limited': 'Live, långsammare',
   'status.paused': 'Pausad',
   'status.error': 'Offline',
@@ -225,7 +225,7 @@ GB.i18n.define('sv', {
   'ach.timeTraveler.d': 'Spela upp historiken ända till slutet.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'Upptäck alla brancher på kartan i flygläge.',
-  'follow.live': 'Live',
+  'follow.live': 'Följer live',
   'follow.jump': 'Hoppa till senaste',
   'follow.live.title': 'Vyn följer nya commits. Dra för att bläddra i historiken.',
   'follow.jump.title': 'Gå tillbaka till de senaste commits och följ dem',

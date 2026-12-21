@@ -42,7 +42,7 @@ GB.i18n.define('zh-Hans', {
   /* ---------- 连接状态 ---------- */
   'status.loading': '加载中',
   'status.live': '实时',
-  'status.demoLive': '实时模拟',
+  'status.demoLive': '模拟数据',
   'status.limited': '实时（较慢）',
   'status.paused': '已暂停',
   'status.error': '已离线',
@@ -225,7 +225,7 @@ GB.i18n.define('zh-Hans', {
   'ach.timeTraveler.d': '把历史记录完整回放到最后。',
   'ach.cartographer': '制图师',
   'ach.cartographer.d': '在飞行模式中发现地图上的所有分支。',
-  'follow.live': '实时',
+  'follow.live': '实时跟随',
   'follow.jump': '回到最新',
   'follow.live.title': '视图会跟随新提交。拖动可浏览历史记录。',
   'follow.jump.title': '回到最近的提交并持续跟随',

@@ -27,7 +27,7 @@ function watch(page) {
 
 async function expectWorks(page) {
   await expect(page.locator('#status')).not.toHaveAttribute('data-state', 'loading', { timeout: 20_000 });
-  await expect(page.locator('#status-text')).toHaveText('Simulación en vivo');
+  await expect(page.locator('#status-text')).toHaveText('Datos simulados');
   const info = await page.evaluate(async () => {
     await document.fonts.ready;
     return {

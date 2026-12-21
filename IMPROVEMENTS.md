@@ -768,3 +768,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: pedido bfigueroa99/GraphBranch#437 (cerrado al fusionar)
 - Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «a 320 px, una etiqueta 3D tapada por otra no recibe el toque (sigue a…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 336, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Iteración 336 · Mantenimiento · Accesibilidad
+
+- **Arreglo: la insignia de la fuente y el botón que sigue lo nuevo ya no se llaman igual** (pedido bfigueroa99/GraphBranch#438, su punto GB-6 del estudio de UX, WCAG 3.1.2). Arriba, la demo decía «Simulación en vivo». Sobre el grafo, el botón que sigue los commits nuevos decía «En vivo», igual que el estado de una conexión real: dos «en vivo» con significados distintos. Ahora la insignia dice de dónde vienen los datos, **Datos simulados**, y el botón dice lo que hace la vista, **Siguiendo en vivo** (con «Ir a lo último», como antes, cuando se deja de seguir). El estado de un repo real conectado sigue siendo «En vivo». Las dos claves, `status.demoLive` y `follow.live`, cambian en los 40 idiomas. Del mismo punto queda el selector de idioma con texto en el primer uso; GB-5 (la capa de juego) y GB-7 (empaquetar) siguen en el issue.
+- **Reproducción:** `node --test tools/i18n.test.mjs` con la prueba nueva y los idiomas de `dev` → `not ok 4 - la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ningún idioma` (en `ar.js`: «محاكاة مباشرة» contiene «مباشر»).
+- **Pruebas que fallan sin el arreglo:** `tools/i18n.test.mjs`, «la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ningún idioma». En cada idioma, ni la insignia contiene al botón ni al revés, y el botón no se llama como el estado «En vivo» de la conexión. Las e2e web y de escritorio esperan «Datos simulados» en la insignia.
+- README: «Siguiendo en vivo / Ir a lo último» en Controles, y en qué se distingue de la insignia.
+- QA: textos en es, en, ar, ja y ta (los nuevos, en la puerta: el smoke mide desbordes en los 40 idiomas); auditoría: la de la puerta.
+- Skills: no aplica: un cambio de dos textos en los 40 idiomas, cubierto por `check-i18n` y la prueba nueva.
+- Arena: no aplica: el pedido da los nombres.
+- Guías: ninguna: la reproducción es la prueba nueva, vista fallar sin el arreglo.
+- OMC: plan=— · revisión=— · verificación=—
+- Reclamo: loop/336, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#438 (a medias: GB-6 hecho; GB-5 y GB-7 quedan, y sigue abierto)
+- Validado: pendiente
+- **Siguiente:** iteración 337, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

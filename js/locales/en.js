@@ -47,7 +47,7 @@ GB.i18n.define('en', {
   /* ---------- connection status ---------- */
   'status.loading': 'Loading',
   'status.live': 'Live',
-  'status.demoLive': 'Live simulation',
+  'status.demoLive': 'Simulated data',
   'status.limited': 'Live, slower',
   'status.paused': 'Paused',
   'status.error': 'Offline',
@@ -230,7 +230,7 @@ GB.i18n.define('en', {
   'ach.timeTraveler.d': 'Watch a replay of the history all the way to the end.',
   'ach.cartographer': 'Cartographer',
   'ach.cartographer.d': 'In flight mode, discover every branch on the map.',
-  'follow.live': 'Live',
+  'follow.live': 'Following live',
   'follow.jump': 'Jump to latest',
   'follow.live.title': 'The view follows new commits. Drag to browse the history.',
   'follow.jump.title': 'Go back to the most recent commits and follow them',

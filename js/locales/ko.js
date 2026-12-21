@@ -42,7 +42,7 @@ GB.i18n.define('ko', {
   /* ---------- 연결 상태 ---------- */
   'status.loading': '불러오는 중',
   'status.live': '실시간',
-  'status.demoLive': '실시간 시뮬레이션',
+  'status.demoLive': '시뮬레이션 데이터',
   'status.limited': '실시간(느림)',
   'status.paused': '일시정지됨',
   'status.error': '오프라인',
@@ -225,7 +225,7 @@ GB.i18n.define('ko', {
   'ach.timeTraveler.d': '히스토리 다시 보기를 끝까지 시청.',
   'ach.cartographer': '지도 제작자',
   'ach.cartographer.d': '비행 모드에서 지도의 모든 브랜치 발견.',
-  'follow.live': '실시간',
+  'follow.live': '실시간 따라가는 중',
   'follow.jump': '최신으로 이동',
   'follow.live.title': '화면이 새 커밋을 따라갑니다. 드래그하여 히스토리를 둘러보세요.',
   'follow.jump.title': '가장 최근 커밋으로 돌아가 계속 따라갑니다',

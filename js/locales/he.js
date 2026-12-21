@@ -42,7 +42,7 @@ GB.i18n.define('he', {
   /* ---------- connection status ---------- */
   'status.loading': 'טוען',
   'status.live': 'חי',
-  'status.demoLive': 'סימולציה חיה',
+  'status.demoLive': 'נתונים מדומים',
   'status.limited': 'חי, לאט יותר',
   'status.paused': 'מושהה',
   'status.error': 'לא מחובר',
@@ -261,7 +261,7 @@ GB.i18n.define('he', {
   'ach.timeTraveler.d': 'צפה בהפעלה חוזרת של ההיסטוריה עד הסוף.',
   'ach.cartographer': 'קרטוגרף',
   'ach.cartographer.d': 'גלה במצב טיסה את כל הענפים שבמפה.',
-  'follow.live': 'חי',
+  'follow.live': 'מעקב חי',
   'follow.jump': 'קפוץ לאחרון',
   'follow.live.title': 'התצוגה עוקבת אחר commits חדשים. גרור כדי לעיין בהיסטוריה.',
   'follow.jump.title': 'חזור ל-commits האחרונים ועקוב אחריהם',

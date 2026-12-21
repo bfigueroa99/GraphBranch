@@ -42,7 +42,7 @@ GB.i18n.define('nl', {
   /* ---------- connection status ---------- */
   'status.loading': 'Laden',
   'status.live': 'Live',
-  'status.demoLive': 'Live simulatie',
+  'status.demoLive': 'Gesimuleerde gegevens',
   'status.limited': 'Live, trager',
   'status.paused': 'Gepauzeerd',
   'status.error': 'Offline',
@@ -225,7 +225,7 @@ GB.i18n.define('nl', {
   'ach.timeTraveler.d': 'Speel de geschiedenis helemaal tot het einde af.',
   'ach.cartographer': 'Cartograaf',
   'ach.cartographer.d': 'Ontdek in vliegmodus alle branches op de kaart.',
-  'follow.live': 'Live',
+  'follow.live': 'Live volgen',
   'follow.jump': 'Naar de nieuwste',
   'follow.live.title': 'De weergave volgt nieuwe commits. Sleep om door de geschiedenis te bladeren.',
   'follow.jump.title': 'Terug naar de meest recente commits en ze volgen',

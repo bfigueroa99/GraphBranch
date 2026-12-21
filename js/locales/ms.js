@@ -42,7 +42,7 @@ GB.i18n.define('ms', {
   /* ---------- status sambungan ---------- */
   'status.loading': 'Memuatkan',
   'status.live': 'Langsung',
-  'status.demoLive': 'Simulasi langsung',
+  'status.demoLive': 'Data simulasi',
   'status.limited': 'Langsung, lebih perlahan',
   'status.paused': 'Dijeda',
   'status.error': 'Luar talian',
@@ -225,7 +225,7 @@ GB.i18n.define('ms', {
   'ach.timeTraveler.d': 'Tonton main semula sejarah hingga ke penghujung.',
   'ach.cartographer': 'Kartografer',
   'ach.cartographer.d': 'Temui semua branch di peta dalam mod terbang.',
-  'follow.live': 'Langsung',
+  'follow.live': 'Mengikuti secara langsung',
   'follow.jump': 'Ke terkini',
   'follow.live.title': 'Paparan mengikuti commit baharu. Seret untuk menyemak imbas sejarah.',
   'follow.jump.title': 'Kembali ke commit terkini dan ikutinya',

@@ -42,7 +42,7 @@ GB.i18n.define('de', {
   /* ---------- Verbindungsstatus ---------- */
   'status.loading': 'Lädt',
   'status.live': 'Live',
-  'status.demoLive': 'Live-Simulation',
+  'status.demoLive': 'Simulierte Daten',
   'status.limited': 'Live, langsamer',
   'status.paused': 'Pausiert',
   'status.error': 'Offline',
@@ -225,7 +225,7 @@ GB.i18n.define('de', {
   'ach.timeTraveler.d': 'Sieh dir die Wiedergabe des Verlaufs bis zum Ende an.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'Entdecke im Flugmodus alle Branches auf der Karte.',
-  'follow.live': 'Live',
+  'follow.live': 'Live-Verfolgung',
   'follow.jump': 'Zum Neuesten springen',
   'follow.live.title': 'Die Ansicht folgt neuen Commits. Ziehen, um den Verlauf zu durchsuchen.',
   'follow.jump.title': 'Zu den neuesten Commits zurückkehren und ihnen folgen',

@@ -9377,7 +9377,8 @@ html.tv #sw-log .sw-log-list {
     justify-content: flex-end;
     align-items: baseline;
     gap: 5px;
-    flex: none;
+    flex: 0 1 auto;
+    max-width: 100%;
     padding: 4px 10px;
     border: 1px solid var(--line);
     border-radius: 999px;
@@ -9402,11 +9403,13 @@ html.tv #sw-log .sw-log-list {
   .game-strip {
     display: none;
   }
-  .graph-panel {
+  /* no dentro de otra página (?embed=1) ni en pantalla completa: ahí el panel es todo el alto y el grafo lo llena */
+  html:not(.embed) .graph-panel:not(:fullscreen) {
     height: auto;
   }
-  .graph-panel .graph-stage {
+  html:not(.embed) .graph-panel:not(:fullscreen) .graph-stage {
     flex: none;
+    height: max(320px, 55vh);
     height: max(320px, 55svh);
   }
 }

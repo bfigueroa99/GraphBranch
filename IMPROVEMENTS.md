@@ -745,7 +745,7 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Arena: no aplica: la forma la da el pedido (chips, el nivel fuera, el grafo más alto).
 - Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
 - Sentry: sin acceso
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=10 hallazgos (4 arreglados, 6 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes: HIGH, con `?embed=1` en un marco angosto y en pantalla completa en el celular el grafo quedaba en el 55 % y sobraba abajo (las reglas ya no rigen ahí); MEDIUM, sin respaldo para `svh` (va antes `vh`); MEDIUM, un chip largo no se encogía (ahora sí, hasta el ancho de la fila); LOW, con la leyenda de interacciones o la práctica abierta el grafo sigue en 42vh, como antes; LOW, el orden visual de cifra y rótulo distinto del DOM (el DOM, rótulo y cifra, es el que se lee); LOW, el punto de «Más» solo avisa de trofeos (la misión cumplida y el nivel siguen avisando con su aviso emergente); LOW, el smoke mira solo 390×844 · verificación=—
 - Reclamo: loop/334, sin colisión
 - Issues: pedido bfigueroa99/GraphBranch#436 (cerrado al fusionar)
 - Validado: pendiente

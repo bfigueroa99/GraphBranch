@@ -3908,6 +3908,47 @@
     else lp.dialog.removeAttribute('open');
   }
   $('#loop-btn').addEventListener('click', openLoopPrompt);
+
+  // el menú «Más» (pedido GraphBranch#435): un <details> con lo secundario de la barra, cada acción con su nombre.
+  // Se cierra al elegir una acción, con Esc o con un clic afuera. Al elegir, el foco vuelve a «Más» (su botón ya no
+  // se ve): enseguida, si la acción no abrió un diálogo, o cuando este se cierra (el navegador lo devolvería al botón
+  // escondido, y caería en <body>).
+  {
+    const more = $('#more-menu');
+    const summary = $('#more-btn');
+    const close = (focus) => {
+      if (!more.open) return;
+      more.open = false;
+      if (focus) summary.focus({ preventScroll: true });
+    };
+    let volver = false;
+    $('#more-panel').addEventListener('click', (e) => {
+      if (!more.open || !e.target.closest('button')) return; // la paleta de comandos los pulsa con el menú cerrado
+      // los oyentes del botón ya corrieron (el clic llega aquí al subir): si abrió un diálogo, ya está abierto
+      volver = !!document.querySelector('dialog[open]');
+      close(false);
+      const a = document.activeElement;
+      if (!volver && (!a || a === document.body || more.contains(a))) summary.focus({ preventScroll: true });
+    });
+    for (const d of document.querySelectorAll('dialog')) {
+      d.addEventListener('close', () => {
+        if (!volver) return;
+        volver = false;
+        // el foco queda en <body>, en el diálogo ya cerrado o en el botón escondido del menú: se lleva a «Más»
+        const a = document.activeElement;
+        if (!a || a === document.body || a.closest('dialog:not([open])') || more.contains(a)) summary.focus({ preventScroll: true });
+      });
+    }
+    document.addEventListener('pointerdown', (e) => {
+      if (more.open && !more.contains(e.target) && !e.target.closest?.('dialog')) close(false);
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !more.open || document.querySelector('dialog[open]')) return;
+      const inside = more.contains(document.activeElement);
+      close(inside);
+      if (inside) e.preventDefault();
+    });
+  }
   $('#bt-loop').addEventListener('click', () => {
     closeBitacora();
     openLoopPrompt();

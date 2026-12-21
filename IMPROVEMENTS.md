@@ -282,21 +282,7 @@ cada iteración lo repite (`node tools/loop.mjs --salud` lo imprime) y se quita 
    estructura ARIA y el teclado con Playwright. Abre la demo, pulsa el botón de las líneas y recórrela con NVDA,
    VoiceOver u Orca (¿la región viva anuncia sin repetir? ¿el foco se queda al actualizar?); lo que falle va a
    Mantenimiento y lo que salga bien se anota en el README, en «Límites conocidos».
-6. **El loop estuvo más de 25 horas sin fusionar nada** (desde 2026-11-16). `node tools/loop.mjs --salud` lo dio como
-   `Acción:` en la iteración 302: entre el 2026-11-15 04:51 y el 2026-11-16 no hubo iteraciones (unos 11 disparos), y
-   esta corrió con normalidad. Si se repite, mirar en claude.ai/code si la tarea programada «Rotación cada 12 h: Brunell_Node, Brunell_Hub,
-   CIT, PantherIA, GraphBranch, AI Lab» está activa (es el programador desde el 2026-11-16; la Routine del proyecto
-   quedó pausada) y si la cuenta llegó al límite de uso; el loop no puede verlo ni corregirlo solo. Se repitió: del
-   2026-11-18 22:21 al 2026-11-21 (51 h sin fusionar, `Acción:` de `--salud` en la iteración 318). La 318 se reclamó el
-   2026-11-19 06:43, construyó su capacidad y su sesión terminó antes de la puerta, sin abrir el PR (¿la rotación cortó
-   el subagente por tiempo?); la relevó una corrida a mano del 2026-11-21, que abrió el PR (#392) y también terminó con
-   la puerta corriendo (un reinicio del contenedor a las 12:34 UTC). La reanudó la rotación del 2026-11-23 06:40 UTC,
-   con 104 h sin fusionar: las dos sesiones murieron en la puerta, que pasa de 30 min con la CPU compartida entre las
-   seis corridas. Volvió del 2026-11-26 al 2026-12-07: tres huecos (100 h, 41 h y 28 h) y, desde la fusión del
-   2026-12-03 21:52 UTC, 86 h sin fusionar (`Acción:` de `--salud` en la iteración 320, que no la lanzó la rotación sino
-   un pedido directo tuyo en una sesión interactiva; relevó la 320, reclamada el 2026-11-30 por dos corridas de OpenCode
-   que no dejaron más que sus commits de reclamo). Se quita cuando `--salud` deje de dar el hueco.
-7. **Un proyecto de Sentry para los informes de errores** (desde 2026-11-17). La app de escritorio (ítem 224, #380) y
+6. **Un proyecto de Sentry para los informes de errores** (desde 2026-11-17). La app de escritorio (ítem 224, #380) y
    la web (ítem 226, #384) ya los traen, pero sin un DSN no los ofrecen. Para recibirlos: crear el proyecto en Sentry
    (plataforma JavaScript, que sirve a las dos; región: sentry.io en EE. UU., de.sentry.io en la UE, o uno propio),
    dejar prendidos *Data Scrubber* y *Prevent Storing of IP Addresses* en sus ajustes de seguridad, y poner su DSN en
@@ -730,3 +716,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: pedido bfigueroa99/GraphBranch#434 (cerrado al fusionar)
 - Validado: 1042 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 333, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)
+
+### 2026-12-21 · Iteración 333 · Mantenimiento · Accesibilidad
+
+- **Arreglo: lo secundario de la barra superior va en un menú «Más», cada acción con su nombre a la vista** (pedido bfigueroa99/GraphBranch#435, hallazgo GB-2 del estudio de UX, WCAG 3.3.2). La barra tenía 14 acciones solo con icono, cuyo significado dependía del tooltip y que en el celular ocupaban dos filas. Ahora salud del repo, el tablero (con `?project=`), agentes, constelación, trofeos y el prompt del loop viven en un desplegable **Más** (un `<details>` con texto e icono, traducido a los 40 idiomas como `ctl.more`), y cada una se ve con su nombre. Se cierra al elegir una acción, con `Esc` o con un clic afuera (que no sea en un diálogo), y el foco vuelve a **Más**: enseguida si la acción no abre un diálogo, o cuando el diálogo se cierra, porque el navegador lo devolvería al botón ya escondido y caería en `<body>`. La paleta de comandos los sigue pulsando con el menú cerrado. Afuera quedan los tres grupos de siempre con pausar, refrescar, sonido, avisos, la paleta, la búsqueda, la vista de texto, el idioma y los ajustes; mover el grafo antes de los controles en el celular es el pedido #436 (GB-3), aparte.
+- **Reproducción:** `node tools/smoke.mjs --solo "Escritorio (1280"` con el paso nuevo y la página de `dev` → `menú «Más»: … siguen sueltos en la barra: health-btn, agents-btn, constellation-btn, trophy-btn, loop-btn`.
+- **Pruebas que fallan sin el arreglo:** el paso del smoke «menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera» (las cinco acciones dentro, escondidas con el menú cerrado, cada una con texto que su nombre contiene, Esc y el clic afuera lo cierran, y al elegir el foco no se pierde). El paso del prompt del loop ahora pide que al cerrar el foco vuelva a **Más**, y los clics del smoke, de la e2e del anfitrión y de la auditoría de diálogos abren antes el menú, como una persona (`clickMas`).
+- README: «Más» en Controles, y salud, tablero, agentes, constelación, trofeos y el prompt del loop dicen que están en él.
+- QA: teclado (Tab, Enter, Esc: el foco vuelve a «Más» al cerrar un diálogo o elegir una acción) y el desplegable mirado a 1280×800 y a 390×844 en es; auditoría: la de la puerta, con los trofeos abiertos desde «Más».
+- Skills: no aplica: un desplegable nativo (`<details>`) que cubren el protocolo de Accesibilidad y la auditoría del repo.
+- Arena: no aplica: la forma la da el pedido (un menú «Más» con texto).
+- Guías: ninguna: la reproducción es el paso nuevo del smoke, visto fallar sin el arreglo.
+- OMC: plan=— · revisión=— · verificación=—
+- Reclamo: loop/333, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#435 (cerrado al fusionar); #373 verificado y cerrado (Benjamin le quitó `loop:necesita-humano`), y su punto sale de Para Benjamin. Las 84 h sin fusionar que dio `--salud` son de la rotación de turnos-loops, que reparte los turnos entre los proyectos según las prioridades de PantherIA; esta iteración es parte de una corrida a mano de diez.
+- Validado: pendiente
+- **Siguiente:** iteración 334, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

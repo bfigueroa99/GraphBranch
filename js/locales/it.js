@@ -36,6 +36,7 @@ GB.i18n.define('it', {
   'ctl.notify.title': 'Notifiche di sistema quando la scheda è in background',
   'ctl.notify.label': 'Notifiche di sistema',
   'ctl.settings': 'Impostazioni e token',
+  'ctl.more': 'Altro',
   'ctl.language': 'Lingua',
 
   /* ---------- stato della connessione ---------- */

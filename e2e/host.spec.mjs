@@ -155,6 +155,7 @@ test('modo anfitrión: los formularios se envían dentro del marco sin allow-for
   const envios = () => frame.evaluate(() => window.__envios);
 
   // Copiar del prompt del loop: con el botón y con Enter en un campo (el navegador lo vuelve un clic en el botón de envío)
+  await marco.locator('#more-btn').click(); // el prompt del loop vive en el menú «Más» (pedido GraphBranch#435)
   await marco.locator('#loop-btn').click();
   await expect(marco.locator('#loop-prompt')).toBeVisible();
   await marco.locator('#lp-copy').click();

@@ -36,6 +36,7 @@ GB.i18n.define('he', {
   'ctl.notify.title': 'התראות מערכת כשהלשונית ברקע',
   'ctl.notify.label': 'התראות מערכת',
   'ctl.settings': 'הגדרות ו-token',
+  'ctl.more': 'עוד',
   'ctl.language': 'שפה',
 
   /* ---------- connection status ---------- */

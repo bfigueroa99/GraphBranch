@@ -405,6 +405,61 @@ kbd {
   align-items: center;
   gap: 2px;
 }
+/* el menú «Más» (pedido GraphBranch#435): lo secundario de la barra, cada acción con su nombre a la vista */
+.more-menu {
+  position: relative;
+}
+.icon-btn.more-btn {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 6px;
+  padding-inline: 8px 10px;
+  list-style: none;
+  font: 500 13px/1 var(--font-ui);
+}
+.more-btn::-webkit-details-marker {
+  display: none;
+}
+.more-menu[open] > .more-btn {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.more-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.icon-btn.more-item {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  font: 500 13px/1.25 var(--font-ui);
+  text-align: start;
+}
+.icon-btn.more-item[hidden] {
+  display: none;
+}
+.more-item .more-label {
+  flex: 1;
+}
+.more-item .trophy-count {
+  position: static;
+}
 /* los tres grupos de la barra (en vivo · explorar · preferencias), separados por una raya fina */
 .ctl-sep {
   flex: none;

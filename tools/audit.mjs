@@ -570,6 +570,10 @@ export function escenarios({ langs = false, completa = false } = {}) {
           ['#settings-btn', '#settings'],
           ['#trophy-btn', '#trophies'],
         ]) {
+          // las acciones del menú «Más» (pedido GraphBranch#435) se alcanzan abriéndolo, y el foco vuelve a «Más»
+          const enMas = await ctx.page.evaluate((b) => !!document.querySelector(b)?.closest('#more-menu'), boton);
+          if (enMas && !(await ctx.page.evaluate(() => document.querySelector('#more-menu').open))) await ctx.page.click('#more-btn');
+          const vuelve = enMas ? '#more-btn' : boton;
           if (!(await ctx.page.locator(boton).isVisible())) continue;
           await ctx.page.focus(boton);
           await ctx.page.keyboard.press('Enter');
@@ -578,7 +582,7 @@ export function escenarios({ langs = false, completa = false } = {}) {
           await ctx.revisar(dialogo);
           await ctx.page.keyboard.press('Escape');
           await ctx.page.waitForSelector(`${dialogo}:not([open])`, { state: 'attached', timeout: 5000 });
-          if (!(await ctx.page.evaluate((b) => document.activeElement === document.querySelector(b), boton))) ctx.add([{ tipo: 'dialogo-foco', donde: dialogo, detalle: 'al cerrarse, el foco no vuelve al botón' }]);
+          if (!(await ctx.page.evaluate((b) => document.activeElement === document.querySelector(b), vuelve))) ctx.add([{ tipo: 'dialogo-foco', donde: dialogo, detalle: 'al cerrarse, el foco no vuelve al botón' }]);
         }
       },
     },

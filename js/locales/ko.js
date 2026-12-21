@@ -36,6 +36,7 @@ GB.i18n.define('ko', {
   'ctl.notify.title': '탭이 백그라운드에 있을 때 시스템 알림 표시',
   'ctl.notify.label': '시스템 알림',
   'ctl.settings': '설정 및 토큰',
+  'ctl.more': '더 보기',
   'ctl.language': '언어',
 
   /* ---------- 연결 상태 ---------- */

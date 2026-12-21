@@ -36,6 +36,7 @@ GB.i18n.define('nl', {
   'ctl.notify.title': 'Systeemmeldingen wanneer het tabblad op de achtergrond staat',
   'ctl.notify.label': 'Systeemmeldingen',
   'ctl.settings': 'Instellingen en token',
+  'ctl.more': 'Meer',
   'ctl.language': 'Taal',
 
   /* ---------- connection status ---------- */

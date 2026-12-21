@@ -36,6 +36,7 @@ GB.i18n.define('tr', {
   'ctl.notify.title': 'Sekme arka plandayken sistem bildirimleri',
   'ctl.notify.label': 'Sistem bildirimleri',
   'ctl.settings': 'Ayarlar ve token',
+  'ctl.more': 'Daha fazla',
   'ctl.language': 'Dil',
 
   /* ---------- bağlantı durumu ---------- */

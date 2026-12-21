@@ -36,6 +36,7 @@ GB.i18n.define('nb', {
   'ctl.notify.title': 'Systemvarsler når fanen er i bakgrunnen',
   'ctl.notify.label': 'Systemvarsler',
   'ctl.settings': 'Innstillinger og token',
+  'ctl.more': 'Mer',
   'ctl.language': 'Språk',
 
   /* ---------- tilkoblingsstatus ---------- */

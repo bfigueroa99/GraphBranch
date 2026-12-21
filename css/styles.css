@@ -440,6 +440,11 @@ kbd {
   background: var(--surface);
   box-shadow: var(--shadow);
 }
+/* cerrado, el panel no tiene caja: Chromium deja la del contenido de un <details> cerrado (content-visibility), y
+   entonces `offsetParent` y los medidores de contraste lo daban por visible */
+.more-menu:not([open]) > .more-panel {
+  display: none;
+}
 .icon-btn.more-item {
   display: flex;
   justify-content: flex-start;

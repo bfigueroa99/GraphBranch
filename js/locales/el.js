@@ -42,7 +42,7 @@ GB.i18n.define('el', {
   /* ---------- κατάσταση σύνδεσης ---------- */
   'status.loading': 'Φόρτωση',
   'status.live': 'Ζωντανά',
-  'status.demoLive': 'Ζωντανή προσομοίωση',
+  'status.demoLive': 'Προσομοιωμένα δεδομένα',
   'status.limited': 'Ζωντανά, πιο αργά',
   'status.paused': 'Σε παύση',
   'status.error': 'Εκτός σύνδεσης',
@@ -225,7 +225,7 @@ GB.i18n.define('el', {
   'ach.timeTraveler.d': 'Δείτε την αναπαραγωγή του ιστορικού μέχρι το τέλος.',
   'ach.cartographer': 'Χαρτογράφος',
   'ach.cartographer.d': 'Ανακαλύψτε όλα τα branches του χάρτη στη λειτουργία πτήσης.',
-  'follow.live': 'Ζωντανά',
+  'follow.live': 'Ζωντανή παρακολούθηση',
   'follow.jump': 'Μετάβαση στο πιο πρόσφατο',
   'follow.live.title': 'Η προβολή ακολουθεί τα νέα commits. Σύρετε για να περιηγηθείτε στο ιστορικό.',
   'follow.jump.title': 'Επιστροφή στα πιο πρόσφατα commits και παρακολούθησή τους',

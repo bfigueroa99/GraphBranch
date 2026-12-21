@@ -42,7 +42,7 @@ GB.i18n.define('ja', {
   /* ---------- 接続状態 ---------- */
   'status.loading': '読み込み中',
   'status.live': 'ライブ',
-  'status.demoLive': 'ライブシミュレーション',
+  'status.demoLive': 'シミュレーションデータ',
   'status.limited': 'ライブ（低速）',
   'status.paused': '一時停止中',
   'status.error': 'オフライン',
@@ -225,7 +225,7 @@ GB.i18n.define('ja', {
   'ach.timeTraveler.d': '履歴の再生を最後まで見届ける。',
   'ach.cartographer': '地図製作者',
   'ach.cartographer.d': '飛行モードで地図上のすべてのブランチを発見する。',
-  'follow.live': 'ライブ',
+  'follow.live': 'ライブで追跡中',
   'follow.jump': '最新へ移動',
   'follow.live.title': 'ビューは新しいコミットに追従します。ドラッグして履歴を閲覧できます。',
   'follow.jump.title': '最新のコミットに戻って追従します',

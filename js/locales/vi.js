@@ -42,7 +42,7 @@ GB.i18n.define('vi', {
   /* ---------- trạng thái kết nối ---------- */
   'status.loading': 'Đang tải',
   'status.live': 'Trực tiếp',
-  'status.demoLive': 'Mô phỏng trực tiếp',
+  'status.demoLive': 'Dữ liệu mô phỏng',
   'status.limited': 'Trực tiếp, chậm hơn',
   'status.paused': 'Đã tạm dừng',
   'status.error': 'Ngoại tuyến',
@@ -225,7 +225,7 @@ GB.i18n.define('vi', {
   'ach.timeTraveler.d': 'Xem phát lại lịch sử đến tận cuối.',
   'ach.cartographer': 'Nhà bản đồ học',
   'ach.cartographer.d': 'Ở chế độ bay, khám phá mọi nhánh trên bản đồ.',
-  'follow.live': 'Trực tiếp',
+  'follow.live': 'Đang theo dõi trực tiếp',
   'follow.jump': 'Đến mới nhất',
   'follow.live.title': 'Chế độ xem theo dõi các commit mới. Kéo để duyệt lịch sử.',
   'follow.jump.title': 'Quay lại các commit mới nhất và theo dõi chúng',

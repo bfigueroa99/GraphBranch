@@ -42,7 +42,7 @@ GB.i18n.define('ar', {
   /* ---------- connection status ---------- */
   'status.loading': 'جارٍ التحميل',
   'status.live': 'مباشر',
-  'status.demoLive': 'محاكاة مباشرة',
+  'status.demoLive': 'بيانات محاكاة',
   'status.limited': 'مباشر، بوتيرة أبطأ',
   'status.paused': 'متوقف مؤقتًا',
   'status.error': 'غير متصل',
@@ -288,7 +288,7 @@ GB.i18n.define('ar', {
   'ach.timeTraveler.d': 'مشاهدة إعادة تشغيل السجل حتى النهاية.',
   'ach.cartographer': 'رسّام الخرائط',
   'ach.cartographer.d': 'اكتشاف كل فروع الخريطة في وضع الطيران.',
-  'follow.live': 'مباشر',
+  'follow.live': 'متابعة مباشرة',
   'follow.jump': 'الانتقال إلى الأحدث',
   'follow.live.title': 'يتابع العرض الـ commits الجديدة. اسحب لتصفّح السجل.',
   'follow.jump.title': 'العودة إلى أحدث الـ commits ومتابعتها',

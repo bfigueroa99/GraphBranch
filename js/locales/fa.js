@@ -42,7 +42,7 @@ GB.i18n.define('fa', {
   /* ---------- connection status ---------- */
   'status.loading': 'در حال بارگذاری',
   'status.live': 'زنده',
-  'status.demoLive': 'شبیه‌سازی زنده',
+  'status.demoLive': 'داده\u200cهای شبیه\u200cسازی\u200cشده',
   'status.limited': 'زنده، کندتر',
   'status.paused': 'موقتاً متوقف',
   'status.error': 'بدون اتصال',
@@ -252,7 +252,7 @@ GB.i18n.define('fa', {
   'ach.timeTraveler.d': 'بازپخش تاریخچه را تا انتها تماشا کنید.',
   'ach.cartographer': 'نقشه‌نگار',
   'ach.cartographer.d': 'در حالت پرواز همهٔ شاخه‌های نقشه را کشف کنید.',
-  'follow.live': 'زنده',
+  'follow.live': 'دنبال\u200cکردن زنده',
   'follow.jump': 'رفتن به آخرین',
   'follow.live.title': 'نما با commit‌های جدید همراه می‌شود. برای مرور تاریخچه بکشید.',
   'follow.jump.title': 'بازگشت به جدیدترین commit‌ها و دنبال کردن آن‌ها',

@@ -11,7 +11,7 @@ test('arranca sin red: la demo, las librerías y las fuentes van dentro de la ap
   const { app, page } = await launch(testInfo, { args: ['--lang=es'] });
   await loaded(page);
   expect(page.url()).toMatch(/^app:\/\/graphbranch\/index\.html/);
-  await expect(page.locator('#status-text')).toHaveText('Simulación en vivo');
+  await expect(page.locator('#status-text')).toHaveText('Datos simulados');
   const info = await page.evaluate(async () => {
     await document.fonts.ready;
     return {
@@ -37,7 +37,7 @@ test('Guardar imagen deja un PNG en la carpeta de descargas, sin pisar el anteri
   mkdirSync(dir, { recursive: true });
   await app.evaluate(({ app }, d) => app.setPath('downloads', d), dir);
   await loaded(page);
-  await expect(page.locator('#status-text')).toHaveText('Simulación en vivo');
+  await expect(page.locator('#status-text')).toHaveText('Datos simulados');
   const pngs = () => readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
   for (const n of [1, 2]) {
     await page.click('#snap-btn');
@@ -61,7 +61,7 @@ test('grabar el Replay deja el video en la carpeta de descargas, con su duració
   mkdirSync(dir, { recursive: true });
   await app.evaluate(({ app }, d) => app.setPath('downloads', d), dir);
   await loaded(page);
-  await expect(page.locator('#status-text')).toHaveText('Simulación en vivo');
+  await expect(page.locator('#status-text')).toHaveText('Datos simulados');
   await page.click('#replay-btn');
   const rec = page.locator('#replay .rp-rec');
   await expect(rec).toHaveAttribute('aria-label', 'Grabar video');

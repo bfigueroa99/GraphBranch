@@ -42,7 +42,7 @@ GB.i18n.define('ro', {
   /* ---------- starea conexiunii ---------- */
   'status.loading': 'Se încarcă',
   'status.live': 'În direct',
-  'status.demoLive': 'Simulare în direct',
+  'status.demoLive': 'Date simulate',
   'status.limited': 'În direct, mai lent',
   'status.paused': 'În pauză',
   'status.error': 'Offline',
@@ -229,7 +229,7 @@ GB.i18n.define('ro', {
   'ach.timeTraveler.d': 'Urmăriți o redare a istoricului până la capăt.',
   'ach.cartographer': 'Cartograf',
   'ach.cartographer.d': 'În modul zbor, descoperiți toate ramurile de pe hartă.',
-  'follow.live': 'În direct',
+  'follow.live': 'Urmărire în direct',
   'follow.jump': 'Salt la ultimul',
   'follow.live.title': 'Vizualizarea urmărește commit-urile noi. Trageți pentru a parcurge istoricul.',
   'follow.jump.title': 'Reveniți la cele mai recente commit-uri și urmăriți-le',

@@ -42,7 +42,7 @@ GB.i18n.define('tr', {
   /* ---------- bağlantı durumu ---------- */
   'status.loading': 'Yükleniyor',
   'status.live': 'Canlı',
-  'status.demoLive': 'Canlı simülasyon',
+  'status.demoLive': 'Simüle veriler',
   'status.limited': 'Canlı, daha yavaş',
   'status.paused': 'Duraklatıldı',
   'status.error': 'Çevrimdışı',
@@ -225,7 +225,7 @@ GB.i18n.define('tr', {
   'ach.timeTraveler.d': 'Geçmişi sonuna kadar oynatıp izle.',
   'ach.cartographer': 'Haritacı',
   'ach.cartographer.d': 'Uçuş modunda haritadaki tüm dalları keşfet.',
-  'follow.live': 'Canlı',
+  'follow.live': 'Canlı takip',
   'follow.jump': 'En yeniye git',
   'follow.live.title': 'Görünüm yeni commit’leri takip eder. Geçmişe göz atmak için sürükleyin.',
   'follow.jump.title': 'En son commit’lere dön ve onları takip et',

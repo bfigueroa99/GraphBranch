@@ -42,7 +42,7 @@ GB.i18n.define('th', {
   /* ---------- connection status ---------- */
   'status.loading': 'กำลังโหลด',
   'status.live': 'สด',
-  'status.demoLive': 'การจำลองสด',
+  'status.demoLive': 'ข้อมูลจำลอง',
   'status.limited': 'สด แต่ช้าลง',
   'status.paused': 'หยุดชั่วคราว',
   'status.error': 'ออฟไลน์',
@@ -225,7 +225,7 @@ GB.i18n.define('th', {
   'ach.timeTraveler.d': 'ดูการเล่นประวัติซ้ำจนจบ',
   'ach.cartographer': 'นักทำแผนที่',
   'ach.cartographer.d': 'ค้นพบ branch ทั้งหมดบนแผนที่ในโหมดบิน',
-  'follow.live': 'สด',
+  'follow.live': 'ติดตามสด',
   'follow.jump': 'ไปที่ล่าสุด',
   'follow.live.title': 'มุมมองจะตาม commit ใหม่ ลากเพื่อเลื่อนดูประวัติ',
   'follow.jump.title': 'กลับไปที่ commit ล่าสุดและตามต่อไป',

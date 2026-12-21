@@ -42,7 +42,7 @@ GB.i18n.define('fil', {
   /* ---------- connection status ---------- */
   'status.loading': 'Naglo-load',
   'status.live': 'Live',
-  'status.demoLive': 'Live na simulation',
+  'status.demoLive': 'Simulated na data',
   'status.limited': 'Live, mas mabagal',
   'status.paused': 'Naka-pause',
   'status.error': 'Offline',
@@ -225,7 +225,7 @@ GB.i18n.define('fil', {
   'ach.timeTraveler.d': 'Panoorin ang replay ng history hanggang dulo.',
   'ach.cartographer': 'Kartograpo',
   'ach.cartographer.d': 'Sa flight mode, tuklasin ang lahat ng branch sa mapa.',
-  'follow.live': 'Live',
+  'follow.live': 'Sinusundan nang live',
   'follow.jump': 'Pumunta sa pinakabago',
   'follow.live.title': 'Sinusundan ng view ang mga bagong commit. I-drag para mag-browse sa history.',
   'follow.jump.title': 'Bumalik sa mga pinakabagong commit at sundan ang mga ito',

@@ -42,7 +42,7 @@ GB.i18n.define('fi', {
   /* ---------- yhteyden tila ---------- */
   'status.loading': 'Ladataan',
   'status.live': 'Live',
-  'status.demoLive': 'Live-simulaatio',
+  'status.demoLive': 'Simuloitua dataa',
   'status.limited': 'Live, hitaampi',
   'status.paused': 'Keskeytetty',
   'status.error': 'Ei yhteyttä',
@@ -225,7 +225,7 @@ GB.i18n.define('fi', {
   'ach.timeTraveler.d': 'Katso historian toisto loppuun asti.',
   'ach.cartographer': 'Kartografi',
   'ach.cartographer.d': 'Löydä lentotilassa kaikki kartan haarat.',
-  'follow.live': 'Live',
+  'follow.live': 'Seurataan livenä',
   'follow.jump': 'Siirry uusimpaan',
   'follow.live.title': 'Näkymä seuraa uusia committeja. Selaa historiaa vetämällä.',
   'follow.jump.title': 'Palaa uusimpiin committeihin ja seuraa niitä',

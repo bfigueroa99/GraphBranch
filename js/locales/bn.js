@@ -42,7 +42,7 @@ GB.i18n.define('bn', {
   /* ---------- সংযোগের অবস্থা ---------- */
   'status.loading': 'লোড হচ্ছে',
   'status.live': 'লাইভ',
-  'status.demoLive': 'লাইভ সিমুলেশন',
+  'status.demoLive': 'সিমুলেটেড ডেটা',
   'status.limited': 'লাইভ, ধীরগতি',
   'status.paused': 'বিরতিতে',
   'status.error': 'অফলাইন',
@@ -225,7 +225,7 @@ GB.i18n.define('bn', {
   'ach.timeTraveler.d': 'ইতিহাসের রিপ্লে শেষ পর্যন্ত দেখুন।',
   'ach.cartographer': 'মানচিত্রকর',
   'ach.cartographer.d': 'উড়ান মোডে মানচিত্রের সব ব্রাঞ্চ আবিষ্কার করুন।',
-  'follow.live': 'লাইভ',
+  'follow.live': 'লাইভ অনুসরণ',
   'follow.jump': 'সর্বশেষে যান',
   'follow.live.title': 'ভিউ নতুন কমিট অনুসরণ করছে। ইতিহাস দেখতে টেনে সরান।',
   'follow.jump.title': 'সাম্প্রতিকতম কমিটে ফিরে গিয়ে সেগুলো অনুসরণ করুন',

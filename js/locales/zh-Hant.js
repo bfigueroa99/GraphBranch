@@ -42,7 +42,7 @@ GB.i18n.define('zh-Hant', {
   /* ---------- 連線狀態 ---------- */
   'status.loading': '載入中',
   'status.live': '即時',
-  'status.demoLive': '即時模擬',
+  'status.demoLive': '模擬資料',
   'status.limited': '即時（較慢）',
   'status.paused': '已暫停',
   'status.error': '已離線',
@@ -225,7 +225,7 @@ GB.i18n.define('zh-Hant', {
   'ach.timeTraveler.d': '將歷程記錄完整重播到最後。',
   'ach.cartographer': '製圖師',
   'ach.cartographer.d': '在飛行模式中發現地圖上的所有分支。',
-  'follow.live': '即時',
+  'follow.live': '即時跟隨',
   'follow.jump': '跳到最新',
   'follow.live.title': '檢視會跟隨新的提交。拖曳即可瀏覽歷程記錄。',
   'follow.jump.title': '回到最近的提交並持續跟隨',

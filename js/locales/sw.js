@@ -42,7 +42,7 @@ GB.i18n.define('sw', {
   /* ---------- hali ya muunganisho ---------- */
   'status.loading': 'Inapakia',
   'status.live': 'Moja kwa moja',
-  'status.demoLive': 'Uigaji wa moja kwa moja',
+  'status.demoLive': 'Data iliyoigwa',
   'status.limited': 'Moja kwa moja, polepole',
   'status.paused': 'Imesitishwa',
   'status.error': 'Nje ya mtandao',
@@ -225,7 +225,7 @@ GB.i18n.define('sw', {
   'ach.timeTraveler.d': 'Tazama marudio ya historia hadi mwisho.',
   'ach.cartographer': 'Mchora ramani',
   'ach.cartographer.d': 'Katika hali ya kuruka, gundua matawi yote kwenye ramani.',
-  'follow.live': 'Moja kwa moja',
+  'follow.live': 'Kufuatilia moja kwa moja',
   'follow.jump': 'Nenda kwenye ya hivi karibuni',
   'follow.live.title': 'Mwonekano unafuata commit mpya. Buruta ili kuvinjari historia.',
   'follow.jump.title': 'Rudi kwenye commit za hivi karibuni zaidi na uzifuate',

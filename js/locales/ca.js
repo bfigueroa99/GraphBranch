@@ -42,7 +42,7 @@ GB.i18n.define('ca', {
   /* ---------- estat de la connexió ---------- */
   'status.loading': 'Carregant',
   'status.live': 'En directe',
-  'status.demoLive': 'Simulació en directe',
+  'status.demoLive': 'Dades simulades',
   'status.limited': 'En directe, més lent',
   'status.paused': 'En pausa',
   'status.error': 'Sense connexió',
@@ -225,7 +225,7 @@ GB.i18n.define('ca', {
   'ach.timeTraveler.d': "Mira la reproducció de l'historial fins al final.",
   'ach.cartographer': 'Cartògraf',
   'ach.cartographer.d': 'En el mode de vol, descobreix totes les branques del mapa.',
-  'follow.live': 'En directe',
+  'follow.live': 'Seguint en directe',
   'follow.jump': "Ves a l'últim",
   'follow.live.title': "La vista segueix els commits nous. Arrossega per recórrer l'historial.",
   'follow.jump.title': 'Torna als commits més recents i segueix-los',

@@ -42,7 +42,7 @@ GB.i18n.define('da', {
   /* ---------- forbindelsesstatus ---------- */
   'status.loading': 'Indlæser',
   'status.live': 'Live',
-  'status.demoLive': 'Live-simulation',
+  'status.demoLive': 'Simulerede data',
   'status.limited': 'Live, langsommere',
   'status.paused': 'På pause',
   'status.error': 'Offline',
@@ -225,7 +225,7 @@ GB.i18n.define('da', {
   'ach.timeTraveler.d': 'Afspil historikken helt til ende.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'Opdag alle branches på kortet i flyvetilstand.',
-  'follow.live': 'Live',
+  'follow.live': 'Følger live',
   'follow.jump': 'Gå til seneste',
   'follow.live.title': 'Visningen følger nye commits. Træk for at gennemse historikken.',
   'follow.jump.title': 'Gå tilbage til de nyeste commits og følg dem',

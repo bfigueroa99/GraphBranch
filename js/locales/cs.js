@@ -42,7 +42,7 @@ GB.i18n.define('cs', {
   /* ---------- stav připojení ---------- */
   'status.loading': 'Načítání',
   'status.live': 'Živě',
-  'status.demoLive': 'Živá simulace',
+  'status.demoLive': 'Simulovaná data',
   'status.limited': 'Živě, pomaleji',
   'status.paused': 'Pozastaveno',
   'status.error': 'Bez připojení',
@@ -230,7 +230,7 @@ GB.i18n.define('cs', {
   'ach.timeTraveler.d': 'Přehrát historii až do konce.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'V režimu letu objevit všechny větve na mapě.',
-  'follow.live': 'Živě',
+  'follow.live': 'Sledování živě',
   'follow.jump': 'K nejnovějším commitům',
   'follow.live.title': 'Zobrazení sleduje nové commity. Tažením procházejte historii.',
   'follow.jump.title': 'Vrátit se k nejnovějším commitům a sledovat je',

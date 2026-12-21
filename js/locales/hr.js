@@ -42,7 +42,7 @@ GB.i18n.define('hr', {
   /* ---------- stanje veze ---------- */
   'status.loading': 'Učitavanje',
   'status.live': 'Uživo',
-  'status.demoLive': 'Simulacija uživo',
+  'status.demoLive': 'Simulirani podaci',
   'status.limited': 'Uživo, sporije',
   'status.paused': 'Pauzirano',
   'status.error': 'Izvan mreže',
@@ -229,7 +229,7 @@ GB.i18n.define('hr', {
   'ach.timeTraveler.d': 'Pogledajte reprodukciju povijesti do samog kraja.',
   'ach.cartographer': 'Kartograf',
   'ach.cartographer.d': 'U načinu leta otkrijte sve grane na karti.',
-  'follow.live': 'Uživo',
+  'follow.live': 'Praćenje uživo',
   'follow.jump': 'Idite na najnovije',
   'follow.live.title': 'Prikaz prati nove commitove. Povucite za pregled povijesti.',
   'follow.jump.title': 'Vratite se na najnovije commitove i pratite ih',

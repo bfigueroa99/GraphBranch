@@ -188,6 +188,7 @@ GB.i18n.define('fi', {
   'game.missionDone': 'Tehtävä suoritettu!',
   'game.combo': 'Kombo ×{n}',
   'game.enable': 'Näytä saavutukset ja haasteet',
+  'game.stripShow': 'Näytä taso ja päivän tehtävä graafin yläpuolella',
   'game.help': 'Saavutukset juhlistavat sitä, mitä repositorio ja tiimi saavat aikaan, eivät koskaan yksittäisiä ihmisiä. Ne tallennetaan vain tähän selaimeen.',
   'mission.merge': { one: 'Yhdistä {n} pull request', other: 'Yhdistä {n} pull requestia' },
   'mission.approve': { one: 'Hyväksy {n} pull request', other: 'Hyväksy {n} pull requestia' },

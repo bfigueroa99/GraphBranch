@@ -188,6 +188,7 @@ GB.i18n.define('hu', {
   'game.missionDone': 'Küldetés teljesítve!',
   'game.combo': 'Kombó ×{n}',
   'game.enable': 'Eredmények és kihívások megjelenítése',
+  'game.stripShow': 'A szint és a napi küldetés megjelenítése a gráf fölött',
   'game.help': 'Az eredmények azt ünneplik, amit a repozitórium és a csapat elér, sosem egyes embereket. Csak ebben a böngészőben tárolódnak.',
   'mission.merge': { one: '{n} pull request beolvasztása', other: '{n} pull request beolvasztása' },
   'mission.approve': { one: '{n} pull request jóváhagyása', other: '{n} pull request jóváhagyása' },

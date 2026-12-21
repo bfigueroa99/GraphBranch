@@ -188,6 +188,7 @@ GB.i18n.define('fil', {
   'game.missionDone': 'Tapos na ang misyon!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Ipakita ang mga tagumpay at hamon',
+  'game.stripShow': 'Ipakita ang level at ang misyon ng araw sa itaas ng graph',
   'game.help': 'Ipinagdiriwang ng mga tagumpay ang nagagawa ng repository at ng team, hindi kailanman ng mga indibidwal. Sa browser na ito lang sila naka-save.',
   'mission.merge': { one: 'Mag-merge ng {n} pull request', other: 'Mag-merge ng {n} pull request' },
   'mission.approve': { one: 'Mag-apruba ng {n} pull request', other: 'Mag-apruba ng {n} pull request' },

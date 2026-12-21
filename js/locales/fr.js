@@ -188,6 +188,7 @@ GB.i18n.define('fr', {
   'game.missionDone': 'Mission accomplie !',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Afficher les succès et les défis',
+  'game.stripShow': 'Afficher le niveau et la mission du jour au-dessus du graphe',
   'game.help': 'Les succès célèbrent ce que le dépôt et l’équipe accomplissent, jamais les individus. Ils sont conservés uniquement dans ce navigateur.',
   'mission.merge': { one: 'Fusionner {n} pull request', other: 'Fusionner {n} pull requests' },
   'mission.approve': { one: 'Approuver {n} pull request', other: 'Approuver {n} pull requests' },

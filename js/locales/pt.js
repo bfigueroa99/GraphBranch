@@ -188,6 +188,7 @@ GB.i18n.define('pt', {
   'game.missionDone': 'Missão cumprida!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Mostrar conquistas e desafios',
+  'game.stripShow': 'Mostrar o nível e a missão do dia acima do grafo',
   'game.help': 'As conquistas celebram o que o repositório e a equipe realizam, nunca pessoas individualmente. Elas ficam salvas apenas neste navegador.',
   'mission.merge': { one: 'Mesclar {n} pull request', other: 'Mesclar {n} pull requests' },
   'mission.approve': { one: 'Aprovar {n} pull request', other: 'Aprovar {n} pull requests' },

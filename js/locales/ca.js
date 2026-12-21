@@ -188,6 +188,7 @@ GB.i18n.define('ca', {
   'game.missionDone': 'Missió complerta!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Mostra els assoliments i els reptes',
+  'game.stripShow': 'Mostra el nivell i la missió del dia sobre el graf',
   'game.help': "Els assoliments celebren el que aconsegueixen el repositori i l'equip, mai persones concretes. Només es desen en aquest navegador.",
   'mission.merge': { one: 'Fusiona {n} pull request', other: 'Fusiona {n} pull requests' },
   'mission.approve': { one: 'Aprova {n} pull request', other: 'Aprova {n} pull requests' },

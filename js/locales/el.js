@@ -188,6 +188,7 @@ GB.i18n.define('el', {
   'game.missionDone': 'Η αποστολή ολοκληρώθηκε!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Εμφάνιση επιτευγμάτων και προκλήσεων',
+  'game.stripShow': 'Εμφάνιση του επιπέδου και της αποστολής της ημέρας πάνω από το γράφημα',
   'game.help': 'Τα επιτεύγματα γιορτάζουν όσα πετυχαίνουν το αποθετήριο και η ομάδα, ποτέ μεμονωμένα άτομα. Αποθηκεύονται μόνο σε αυτό το πρόγραμμα περιήγησης.',
   'mission.merge': { one: 'Κάντε merge σε {n} pull request', other: 'Κάντε merge σε {n} pull requests' },
   'mission.approve': { one: 'Εγκρίνετε {n} pull request', other: 'Εγκρίνετε {n} pull requests' },

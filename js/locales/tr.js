@@ -188,6 +188,7 @@ GB.i18n.define('tr', {
   'game.missionDone': 'Görev tamamlandı!',
   'game.combo': 'Kombo ×{n}',
   'game.enable': 'Başarımları ve görevleri göster',
+  'game.stripShow': 'Seviyeyi ve günün görevini grafiğin üstünde göster',
   'game.help': 'Başarımlar kişileri değil, deponun ve ekibin başardıklarını kutlar. Yalnızca bu tarayıcıda saklanır.',
   'mission.merge': { one: '{n} pull request birleştir', other: '{n} pull request birleştir' },
   'mission.approve': { one: '{n} pull request onayla', other: '{n} pull request onayla' },

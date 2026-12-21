@@ -188,6 +188,7 @@ GB.i18n.define('de', {
   'game.missionDone': 'Mission erfüllt!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Erfolge und Herausforderungen anzeigen',
+  'game.stripShow': 'Level und Tagesmission über dem Graphen anzeigen',
   'game.help': 'Erfolge feiern, was das Repository und das Team erreichen, niemals einzelne Personen. Sie werden nur in diesem Browser gespeichert.',
   'mission.merge': { one: '{n} Pull Request mergen', other: '{n} Pull Requests mergen' },
   'mission.approve': { one: '{n} Pull Request genehmigen', other: '{n} Pull Requests genehmigen' },

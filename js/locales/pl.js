@@ -193,6 +193,7 @@ GB.i18n.define('pl', {
   'game.missionDone': 'Misja wykonana!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Pokazuj osiągnięcia i wyzwania',
+  'game.stripShow': 'Pokaż poziom i misję dnia nad grafem',
   'game.help': 'Osiągnięcia świętują to, co udaje się repozytorium i zespołowi, nigdy pojedynczym osobom. Są zapisywane tylko w tej przeglądarce.',
   'mission.merge': { one: 'Scal {n} pull request', few: 'Scal {n} pull requesty', many: 'Scal {n} pull requestów', other: 'Scal {n} pull requesta' },
   'mission.approve': { one: 'Zatwierdź {n} pull request', few: 'Zatwierdź {n} pull requesty', many: 'Zatwierdź {n} pull requestów', other: 'Zatwierdź {n} pull requesta' },

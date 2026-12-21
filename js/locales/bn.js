@@ -188,6 +188,7 @@ GB.i18n.define('bn', {
   'game.missionDone': 'মিশন সম্পন্ন!',
   'game.combo': 'কম্বো ×{n}',
   'game.enable': 'অর্জন ও চ্যালেঞ্জ দেখান',
+  'game.stripShow': 'গ্রাফের উপরে লেভেল ও আজকের মিশন দেখাও',
   'game.help': 'অর্জনগুলো রিপোজিটরি ও দলের সাফল্য উদ্‌যাপন করে, কখনো কোনো একক ব্যক্তির নয়। এগুলো শুধু এই ব্রাউজারেই সংরক্ষিত থাকে।',
   'mission.merge': { one: '{n}টি Pull request মার্জ করুন', other: '{n}টি Pull request মার্জ করুন' },
   'mission.approve': { one: '{n}টি Pull request অনুমোদন করুন', other: '{n}টি Pull request অনুমোদন করুন' },

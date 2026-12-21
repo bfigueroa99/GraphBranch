@@ -200,6 +200,7 @@ GB.i18n.define('he', {
   'game.missionDone': 'המשימה הושלמה!',
   'game.combo': 'קומבו ×{n}',
   'game.enable': 'הצג הישגים ואתגרים',
+  'game.stripShow': 'הצגת הרמה ומשימת היום מעל הגרף',
   'game.help': 'ההישגים חוגגים את מה שהמאגר והצוות משיגים, אף פעם לא אנשים בודדים. הם נשמרים רק בדפדפן הזה.',
   'mission.merge': {
     one: 'בצע merge ל-{n} Pull request',

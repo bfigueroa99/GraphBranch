@@ -124,6 +124,7 @@
     trProgress: $('#tr-progress'),
     trGrid: $('#tr-grid'),
     gameEnable: $('#game-enable'),
+    gameStripShow: $('#game-strip-show'),
     graphPanel: $('.graph-panel'),
     main: $('.main'),
     diffPanel: $('#diff-panel'),
@@ -2120,13 +2121,19 @@
     return n >= 5 && n > Math.max(0, ...perDay.values());
   }
 
+  // la franja de nivel y misión sobre el grafo: solo si se pidió en Trofeos (pedido GraphBranch#438, GB-5); los logros,
+  // las misiones y sus avisos siguen como estaban
+  // (una función declarada, no una variable: renderGame puede correr antes de llegar a esta línea)
+  function stripShown() {
+    return U.store.get('gameStrip', false) === true;
+  }
   function renderGame(v = game?.view()) {
     el.trophyCount.hidden = !v?.count;
     $('#more-dot').hidden = !v?.count; // los trofeos viven en «Más»: un punto en él dice que hay (su cifra, adentro)
     if (v) el.trophyCount.textContent = U.fmtNum(v.count);
     // con la cifra a la vista, el nombre la lleva (WCAG 2.5.3): «Trofeos 3»
     el.trophyBtn.setAttribute('aria-label', v?.count ? `${t('game.trophies')} ${U.fmtNum(v.count)}` : t('game.trophies'));
-    el.gameStrip.hidden = !v?.enabled;
+    el.gameStrip.hidden = !v?.enabled || !stripShown();
     if (!v) return;
     const pct = `${Math.round(Math.min(1, (v.xp - v.floor) / Math.max(1, v.next - v.floor)) * 100)}%`;
     const lv = t('game.level', { n: v.level });
@@ -2171,6 +2178,8 @@
       })
       .join('');
     el.gameEnable.checked = v.enabled;
+    el.gameStripShow.checked = stripShown();
+    el.gameStripShow.disabled = !v.enabled;
   }
 
   function openTrophies() {
@@ -2184,6 +2193,11 @@
   // la capa de juego se apaga o enciende para todos los repos
   el.gameEnable.addEventListener('change', () => {
     for (const x of tabs) x.game.setEnabled(el.gameEnable.checked);
+    el.gameStripShow.disabled = !el.gameEnable.checked;
+  });
+  el.gameStripShow.addEventListener('change', () => {
+    U.store.set('gameStrip', el.gameStripShow.checked || null);
+    renderGame();
   });
 
   /* ---------- salud del repo: lo ya cargado como señales de equipo (ver health.js) ---------- */

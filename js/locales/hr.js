@@ -192,6 +192,7 @@ GB.i18n.define('hr', {
   'game.missionDone': 'Misija izvršena!',
   'game.combo': 'Kombo ×{n}',
   'game.enable': 'Prikaz postignuća i izazova',
+  'game.stripShow': 'Prikaži razinu i dnevnu misiju iznad grafa',
   'game.help': 'Postignuća slave ono što postignu repozitorij i tim, nikad pojedinci. Spremaju se samo u ovom pregledniku.',
   'mission.merge': { one: 'Spojite {n} pull request', few: 'Spojite {n} pull requesta', other: 'Spojite {n} pull requestova' },
   'mission.approve': { one: 'Odobrite {n} pull request', few: 'Odobrite {n} pull requesta', other: 'Odobrite {n} pull requestova' },

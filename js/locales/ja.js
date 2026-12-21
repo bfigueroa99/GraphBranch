@@ -188,6 +188,7 @@ GB.i18n.define('ja', {
   'game.missionDone': 'ミッション達成！',
   'game.combo': 'コンボ ×{n}',
   'game.enable': '実績とチャレンジを表示',
+  'game.stripShow': 'グラフの上にレベルと今日のミッションを表示',
   'game.help': '実績はリポジトリとチームの成果をたたえるもので、個人を対象にすることはありません。このブラウザーにのみ保存されます。',
   'mission.merge': 'プルリクエストを {n} 件マージ',
   'mission.approve': 'プルリクエストを {n} 件承認',

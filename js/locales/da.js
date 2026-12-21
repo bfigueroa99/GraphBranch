@@ -188,6 +188,7 @@ GB.i18n.define('da', {
   'game.missionDone': 'Mission fuldført!',
   'game.combo': 'Combo ×{n}',
   'game.enable': 'Vis præstationer og udfordringer',
+  'game.stripShow': 'Vis niveauet og dagens mission over grafen',
   'game.help': 'Præstationer fejrer det, repositoriet og teamet opnår, aldrig enkeltpersoner. De gemmes kun i denne browser.',
   'mission.merge': { one: 'Få {n} pull request merged', other: 'Få {n} pull requests merged' },
   'mission.approve': { one: 'Godkend {n} pull request', other: 'Godkend {n} pull requests' },

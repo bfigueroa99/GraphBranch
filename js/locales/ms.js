@@ -188,6 +188,7 @@ GB.i18n.define('ms', {
   'game.missionDone': 'Misi selesai!',
   'game.combo': 'Kombo ×{n}',
   'game.enable': 'Tunjukkan pencapaian dan cabaran',
+  'game.stripShow': 'Tunjukkan tahap dan misi harian di atas graf',
   'game.help': 'Pencapaian meraikan hasil kerja repositori dan pasukan, bukan individu. Ia hanya disimpan dalam pelayar ini.',
   'mission.merge': 'Merge {n} pull request',
   'mission.approve': 'Luluskan {n} pull request',

@@ -188,6 +188,7 @@ GB.i18n.define('ko', {
   'game.missionDone': '미션 완료!',
   'game.combo': '콤보 ×{n}',
   'game.enable': '업적과 도전 과제 표시',
+  'game.stripShow': '그래프 위에 레벨과 오늘의 미션 표시',
   'game.help': '업적은 저장소와 팀이 이룬 성과를 축하하며, 개인을 대상으로 하지 않습니다. 이 브라우저에만 저장됩니다.',
   'mission.merge': '풀 리퀘스트 {n}개 머지하기',
   'mission.approve': '풀 리퀘스트 {n}개 승인하기',

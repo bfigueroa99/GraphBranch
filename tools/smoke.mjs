@@ -3136,6 +3136,33 @@ if (seccion('Varios repos a la vez'))
 
   /* aprender git: la terminal de práctica escribe en el grafo, sin red y sin interpretar HTML */
   const lab = await openPage({ viewport: { width: 1280, height: 800 } });
+  await step(lab, 'la práctica de git va en una columna al lado del grafo, con su selector a la vista y «Crear un ejercicio» al final', async () => {
+    await lab.goto(`${base}/index.html?lang=es`);
+    await loaded(lab);
+    await lab.click('#practice-btn');
+    await lab.waitForFunction(() => !document.querySelector('#practice').hidden, null, { timeout: T(15000) });
+    await lab.waitForTimeout(T(500));
+    const m = await lab.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const st = box('.graph-stage');
+      const pr = box('#practice');
+      const ex = box('.pr-ex');
+      const kids = [...document.querySelector('#practice').children];
+      return {
+        lado: pr.left >= st.right - 1 && Math.abs(pr.top - st.top) < 2,
+        alto: Math.round(st.height),
+        selector: ex.top >= pr.top - 1 && ex.bottom <= pr.bottom + 1,
+        ultimo: kids.filter((k) => !k.hidden).at(-1)?.className,
+        logBox: getComputedStyle(document.querySelector('.pr-log')).backgroundColor,
+        lineBox: getComputedStyle(document.querySelector('.pr-line')).borderTopStyle,
+      };
+    });
+    if (!m.lado) throw new Error('a 1280×800 la práctica no va al lado del grafo');
+    if (m.alto < 300) throw new Error(`con la práctica abierta el grafo mide ${m.alto} px de alto`);
+    if (!m.selector) throw new Error('el selector de ejercicio queda cortado al abrir la práctica');
+    if (m.ultimo !== 'pr-make') throw new Error(`«Crear un ejercicio» no va al final de la práctica (el último es ${m.ultimo})`);
+    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(m.logBox) || m.lineBox === 'none') throw new Error(`la salida de la terminal parece otro campo (${m.logBox}, borde de la línea ${m.lineBox})`);
+  });
   await step(lab, 'la práctica de git responde a los comandos en el grafo', async () => {
     await lab.goto(`${base}/index.html?lang=es`);
     await loaded(lab);

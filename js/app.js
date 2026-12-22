@@ -2244,6 +2244,15 @@
     return `<p class="hl-line" id="hl-weekdays">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(shown)}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>`;
   }
 
+  /* Los archivos que más cambian (ítem 253): los que más commits tocaron en las últimas 8 semanas de lo cargado, cada uno
+     con su cifra. Hoy solo los trae una carpeta local (js/sources/local.js); sin archivos conocidos, no sale. La ruta es un
+     dato: va de izquierda a derecha y sin traducir. */
+  function hotspotLines(list) {
+    if (!list?.length) return '';
+    const rows = list.map((h) => `<li><code dir="ltr" translate="no">${U.esc(h.path)}</code> <span class="hl-hot-n">${U.esc(t('galaxy.commits', { n: h.n }))}</span></li>`).join('');
+    return `<div class="hl-hot" id="hl-hotspots" role="group" aria-labelledby="hl-hot-head"><p class="hl-line hl-weekly-head" id="hl-hot-head">${U.esc(t('health.hotspots', { n: 8 }))}</p><ol class="hl-hot-list">${rows}</ol></div>`;
+  }
+
   /** Una lista de filas; cada una lleva a su rama en el grafo. */
   function healthList(id, title, block, rowOf, sub = false) {
     const rows = block.rows
@@ -2446,7 +2455,7 @@
       `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
-      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${
         h.dora.deploys30 || h.dora.gap != null || h.dora.lead != null || h.dora.weeks.some(Boolean)

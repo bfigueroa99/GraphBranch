@@ -141,6 +141,24 @@
     return days;
   }
 
+  /** Los archivos que más commits tocaron en lo cargado de las últimas WEEKS semanas (ítem 253, como el primer paso de
+      los «hotspots» de CodeScene, sin medir el código): `[{ path, n }]`, de más a menos y, a igual cifra, por nombre;
+      hasta `max`. Solo cuentan los commits que traen sus archivos (`paths`: hoy, los de una carpeta local); sin ninguno,
+      null (el panel no dice nada, en vez de «ninguno»). Un merge no cuenta: repetiría lo de sus ramas. */
+  function hotspots(commits, now, max = 10) {
+    const count = new Map();
+    let known = false;
+    for (const c of commits) {
+      if (!Array.isArray(c?.paths)) continue;
+      known = true;
+      const t = at(c.date);
+      if (!t || t > now || now - t >= WEEKS * 7 * DAY || (c.parents?.length || 0) > 1) continue;
+      for (const p of new Set(c.paths)) if (typeof p === 'string' && p) count.set(p, (count.get(p) || 0) + 1);
+    }
+    if (!known) return null;
+    return [...count].map(([path, n]) => ({ path, n })).sort((a, b) => b.n - a.n || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)).slice(0, max);
+  }
+
   /** La clave de un autor: su usuario o, sin usuario, su nombre (como en la búsqueda por autor), sin distinguir
       mayúsculas; vacía si el commit no trae autor. La misma en los autores distintos y en los nuevos, para que
       nunca salgan más nuevos que distintos en una semana. */
@@ -571,7 +589,7 @@
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)
-      pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual
+      pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), hotspots: hotspots(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual
     };
   }
 
@@ -660,5 +678,5 @@
     return !(q && typeof q.has === 'function' && q.has('forks') && /^(0|false|no|off)$/i.test(String(q.get('forks')).trim()));
   }
 
-  GB.health = { compute, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS };
+  GB.health = { compute, hotspots, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS };
 })(window.GB);

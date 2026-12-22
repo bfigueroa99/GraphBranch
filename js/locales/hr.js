@@ -645,6 +645,7 @@ GB.i18n.define('hr', {
   'health.branchWeeks': 'Nove grane tjedno: {list}',
   'health.commitWeeks': 'Commitovi tjedno: {list}',
   'health.commitWeekdays': 'Commitovi po danu u tjednu, zadnjih 8 tjedana: {list}',
+  'health.hotspots': 'Datoteke koje se najviše mijenjaju, zadnjih {n} tjedana',
   'health.authorWeeks': 'Različiti autori tjedno: {list}',
   'health.newAuthorWeeks': 'Novi autori tjedno (prvi učitani commit): {list}',
   'health.absence': 'Osobe koje čine polovicu commitova (faktor odsutnosti): {n} od {authors} autora, u {commits} učitanih commitova',

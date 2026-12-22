@@ -637,6 +637,7 @@ GB.i18n.define('el', {
   'health.branchWeeks': 'Νέα branches ανά εβδομάδα: {list}',
   'health.commitWeeks': 'Commits ανά εβδομάδα: {list}',
   'health.commitWeekdays': 'Commit ανά ημέρα της εβδομάδας, τελευταίες 8 εβδομάδες: {list}',
+  'health.hotspots': 'Τα αρχεία που αλλάζουν περισσότερο, τελευταίες {n} εβδομάδες',
   'health.authorWeeks': 'Διαφορετικοί συγγραφείς ανά εβδομάδα: {list}',
   'health.newAuthorWeeks': 'Νέοι συγγραφείς ανά εβδομάδα (πρώτο φορτωμένο commit): {list}',
   'health.absence': 'Άτομα που κάνουν τα μισά commits (συντελεστής απουσίας): {n} από {authors} συντάκτες, σε {commits} φορτωμένα commits',

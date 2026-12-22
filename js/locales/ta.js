@@ -637,6 +637,7 @@ GB.i18n.define('ta', {
   'health.branchWeeks': 'வாரத்திற்கு புதிய கிளைகள்: {list}',
   'health.commitWeeks': 'வாரத்திற்கு கமிட்கள்: {list}',
   'health.commitWeekdays': 'வாரத்தின் நாள்வாரியாக கமிட்கள், கடைசி 8 வாரங்கள்: {list}',
+  'health.hotspots': 'அதிகம் மாறும் கோப்புகள், கடைசி {n} வாரங்கள்',
   'health.authorWeeks': 'வாரத்திற்கு வெவ்வேறு ஆசிரியர்கள்: {list}',
   'health.newAuthorWeeks': 'வாரத்திற்குப் புதிய ஆசிரியர்கள் (ஏற்றப்பட்ட முதல் கமிட்): {list}',
   'health.absence': 'பாதி கமிட்டுகளைச் செய்தவர்கள் (இல்லாமை காரணி): {authors} ஆசிரியர்களில் {n} பேர், ஏற்றிய {commits} கமிட்டுகளில்',

@@ -680,6 +680,7 @@ GB.i18n.define('fa', {
   'health.branchWeeks': 'شاخه‌های جدید در هفته: {list}',
   'health.commitWeeks': 'کامیت‌ها در هفته: {list}',
   'health.commitWeekdays': 'کامیت‌ها بر اساس روز هفته، ۸ هفتهٔ اخیر: {list}',
+  'health.hotspots': 'فایل‌هایی که بیشتر تغییر می‌کنند، {n} هفتهٔ اخیر',
   'health.authorWeeks': 'نویسندگان متمایز در هفته: {list}',
   'health.newAuthorWeeks': 'نویسندگان تازه در هفته (نخستین کامیت بارشده): {list}',
   'health.absence': 'افرادی که نیمی از کامیت‌ها را انجام داده‌اند (ضریب غیبت): {n} از {authors} نویسنده، در {commits} کامیت بارشده',

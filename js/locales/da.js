@@ -637,6 +637,7 @@ GB.i18n.define('da', {
   'health.branchWeeks': 'Nye branches pr. uge: {list}',
   'health.commitWeeks': 'Commits pr. uge: {list}',
   'health.commitWeekdays': 'Commits pr. ugedag, de seneste 8 uger: {list}',
+  'health.hotspots': 'De filer, der ændres mest, seneste {n} uger',
   'health.authorWeeks': 'Forskellige forfattere pr. uge: {list}',
   'health.newAuthorWeeks': 'Nye forfattere pr. uge (første indlæste commit): {list}',
   'health.absence': 'Personer, der står for halvdelen af commits (fraværsfaktor): {n} af {authors} forfattere, i {commits} indlæste commits',

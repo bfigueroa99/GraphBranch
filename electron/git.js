@@ -16,6 +16,7 @@ const MAX_BUFFER = 64 * 1024 * 1024;
 const TIMEOUT = 20000;
 const US = '\x1f';
 const RS = '\x1e';
+const GS = '\x1d'; // fin del mensaje de un commit en `log`: después van sus archivos
 
 /** Carpetas permitidas: id -> ruta absoluta de la raíz del repo. */
 const repos = new Map();
@@ -162,21 +163,26 @@ async function branches(id) {
   return { name: path.basename(dir), gitDir: abs.trim(), defaultBranch, branches: list };
 }
 
-/** Hasta `n` commits de `sha` hacia atrás, sin los que ya alcanza `exclude` (otra cabeza), los más nuevos primero. */
+const PATHS_MAX = 200; // los archivos de un commit que se anotan (uno enorme, como un vendorizado, no pesa de más)
+
+/** Hasta `n` commits de `sha` hacia atrás, sin los que ya alcanza `exclude` (otra cabeza), los más nuevos primero. Cada
+    uno con los archivos que tocó (`paths`, de `--name-only`, en la misma llamada: sin cuota ni otra consulta; ítem 253).
+    Cada registro empieza con RS y su mensaje termina en GS: después vienen sus archivos, uno por línea. */
 async function log(id, sha, exclude, n) {
   const dir = dirOf(id);
   if (!SHA.test(sha) || (exclude != null && !SHA.test(exclude))) throw new Error('commit inválido');
   const count = Math.max(1, Math.min(2000, Math.floor(Number(n)) || 100));
-  const args = ['log', `--max-count=${count}`, `--format=%H${US}%P${US}%an${US}%ae${US}%ct${US}%B${RS}`, sha];
+  const args = ['-c', 'core.quotePath=false', 'log', `--max-count=${count}`, '--name-only', '--no-renames', `--format=${RS}%H${US}%P${US}%an${US}%ae${US}%ct${US}%B${GS}`, sha];
   if (exclude) args.push('--not', exclude);
   const out = await git(dir, args);
   return out
     .split(RS)
-    .map((rec) => rec.replace(/^\n/, ''))
-    .filter(Boolean)
+    .filter((rec) => rec.includes(GS))
     .map((rec) => {
-      const [hash, parents, name, email, time, message] = rec.split(US);
-      return { sha: hash, parents: parents ? parents.split(' ') : [], name, email, date: Number(time) * 1000, message: (message || '').trim() };
+      const cut = rec.lastIndexOf(GS);
+      const [hash, parents, name, email, time, message] = rec.slice(0, cut).split(US);
+      const paths = [...new Set(rec.slice(cut + 1).split('\n').map((l) => l.trim()).filter(Boolean))].slice(0, PATHS_MAX);
+      return { sha: hash, parents: parents ? parents.split(' ') : [], name, email, date: Number(time) * 1000, message: (message || '').trim(), paths };
     });
 }
 

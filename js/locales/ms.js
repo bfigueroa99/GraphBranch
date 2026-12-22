@@ -637,6 +637,7 @@ GB.i18n.define('ms', {
   'health.branchWeeks': 'Branch baharu setiap minggu: {list}',
   'health.commitWeeks': 'Commit setiap minggu: {list}',
   'health.commitWeekdays': 'Komit mengikut hari dalam minggu, 8 minggu terakhir: {list}',
+  'health.hotspots': 'Fail yang paling kerap berubah, {n} minggu terakhir',
   'health.authorWeeks': 'Pengarang berbeza setiap minggu: {list}',
   'health.newAuthorWeeks': 'Pengarang baharu setiap minggu (komit pertama yang dimuatkan): {list}',
   'health.absence': 'Orang yang menyumbang separuh commit (faktor ketiadaan): {n} daripada {authors} pengarang, dalam {commits} commit yang dimuatkan',

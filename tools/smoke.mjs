@@ -1904,13 +1904,16 @@ if (seccion('Escritorio (1280×800)'))
     const said = (await row.textContent()).trim();
     if (!/^Frente a main: [\d.]+ por delante · [\d.]+ por detrás$/.test(said)) throw new Error(`la ficha de una rama dice «${said}»`);
     await page.keyboard.press('Escape');
+    // la punta de main puede haber quedado fuera de cuadro: su nombre, a la izquierda, la trae
+    await page.evaluate(() => [...document.querySelectorAll('#graph .legend-item')].find((x) => x.textContent.trim() === 'main')?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await page.waitForFunction(() => document.querySelector('#graph svg .head[role=button].default')?.style.display !== 'none', null, { timeout: T(4000) }).catch(() => {});
     const main = await cadaPunta(page, '#graph svg .head[role=button].default', async (h) => {
       if (!(await h.isVisible())) return null; // fuera de la vista no toma el foco, y Enter abriría otra ficha
       await h.focus();
       await page.keyboard.press('Enter');
       return page.evaluate(() => ({ ficha: !!document.querySelector('#graph .tip:not([hidden])'), linea: !!document.querySelector('#graph .tip .tip-ahead') }));
     });
-    if (main && (!main.ficha || main.linea)) throw new Error(`la ficha de main: ${JSON.stringify(main)}`);
+    if (!main?.ficha || main.linea) throw new Error(`la ficha de main: ${JSON.stringify(main)}`);
     await page.keyboard.press('Escape');
   });
 
@@ -6057,13 +6060,26 @@ if (seccion('Fijar una rama con el teclado'))
     await step(page, 'Enter en una etiqueta lleva el foco a su ficha (3D), y Esc lo devuelve', () => focusRoundTrip('3d', '#graph3d .g3-head'));
     await step(page, 'por delante y por detrás (ítem 260): también en la ficha 3D, con lo que cuenta GitHub y sin preguntar dos veces', async () => {
       const asked = [];
+      let falla = false;
       const responder = (route) => {
         asked.push(route.request().url());
+        // sin las cuentas también es un fallo, y no deja un error de red en la consola
+        if (falla) return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
         return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ahead_by: 312, behind_by: 45, commits: [] }) });
       };
       await page.route('**/repos/o/f/compare/**', responder);
       try {
         await page.waitForSelector('#graph3d .g3-head:not(.default)', { state: 'attached', timeout: T(5000) });
+        await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+        await page.waitForTimeout(300);
+        if (asked.length || (await page.$('#graph3d .tip-ahead'))) throw new Error('al pasar el puntero, sin abrir la ficha, ya compara');
+        // un fallo se dice en la ficha y no queda guardado: la siguiente vez se pregunta de nuevo
+        falla = true;
+        await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.click());
+        await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-ahead')?.textContent === GB.i18n.t('tip.aheadFail'), null, { timeout: T(8000) });
+        await page.keyboard.press('Escape');
+        falla = false;
+        asked.length = 0;
         for (let i = 0; i < 2; i++) {
           await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.click());
           await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-ahead')?.textContent === 'Frente a main: 312 por delante · 45 por detrás', null, { timeout: T(3000) }).catch(async () => {

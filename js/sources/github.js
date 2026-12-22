@@ -1277,24 +1277,35 @@
       return { files, truncated: /rel="next"/.test(headers?.get?.('Link') || '') };
     }
 
+    /** ¿Se puede contar esta rama frente a la de por defecto (ítem 260)? Solo en GitHub y con las dos ya cargadas: las fuentes
+        que heredan de esta no tienen ese `/compare`, y la de una carpeta local mandaría sus SHA a GitHub. */
+    givesAhead(name) {
+      const { repo, branches } = this.data;
+      return (!this.host || this.host === 'github') && name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
+    }
+
     /** Cuántos commits va la rama por delante y por detrás de la rama por defecto, contados por GitHub sobre toda la
         historia y no solo lo cargado (ítem 260): `{ base, ahead, behind }`, o null en la propia rama por defecto o si
         falta alguna de las dos. Una consulta, solo al abrir la ficha de la rama; la respuesta sirve mientras ninguna de
-        las dos se mueva (la clave son sus dos puntas) y un fallo no se guarda. */
+        las dos se mueva (la clave son sus dos puntas). Un fallo no se guarda, salvo el 404: esas dos puntas no se pueden
+        comparar (historias sin nada en común) y volver a preguntar gastaría la cuota en lo mismo. Con la cuota agotada
+        no se pregunta hasta que se renueve. */
     async aheadBehind(name) {
+      if (!this.givesAhead(name)) return null;
       const base = this.data.repo.defaultBranch;
-      const from = this.data.branches.get(base)?.sha;
-      const to = this.data.branches.get(name)?.sha;
-      if (!from || !to || name === base) return null;
+      const from = this.data.branches.get(base).sha;
+      const to = this.data.branches.get(name).sha;
       const key = `${from}...${to}`;
       this.aheads ??= new Map();
       if (!this.aheads.has(key)) {
-        const p = this.api(`${this.base}/compare/${key}?per_page=1`).then(({ data }) => {
+        if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) throw new Error('sin cuota para /compare');
+        // la página 2, de un commit: los archivos cambiados, con sus tramos, solo vienen en la primera (y pueden ser megas)
+        const p = this.api(`${this.base}/compare/${key}?per_page=1&page=2`).then(({ data }) => {
           if (!Number.isInteger(data?.ahead_by) || !Number.isInteger(data?.behind_by)) throw new Error('/compare sin ahead_by ni behind_by');
           return { base, ahead: data.ahead_by, behind: data.behind_by };
         });
         this.aheads.set(key, p);
-        p.catch(() => this.aheads.delete(key));
+        p.catch((e) => e?.status === 404 || this.aheads.delete(key));
         if (this.aheads.size > 200) this.aheads.delete(this.aheads.keys().next().value);
       }
       return this.aheads.get(key);

@@ -1907,7 +1907,10 @@
       // abierta desde la etiqueta de una rama (también con un toque, sin puntero): la rama queda resaltada
       this.hlPin = pin && branchName ? this.heads.get(branchName)?.data.chain || null : null;
       this.placeTip();
-      if (pin) GB.graphShared.fillAhead(this, this.opts.onAhead);
+      if (pin) {
+        GB.graphShared.fillAhead(this, this.opts.onAhead);
+        GB.graphShared.fillRules(this, this.opts.onRules);
+      }
     }
 
     /** Detalle de un archivo (un planeta del modo galaxias). */

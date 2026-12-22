@@ -941,11 +941,11 @@ if (seccion('Escritorio (1280×800)'))
         dias,
         leido: leido.length,
         peak: document.querySelector('#hl-peak')?.textContent || '',
-        mayor: document.querySelectorAll('#hl-hours i.p5').length,
+        con: document.querySelectorAll('#hl-hours i[class]').length,
         texto: document.querySelector('#hl-hours')?.textContent || '',
       };
     });
-    if (punch.cells !== 168 || String(punch.porDia) !== String(punch.dias) || punch.leido !== punch.dias.filter(Boolean).length || !punch.mayor || !/^(Más commits: .+ \d+:00 \(\d+\))?$/.test(punch.peak) || /undefined|NaN|health\./.test(punch.texto)) throw new Error(`los commits por día y hora: ${JSON.stringify(punch)}`);
+    if (punch.cells !== 168 || String(punch.porDia) !== String(punch.dias) || punch.leido !== punch.dias.filter(Boolean).length || !punch.con || !/^(Hora con más commits: .+ \d+:00 \(\d+\))?$/.test(punch.peak) || /undefined|NaN|health\./.test(punch.texto)) throw new Error(`los commits por día y hora: ${JSON.stringify(punch)}`);
     // los tipos de commit (ítem 256): los títulos de la demo siguen Conventional Commits, así que salen con su cifra
     const types = await page.$eval('#hl-types', (p) => [p.querySelector('.hl-vals').textContent, p.querySelector('.sr-only').textContent]).catch(() => null);
     if (!types || !/\bfeat [\d.]+( · |$)/.test(types[0]) || !/\bfix [\d.]+( · |$)/.test(types[0]) || !/\bfeat: [\d.]+/.test(types[1])) throw new Error(`los tipos de commit de la demo no salen en la salud: ${JSON.stringify(types)}`);

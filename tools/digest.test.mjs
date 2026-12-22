@@ -753,3 +753,27 @@ test('notas de la versión: un PR que ya está en el tag no vuelve por la activi
   assert.ok(big.includes('## PRs fusionados (207)') && big.includes('\n- … +7\n'), big.slice(0, 300));
   assert.ok(!/@alguien|@bob/.test(big), 'una @ de un título o de un nombre sin cuenta no queda como mención');
 });
+
+test('organización: suma quién cerró más issues entre los repos seguidos (la misma cuenta una vez, cada issue una vez en el suyo, hasta 5) en Markdown e imagen (ítem 201)', () => {
+  const cl = (id, number, days, who) => ({ id, kind: 'issue-close', number, detail: `Issue ${number}`, time: NOW - days * 864e5, ...(who ? { actor: { login: who } } : {}) });
+  const o = computeOrg([
+    // en web: el #1 se cerró dos veces (cuenta una, para quien lo cerró último: beto), y uno de hace 20 días no entra
+    { repo: 'acme/web', data: repo(), acts: [cl('1', 1, 2, 'ana'), cl('1b', 1, 1, 'beto'), cl('2', 2, 1, 'ana'), cl('3', 3, 1, 'ana'), cl('4', 4, 20, 'vieja')] },
+    // en api: el #1 es otro issue (otro repo), y uno sin autor no cuenta
+    { repo: 'acme/api', data: repo(), acts: [cl('5', 1, 1, 'ana'), cl('6', 2, 2, 'caro'), cl('7', 3, 2, 'd1'), cl('8', 4, 2, 'd2'), cl('9', 5, 2, 'd3'), cl('10', 6, 2)] },
+  ], NOW);
+  assert.equal(o.closed, 9);
+  assert.equal(o.closers.total, 6); // ana (en los dos repos, una cuenta), beto, caro, d1, d2, d3
+  assert.deepEqual(JSON.parse(JSON.stringify(o.closers.rows)), [{ name: 'ana', issues: 3 }, { name: 'beto', issues: 1 }, { name: 'caro', issues: 1 }, { name: 'd1', issues: 1 }, { name: 'd2', issues: 1 }]);
+  const t = { head: 'S {repo}', commits: 'C {n}', merged: 'M', closed: 'Cerrados', closers: 'Quién cerró más', releases: 'R', people: 'P', branch: 'B' };
+  assert.match(toMarkdownOrg(o, 'acme', t), /\n- Cerrados: 9\n- Quién cerró más: ana \(3\), beto \(1\), caro \(1\), d1 \(1\), d2 \(1\)\n/);
+  assert.ok(imageLinesOrg(o, 'acme', t).some((l) => l.kind === 'row' && l.text === 'Quién cerró más: ana (3) · beto (1) · caro (1) · d1 (1) · d2 (1)'));
+  const raro = computeOrg([{ repo: 'a/b', data: repo(), acts: [{ id: 'r', kind: 'issue-close', number: 1, time: NOW - 864e5, actor: { name: 'Ca*rla' } }] }], NOW);
+  assert.match(toMarkdownOrg(raro, 'a', t), /\n- Quién cerró más: Ca\\\*rla \(1\)\n/);
+  const sin = computeOrg([{ repo: 'a/b', data: repo(), acts: [cl('z', 9, 1)] }], NOW);
+  assert.equal(sin.closed, 1);
+  assert.equal(sin.closers.total, 0);
+  assert.doesNotMatch(toMarkdownOrg(sin, 'a', t), /Quién cerró más/);
+  assert.doesNotMatch(imageLinesOrg(sin, 'a', t).map((l) => l.text).join('\n'), /Quién cerró más/);
+  assert.doesNotMatch(toMarkdownOrg(o, 'acme', { ...t, closers: '' }), /Quién cerró más/);
+});

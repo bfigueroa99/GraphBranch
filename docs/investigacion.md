@@ -545,6 +545,44 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** la ficha de la rama por defecto podría decir qué la protege (pide PR, pide checks, no deja
   force-push), con una consulta al abrirla; hoy GraphBranch solo marca si una rama está protegida.
 
+### 2026-12-22 · Perfil de comunidad de un repo de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/community/profile` da `health_percentage` («a percentage of how many of the recommended
+  community health files are present»), `description`, `documentation` y `files` (`code_of_conduct`, `contributing`,
+  `issue_template`, `pull_request_template`, `license`, `readme`). «The repository cannot be a fork». Con un token fino
+  pide leer *Contents*; sin autenticación sirve para lo público.
+- **Fuente:** https://docs.github.com/en/rest/metrics/community (consultada el 2026-12-22)
+- **Implica:** la salud puede decir qué le falta a un repo público para recibir contribuciones, con una consulta al abrirla.
+
+### 2026-12-22 · git bisect
+
+- **Qué es:** busca con una búsqueda binaria el commit que introdujo un cambio; subcomandos `start`, `bad`, `good`, `skip`, `next`,
+  `reset`, `log`, `replay`, `run`, `terms`, `visualize` y `help`. Al terminar «will print out a description of the first bad commit».
+- **Fuente:** https://git-scm.com/docs/git-bisect (consultada el 2026-12-22)
+- **Implica:** un ejercicio de la práctica de git que hoy no existe: hallar el commit que rompió algo.
+
+### 2026-12-22 · git status y git log
+
+- **Qué es:** `status -s` da `<xy> <path>`: X, el índice; Y, el árbol de trabajo; `??`, sin seguir; con conflictos, `UU` y sus
+  variantes; con `-b`, antes una línea `## <rama>` con su seguimiento. `log --graph` dibuja la historia con texto a la izquierda.
+- **Fuente:** https://git-scm.com/docs/git-status y https://git-scm.com/docs/git-log (consultada el 2026-12-22)
+- **Implica:** las dos formas cortas que faltan en la práctica.
+
+### 2026-12-22 · GitLab: clonar en otros programas
+
+- **Qué es:** GitLab (desde la 19.7) deja a la administración sumar programas al botón de clonar, con una plantilla que lleva
+  `{url}` una vez; ejemplos: `vscodium://vscode.git/clone?url={url}`, `gittower://openRepo/{url}` y
+  `sourcetree://cloneRepo?cloneUrl={url}`. La de VS Code (`vscode://`) no consta en la página.
+- **Fuente:** https://docs.gitlab.com/administration/settings/code-dropdown-custom-clients/ (consultada el 2026-12-22)
+- **Implica:** desde el grafo se puede pasar al clon con un enlace, sin permisos ni servidor.
+
+### 2026-12-22 · Swarmia: métricas de código y tamaño de los PRs
+
+- **Qué es:** separa lo que un PR pasa en curso, en revisión y hasta fusionarse; «Time to first human review» deja fuera a los
+  bots. El tamaño es «lines added + lines removed», con tramos: «Great: < 200 lines», «Good: < 500 lines» y «Needs attention: ≥ 500 lines».
+- **Fuente:** https://help.swarmia.com/features/metrics/code-metrics y https://help.swarmia.com/metrics-and-definitions/batch-size (consultada el 2026-12-22)
+- **Implica:** con lo que la app ya carga alcanza para los tramos de tamaño de los PRs abiertos y para ver quién revisa.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -761,6 +799,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | La cola de fusión de GitHub | Datos | 2×2/2 | 2,0 | Cola de fusión de GitHub | ítem 231 |
 | Alertas de Dependabot en la salud | Análisis | 2×2/2 | 2,0 | Alertas de Dependabot | ítem 232 |
 | Repos del Hub de Hugging Face | Fuentes | 2×2/3 | 1,3 | Hub de Hugging Face | ítem 229 |
+| Perfil de comunidad del repo | Análisis | 2×2/1 | 4,0 | Perfil de comunidad de GitHub | ítem 262 |
+| Práctica: bisect | Público | 2×2/2 | 2,0 | git bisect | ítem 263 |
+| Práctica: status -s y log --graph | Público | 1×2/1 | 2,0 | git status y git log | ítem 264 |
+| Tamaño de los PRs abiertos en la salud | Análisis | 2×2/1 | 4,0 | Swarmia | ítem 265 |
+| Clonar o abrir el repo en otro programa | Salidas | 2×2/1 | 4,0 | GitLab | ítem 266 |
+| Quién revisa los PRs | Análisis | 2×2/1 | 4,0 | Swarmia | ítem 267 |
 
 ## Públicos
 

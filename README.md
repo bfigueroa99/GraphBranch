@@ -385,8 +385,11 @@ oculto a los lectores de pantalla) hasta que terminan de cargar los scripts y ar
 
 **El nivel del 3D** (`js/quality.js`): `high`, `medium` y `low` cambian el antialias, la densidad de píxeles y cuántas
 estrellas, polvo, nubes, facetas del terreno y etiquetas se dibujan; con `2d` no se arma el 3D. Sin `quality`, el marco elige
-por el equipo (`deviceMemory` y `pointer: coarse`). Si se pierde el contexto de WebGL con la página a la vista, baja un nivel
-en vivo, y por debajo de `low` queda la 2D; con la página en el fondo (el celular suelta la GPU), se rearma en el mismo nivel
+por el equipo (`deviceMemory` y `pointer: coarse`), y sin tarjeta gráfica (el navegador dice que WebGL lo dibuja el
+procesador, como en una máquina virtual o un escritorio remoto) arranca en `low`, también fuera del marco: a 1280×800 pasa de
+15 a 40 cuadros por segundo. Un `quality` del anfitrión manda sobre eso. Fuera del marco ese `low` no se recuerda; dentro, el
+anfitrión recibe su `ready` como el de cualquier nivel. Si el navegador esconde con qué dibuja, todo sigue como antes. Si se
+pierde el contexto de WebGL con la página a la vista, baja un nivel en vivo, y por debajo de `low` queda la 2D; con la página en el fondo (el celular suelta la GPU), se rearma en el mismo nivel
 al volver a verse. Cada nivel que arma lo avisa con `quality`: `start` antes de armarlo y `ready` con su primer cuadro. El
 anfitrión recuerda el último `ready` y, si un `start` quedó sin su `ready` (el marco reventó), la próxima vez pide uno más abajo.
 Un `start` también queda sin `ready` cuando el 3D se arma y no llega a dibujar (con la vista 2D a la vista, o con la hoja
@@ -554,8 +557,9 @@ js/pwa.js             registra sw.js (solo en la web por https o localhost)
 vendor/               copias locales de d3, Three.js, OrbitControls y las fuentes, con sus licencias (las genera tools/vendor.mjs)
 tools/check-i18n.mjs  verifica las traducciones contra el inglés
 tools/vendor.mjs      descarga a vendor/ las librerías (comprobando su hash) y las fuentes
-tools/smoke.mjs       prueba de humo: abre la demo en Chromium y recorre lo principal, por secciones (--secciones las lista; --solo <texto> y --seccion <título> corren algunas)
+tools/smoke.mjs       prueba de humo: abre la demo en Chromium y recorre lo principal, por secciones (--secciones las lista; --solo <texto> y --seccion <título> corren algunas; GB_SMOKE_SEED=<número> repite la demo de otra corrida)
 tools/loop.mjs        el loop: elige la iteración y rota el subtipo del mantenimiento (--siguiente), vigila IMPROVEMENTS.md, la skill, las skills vendorizadas, la investigación y la pasada de Replica (--check), reclama la rama (--reclamar, que toma antes el pedido de un issue de Benjamin), agrupa los issues abiertos (--issues), mide su propia salud (--salud) y la web publicada (--publicado), lleva la bitácora vieja a docs/BITACORA.md y los ítems hechos de la hoja de ruta a docs/HOJA.md (--rotar) y lista o borra las ramas loop/K ya fusionadas (--limpiar [--borrar], desde un PC)
+tools/tarjeta.mjs     hace que el Chromium de las pruebas diga que tiene tarjeta gráfica, para el smoke, la auditoría y las capturas
 tools/audit.mjs       auditoría exploratoria en Chromium (errores, CSP, desbordes, accesibilidad, cuota, rendimiento); --puerta compara con tools/audit-base.json
 tools/check.mjs       la puerta: npm run check (node --check, node --test, i18n, loop --check, smoke, auditoría y e2e); un paso del smoke que falla una vez se repite con su sección sola y, si pasa, queda como intermitente en la línea «Validado:»
 tools/esperar.mjs     corre un comando largo (la puerta, el smoke, la auditoría) desprendido y lo espera en primer plano de a tramos de 9 minutos

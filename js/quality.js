@@ -36,5 +36,9 @@ window.GB = window.GB || {};
     return coarse ? 'medium' : 'high';
   }
 
-  GB.quality = { LEVELS: LEVELS.slice(), params, lower, pick };
+  /* ¿Dibuja WebGL el procesador, sin tarjeta gráfica? `renderer`: el nombre que da el contexto. Los nombres de los
+     rasterizadores por software de Chrome (SwiftShader), de Mesa en Linux (llvmpipe, softpipe) y de Windows (WARP). */
+  const software = (renderer) => /swiftshader|llvmpipe|softpipe|microsoft basic render|software rasterizer/i.test(String(renderer || ''));
+
+  GB.quality = { LEVELS: LEVELS.slice(), params, lower, pick, software };
 })(window.GB);

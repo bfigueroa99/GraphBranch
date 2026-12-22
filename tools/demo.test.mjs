@@ -32,8 +32,29 @@ function demo(seed) {
   src.later = (ms, fn) => queue.push(fn);
   src.seed();
   src.running = true;
-  return { src, GB: ctx.GB, flush: () => queue.splice(0).forEach((fn) => fn()) };
+  return { src, GB: ctx.GB, ctx, flush: () => queue.splice(0).forEach((fn) => fn()) };
 }
+
+test('con __gbDemoSeed (el smoke), dos cargas dan la misma demo; sin ella, el azar sale de la hora', () => {
+  const { GB, ctx } = demo(1);
+  const mensajes = () => {
+    const src = new GB.DemoSource();
+    src.seed();
+    return [...src.data.commits.values()].map((c) => `${c.sha} ${c.message}`).join('\n');
+  };
+  ctx.__gbDemoSeed = 1234;
+  const una = mensajes();
+  assert.ok(una.length > 100);
+  assert.equal(mensajes(), una);
+  ctx.__gbDemoSeed = 99;
+  assert.notEqual(mensajes(), una);
+  const reales = [];
+  for (const raro of ['7', 1.5, NaN, undefined]) {
+    ctx.__gbDemoSeed = raro;
+    reales.push(new GB.DemoSource().rnd());
+  }
+  assert.ok(reales.every((x) => x >= 0 && x < 1), 'algo que no es un entero no rompe la demo');
+});
 
 test('mucha actividad seguida no rompe la demo: un PR apilado sobre una rama fusionada y borrada pasa a la base de esa', () => {
   for (const seed of [1, 7, 42, 2026, 31337]) {

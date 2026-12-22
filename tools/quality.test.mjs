@@ -27,4 +27,10 @@ test('pick: pedido > recordado > equipo, y una carga que no terminó baja uno', 
   assert.equal(Q.pick({ loading: 'low' }), '2d');
   assert.equal(Q.pick({ asked: 'ultra', saved: 'x', deviceMemory: 8 }), 'high');
 });
+test('software: los rasterizadores del procesador, y no las tarjetas', () => {
+  for (const r of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'Mesa/X.org, softpipe', 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)', 'Apple Software Renderer; Software Rasterizer'])
+    assert.equal(Q.software(r), true, r);
+  for (const r of ['ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 (KBL GT2), OpenGL 4.6)', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)', 'Adreno (TM) 650', 'WebKit WebGL', '', null, undefined])
+    assert.equal(Q.software(r), false, String(r));
+});
 test('lower', () => { assert.deepEqual(['high', 'medium', 'low', '2d'].map(Q.lower), ['medium', 'low', '2d', '2d']); });

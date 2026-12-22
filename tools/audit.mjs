@@ -24,6 +24,7 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { conTarjeta } from './tarjeta.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BASE = join(root, 'tools', 'audit-base.json');
@@ -809,6 +810,7 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
     if (soloPuerta && !esc.puerta) continue;
     const t0 = Date.now();
     const context = await browser.newContext({ reducedMotion: 'no-preference', ...esc.contexto });
+    await context.addInitScript(conTarjeta); // sin ella el 3D arrancaría en `low`, y las medidas no se compararían con las de antes
     const page = await context.newPage();
     const propios = [];
     const add = (lista) => propios.push(...lista.map((h) => ({ escenario: esc.nombre, ...h })));

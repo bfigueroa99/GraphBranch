@@ -6079,3 +6079,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1123 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 363, mantenimiento · Accesibilidad: pendiente 20 (Salud del repo: la línea «GitHub todavía está calculando las líneas por semana»…)
+
+### 2026-12-22 · Iteración 363 · Mantenimiento · Accesibilidad
+
+- **Arreglo: el foco de una rama en el 3D ya no cae a la página, y el aviso de las líneas por semana se anuncia** (pendientes 20 y 28, los dos de Accesibilidad). (a) En el modo TV, o con el director de cámara puesto, la etiqueta de rama a la que se llegaba con Tab salía de cuadro a los pocos segundos y con su `display: none` el foco caía a `<body>` (WCAG 2.4.3 y 2.4.7). Ahora llegar a una etiqueta con el teclado cuenta como un gesto: el director cede la cámara y la retoma cuando vuelve la calma, como con el puntero; y una etiqueta que se va por lo que sea (la cámara, sin lugar, su rama borrada, otro repo) le deja antes el foco al grafo, así que el siguiente Tab sigue ahí. (b) En la salud, «GitHub todavía está calculando las líneas…» llega con el panel ya abierto y no se anunciaba (WCAG 4.1.3): ahora lo dice una región viva que vive fuera del cuerpo que se rehace, y solo cuando aparece (ni al abrir con el aviso ya puesto ni al cambiar otra cosa del panel).
+- **Reproducción:** los dos pasos nuevos con el código de `dev` → `{"cedida":false,"oculta":true,"foco":"BODY"}` y `regiones vivas fuera del cuerpo al abrir: []`.
+- **Pruebas que fallan sin el arreglo:** dos pasos del smoke: «el foco en una rama del 3D frena al director y no cae a <body>…» (sección «Modo TV directo») y «que GitHub todavía calcula las líneas por semana se anuncia…» (sección «Salud del repo directa», con un GitHub simulado que responde 202).
+- README: sin cambios (el director ya decía que cede la cámara a quien la toca).
+- QA: los dos casos solo con el teclado; el foco cedido y conservado en 12 de 12 corridas aparte (en `dev`, `BODY` en 4 de 4), y `placeLabels` sin costo que se note por cuadro (solo se mira el foco cuando una etiqueta pasa de verse a esconderse); auditoría: con la puerta.
+- Skills: "accessibility focus aria-live status" → bfigueroa99/skillsf99@accessibility-review, consultada (ya vendorizada: los criterios de cada hallazgo); descartadas: bfigueroa99/skillsf99@accessibility-engineering (pide axe-core y pa11y por npx), bfigueroa99/skillsf99@accessibility (iOS y Android incluidos; para dos hallazgos ya ubicados basta la vendorizada)
+- Guías: accessibility-review (los criterios de cada hallazgo: 2.4.3, 2.4.7 y 4.1.3)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=3 hallazgos (3 arreglados), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: LOW, con el aviso ya puesto al abrir, cualquier otro cambio del panel lo anunciaba (ahora solo cuando aparece); LOW, al recorrer el panel línea a línea se oye dos veces la primera vez (se acorta con lo anterior: si ya estaba al abrir, la región queda vacía); LOW, el paso del foco podía no encontrar etiqueta o rama si el director o la demo se movían justo entonces (ahora vuelve a entrar) · verificación=—
+- Reclamo: loop/363, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1123 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 364, expansión: ítem 256 (Tipos de commit en la salud del repo, Análisis)

@@ -249,9 +249,15 @@
       return states;
     }
 
+    /** Un archivo que chocó quedó resuelto de verdad: con add o git rm, no con `restore --staged`, que solo lo suelta. */
+    solved(f) {
+      if (this.merging?.clash) this.merging.clash = this.merging.clash.filter((x) => x !== f);
+    }
+
     /** Marca resuelto un archivo en conflicto (add): sale de la lista y queda preparado como cambiado, o como borrado si
         se borró a mano. */
     resolveConflict(f) {
+      this.solved(f);
       this.conflicts = this.conflicts.filter((x) => x !== f);
       if (this.deleted.includes(f)) {
         this.stageDeletion(f);
@@ -503,9 +509,21 @@
       if (this.conflicts.length) fail(`${this.conflicts.map((f) => `${f}: needs merge`).join('\n')}\nerror: you need to resolve your current index first`);
     }
 
+    /** Cambiar de rama con una fusión abierta, resuelta o no. La segunda línea no es la de git, que nombra dos opciones que
+        aquí no están (`merge --quit` y `worktree add`). */
+    notMerging() {
+      if (this.merging) fail("fatal: cannot switch branch while merging\nConclude it with 'commit', or cancel it with 'merge --abort'.");
+    }
+
+    /** Lo que dice git al negarse a fusionar, traer, copiar o guardar con archivos en conflicto. */
+    needMerged(what, fatal = 'Exiting because of an unresolved conflict.') {
+      if (this.conflicts.length) fail(`error: ${what} is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: ${fatal}`);
+    }
+
     /** Falla como git si hay cambios sin commit: en esta simulación, ir a otro commit siempre pisa los archivos cambiados. */
     needClean(verb) {
       this.needResolved();
+      if (this.merging) fail(`fatal: You have not concluded your merge (MERGE_HEAD exists).\nPlease, commit your changes before you ${verb}.`);
       if (this.picking) fail(`error: You have not concluded your ${this.picking.revert ? 'revert' : 'cherry-pick'} (${this.picking.revert ? 'REVERT_HEAD' : 'CHERRY_PICK_HEAD'} exists).\nPlease, commit your changes or use '${this.picking.revert ? 'revert' : 'cherry-pick'} --abort' before you ${verb === 'checkout' ? 'switch branches' : verb}.`);
       if (!this.dirty().length) return;
       fail(`error: Your local changes to the following files would be overwritten by ${verb}:\n${this.dirty().map((f) => `\t${f}`).join('\n')}\nPlease commit your changes or stash them before you ${verb === 'checkout' ? 'switch branches' : verb}.\nAborting`);
@@ -776,7 +794,7 @@
         this.take(sha, all);
         return [`[${this.head.branch || 'detached HEAD'} ${this.short(sha)}] ${text}`];
       }
-      if (this.conflicts.length) fail('error: Committing is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use \'git add <file>\'\nhint: as appropriate to mark resolution and make a commit.\nfatal: Exiting because of an unresolved conflict.');
+      this.needMerged('Committing');
       if (this.merging) {
         // sin -m, el mensaje que git deja preparado para la fusión (MERGE_MSG)
         if (msg === true) fail('error: switch `m\' requires a value');
@@ -786,7 +804,7 @@
         const merged = this.make(text, [this.headSha, theirs]);
         this.moveHead(merged);
         this.take(merged, all);
-        if (this.merging.conflicted) this.conflictMerges++;
+        if (this.merging.clash && !this.merging.clash.length) this.conflictMerges++;
         this.merging = null;
         return [`[${this.head.branch} ${this.short(merged)}] ${text}`];
       }
@@ -809,9 +827,10 @@
       const where = this.head.branch ? [`On branch ${this.head.branch}`, ...this.trackingLines()] : [`HEAD detached at ${this.short(this.head.sha)}`];
       const kind = (s) => (s.gone ? `deleted:    ${s.file}` : s.from ? `renamed:    ${s.from} -> ${s.file}` : `${s.isNew ? 'new file' : 'modified'}:   ${s.file}`);
       if (this.merging) {
+        const loose = this.work.length || this.deleted.length ? ['', 'Changes not staged for commit:', ...this.unstagedLines()] : [];
         const ready = this.staged.length ? ['', 'Changes to be committed:', ...this.staged.map((s) => `\t${kind(s)}`)] : [];
-        if (!this.conflicts.length) return [...where, 'All conflicts fixed but you are still merging.', '  (use "git commit" to conclude merge)', '  (use "git merge --abort" to cancel it)', ...ready];
-        return [...where, 'You have unmerged paths.', '  (fix conflicts and run "git commit")', '  (use "git merge --abort" to abort the merge)', ...ready, '', 'Unmerged paths:', '  (use "git add <file>..." to mark resolution)', ...this.conflicts.map((f) => `\tboth modified:   ${f}`)];
+        if (!this.conflicts.length) return [...where, 'All conflicts fixed but you are still merging.', '  (use "git commit" to conclude merge)', '  (use "git merge --abort" to cancel it)', ...ready, ...loose];
+        return [...where, 'You have unmerged paths.', '  (fix conflicts and run "git commit")', '  (use "git merge --abort" to abort the merge)', ...ready, '', 'Unmerged paths:', '  (use "git add <file>..." to mark resolution)', ...this.conflicts.map((f) => `\tboth modified:   ${f}`), ...loose];
       }
       if (this.rebasing) return [...where, `interactive rebase in progress; onto ${this.short(this.rebasing.onto)}`, `Last command done (1 command done), ${this.rebasing.rest.length} remaining.`, '  (use "git rebase --continue" to replay the rest)', '  (use "git rebase --abort" to check out the original branch)'];
       if (this.picking) {
@@ -856,8 +875,9 @@
         if (i < 0 || i >= this.stashes.length) fail(`error: ${ref} is not a valid reference`);
         return i;
       };
+      const merges = () => this.conflicts.map((f) => `${f}: needs merge`); // y nada más: stash no se explica
       if (sub === 'push' || sub === 'save') {
-        this.needResolved();
+        if (this.conflicts.length) fail(merges().join('\n'));
         if (!this.dirty().length && !(withNew && this.untracked.length)) return ['No local changes to save'];
         if (!this.headSha) fail('You do not have the initial commit yet');
         const branch = this.head.branch || '(no branch)';
@@ -885,8 +905,8 @@
         return [`Dropped stash@{${i}} (${hash(gone.line)})`];
       }
       if (sub === 'pop' || sub === 'apply') {
-        this.needResolved();
         const i = pick();
+        if (this.conflicts.length) fail([...merges(), ...(sub === 'pop' ? ['The stash entry is kept in case you need it again.'] : [])].join('\n'));
         const entry = this.stashes[i];
         const clash = [...entry.files, ...(entry.removed || [])].filter((f) => this.dirty().includes(f));
         if (clash.length) fail(`error: Your local changes to the following files would be overwritten by merge:\n${clash.map((f) => `\t${f}`).join('\n')}\nPlease commit your changes or stash them before you merge.\nAborting`);
@@ -1070,10 +1090,11 @@
     },
 
     checkout(args) {
-      this.needResolved();
       const { flags, rest } = parse(args, ['-b']);
+      this.needResolved(); // también con -b: git crea la rama y olvida la fusión, que es como perderla sin saberlo
       if ((flags['--detach'] || flags['-d']) && '-b' in flags) fail("fatal: '--detach' cannot be used with '-b'");
       if (flags['--detach'] || flags['-d']) return this.commands.switch.call(this, ['--detach', ...(rest.length ? rest : ['HEAD'])]);
+      if (this.merging && !('-b' in flags) && rest[0] !== this.head.branch) this.notMerging();
       if ('-b' in flags) {
         const name = flags['-b'];
         const [start] = rest;
@@ -1081,6 +1102,7 @@
         if (!validName(name)) fail(`fatal: '${name}' is not a valid branch name`); // -b -q: el valor de -b es -q
         this.commands.branch.call(this, start ? [name, start] : [name]);
         this.head = { branch: name };
+        this.merging = null; // como git: lo preparado se queda, pero ya no es una fusión
         return [`Switched to a new branch '${name}'`];
       }
       const [target] = rest;
@@ -1118,6 +1140,7 @@
         this.aborts++;
         return [];
       }
+      this.needMerged('Merging');
       if (this.merging) fail('fatal: You have not concluded your merge (MERGE_HEAD exists).\nPlease, commit your changes before you merge.');
       if (this.picking) fail('fatal: You have not concluded your cherry-pick (CHERRY_PICK_HEAD exists).\nPlease, commit your changes or use \'cherry-pick --abort\' before you merge.');
       if (!name) fail('fatal: no branch to merge was given');
@@ -1142,7 +1165,7 @@
       const incoming = this.sideStates(theirs, ours);
       const clash = this.lenient ? [] : [...incoming.keys()].filter((f) => mine.has(f) && !(mine.get(f) === 'D' && incoming.get(f) === 'D')).sort();
       if (clash.length) {
-        this.merging = { name, theirs, msg: text, conflicted: true };
+        this.merging = { name, theirs, msg: text, clash: [...clash] }; // `clash`: los que faltan resolver con add o git rm
         this.conflicts = clash;
         // lo que llega de la otra rama sin chocar ya queda preparado como llegó (nuevo, cambiado o borrado), como en git
         for (const f of [...incoming.keys()].filter((x) => !mine.has(x)).sort()) {
@@ -1235,6 +1258,7 @@
       }
       if (!rest.length) fail('fatal: you must specify a commit to cherry-pick');
       if (!this.head.branch) fail('fatal: you are in a detached HEAD state: go to a branch first (checkout <branch>)');
+      this.needMerged('Cherry-picking', 'cherry-pick failed');
       this.needClean('cherry-pick');
       if (flags['--no-commit'] || flags['-n']) {
         if (rest.length > 1) fail('error: --no-commit takes a single commit in this practice');
@@ -1268,6 +1292,7 @@
       if (flags['--continue']) return this.commands['cherry-pick'].call(this, ['--continue']);
       if (!rest.length) fail('fatal: you must specify a commit to revert');
       if (!this.head.branch) fail('fatal: you are in a detached HEAD state: go to a branch first (checkout <branch>)');
+      this.needMerged('Reverting', 'revert failed');
       this.needClean('revert');
       if (flags['--no-commit'] || flags['-n']) {
         if (rest.length > 1) fail('error: --no-commit takes a single commit in this practice');
@@ -1371,7 +1396,7 @@
       if (!sha) fail(`fatal: ambiguous argument '${to}': unknown revision`);
       this.moveHead(sha);
       // lo que quedó en conflicto sigue cambiado en el árbol (con --hard, se tira)
-      for (const f of this.conflicts) if (!this.work.includes(f)) this.work.push(f);
+      for (const f of this.conflicts) if (!this.work.includes(f) && !this.deleted.includes(f)) this.work.push(f);
       this.conflicts = [];
       if (flags['--hard']) this.discardTree();
       else if (!flags['--soft']) this.unstage(this.staged.map((s) => s.file));
@@ -1444,7 +1469,7 @@
 
   /** `switch` solo mueve entre ramas: `-c` crea, `--detach` va a un commit; un commit a secas no vale. */
   Repo.prototype.commands.switch = function (args) {
-    this.needResolved();
+    this.notMerging();
     const { flags, rest } = parse(args, ['-c', '--create']);
     if ((flags['--detach'] || flags['-d']) && ('-c' in flags || '--create' in flags)) fail("fatal: '--detach' cannot be used with '-c'");
     if (flags['--detach'] || flags['-d']) {
@@ -1586,6 +1611,7 @@
     const force = !!(flags['-f'] || flags['--force']);
     if (!rest.length) fail('usage: git rm [-f | --force] [--cached] <file>...');
     // git rm de un archivo en conflicto lo da por resuelto: borrado
+    for (const f of rest) if (this.conflicts.includes(f)) this.solved(f);
     this.conflicts = this.conflicts.filter((f) => !rest.includes(f));
     if (rest.includes('.') && !flags['-r']) fail("fatal: not removing '.' recursively without -r");
     if (!this.headSha) fail('fatal: could not resolve HEAD');
@@ -1625,9 +1651,12 @@
     if (bad(from) || bad(to)) fail(`fatal: bad source, ${where}`);
     if (this.untracked.includes(from)) fail(`fatal: not under version control, ${where}`);
     if (!this.tracked(from) || this.deleted.includes(from)) fail(`fatal: bad source, ${where}`);
+    if (this.conflicts.includes(from)) fail(`fatal: conflicted, ${where}`);
     if (from === to || (this.exists(to) && !(flags['-f'] || flags['--force']))) fail(`fatal: destination exists, ${where}`);
     // -f pisa el destino: lo que hubiera ahí deja de contar
     this.untracked = this.untracked.filter((u) => u !== to);
+    if (this.conflicts.includes(to)) this.solved(to);
+    this.conflicts = this.conflicts.filter((c) => c !== to);
     this.work = this.work.filter((w) => w !== to);
     this.staged = this.staged.filter((s) => s.file !== to);
     const s = this.staged.find((x) => x.file === from);
@@ -1822,15 +1851,23 @@
     if (staged) {
       // restore --staged: lo preparado vuelve a su sitio, sin tocar los archivos
       const known = new Set(this.staged.map((x) => x.file));
+      for (const f of this.conflicts) known.add(f);
       for (const f of rest) if (f !== '.' && !known.has(f)) fail(`error: pathspec '${f}' did not match any file(s) known to git`);
+      // uno en conflicto deja de estarlo y queda cambiado sin preparar, con las marcas dentro
+      const freed = this.conflicts.filter((f) => rest.includes('.') || rest.includes(f));
+      this.conflicts = this.conflicts.filter((f) => !freed.includes(f));
       this.unstage(rest.includes('.') ? [...known] : rest);
+      for (const f of freed) if (!this.work.includes(f) && !this.deleted.includes(f)) this.work.push(f);
       return [];
     }
     if (from !== this.headSha) {
       // otra fuente que HEAD: los archivos quedan distintos de HEAD, o sea cambiados sin commit
-      for (const f of rest) if (f !== '.' && !this.work.includes(f)) this.work.push(f);
+      // (uno en conflicto sigue en conflicto)
+      for (const f of rest) if (f !== '.' && !this.work.includes(f) && !this.conflicts.includes(f)) this.work.push(f);
       return [];
     }
+    const stuck = this.conflicts.filter((f) => rest.includes('.') || rest.includes(f));
+    if (stuck.length && source == null) fail(stuck.map((f) => `error: path '${f}' is unmerged`).join('\n'));
     this.work = rest.includes('.') ? [] : this.work.filter((f) => !rest.includes(f));
     // un archivo borrado a mano vuelve, como estaba en HEAD
     this.deleted = rest.includes('.') ? [] : this.deleted.filter((f) => !rest.includes(f));
@@ -1958,6 +1995,9 @@
     if (rest.length > 2) fail('fatal: this practice pulls one branch at a time: pull [origin [<branch>]]');
     const [remote, ref] = rest;
     this.needRemote(remote, 'fetch');
+    // antes de traer nada
+    this.needMerged('Pulling');
+    if (this.merging) fail('error: You have not concluded your merge (MERGE_HEAD exists).\nhint: Please, commit your changes before merging.\nfatal: Exiting because of unfinished merge.');
     if (ref && ref.includes(':')) fail('fatal: this practice pulls branches by name, without refspecs: pull origin <branch>');
     const branch = this.head.branch;
     if (!branch) fail('You are not currently on a branch.\nPlease specify which branch you want to merge with.\n\n    git pull origin <branch>');

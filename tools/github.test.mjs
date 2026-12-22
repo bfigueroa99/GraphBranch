@@ -804,6 +804,10 @@ test('los comentarios de un PR llevan su número para las interacciones; pedir r
   const d = src.mapEvent(ev('PullRequestEvent', { action: 'review_requested', number: 9, pull_request: { number: 9 } }, '4'));
   assert.equal(d.kind, 'review');
   assert.equal(d.request, true);
+  assert.equal(d.actor.bot, undefined);
+  // el nombre visible de un bot viene sin «[bot]»: la marca sale de su cuenta
+  const e = src.mapEvent({ ...ev('PullRequestReviewEvent', { action: 'created', review: { state: 'commented' }, pull_request: { number: 9 } }, '5'), actor: { login: 'coderabbitai[bot]', display_login: 'coderabbitai' } });
+  assert.equal(e.actor.bot, true);
 });
 
 test('un PR fusionado por el feed lleva quién lo abrió (notas de la versión), no solo quién lo fusionó', async () => {

@@ -2783,7 +2783,7 @@
     mapEvent(ev) {
       const p = ev.payload || {};
       const repoUrl = this.data.repo.url;
-      const actor = ev.actor ? { login: ev.actor.display_login || ev.actor.login, avatar: ev.actor.avatar_url } : null;
+      const actor = ev.actor ? { login: ev.actor.display_login || ev.actor.login, avatar: ev.actor.avatar_url, ...(/\[bot\]$/i.test(ev.actor.login || '') && { bot: true }) } : null; // el nombre visible de un bot viene sin «[bot]»
       const mk = (kind, fields) => ({ id: 'ev:' + ev.id, kind, actor, time: Date.parse(ev.created_at) || Date.now(), ...fields });
       const pr = p.pull_request || {};
       const prNum = p.number ?? pr.number;

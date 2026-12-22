@@ -309,6 +309,48 @@
     return { n, authors: counts.length, commits: total };
   }
 
+  /** Quién revisa los PRs (ítem 267): por persona, cuántos PRs revisó en las últimas CYCLE_DAYS (cada PR cuenta una vez,
+      por más comentarios que deje) y en cuántos de los abiertos se le pidió revisión y todavía no la dio. Sale de la
+      actividad y los PRs ya cargados. No cuentan los bots ni agentes, ni lo que alguien contesta en su propio PR, ni los
+      borradores. Con `stays`, la fuente deja en `requested` a quien ya revisó (GitLab) y ahí no espera nada; sin él (GitHub),
+      quien ya revisó y sigue en la lista es que se le volvió a pedir. `prs` son los PRs con alguna revisión de otra
+      persona; null si no hay nada que decir, o si la fuente no da revisiones. */
+  function reviewLoad(data, acts, now, reviews = true, stays = false) {
+    if (!reviews) return null;
+    const nameOf = (x) => x?.login || x?.name || '';
+    const isBot = (who) => /\[bot\]$/i.test(who) || !!GB.agents?.detectActor?.({ login: who });
+    const opener = new Map(); // quien abrió cada PR que se fusionó, dicho por su merge
+    const authors = new Map(); // de los PRs que ya no están abiertos, quien los abrió, si la actividad lo trae
+    for (const a of acts) {
+      if (a.number == null) continue;
+      if (a.kind === 'pr-open' && a.time && nameOf(a.actor) && !(authors.get(a.number)?.time <= a.time)) authors.set(a.number, { who: nameOf(a.actor), time: a.time }); // la primera: reabrirlo lo puede hacer otro
+      if (a.kind === 'pr-merge' && nameOf(a.author)) opener.set(a.number, nameOf(a.author));
+    }
+    const people = new Map();
+    const of = (who) => people.get(who) || people.set(who, { name: who, done: new Set(), waiting: 0 }).get(who);
+    const did = new Set(); // `número persona`: las revisiones de cualquier fecha
+    const prs = new Set();
+    for (const a of acts) {
+      const who = nameOf(a.actor);
+      if (a.number == null || a.request || !a.time || !who || !(a.kind === 'review' || a.kind === 'review-ok' || a.kind === 'review-changes')) continue;
+      did.add(`${a.number} ${who}`);
+      const author = nameOf(data.pulls.get(a.number)?.user) || opener.get(a.number) || authors.get(a.number)?.who;
+      if (who === author || a.time < now - CYCLE_DAYS * DAY || a.time > now || a.actor.bot || isBot(who)) continue;
+      of(who).done.add(a.number);
+      prs.add(a.number);
+    }
+    for (const p of data.pulls.values()) {
+      if (p.draft) continue;
+      for (const who of new Set(p.requested || [])) {
+        if (!who || isBot(who) || (stays && did.has(`${p.number} ${who}`))) continue;
+        of(who).waiting++;
+      }
+    }
+    if (!people.size) return null;
+    const rows = [...people.values()].map((r) => ({ ...r, done: r.done.size })).sort((a, b) => b.done - a.done || b.waiting - a.waiting || (a.name < b.name ? -1 : 1));
+    return { weeks: CYCLE_DAYS / 7, prs: prs.size, people: rows.length, rows: rows.slice(0, ROWS) };
+  }
+
   /** Los commits cargados de la rama por defecto (los que alcanza su punta, por todos sus padres, como `git log main`) de
       los últimos SIGN_DAYS días sin firma verificada (ítem 230), con lo que dijo la fuente de cada uno (`sig`: `{ ok }` o
       `{ ok: false, state }`). Solo cuentan los commits de los que la fuente dio la firma: con GitHub, todos; con otra
@@ -668,6 +710,7 @@
       prStates,
       prSizes, // PRs abiertos por tamaño: null si ninguno trae el suyo
       unreviewed: { total: unreviewed.length, rows: unreviewed.slice(0, ROWS) },
+      reviewers: reviewLoad(data, acts, now, opts.reviews !== false, !!opts.requestedStays), // cuántos PRs revisó cada persona y cuántas revisiones le esperan (null: nada que decir)
       merged: spans.length ? { n: spans.length, median: median(spans), max: Math.max(...spans) } : null,
       cycle: cycleTime(acts, now, opts.reviews !== false, data.prReviews), // el tiempo de ciclo de los PRs fusionados de las 4 semanas, por etapas (con las revisiones consultadas de los que el feed no trajo)
       dora,

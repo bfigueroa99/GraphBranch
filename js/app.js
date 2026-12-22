@@ -1825,8 +1825,8 @@
     const routed = GB.hooks.route(activities, tab.source.data.repo.defaultBranch, hookPrefs, hookUrls);
     for (const service of GB.hooks.SERVICES) {
       routed[service].forEach((a, i) => {
-        const kind = t('kind.' + a.kind);
-        const go = () => desktop.webhook(service, { repo: a.repoName, kind, title: i18n.text(a.title), detail: i18n.text(a.detail), url: a.url }).catch(() => {});
+        const ev = { repo: a.repoName, kind: t('kind.' + a.kind), title: i18n.text(a.title), detail: i18n.text(a.detail), url: a.url }; // en el idioma de ahora, aunque salga después
+        const go = () => desktop.webhook(service, ev).catch(() => {});
         // Google Chat deja escribir un mensaje por segundo en cada espacio: los de un lote salen escalonados
         if (service === 'googlechat' && i) setTimeout(go, i * 1100);
         else go();

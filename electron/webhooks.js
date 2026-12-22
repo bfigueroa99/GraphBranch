@@ -67,13 +67,16 @@ const mattermostText = (s) =>
 /* Google Chat: el `text` de un webhook va con la sintaxis de Chat (`*negrita*`, `_cursiva_`, `~tachado~`, `` `código` ``,
    `<url|texto>`, `<users/all>` y `<users/ID>` mencionan) y enlaza solo las URL, y esa sintaxis no tiene cómo escapar un
    carácter. Un texto ajeno lleva un espacio de ancho cero tras cada `<` (sin menciones ni enlaces con otro texto), tras
-   cada carácter de formato y cada `@`, en `://` y en `www.` (sin enlaces automáticos), y va en una línea. */
+   cada carácter de formato y cada `@`, en `://`, en `www.` y tras el punto de un dominio (sin enlaces automáticos), tras
+   un `-` al principio (sin listas), y va en una línea. */
 const chatText = (s) =>
   s
-    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s*[\r\n\u2028\u2029\u0085]\s*/g, ' ') // todo salto de línea, no solo \n: una línea propia empezaría una lista
     .trim()
     .replace(/:\/\//g, ':\u200b//')
     .replace(/\bwww\./gi, (w) => w.slice(0, 3) + '\u200b.')
+    .replace(/([\w-])\.(?=[\w-])/g, '$1.\u200b') // un dominio suelto (evil.com/login) tampoco se enlaza solo
+    .replace(/^-/, '-\u200b') // ni empieza una lista con «- »
     .replace(/([<>*_~`@|])/g, '$1\u200b');
 /** `s` cortado para que no pase de `max` bytes en UTF-8 (Chat acepta hasta 4 KB por mensaje de texto), sin partir un carácter. */
 function bytesFit(s, max) {

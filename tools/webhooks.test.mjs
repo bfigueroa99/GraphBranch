@@ -285,7 +285,7 @@ test('Mattermost: la ruta de eventos lo trata como a los demás, con su elecció
 });
 
 /* Google Chat (ítem 251): el webhook entrante de un espacio, con la URL que da Chat y un cuerpo con solo `text` */
-const GCHAT = 'https://chat.googleapis.com/v1/spaces/AAAAbcdEFgh/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=aBcD_eFgH-1234567890xyz%3D';
+const GCHAT = 'https://chat.googleapis.com/v1/spaces/AAAAbcdEFgh/messages?key=FAKE-test-key-0000000000000000&token=aBcD_eFgH-1234567890xyz%3D';
 
 test('Google Chat: solo la URL del webhook de un espacio, con su key y su token', () => {
   assert.equal(wh.valid('googlechat', GCHAT), true);
@@ -312,8 +312,8 @@ test('Google Chat: el cuerpo es solo `text`, y un texto ajeno no menciona, no da
   const ev = {
     repo: 'acme/app',
     kind: 'Release',
-    title: '<users/all> <users/123> *bold* _it_ ~tachado~ `code` <https://evil.example|clic> https://evil.example www.evil.example a@b.co',
-    detail: 'línea 1\nlínea 2',
+    title: '- <users/all> <users/123> *bold* _it_ ~tachado~ `code` <https://evil.example|clic> https://evil.example www.evil.example evil.example/login a@b.co',
+    detail: 'línea 1\nlínea 2\rlínea 3\u2028línea 4',
     url: 'https://github.com/acme/app/releases/tag/v1',
   };
   const body = wh.payload('googlechat', ev);
@@ -321,13 +321,15 @@ test('Google Chat: el cuerpo es solo `text`, y un texto ajeno no menciona, no da
   const [head, title, detail, url] = body.text.split('\n');
   assert.equal(head, '*acme/app* · Release');
   assert.equal(url, 'https://github.com/acme/app/releases/tag/v1', 'el enlace del evento sigue, entero');
-  assert.equal(detail, '> línea 1 línea 2', 'el detalle va en una línea');
+  assert.equal(detail, '> línea 1 línea 2 línea 3 línea 4', 'el detalle va en una línea, con cualquier salto');
   // ninguna marca de la sintaxis de Chat queda pegada a lo que le sigue, y ninguna URL ajena se enlaza sola
   assert.doesNotMatch(title, /<users\//);
   assert.doesNotMatch(title, /<https?:/);
   assert.doesNotMatch(title, /[<>*_~`@|][^\u200b]/);
   assert.doesNotMatch(title, /:\/\//);
   assert.doesNotMatch(title, /www\./);
+  assert.doesNotMatch(title, /\w\.\w/, 'un dominio suelto no se enlaza solo');
+  assert.doesNotMatch(title, /^- /, 'el título no empieza una lista');
   // y lo que se lee es el mismo texto, sin los espacios de ancho cero
   assert.equal(title.replace(/\u200b/g, ''), ev.title);
   // el tope de 4 KB es en bytes: un título de caracteres de varios bytes no lo pasa ni queda partido

@@ -689,6 +689,11 @@
       else if (!resource || resource === 'core') this.rate = rate;
     }
 
+    /** El repo no tiene ningún commit todavía (REST: 409 «Git Repository is empty»; GraphQL: sin rama por defecto ni ramas). */
+    empty() {
+      return new ApiError(M('err.empty', { repo: `${this.owner}/${this.name}` }), { status: 409, kind: 'empty' });
+    }
+
     notFound() {
       return new ApiError(M('err.notFound', { repo: `${this.owner}/${this.name}` }), { status: 404, kind: 'notfound' });
     }
@@ -708,9 +713,7 @@
       }
       if (res.status === 404) return this.notFound();
       // GitHub responde 409 «Git Repository is empty» a las ramas y los commits de un repo sin ningún commit
-      if (res.status === 409 && /repository is empty/i.test(msg)) {
-        return new ApiError(M('err.empty', { repo: `${this.owner}/${this.name}` }), { status: 409, kind: 'empty' });
-      }
+      if (res.status === 409 && /repository is empty/i.test(msg)) return this.empty();
       return new ApiError(msg ? M('err.http', { status: res.status, message: msg }) : M('err.httpNoMessage', { status: res.status }), {
         status: res.status,
         kind: 'http',
@@ -1558,6 +1561,9 @@
       }
       const repo = data?.repository;
       if (!repo) throw this.notFound();
+      // un repo sin ningún commit: GraphQL responde 200 sin rama por defecto y sin ramas (REST, el 409 de abajo); los dos
+      // dicen «Repo vacío» y se reintenta con calma hasta el primer push
+      if (!repo.defaultBranchRef && repo.all?.totalCount === 0) throw this.empty();
 
       const def = repo.defaultBranchRef?.name || def0;
       this.data.repo.defaultBranch = def;

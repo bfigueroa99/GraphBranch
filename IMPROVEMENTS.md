@@ -515,17 +515,14 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 20. [Accesibilidad] Salud del repo: la línea «GitHub todavía está calculando las líneas por semana» (`#hl-codepending`) aparece después de abrir el panel, cuando responde el 202, sin región viva: quien usa lector de pantalla no se entera de que hay que volver a abrir el panel (WCAG 4.1.3, menor). Anunciarla con un `role="status"` que exista desde la apertura. Reproducción: API simulada con 202 en `/stats/code_frequency`, `?repo=o/r&health=1` → `#hl-codepending` sin `role`/`aria-live` ni ancestro vivo.
 
-21. [QA] Un repo vacío con token: la carga va por GraphQL, que responde 200 con `defaultBranchRef: null` y sin refs (no el 409
-22. [QA] La práctica a mitad de un conflicto de merge (iteración 289, revisión): `restore login.js` y `restore .` salen bien sin hacer nada y `restore --staged login.js` da «pathspec did not match» (git: `error: path 'login.js' is unmerged`); `reset --soft` funciona y vacía la fusión (git: `fatal: Cannot do a soft reset in the middle of a merge.`, igual que ya pasaba con `merge --no-commit`); `pull` hace el fetch y después dice «Already up to date.» o «You have not concluded your merge» (git: `error: Pulling is not possible because you have unmerged files.` sin traer nada); `stash` a secas da el error de `checkout` y no el «Cannot save the current index state» de git. Reproducción: `?practice=16`, `merge feature` y cada comando.
-    de REST), así que no sale el rótulo «Repo vacío» de la iteración 287. Fijar qué muestra ese caso y darle el mismo estado.
-    Reproducción: `connect(gh, 'tok')` en `tools/github.test.mjs` con `/graphql` devolviendo el repo sin ramas → sin error `empty`.
+21. [QA] La práctica a mitad de un conflicto de merge (iteración 289, revisión): `restore login.js` y `restore .` salen bien sin hacer nada y `restore --staged login.js` da «pathspec did not match» (git: `error: path 'login.js' is unmerged`); `reset --soft` funciona y vacía la fusión (git: `fatal: Cannot do a soft reset in the middle of a merge.`, igual que ya pasaba con `merge --no-commit`); `pull` hace el fetch y después dice «Already up to date.» o «You have not concluded your merge» (git: `error: Pulling is not possible because you have unmerged files.` sin traer nada); `stash` a secas da el error de `checkout` y no el «Cannot save the current index state» de git. Reproducción: `?practice=16`, `merge feature` y cada comando.
 
-23. [Seguridad] El sha de un padre entra literal en la consulta GraphQL de historia (`object(oid: "…")` de `historyQuery` en `js/sources/github.js`, de antes y que ahora usa también «Cargar más»; iteración 293, revisión de seguridad): una API hostil (un `?api=` de GitHub Enterprise comprometido) podría cambiar la consulta, aunque solo hacia su propio host, con el mismo token y sin mutaciones. Reproducción: un commit falso con `parents: [{ oid: 'x") { __typename } } #' }]` en una prueba de `tools/github.test.mjs` y mirar la consulta enviada. Arreglo: pasar los oid como variables `GitObjectID!` (o validarlos como hex de 40).
-24. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
+22. [Seguridad] El sha de un padre entra literal en la consulta GraphQL de historia (`object(oid: "…")` de `historyQuery` en `js/sources/github.js`, de antes y que ahora usa también «Cargar más»; iteración 293, revisión de seguridad): una API hostil (un `?api=` de GitHub Enterprise comprometido) podría cambiar la consulta, aunque solo hacia su propio host, con el mismo token y sin mutaciones. Reproducción: un commit falso con `parents: [{ oid: 'x") { __typename } } #' }]` en una prueba de `tools/github.test.mjs` y mirar la consulta enviada. Arreglo: pasar los oid como variables `GitObjectID!` (o validarlos como hex de 40).
+23. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
     su `code` y su `span.pr-card-desc`) se salen del borde en es, ar, de y ta (12 hallazgos `borde` de la auditoría
     completa en la iteración 295, fuera de la base; la de la puerta no corre ese escenario). Reproducción:
     `node tools/audit.mjs` → `Baja [Errores] borde · practica-320-es · #practice > div.pr-cards[role=toolbar] > button.pr-card`.
-25. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
+24. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
     Codeberg, Forgejo, Bitbucket y Bitbucket Data Center cada PR abierto de más de 7 días que no es borrador, aunque esas
     fuentes no digan si se revisó: su `mapPull` no trae `review` ni votos y su actividad no trae revisiones
     (`givesReviews()` en false, iteración 300). Encontrado en la revisión de la iteración 300: el tiempo de ciclo por
@@ -533,18 +530,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     la fuente no da revisiones, como el tiempo de ciclo (o se lee el estado de revisión de su API, si lo tiene).
     Reproducción: `node --test` con `compute()` sobre un PR de 10 días sin `review` y sin actividad → `unreviewed.total`
     1; en la app, `?repo=codeberg:…` con un PR de más de 7 días → sale en la lista.
-26. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
+25. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
     contribuyeron por su clave (la cuenta o, sin ella, el nombre), así que la misma persona puede salir dos veces: como
     `@bob` (autor del PR, por su cuenta) y como «Bob Smith» (sus commits firmados sin cuenta). Encontrado en la revisión
     de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
     nombre. Reproducción: `node --test` con `releaseNotes()` sobre un PR de `bob` (actividad con `author.login`) cuyos
     commits traen `author: { name: 'Bob Smith', login: null }` → `people.rows` con `bob` y `Bob Smith`.
-27. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
+26. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
     desde la iteración 303 el indicador dice «Error del servicio» (antes, «Sin conexión»): mejor, pero no hay servicio de por
     medio. Arreglo posible: su propio `kind` (`git`), que `local.js` siga tratando como hoy donde mira `'http'`, y un rótulo
     «Error de git» en los 40 idiomas. Reproducción: `toError({ message: 'fatal: bad object' })` de la fuente local →
     `kind: 'http'` → `U.statusKey` da `status.errorService`.
-28. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
+27. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
     máximo) crece hacia la izquierda con el texto de «Salir del modo TV» y deja fuera de la pantalla, sin poder tocarlo,
     «Agentes e interacciones» en 37 de los 40 idiomas (todos menos coreano y chino), y también «Pausar» en 14 y «Sonido en
     cada alerta» en griego y tamil; a 390 px pasa en griego y tamil, y con un repo de GitHub en tamil la página se desborda
@@ -552,21 +549,21 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     máximo y, a ≤ 560 px, «Salir del modo TV» solo con su ícono (con su nombre accesible), o la barra en dos filas.
     Reproducción: Playwright a 320 × 844 con `index.html?lang=es&tv=1` → `#tv-agents` de -26 a 8 px (`#tv-bar` de -31 a
     287).
-29. [Accesibilidad] El modo TV en 3D: la etiqueta de rama que tiene el foco (`.g3-head`, a la que se llega con Tab) se
+28. [Accesibilidad] El modo TV en 3D: la etiqueta de rama que tiene el foco (`.g3-head`, a la que se llega con Tab) se
     oculta con `display: none` cuando la cámara del modo TV la saca de cuadro (`placeLabels` de `js/graph3d.js` solo
     guarda la de la rama resaltada de quedar tapada, no de salir de la pantalla), y el foco cae al `body` (WCAG 2.4.3 y
     2.4.7): en la demo a 1920 × 1080, 5 de 8 veces en español y árabe, de 1 a 9 s después de llegar con Tab. Sin el modo
     TV la cámara no se mueve sola y el foco se queda (0 de 4). Arreglo posible: con el foco en una etiqueta, el recorrido
     de la cámara del modo TV se detiene, o el foco pasa al contenedor del grafo en vez de caer al `body`. Reproducción:
     `?tv=1`, Tab hasta una `.g3-head` y mirar `document.activeElement` en cada cuadro → `BODY` a los pocos segundos.
-30. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
+29. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
     de red: «No se pudo conectar con api.github.com. Revisa la conexión; si abriste GraphBranch dentro de un visor que
     bloquea la red, usa la versión de GitHub Pages o el archivo local», cuando el navegador ya sabe que no hay red (el
     indicador dice «Sin conexión» y la fuente espera el evento `online` para reintentar, `js/sources/github.js`): la
     segunda mitad manda a buscar una causa que no es. Arreglo posible: con `offline`, un texto propio («Sin conexión a
     internet: GraphBranch vuelve a intentarlo cuando vuelva la red», 40 idiomas). Reproducción: con el service worker
     instalado, `context.setOffline(true)` y `index.html?repo=acme/web` → el panel de error dice la frase del visor.
-31. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
+30. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
     dice `dueño/nombre` sin su prefijo (`nameOf` de `js/app.js`) detrás de un `github.com/` fijo (`.repo-prefix` de
     `index.html`): se lee como el repo de GitHub de ese nombre, y pulsar «Conectar» sin tocarla abre ese repo de GitHub
     en otra pestaña. Visto en la QA de la iteración 320. Arreglo posible: la caja con el nombre que se guarda
@@ -576,21 +573,23 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-32. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-33. [Rendimiento] Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi todo el cuadro es el
+31. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
+32. [Rendimiento] Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi todo el cuadro es el
     dibujo: en un perfil de CPU de 6 s, `(program)` (el rasterizador) se lleva 5,97 s y el JS del cuadro (`frame`,
     `placeLabels`, `setStyle`, three.js) menos de 0,1 s. Medir qué cuesta en el dibujo (llamadas, relleno, los efectos):
     `adapt` (`js/graph3d.js`) solo baja la resolución, y a 1280×800 con densidad 1 ya está en su piso (`dprMin`), así que
     sin GPU no tiene a dónde bajar. Con GPU no se midió.
     Reproducción: un script de Playwright con `Profiler.start` de CDP sobre la demo en 3D, 2 s después de cargar, 6 s
     (iteración 347: `5966.3 ms (program)`, `6.6 ms frame js/graph3d.js`).
-34. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+33. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
     segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
     Reproducción: leer `put` en `tickClock`.
-35. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+34. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
     `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
     sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
     `makeItem`.
+35. [QA] Un proyecto vacío de GitLab (sin ningún commit) no dice «Repo vacío»: la carga termina sin error, «en vivo» y con 0 ramas, mientras GitHub (por REST y, desde la iteración 355, por GraphQL) da el rótulo y reintenta con calma.
+    Ver también Codeberg, Bitbucket y Azure DevOps, que tampoco usan `err.empty`. Reproducción: en `tools/gitlab.test.mjs`, `connect(fakeGitLab())` sin ningún `push` y `src.cycle()` → `errors` vacío y `src.status.state` `live`.
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
@@ -877,3 +876,21 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   y la lista no trae ninguna que nadie lance (se vio fallar quitando una y agregando otra). Puerta en verde sobre
   `3fffe7b1`, lanzada con el `esperar` nuevo: 1055 pruebas, frontera (5), i18n, `--check` y smoke (284 pasos).
 - **Siguiente:** iteración 355, mantenimiento · QA: pendiente 21 (Un repo vacío con token: la carga va por GraphQL, que responde 200 con `default…)
+
+### 2026-12-22 · Iteración 355 · Mantenimiento · QA
+
+- **Arreglo: un repo de GitHub vacío también se dice «Repo vacío» con token** (pendiente 21). Con token la carga va por GraphQL, que a un repo sin ningún commit responde 200 sin rama por defecto y sin ramas (no el 409 «Git Repository is empty» de REST), y la página quedaba «en vivo» con el grafo vacío y sin decir por qué. Ahora ese caso da el mismo error `empty` que REST: el indicador dice «Repo vacío», la vista avisa que todavía no tiene commits, se vuelve a mirar cada minuto (no cada pocos segundos), no cuenta como fallo y no se pasa a REST; el primer push lo llena. El error lo arma un solo método para los dos caminos. README: las líneas del repo vacío y de «Error del servicio» ya no dicen que con token falta el rótulo.
+- **Reproducción:** `node --test --test-name-pattern="repo vacío con token" tools/github.test.mjs` → `expected: 1, actual: 0` (ningún error `empty` con token).
+- **Hallazgos:** 1 nuevo (pendiente 35: un proyecto vacío de GitLab tampoco dice «Repo vacío», y Codeberg, Bitbucket y Azure DevOps no usan ese error), visto con una sonda en `tools/gitlab.test.mjs` (`connect(fakeGitLab())` sin push → sin error y «en vivo»); 0 a la base de la auditoría.
+- **Pruebas que fallan sin el arreglo:** «un repo vacío con token (GraphQL: sin rama por defecto ni ramas) se dice vacío, como por REST», en `tools/github.test.mjs`: el error `empty`, el estado «Repo vacío», que sigue en GraphQL, el reintento de un minuto, sin contarlo como fallo, y que el primer push lo llena.
+- README: la línea del repo vacío, con el camino de GraphQL, y la de «Error del servicio» sin la excepción que ya no hay.
+- QA: repo vacío con token y sin token (las dos pruebas de `tools/github.test.mjs`), y el mismo borde en GitLab con una sonda (el pendiente nuevo); auditoría: con la puerta.
+- Skills: "github graphql empty repository" → descartadas: bfigueroa99/skillsf99@github-ops (gestiona un repo con la CLI gh, no el cliente de la API de la app), bfigueroa99/skillsf99@mapa-de-repo (para un repo ajeno; este ya tiene su mapa en la skill)
+- Guías: ninguna: la reproducción es la prueba nueva, vista fallar sin el arreglo.
+- Sentry: sin acceso
+- OMC: plan=— · revisión=5 hallazgos (2 arreglados, 3 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (`all` cuenta todas las ramas sin el filtro, así que un filtro no da «vacío»; sin pasar a REST; el listado a medias vuelve a empezar; la prueba, vista fallar sin el arreglo), sin CRITICAL ni HIGH: MEDIUM, dos líneas del pendiente 21 quedaron colgando bajo el nuevo 21 (quitadas); MEDIUM, otra línea del README decía que el repo vacío con token salía sin su rótulo (corregida); LOW, un repo ya cargado que pierde todas sus ramas muestra «Repo vacío» junto al grafo viejo (dicho, raro); LOW, un repo con tags y sin ramas también se dice vacío con token, y por REST no (dicho: es lo correcto para quien lo mira); LOW, la línea Validado (completada) · verificación=—
+- Reclamo: loop/355, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1104 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 39 e2e en verde (sobre la mezcla con `dev`).
+- **Siguiente:** iteración 356, expansión: ítem 254 (Tamaño de los PRs abiertos, Análisis)
+

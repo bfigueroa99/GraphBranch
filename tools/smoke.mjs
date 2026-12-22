@@ -8107,6 +8107,28 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     if (!cycle.length || cycle.some((q) => !q.includes('mergeQueueEntry { position state estimatedTimeToMerge }'))) throw new Error('la consulta de PRs no pide la entrada en la cola');
     if (sent.filter((q) => /mergeQueue/.test(q)).length !== cycle.length) throw new Error('la cola se pidió en otra consulta');
   }, { allow: /404/ });
+  await step(page, 'la vista de texto dice en la rama de un PR en la cola de fusión su lugar y su estado, en su nombre accesible y a la vista; la de uno fuera, nada (ítem 249)', async () => {
+    // con el repo simulado y no con la demo, que fusiona su PR en la cola (feature/login) a los pocos segundos
+    await page.goto(`${base}/index.html?lang=es&repo=o/q`);
+    await loaded(page);
+    await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
+    await page.click('#textview-btn');
+    await page.waitForSelector('#textview[open] .tv-branch[data-branch="feat/cola"]', { timeout: T(10000) });
+    const rama = (n) =>
+      page.$eval(`#textview .tv-branch[data-branch="${n}"]`, (li) => ({
+        label: li.getAttribute('aria-label'),
+        tag: li.querySelector('.tv-queue')?.textContent ?? null,
+        oculta: li.querySelector('.tv-queue')?.closest('[aria-hidden="true"]') ? true : false,
+      }));
+    const cola = await rama('feat/cola');
+    const QUE = 'En la cola de fusión: puesto 2 · esperando los checks';
+    if (cola.tag !== QUE) throw new Error(`la marca de la rama dice ${JSON.stringify(cola.tag)}`);
+    if (!cola.label.includes(`, ${QUE}`)) throw new Error(`el nombre accesible no lo dice: ${cola.label}`);
+    if (!cola.oculta) throw new Error('la marca se leería dos veces: va en el nombre accesible y sin aria-hidden');
+    const fuera = await rama('feat/fuera');
+    if (fuera.tag !== null || /cola de fusión/.test(fuera.label)) throw new Error(`la rama del PR fuera de la cola dice ${JSON.stringify(fuera)}`);
+    await page.keyboard.press('Escape');
+  }, { allow: /404/ });
   await step(page, 'el Launchpad marca el PR en la cola con su lugar y su estado, también en su nombre accesible, y a 320 px en árabe no desborda', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/q,o/a&all=1`);
     await loaded(page);

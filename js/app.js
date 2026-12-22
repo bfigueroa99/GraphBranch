@@ -4014,6 +4014,7 @@
     showAllEl: $('#textview-showall'),
     text: (k, p) => t(k, p),
     ago: (ms) => U.timeAgo(ms),
+    num: (n) => U.fmtNum(n),
     canHide: () => !allOn, // en la vista conjunta no se ocultan ramas (como en el grafo)
     onView: (name, how) => {
       onBranchView(name, how);

@@ -771,5 +771,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=3 hallazgos (1 arreglado, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, `parse` tomaba como bandera lo que venía después de `--` (`add -- -u` preparaba como `add -u`; arreglado, con prueba); LOW, `add -- -p` decía «Nothing specified» en vez del pathspec (lo arregla lo mismo); LOW, `add -uu` y `add -AA` se aceptan, como en git · verificación=—
 - Reclamo: loop/343, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1049 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 344, expansión: ítem 244 (Claves de Jira en los commits y en los PRs, Datos)

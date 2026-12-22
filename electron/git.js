@@ -172,18 +172,49 @@ async function log(id, sha, exclude, n) {
   const dir = dirOf(id);
   if (!SHA.test(sha) || (exclude != null && !SHA.test(exclude))) throw new Error('commit inválido');
   const count = Math.max(1, Math.min(2000, Math.floor(Number(n)) || 100));
-  const args = ['-c', 'core.quotePath=false', 'log', `--max-count=${count}`, '--name-only', '--no-renames', `--format=${RS}%H${US}%P${US}%an${US}%ae${US}%ct${US}%B${GS}`, sha];
-  if (exclude) args.push('--not', exclude);
-  const out = await git(dir, args);
+  const args = (names) => [
+    '-c', 'core.quotePath=false', 'log', `--max-count=${count}`, ...(names ? ['--name-only', '--no-renames'] : []),
+    `--format=${RS}%H${US}%P${US}%an${US}%ae${US}%ct${US}%B${GS}`, sha, ...(exclude ? ['--not', exclude] : []),
+  ];
+  // los archivos hacen que git compare cada commit: en un repo enorme eso puede vencer el tiempo o pasar el tope de
+  // salida, y entonces se trae la historia sin ellos (los archivos que más cambian no salen; el grafo sí)
+  const out = await git(dir, args(true)).catch((err) => {
+    if (err.kind === 'nogit') throw err;
+    return git(dir, args(false));
+  });
   return out
     .split(RS)
     .filter((rec) => rec.includes(GS))
     .map((rec) => {
       const cut = rec.lastIndexOf(GS);
       const [hash, parents, name, email, time, message] = rec.slice(0, cut).split(US);
-      const paths = [...new Set(rec.slice(cut + 1).split('\n').map((l) => l.trim()).filter(Boolean))].slice(0, PATHS_MAX);
+      const paths = [...new Set(rec.slice(cut + 1).split('\n').filter((l) => l !== '').map(unquote))].slice(0, PATHS_MAX);
       return { sha: hash, parents: parents ? parents.split(' ') : [], name, email, date: Number(time) * 1000, message: (message || '').trim(), paths };
     });
+}
+
+/** Una ruta como la escribe git: con `core.quotePath=false` solo va entre comillas y con escapes de C la que lleva
+    comillas, una barra invertida, un salto, un tabulador u otro carácter de control. */
+function unquote(line) {
+  if (!(line.length > 1 && line[0] === '"' && line.endsWith('"'))) return line;
+  const C = { n: '\n', t: '\t', r: '\r', '"': '"', '\\': '\\', a: '\x07', b: '\b', f: '\f', v: '\v' };
+  const bytes = [];
+  const body = line.slice(1, -1);
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] !== '\\') {
+      bytes.push(...Buffer.from(body[i]));
+      continue;
+    }
+    const oct = /^[0-7]{3}/.exec(body.slice(i + 1));
+    if (oct) {
+      bytes.push(parseInt(oct[0], 8));
+      i += 3;
+    } else {
+      bytes.push(...Buffer.from(C[body[i + 1]] ?? body[i + 1] ?? ''));
+      i++;
+    }
+  }
+  return Buffer.from(bytes).toString('utf8');
 }
 
 /** ¿`a` es ancestro de `b`? Sirve para distinguir un push de un force-push. false si `a` ya no existe. */

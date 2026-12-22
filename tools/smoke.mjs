@@ -3442,6 +3442,30 @@ if (seccion('Varios repos a la vez'))
     await lab.waitForFunction(() => /HEAD@\{0\}: reset: moving to HEAD~1/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
     await lab.waitForFunction(() => /HEAD is now at [0-9a-f]{7} Oops: debug logging left in/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
   });
+  await step(lab, 'la práctica deshace el último comando con undo y con Ctrl+Z en la línea vacía, sin resolver el ejercicio', async () => {
+    const send = async (c) => {
+      await lab.fill('.pr-input', c);
+      await lab.press('.pr-input', 'Enter');
+    };
+    await lab.selectOption('.pr-ex', '1'); // el de fusionar: merge feature lo resuelve
+    await send('merge feature');
+    await lab.waitForFunction(() => /Merge made by|Fast-forward/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
+    await send('undo');
+    await lab.waitForFunction(() => /Undid: git merge feature/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
+    // Ctrl+Z con la línea vacía: no queda nada más que deshacer (la preparación del ejercicio no se deshace)
+    await lab.fill('.pr-input', '');
+    await lab.press('.pr-input', 'Control+z');
+    await lab.waitForFunction(() => /nothing to undo/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
+    const hecho = await lab.evaluate(() => ({ estado: document.querySelector('.pr-status')?.textContent || '', linea: document.querySelector('.pr-input')?.value }));
+    if (hecho.estado) throw new Error(`tras deshacer el merge, el ejercicio quedó como resuelto: «${hecho.estado}»`);
+    if (hecho.linea !== '') throw new Error(`Ctrl+Z dejó «${hecho.linea}» en la línea`);
+    // con texto en la línea, Ctrl+Z es el del campo: no corre undo
+    await send('commit -m "uno"');
+    await lab.fill('.pr-input', 'status');
+    await lab.press('.pr-input', 'Control+z');
+    const log = await lab.textContent('.pr-log');
+    if (/Undid: git commit/.test(log)) throw new Error('Ctrl+Z con texto en la línea deshizo el commit');
+  });
   await step(lab, 'la práctica corrige el último commit con commit --amend', async () => {
     const send = async (c) => {
       await lab.fill('.pr-input', c);

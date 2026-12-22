@@ -1817,7 +1817,7 @@
     if (diffTab === tab) diffView.refresh(); // puede haber llegado el commit siguiente
   }
 
-  /* avisos a Slack, Discord y Teams (solo escritorio, js/hooks.js decide y electron/webhooks.js envía): lo
+  /* avisos a Slack, Discord, Teams, Mattermost y Google Chat (solo escritorio, js/hooks.js decide y electron/webhooks.js envía): lo
      que pasa en vivo en un repo real, nunca la primera carga ni la demo */
   const hookUrls = { slack: '', discord: '', teams: '' };
   const hookPrefs = U.store.get('hooks', {});
@@ -1825,10 +1825,13 @@
     if (!desktop || initial || tab.demo || !activities.length) return;
     const routed = GB.hooks.route(activities, tab.source.data.repo.defaultBranch, hookPrefs, hookUrls);
     for (const service of GB.hooks.SERVICES) {
-      for (const a of routed[service]) {
-        const kind = t('kind.' + a.kind);
-        desktop.webhook(service, { repo: a.repoName, kind, title: i18n.text(a.title), detail: i18n.text(a.detail), url: a.url }).catch(() => {});
-      }
+      routed[service].forEach((a, i) => {
+        const ev = { repo: a.repoName, kind: t('kind.' + a.kind), title: i18n.text(a.title), detail: i18n.text(a.detail), url: a.url }; // en el idioma de ahora, aunque salga después
+        const go = () => desktop.webhook(service, ev).catch(() => {});
+        // Google Chat deja escribir un mensaje por segundo en cada espacio: los de un lote salen escalonados
+        if (service === 'googlechat' && i) setTimeout(go, i * 1100);
+        else go();
+      });
     }
   }
 
@@ -5271,7 +5274,7 @@
   const hookFields = !desktop
     ? []
     : GB.hooks.SERVICES.map((service) => {
-        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost' }[service];
+        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost', googlechat: 'Google Chat' }[service];
         const row = document.createElement('div');
         row.className = 'field hook';
         const events = GB.hooks.EVENTS.map(
@@ -5280,7 +5283,7 @@
         row.innerHTML = `
           <label for="hook-${service}">${U.esc(t('settings.webhook', { service: name }))} <span class="opt">${U.esc(t('settings.optional'))}</span></label>
           <div class="field-row">
-            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…' }[service]}">
+            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…', googlechat: 'https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…' }[service]}">
             <button type="button" class="btn btn-ghost hook-toggle"></button>
             <button type="button" class="btn btn-ghost hook-test">${U.esc(t('settings.hooksTest'))}</button>
           </div>

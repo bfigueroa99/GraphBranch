@@ -1,4 +1,4 @@
-/* GraphBranch — avisos a Slack, Discord, Teams y Mattermost (solo en la app de escritorio): qué eventos de la actividad
+/* GraphBranch — avisos a Slack, Discord, Teams, Mattermost y Google Chat (solo en la app de escritorio): qué eventos de la actividad
    en vivo van a cada webhook. Esto decide y da forma; el envío lo hace el proceso principal
    (electron/webhooks.js), que es quien guarda la URL. No hace ninguna consulta. */
 (function (GB) {
@@ -6,7 +6,7 @@
 
   /** Los eventos que se pueden mandar, cada uno con el tipo de actividad que lo dispara. */
   const EVENTS = ['release', 'merge', 'ci', 'force'];
-  const SERVICES = ['slack', 'discord', 'teams', 'mattermost']; // Mattermost: ítem 250
+  const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat']; // Mattermost: ítem 250; Google Chat: ítem 251
   const MAX_PER_BATCH = 5; // más de golpe sería ruido en el canal: pasan los más graves y el resto se descarta
 
   /** El evento de una actividad, o null. Release, CI en rojo y force-push en la rama por defecto
@@ -25,7 +25,7 @@
   /** Eventos que cada servicio elige; sin elección guardada, todos. */
   const chosen = (prefs, service) => (Array.isArray(prefs?.[service]) ? prefs[service].filter((e) => EVENTS.includes(e)) : EVENTS);
 
-  /** Qué actividades van a cada servicio → { slack: [a…], discord: [a…], teams: [a…], mattermost: [a…] }. `urls`: los
+  /** Qué actividades van a cada servicio → { slack: [a…], discord: [a…], teams: [a…], mattermost: [a…], googlechat: [a…] }. `urls`: los
       servicios con webhook. Un PR fusionado cuenta una vez aunque también llegue su commit de merge. */
   function route(acts, defaultBranch, prefs, urls) {
     const out = Object.fromEntries(SERVICES.map((s) => [s, []]));

@@ -1,11 +1,11 @@
-/* Avisos a Slack, Discord, Microsoft Teams y Mattermost desde la app de escritorio: una URL de webhook no acepta llamadas desde
+/* Avisos a Slack, Discord, Microsoft Teams, Mattermost y Google Chat desde la app de escritorio: una URL de webhook no acepta llamadas desde
    una página (no manda CORS), así que las hace el proceso principal. La URL es un secreto (quien la
    tiene puede escribir en el canal): se guarda cifrada como un token (electron/token.js, servicios
-   'slack', 'discord', 'teams' y 'mattermost') y solo se acepta si es de verdad del servicio, nunca una dirección
+   'slack', 'discord', 'teams', 'mattermost' y 'googlechat') y solo se acepta si es de verdad del servicio, nunca una dirección
    cualquiera (la de Mattermost, de un servidor propio: un nombre DNS con /hooks/<clave>).
    Este archivo no usa Electron: lo prueban tools/webhooks.test.mjs y la e2e de escritorio. */
 
-const SERVICES = ['slack', 'discord', 'teams', 'mattermost'];
+const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat'];
 const URLS = {
   slack: /^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[\w\-/]{8,200}$/,
   discord: /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[\w-]{8,200}$/,
@@ -13,6 +13,9 @@ const URLS = {
   // Mattermost (ítem 250): el servidor es de quien lo usa (un nombre DNS, no una IP; con puerto y bajo una carpeta si hace
   // falta), y la URL de su webhook termina en /hooks/<clave>; sin usuario, consulta ni fragmento
   mattermost: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]+){0,6}\/hooks\/[A-Za-z0-9]{16,64}$/,
+  // Google Chat (ítem 251): el webhook entrante de un espacio, con su `key` (común a los webhooks) y su `token` (el secreto),
+  // en ese orden y nada más, como lo da Chat al crearlo
+  googlechat: /^https:\/\/chat\.googleapis\.com\/v1\/spaces\/[A-Za-z0-9_-]{4,64}\/messages\?key=[\w-]{16,100}&token=[\w%-]{16,200}$/,
   teams: /^https:\/\/(?:[\w-]+\.)+(?:logic\.azure\.com(?::443)?\/workflows|environment\.api\.powerplatform\.com(?::443)?\/powerautomate\/automations\/direct\/workflows)\/[\w-]{8,64}\/triggers\/\w{1,40}\/paths\/invoke\?[\w\-.~%=&]{8,600}$|^https:\/\/[\w-]+\.webhook\.office\.com\/webhookb2\/[\w@.-]{8,200}\/IncomingWebhook\/[\w-]{8,100}\/[\w-]{8,100}(?:\/[\w-]{1,60})?$/,
 };
 const TIMEOUT = 10_000;
@@ -61,6 +64,32 @@ const mattermostText = (s) =>
     .replace(/([\\`*_{}[\]()#+!|~:=$-])/g, '\\$1')
     .replace(/@/g, '@\u200b');
 
+/* Google Chat: el `text` de un webhook va con la sintaxis de Chat (`*negrita*`, `_cursiva_`, `~tachado~`, `` `código` ``,
+   `<url|texto>`, `<users/all>` y `<users/ID>` mencionan) y enlaza solo las URL, y esa sintaxis no tiene cómo escapar un
+   carácter. Un texto ajeno lleva un espacio de ancho cero tras cada `<` (sin menciones ni enlaces con otro texto), tras
+   cada carácter de formato y cada `@`, en `://`, en `www.` y tras el punto de un dominio (sin enlaces automáticos), tras
+   un `-` al principio (sin listas), y va en una línea. */
+const chatText = (s) =>
+  s
+    .replace(/\s*[\r\n\u2028\u2029\u0085]\s*/g, ' ') // todo salto de línea, no solo \n: una línea propia empezaría una lista
+    .trim()
+    .replace(/:\/\//g, ':\u200b//')
+    .replace(/\bwww\./gi, (w) => w.slice(0, 3) + '\u200b.')
+    .replace(/([\w-])\.(?=[\w-])/g, '$1.\u200b') // un dominio suelto (evil.com/login) tampoco se enlaza solo
+    .replace(/^-/, '-\u200b') // ni empieza una lista con «- »
+    .replace(/([<>*_~`@|])/g, '$1\u200b');
+/** `s` cortado para que no pase de `max` bytes en UTF-8 (Chat acepta hasta 4 KB por mensaje de texto), sin partir un carácter. */
+function bytesFit(s, max) {
+  let out = '';
+  let n = 0;
+  for (const ch of s) {
+    n += Buffer.byteLength(ch);
+    if (n > max) break;
+    out += ch;
+  }
+  return out;
+}
+
 const teamsText = (s) => s.replace(/([\\`*_{}[\]()#+!|<>~&@:-])/g, '\\$1'); // Markdown de la tarjeta, sin @menciones ni enlaces ajenos
 
 /** El cuerpo JSON que cada servicio espera. Un texto de GitHub no puede mencionar a nadie ni dar formato.
@@ -100,6 +129,11 @@ function payload(service, ev, { blocks = true } = {}) {
     const line = (v) => mattermostText(v.replace(/\s*\n\s*/g, ' ').trim());
     const lines = [head, line(e.title), e.detail && `> ${line(e.detail)}`, e.url && `<${e.url}>`].filter(Boolean);
     return { text: lines.join('\n').slice(0, 4000) };
+  }
+  if (service === 'googlechat') {
+    const head = [e.repo && `*${chatText(e.repo)}*`, chatText(e.kind)].filter(Boolean).join(' · ');
+    const lines = [head, chatText(e.title), e.detail && `> ${chatText(e.detail)}`, e.url].filter(Boolean);
+    return { text: bytesFit(lines.join('\n'), 4000) };
   }
   const head = [e.repo && `**${discordText(e.repo)}**`, discordText(e.kind)].filter(Boolean).join(' · ');
   const lines = [head, discordText(e.title), e.detail && `> ${discordText(e.detail.replace(/\n/g, ' '))}`, e.url && `<${e.url}>`].filter(Boolean);

@@ -451,31 +451,16 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 ### Baja
 
-3. [Deuda] `tools/i18n-add.mjs`: los textos nuevos entran a los 40 idiomas desde un JSON
-    `{clave: {en, es, …}}` (plurales como objeto) en un solo paso, tras `--despues=clave` o reemplazando,
-    todo o nada (valida los 40 códigos de `LOCALES` y el ancla antes de escribir), escapa comillas y
-    corre `check-i18n` al final; `--verificar` solo informa. Pruebas sobre una copia temporal de
-    `js/locales`. Motivo: #51 tocó los 40 archivos y cada uno se leyó entero antes de editarlo.
-4. [Deuda] Más pruebas: modo GraphQL y mapeo de eventos (`mapEvent`) con la API simulada; separar
+3. [Deuda] Más pruebas: modo GraphQL y mapeo de eventos (`mapEvent`) con la API simulada; separar
     `github.js` (1.200 líneas) en HTTP/cuota, los tres modos y el mapeo.
-5. [Deuda] `CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan en `(#N)`) y
+4. [Deuda] `CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan en `(#N)`) y
     versión en `package.json` en cada iteración de mantenimiento; el tag y el Release con instaladores
     los hace Benjamin (sin credencial para crearlo ni instaladores en este entorno). Sin regla
     bloqueante en `--check`.
-6. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
+5. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
     entrada con `node --test` y `npx playwright test --list --grep-invert @lento`, como aviso y con un
     flag `--sin-suites` que pasen `loop.test.mjs` y `npm run check` (evita la recursión).
-7. [Deuda] `node tools/smoke.mjs` solo no encuentra Chromium en la sesión cloud (Playwright pide
-    `chromium_headless_shell-1243` y hay `1194`) y sale 1; con `PLAYWRIGHT_CHROMIUM_PATH` pasa, y
-    `tools/audit.mjs` ya lo resuelve con `chromiumPath()`. Que el smoke use la misma búsqueda.
-    Reproducción: `node tools/smoke.mjs` → `browserType.launch: Executable doesn't exist at …1243…`.
-8. [Deuda] `node tools/audit.mjs` no admite correr un solo escenario: probar uno nuevo cuesta ~75 s de la
-    completa. Añadir `--escenario <nombre>`.
-    Reproducción: `node tools/audit.mjs --escenario celular-320-3d-mil` → `opción desconocida: --escenario`.
-9. [Deuda] `tools/audit.mjs --langs` repite un mismo hallazgo en cada idioma (84 fuera de la base por una sola
-    regla CSS a ≤560 px): agrupar por firma y mostrar «× N idiomas» para que la causa se lea de una vez.
-    Reproducción: una regla que desborde `#st-prs` a ≤560 px → `node tools/audit.mjs --langs` → 84 hallazgos `borde`.
-10. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
+6. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
     ninguna dentro de la app. En la iteración 351 (2026-12-22): `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
     `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo está en la 8.0.2); `plist` (alto), por `@electron/osx-sign` y
     `@electron/universal`, lo que firma y junta el instalador de macOS; y `minimatch` y `semver` (moderados), por
@@ -486,31 +471,30 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
     es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
     `10 vulnerabilities (5 moderate, 5 high)`.
-11. [Errores] Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de armarlo, así que un detalle
+7. [Errores] Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de armarlo, así que un detalle
     largo se lleva la línea `<enlace>` del final (el aviso queda sin enlace). Recortar título y detalle antes y dejar el
     enlace siempre. Reproducción: `payload('discord', {title: 'x'.repeat(5000), url: 'https://github.com/a/b'})` →
     `content` sin `<https://github.com/a/b>`.
-12. [Deuda] Los PRs pospuestos del Launchpad vencidos (y los de PRs ya cerrados) quedan en `graphbranch:prsnooze` hasta
+8. [Deuda] Los PRs pospuestos del Launchpad vencidos (y los de PRs ya cerrados) quedan en `graphbranch:prsnooze` hasta
     que se pospone o se fija otro: `setPrSnooze` (`js/app.js`) es lo único que limpia. Inocuo (`liveSnoozes` los ignora),
     pero crece sin tope. Limpiar también al leer. Reproducción: posponer un PR, adelantar el reloj un día y recargar →
     la entrada sigue en `localStorage`.
-13. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
+9. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
     como `&`, `<` y `>` dentro de un bloque `plain_text` (si no, un título con `&` se vería escapado), ni si un flujo de
     Workflow Builder da formato `mrkdwn` a la variable `text` (le llega sin bloques; un `*` de un título se notaría). Probarlo
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
-14. [Errores] Salud del repo: las estrellas y los forks nuevos de «esta semana» no avisan si la actividad cargada tampoco cubre los últimos 7 días enteros (un repo muy activo cuyo feed de 300 eventos cabe en 2 días): la línea dice «3 esta semana (la anterior no está cargada entera)» y da a entender que la actual sí lo está. Arreglo propuesto: un `fullWeek` (alguna actividad de hace 7 días o más) y, sin él, una variante «al menos {week} esta semana» (40 idiomas). Reproducción: `compute` con actividades solo de las últimas 48 h → `stars: { week: 3, prev: null }`, sin nada que diga que la semana actual está a medias. (Revisión OMC de la iteración 279.)
+10. [Errores] Salud del repo: las estrellas y los forks nuevos de «esta semana» no avisan si la actividad cargada tampoco cubre los últimos 7 días enteros (un repo muy activo cuyo feed de 300 eventos cabe en 2 días): la línea dice «3 esta semana (la anterior no está cargada entera)» y da a entender que la actual sí lo está. Arreglo propuesto: un `fullWeek` (alguna actividad de hace 7 días o más) y, sin él, una variante «al menos {week} esta semana» (40 idiomas). Reproducción: `compute` con actividades solo de las últimas 48 h → `stars: { week: 3, prev: null }`, sin nada que diga que la semana actual está a medias. (Revisión OMC de la iteración 279.)
 
-15. [Deuda] Smoke de la salud: el paso del factor de ausencia (`tools/smoke.mjs`, `#hl-absence`) lee las cifras con `\d+`, así que con un separador de miles («12.345 commits») tomaría 12 y daría un falso rojo (personas ≤ autores ≤ commits); la demo es chica y hoy no pasa (revisión de la iteración 280). Reproducción: en el paso, el texto «3 de 8 autores, en 12.345 commits cargados» falla. Arreglo: quitar los separadores antes de comparar o leer `compute(...).absence` por la página.
 
-16. [Errores] Salud del repo: al llegar después de abrir el panel los forks, las líneas por semana, los despliegues o el primer commit de los PRs, `renderHealth` (`js/app.js`) rehace el panel entero y borra lo que la persona ya pidió en él: el resultado de «Comparar ramas» (`#cmp-out`), el de los choques (`#hl-clash-out`) y las ramas elegidas en los dos selectores (el foco ya se conserva desde la iteración 283). Rehacer solo las secciones de datos, o volver a poner lo pedido. Reproducción: API simulada que tarda 3 s en `/stats/code_frequency`, `index.html?repo=o/r&health=1`, comparar dos ramas antes de que llegue → `#cmp-out` vacío.
+11. [Errores] Salud del repo: al llegar después de abrir el panel los forks, las líneas por semana, los despliegues o el primer commit de los PRs, `renderHealth` (`js/app.js`) rehace el panel entero y borra lo que la persona ya pidió en él: el resultado de «Comparar ramas» (`#cmp-out`), el de los choques (`#hl-clash-out`) y las ramas elegidas en los dos selectores (el foco ya se conserva desde la iteración 283). Rehacer solo las secciones de datos, o volver a poner lo pedido. Reproducción: API simulada que tarda 3 s en `/stats/code_frequency`, `index.html?repo=o/r&health=1`, comparar dos ramas antes de que llegue → `#cmp-out` vacío.
 
-17. [Seguridad] El sha de un padre entra literal en la consulta GraphQL de historia (`object(oid: "…")` de `historyQuery` en `js/sources/github.js`, de antes y que ahora usa también «Cargar más»; iteración 293, revisión de seguridad): una API hostil (un `?api=` de GitHub Enterprise comprometido) podría cambiar la consulta, aunque solo hacia su propio host, con el mismo token y sin mutaciones. Reproducción: un commit falso con `parents: [{ oid: 'x") { __typename } } #' }]` en una prueba de `tools/github.test.mjs` y mirar la consulta enviada. Arreglo: pasar los oid como variables `GitObjectID!` (o validarlos como hex de 40).
-18. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
+12. [Seguridad] El sha de un padre entra literal en la consulta GraphQL de historia (`object(oid: "…")` de `historyQuery` en `js/sources/github.js`, de antes y que ahora usa también «Cargar más»; iteración 293, revisión de seguridad): una API hostil (un `?api=` de GitHub Enterprise comprometido) podría cambiar la consulta, aunque solo hacia su propio host, con el mismo token y sin mutaciones. Reproducción: un commit falso con `parents: [{ oid: 'x") { __typename } } #' }]` en una prueba de `tools/github.test.mjs` y mirar la consulta enviada. Arreglo: pasar los oid como variables `GitObjectID!` (o validarlos como hex de 40).
+13. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
     su `code` y su `span.pr-card-desc`) se salen del borde en es, ar, de y ta (12 hallazgos `borde` de la auditoría
     completa en la iteración 295, fuera de la base; la de la puerta no corre ese escenario). Reproducción:
     `node tools/audit.mjs` → `Baja [Errores] borde · practica-320-es · #practice > div.pr-cards[role=toolbar] > button.pr-card`.
-19. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
+14. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
     Codeberg, Forgejo, Bitbucket y Bitbucket Data Center cada PR abierto de más de 7 días que no es borrador, aunque esas
     fuentes no digan si se revisó: su `mapPull` no trae `review` ni votos y su actividad no trae revisiones
     (`givesReviews()` en false, iteración 300). Encontrado en la revisión de la iteración 300: el tiempo de ciclo por
@@ -518,18 +502,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     la fuente no da revisiones, como el tiempo de ciclo (o se lee el estado de revisión de su API, si lo tiene).
     Reproducción: `node --test` con `compute()` sobre un PR de 10 días sin `review` y sin actividad → `unreviewed.total`
     1; en la app, `?repo=codeberg:…` con un PR de más de 7 días → sale en la lista.
-20. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
+15. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
     contribuyeron por su clave (la cuenta o, sin ella, el nombre), así que la misma persona puede salir dos veces: como
     `@bob` (autor del PR, por su cuenta) y como «Bob Smith» (sus commits firmados sin cuenta). Encontrado en la revisión
     de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
     nombre. Reproducción: `node --test` con `releaseNotes()` sobre un PR de `bob` (actividad con `author.login`) cuyos
     commits traen `author: { name: 'Bob Smith', login: null }` → `people.rows` con `bob` y `Bob Smith`.
-21. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
+16. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
     desde la iteración 303 el indicador dice «Error del servicio» (antes, «Sin conexión»): mejor, pero no hay servicio de por
     medio. Arreglo posible: su propio `kind` (`git`), que `local.js` siga tratando como hoy donde mira `'http'`, y un rótulo
     «Error de git» en los 40 idiomas. Reproducción: `toError({ message: 'fatal: bad object' })` de la fuente local →
     `kind: 'http'` → `U.statusKey` da `status.errorService`.
-22. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
+17. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
     máximo) crece hacia la izquierda con el texto de «Salir del modo TV» y deja fuera de la pantalla, sin poder tocarlo,
     «Agentes e interacciones» en 37 de los 40 idiomas (todos menos coreano y chino), y también «Pausar» en 14 y «Sonido en
     cada alerta» en griego y tamil; a 390 px pasa en griego y tamil, y con un repo de GitHub en tamil la página se desborda
@@ -537,14 +521,14 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     máximo y, a ≤ 560 px, «Salir del modo TV» solo con su ícono (con su nombre accesible), o la barra en dos filas.
     Reproducción: Playwright a 320 × 844 con `index.html?lang=es&tv=1` → `#tv-agents` de -26 a 8 px (`#tv-bar` de -31 a
     287).
-23. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
+18. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
     de red: «No se pudo conectar con api.github.com. Revisa la conexión; si abriste GraphBranch dentro de un visor que
     bloquea la red, usa la versión de GitHub Pages o el archivo local», cuando el navegador ya sabe que no hay red (el
     indicador dice «Sin conexión» y la fuente espera el evento `online` para reintentar, `js/sources/github.js`): la
     segunda mitad manda a buscar una causa que no es. Arreglo posible: con `offline`, un texto propio («Sin conexión a
     internet: GraphBranch vuelve a intentarlo cuando vuelva la red», 40 idiomas). Reproducción: con el service worker
     instalado, `context.setOffline(true)` y `index.html?repo=acme/web` → el panel de error dice la frase del visor.
-24. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
+19. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
     dice `dueño/nombre` sin su prefijo (`nameOf` de `js/app.js`) detrás de un `github.com/` fijo (`.repo-prefix` de
     `index.html`): se lee como el repo de GitHub de ese nombre, y pulsar «Conectar» sin tocarla abre ese repo de GitHub
     en otra pestaña. Visto en la QA de la iteración 320. Arreglo posible: la caja con el nombre que se guarda
@@ -554,36 +538,19 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-25. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-26. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+20. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
+21. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
     segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
     Reproducción: leer `put` en `tickClock`.
-27. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+22. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
     `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
     sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
     `makeItem`.
-28. [QA] Un proyecto vacío de GitLab (sin ningún commit) no dice «Repo vacío»: la carga termina sin error, «en vivo» y con 0 ramas, mientras GitHub (por REST y, desde la iteración 355, por GraphQL) da el rótulo y reintenta con calma.
+23. [QA] Un proyecto vacío de GitLab (sin ningún commit) no dice «Repo vacío»: la carga termina sin error, «en vivo» y con 0 ramas, mientras GitHub (por REST y, desde la iteración 355, por GraphQL) da el rótulo y reintenta con calma.
     Ver también Codeberg, Bitbucket y Azure DevOps, que tampoco usan `err.empty`. Reproducción: en `tools/gitlab.test.mjs`, `connect(fakeGitLab())` sin ningún `push` y `src.cycle()` → `errors` vacío y `src.status.state` `live`.
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-22 · Iteración 371 · Mantenimiento · QA
-
-- **Arreglo: a mitad de un conflicto, la práctica de git contesta como git** (pendiente 17). `restore login.js` y `restore .` salían bien sin hacer nada, `restore --staged` decía que el archivo no existía, `pull` traía y después se quejaba, y `stash` daba el error de `checkout`. Ahora `restore`, `pull` (antes de traer), `stash`, `merge`, `cherry-pick`, `revert` y `git mv` dan las líneas de git 2.43 y no tocan nada; `restore --staged` saca el archivo del conflicto y lo deja cambiado sin preparar, y `status` lo muestra. Con la fusión abierta, resuelta o no, `switch` se niega, y `checkout -b` con todo resuelto olvida la fusión, como git: antes el commit salía con dos padres en la rama nueva. El ejercicio 16 solo cuenta si el conflicto se resolvió con `add` o `git rm`.
-- **Hallazgos:** 0 nuevos a la base: lo que sigue distinto de git a mitad de una fusión quedó dicho en Límites del README.
-- **Reproducción:** `?practice=16`, `merge feature` y cada comando, contra un repo igual con git de verdad.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/gitsim.test.mjs`, «a mitad de un conflicto, los comandos que lo tocan contestan como git…» (16 líneas que no cambian nada, `stash pop` y `apply` con algo guardado, soltar el archivo, borrarlo a mano, la rama nueva y la fusión resuelta sin cerrar).
-- README: Límites (lo que sigue distinto) y Pruebas.
-- QA: 30 comandos a mitad del conflicto en git 2.43 y en la práctica, línea por línea. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`. En el smoke falló una vez un paso ajeno, «qué protege la rama por defecto (ítem 261)», y pasó al repetir su sección: ni una sonda de 40 vueltas con la CPU frenada 6 veces lo repite, así que una iteración próxima hace que el error diga dónde estaba el foco.
-- Skills: "git merge conflict states" → descartadas: bfigueroa99/skillsf99@git-workflow y bfigueroa99/skillsf99@git-workflow-and-versioning (cómo trabajar con git, no qué contesta)
-- Guías: ninguna: sigue a la 367, contra git de verdad.
-- OMC: plan=— · revisión=12 hallazgos (9 arreglados, 3 dichos), de un revisor en subagente en los dos ejes y contra git real, sin CRITICAL: HIGH, `checkout -b` conservaba una fusión que git olvida; MEDIUM, `status` callaba el archivo soltado, el ejercicio 16 se resolvía sin resolver, `switch` y `cherry-pick` seguían con la fusión abierta, y el README decía lo de antes; dichos: `commit -am` a mitad del conflicto se niega (git lo deja), el orden de dos errores a la vez y el texto de `cherry-pick -n` · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/371, sin colisión
-- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: 1139 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 372, expansión: ítem 262 (Perfil de comunidad del repo, Análisis)
 
 ### 2026-12-22 · Iteración 372 · Expansión · Análisis
 
@@ -687,3 +654,20 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1157 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «al llegar a una galaxia, el lector de pantalla oye el nombre una vez…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 379, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-22 · Iteración 379 · Mantenimiento · Deuda
+
+- **Arreglo: los textos nuevos entran a los 40 idiomas de una vez** (pendiente 3). `node tools/i18n-add.mjs textos.json --despues=<clave>` suma o cambia claves desde un JSON, todo o nada: prueba el resultado con `check-i18n` en una copia temporal antes de escribir, y con `--verificar` solo dice qué haría.
+- **Arreglo: `tools/audit.mjs --langs` dice una vez el mismo hallazgo** (pendiente 9): las líneas iguales en varios idiomas se juntan en una que los nombra.
+- **Hallazgos:** 0 nuevos. Se cierran sin cambio los pendientes 7 y 8 (el smoke ya encuentra Chromium con la misma búsqueda y la auditoría ya admite `--escenario`) y el 15 (el paso del factor de ausencia ya no depende del separador de miles).
+- **Pruebas que fallan sin el arreglo:** `node --test tools/i18n-add.test.mjs tools/audit.test.mjs`: «claves nuevas detrás del ancla y en su orden…», «todo o nada…» y «--langs: el mismo hallazgo en varios idiomas…».
+- README: cómo sumar textos y la herramienta en Estructura.
+- QA: las 24 pruebas de los dos archivos y la puerta; la herramienta ya se usó para los textos de las iteraciones siguientes. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "add translation keys to locales" → descartadas: bfigueroa99/skillsf99@content-translation (traduce sitios para buscadores)
+- Guías: ninguna: herramientas del repo, sin cambio en la app.
+- OMC: plan=— · revisión=sí (0 CRITICAL; 1 HIGH: una entrada de varias líneas rompía el archivo de 9 idiomas; 3 MEDIUM: el todo o nada no cubría parámetros ni plurales, los hallazgos juntaban errores distintos y un valor que no es objeto salía con una traza; 5 LOW; arreglados o dichos en la herramienta) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/379, sin colisión (daba el pendiente 1, que sigue abierto: necesita que un paso vuelva a fallar)
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 380, expansión: ítem 269 (Enlace a un commit, Salidas)

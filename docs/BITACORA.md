@@ -6197,3 +6197,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1138 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 371, mantenimiento · QA: pendiente 17 (La práctica a mitad de un conflicto de merge (iteración 289, revisión): `restor…)
+
+### 2026-12-22 · Iteración 371 · Mantenimiento · QA
+
+- **Arreglo: a mitad de un conflicto, la práctica de git contesta como git** (pendiente 17). `restore login.js` y `restore .` salían bien sin hacer nada, `restore --staged` decía que el archivo no existía, `pull` traía y después se quejaba, y `stash` daba el error de `checkout`. Ahora `restore`, `pull` (antes de traer), `stash`, `merge`, `cherry-pick`, `revert` y `git mv` dan las líneas de git 2.43 y no tocan nada; `restore --staged` saca el archivo del conflicto y lo deja cambiado sin preparar, y `status` lo muestra. Con la fusión abierta, resuelta o no, `switch` se niega, y `checkout -b` con todo resuelto olvida la fusión, como git: antes el commit salía con dos padres en la rama nueva. El ejercicio 16 solo cuenta si el conflicto se resolvió con `add` o `git rm`.
+- **Hallazgos:** 0 nuevos a la base: lo que sigue distinto de git a mitad de una fusión quedó dicho en Límites del README.
+- **Reproducción:** `?practice=16`, `merge feature` y cada comando, contra un repo igual con git de verdad.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/gitsim.test.mjs`, «a mitad de un conflicto, los comandos que lo tocan contestan como git…» (16 líneas que no cambian nada, `stash pop` y `apply` con algo guardado, soltar el archivo, borrarlo a mano, la rama nueva y la fusión resuelta sin cerrar).
+- README: Límites (lo que sigue distinto) y Pruebas.
+- QA: 30 comandos a mitad del conflicto en git 2.43 y en la práctica, línea por línea. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`. En el smoke falló una vez un paso ajeno, «qué protege la rama por defecto (ítem 261)», y pasó al repetir su sección: ni una sonda de 40 vueltas con la CPU frenada 6 veces lo repite, así que una iteración próxima hace que el error diga dónde estaba el foco.
+- Skills: "git merge conflict states" → descartadas: bfigueroa99/skillsf99@git-workflow y bfigueroa99/skillsf99@git-workflow-and-versioning (cómo trabajar con git, no qué contesta)
+- Guías: ninguna: sigue a la 367, contra git de verdad.
+- OMC: plan=— · revisión=12 hallazgos (9 arreglados, 3 dichos), de un revisor en subagente en los dos ejes y contra git real, sin CRITICAL: HIGH, `checkout -b` conservaba una fusión que git olvida; MEDIUM, `status` callaba el archivo soltado, el ejercicio 16 se resolvía sin resolver, `switch` y `cherry-pick` seguían con la fusión abierta, y el README decía lo de antes; dichos: `commit -am` a mitad del conflicto se niega (git lo deja), el orden de dos errores a la vez y el texto de `cherry-pick -n` · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/371, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1139 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 372, expansión: ítem 262 (Perfil de comunidad del repo, Análisis)

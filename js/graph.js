@@ -166,6 +166,7 @@
       const stack = ctx.stacks?.get(branch);
       if (stack) rows.push(`<span class="tip-stack">${i18n.html('tip.stacked', { num: stack.parentNum, parent: stack.parent })}</span>`);
       if (pr) rows.push(`<span>${i18n.html(prKey(pr, pr.draft ? 'tip.prDraft' : 'tip.pr'), { num: pr.number, base: pr.base })}${U.safeUrl(pr.url) ? ` · <a href="${U.esc(U.safeUrl(pr.url))}" target="_blank" rel="noopener">${U.esc(tr(prKey(pr, 'tip.viewPr')))}</a>` : ''}</span>`);
+      if (pr?.conflict) rows.push(`<span class="tip-conflict">${i18n.html('tip.conflict', { base: U.truncate(pr.base, 28) })}</span>`); // ítem 268
       if (pr?.size) rows.push(`<span class="tip-prsize">${U.esc(tr('pr.size', { size: U.prSizeText(pr.size) }))}</span>`); // ítem 254
       // claves de Jira (ítem 244) del nombre de la rama y del título de su PR que el mensaje no trae ya enlazadas
       const jiraKeys = ctx.jira && GB.jira ? GB.jira.keys(branch, pr?.title).filter((k) => !GB.jira.keys(U.firstLine(c.message)).includes(k)) : [];

@@ -353,6 +353,7 @@
     }
 
     mapPull(p) {
+      const was = this.data.pulls?.get(p.pullRequestId);
       return {
         reviewers: this.reviewersOf(p),
         number: p.pullRequestId,
@@ -362,6 +363,8 @@
         sameRepo: !p.forkSource,
         url: `${this.data.repo.url}/pullrequest/${p.pullRequestId}`,
         draft: !!p.isDraft,
+        // ¿choca con su rama de destino (ítem 268)? Mientras lo recalcula (`queued`, `notSet`), vale lo último que dijo
+        conflict: p.mergeStatus === 'conflicts' || (['queued', 'notSet'].includes(p.mergeStatus) && !!was?.conflict && was.base === branchOf(p.targetRefName)),
         user: this.person(p.createdBy),
         createdAt: Date.parse(p.creationDate) || Date.now(),
       };

@@ -437,6 +437,9 @@
         sameRepo: m.source_project_id === m.target_project_id,
         url: m.web_url,
         draft: !!(m.draft ?? m.work_in_progress),
+        // ¿choca con su rama de destino (ítem 268)? `has_conflicts` es false también mientras GitLab lo vuelve a calcular:
+        // entonces vale lo último que dijo, si la rama de destino es la misma
+        conflict: m.has_conflicts === true || (['unchecked', 'checking', 'cannot_be_merged_recheck'].includes(m.merge_status) && this.stillConflicts(m.iid, m.target_branch)),
         user: this.person(m.author),
         requested: (Array.isArray(m.reviewers) ? m.reviewers : []).map((u) => u?.username).filter((u) => typeof u === 'string' && u), // el filtro por persona del Launchpad
         assignees: (Array.isArray(m.assignees) ? m.assignees : []).map((u) => u?.username).filter((u) => typeof u === 'string' && u),
@@ -445,8 +448,14 @@
       };
     }
 
+    /** ¿El PR abierto `n` ya estaba marcado con conflictos, con esta misma base? */
+    stillConflicts(n, base) {
+      const p = this.data.pulls?.get(n);
+      return !!p?.conflict && p.base === base;
+    }
+
     async syncPulls(acts, initial) {
-      const { data, fresh } = await this.api(`${this.base}/merge_requests?state=opened&order_by=updated_at&sort=desc&per_page=50`, { cacheKey: 'pulls' });
+      const { data, fresh } = await this.api(`${this.base}/merge_requests?state=opened&order_by=updated_at&sort=desc&per_page=50&with_merge_status_recheck=true`, { cacheKey: 'pulls' });
       this.lastPoll.pulls = Date.now();
       if (!fresh && !initial) return;
       await this.applyPulls(acts, initial, (data || []).map((m) => this.mapPull(m)), null);

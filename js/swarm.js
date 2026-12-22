@@ -146,8 +146,9 @@
 
   /** El estado de los checks de un PR: lo que trajo el PR o, si no, el de su rama. */
   const prCi = (data, p) => p?.ci ?? data?.ci?.get?.(p.head) ?? null;
-  /** ¿Espera tu sí? Un PR de un agente, listo (no borrador) y con los checks en verde o sin checks. */
-  const ready = (p, ci) => !p.draft && ci !== 'failure' && ci !== 'pending';
+  /** ¿Espera tu sí? Un PR de un agente, listo (ni borrador ni con conflictos con su base) y con los checks en verde o
+      sin checks. */
+  const ready = (p, ci) => !p.draft && !p.conflict && ci !== 'failure' && ci !== 'pending';
 
   /** Los indicadores de la consola. `res`: compute con todas las interacciones (`max: Infinity`); `data`: el repo.
       Devuelve { win, commits: { n, share, series }, people: { n, series }, links: { n, series }, active: { n, total },

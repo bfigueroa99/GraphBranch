@@ -91,6 +91,7 @@
     const open = new Map();
     const drafts = new Map();
     const approved = new Map();
+    const conflicts = new Set();
     // la cola de fusión (ítem 249): el PR de la rama que está en ella, su lugar y su estado, de lo que ya trae la consulta de
     // PRs (`queue`, como en la ficha de la rama; el lugar puede ser 0, como lo acepta la fuente); con dos en la cola, el de
     // lugar más adelante
@@ -100,6 +101,7 @@
       open.set(p.head, (open.get(p.head) || 0) + 1);
       const q = p.queue;
       if (Number.isInteger(q?.position) && q.position >= 0 && !(queued.get(p.head)?.position <= q.position)) queued.set(p.head, { position: q.position, state: QUEUE_STATES.includes(q.state) ? q.state : '' });
+      if (p.conflict) conflicts.add(p.head); // choca con su base (ítem 268)
       if (p.draft) drafts.set(p.head, (drafts.get(p.head) || 0) + 1);
       else if (p.review === 'approved') approved.set(p.head, (approved.get(p.head) || 0) + 1);
     }
@@ -146,7 +148,7 @@
       const tipAuthor = String(tip?.name || tip?.login || '');
       const prs = open.get(b.name) || 0;
       const noPr = !!pullsKnown && !isDefault && !merged && !prs;
-      rows.push({ name: b.name, isDefault, tipAuthor, prs, drafts: drafts.get(b.name) || 0, approved: approved.get(b.name) || 0, queue: queued.get(b.name) || null, noPr, quiet, merged, ciFailing: data.ci?.get?.(b.name) === 'failure', fresh: !isDefault && !!fresh?.has(b.name), commits });
+      rows.push({ name: b.name, isDefault, tipAuthor, prs, drafts: drafts.get(b.name) || 0, approved: approved.get(b.name) || 0, conflict: conflicts.has(b.name), queue: queued.get(b.name) || null, noPr, quiet, merged, ciFailing: data.ci?.get?.(b.name) === 'failure', fresh: !isDefault && !!fresh?.has(b.name), commits });
     }
     return { total, branches: rows, ciPulls: failingPulls(data), forks: withForks ? forks(data) : { total: 0, rows: [] } };
   }
@@ -329,7 +331,7 @@
         const li = mk('li', 'tv-branch');
         li.setAttribute('role', 'treeitem');
         li.setAttribute('aria-expanded', open.has(b.name) ? 'true' : 'false');
-        li.setAttribute('aria-label', `${b.name}${b.isDefault ? ', ' + text('textview.default') : ''}${b.prs ? ', ' + text('textview.prs', { n: b.prs }) : ''}${b.drafts ? ', ' + text('textview.drafts', { n: b.drafts }) : ''}${b.approved ? ', ' + text('textview.approved', { n: b.approved }) : ''}${b.queue ? ', ' + queueText(b.queue, text, num) : ''}${b.noPr ? ', ' + text('textview.noPr') : ''}${b.fresh ? ', ' + text('textview.fresh') : ''}${b.quiet ? ', ' + text('textview.quiet') : ''}${b.merged ? ', ' + text('textview.merged') : ''}${b.ciFailing ? ', ' + text('textview.ciFailing') : ''}${b.tipAuthor ? ', ' + text('textview.tipBy', { author: b.tipAuthor }) : ''}, ${text('textview.shown', { n: b.commits.length })}`);
+        li.setAttribute('aria-label', `${b.name}${b.isDefault ? ', ' + text('textview.default') : ''}${b.prs ? ', ' + text('textview.prs', { n: b.prs }) : ''}${b.drafts ? ', ' + text('textview.drafts', { n: b.drafts }) : ''}${b.approved ? ', ' + text('textview.approved', { n: b.approved }) : ''}${b.conflict ? ', ' + text('all.prs.conflict') : ''}${b.queue ? ', ' + queueText(b.queue, text, num) : ''}${b.noPr ? ', ' + text('textview.noPr') : ''}${b.fresh ? ', ' + text('textview.fresh') : ''}${b.quiet ? ', ' + text('textview.quiet') : ''}${b.merged ? ', ' + text('textview.merged') : ''}${b.ciFailing ? ', ' + text('textview.ciFailing') : ''}${b.tipAuthor ? ', ' + text('textview.tipBy', { author: b.tipAuthor }) : ''}, ${text('textview.shown', { n: b.commits.length })}`);
         li.tabIndex = i === 0 ? 0 : -1;
         li.dataset.branch = b.name;
         // el nombre y sus marcas se acomodan en una o más líneas; los botones de ocultar y de dejarla sola, siempre juntos
@@ -342,6 +344,7 @@
         if (b.prs) info.appendChild(mkSilent('tv-tag', text('textview.prs', { n: b.prs })));
         if (b.drafts) info.appendChild(mkSilent('tv-tag', text('textview.drafts', { n: b.drafts })));
         if (b.approved) info.appendChild(mkSilent('tv-tag', text('textview.approved', { n: b.approved })));
+        if (b.conflict) info.appendChild(mkSilent('tv-tag tv-conflict', text('all.prs.conflict')));
         if (b.queue) info.appendChild(mkSilent('tv-tag tv-queue', queueText(b.queue, text, num)));
         if (b.fresh) info.appendChild(mkSilent('tv-tag', text('textview.fresh')));
         if (b.quiet) info.appendChild(mkSilent('tv-tag', text('textview.quiet')));

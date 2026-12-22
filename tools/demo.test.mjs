@@ -233,6 +233,26 @@ test('una aprobación o un pedido de cambios de la demo queda en su PR, como el 
   assert.ok(aprobados > 10 && cambios > 10, `${aprobados} aprobaciones y ${cambios} pedidos de cambios`);
 });
 
+test('un PR con conflictos de la demo (ítem 268): arranca con uno, no se fusiona así, y un push a su rama los resuelve', () => {
+  let resueltos = 0;
+  for (const seed of [1, 7, 42]) {
+    const { src, flush } = demo(seed);
+    const [pr, ...otros] = [...src.data.pulls.values()].filter((p) => p.conflict);
+    assert.ok(pr && !otros.length, `semilla ${seed}: un PR con conflictos al empezar`);
+    const tip = src.data.branches.get(pr.head).sha;
+    for (let i = 0; i < 300 && pr.conflict; i++) {
+      src.publish(src.actions() || []);
+      if (pr.conflict) assert.ok(src.data.pulls.has(pr.number) || !src.data.branches.has(pr.head), `semilla ${seed}: se fusionó con conflictos`);
+      flush();
+    }
+    if (!pr.conflict) {
+      resueltos++;
+      assert.notEqual(src.data.branches.get(pr.head)?.sha, tip, `semilla ${seed}: se resolvió sin un push a su rama`);
+    }
+  }
+  assert.ok(resueltos >= 2, `se resolvieron ${resueltos}`);
+});
+
 test('la firma de los commits de la demo (ítem 230): cada autor siempre igual, y la salud tiene verificados, sin firma y firmados sin verificar en main', () => {
   for (const seed of [1, 7, 42, 2026, 31337]) {
     const { src, flush } = demo(seed);

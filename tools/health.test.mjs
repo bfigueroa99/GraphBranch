@@ -237,9 +237,12 @@ test('PRs por estado: borrador, checks en rojo, aprobado y esperando revisión, 
   add(4, 'c', { review: 'approved' });
   add(5, 'd');
   add(6, 'e', { ci: 'success' });
+  add(7, 'f', { conflict: true, ci: 'failure', review: 'approved' }); // el que choca con su base (ítem 268) gana al rojo
+  add(8, 'g', { conflict: true, draft: true });
   const s = compute(r, [], NOW).prStates;
   const nums = (k) => Array.from(s[k].rows, (x) => x.number);
-  assert.deepEqual(nums('draft'), [1]);
+  assert.deepEqual(nums('draft'), [8, 1]);
+  assert.deepEqual(nums('conflict'), [7]);
   assert.deepEqual(nums('failing'), [3, 2]);
   assert.deepEqual(nums('approved'), [4]);
   assert.deepEqual(nums('waiting'), [6, 5]);

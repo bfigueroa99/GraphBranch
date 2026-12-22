@@ -207,7 +207,8 @@ test('parseRepo entiende azure:org/proyecto/repo y las URL de dev.azure.com', ()
 
 test('carga un repo: ramas, historia con sus padres y PRs, sin token y solo contra dev.azure.com', async () => {
   const az = repo();
-  az.pull(5, 'feature', 'main', { isDraft: true });
+  az.pull(5, 'feature', 'main', { isDraft: true, mergeStatus: 'conflicts' });
+  az.pull(6, 'feature', 'main', { mergeStatus: 'succeeded' });
   const { src, updates, errors } = connect(az);
   await src.cycle();
   assert.deepEqual(errors, []);
@@ -226,6 +227,7 @@ test('carga un repo: ramas, historia con sus padres y PRs, sin token y solo cont
   assert.deepEqual([...commits.get('m1').parents], []);
   const pr = pulls.get(5);
   assert.equal(pr.draft, true);
+  assert.deepEqual([pr.conflict, pulls.get(6).conflict], [true, false], 'mergeStatus: choca con su rama de destino (ítem 268)');
   assert.equal(pr.sameRepo, true);
   assert.equal(pr.head, 'feature');
   assert.equal(pr.base, 'main');

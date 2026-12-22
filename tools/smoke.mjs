@@ -8474,7 +8474,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
   const prs = {
     'o/q': [
       { number: 7, title: 'En la cola', head: 'feat/cola', entry: { position: 2, state: 'AWAITING_CHECKS', estimatedTimeToMerge: 1200 } },
-      { number: 8, title: 'Fuera de la cola', head: 'feat/fuera', entry: null },
+      { number: 8, title: 'Fuera de la cola', head: 'feat/fuera', entry: null, mergeable: 'CONFLICTING' },
     ],
   };
   const graphql = (r) => {
@@ -8491,6 +8491,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
         isCrossRepository: false, createdAt: new Date(Date.now() - 3600e3).toISOString(), author: { login: 'bea', avatarUrl: null }, reviewRequests: { nodes: [] }, assignees: { nodes: [] },
         commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] },
         ...(query.includes('mergeQueueEntry') ? { mergeQueueEntry: p.entry } : {}),
+        ...(query.includes(' mergeable ') ? { mergeable: p.mergeable || 'MERGEABLE' } : {}),
       }));
       Object.assign(repository, {
         defaultBranchRef: { name: 'main', target: target(R.branches.get('main')) },
@@ -8522,7 +8523,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     await head.asElement().focus();
     await page.keyboard.press('Enter');
     await page.waitForSelector('#graph .tip:not([hidden]) .tip-extra', { timeout: T(3000) });
-    return page.evaluate(() => ({ queue: document.querySelector('#graph .tip:not([hidden]) .tip-queue')?.textContent ?? null, extra: document.querySelector('#graph .tip:not([hidden]) .tip-extra')?.textContent || '' }));
+    return page.evaluate(() => ({ conflict: document.querySelector('#graph .tip:not([hidden]) .tip-conflict')?.textContent ?? null, queue: document.querySelector('#graph .tip:not([hidden]) .tip-queue')?.textContent ?? null, extra: document.querySelector('#graph .tip:not([hidden]) .tip-extra')?.textContent || '' }));
   };
   await step(page, 'con token, la ficha de la rama de un PR en la cola de fusión dice su lugar, su estado y cuánto falta; la de uno fuera de la cola, nada', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/q`);
@@ -8534,6 +8535,8 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     if (!/PR #7/.test(cola.extra)) throw new Error(`la ficha no es la del PR #7: ${cola.extra}`);
     const fuera = await tipOf('feat/fuera');
     if (fuera.queue !== null || !/PR #8/.test(fuera.extra)) throw new Error(`la ficha del PR fuera de la cola dice ${JSON.stringify(fuera)}`);
+    // el que choca con su base lo dice en su ficha (ítem 268), y el otro no
+    if (cola.conflict !== null || fuera.conflict !== 'Choca con main: hay que resolver los conflictos antes de fusionar') throw new Error(`los conflictos en la ficha: ${JSON.stringify([cola.conflict, fuera.conflict])}`);
     await page.keyboard.press('Escape');
     const cycle = sent.filter((q) => q.includes('pullRequests('));
     if (!cycle.length || cycle.some((q) => !q.includes('mergeQueueEntry { position state estimatedTimeToMerge }'))) throw new Error('la consulta de PRs no pide la entrada en la cola');
@@ -8585,7 +8588,9 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     if ((await chip.textContent()) !== 'En la cola de fusión: puesto 2 · esperando los checks') throw new Error(`la marca dice ${await chip.textContent()}`);
     if (!row.label.endsWith('. En la cola de fusión: puesto 2 · esperando los checks') || row.group !== 'approved') throw new Error(`la fila: ${JSON.stringify(row)}`);
     if (await page.$('#all-prs .ap-row[data-number="8"] .ap-queue')) throw new Error('el PR fuera de la cola lleva la marca');
-    if (!(await page.$('#all-prs .ap-row[data-number="8"]'))) throw new Error('el PR fuera de la cola no está en el Launchpad');
+    // el que choca con su base va en su grupo, aunque esté aprobado (ítem 268)
+    const choca = await page.$eval('#all-prs .ap-row[data-number="8"]', (b) => [b.closest('.ap-group').dataset.group, b.closest('.ap-group').querySelector('.ap-gname').textContent]).catch(() => null);
+    if (choca?.[0] !== 'conflict' || !choca[1].startsWith('Con conflictos')) throw new Error(`el PR con conflictos en el Launchpad: ${JSON.stringify(choca)}`);
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(`${base}/index.html?lang=ar&repo=o/q,o/a&all=1`);
     await loaded(page);

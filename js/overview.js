@@ -68,9 +68,9 @@
   }
 
   /** Los grupos del Launchpad, en el orden en que se muestran. */
-  const PR_GROUPS = ['draft', 'failing', 'approved', 'waiting'];
+  const PR_GROUPS = ['draft', 'conflict', 'failing', 'approved', 'waiting'];
 
-  const PR_GROUP_KEY = { draft: 'all.prs.draft', failing: 'all.prs.failing', approved: 'all.prs.approved', waiting: 'all.prs.waiting', issues: 'all.issues.title' };
+  const PR_GROUP_KEY = { draft: 'all.prs.draft', conflict: 'all.prs.conflict', failing: 'all.prs.failing', approved: 'all.prs.approved', waiting: 'all.prs.waiting', issues: 'all.issues.title' };
 
   /** El grupo de los issues abiertos, después de los de PRs. */
   const ISSUE_GROUP = 'issues';
@@ -127,9 +127,11 @@
     return out;
   }
 
-  /** En qué grupo cae un PR abierto: borrador, checks en rojo, aprobado o esperando revisión (en ese orden de prioridad). */
+  /** En qué grupo cae un PR abierto: borrador, con conflictos con su base (ítem 268), checks en rojo, aprobado o
+      esperando revisión (en ese orden de prioridad). */
   function prGroup(p) {
     if (p.draft) return 'draft';
+    if (p.conflict) return 'conflict';
     if (p.ci === 'failure') return 'failing';
     if (p.review === 'approved') return 'approved';
     return 'waiting';

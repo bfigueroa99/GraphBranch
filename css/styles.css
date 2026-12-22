@@ -3664,7 +3664,9 @@ kbd {
   border-radius: 2px;
   background: var(--s7);
 }
-/* el PR de la rama, en la cola de fusión (ítem 231): su lugar, su estado y cuánto falta, en el color del texto */
+/* el PR de la rama, en la cola de fusión (ítem 231): su lugar, su estado y cuánto falta, y el que choca con su base
+   (ítem 268), en el color del texto */
+.tip-conflict,
 .tip-queue {
   color: var(--ink);
   font-weight: 500;

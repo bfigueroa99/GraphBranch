@@ -270,7 +270,8 @@ function project() {
 
 test('carga un proyecto con subgrupos: ramas, historia y MRs, sin el listado de commits bloqueado', async () => {
   const gl = project();
-  gl.mr(5, 'feature', 'main', { draft: true });
+  gl.mr(5, 'feature', 'main', { draft: true, has_conflicts: true });
+  gl.mr(6, 'feature', 'main', { has_conflicts: 'sí' });
   const { src, updates, errors } = connect(gl);
   await src.cycle();
   assert.deepEqual(errors, []);
@@ -286,9 +287,32 @@ test('carga un proyecto con subgrupos: ramas, historia y MRs, sin el listado de 
   const mr = pulls.get(5);
   assert.equal(mr.mr, true);
   assert.equal(mr.draft, true);
+  assert.deepEqual([mr.conflict, pulls.get(6).conflict], [true, false], 'has_conflicts: choca con su rama de destino (ítem 268)');
   assert.equal(mr.head, 'feature');
   assert.equal(mr.user.avatar, null, 'los avatares de Gravatar no se muestran (el CSP los bloquea)');
   assert.ok(!gl.calls.some((c) => c.startsWith(PROJECT + '/repository/commits?')), 'usó el listado de commits');
+});
+
+test('los conflictos de un MR (ítem 268): mientras GitLab los recalcula vale lo último que dijo, si la base es la misma', async () => {
+  const gl = project();
+  const mr = gl.mr(5, 'feature', 'main', { has_conflicts: true, merge_status: 'cannot_be_merged' });
+  const { src } = connect(gl);
+  const visto = [];
+  const paso = async (cambio) => {
+    Object.assign(mr, cambio, { updated_at: new Date(Date.now() + visto.length * 1000).toISOString() });
+    src.lastPoll.pulls = 0;
+    await src.syncPulls([], false);
+    visto.push(src.data.pulls.get(5).conflict);
+  };
+  await src.cycle();
+  await paso({});
+  await paso({ has_conflicts: false, merge_status: 'cannot_be_merged_recheck' });
+  await paso({ merge_status: 'can_be_merged' });
+  await paso({ merge_status: 'checking' });
+  await paso({ has_conflicts: true, merge_status: 'cannot_be_merged' });
+  await paso({ has_conflicts: false, merge_status: 'unchecked', target_branch: 'develop' });
+  assert.deepEqual(visto, [true, true, false, false, true, false]);
+  assert.ok(gl.calls.some((c) => /merge_requests\?state=opened.*with_merge_status_recheck=true/.test(c)), 'le pide a GitLab que los recalcule, en la misma consulta');
 });
 
 test('en vivo: push, rama nueva, MR abierta y fusionada, force-push y rama borrada', async () => {

@@ -306,10 +306,13 @@
 
     const pulls = data.pulls ? [...data.pulls.values()] : [];
     const prRow = (p) => ({ text: `#${p.number} ${firstLine(p.title)}`, branch: p.sameRepo ? p.head : null, url: isUrl(p.url) ? p.url : null, number: p.number });
-    const failing = pulls.filter((p) => !p.draft && (p.ci || (p.sameRepo && ci.get(p.head))) === 'failure');
+    // el que choca con su base (ítem 268) no espera revisión ni checks: espera a quien lo abrió
+    const conflict = pulls.filter((p) => !p.draft && p.conflict);
+    if (conflict.length) add('prs-conflict', 'medio', conflict.sort((a, b) => a.number - b.number).map(prRow));
+    const failing = pulls.filter((p) => !p.draft && !p.conflict && (p.ci || (p.sameRepo && ci.get(p.head))) === 'failure');
     if (failing.length) add('prs-red', 'medio', failing.sort((a, b) => a.number - b.number).map(prRow));
     const waiting = pulls
-      .filter((p) => !p.draft && !failing.includes(p) && at(p.createdAt) && now - at(p.createdAt) > WAIT_DAYS * DAY)
+      .filter((p) => !p.draft && !p.conflict && !failing.includes(p) && at(p.createdAt) && now - at(p.createdAt) > WAIT_DAYS * DAY)
       .sort((a, b) => at(a.createdAt) - at(b.createdAt));
     if (waiting.length) add('prs-wait', 'medio', waiting.map(prRow), { days: WAIT_DAYS });
 

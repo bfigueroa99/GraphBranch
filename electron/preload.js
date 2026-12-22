@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     files: (id, sha, base) => ipcRenderer.invoke('git:files', String(id), String(sha), base == null ? null : String(base)),
     /** Los cambios de un commit frente a su primer padre → { text, truncated } (texto de git diff). */
     diff: (id, sha) => ipcRenderer.invoke('git:diff', String(id), String(sha)),
+    codeOwners: (id) => ipcRenderer.invoke('git:codeowners', String(id)),
     /** Empieza (o deja) de vigilar las ramas de esa carpeta; los cambios llegan a onChange(id). */
     watch: (id) => ipcRenderer.invoke('git:watch', String(id)),
     unwatch: (id) => ipcRenderer.invoke('git:unwatch', String(id)),

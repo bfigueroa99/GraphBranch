@@ -41,7 +41,7 @@ function makeRepo() {
 /** Carga util.js, github.js y local.js con un GBDesktop.git que lee de electron/git.js. */
 function load() {
   const listeners = new Set();
-  const calls = { watch: 0, unwatch: 0 };
+  const calls = { watch: 0, unwatch: 0, owners: 0 };
   const ctx = vm.createContext({
     console: { ...console, warn() {} },
     setTimeout,
@@ -62,6 +62,7 @@ function load() {
       log: (id, sha, exclude, count) => gitMain.log(id, sha, exclude, count),
       isAncestor: (id, a, b) => gitMain.isAncestor(id, a, b),
       files: (id, sha, from) => gitMain.files(id, sha, from),
+      codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
       watch: async () => void calls.watch++,
       unwatch: async () => void calls.unwatch++,
       onChange: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
@@ -223,4 +224,30 @@ test('parseRepo rechaza owner o nombre hechos solo de puntos (.., .) en GitHub',
   }
   assert.deepEqual({ ...GB.U.parseRepo('a.b/c-d.js') }, { owner: 'a.b', name: 'c-d.js' });
   assert.deepEqual({ ...GB.U.parseRepo('.github/.github') }, { owner: '.github', name: '.github' });
+});
+
+test('codeOwners: el CODEOWNERS de HEAD, pedido una vez y otra vez tras un aviso de cambio (checkout o commit) de su carpeta (ítem 246)', async () => {
+  const dir = makeRepo();
+  commit(dir, 'CODEOWNERS', '* @main\n', 'dueños en main');
+  git(dir, 'checkout', '-q', '-b', 'otra');
+  commit(dir, 'CODEOWNERS', '* @otra\n', 'dueños en otra');
+  git(dir, 'checkout', '-q', 'main');
+  const { src, id, emit, calls } = await open(dir);
+  src.start();
+  try {
+    for (let i = 0; i < 100 && !src.data.loaded; i++) await new Promise((r) => setTimeout(r, 50));
+    const plain = (x) => JSON.parse(JSON.stringify(x));
+    assert.deepEqual(plain(await src.codeOwners()), { path: 'CODEOWNERS', text: '* @main\n' });
+    await src.codeOwners();
+    assert.equal(calls.owners, 1, 'una vez hasta que algo cambie');
+    emit('otra-carpeta');
+    await src.codeOwners();
+    assert.equal(calls.owners, 1, 'un aviso de otra carpeta no lo borra');
+    git(dir, 'checkout', '-q', 'otra');
+    emit(id);
+    assert.deepEqual(plain(await src.codeOwners()), { path: 'CODEOWNERS', text: '* @otra\n' }, 'tras el checkout, el de la rama sacada');
+    assert.equal(calls.owners, 2);
+  } finally {
+    src.stop(); // también si algo falla: una fuente andando dejaría la prueba colgada
+  }
 });

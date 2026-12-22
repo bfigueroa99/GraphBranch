@@ -1,5 +1,5 @@
 /* GraphBranch — salud del repo: lo que ya está cargado, leído como señales de equipo.
-   Ramas sin actividad hace más de 30 días y sin PR, pull requests abiertos por edad y por estado (borrador, checks en rojo, aprobado, esperando revisión) y los que llevan más de 7 días sin ninguna revisión, cuánto tardaron
+   Ramas sin actividad hace más de 30 días y sin PR, pull requests abiertos por edad y por estado (borrador, con conflictos, checks en rojo, aprobado, esperando revisión) y los que llevan más de 7 días sin ninguna revisión, cuánto tardaron
    en fusionarse los últimos, el ritmo de merges y releases y, los PRs fusionados y abiertos, los issues cerrados y las ramas nuevas y los commits, sus autores distintos y los autores nuevos por semana y, en el idioma de DORA, la frecuencia de
    despliegues (cada release cuenta como uno, también por semana) y el tiempo de entrega (de abierto a fusionado), el estado del último despliegue de cada entorno y las estrellas nuevas de la semana frente a las de la anterior y, con lo que trajo la fuente al abrir el panel, las líneas añadidas y borradas por semana y el puntaje de OpenSSF Scorecard con sus comprobaciones más bajas y las alertas de Dependabot abiertas por gravedad y los hitos abiertos con su avance y las discusiones sin respuesta, y los commits de la rama por defecto de las últimas 4 semanas sin firma verificada (de las fuentes que dan la firma). No hace ninguna consulta: parte del
    estado del grafo y de la actividad que ya llegó, y cuenta lo que pasa en el repo, no a personas. */
@@ -529,12 +529,13 @@
       .map((p) => ({ number: p.number, title: p.title, head: p.sameRepo ? p.head : null, draft: !!p.draft, url: p.url, age: now - at(p.createdAt) }))
       .sort((a, b) => b.age - a.age);
 
-    // estado de cada PR: borrador, con los checks en rojo, aprobado o esperando revisión (en ese orden de precedencia)
-    const states = { draft: [], failing: [], approved: [], waiting: [] };
+    // estado de cada PR: borrador, con conflictos con su base (ítem 268), con los checks en rojo, aprobado o esperando
+    // revisión (en ese orden de precedencia)
+    const states = { draft: [], conflict: [], failing: [], approved: [], waiting: [] };
     for (const r of prs) {
       const p = data.pulls.get(r.number);
       const ci = p.ci || (p.sameRepo && data.ci?.get(p.head)) || null;
-      const key = r.draft ? 'draft' : ci === 'failure' ? 'failing' : p.review === 'approved' ? 'approved' : 'waiting';
+      const key = r.draft ? 'draft' : p.conflict ? 'conflict' : ci === 'failure' ? 'failing' : p.review === 'approved' ? 'approved' : 'waiting';
       states[key].push({ ...r, state: key });
     }
     const prStates = {};

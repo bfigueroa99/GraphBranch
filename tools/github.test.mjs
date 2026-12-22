@@ -2733,6 +2733,36 @@ function gqlSent(gh) {
 }
 const prNode = (number, extra = {}) => ({ number, title: `PR ${number}`, isDraft: false, reviewDecision: 'APPROVED', url: `https://github.com/o/r/pull/${number}`, headRefName: `rama-${number}`, baseRefName: 'main', isCrossRepository: false, createdAt: '2026-01-01T00:00:00Z', author: null, commits: { nodes: [] }, ...extra });
 
+test('los conflictos de un PR (ítem 268): llegan en la consulta de PRs de siempre, y mientras GitHub los calcula vale lo último que dijo', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  fakeGraphQL(gh, { main: 'SUCCESS', pr: null });
+  const sent = gqlSent(gh);
+  let states = { 7: 'CONFLICTING', 8: 'MERGEABLE', 9: 'UNKNOWN', 10: undefined };
+  const fetch = gh.fetch;
+  gh.fetch = async (url, opts = {}) => {
+    const res = await fetch(url, opts);
+    if (!url.endsWith('/graphql') || !JSON.parse(opts.body).query.includes('defaultBranchRef')) return res;
+    const body = await res.json();
+    const nodes = Object.entries(states).map(([n, mergeable]) => prNode(Number(n), { mergeable }));
+    body.data.repository.pullRequests = { totalCount: nodes.length, nodes };
+    const text = JSON.stringify(body);
+    return { status: 200, ok: true, headers: { get: () => null }, text: async () => text, json: async () => JSON.parse(text) };
+  };
+  const { src } = connect(gh, 'tok');
+  const conflicts = () => [...src.data.pulls.values()].filter((p) => p.conflict).map((p) => p.number);
+  await src.cycle();
+  assert.equal(src.mode, 'graphql');
+  assert.ok(sent.some((q) => /pullRequests\(states: OPEN[\s\S]*reviewDecision mergeable/.test(q)), 'lo pide en la consulta de PRs de siempre, sin otra');
+  assert.deepEqual(conflicts(), [7], 'solo el que GitHub dice que choca');
+  states = { 7: 'UNKNOWN', 8: 'UNKNOWN', 9: 'CONFLICTING' }; // un push a la base: GitHub vuelve a calcular
+  await src.cycle();
+  assert.deepEqual(conflicts(), [7, 9], 'sin el resultado nuevo, el PR que chocaba sigue marcado');
+  states = { 7: 'MERGEABLE', 8: 'CONFLICTING', 9: 'UNKNOWN' };
+  await src.cycle();
+  assert.deepEqual(conflicts(), [8, 9], 'resueltos, se va la marca');
+});
+
 test('la cola de fusión: con token, la consulta de PRs de siempre trae el lugar, el estado y el tiempo estimado de los que están en ella', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

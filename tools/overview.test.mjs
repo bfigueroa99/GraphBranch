@@ -72,6 +72,8 @@ test('prGroup: borrador, checks en rojo, aprobado o esperando revisión, en ese 
   assert.equal(O.prGroup({ draft: true, ci: 'failure', review: 'approved' }), 'draft', 'un borrador lo es aunque falle');
   assert.equal(O.prGroup({ ci: 'failure', review: 'approved' }), 'failing', 'en rojo antes que aprobado');
   assert.equal(O.prGroup({ ci: 'success', review: 'approved' }), 'approved');
+  assert.equal(O.prGroup({ conflict: true, ci: 'failure', review: 'approved' }), 'conflict', 'el que choca con su base (ítem 268), antes que en rojo');
+  assert.equal(O.prGroup({ conflict: true, draft: true }), 'draft');
   assert.equal(O.prGroup({ ci: 'pending' }), 'waiting');
   assert.equal(O.prGroup({}), 'waiting');
 });
@@ -91,6 +93,12 @@ test('groupPulls: los PRs de todos los repos por estado, del más nuevo al más 
   assert.equal(g[0].items[0].user, 'ana');
   assert.deepEqual(plain(O.groupPulls([{ key: 'a', name: 'o/a', pulls: [pr(1)] }])).map((x) => x.id), ['waiting'], 'solo los grupos con PRs');
   assert.deepEqual(plain(O.groupPulls([])), []);
+});
+
+test('groupPulls: los PRs con conflictos (ítem 268) van en su grupo, después de los borradores', () => {
+  const pr = (number, extra = {}) => ({ number, title: `PR ${number}`, createdAt: number, ...extra });
+  const g = plain(O.groupPulls([{ key: 'a', name: 'o/a', pulls: [pr(1, { conflict: true }), pr(2, { ci: 'failure' }), pr(3, { draft: true, conflict: true }), pr(4, { conflict: false })] }]));
+  assert.deepEqual(g.map((x) => [x.id, ...x.items.map((i) => i.number)]), [['draft', 3], ['conflict', 1], ['failing', 2], ['waiting', 4]]);
 });
 
 test('groupPulls y prAuthors: el Launchpad se filtra por la persona que abrió el PR, con lo ya cargado', () => {

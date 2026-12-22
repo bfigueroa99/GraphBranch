@@ -1705,7 +1705,7 @@
           ${listing ? `page: ${this.refsPage()}` : ''}
           pullRequests(states: OPEN, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
             totalCount
-            nodes { number title isDraft reviewDecision url additions deletions changedFiles headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.noQueue ? '' : ' ' + GQL_QUEUE} }
+            nodes { number title isDraft reviewDecision mergeable url additions deletions changedFiles headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.noQueue ? '' : ' ' + GQL_QUEUE} }
           }
           ${aliases(first)}
         }
@@ -1829,6 +1829,7 @@
       const prs = repo.pullRequests || { totalCount: 0, nodes: [] }; // null si el token no tiene permiso de PRs
       this.data.pullsUnknown = !repo.pullRequests; // sin permiso no se sabe qué ramas tienen PR (js/textview.js: «sin PR abierto»)
       const at = Date.now();
+      const was = (p) => this.data.pulls.get(p.number);
       const pulls = prs.nodes.map((p) => ({
         number: p.number,
         title: p.title || '',
@@ -1844,6 +1845,8 @@
         createdAt: Date.parse(p.createdAt) || Date.now(),
         ci: ciState(p.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state),
         queue: queueOf(p.mergeQueueEntry, at), // su lugar en la cola de fusión, o null fuera de ella (ítem 231)
+        // ¿choca con su base (ítem 268)? Mientras GitHub lo calcula (UNKNOWN: tras cada push a la base), vale lo último que dijo, si la base es la misma
+        conflict: p.mergeable === 'CONFLICTING' || (p.mergeable !== 'MERGEABLE' && !!was(p)?.conflict && was(p).base === p.baseRefName),
         size: U.prSize(p.additions, p.deletions, p.changedFiles), // líneas sumadas y quitadas, y archivos (ítem 254)
       }));
       await this.applyPulls(acts, quiet, pulls, prs.totalCount);

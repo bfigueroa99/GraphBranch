@@ -413,6 +413,7 @@
       openPR('fix/rate-limit', 'main', S.prRetry, M, false, [V, J]);
       openPR('claude/search-index', 'develop', this.prTitleOf(agentBranch), CLAUDE_APP, false, [M], [V]);
       const agentPr = this.prSeq;
+      this.data.pulls.get(agentPr).conflict = true; // choca con develop, un dato fijo: se resuelve con el próximo push a su rama (ítem 268)
       for (const [name, st] of [['main', 'success'], ['develop', 'success'], ['feature/login', 'success'], ['feature/dark-mode', 'pending'], ['fix/rate-limit', 'failure'], ['claude/search-index', 'success']]) this.setCi(name, st);
       H.push(this.act('pr-open', { title: MSG('act.prOpened', { num: agentPr }), detail: this.data.pulls.get(agentPr).title, ref: 'claude/search-index → develop', branch: 'claude/search-index', actor: this.actor(CLAUDE_APP), number: agentPr }, t + 60e3));
       H.push(this.act('review-changes', { title: MSG('act.prChanges', { num: agentPr }), detail: this.C.comments[1] || this.C.comments[0], branch: 'claude/search-index', actor: this.actor(COPILOT), number: agentPr }, t + 100e3));
@@ -434,7 +435,7 @@
         [10, topics.length < 6, () => this.doNewBranch()],
         [8, topics.some((x) => !x.pr && x.own > 0), () => this.doOpenPR()],
         [7, prs.length > 0, () => this.doReview()],
-        [9, prs.some((p) => !p.draft && this.data.branches.get(p.head)?.own >= 2), () => this.doMerge()],
+        [9, prs.some((p) => !p.draft && !p.conflict && this.data.branches.get(p.head)?.own >= 2), () => this.doMerge()],
         [6, true, () => this.doIssue()],
         [3, true, () => [this.chance(0.7) ? ((login) => this.act('star', { title: MSG('act.star'), detail: MSG('act.starDetail', { login }), actor: this.actor({ name: login, login }) }))(this.pick(['pgarrido', 'nlagos', 'fvera', 'icortes'])) : this.act('fork', { title: MSG('act.fork'), detail: `${this.pick(['nlagos', 'fvera'])}/orbita` })]],
         [2, topics.some((x) => x.own >= 2), () => this.doForcePush()],
@@ -451,6 +452,11 @@
     setCi(name, state) {
       this.data.ci.set(name, state);
       for (const pr of this.data.pulls.values()) if (pr.head === name) pr.ci = state;
+    }
+
+    /** Un push a la rama `name` trae su base: sus PRs dejan de tener conflictos (ítem 268). */
+    resolveConflicts(name) {
+      for (const pr of this.data.pulls.values()) if (pr.head === name) pr.conflict = false;
     }
 
     /** Un commit nuevo pone sus checks en curso; unos segundos después terminan, casi siempre en verde. */
@@ -480,6 +486,7 @@
     }
 
     doCommit(b) {
+      this.resolveConflicts(b.name);
       this.runCi(b.name);
       const acts = [];
       const n = this.chance(0.75) ? 1 : 2 + Math.floor(this.rnd() * 2);
@@ -541,7 +548,7 @@
     }
 
     doMerge() {
-      const pr = this.pick([...this.data.pulls.values()].filter((p) => !p.draft && this.data.branches.get(p.head)?.own >= 2));
+      const pr = this.pick([...this.data.pulls.values()].filter((p) => !p.draft && !p.conflict && this.data.branches.get(p.head)?.own >= 2));
       const head = this.data.branches.get(pr.head);
       const author = this.pick(AUTHORS);
       const c = this.commit(pr.base, `Merge pull request #${pr.number} from acme/${pr.head}`, author, Date.now(), [head.sha]);
@@ -603,6 +610,7 @@
 
     doForcePush() {
       const b = this.pick([...this.data.branches.values()].filter((x) => !x.isDefault && x.name !== 'develop' && x.own >= 2));
+      this.resolveConflicts(b.name);
       const old = this.data.commits.get(b.sha);
       b.sha = old.parents[0];
       b.own -= 1;

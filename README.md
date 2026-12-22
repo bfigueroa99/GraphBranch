@@ -241,6 +241,8 @@ GraphBranch elige el idioma en este orden: `?lang=` en la URL (para esa visita),
 3. Súmalo a `LOCALES` en `js/i18n.js` con su nombre en el propio idioma (y `rtl: true` si se escribe de derecha a izquierda).
 4. Comprueba: `node tools/check-i18n.mjs <código>` avisa de claves que faltan o sobran, parámetros o etiquetas cambiados y formas plurales incompletas, y `node tools/smoke.mjs --langs` abre la app en cada idioma en pantalla de celular y avisa si algo desborda.
 
+Para sumar textos nuevos a los 40 idiomas de una vez: `node tools/i18n-add.mjs textos.json --despues=<clave>`, con un JSON `{ "clave": { "es": "…", "en": "…", … } }`; con `--verificar` solo dice qué haría.
+
 Opcional: si quieres que la demo hable tu idioma, agrega un bloque en `js/sources/demo-content.js`.
 
 ## Publicar en GitHub Pages
@@ -560,6 +562,7 @@ js/app.js             conecta todo y lleva los repos seguidos (una pestaña por 
 js/pwa.js             registra sw.js (solo en la web por https o localhost)
 vendor/               copias locales de d3, Three.js, OrbitControls y las fuentes, con sus licencias (las genera tools/vendor.mjs)
 tools/check-i18n.mjs  verifica las traducciones contra el inglés
+tools/i18n-add.mjs    suma o cambia textos en los 40 idiomas de una vez, desde un JSON, todo o nada
 tools/vendor.mjs      descarga a vendor/ las librerías (comprobando su hash) y las fuentes
 tools/smoke.mjs       prueba de humo: abre la demo en Chromium y recorre lo principal, por secciones (--secciones las lista; --solo <texto> y --seccion <título> corren algunas; GB_SMOKE_SEED=<número> repite la demo de otra corrida)
 tools/loop.mjs        el loop: elige la iteración y rota el subtipo del mantenimiento (--siguiente), vigila IMPROVEMENTS.md, la skill, las skills vendorizadas, la investigación y la pasada de Replica (--check), reclama la rama (--reclamar, que toma antes el pedido de un issue de Benjamin), agrupa los issues abiertos (--issues), mide su propia salud (--salud) y la web publicada (--publicado), lleva la bitácora vieja a docs/BITACORA.md y los ítems hechos de la hoja de ruta a docs/HOJA.md (--rotar) y lista o borra las ramas loop/K ya fusionadas (--limpiar [--borrar], desde un PC)

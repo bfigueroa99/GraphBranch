@@ -6183,3 +6183,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1134 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 370, expansión: ítem 266 (Clonar o abrir el repo en otro programa, Salidas)
+
+### 2026-12-22 · Iteración 370 · Expansión · Salidas
+
+- **Capacidad nueva: clonar o abrir el repo en otro programa** (ítem 266 de la hoja de ruta). En el menú **Más**, «Clonar» muestra la dirección HTTPS del repo y el comando `git clone`, cada uno con su botón de copiar, y tres enlaces que abren el clon en VS Code, Tower y Sourcetree. En la ficha de una rama, «Copiar git switch» deja en el portapapeles el comando que la trae. La dirección se arma con la del repo y se valida; la app de escritorio solo abre esos esquemas si llevan un repo. La demo, un repo local o la práctica no se clonan. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/clone.test.mjs` (la dirección en cada fuente, los enlaces, los nombres de rama que no se copian y que la guarda del escritorio acepta lo mismo que la página), dos pasos del smoke (el diálogo y la ficha con el teclado; la demo, sin «Clonar») y uno de `e2e/desktop.spec.mjs`.
+- README: la función, Pruebas, Límites, Seguridad y Estructura.
+- QA: a 1280 px en español y a 320 px en árabe, tamil y alemán, sin desborde; el diálogo entero con el teclado. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "deep link clone repository" → descartadas: bfigueroa99/skillsf99@github-ops (gestiona un repo con la CLI gh), bfigueroa99/skillsf99@git-workflow (cómo trabajar con ramas, no cómo pasar a otro programa)
+- Guías: ninguna: sigue al diálogo de Compartir.
+- OMC: plan=— · revisión=8 hallazgos (8 arreglados o dichos), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, la guarda del escritorio dejaba pasar una dirección que no era la de un repo; MEDIUM, faltaba la e2e de escritorio; LOW, ramas con `@`, el aviso si no se puede copiar, los límites de `git switch` y cuatro traducciones · verificación=—
+- Reclamo: loop/370, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1138 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 371, mantenimiento · QA: pendiente 17 (La práctica a mitad de un conflicto de merge (iteración 289, revisión): `restor…)

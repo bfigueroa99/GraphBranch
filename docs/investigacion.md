@@ -450,8 +450,8 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
   activadas.
 - **Fuente:** https://developers.google.com/workspace/chat/quickstart/webhooks (consultada el 2026-12-22)
 - **Implica:** los equipos de Google Workspace podrían recibir los avisos (releases, merges a la rama por
-  defecto, CI en rojo, force-push) en un espacio, como ya los reciben Slack, Discord y Teams. El cuerpo del
-  mensaje no consta en el tramo leído: se comprueba al construir.
+  defecto, CI en rojo, force-push) en un espacio, como ya los reciben Slack, Discord y Teams. El ejemplo de la
+  página manda un JSON con `text` y `Content-Type: application/json`.
 
 ### 2026-12-22 · matrix-hookshot (webhooks genéricos de Matrix)
 

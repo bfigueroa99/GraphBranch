@@ -22,6 +22,7 @@ const { pathToFileURL } = require('node:url');
 const local = require('./git');
 const token = require('./token');
 const webhooks = require('./webhooks');
+const { isCloneLink } = require('./clone-link'); // los de «Clonar o abrir» (ítem 266)
 const gerrit = require('./gerrit'); // un servidor Gerrit (ítem 240): lo consulta este proceso, sin credenciales ni red interna
 const sentry = require('./sentry'); // el reporte de errores opcional: sin DSN, y mientras no se prenda, no hace nada
 const spend = require('../js/spend.js'); // el gasto de los servicios de IA: el mismo código que la web, sin CORS aquí
@@ -182,10 +183,10 @@ const isApp = (url) => {
   }
 };
 
-/** Los enlaces a GitHub (commits, PRs, archivos) se abren en el navegador del sistema. */
+/** Los enlaces a GitHub (commits, PRs, archivos) se abren en el navegador del sistema; los de «Clonar o abrir», en su programa. */
 function openOutside(url) {
   try {
-    if (new URL(url).protocol === 'https:') shell.openExternal(url);
+    if (new URL(url).protocol === 'https:' || isCloneLink(url)) shell.openExternal(url).catch(() => {}); // sin el programa instalado
   } catch {
     /* URL inválida: se ignora */
   }

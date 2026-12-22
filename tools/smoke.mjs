@@ -1202,6 +1202,10 @@ if (seccion('Escritorio (1280×800)'))
     if (await franja()) throw new Error('desmarcar la casilla no esconde la franja');
   });
 
+  await step(page, 'la demo no se clona: «Clonar o abrir» no se ofrece', async () => {
+    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch'))) throw new Error('la demo ofrece clonar un repo que no existe');
+  });
+
   await step(page, 'menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera', async () => {
     const ids = ['health-btn', 'agents-btn', 'constellation-btn', 'trophy-btn', 'loop-btn'];
     const fuera = await page.evaluate((ids) => ids.filter((id) => !document.getElementById(id)?.closest('#more-menu')), ids);
@@ -6143,6 +6147,38 @@ if (seccion('Fijar una rama con el teclado'))
       if (asked.length !== 1) throw new Error(`abrir dos veces la misma ficha preguntó ${asked.length} veces: ${asked.join(' ')}`);
     });
   }
+  await step(page, 'clonar o abrir en otro programa (ítem 266): la dirección, el comando y los enlaces, y el git switch de una rama', async () => {
+    await page.evaluate(() => {
+      window.__copiado = [];
+      window.__niega = false;
+      const clip = { writeText: async (x) => (window.__niega ? Promise.reject(new Error('no')) : void window.__copiado.push(x)) };
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => clip });
+    });
+    await clickMas(page, '#clone-btn');
+    await page.waitForSelector('#clone[open]', { timeout: T(3000) });
+    await page.click('#cl-url-copy');
+    await page.click('#cl-cmd-copy');
+    await page.waitForFunction(() => window.__copiado.length === 2 && document.querySelector('#cl-out').textContent, null, { timeout: T(3000) });
+    const d = await page.evaluate(() => ({ copiado: window.__copiado.splice(0), hrefs: [...document.querySelectorAll('#cl-links a')].map((x) => x.getAttribute('href')), sobra: document.querySelector('#clone').scrollWidth - document.querySelector('#clone').clientWidth }));
+    if (d.copiado.join(' | ') !== 'https://github.com/o/f.git | git clone https://github.com/o/f.git') throw new Error('copió ' + d.copiado.join(' | '));
+    if (d.hrefs.length !== 3 || d.hrefs.some((h) => !h.endsWith('https%3A%2F%2Fgithub.com%2Fo%2Ff.git'))) throw new Error('los enlaces: ' + d.hrefs.join(' '));
+    if (d.sobra > 0) throw new Error(`el diálogo se desborda ${d.sobra} px`);
+    await page.evaluate(() => (window.__niega = true)); // sin permiso del portapapeles, el campo queda seleccionado
+    await page.click('#cl-cmd-copy');
+    await page.waitForFunction(() => { const i = document.activeElement; return i?.id === 'cl-cmd' && i.selectionEnd - i.selectionStart === i.value.length && document.querySelector('#cl-out').textContent === GB.i18n.t('clone.copyFail'); }, null, { timeout: T(3000) });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#clone:not([open])', { state: 'attached', timeout: T(3000) });
+    await page.click('#view-2d');
+    await openBranchTip(page, '.tip-switch');
+    await page.click('#graph .tip .tip-switch'); // sin permiso, la nota da el comando
+    await page.waitForFunction(() => /^git fetch origin && git switch \S+$/.test(document.querySelector('#graph .tip .tip-switch + [role=status] code')?.textContent || ''), null, { timeout: T(3000) });
+    await page.evaluate(() => (window.__niega = false));
+    await page.click('#graph .tip .tip-switch');
+    await page.waitForFunction(() => window.__copiado.length === 1, null, { timeout: T(3000) });
+    const [cmd, rama] = await page.evaluate(() => [window.__copiado[0], document.querySelector('#graph .tip .tip-switch').dataset.branch]);
+    if (cmd !== `git fetch origin && git switch ${rama}`) throw new Error('copió ' + cmd);
+    await page.keyboard.press('Escape');
+  });
   await page.context().close();
 }
 

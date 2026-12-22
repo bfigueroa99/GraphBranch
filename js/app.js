@@ -1221,10 +1221,11 @@
     practice.focus();
   }
 
-  /** ¿Se puede ensayar sobre lo que se ve? Solo un repo real ya cargado y con ramas. */
+  /** ¿Se puede ensayar sobre lo que se ve? Solo un repo real ya cargado y con ramas. Y ¿se puede clonar? */
   function updateRehearse() {
     const d = source?.data;
     el.rehearseBtn.hidden = HOST || !(d && !d.repo.demo && d.loaded && d.branches.size);
+    cl.btn.hidden = EMBED || !GB.clone.urlOf(source); // «Clonar o abrir»: también si no cargó, que un repo privado sin token se clona igual
   }
 
   /** Recuerda qué repos se siguen y cuál está a la vista; la URL los lleva también, para compartirla. */
@@ -1742,6 +1743,8 @@
     canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     // las reglas que protegen la rama por defecto (ítem 261): una consulta al abrir su ficha
     canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
+    // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
+    canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
     jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,
@@ -4259,6 +4262,43 @@
   }
   el.projectBtn.addEventListener('click', openProject);
   $('#project-close').addEventListener('click', closeProject);
+
+  /* ---------- clonar el repo a la vista o abrirlo en otro programa (ver clone.js) ---------- */
+  const cl = { dialog: $('#clone'), btn: $('#clone-btn'), out: $('#cl-out'), apps: $('#cl-apps') };
+  function openClone() {
+    const url = GB.clone.urlOf(source);
+    if (!url) return;
+    $('#cl-url').value = url;
+    $('#cl-cmd').value = GB.clone.command(url);
+    // en el marco de un anfitrión, un enlace a otro programa no puede salir: quedan la dirección y el comando
+    cl.apps.hidden = !!HOST;
+    $('#cl-links').replaceChildren(
+      ...GB.clone.apps(url).map(({ id, name, href }) => Object.assign(document.createElement('a'), { className: 'btn', id: 'cl-' + id, rel: 'noopener noreferrer', textContent: name, href })),
+    );
+    cl.out.textContent = '';
+    if (typeof cl.dialog.showModal === 'function') cl.dialog.showModal();
+    else cl.dialog.setAttribute('open', '');
+  }
+  function closeClone() {
+    if (typeof cl.dialog.close === 'function') cl.dialog.close();
+    else cl.dialog.removeAttribute('open');
+  }
+  cl.btn.addEventListener('click', openClone);
+  $('#clone-close').addEventListener('click', closeClone);
+  cl.dialog.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('.cl-copy');
+    if (!b) return;
+    const input = $('#' + b.dataset.copy);
+    cl.out.textContent = '';
+    try {
+      await navigator.clipboard.writeText(input.value);
+      cl.out.textContent = t('digest.copied');
+    } catch {
+      input.focus();
+      input.select(); // sin permiso del portapapeles: queda seleccionado para copiar a mano, y se dice
+      cl.out.textContent = t('clone.copyFail');
+    }
+  });
 
   /* ---------- constelación: cada repo seguido, una galaxia (ver constellation.js) ---------- */
   const constellation = GB.constellation.mount($('#constellation-body'), {

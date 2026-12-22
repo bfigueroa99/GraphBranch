@@ -116,6 +116,11 @@ test('los enlaces van al navegador del sistema y la ventana no navega a otro sit
   await page.evaluate(() => window.open('https://github.com/bfigueroa99/GraphBranch'));
   await page.evaluate(() => (location.href = 'https://example.com/')).catch(() => {});
   await expect.poll(() => app.evaluate(() => globalThis.opened)).toEqual(['https://github.com/bfigueroa99/GraphBranch', 'https://example.com/']);
+  // «Clonar o abrir» (ítem 266): los enlaces que arma la página abren su programa; otro del mismo esquema, no
+  const enlaces = await page.evaluate(() => [...GB.clone.apps('https://github.com/o/r.git').map((a) => a.href), 'vscode://file/etc/passwd']);
+  for (const href of enlaces) await page.evaluate((u) => Object.assign(document.createElement('a'), { href: u }).click(), href);
+  await page.evaluate(() => window.open('https://example.com/fin'));
+  await expect.poll(() => app.evaluate(() => globalThis.opened.slice(2))).toEqual([...enlaces.slice(0, 3), 'https://example.com/fin']);
   expect(page.url()).toMatch(/^app:\/\/graphbranch\//);
   await app.close();
 });

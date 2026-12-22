@@ -187,10 +187,11 @@
       <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, (k) => tr('jira.open', { key: k })) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || (branch && (ctx.canPin || ctx.canHide || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
+        ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${branch && ctx.canPin ? pinButtonHTML(branch, !!ctx.pins?.has(branch)) : ''}
         ${branch && ctx.canHide ? viewButtonsHTML(branch) : ''}
         ${branch && ctx.hasMore?.(branch) ? `<button type="button" class="tip-more" data-branch="${U.esc(branch)}">${i18n.html('tip.more', { branch: U.truncate(branch, 28) })}</button><span class="tip-more-note" role="status"></span>` : ''}
@@ -270,6 +271,25 @@
     tip.addEventListener('click', (ev) => {
       const b = ev.target.closest('.tip-diff');
       if (b) onDiff?.(b.dataset.sha);
+    });
+  }
+
+  /** Conecta «Copiar git switch» de la ficha de una rama (js/clone.js). Sin permiso del portapapeles, la nota da el comando
+      para copiarlo a mano; `moved` avisa de que la ficha cambió de tamaño. */
+  function wireSwitchButton(tip, moved) {
+    tip.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('.tip-switch');
+      if (!b) return;
+      const cmd = GB.clone.switchTo(b.dataset.branch);
+      const note = b.nextElementSibling;
+      note.textContent = '';
+      try {
+        await navigator.clipboard.writeText(cmd);
+        note.textContent = tr('digest.copied');
+      } catch {
+        note.innerHTML = `<code dir="ltr">${U.esc(cmd)}</code>`;
+      }
+      moved?.();
     });
   }
 
@@ -565,6 +585,7 @@
       });
       wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
       wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
+      wireSwitchButton(this.tip, () => (this.tipBox = null));
       this.bindGroups();
       this.bindKeys();
       this.bindMini();
@@ -2360,5 +2381,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, fillAhead, fillRules, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireSwitchButton, fillAhead, fillRules, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

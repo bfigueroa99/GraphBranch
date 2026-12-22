@@ -639,7 +639,7 @@ GB.i18n.define('fi', {
   'health.commitWeekdays': 'Commitit viikonpäivittäin, viimeiset 8 viikkoa: {list}',
   'health.hotspots': 'Eniten muuttuvat tiedostot, viimeiset {n} viikkoa',
   'health.commitTypes': 'Commitit tyypin mukaan, viimeiset {n} viikkoa: {list}',
-  'health.commitNoType': 'ei tyyppiä',
+  'health.commitOther': 'muut',
   'health.commitBreaking': 'Yhteensopivuuden rikkovat commitit: {n}',
   'health.authorWeeks': 'Eri tekijöitä viikossa: {list}',
   'health.newAuthorWeeks': 'Uusia tekijöitä viikossa (ensimmäinen ladattu commit): {list}',

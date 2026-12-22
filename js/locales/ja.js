@@ -639,7 +639,7 @@ GB.i18n.define('ja', {
   'health.commitWeekdays': '曜日別のコミット（直近 8 週間）: {list}',
   'health.hotspots': 'よく変更されるファイル（直近 {n} 週間）',
   'health.commitTypes': '種類別のコミット（直近 {n} 週間）: {list}',
-  'health.commitNoType': '種類なし',
+  'health.commitOther': 'その他',
   'health.commitBreaking': '互換性を壊すコミット: {n}',
   'health.authorWeeks': '週ごとの異なる作成者数：{list}',
   'health.newAuthorWeeks': '週ごとの新しい作成者数（読み込んだ最初のコミット）：{list}',

@@ -640,7 +640,7 @@ GB.i18n.define('fil', {
   'health.commitWeekdays': 'Mga commit ayon sa araw ng linggo, huling 8 linggo: {list}',
   'health.hotspots': 'Ang mga file na pinakamadalas magbago, huling {n} linggo',
   'health.commitTypes': 'Mga commit ayon sa uri, huling {n} linggo: {list}',
-  'health.commitNoType': 'walang uri',
+  'health.commitOther': 'iba pa',
   'health.commitBreaking': 'Mga commit na sumisira sa compatibility: {n}',
   'health.authorWeeks': 'Magkakaibang may-akda kada linggo: {list}',
   'health.newAuthorWeeks': 'Bagong may-akda kada linggo (unang na-load na commit): {list}',

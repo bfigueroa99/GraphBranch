@@ -640,7 +640,7 @@ GB.i18n.define('nl', {
   'health.commitWeekdays': 'Commits per dag van de week, laatste 8 weken: {list}',
   'health.hotspots': 'De bestanden die het vaakst veranderen, laatste {n} weken',
   'health.commitTypes': 'Commits per type, laatste {n} weken: {list}',
-  'health.commitNoType': 'zonder type',
+  'health.commitOther': 'overige',
   'health.commitBreaking': 'Commits die de compatibiliteit breken: {n}',
   'health.authorWeeks': 'Verschillende auteurs per week: {list}',
   'health.newAuthorWeeks': 'Nieuwe auteurs per week (eerste geladen commit): {list}',

@@ -639,7 +639,7 @@ GB.i18n.define('bg', {
   'health.commitWeekdays': 'Къмити по ден от седмицата, последните 8 седмици: {list}',
   'health.hotspots': 'Най-често променяни файлове, последните {n} седмици',
   'health.commitTypes': 'Комити по тип, последните {n} седмици: {list}',
-  'health.commitNoType': 'без тип',
+  'health.commitOther': 'други',
   'health.commitBreaking': 'Комити, които нарушават съвместимостта: {n}',
   'health.authorWeeks': 'Различни автори седмично: {list}',
   'health.newAuthorWeeks': 'Нови автори седмично (първи зареден commit): {list}',

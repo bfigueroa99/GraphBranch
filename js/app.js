@@ -2244,16 +2244,15 @@
     return `<p class="hl-line" id="hl-weekdays">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(shown)}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>`;
   }
 
-  /* Los commits por tipo (ítem 256, Conventional Commits): el tipo es un dato y va sin traducir; los que no siguen la
-     convención, al final. En otra línea, los que rompen la compatibilidad, si hay. Sin ninguno con tipo, no sale. */
+  /* Los commits por tipo (ítem 256, Conventional Commits): el tipo es un dato y va sin traducir; los demás, al final. En otra línea, los que rompen la compatibilidad, si hay. Sin ninguno con tipo, no sale. */
   function commitTypeLines(ct) {
     if (!ct) return '';
     const cells = ct.types.map(({ type, n }) => [`<span lang="en" translate="no">${U.esc(type)}</span>`, n]);
-    if (ct.other) cells.push([U.esc(t('health.commitNoType')), ct.other]);
+    if (ct.other) cells.push([U.esc(t('health.commitOther')), ct.other]);
     const shown = cells.map(([name, n]) => `<bdi>${name} ${U.esc(U.fmtNum(n))}</bdi>`).join(' · ');
-    const said = i18n.fmtList([...ct.types.map(({ type, n }) => `${type}: ${U.fmtNum(n)}`), ...(ct.other ? [`${t('health.commitNoType')}: ${U.fmtNum(ct.other)}`] : [])]);
+    const said = i18n.fmtList(cells.map(([name, n]) => `${name}: ${U.esc(U.fmtNum(n))}`)); // ya va como HTML: el tipo con su idioma
     const [before, after = ''] = t('health.commitTypes', { n: 8, list: '\u0001' }).split('\u0001');
-    return `<p class="hl-line" id="hl-types">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${shown}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>${ct.breaking ? `<p class="hl-line" id="hl-breaking">${U.esc(t('health.commitBreaking', { n: U.fmtNum(ct.breaking) }))}</p>` : ''}`;
+    return `<p class="hl-line" id="hl-types">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${shown}</span><span class="sr-only">${said}</span>${U.esc(after)}</p>${ct.breaking ? `<p class="hl-line" id="hl-breaking">${U.esc(t('health.commitBreaking', { n: U.fmtNum(ct.breaking) }))}</p>` : ''}`;
   }
 
   /* Los archivos que más cambian (ítem 253): los que más commits tocaron en las últimas 8 semanas de lo cargado, cada uno

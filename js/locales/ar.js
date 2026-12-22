@@ -738,7 +738,7 @@ GB.i18n.define('ar', {
   'health.commitWeekdays': 'الإيداعات حسب يوم الأسبوع، آخر 8 أسابيع: {list}',
   'health.hotspots': 'الملفات الأكثر تغييرًا، آخر {n} أسابيع',
   'health.commitTypes': 'الإيداعات حسب النوع، آخر {n} أسابيع: {list}',
-  'health.commitNoType': 'بلا نوع',
+  'health.commitOther': 'أخرى',
   'health.commitBreaking': 'إيداعات تكسر التوافق: {n}',
   'health.authorWeeks': 'المؤلفون المختلفون في الأسبوع: {list}',
   'health.newAuthorWeeks': 'المؤلفون الجدد في الأسبوع (أول إيداع محمَّل): {list}',

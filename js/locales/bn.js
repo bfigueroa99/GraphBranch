@@ -639,7 +639,7 @@ GB.i18n.define('bn', {
   'health.commitWeekdays': 'সপ্তাহের দিন অনুযায়ী কমিট, শেষ ৮ সপ্তাহ: {list}',
   'health.hotspots': 'সবচেয়ে বেশি বদলানো ফাইল, শেষ {n} সপ্তাহ',
   'health.commitTypes': 'ধরন অনুযায়ী কমিট, শেষ {n} সপ্তাহ: {list}',
-  'health.commitNoType': 'ধরন ছাড়া',
+  'health.commitOther': 'অন্যান্য',
   'health.commitBreaking': 'সামঞ্জস্য ভাঙে এমন কমিট: {n}',
   'health.authorWeeks': 'প্রতি সপ্তাহে ভিন্ন লেখক: {list}',
   'health.newAuthorWeeks': 'প্রতি সপ্তাহে নতুন লেখক (লোড হওয়া প্রথম কমিট): {list}',

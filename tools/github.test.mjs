@@ -643,6 +643,20 @@ test('GraphQL: el cuerpo del commit dice si lo escribió un agente y en qué ses
   assert.equal(c.agent.session, '01CqYLDWb4ozXDK5nmAkKCeJ');
 });
 
+test('GraphQL: el pie BREAKING CHANGE del cuerpo marca el commit como que rompe, sin guardar el cuerpo (ítem 256)', async () => {
+  for (const [messageBody, breaking] of [['Se fue el campo x.\n\nBREAKING CHANGE: usar y', true], ['Nada de breaking change: aquí', undefined], ['', undefined]]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    fakeGraphQL(gh, { main: 'SUCCESS', pr: null }, { messageHeadline: 'feat: usa y', messageBody, author: { name: 'Ana', email: 'ana@example.com', user: null } });
+    const { src } = connect(gh, 'tok');
+    await src.cycle();
+    assert.equal(src.mode, 'graphql');
+    const c = src.data.commits.get('a1');
+    assert.equal(c.message, 'feat: usa y');
+    assert.equal(c.breaking, breaking);
+  }
+});
+
 test('los comentarios de un PR llevan su número para las interacciones; pedir revisión no es revisar', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

@@ -647,7 +647,7 @@ GB.i18n.define('ro', {
   'health.commitWeekdays': 'Commituri pe zile ale săptămânii, ultimele 8 săptămâni: {list}',
   'health.hotspots': 'Fișierele care se schimbă cel mai des, ultimele {n} săptămâni',
   'health.commitTypes': 'Commituri după tip, ultimele {n} săptămâni: {list}',
-  'health.commitNoType': 'fără tip',
+  'health.commitOther': 'altele',
   'health.commitBreaking': 'Commituri care strică compatibilitatea: {n}',
   'health.authorWeeks': 'Autori diferiți pe săptămână: {list}',
   'health.newAuthorWeeks': 'Autori noi pe săptămână (primul commit încărcat): {list}',

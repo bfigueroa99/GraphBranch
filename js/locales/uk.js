@@ -655,7 +655,7 @@ GB.i18n.define('uk', {
   'health.commitWeekdays': 'Коміти за днями тижня, останні 8 тижнів: {list}',
   'health.hotspots': 'Файли, що змінюються найчастіше, останні {n} тижнів',
   'health.commitTypes': 'Коміти за типом, останні {n} тижнів: {list}',
-  'health.commitNoType': 'без типу',
+  'health.commitOther': 'інші',
   'health.commitBreaking': 'Коміти, що порушують сумісність: {n}',
   'health.authorWeeks': 'Різні автори за тиждень: {list}',
   'health.newAuthorWeeks': 'Нові автори за тиждень (перший завантажений коміт): {list}',

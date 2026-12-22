@@ -639,7 +639,7 @@ GB.i18n.define('vi', {
   'health.commitWeekdays': 'Commit theo ngày trong tuần, 8 tuần gần nhất: {list}',
   'health.hotspots': 'Các tệp thay đổi nhiều nhất, {n} tuần gần đây',
   'health.commitTypes': 'Commit theo loại, {n} tuần gần đây: {list}',
-  'health.commitNoType': 'không có loại',
+  'health.commitOther': 'khác',
   'health.commitBreaking': 'Commit phá vỡ tính tương thích: {n}',
   'health.authorWeeks': 'Số tác giả khác nhau mỗi tuần: {list}',
   'health.newAuthorWeeks': 'Số tác giả mới mỗi tuần (commit đầu tiên đã tải): {list}',

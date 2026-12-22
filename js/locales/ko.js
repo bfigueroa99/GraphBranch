@@ -639,7 +639,7 @@ GB.i18n.define('ko', {
   'health.commitWeekdays': '요일별 커밋, 최근 8주: {list}',
   'health.hotspots': '가장 많이 바뀌는 파일, 최근 {n}주',
   'health.commitTypes': '유형별 커밋(최근 {n}주): {list}',
-  'health.commitNoType': '유형 없음',
+  'health.commitOther': '기타',
   'health.commitBreaking': '호환성을 깨는 커밋: {n}',
   'health.authorWeeks': '주별 서로 다른 작성자 수: {list}',
   'health.newAuthorWeeks': '주별 새 작성자 수(불러온 첫 커밋 기준): {list}',

@@ -682,7 +682,7 @@ GB.i18n.define('ur', {
   'health.commitWeekdays': 'ہفتے کے دن کے لحاظ سے کمٹس، پچھلے 8 ہفتے: {list}',
   'health.hotspots': 'سب سے زیادہ بدلنے والی فائلیں، پچھلے {n} ہفتے',
   'health.commitTypes': 'قسم کے لحاظ سے کمٹس، پچھلے {n} ہفتے: {list}',
-  'health.commitNoType': 'بغیر قسم',
+  'health.commitOther': 'دیگر',
   'health.commitBreaking': 'مطابقت توڑنے والے کمٹس: {n}',
   'health.authorWeeks': 'ہفتہ وار مختلف مصنفین: {list}',
   'health.newAuthorWeeks': 'ہفتہ وار نئے مصنفین (لوڈ شدہ پہلا کمٹ): {list}',

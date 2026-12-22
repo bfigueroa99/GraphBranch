@@ -970,14 +970,16 @@ test('tipos de commit (ítem 256): cuenta los títulos de Conventional Commits d
     c('fix:sin espacio'), // la convención pide un espacio
     c('feat(): alcance vacío'),
     c('Quita algo\n\nBREAKING CHANGE: sin tipo no se cuenta como que rompe'),
+    c('deps!: un tipo que no está en la lista también rompe'),
+    { ...c('perf: por GraphQL, sin el cuerpo'), breaking: true },
     { date: NOW - day, parents: ['p'] }, // sin mensaje
     c('feat: fusión', 1, ['p', 'q']), // un merge no cuenta
     c('feat: vieja', 56), // justo fuera de las 8 semanas
     c('feat: futura', -1),
   ], NOW)), {
-    types: [{ type: 'feat', n: 3 }, { type: 'fix', n: 2 }, { type: 'refactor', n: 1 }, { type: 'docs', n: 1 }],
-    other: 6,
-    breaking: 3,
+    types: [{ type: 'feat', n: 3 }, { type: 'fix', n: 2 }, { type: 'perf', n: 1 }, { type: 'refactor', n: 1 }, { type: 'docs', n: 1 }],
+    other: 7,
+    breaking: 5,
   });
   assert.equal(commitTypes([c('Arregla el login'), c('Suma algo')], NOW), null, 'sin ninguno con tipo no hay nada que decir');
   assert.equal(commitTypes([], NOW), null);

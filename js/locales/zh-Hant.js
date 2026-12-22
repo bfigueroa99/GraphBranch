@@ -639,7 +639,7 @@ GB.i18n.define('zh-Hant', {
   'health.commitWeekdays': '依星期幾統計的提交（最近 8 週）：{list}',
   'health.hotspots': '變更最多的檔案，最近 {n} 週',
   'health.commitTypes': '依類型統計的提交，最近 {n} 週：{list}',
-  'health.commitNoType': '無類型',
+  'health.commitOther': '其他',
   'health.commitBreaking': '破壞相容性的提交：{n}',
   'health.authorWeeks': '每週不同作者數：{list}',
   'health.newAuthorWeeks': '每週新作者數（已載入的第一個提交）：{list}',

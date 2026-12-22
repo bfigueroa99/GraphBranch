@@ -161,11 +161,14 @@
 
   const COMMIT_TYPES = ['feat', 'fix', 'perf', 'refactor', 'docs', 'test', 'build', 'ci', 'style', 'chore', 'revert']; // los de Conventional Commits y la convención de Angular
 
+  const BREAKING_FOOTER = /^BREAKING[ -]CHANGE: /m; // el mismo que js/sources/github.js
+
   /** Los commits cargados de las últimas WEEKS semanas por el tipo de su título (ítem 256, Conventional Commits):
       `{ types: [{ type, n }], other, breaking }`, de más a menos y, a igual cifra, en el orden de COMMIT_TYPES. `other`
-      son los que no siguen la convención (o con una palabra que no es un tipo conocido, como «WIP: …»); `breaking`, los
-      de un tipo que rompen algo: con `!` antes de los dos puntos o el pie `BREAKING CHANGE:` (en mayúsculas, como pide
-      la convención; solo si la fuente trajo el mensaje entero). Un merge no cuenta: su título lo escribe git. Sin
+      son los demás: los que no siguen la convención y los de un tipo que no está en la lista («deps: …», «WIP: …»);
+      `breaking`, los que rompen algo, de cualquier tipo: con `!` antes de los dos puntos o el pie `BREAKING CHANGE:` (en
+      mayúsculas, como pide la convención), que en GitHub por GraphQL llega como `c.breaking`, porque ahí el cuerpo del
+      mensaje no se guarda. Un merge no cuenta: su título lo escribe git. Sin
       ninguno con tipo, null (el panel no lo nombra). */
   function commitTypes(commits, now) {
     const count = new Map();
@@ -176,13 +179,13 @@
       if (!t || t > now || now - t >= WEEKS * 7 * DAY || (c.parents?.length || 0) > 1) continue;
       const message = String(c.message || '');
       const m = /^([a-z]+)(?:\([^()\r\n]+\))?(!)?:[ \t]+\S/i.exec(message);
+      if (m && (m[2] || c.breaking || BREAKING_FOOTER.test(message))) breaking++;
       const type = m && m[1].toLowerCase();
       if (!COMMIT_TYPES.includes(type)) {
         other++;
         continue;
       }
       count.set(type, (count.get(type) || 0) + 1);
-      if (m[2] || /^BREAKING[ -]CHANGE: /m.test(message)) breaking++;
     }
     if (!count.size) return null;
     const types = COMMIT_TYPES.filter((type) => count.has(type)).map((type) => ({ type, n: count.get(type) })).sort((a, b) => b.n - a.n);

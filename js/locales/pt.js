@@ -640,7 +640,7 @@ GB.i18n.define('pt', {
   'health.commitWeekdays': 'Commits por dia da semana, últimas 8 semanas: {list}',
   'health.hotspots': 'Os arquivos que mais mudam, últimas {n} semanas',
   'health.commitTypes': 'Commits por tipo, últimas {n} semanas: {list}',
-  'health.commitNoType': 'sem tipo',
+  'health.commitOther': 'outros',
   'health.commitBreaking': 'Commits que quebram a compatibilidade: {n}',
   'health.authorWeeks': 'Autores distintos por semana: {list}',
   'health.newAuthorWeeks': 'Novos autores por semana (primeiro commit carregado): {list}',

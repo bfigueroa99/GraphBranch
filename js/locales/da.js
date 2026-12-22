@@ -639,7 +639,7 @@ GB.i18n.define('da', {
   'health.commitWeekdays': 'Commits pr. ugedag, de seneste 8 uger: {list}',
   'health.hotspots': 'De filer, der ændres mest, seneste {n} uger',
   'health.commitTypes': 'Commits efter type, seneste {n} uger: {list}',
-  'health.commitNoType': 'uden type',
+  'health.commitOther': 'andre',
   'health.commitBreaking': 'Commits, der bryder kompatibiliteten: {n}',
   'health.authorWeeks': 'Forskellige forfattere pr. uge: {list}',
   'health.newAuthorWeeks': 'Nye forfattere pr. uge (første indlæste commit): {list}',

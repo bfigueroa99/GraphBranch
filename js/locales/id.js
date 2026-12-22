@@ -639,7 +639,7 @@ GB.i18n.define('id', {
   'health.commitWeekdays': 'Commit per hari dalam seminggu, 8 minggu terakhir: {list}',
   'health.hotspots': 'Berkas yang paling sering berubah, {n} minggu terakhir',
   'health.commitTypes': 'Commit menurut jenis, {n} minggu terakhir: {list}',
-  'health.commitNoType': 'tanpa jenis',
+  'health.commitOther': 'lainnya',
   'health.commitBreaking': 'Commit yang merusak kompatibilitas: {n}',
   'health.authorWeeks': 'Penulis berbeda per minggu: {list}',
   'health.newAuthorWeeks': 'Penulis baru per minggu (commit pertama yang dimuat): {list}',

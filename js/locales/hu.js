@@ -639,7 +639,7 @@ GB.i18n.define('hu', {
   'health.commitWeekdays': 'Commitok a hét napjai szerint, az utolsó 8 hét: {list}',
   'health.hotspots': 'A legtöbbet változó fájlok, az elmúlt {n} hét',
   'health.commitTypes': 'Commitok típus szerint, utolsó {n} hét: {list}',
-  'health.commitNoType': 'típus nélkül',
+  'health.commitOther': 'egyéb',
   'health.commitBreaking': 'Kompatibilitást megtörő commitok: {n}',
   'health.authorWeeks': 'Különböző szerzők hetente: {list}',
   'health.newAuthorWeeks': 'Új szerzők hetente (első betöltött commit): {list}',

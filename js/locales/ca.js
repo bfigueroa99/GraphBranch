@@ -639,7 +639,7 @@ GB.i18n.define('ca', {
   'health.commitWeekdays': 'Commits per dia de la setmana, últimes 8 setmanes: {list}',
   'health.hotspots': 'Els fitxers que més canvien, últimes {n} setmanes',
   'health.commitTypes': 'Commits per tipus, últimes {n} setmanes: {list}',
-  'health.commitNoType': 'sense tipus',
+  'health.commitOther': 'altres',
   'health.commitBreaking': 'Commits que trenquen la compatibilitat: {n}',
   'health.authorWeeks': 'Autors diferents per setmana: {list}',
   'health.newAuthorWeeks': 'Autors nous per setmana (primer commit carregat): {list}',

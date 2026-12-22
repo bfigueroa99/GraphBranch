@@ -650,7 +650,7 @@ GB.i18n.define('cs', {
   'health.commitWeekdays': 'Commity podle dne v týdnu, posledních 8 týdnů: {list}',
   'health.hotspots': 'Nejčastěji měněné soubory, posledních {n} týdnů',
   'health.commitTypes': 'Commity podle typu, posledních {n} týdnů: {list}',
-  'health.commitNoType': 'bez typu',
+  'health.commitOther': 'ostatní',
   'health.commitBreaking': 'Commity, které porušují kompatibilitu: {n}',
   'health.authorWeeks': 'Různí autoři za týden: {list}',
   'health.newAuthorWeeks': 'Noví autoři za týden (první načtený commit): {list}',

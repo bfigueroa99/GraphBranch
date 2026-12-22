@@ -650,7 +650,7 @@ GB.i18n.define('sk', {
   'health.commitWeekdays': 'Commity podľa dňa v týždni, posledných 8 týždňov: {list}',
   'health.hotspots': 'Najčastejšie menené súbory, posledných {n} týždňov',
   'health.commitTypes': 'Commity podľa typu, posledných {n} týždňov: {list}',
-  'health.commitNoType': 'bez typu',
+  'health.commitOther': 'ostatné',
   'health.commitBreaking': 'Commity, ktoré porušujú kompatibilitu: {n}',
   'health.authorWeeks': 'Rôzni autori za týždeň: {list}',
   'health.newAuthorWeeks': 'Noví autori za týždeň (prvý načítaný commit): {list}',

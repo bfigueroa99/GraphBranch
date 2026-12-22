@@ -696,7 +696,7 @@ GB.i18n.define('he', {
   'health.commitWeekdays': 'קומיטים לפי יום בשבוע, 8 השבועות האחרונים: {list}',
   'health.hotspots': 'הקבצים שמשתנים הכי הרבה, {n} השבועות האחרונים',
   'health.commitTypes': 'קומיטים לפי סוג, {n} השבועות האחרונים: {list}',
-  'health.commitNoType': 'ללא סוג',
+  'health.commitOther': 'אחרים',
   'health.commitBreaking': 'קומיטים ששוברים תאימות: {n}',
   'health.authorWeeks': 'מחברים שונים בשבוע: {list}',
   'health.newAuthorWeeks': 'מחברים חדשים בשבוע (הקומיט הטעון הראשון): {list}',

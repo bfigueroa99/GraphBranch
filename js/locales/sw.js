@@ -639,7 +639,7 @@ GB.i18n.define('sw', {
   'health.commitWeekdays': 'Commit kwa siku ya wiki, wiki 8 zilizopita: {list}',
   'health.hotspots': 'Faili zinazobadilika zaidi, wiki {n} zilizopita',
   'health.commitTypes': 'Commit kwa aina, wiki {n} zilizopita: {list}',
-  'health.commitNoType': 'bila aina',
+  'health.commitOther': 'nyingine',
   'health.commitBreaking': 'Commit zinazovunja upatanifu: {n}',
   'health.authorWeeks': 'Waandishi tofauti kwa wiki: {list}',
   'health.newAuthorWeeks': 'Waandishi wapya kwa wiki (commit ya kwanza iliyopakiwa): {list}',

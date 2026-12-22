@@ -501,7 +501,7 @@ GB.i18n.define('tr', {
   'settings.bbdcTokenWherePlain': 'Belirteç yalnızca bu bilgisayarda saklanır, ancak şifrelenmeden: sistemde kullanılabilir bir anahtar zinciri yok. {host} adresine bağlıdır ve yalnızca oraya gönderilir.',
   'settings.forgeToken': 'Forgejo veya Gitea sunucunuzun jetonu',
   'settings.forgeTokenHelp': 'Kendi Forgejo veya Gitea sunucunuz için: özel depoları görmek üzere <code>read:repository</code> kapsamlı bir erişim jetonu. Herkese açık depolar buna ihtiyaç duymaz.',
-  'settings.hooks': 'Slack, Discord, Teams ve Mattermost bildirimleri',
+  'settings.hooks': 'Slack, Discord, Teams, Mattermost ve Google Chat bildirimleri',
   'settings.hooksHelp': 'Her webhook, işaretlediğiniz olayları alır: sürümler, varsayılan dala birleştirmeler, kırmızıya dönen CI ve o dala force-push. URL bir sırdır: bu bilgisayarda kalır (sistemde anahtar zinciri varsa şifreli) ve yalnızca kendi hizmetine gönderilir.',
   'settings.webhook': '{service} webhook\'u',
   'settings.hooksTest': 'Deneme gönder',

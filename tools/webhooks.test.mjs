@@ -283,3 +283,85 @@ test('Mattermost: la ruta de eventos lo trata como a los demás, con su elecció
   assert.deepEqual(Array.from(hooks.route(acts, 'main', { mattermost: ['release'] }, ON).mattermost, (a) => a.kind), ['release']);
   assert.equal(hooks.route(acts, 'main', {}, { mattermost: false }).mattermost.length, 0);
 });
+
+/* Google Chat (ítem 251): el webhook entrante de un espacio, con la URL que da Chat y un cuerpo con solo `text` */
+const GCHAT = 'https://chat.googleapis.com/v1/spaces/AAAAbcdEFgh/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=aBcD_eFgH-1234567890xyz%3D';
+
+test('Google Chat: solo la URL del webhook de un espacio, con su key y su token', () => {
+  assert.equal(wh.valid('googlechat', GCHAT), true);
+  for (const bad of [
+    GCHAT.replace('https:', 'http:'),
+    GCHAT.replace('chat.googleapis.com', 'chat.googleapis.com.evil.example'),
+    GCHAT.replace('chat.googleapis.com', 'evil.example/chat.googleapis.com'),
+    GCHAT.replace('https://', 'https://user@'),
+    GCHAT.replace('/v1/', '/v2/'),
+    GCHAT.replace('/messages?', '/members?'),
+    GCHAT.replace('spaces/AAAAbcdEFgh', 'spaces/../x'),
+    GCHAT.split('&token=')[0], // sin token
+    GCHAT.replace('key=', 'k='),
+    `${GCHAT}&messageReplyOption=REPLY_MESSAGE_OR_FAIL`, // nada más que key y token
+    `${GCHAT}#x`,
+    GCHAT.replace('token=aBcD', 'token=a b'),
+    'javascript:alert(1)',
+  ]) assert.equal(wh.valid('googlechat', bad), false, bad);
+  assert.equal(wh.valid('slack', GCHAT), false, 'la URL de Chat no vale como la de otro servicio');
+  assert.equal(wh.valid('googlechat', SLACK), false);
+});
+
+test('Google Chat: el cuerpo es solo `text`, y un texto ajeno no menciona, no da formato ni enlaza', () => {
+  const ev = {
+    repo: 'acme/app',
+    kind: 'Release',
+    title: '<users/all> <users/123> *bold* _it_ ~tachado~ `code` <https://evil.example|clic> https://evil.example www.evil.example a@b.co',
+    detail: 'línea 1\nlínea 2',
+    url: 'https://github.com/acme/app/releases/tag/v1',
+  };
+  const body = wh.payload('googlechat', ev);
+  assert.deepEqual(Object.keys(body), ['text']);
+  const [head, title, detail, url] = body.text.split('\n');
+  assert.equal(head, '*acme/app* · Release');
+  assert.equal(url, 'https://github.com/acme/app/releases/tag/v1', 'el enlace del evento sigue, entero');
+  assert.equal(detail, '> línea 1 línea 2', 'el detalle va en una línea');
+  // ninguna marca de la sintaxis de Chat queda pegada a lo que le sigue, y ninguna URL ajena se enlaza sola
+  assert.doesNotMatch(title, /<users\//);
+  assert.doesNotMatch(title, /<https?:/);
+  assert.doesNotMatch(title, /[<>*_~`@|][^\u200b]/);
+  assert.doesNotMatch(title, /:\/\//);
+  assert.doesNotMatch(title, /www\./);
+  // y lo que se lee es el mismo texto, sin los espacios de ancho cero
+  assert.equal(title.replace(/\u200b/g, ''), ev.title);
+  // el tope de 4 KB es en bytes: un título de caracteres de varios bytes no lo pasa ni queda partido
+  const long = wh.payload('googlechat', { repo: 'a/b', kind: 'CI', title: 'ñ'.repeat(5000), detail: '😀'.repeat(2000) });
+  assert.ok(new TextEncoder().encode(long.text).length <= 4000);
+  assert.doesNotMatch(long.text, /\uFFFD|[\uD800-\uDBFF]$/);
+});
+
+test('Google Chat: send manda solo `text` y no sigue redirecciones; la ruta de eventos lo trata como a los demás', async () => {
+  const got = [];
+  const server = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      got.push({ url: req.url, body: JSON.parse(body) });
+      if (req.url === '/redir') return res.writeHead(302, { Location: 'http://127.0.0.1:1/' }).end();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const ev = { repo: 'acme/app', kind: 'CI failed', title: 'main falló' };
+    assert.deepEqual(await wh.send('googlechat', `${base}/chat`, ev, fetch, base), { ok: true, status: 200 });
+    assert.deepEqual(Object.keys(got[0].body), ['text']);
+    assert.equal(got[0].body.text, '*acme/app* · CI failed\nmain falló');
+    assert.equal((await wh.send('googlechat', `${base}/redir`, ev, fetch, base)).ok, false);
+    await assert.rejects(wh.send('googlechat', `${base}/chat`, ev, fetch), /inválido/);
+  } finally {
+    server.close();
+  }
+  const acts = [act('release', null), act('ci-fail', 'main'), act('force', 'main')];
+  assert.equal(hooks.SERVICES.includes('googlechat'), true);
+  assert.equal(hooks.route(acts, 'main', {}, { googlechat: true }).googlechat.length, 3);
+  assert.deepEqual(Array.from(hooks.route(acts, 'main', { googlechat: ['force'] }, { googlechat: true }).googlechat, (a) => a.kind), ['force']);
+  assert.equal(hooks.route(acts, 'main', {}, { googlechat: false }).googlechat.length, 0);
+});

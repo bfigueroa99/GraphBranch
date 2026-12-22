@@ -501,7 +501,7 @@ GB.i18n.define('nb', {
   'settings.bbdcTokenWherePlain': 'Tokenet lagres bare på denne datamaskinen, men ukryptert: systemet har ingen nøkkelring. Det er knyttet til {host} og sendes bare dit.',
   'settings.forgeToken': 'Token for din Forgejo- eller Gitea-server',
   'settings.forgeTokenHelp': 'For din egen Forgejo eller Gitea: et tilgangstoken med omfanget <code>read:repository</code> for å se private repositorier. Offentlige trenger det ikke.',
-  'settings.hooks': 'Varsler til Slack, Discord, Teams og Mattermost',
+  'settings.hooks': 'Varsler til Slack, Discord, Teams, Mattermost og Google Chat',
   'settings.hooksHelp': 'Hver webhook får hendelsene du huker av: utgivelser, flettinger til standardgrenen, CI som blir rød og force-push til den. URL-en er en hemmelighet: den blir på denne datamaskinen (kryptert hvis systemet har en nøkkelring) og sendes bare til sin egen tjeneste.',
   'settings.webhook': '{service}-webhook',
   'settings.hooksTest': 'Send test',

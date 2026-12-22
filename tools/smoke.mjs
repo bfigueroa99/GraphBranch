@@ -1123,6 +1123,12 @@ if (seccion('Escritorio (1280×800)'))
     const tiers = /^Chicos \(menos de 200 líneas\): (\d+) · medianos \(menos de 500\): (\d+) · grandes: (\d+)$/.exec(sizes?.line || '')?.slice(1).map(Number);
     const cambios = (sizes?.rows || []).map((x) => /^\+(\d+) −(\d+) · \d+ archivos?$/.exec(x)).map((m) => (m ? Number(m[1]) + Number(m[2]) : NaN));
     if (!tiers || tiers[0] + tiers[1] + tiers[2] !== sizes.prs || sizes.n !== sizes.prs || sizes.none || cambios.length !== Math.min(8, tiers[1] + tiers[2]) || (tiers[2] > 0 && !(cambios[0] >= 500)) || cambios.some((x, i) => !(x >= 200) || x > (cambios[i - 1] ?? Infinity))) throw new Error('PRs por tamaño en la demo: ' + JSON.stringify(sizes));
+    // quién revisa (ítem 267): en la historia de la demo revisan dos personas, y los bots no salen en la lista
+    const revs = await page.evaluate(() => {
+      const box = document.querySelector('#hl-reviewers');
+      return box && { line: box.querySelector('.hl-line').textContent, rows: [...box.querySelectorAll('li')].map((e) => [e.querySelector('.hl-main').textContent, e.querySelector('.hl-aside').textContent]) };
+    });
+    if (!/^Pull requests revisados en las últimas 4 semanas, según la actividad cargada: [1-9]\d*$/.test(revs?.line || '') || revs.rows.length < 2 || revs.rows.some(([who, n]) => !who || /\[bot\]/.test(who) || !/^revisados: \d+ · pendientes: \d+$/.test(n))) throw new Error('quién revisa los PRs en la demo: ' + JSON.stringify(revs));
     // PRs sin revisión hace más de 7 días: los de la demo son de hace 3, así que la lista sale vacía y con su total en 0
     const unrev = await page.evaluate(() => {
       const box = document.querySelector('#hl-unreviewed');

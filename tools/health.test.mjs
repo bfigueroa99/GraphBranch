@@ -268,6 +268,46 @@ test('PRs por tamaño (ítem 265): los tramos por líneas sumadas y quitadas, lo
   assert.equal(compute(r, [], NOW).prSizes.rows.length, 8);
 });
 
+test('quién revisa los PRs (ítem 267): PRs distintos por persona en 4 semanas, sin bots ni el autor, y a quiénes les esperan revisiones', () => {
+  const r = repo();
+  r.pulls.clear();
+  const who = (login) => ({ login, name: login });
+  assert.equal(compute(r, [], NOW).reviewers, null); // nada que decir
+  const pr = (n, user, requested = [], extra = {}) => r.pulls.set(n, { number: n, title: 't' + n, head: 'h' + n, sameRepo: true, createdAt: ago(5), user: who(user), requested, ...extra });
+  const rev = (kind, number, login, days, extra = {}) => ({ kind, number, actor: who(login), time: ago(days), ...extra });
+  pr(1, 'ana', ['leo', 'eva', 'dependabot[bot]']);
+  pr(2, 'leo', ['eva', 'eva']);
+  pr(3, 'leo', ['eva'], { draft: true }); // en borrador todavía no se espera a nadie
+  pr(4, 'ana', ['ana2', 'mia']);
+  const acts = [
+    rev('review', 1, 'eva', 2),
+    rev('review-changes', 1, 'eva', 1), // el mismo PR: cuenta una vez
+    rev('review-ok', 9, 'eva', 20), // uno ya fusionado
+    rev('review', 9, 'max', 19), // responde en su propio PR: lo abrió él
+    { kind: 'pr-open', number: 9, actor: who('ana'), time: ago(10) }, // lo reabrió otra persona
+    { kind: 'pr-open', number: 9, actor: who('max'), time: ago(25) },
+    rev('review', 1, 'ana', 1), // también en el suyo
+    rev('review-ok', 8, 'leo', 40), // hace más de 4 semanas
+    rev('review', 2, 'copilot-pull-request-reviewer[bot]', 1),
+    rev('review', 2, 'ana', 1, { request: true }), // pedir una revisión no es revisar
+    rev('review-ok', 4, 'ana2', 3),
+    rev('review-ok', 4, 'mia', 6),
+    rev('review', 2, 'coderabbitai', 2, { actor: { login: 'coderabbitai', bot: true } }), // el feed quita el «[bot]» del nombre visible
+    rev('review', 7, 'zoe', 2), // en el suyo: lo dice su merge
+    { kind: 'pr-merge', number: 7, actor: who('ana'), author: who('zoe'), time: ago(1) },
+    { kind: 'pr-open', number: 7, actor: who('ana'), time: ago(3) }, // lo reabrió otra persona
+  ];
+  const v = compute(r, acts, NOW).reviewers;
+  assert.deepEqual([v.weeks, v.prs, v.people], [4, 3, 4]);
+  assert.deepEqual(Array.from(v.rows, (x) => [x.name, x.done, x.waiting]), [['eva', 2, 2], ['ana2', 1, 1], ['mia', 1, 1], ['leo', 0, 1]], 'en GitHub, quien ya revisó y sigue en la lista es que se le volvió a pedir');
+  const gitlab = compute(r, acts, NOW, 'recent', { requestedStays: true }).reviewers;
+  assert.deepEqual(Array.from(gitlab.rows, (x) => [x.name, x.done, x.waiting]), [['eva', 2, 1], ['ana2', 1, 0], ['mia', 1, 0], ['leo', 0, 1]], 'GitLab los deja en la lista después de revisar');
+  assert.equal(compute(r, acts, NOW, 'recent', { reviews: false }).reviewers, null, 'una fuente que no da revisiones no dice que nadie revisa');
+  for (let n = 20; n < 32; n++) pr(n, 'ana', ['p' + n]);
+  const many = compute(r, acts, NOW).reviewers;
+  assert.deepEqual([many.people, many.rows.length], [16, 8]);
+});
+
 test('PRs sin revisión hace días: más de 7 días abiertos, sin borradores ni revisiones, ni decisión ni en la actividad', () => {
   const r = repo();
   r.pulls.clear();

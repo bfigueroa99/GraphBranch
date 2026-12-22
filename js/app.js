@@ -2443,6 +2443,16 @@
     return `<section class="hl-sec" id="hl-prsizes"><h3>${U.esc(t('health.prSizes'))} <span class="hl-n">${n(p.total)}</span></h3><p class="hl-line">${U.esc(line)}</p>${p.unknown ? `<p class="hl-none">${U.esc(t('health.prSizesUnknown', { n: n(p.unknown) }))}</p>` : ''}${rows ? `<ul class="hl-list" data-list="prSizes">${rows}</ul>` : ''}</section>`;
   }
 
+  /** Quién revisa los PRs (ítem 267): por persona, los que revisó en 4 semanas y los que esperan la suya. */
+  function reviewersHtml(v) {
+    if (!v) return '';
+    const n = U.fmtNum;
+    const rows = v.rows
+      .map((r) => `<li><span class="hl-row"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(t('health.reviewersRow', { done: n(r.done), waiting: n(r.waiting) }))}</span></span></li>`)
+      .join('');
+    return `<section class="hl-sec" id="hl-reviewers"><h3>${U.esc(t('health.reviewers'))} <span class="hl-n">${n(v.people)}</span></h3><p class="hl-line">${U.esc(t('health.reviewersLine', { n: n(v.prs), weeks: n(v.weeks) }))}</p><ul class="hl-list">${rows}</ul></section>`;
+  }
+
   /** Cuánto tarda el CI de la rama por defecto (ítem 259): por workflow, el más lento primero, la mediana de sus últimas
       corridas con éxito y la de las anteriores. Con un fallo, lo dice; sin consulta o sin corridas, no sale. */
   function ciTimesHtml(c) {
@@ -2535,7 +2545,7 @@
     const had = healthFocusKey();
     const data = source.view ? source.view() : source.data;
     const acts = feed.items.filter((a) => a.repo === active?.key);
-    const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false });
+    const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false, requestedStays: !!source.requestedStays?.() });
     const span = (ms) => GB.i18n.fmtSpan(ms);
     const stat = (label, n) => `<div class="hl-stat"><b>${U.fmtNum(n)}</b><span>${U.esc(label)}</span></div>`;
     const forkRows = h.forks.rows
@@ -2563,6 +2573,7 @@
         .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}</section>` +
       prSizesHtml(h.prSizes) +
       `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
+      reviewersHtml(h.reviewers) +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${commitTypeLines(h.pace.commitTypes)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +

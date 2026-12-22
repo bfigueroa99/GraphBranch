@@ -946,6 +946,11 @@
       return true;
     }
 
+    /** Quien ya revisó sigue en la lista de revisores del PR (en GitHub sale de ella). */
+    requestedStays() {
+      return true;
+    }
+
     /* ---------- editar un archivo (js/editor.js): en la demo, en memoria ---------- */
 
     canEdit() {

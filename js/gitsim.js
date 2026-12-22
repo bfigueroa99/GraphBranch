@@ -1324,6 +1324,17 @@
    *  `add -u` (`--update`) prepara solo lo cambiado que git ya sigue y deja fuera lo sin seguir;
    *  `add -A` (`--all`) prepara todo, lo cambiado y lo sin seguir: sin rutas es `add .`. */
   Repo.prototype.commands.add = function (args) {
+    // una bandera que la práctica no conoce se niega como git, antes de tocar nada: `add -n .` o `add -p` no pueden
+    // preparar todo en silencio a quien solo quería mirar la lista o elegir trozos
+    const usage = 'usage: add [-u | -A] [--] <file|.>...';
+    for (const a of args) {
+      if (a === '--') break;
+      if (a.startsWith('--')) {
+        if (!['--update', '--all'].includes(a)) fail(`error: unknown option \`${a.slice(2)}'\n${usage}`);
+      } else if (a.length > 1 && a[0] === '-') {
+        for (const l of a.slice(1)) if (!'uA'.includes(l)) fail(`error: unknown switch \`${l}'\n${usage}`);
+      }
+    }
     // las banderas cortas juntas (-Au, -uA) son dos, como en git
     const { flags, rest } = parse(args.flatMap((a) => (/^-[Au]{2,}$/.test(a) ? [...a.slice(1)].map((c) => `-${c}`) : [a])));
     // una carpeta (`build/` o `build`, como la muestra status) vale por los archivos de adentro que la práctica conoce

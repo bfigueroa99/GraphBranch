@@ -90,9 +90,11 @@
       const res = this.git.run(line);
       if (res.changed && this.running) {
         this.sync();
-        this.emit('update', { activities: this.activities(before), initial: false });
+        // deshacer no es actividad del repo (no hubo force-push ni ramas nuevas): el grafo vuelve atrás sin avisos
+        this.emit('update', { activities: res.undone ? [] : this.activities(before), initial: false });
       } else if (res.changed) this.sync();
-      return { ...res, solved: this.check() };
+      // deshacer no resuelve un ejercicio: vuelve a un estado que ya se tuvo, y no se anota como resuelto
+      return { ...res, solved: res.undone ? this.exercise.done(this.git) : this.check() };
     }
 
     /** Qué pasó con cada rama: nueva, borrada, renombrada, con commits nuevos o reescrita. */

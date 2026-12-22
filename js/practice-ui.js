@@ -96,6 +96,13 @@
           this.submit();
           return;
         }
+        // Ctrl+Z (⌘Z en Mac) con la línea vacía deshace el último comando; con texto, deshace lo escrito, como siempre
+        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'z' && !this.input.value) {
+          ev.preventDefault();
+          this.input.value = 'undo';
+          this.submit();
+          return;
+        }
         if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
         ev.preventDefault();
         this.cursor = Math.max(0, Math.min(this.history.length, this.cursor + (ev.key === 'ArrowUp' ? -1 : 1)));

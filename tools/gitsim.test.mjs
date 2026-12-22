@@ -2303,3 +2303,88 @@ test('las partidas de un ejercicio propio fusionan sin conflicto: los enlaces de
   const t = startCustom(customExercise(cleanExercise({ title: 'x', goal: 'y', setup: setup.slice(0, 6), checks: ['on:main'] })), NOW);
   assert.deepEqual(plain(t.run('merge f').lines).slice(-1), ['Automatic merge failed; fix conflicts and then commit the result.']);
 });
+
+/* ítem 255: undo deshace el último comando de la práctica, sin empezar el ejercicio de nuevo */
+const state = (r) => plain({ branches: [...r.branches], head: r.head, work: r.work, staged: r.staged, reflog: r.reflog, commits: r.commits.size, tracking: [...r.tracking] });
+
+test('undo deshace un commit: la rama, lo preparado y el reflog vuelven a como estaban', () => {
+  const r = fresh();
+  run(r, 'touch a.txt', 'add a.txt');
+  const before = state(r);
+  assert.ok(r.run('commit -m "Add a"').ok);
+  assert.notDeepEqual(state(r), before);
+  const res = r.run('undo');
+  assert.ok(res.ok && res.changed && res.undone);
+  assert.deepEqual(plain(res.lines), ['Undid: git commit -m "Add a"']);
+  assert.deepEqual(state(r), before);
+  // y otra vez: el add, después el touch, hasta el repo de partida
+  assert.deepEqual(plain(r.run('git undo').lines), ['Undid: git add a.txt']);
+  assert.deepEqual(plain(r.run('undo').lines), ['Undid: git touch a.txt']);
+  assert.deepEqual(plain(r.work), []);
+});
+
+test('undo deshace un merge, también uno que paró en un conflicto', () => {
+  const r = start(1, NOW);
+  const main = r.branches.get('main');
+  assert.ok(r.run('merge feature').ok);
+  assert.notEqual(r.branches.get('main'), main);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.branches.get('main'), main);
+  assert.equal(EXERCISES[1].done(r), false, 'deshacer el merge deja el ejercicio sin resolver');
+  // una fusión a medias (sin commit) también se deshace entera
+  assert.ok(r.run('merge --no-commit feature').ok);
+  assert.ok(r.merging);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.merging, null);
+  assert.equal(r.branches.get('main'), main);
+});
+
+test('undo deshace un rebase: la rama vuelve a sus commits de antes', () => {
+  const r = start(2, NOW);
+  run(r, 'checkout feature');
+  const tip = r.branches.get('feature');
+  const commits = r.commits.size;
+  assert.ok(r.run('rebase main').ok);
+  assert.notEqual(r.branches.get('feature'), tip);
+  assert.equal(r.run('undo').ok, true);
+  assert.equal(r.branches.get('feature'), tip);
+  assert.equal(r.commits.size, commits, 'las copias del rebase no quedan colgando en el repo');
+  assert.deepEqual(plain(r.head), { branch: 'feature' });
+  // un rebase -i a medias también: undo lo cancela como estaba antes de empezar
+  assert.ok(r.run('rebase -i main').ok);
+  assert.ok(r.rebasing);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.rebasing, null);
+  assert.equal(r.branches.get('feature'), tip);
+});
+
+test('undo sin nada que deshacer: ni la preparación del ejercicio ni los comandos que solo leen', () => {
+  for (let i = 0; i < EXERCISES.length; i++) {
+    const r = start(i, NOW);
+    r.run('status'); // el primer comando anota en el reflog de dónde partió HEAD, como git: eso no es un cambio que deshacer
+    const before = state(r);
+    run(r, 'status', 'log --oneline', 'reflog', 'branch', 'show', 'diff', 'help', 'nope');
+    const res = r.run('undo');
+    assert.equal(res.ok, false, `ejercicio ${i + 1}`);
+    assert.equal(res.changed, false);
+    assert.deepEqual(plain(res.lines), ['nothing to undo']);
+    assert.deepEqual(state(r), before, `ejercicio ${i + 1}: undo no tocó nada`);
+  }
+  assert.equal(fresh().run('undo now').ok, false, 'undo no lleva argumentos');
+});
+
+test('undo deshace commit --amend aunque reescriba el último commit, y recuerda hasta 50 comandos', () => {
+  const r = fresh();
+  run(r, 'commit -m "Fix tpyo"');
+  const sha = r.headSha;
+  assert.ok(r.run('commit --amend -m "Fix typo"').ok);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.headSha, sha);
+  assert.equal(r.commits.get(sha).message, 'Fix tpyo');
+  const tip = r.headSha;
+  for (let i = 0; i < 60; i++) r.run(`commit -m "c${i}"`);
+  let undone = 0;
+  while (r.run('undo').ok) undone++;
+  assert.equal(undone, 50);
+  assert.notEqual(r.headSha, tip, 'más allá de 50 comandos no se deshace');
+});

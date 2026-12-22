@@ -782,5 +782,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=6 hallazgos (4 arreglados, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (ida y vuelta de undo en los 16 ejercicios con 20 comandos cada uno, comandos que solo leen, la semilla del reflog, los commits sin copiar uno por uno y una foto de unos 4,5 ms con 5000 commits), sin CRITICAL ni HIGH: MEDIUM, Ctrl+Z no andaba con un teclado no latino (`key` es «я» en ruso: ahora vale `code` KeyZ); LOW, Ctrl+Z sostenido deshacía de a ráfagas (ahora no); LOW, el título de una prueba prometía un conflicto que no probaba (corregido); LOW, el resultado de undo decía `solved` con lo ya resuelto (ahora `false`); LOW, `undo` sale como `$ git undo` y entra en el historial de la línea (dicho: es donde se escribe); LOW, borrar la línea y pulsar Ctrl+Z deshace el repo y no el texto (dicho: es el diseño, en el README) · verificación=—
 - Reclamo: loop/353, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1079 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 39 e2e en verde.
 - **Siguiente:** iteración 354, expansión: ítem 251 (Avisos a Google Chat, Salidas)

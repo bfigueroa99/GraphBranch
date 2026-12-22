@@ -246,6 +246,28 @@ test('PRs por estado: borrador, checks en rojo, aprobado y esperando revisión, 
   assert.equal(s.waiting.total, 2);
 });
 
+test('PRs por tamaño (ítem 265): los tramos por líneas sumadas y quitadas, los más grandes primero sin los chicos, y nada si ninguno trae el suyo', () => {
+  const r = repo();
+  r.pulls.clear();
+  const add = (n, size, extra = {}) => r.pulls.set(n, { number: n, title: 't' + n, head: 'h' + n, sameRepo: true, createdAt: ago(n), size, ...extra });
+  assert.equal(compute(r, [], NOW).prSizes, null); // sin PRs
+  add(1, null);
+  assert.equal(compute(r, [], NOW).prSizes, null); // ninguno trae su tamaño: otra forja o sin token
+  add(2, { add: 199, del: 0, files: 1 });
+  add(3, { add: 150, del: 50, files: 2 }); // 200: ya no es chico
+  add(4, { add: 0, del: 499, files: 3 });
+  add(5, { add: 250, del: 250, files: 4 }, { draft: true }); // 500: grande, y un borrador cuenta
+  add(6, { add: 9000, del: 1, files: 80 }, { sameRepo: false }); // de un fork: sin rama a la que saltar
+  add(7, { add: 100, del: 100, files: 5 }); // empata con el #3: primero el más viejo
+  const s = compute(r, [], NOW).prSizes;
+  assert.deepEqual([s.total, s.small, s.medium, s.large, s.unknown], [6, 1, 3, 2, 1]);
+  assert.deepEqual(Array.from(s.rows, (x) => [x.number, x.lines, x.head]), [[6, 9001, null], [5, 500, 'h5'], [4, 499, 'h4'], [7, 200, 'h7'], [3, 200, 'h3']]);
+  r.totalPulls = 60; // la consulta trae hasta 50: el resto cuenta como sin tamaño
+  assert.equal(compute(r, [], NOW).prSizes.unknown, 54);
+  for (let n = 10; n < 20; n++) add(n, { add: 600, del: n, files: 1 });
+  assert.equal(compute(r, [], NOW).prSizes.rows.length, 8);
+});
+
 test('PRs sin revisión hace días: más de 7 días abiertos, sin borradores ni revisiones, ni decisión ni en la actividad', () => {
   const r = repo();
   r.pulls.clear();

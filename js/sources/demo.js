@@ -6,8 +6,8 @@
   const { U, i18n } = GB;
   /* mensaje diferido: se traduce al mostrarlo (ver i18n.js) */
   const MSG = i18n.msg;
-  /** El tamaño de un PR de la demo (ítem 254): sale de su número, así no cambia lo que la demo sortea después. */
-  const demoSize = (n) => ({ add: 8 + ((n * 37) % 380), del: (n * 13) % 90, files: 1 + (n % 9) });
+  /** El tamaño de un PR de la demo (ítem 254): sale de su número, así no cambia lo que la demo sortea después; uno de cada cinco es grande y otro, chico. */
+  const demoSize = (n) => ({ add: n % 5 === 1 ? 560 + (n % 7) * 30 : n % 5 === 3 ? 6 + (n % 40) : 8 + ((n * 37) % 380), del: (n * 13) % 90, files: 1 + (n % 9) });
 
   const AUTHORS = [
     { name: 'Valentina Rojas', login: 'vrojas' },

@@ -14,6 +14,8 @@
   const CYCLE_DAYS = 28; // los PRs fusionados de las últimas 4 semanas entran en el tiempo de ciclo por etapas
   const SIGN_DAYS = 28; // los commits de la rama por defecto de las últimas 4 semanas entran en la cuenta de firmas
   const WEEKS = 8; // semanas que entran en la frecuencia de despliegue y en las tendencias de merges, de PRs abiertos, de issues cerrados, de ramas nuevas, de commits, de autores, de autores nuevos, de forks nuevos y de líneas añadidas y borradas
+  const SIZE_SMALL = 200; // líneas sumadas y quitadas: menos es un PR chico
+  const SIZE_LARGE = 500; // y desde aquí, uno grande (los tramos de Swarmia)
   const ROWS = 8; // filas que muestra cada lista
 
   const at = (x) => (typeof x === 'number' ? x : Date.parse(x) || 0);
@@ -496,6 +498,21 @@
     const prStates = {};
     for (const k in states) prStates[k] = { total: states[k].length, rows: states[k].slice(0, ROWS) };
 
+    // por tamaño (ítem 265): las líneas sumadas y quitadas que ya trajo la consulta de PRs; null si ninguno trae su tamaño
+    // (otra forja, sin token), y los que la consulta no trajo cuentan como sin tamaño. La lista, sin los chicos: el más grande primero
+    const bySize = { small: 0, medium: 0, large: 0 };
+    const sized = [];
+    for (const r of prs) {
+      const s = data.pulls.get(r.number).size;
+      if (!s) continue;
+      const lines = s.add + s.del;
+      const tier = lines < SIZE_SMALL ? 'small' : lines < SIZE_LARGE ? 'medium' : 'large';
+      bySize[tier]++;
+      sized.push({ ...r, size: s, lines, tier });
+    }
+    const bigger = sized.filter((r) => r.tier !== 'small').sort((a, b) => b.lines - a.lines || b.age - a.age);
+    const prSizes = sized.length ? { total: sized.length, ...bySize, unknown: Math.max(data.totalPulls || 0, prs.length) - sized.length, rows: bigger.slice(0, ROWS) } : null;
+
     // sin revisión hace días: abiertos hace más de UNREVIEWED_DAYS, fuera de los borradores, sin decisión de revisión
     // (aprobado o con cambios pedidos), sin un revisor que ya votó y sin ninguna revisión en la actividad ya cargada (pedir una no cuenta)
     const reviewed = new Set();
@@ -649,6 +666,7 @@
       stale: { total: stale.length, rows: stale.slice(0, ROWS) },
       prs: { total: prs.length, rows: prs.slice(0, ROWS) },
       prStates,
+      prSizes, // PRs abiertos por tamaño: null si ninguno trae el suyo
       unreviewed: { total: unreviewed.length, rows: unreviewed.slice(0, ROWS) },
       merged: spans.length ? { n: spans.length, median: median(spans), max: Math.max(...spans) } : null,
       cycle: cycleTime(acts, now, opts.reviews !== false, data.prReviews), // el tiempo de ciclo de los PRs fusionados de las 4 semanas, por etapas (con las revisiones consultadas de los que el feed no trajo)
@@ -757,5 +775,5 @@
     return !(q && typeof q.has === 'function' && q.has('forks') && /^(0|false|no|off)$/i.test(String(q.get('forks')).trim()));
   }
 
-  GB.health = { compute, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS };
+  GB.health = { compute, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS, SIZE_SMALL, SIZE_LARGE };
 })(window.GB);

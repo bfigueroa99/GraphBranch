@@ -6123,3 +6123,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1127 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 366, expansión: ítem 258 (Mapa de día y hora de los commits, Análisis)
+
+### 2026-12-22 · Iteración 366 · Expansión · Análisis
+
+- **Capacidad nueva: el mapa de día y hora de los commits** (ítem 258 de la hoja de ruta). La salud del repo dibuja los commits cargados de las últimas 8 semanas en una cuadrícula de 7 días por 24 horas, en la hora local del navegador, como la «punch card» de GitHub: un punto por hora con commits, más grande cuanto más hubo, y debajo, cuando una hora se destaca, cuál fue la de más commits. Sin consultas: sale de lo ya cargado. Los días y las horas van en el idioma activo (de derecha a izquierda en los que lo son), la cifra de cada punto sale al pasar el puntero y un lector de pantalla oye, en vez de 168 celdas, la hora con más commits de cada día. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/health.test.mjs`, «commits por día y hora (ítem 258)…» (la hora local, lo de hace más de 8 semanas y lo del futuro afuera, y `null` sin ninguno), y el paso de la salud del smoke, que mira la cuadrícula en la demo.
+- README: Salud del repo (el mapa y cómo se lee), Pruebas y Límites (solo lo cargado, en la hora de quien mira y no en la del autor).
+- QA: la demo a 1280 px en español y a 320 px en árabe con tema oscuro, en tamil y en alemán: sin desborde y sin puntos que se toquen; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "punch card heatmap commits" → descartadas: bfigueroa99/skillsf99@token-card (una tarjeta con el uso de tokens), bfigueroa99/skillsf99@conventional-commit-review (redacta mensajes)
+- Guías: dataviz (un solo tono y el tamaño como magnitud, la cifra al puntero, y una lista para el lector en vez de la cuadrícula)
+- OMC: plan=— · revisión=8 hallazgos (5 arreglados, 3 dichos), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: con pocos commits todo punto salía al máximo (ahora el máximo pide al menos 4), a 320 px los puntos grandes se tocaban, el búlgaro decía otra cosa, «Hora con más commits» en cuatro idiomas y una variable que sobraba (arreglados); dichos: quien ve necesita un puntero para la cifra exacta, la hora destacada puede no salir en la demo, y en japonés y coreano quedan paréntesis dobles · verificación=—
+- Reclamo: loop/366, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1128 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 367, mantenimiento · Errores: pendiente 10 (Práctica de git: el resto de los comandos sigue aceptando banderas que no conoc…)

@@ -1736,7 +1736,7 @@
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
     // por delante y por detrás de la rama por defecto (ítem 260): una consulta al abrir la ficha de otra rama
-    canAhead: tab.source.aheadBehind && !EMBED && tab === active && !allOn ? (name) => name !== data.repo.defaultBranch && data.branches.has(name) : null,
+    canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,

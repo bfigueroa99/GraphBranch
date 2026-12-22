@@ -623,8 +623,11 @@
       return parent;
     }
 
-    /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
-        soltó no vuelve: entonces el botón no se ofrece) */
+    givesAhead(name) {
+      const { branches, repo } = this.data;
+      return name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
+    }
+
     /** Por delante y por detrás de la rama por defecto (ítem 260), con la historia de la demo. */
     async aheadBehind(name) {
       const { commits, branches, repo } = this.data;
@@ -636,6 +639,8 @@
       return { base: repo.defaultBranch, ahead: [...a].filter((s) => !b.has(s)).length, behind: [...b].filter((s) => !a.has(s)).length };
     }
 
+    /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
+        soltó no vuelve: entonces el botón no se ofrece) */
     hasMore(name) {
       const from = U.historyCut(this.data.commits, this.data.branches.get(name)?.sha);
       return !!from && this.older.has(from);

@@ -8,7 +8,7 @@
    fallar por red una consulta concreta, para probar qué pasa con un ciclo que se corta. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -663,12 +663,13 @@ test('por delante y por detrás de la rama por defecto (ítem 260): una consulta
   gh.push('feat', 'b1', 'a1');
   const asked = [];
   let answer = { ahead_by: 312, behind_by: 45 };
+  let failed = 500;
   const fetch = gh.fetch;
   gh.fetch = async (url, opts) => {
     const path = String(url).replace(/^https:\/\/[^/]+/, '');
     if (!path.includes('/compare/')) return fetch(url, opts);
     asked.push(path);
-    return new Response(JSON.stringify(answer || { message: 'boom' }), { status: answer ? 200 : 500, headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify(answer || { message: 'boom' }), { status: answer ? 200 : failed, headers: { 'content-type': 'application/json' } });
   };
   const { src } = connect(gh);
   await src.cycle();
@@ -676,7 +677,7 @@ test('por delante y por detrás de la rama por defecto (ítem 260): una consulta
   const plain = (x) => JSON.parse(JSON.stringify(x));
   assert.deepEqual(plain(await src.aheadBehind('feat')), { base: 'main', ahead: 312, behind: 45 });
   await src.aheadBehind('feat');
-  assert.deepEqual(asked, ['/repos/o/r/compare/a1...b1?per_page=1'], 'la segunda vez no pregunta');
+  assert.deepEqual(asked, ['/repos/o/r/compare/a1...b1?per_page=1&page=2'], 'la segunda vez no pregunta');
   assert.equal(await src.aheadBehind('main'), null, 'la rama por defecto no se compara consigo misma');
   assert.equal(await src.aheadBehind('no-existe'), null);
   assert.equal(asked.length, 1);
@@ -687,6 +688,44 @@ test('por delante y por detrás de la rama por defecto (ítem 260): una consulta
   await assert.rejects(src.aheadBehind('feat'));
   answer = { ahead_by: 313, behind_by: 45 };
   assert.equal((await src.aheadBehind('feat')).ahead, 313, 'tras un fallo se vuelve a preguntar');
+  // sin historia en común GitHub responde 404: con las mismas puntas no se insiste
+  src.data.branches.get('feat').sha = 'huerfana';
+  [answer, failed, asked.length] = [null, 404, 0];
+  await assert.rejects(src.aheadBehind('feat'));
+  await assert.rejects(src.aheadBehind('feat'));
+  assert.equal(asked.length, 1, 'un 404 no se vuelve a preguntar');
+  // con la cuota agotada no se pregunta; renovada, sí
+  src.data.branches.get('feat').sha = 'b3';
+  answer = { ahead_by: 2, behind_by: 0 };
+  src.rate = { limit: 60, remaining: 0, reset: Date.now() / 1000 + 600 };
+  await assert.rejects(src.aheadBehind('feat'), /cuota/);
+  assert.equal(asked.length, 1);
+  src.rate = { limit: 60, remaining: 0, reset: Date.now() / 1000 - 1 };
+  assert.equal((await src.aheadBehind('feat')).ahead, 2);
+});
+
+test('por delante y por detrás (ítem 260): solo GitHub lo ofrece; ninguna fuente que hereda de él pregunta', async () => {
+  const dir = new URL('../js/sources/', import.meta.url);
+  const heirs = readdirSync(dir).filter((f) => /extends GB\.GitHubSource/.test(readFileSync(new URL(f, dir), 'utf8')));
+  const hosts = heirs.map((f) => {
+    const m = readFileSync(new URL(f, dir), 'utf8').match(/this\.host = (?:own \? )?'(\w+)'/);
+    assert.ok(m && m[1] !== 'github', `${f} no dice qué servicio es: heredaría lo que solo da GitHub`);
+    return m[1];
+  });
+  assert.ok(hosts.length >= 8, hosts.join(' '));
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('feat', 'b1', 'a1');
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.givesAhead('feat'), true);
+  assert.equal(src.givesAhead('main'), false);
+  gh.fetch = async (url) => assert.fail(`preguntó ${url}`);
+  for (const h of hosts) {
+    src.host = h;
+    assert.equal(src.givesAhead('feat'), false, h);
+    assert.equal(await src.aheadBehind('feat'), null, h);
+  }
 });
 
 test('los comentarios de un PR llevan su número para las interacciones; pedir revisión no es revisar', async () => {

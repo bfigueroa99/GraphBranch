@@ -111,6 +111,8 @@ test('carga las ramas locales con su historia, sin red y sin enlaces a la web', 
   assert.equal(d.repo.url, null);
   assert.equal(d.repo.local, true);
   assert.equal(src.givesReviews(), false, 'una carpeta local no tiene PRs ni revisiones');
+  assert.equal(src.givesAhead('feature/x'), false, 'una carpeta local no se compara en GitHub (ítem 260)');
+  assert.equal(await src.aheadBehind('feature/x'), null); // con red sería un rechazo: el `fetch` de aquí falla
   assert.deepEqual([...d.branches.keys()].sort(), ['feature/x', 'main']);
   assert.equal(d.branches.get('main').isDefault, true);
   assert.equal(d.branches.get('feature/x').sha, c3);

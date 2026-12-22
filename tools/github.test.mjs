@@ -258,6 +258,33 @@ test('un repo vacío (409 «Git Repository is empty») se dice vacío y no se re
   assert.equal(other.GB.U.statusKey(other.src.status), 'status.errorService', 'un 409 llegó: no es «Sin conexión»');
 });
 
+test('un repo vacío con token (GraphQL: sin rama por defecto ni ramas) se dice vacío, como por REST', async () => {
+  const gh = fakeGitHub();
+  fakeGraphQL(gh, { main: 'SUCCESS', pr: null, noPulls: true });
+  // sin ningún push, GraphQL responde 200 con el repo sin rama por defecto y sin ramas (no el 409 de REST)
+  const gql = gh.fetch;
+  gh.fetch = (url, opts = {}) => {
+    if (!url.endsWith('/graphql') || gh.branches.size) return gql(url, opts);
+    const body = JSON.stringify({ data: { rateLimit: { cost: 1, remaining: 4000, limit: 5000, resetAt: '2030-01-01T00:00:00Z' }, repository: { defaultBranchRef: null, all: { totalCount: 0 }, pullRequests: { totalCount: 0, nodes: [] } } } });
+    return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) });
+  };
+  const { src, errors, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(src.mode, 'graphql', 'sigue en GraphQL: no es que no esté disponible');
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].kind, 'empty');
+  assert.equal(errors[0].msg.key, 'err.empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.equal(src.running, true, 'sigue mirando: el primer push lo llena');
+  assert.ok(src.status.nextAt - Date.now() >= 55000, `con token reintenta en ${src.status.nextAt - Date.now()} ms, no cada pocos segundos`);
+  assert.equal(src.failures, 0, 'no cuenta como fallo de red');
+  // el primer push lo llena: el ciclo siguiente ya no dice vacío
+  gh.push('main', 'a1');
+  await src.cycle();
+  assert.equal(errors.length, 1);
+  assert.ok(src.data.branches.has('main'));
+});
+
 test('un 5xx de GraphQL en la carga inicial no pasa a REST para siempre', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

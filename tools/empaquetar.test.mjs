@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +39,8 @@ test('minifyCss: sin comentarios ni espacios de sobra, con las cadenas, url() y 
   const css = `/* arriba */\n.a  :hover ,\n.b > .c {\n  color : red ;\n  content: "  /* no */  ";\n  background: url( "x y.png" ) , url(data:image/svg+xml;utf8,<svg  a='1'/>);\n  width: calc(1px + 2px);\n}\n\n@media (min-width: 600px) {\n  .d{margin:0 auto}\n}\n.e/**/.f{}\n`;
   const out = minifyCss(css);
   assert.equal(out, `.a :hover,.b > .c{color : red;content: "  /* no */  ";background: url( "x y.png" ),url(data:image/svg+xml;utf8,<svg  a='1'/>);width: calc(1px + 2px)}@media (min-width: 600px){.d{margin:0 auto}}.e .f{}\n`);
+  // un ; seguido de } adentro de una cadena no se toca, y url() con un paréntesis en su cadena queda entera
+  assert.equal(minifyCss(`.x { content: ";}" ; }\n.y{background:url( "a)b.png" ) , "x  y"}`), `.x{content: ";}"}.y{background:url( "a)b.png" ),"x  y"}\n`);
   // la hoja de verdad: las mismas llaves, menos bytes, y lo que se lee igual
   const real = readFileSync(join(root, 'css', 'styles.css'), 'utf8');
   const small = minifyCss(real);
@@ -70,6 +72,22 @@ test('build: la copia de verdad abre la demo en Chromium con dos scripts, sin er
     assert.throws(() => build(out), /no se pisa/);
     assert.throws(() => build(root), /no puede ser el repo/);
     assert.throws(() => build(join(root, 'js', 'x')), /no puede ser el repo/);
+    // un enlace simbólico que lleva adentro de js/ tampoco
+    const link = join(base, 'enlace');
+    symlinkSync(join(root, 'js'), link);
+    assert.throws(() => build(join(link, 'x')), /no puede ser el repo/);
+    assert.equal(existsSync(join(root, 'js', 'x')), false);
+    // un fallo a mitad no deja la carpeta a medias
+    const broken = mkdtempSync(join(tmpdir(), 'gb-roto-'));
+    mkdirSync(join(broken, 'js'), { recursive: true });
+    writeFileSync(join(broken, 'index.html'), '<head></head><body></body>');
+    for (const f of ['sw.js', 'manifest.webmanifest', 'LICENSE']) writeFileSync(join(broken, f), '');
+    for (const d of ['icons', 'css', 'vendor']) mkdirSync(join(broken, d));
+    writeFileSync(join(broken, 'css', 'styles.css'), '');
+    writeFileSync(join(broken, 'js', 'a.js'), '');
+    assert.throws(() => build(join(base, 'rota'), broken), /ningún script/);
+    assert.equal(existsSync(join(base, 'rota')), false, 'sin carpeta a medias');
+    rmSync(broken, { recursive: true, force: true });
 
     let chromium;
     try {
@@ -99,7 +117,7 @@ test('build: la copia de verdad abre la demo en Chromium con dos scripts, sin er
       await page.waitForSelector('#graph svg .node', { timeout: 20000, state: 'attached' });
       // el service worker se instala con la lista de la copia (un archivo que faltara lo haría fallar)
       const sw = await page.evaluate(async () => {
-        const reg = await navigator.serviceWorker.ready;
+        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('el service worker no quedó listo en 15 s')), 15000))]);
         const keys = await (await caches.open('graphbranch')).keys();
         return { active: !!reg.active, cached: keys.map((k) => new URL(k.url).pathname.slice(1)) };
       });

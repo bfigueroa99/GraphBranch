@@ -17,7 +17,8 @@
    El JavaScript todavía no se minifica: sin una dependencia nueva hace falta un tokenizador propio, y va en otra
    entrega. Correrlo dos veces sobre la misma carpeta se niega (no pisa nada). Encima de la copia se puede correr
    `node tools/sentry-web.mjs --html=<carpeta>/index.html`. */
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, copyFileSync, rmSync, statSync, realpathSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -60,7 +61,14 @@ export function minifyCss(css) {
   const put = (s) => {
     if (space && out && !/[{};,]$/.test(out) && !/^[{};,]/.test(s)) out += ' ';
     space = false;
+    if (s[0] === '}' && out.endsWith(';')) out = out.slice(0, -1); // el ; antes de }, fuera de toda cadena
     out += s;
+  };
+  /** Dónde termina la cadena que empieza en `i` (con su comilla de cierre), o el fin de línea si no cierra. */
+  const stringEnd = (i) => {
+    let j = i + 1;
+    while (j < css.length && css[j] !== css[i] && css[j] !== '\n') j += css[j] === '\\' ? 2 : 1;
+    return j + 1;
   };
   for (let i = 0; i < css.length; ) {
     const c = css[i];
@@ -71,15 +79,18 @@ export function minifyCss(css) {
       continue;
     }
     if (c === '"' || c === "'") {
-      let j = i + 1;
-      while (j < css.length && css[j] !== c && css[j] !== '\n') j += css[j] === '\\' ? 2 : 1;
-      put(css.slice(i, j + 1));
-      i = j + 1;
+      const j = stringEnd(i);
+      put(css.slice(i, j));
+      i = j;
       continue;
     }
     if (/url\(/i.test(css.slice(i, i + 4)) && !/[\w-]/.test(css[i - 1] || '')) {
-      const end = css.indexOf(')', i);
-      const j = end < 0 ? css.length : end + 1;
+      // url(…) entera, con una cadena adentro que puede llevar un paréntesis: url("a)b.png")
+      let j = i + 4;
+      while (/\s/.test(css[j] || '')) j++;
+      if (css[j] === '"' || css[j] === "'") j = stringEnd(j);
+      const end = css.indexOf(')', j);
+      j = end < 0 ? css.length : end + 1;
       put(css.slice(i, j));
       i = j;
       continue;
@@ -94,7 +105,7 @@ export function minifyCss(css) {
     put(css.slice(i, j));
     i = j;
   }
-  return out.replace(/;}/g, '}').trim() + '\n';
+  return out.trim() + '\n';
 }
 
 /** sw.js con el paquete en FILES en lugar de los archivos que juntó (que no están en la copia). */
@@ -110,16 +121,59 @@ export function swWithBundle(sw, bundled) {
   return sw.slice(0, m.index) + `const FILES = [\n${list}\n];` + sw.slice(m.index + m[0].length);
 }
 
-/** Arma la copia en `out` (que no existe o está vacía). Devuelve qué hizo, para contarlo. */
+/** Los archivos de `p` que se publican: los que git sigue (un archivo sin seguir o ignorado en js/ no se sube); sin git,
+    los que hay. */
+function filesOf(src, p) {
+  try {
+    const out = execFileSync('git', ['ls-files', '-z', '--', p], { cwd: src, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const list = out.split('\0').filter(Boolean);
+    if (list.length) return list;
+  } catch {
+    /* sin git: lo que hay */
+  }
+  const walk = (rel) => (statSync(join(src, rel)).isDirectory() ? readdirSync(join(src, rel)).flatMap((n) => walk(join(rel, n))) : [rel]);
+  return walk(p);
+}
+
+/** La ruta de verdad de `p` (sigue los enlaces simbólicos de la parte que ya existe). */
+function realPath(p) {
+  let base = resolve(p);
+  const rest = [];
+  while (!existsSync(base)) {
+    rest.unshift(base.slice(dirname(base).length + 1));
+    base = dirname(base);
+  }
+  return join(realpathSync(base), ...rest);
+}
+
+/** Arma la copia en `out` (que no existe o está vacía). Devuelve qué hizo, para contarlo. Si algo falla a mitad, no
+    deja la carpeta a medias. */
 export function build(out, src = root) {
-  const dest = resolve(out);
+  const dest = realPath(out);
+  src = realpathSync(src);
   const rel = relative(src, dest);
   if (!rel || (!rel.startsWith('..') && !isAbsolute(rel) && PUBLISH.some((p) => rel === p || rel.startsWith(p + '/')))) {
     throw new Error('la salida no puede ser el repo ni una carpeta que se publica');
   }
   if (existsSync(dest) && (!statSync(dest).isDirectory() || readdirSync(dest).length)) throw new Error(`${out} ya existe y no está vacía: no se pisa`);
+  const fresh = !existsSync(dest);
   mkdirSync(dest, { recursive: true });
-  for (const p of PUBLISH) cpSync(join(src, p), join(dest, p), { recursive: true });
+  try {
+    return fill(dest, src);
+  } catch (e) {
+    if (fresh) rmSync(dest, { recursive: true, force: true });
+    else for (const n of readdirSync(dest)) rmSync(join(dest, n), { recursive: true, force: true });
+    throw e;
+  }
+}
+
+function fill(dest, src) {
+  for (const p of PUBLISH) {
+    for (const f of filesOf(src, p)) {
+      mkdirSync(dirname(join(dest, f)), { recursive: true });
+      copyFileSync(join(src, f), join(dest, f));
+    }
+  }
   const html = readFileSync(join(src, 'index.html'), 'utf8');
   const { html: packed, files } = bundleScripts(html);
   const read = (f) => readFileSync(join(src, f), 'utf8');

@@ -756,7 +756,9 @@
         if (clash.length) fail(`error: Your local changes to the following files would be overwritten by merge:\n${clash.map((f) => `\t${f}`).join('\n')}\nPlease commit your changes or stash them before you merge.\nAborting`);
         const taken = entry.untracked.filter((f) => this.untracked.includes(f) || this.dirty().includes(f));
         if (taken.length) fail(`${taken.map((f) => `${f} already exists, no checkout`).join('\n')}\nerror: could not restore untracked files from stash`);
-        const added = new Set(entry.added || []);
+        // lo nuevo vuelve preparado, como en git; si HEAD ya lo tiene (se guardó en un commit después del stash), es un cambio más
+        const known = this.inHistory();
+        const added = new Set((entry.added || []).filter((f) => !known.has(f)));
         this.staged = [...this.staged, ...entry.files.filter((f) => added.has(f)).map((file) => ({ file, isNew: true }))];
         this.work = [...this.work, ...entry.files.filter((f) => !added.has(f))];
         this.deleted = [...this.deleted, ...(entry.removed || [])];

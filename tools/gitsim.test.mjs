@@ -1973,6 +1973,14 @@ test('stash apply y pop restauran los archivos nuevos como preparados', () => {
   }
 });
 
+test('stash apply sobre un commit que ya tiene el archivo nuevo no lo prepara otra vez como nuevo', () => {
+  const r = fresh();
+  assert.ok(run(r, 'touch --new nuevo.txt', 'add nuevo.txt', 'stash', 'stash apply', 'commit -m "Nuevo"').every((x) => x.ok));
+  assert.ok(r.run('stash apply').ok);
+  assert.deepEqual(plain(r.staged), []);
+  assert.deepEqual(plain(r.work), ['nuevo.txt']);
+});
+
 test('reset --soft no abandona una fusión en conflicto', () => {
   const r = start(EXERCISES.findIndex((e) => e.id === 'conflict'), NOW);
   r.run('merge feature');

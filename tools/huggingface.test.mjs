@@ -484,6 +484,10 @@ test('la primera rama cambia a main cuando aparece después del primer sondeo', 
   src.applyBranchList = async () => {};
   await src.syncRefs([], true);
   assert.equal(src.data.repo.defaultBranch, 'alpha');
+  // sin main, una rama nueva que va antes por orden alfabético no cambia la que ya estaba
+  branches = [{ name: 'aaa', targetCommit: sha('c1') }, ...branches];
+  await src.syncRefs([], true);
+  assert.equal(src.data.repo.defaultBranch, 'alpha');
   branches = [...branches, { name: 'main', targetCommit: sha('b1') }];
   await src.syncRefs([], true);
   assert.equal(src.data.repo.defaultBranch, 'main');

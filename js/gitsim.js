@@ -575,13 +575,14 @@
       const before = this.snapshot();
       try {
         // rm y mv sin «git» delante son los de la terminal: borran o mueven el archivo sin preparar nada
-        const handler = !viaGit && SHELL[cmd] ? SHELL[cmd] : this.commands[cmd];
+        const own = (list) => (Object.hasOwn(list, cmd) ? list[cmd] : null); // «constructor» no es un comando
+        const handler = (!viaGit && own(SHELL)) || own(this.commands);
         if (!handler) fail(`git: '${cmd}' is not a git command. Try 'help'.`);
         const reading = cmd === 'stash' && (args[0] === 'list' || args[0] === 'show'); // solo leen: git los deja pasar
         if (this.rebasing && REBASE_BLOCKED.has(cmd) && !reading && !(cmd === 'rebase' && (args.includes('--abort') || args.includes('--continue')))) {
           fail(`fatal: It seems that there is already a rebase-merge directory (a rebase is in progress).\nUse 'rebase --continue' to finish it or 'rebase --abort' to cancel it before you ${cmd}.`);
         }
-        const lines = handler.call(this, args) || [];
+        const lines = handler.call(this, readOptions(cmd, cmd === 'touch' || (!viaGit && !!SHELL[cmd]), args)) || [];
         if (cmd !== 'reflog' && this.headSha && (this.headSha !== shaBefore || (this.head.branch ?? null) !== headBefore)) {
           this.reflog.push({ sha: this.headSha, msg: this.reflogMessage(cmd, args, headBefore ?? this.short(shaBefore ?? '')) });
           if (this.reflog.length > 100) this.reflog.shift();
@@ -618,12 +619,91 @@
     const rest = [];
     for (let i = 0; i < args.length; i++) {
       const a = args[i];
+      if (a === '--') return { flags, rest: [...rest, ...args.slice(i + 1)] }; // lo que sigue ya no son opciones
       if (a.length > 1 && a[0] === '-' && !/^-\d/.test(a)) {
         if (withValue.includes(a)) flags[a] = args[++i];
         else flags[a] = true;
       } else rest.push(a);
     }
     return { flags, rest };
+  }
+
+  /** Las opciones que la práctica conoce de los comandos que las leen con parse(), y su `usage:`. Las que terminan en `=`
+      llevan valor. Un comando que no está aquí lee y rechaza las suyas (add, clean, diff, show, tag, push, fetch, pull…).
+      `rm` y `mv` van dos veces: con git delante son los de git; sin él, los de la terminal. */
+  const OPTIONS = {
+    commit: ['-a --all -m= --message= --amend --no-edit --allow-empty -q --quiet', 'commit [-a] [--amend] [-m "msg"]'],
+    status: ['', 'status'],
+    log: ['--oneline --all --graph --decorate', 'log [--oneline] [--all] [<commit>...]'],
+    branch: ['-d -D --delete -m -M --move -c -C --copy -f --force -r --remotes -a --all -l --list -q --quiet', 'branch [-r | -a] [--list | --merged [<commit>] | --no-merged [<commit>]] [<pattern>...]\n   or: branch <name> [<commit>] | (-d | -D) <name>... | (-m | -M | -c | -C) [<old>] <new>'],
+    checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
+    switch: ['-c= --create= -d --detach -q --quiet', 'switch [-c <new-branch> | --detach] [<branch> | <commit>]'],
+    merge: ['--no-ff --ff --ff-only --no-commit --no-edit -m= --message= --abort -q --quiet', 'merge [--no-ff | --ff-only] [--no-commit] [-m "msg"] <branch> | merge --abort'],
+    rebase: ['-i --interactive --abort --continue -q --quiet', 'rebase [-i] <branch> | rebase (--continue | --abort)'],
+    'cherry-pick': ['-n --no-commit --abort --continue', 'cherry-pick [-n] <commit>... | cherry-pick (--continue | --abort)'],
+    revert: ['-n --no-commit --no-edit --abort --continue', 'revert [-n] <commit>... | revert (--continue | --abort)'],
+    reset: ['--soft --mixed --hard -q --quiet', 'reset [--soft | --mixed | --hard] [<commit>]'],
+    restore: ['-S --staged -s= --source= -q --quiet', 'restore [--staged] [--source=<commit>] <file|.>...'],
+    stash: ['-u --include-untracked -m= --message= -q --quiet', 'stash [push [-u] [-m "msg"] | list | show | pop | apply | drop] [<stash>]'],
+    'git rm': ['--cached -f --force -r -q --quiet', 'git rm [-f] [--cached] [-r] <file|.>...'],
+    'git mv': ['-f --force', 'git mv [-f] <source> <destination>'],
+    rm: ['-f --force -r -R --recursive'],
+    mv: ['-f --force'],
+    touch: ['-n --new'],
+  };
+  for (const [name, [list, usage]] of Object.entries(OPTIONS)) {
+    const words = list.split(' ').filter(Boolean);
+    OPTIONS[name] = { usage, known: new Map(words.map((w) => [w.replace(/=$/, ''), w.endsWith('=')])) };
+  }
+
+  /** Lee las opciones de una línea como git: niega la que la práctica no conoce antes de tocar nada (`commit --dry-run`
+      no puede hacer el commit), separa las cortas juntas (`-am "x"`) y el valor pegado (`-mx`, `--message=x`). Devuelve
+      los argumentos con cada opción suelta y su valor detrás. Tras `--`, todo es argumento; `-1` tampoco es una opción. */
+  function readOptions(name, shell, args) {
+    const key = !shell && (name === 'rm' || name === 'mv') ? `git ${name}` : name;
+    const spec = Object.hasOwn(OPTIONS, key) && OPTIONS[key];
+    if (!spec || (name === 'stash' && args[0] === 'show')) return args; // stash show lee las suyas
+    const unknown = (kind, opt) => {
+      if (shell) fail(kind === 'switch' ? `${name}: invalid option -- '${opt}'` : `${name}: unrecognized option '--${opt}'`);
+      fail(`error: unknown ${kind} \`${opt}'\nusage: ${spec.usage}`);
+    };
+    const out = [];
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a === '--') return [...out, ...args.slice(i)];
+      if (a.length < 2 || a[0] !== '-' || /^-\d/.test(a)) {
+        out.push(a);
+        continue;
+      }
+      const need = (opt) => {
+        if (i + 1 >= args.length) fail(`error: ${opt[1] === '-' ? 'option' : 'switch'} \`${opt.replace(/^-+/, '')}' requires a value`);
+        out.push(opt, args[++i]);
+      };
+      if (a.startsWith('--')) {
+        const cut = a.indexOf('=');
+        const opt = cut < 0 ? a : a.slice(0, cut);
+        if (name === 'branch' && /^--(no-)?merged$/.test(opt)) out.push(a); // su commit es opcional: lo lee branch
+        else if (name === 'log' && opt === '--decorate') out.push(opt); // --decorate=short: el log de la práctica siempre decora
+        else if (!spec.known.has(opt)) unknown('option', opt.slice(2));
+        else if (cut >= 0 && !spec.known.get(opt)) fail(`error: option \`${opt.slice(2)}' takes no value`);
+        else if (cut >= 0) out.push(opt, a.slice(cut + 1));
+        else if (spec.known.get(opt)) need(opt);
+        else out.push(opt);
+        continue;
+      }
+      for (let k = 1; k < a.length; k++) {
+        const opt = `-${a[k]}`;
+        if (!spec.known.has(opt)) unknown('switch', a[k]);
+        if (!spec.known.get(opt)) {
+          out.push(opt);
+          continue;
+        }
+        if (k + 1 < a.length) out.push(opt, a.slice(k + 1));
+        else need(opt);
+        break;
+      }
+    }
+    return out;
   }
 
   const validName = (n) => /^[\w][\w./-]*$/.test(n) && n !== 'HEAD' && !n.endsWith('/') && !n.includes('..') && !n.endsWith('.lock');
@@ -940,6 +1020,8 @@
       const move = flags['-m'] || flags['-M'] || flags['--move'];
       const copy = flags['-c'] || flags['-C'] || flags['--copy'];
       if (filters.length && (del || move || copy)) fail('usage: branch [-r | -a] [--merged [<commit>]] [--no-merged [<commit>]] [<pattern>...]\n   --merged and --no-merged only list branches: they do not go with -d, -m or -c');
+      if ((del || move || copy) && (flags['-r'] || flags['--remotes'] || flags['-a'] || flags['--all'])) fail('error: this practice does not change remote-tracking branches with branch: use push --delete <branch>, or fetch --prune');
+      if ((del || move || copy) && (flags['-l'] || flags['--list'])) fail(`error: --list only lists branches: it does not go with -d, -m or -c\nusage: ${OPTIONS.branch.usage}`);
       if (del && move) fail('usage: branch (-m | -M) [<old-branch>] <new-branch>');
       if (copy && (del || move)) fail('usage: branch (-c | -C) [<old-branch>] <new-branch>');
       if (move) return renameBranch.call(this, rest, !!(flags['-M'] || flags['-f'] || flags['--force']));
@@ -968,15 +1050,19 @@
         f.history = this.ancestors(sha);
       }
       const glob = (p) => new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
-      const keep = (name, tip) => filters.every((f) => f.history.has(tip) === f.merged) && (!filters.length || !rest.length || rest.some((p) => glob(p).test(name)));
+      const listing = filters.length > 0 || !!(flags['-l'] || flags['--list'] || flags['-r'] || flags['--remotes'] || flags['-a'] || flags['--all']); // con --list, lo suelto también son patrones y no una rama nueva
+      const keep = (name, tip) => filters.every((f) => f.history.has(tip) === f.merged) && (!listing || !rest.length || rest.some((p) => glob(p).test(name)));
       const remotes = () => (this.remote ? [...this.tracking.keys()].sort().filter((n) => keep(`${this.remote.name}/${n}`, this.tracking.get(n))).map((n) => `${this.remote.name}/${n}`) : []);
       if (flags['-r'] || flags['--remotes']) return remotes().map((n) => `  ${n}`);
       const locals = () => [...this.branches.keys()].sort().filter((n) => keep(n, this.branches.get(n))).map((n) => `${this.head.branch === n ? '*' : ' '} ${n}`);
       if (flags['-a'] || flags['--all']) return [...locals(), ...remotes().map((n) => `  remotes/${n}`)];
-      if (!rest.length || filters.length) return locals();
+      if (!rest.length || listing) return locals();
       const [name, start] = rest;
       if (!validName(name)) fail(`fatal: '${name}' is not a valid branch name`);
-      if (this.branches.has(name)) fail(`fatal: a branch named '${name}' already exists`);
+      if (this.branches.has(name)) {
+        if (!flags['-f'] && !flags['--force']) fail(`fatal: a branch named '${name}' already exists`);
+        if (this.head.branch === name || this.rebasing?.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
+      }
       const from = start ? this.resolve(start) : this.headSha;
       if (!from) fail(start ? `fatal: not a valid object name: '${start}'` : 'fatal: not a valid object name: the current branch has no commits');
       this.branches.set(name, from);
@@ -985,11 +1071,14 @@
 
     checkout(args) {
       this.needResolved();
-      const { flags, rest } = parse(args);
-      const create = flags['-b'] || flags['-c'];
-      if (create) {
-        const [name, start] = rest;
+      const { flags, rest } = parse(args, ['-b']);
+      if ((flags['--detach'] || flags['-d']) && '-b' in flags) fail("fatal: '--detach' cannot be used with '-b'");
+      if (flags['--detach'] || flags['-d']) return this.commands.switch.call(this, ['--detach', ...(rest.length ? rest : ['HEAD'])]);
+      if ('-b' in flags) {
+        const name = flags['-b'];
+        const [start] = rest;
         if (!name) fail('fatal: missing branch name');
+        if (!validName(name)) fail(`fatal: '${name}' is not a valid branch name`); // -b -q: el valor de -b es -q
         this.commands.branch.call(this, start ? [name, start] : [name]);
         this.head = { branch: name };
         return [`Switched to a new branch '${name}'`];
@@ -1356,18 +1445,19 @@
   /** `switch` solo mueve entre ramas: `-c` crea, `--detach` va a un commit; un commit a secas no vale. */
   Repo.prototype.commands.switch = function (args) {
     this.needResolved();
-    const { flags, rest } = parse(args);
+    const { flags, rest } = parse(args, ['-c', '--create']);
+    if ((flags['--detach'] || flags['-d']) && ('-c' in flags || '--create' in flags)) fail("fatal: '--detach' cannot be used with '-c'");
     if (flags['--detach'] || flags['-d']) {
-      const [target] = rest;
-      if (!target) fail('fatal: missing branch or commit argument');
+      const [target = 'HEAD'] = rest; // como git: sin decir cuál, se desprende donde está
       const sha = this.resolve(target);
       if (!sha) fail(`fatal: invalid reference: ${target}`);
       if (sha !== this.headSha) this.needClean('switch');
       this.head = { sha };
       return [`HEAD is now at ${this.short(sha)} ${this.commits.get(sha).message}`];
     }
-    if (flags['-c'] || flags['--create']) {
-      const [name, start] = rest;
+    if ('-c' in flags || '--create' in flags) {
+      const name = flags['-c'] ?? flags['--create'];
+      const [start] = rest;
       if (!name) fail('fatal: missing branch name');
       return Repo.prototype.commands.checkout.call(this, ['-b', ...(start ? [name, start] : [name])]);
     }
@@ -1718,11 +1808,12 @@
 
   /** `restore <archivo>…` o `restore .` deja los archivos como en HEAD: tira los cambios sin commit de esos archivos. */
   Repo.prototype.commands.restore = function (args) {
-    const { flags, rest } = parse(args);
+    const { flags, rest } = parse(args, ['-s', '--source']);
     const staged = !!(flags['--staged'] || flags['-S']);
-    const source = Object.keys(flags).find((f) => f.startsWith('--source='));
-    const from = source ? this.resolve(source.slice(9)) : this.headSha;
-    if (!from) fail(`fatal: could not resolve ${source.slice(9)}`);
+    const source = flags['--source'] ?? flags['-s'];
+    const from = source == null ? this.headSha : this.resolve(source);
+    if (!from) fail(`fatal: could not resolve ${source ?? 'HEAD'}`);
+    if (source != null && from !== this.headSha && (staged || rest.includes('.'))) fail('fatal: restore --source takes file names in this practice, without --staged or .');
     if (!rest.length) fail('fatal: you must specify path(s) to restore');
     if (!this.headSha) fail('fatal: could not resolve HEAD');
     for (const f of rest) {

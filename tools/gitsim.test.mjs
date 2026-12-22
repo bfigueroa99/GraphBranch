@@ -2423,3 +2423,110 @@ test('undo deshace commit --amend aunque reescriba el último commit, y recuerda
   assert.equal(undone, 50);
   assert.notEqual(r.headSha, tip, 'más allá de 50 comandos no se deshace');
 });
+
+test('una opción que la práctica no conoce se niega con el usage del comando y no toca nada (pendiente 10)', () => {
+  const r = fresh();
+  run(r, 'commit -m "Base"', 'branch otra', 'touch a.txt', 'add a.txt', 'touch b.txt', 'touch --new n.txt');
+  const state = () => JSON.stringify([r.areas(), r.headSha, r.head, [...r.branches], r.stashes.length, r.merging, r.rebasing, r.picking]);
+  const before = state();
+  const undos = r.undos.length;
+  // lo que en git ensaya, elige trozos o hace otra cosa: antes se corría como si la opción no estuviera
+  const cases = {
+    'commit --dry-run -m x': "unknown option `dry-run'",
+    'commit -p -m x': "unknown switch `p'",
+    'git rm -n a.txt': "unknown switch `n'",
+    'git mv -n a.txt c.txt': "unknown switch `n'",
+    'stash -p': "unknown switch `p'",
+    'stash pop --index': "unknown option `index'",
+    'reset -p HEAD': "unknown switch `p'",
+    'reset --keep HEAD~1': "unknown option `keep'",
+    'restore -p b.txt': "unknown switch `p'",
+    'restore --staged --worktree a.txt': "unknown option `worktree'",
+    'checkout -f otra': "unknown switch `f'",
+    'checkout -B otra': "unknown switch `B'",
+    'switch -C otra': "unknown switch `C'",
+    'merge --squash otra': "unknown option `squash'",
+    'rebase --onto main otra': "unknown option `onto'",
+    'cherry-pick -x HEAD': "unknown switch `x'",
+    'revert --zzz HEAD': "unknown option `zzz'",
+    'branch --zzz nueva': "unknown option `zzz'",
+    'log --zzz': "unknown option `zzz'",
+    'status --zzz': "unknown option `zzz'",
+  };
+  for (const [line, said] of Object.entries(cases)) {
+    const res = r.run(line);
+    assert.equal(res.ok, false, line);
+    assert.equal(res.lines[0], `error: ${said}`, line);
+    assert.match(res.lines[1], /^usage: /, line);
+    assert.equal(state(), before, `${line}: cambió algo`);
+  }
+  // rm, mv y touch de la terminal lo dicen como la terminal
+  assert.equal(r.run('rm -i b.txt').lines[0], "rm: invalid option -- 'i'");
+  assert.equal(r.run('mv --zzz b.txt c.txt').lines[0], "mv: unrecognized option '--zzz'");
+  assert.equal(r.run('touch --zzz c.txt').lines[0], "touch: unrecognized option '--zzz'");
+  assert.equal(state(), before);
+  assert.equal(r.undos.length, undos, 'un comando negado no deja nada que deshacer');
+});
+
+test('las opciones se leen como en git: cortas juntas, el valor pegado o con =, y sin valor lo dicen', () => {
+  const r = fresh();
+  r.run('touch a.txt');
+  assert.ok(r.run('commit -qam "Una"').ok);
+  assert.equal(r.commits.get(r.headSha).message, 'Una');
+  assert.ok(r.run('commit --message="Dos cosas"').ok);
+  assert.equal(r.commits.get(r.headSha).message, 'Dos cosas');
+  assert.ok(r.run('commit -mTres').ok);
+  assert.equal(r.commits.get(r.headSha).message, 'Tres');
+  assert.ok(r.run('commit -m --zzz').ok, 'el valor de -m puede empezar con guion');
+  assert.equal(r.run('commit -m').lines[0], "error: switch `m' requires a value");
+  assert.equal(r.run('commit --amend=x').lines[0], "error: option `amend' takes no value");
+  // checkout: la rama nueva es el valor de -b, y --detach se queda en el commit
+  assert.ok(r.run('checkout HEAD~1 -b vieja').ok);
+  assert.equal(r.head.branch, 'vieja');
+  assert.equal(r.run('checkout -b').lines[0], "error: switch `b' requires a value");
+  assert.ok(r.run('checkout --detach main').ok);
+  assert.equal(r.head.sha, r.branches.get('main'));
+  assert.ok(r.run('switch main').ok && r.run('switch --detach').ok);
+  assert.equal(r.head.sha, r.branches.get('main'));
+  r.run('switch main');
+  // branch --list busca; no crea una rama con el patrón
+  assert.deepEqual(plain(r.run('branch --list "vie*"').lines), ['  vieja']);
+  assert.deepEqual(plain(r.run('branch -l nada').lines), []);
+  assert.ok(!r.branches.has('nada'));
+  // restore --source con el valor aparte
+  assert.ok(r.run('restore --source HEAD~1 a.txt').ok && r.work.includes('a.txt'));
+  assert.equal(r.run('restore --source nada a.txt').lines[0], 'fatal: could not resolve nada');
+});
+
+test('opciones: el valor que falta, lo que va tras -- y las que se contradicen no dejan el repo a medias', () => {
+  const r = fresh();
+  run(r, 'commit -m "Base"', 'branch otra', 'touch a.txt', 'add a.txt');
+  const state = () => JSON.stringify([r.areas(), r.headSha, r.head, [...r.branches], [...r.upstream]]);
+  const before = state();
+  for (const [line, said] of [
+    ['switch -c -q nueva', /'-q' is not a valid branch name/], // el valor de -c es -q, como en git
+    ['checkout -b -x', /'-x' is not a valid branch name/],
+    ['checkout -b nueva --detach', /cannot be used with '-b'/],
+    ['switch -c nueva --detach', /cannot be used with '-c'/],
+    ['branch -- -d otra', /'-d' is not a valid branch name/],
+    ['branch -rd otra', /remote-tracking/],
+    ['branch --list -d otra', /only lists/],
+    ['restore -- --staged a.txt', /pathspec '--staged'/],
+    ['restore --staged -s HEAD~1 a.txt', /--source/],
+    ['restore --source=HEAD~1 .', /--source/],
+    ['branch -f main HEAD~1', /cannot force update/],
+    ['constructor --x', /is not a git command/],
+  ]) {
+    const res = r.run(line);
+    assert.equal(res.ok, false, line);
+    assert.match(res.lines[0], said, line);
+    assert.equal(state(), before, `${line}: cambió algo`);
+  }
+  assert.ok(r.run('log --decorate=short --oneline').ok);
+  assert.deepEqual(plain(r.run('branch -r zzz').lines), []);
+  assert.ok(r.run('branch -f otra HEAD~1').ok);
+  assert.equal(r.branches.get('otra'), r.commits.get(r.headSha).parents[0]);
+  const amended = r.headSha;
+  r.run('commit -m x -- --amend');
+  assert.equal(r.commits.get(r.headSha).parents[0], amended, 'tras -- no hay opciones: es otro commit');
+});

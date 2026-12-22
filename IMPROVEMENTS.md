@@ -686,5 +686,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=8 hallazgos (8 arreglados): 0 CRITICAL, 1 HIGH (en GitHub, a quien se le volvía a pedir una revisión salía sin pendientes), 2 MEDIUM y 5 LOW, de un revisor en subagente en los dos ejes · verificación=—
 - Reclamo: loop/377, sin colisión. El reclamo daba el ítem 268, que ya está construido y sale en la 378
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1153 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 378, expansión: ítem 268 (PRs abiertos con conflicto, Datos)

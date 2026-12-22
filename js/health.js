@@ -141,6 +141,22 @@
     return days;
   }
 
+  /** Los mismos commits de `weekdays` por día y hora (ítem 258, como la «punch card» que tuvo GitHub): `{ hours, peak }`, con
+      `hours[día][hora]` (0 es lunes; de 0 a 23, en la hora local del navegador) y `peak`, la casilla con más commits
+      `{ day, hour, n }` (a igual cifra, la primera de la semana). Sin ninguno, null (el panel no lo dibuja). */
+  function commitHours(commits, now) {
+    const hours = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    let peak = null;
+    for (const c of commits) {
+      const t = at(c?.date);
+      if (!t || t > now || now - t >= WEEKS * 7 * DAY) continue;
+      const d = new Date(t);
+      hours[(d.getDay() + 6) % 7][d.getHours()]++;
+    }
+    hours.forEach((row, day) => row.forEach((n, hour) => n > (peak?.n || 0) && (peak = { day, hour, n })));
+    return peak && { hours, peak };
+  }
+
   /** Los archivos que más commits tocaron en lo cargado de las últimas WEEKS semanas (ítem 253, como el primer paso de
       los «hotspots» de CodeScene, sin medir el código): `[{ path, n }]`, de más a menos y, a igual cifra, por nombre;
       hasta `max`. Solo cuentan los commits que traen sus archivos (`paths`: hoy, los de una carpeta local); sin ninguno,
@@ -622,7 +638,7 @@
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)
-      pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), hotspots: hotspots(data.commits.values(), now), commitTypes: commitTypes(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual
+      pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), commitHours: commitHours(data.commits.values(), now), hotspots: hotspots(data.commits.values(), now), commitTypes: commitTypes(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual
     };
   }
 
@@ -711,5 +727,5 @@
     return !(q && typeof q.has === 'function' && q.has('forks') && /^(0|false|no|off)$/i.test(String(q.get('forks')).trim()));
   }
 
-  GB.health = { compute, hotspots, commitTypes, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS };
+  GB.health = { compute, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS };
 })(window.GB);

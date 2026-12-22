@@ -641,6 +641,8 @@ GB.i18n.define('th', {
   'health.branchWeeks': 'branch ใหม่ต่อสัปดาห์: {list}',
   'health.commitWeeks': 'คอมมิตต่อสัปดาห์: {list}',
   'health.commitWeekdays': 'คอมมิตตามวันในสัปดาห์ 8 สัปดาห์ล่าสุด: {list}',
+  'health.commitHours': 'คอมมิตตามวันและชั่วโมง 8 สัปดาห์ล่าสุด',
+  'health.commitPeak': 'คอมมิตมากที่สุด: {when} ({n})',
   'health.hotspots': 'ไฟล์ที่เปลี่ยนบ่อยที่สุด {n} สัปดาห์ล่าสุด',
   'health.commitTypes': 'คอมมิตตามประเภท {n} สัปดาห์ล่าสุด: {list}',
   'health.commitOther': 'อื่นๆ',

@@ -640,6 +640,8 @@ GB.i18n.define('ko', {
   'health.branchWeeks': '주별 새 브랜치: {list}',
   'health.commitWeeks': '주별 커밋: {list}',
   'health.commitWeekdays': '요일별 커밋, 최근 8주: {list}',
+  'health.commitHours': '요일 및 시간별 커밋, 최근 8주',
+  'health.commitPeak': '커밋이 가장 많은 시간: {when} ({n})',
   'health.hotspots': '가장 많이 바뀌는 파일, 최근 {n}주',
   'health.commitTypes': '유형별 커밋(최근 {n}주): {list}',
   'health.commitOther': '기타',

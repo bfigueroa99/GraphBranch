@@ -640,6 +640,8 @@ GB.i18n.define('sw', {
   'health.branchWeeks': 'Matawi mapya kwa wiki: {list}',
   'health.commitWeeks': 'Commit kwa wiki: {list}',
   'health.commitWeekdays': 'Commit kwa siku ya wiki, wiki 8 zilizopita: {list}',
+  'health.commitHours': 'Commit kwa siku na saa, wiki 8 zilizopita',
+  'health.commitPeak': 'Commit nyingi zaidi: {when} ({n})',
   'health.hotspots': 'Faili zinazobadilika zaidi, wiki {n} zilizopita',
   'health.commitTypes': 'Commit kwa aina, wiki {n} zilizopita: {list}',
   'health.commitOther': 'nyingine',

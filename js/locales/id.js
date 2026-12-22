@@ -640,6 +640,8 @@ GB.i18n.define('id', {
   'health.branchWeeks': 'Branch baru per minggu: {list}',
   'health.commitWeeks': 'Commit per minggu: {list}',
   'health.commitWeekdays': 'Commit per hari dalam seminggu, 8 minggu terakhir: {list}',
+  'health.commitHours': 'Commit per hari dan jam, 8 minggu terakhir',
+  'health.commitPeak': 'Commit terbanyak: {when} ({n})',
   'health.hotspots': 'Berkas yang paling sering berubah, {n} minggu terakhir',
   'health.commitTypes': 'Commit menurut jenis, {n} minggu terakhir: {list}',
   'health.commitOther': 'lainnya',

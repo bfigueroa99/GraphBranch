@@ -640,6 +640,8 @@ GB.i18n.define('ja', {
   'health.branchWeeks': '週ごとの新しいブランチ：{list}',
   'health.commitWeeks': '週ごとのコミット数：{list}',
   'health.commitWeekdays': '曜日別のコミット（直近 8 週間）: {list}',
+  'health.commitHours': '曜日と時間帯別のコミット（直近 8 週間）',
+  'health.commitPeak': 'コミットが最も多い時間帯: {when}（{n}）',
   'health.hotspots': 'よく変更されるファイル（直近 {n} 週間）',
   'health.commitTypes': '種類別のコミット（直近 {n} 週間）: {list}',
   'health.commitOther': 'その他',

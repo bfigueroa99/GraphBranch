@@ -640,6 +640,8 @@ GB.i18n.define('zh-Hans', {
   'health.branchWeeks': '每周新建的分支：{list}',
   'health.commitWeeks': '每周提交数：{list}',
   'health.commitWeekdays': '按星期几统计的提交（最近 8 周）：{list}',
+  'health.commitHours': '按星期几和小时统计的提交（最近 8 周）',
+  'health.commitPeak': '提交最多的时段：{when}（{n}）',
   'health.hotspots': '改动最多的文件，最近 {n} 周',
   'health.commitTypes': '按类型统计的提交，最近 {n} 周：{list}',
   'health.commitOther': '其他',

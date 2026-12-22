@@ -640,6 +640,8 @@ GB.i18n.define('el', {
   'health.branchWeeks': 'Νέα branches ανά εβδομάδα: {list}',
   'health.commitWeeks': 'Commits ανά εβδομάδα: {list}',
   'health.commitWeekdays': 'Commit ανά ημέρα της εβδομάδας, τελευταίες 8 εβδομάδες: {list}',
+  'health.commitHours': 'Commit ανά ημέρα και ώρα, τελευταίες 8 εβδομάδες',
+  'health.commitPeak': 'Περισσότερα commit: {when} ({n})',
   'health.hotspots': 'Τα αρχεία που αλλάζουν περισσότερο, τελευταίες {n} εβδομάδες',
   'health.commitTypes': 'Commits ανά τύπο, τελευταίες {n} εβδομάδες: {list}',
   'health.commitOther': 'άλλα',

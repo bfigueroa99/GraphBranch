@@ -689,5 +689,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Sentry: sin acceso
 - Reclamo: loop/375, sin colisión. El reclamo daba el pendiente 1 (Deuda): se avanzó con la semilla y la causa de la cascada, y lo principal de la iteración fue el 26
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1150 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 376, expansión: ítem 268 (PRs abiertos con conflicto, Datos)

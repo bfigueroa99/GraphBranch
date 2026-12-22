@@ -459,6 +459,51 @@ test('Gerrit: el proceso principal consulta el servidor sin credenciales y el gr
   }
 });
 
+test('Gerrit de googlesource: la historia sale de gitiles en una consulta por rama, sin pedir commit a commit (ítem 243)', async ({}, testInfo) => {
+  // el mismo Gerrit falso sirve también el gitiles: GB_GERRIT_TEST_PREFIX pone los dos hosts (demo-review.googlesource.com
+  // y demo.googlesource.com) en este servidor, así que el host de gitiles lo comprueban las pruebas de target (gerrit.test.mjs)
+  const P = encodeURIComponent('demo/proyecto');
+  const [a, b, f] = ['a', 'b', 'f'].map((x) => x.repeat(40));
+  const t = (i) => `Fri Jan 0${i} 02:00:00 2026 -0800`; // las 10:00 UTC, en la zona de gitiles
+  const log = { [a]: { commit: a, parents: [], i: 1 }, [b]: { commit: b, parents: [a], i: 2 }, [f]: { commit: f, parents: [a], i: 3 } };
+  const entry = (c) => ({ commit: c.commit, tree: 'e'.repeat(40), parents: c.parents, author: { name: 'Ana', email: 'ana@example.org', time: t(c.i) }, committer: { name: 'Ana', email: 'ana@example.org', time: t(c.i) }, message: `commit ${c.i}\n` });
+  const seen = [];
+  const routes = {
+    [`/projects/${P}`]: { name: 'demo/proyecto', description: '' },
+    [`/projects/${P}/HEAD`]: 'refs/heads/main',
+    [`/projects/${P}/branches/?n=100&S=0`]: [{ ref: 'HEAD', revision: 'main' }, { ref: 'refs/heads/main', revision: b }, { ref: 'refs/heads/feature', revision: f }],
+    [`/projects/${P}/tags/?n=100`]: [],
+  };
+  const server = createServer((req, res) => {
+    seen.push({ url: req.url, cookie: req.headers.cookie || '', auth: req.headers.authorization || '' });
+    const u = new URL(req.url, 'http://x');
+    const head = /^\/demo\/proyecto\/\+log\/([0-9a-f]{40})$/.exec(u.pathname)?.[1];
+    let body;
+    if (head && u.searchParams.get('format') === 'JSON') {
+      const out = [];
+      for (let s = head; s && log[s]; s = log[s].parents[0]) out.push(entry(log[s]));
+      body = { log: out };
+    } else body = u.pathname.startsWith('/changes/') ? [] : routes[req.url];
+    if (body === undefined) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'GerritAccount=secreto' }).end(`)]}'\n${JSON.stringify(body)}`);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const extraEnv = { GB_GERRIT_TEST_PREFIX: `http://127.0.0.1:${server.address().port}` };
+  try {
+    const { app, page } = await launch(testInfo, { args: ['--lang=es', '--repo=gerrit:demo-review.googlesource.com/demo/proyecto'], extraEnv });
+    await expect(page.locator('#repo-badge')).toHaveText('Gerrit', { timeout: 20_000 });
+    await page.click('#view-2d');
+    await expect.poll(() => page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | ')), { timeout: 20_000 }).toMatch(/feature.*main|main.*feature/);
+    await expect.poll(() => page.$$eval('#graph .node', (ns) => ns.length), { timeout: 20_000 }).toBe(3);
+    expect(seen.some((r) => /\/\+log\/[0-9a-f]{40}\?format=JSON&n=\d+$/.test(r.url))).toBe(true);
+    expect(seen.some((r) => r.url.includes('/commits/'))).toBe(false); // ningún commit suelto: la historia llegó de gitiles
+    expect(seen.every((r) => !r.cookie && !r.auth)).toBe(true);
+    await app.close();
+  } finally {
+    server.close();
+  }
+});
+
 test('los informes de errores a Sentry: sin DSN no se ofrecen; con uno, apagados hasta prenderlos, y el error sale sin tokens, URLs ni nombres', async ({}, testInfo) => {
   const got = [];
   const server = createServer((req, res) => {

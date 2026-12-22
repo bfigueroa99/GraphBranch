@@ -20,7 +20,13 @@
      <nombre>.json      comando, pid del que lo vigila e inicio (lo escribe --lanzar)
      <nombre>.fin.json  código de salida y fin (lo escribe el vigilante cuando el comando termina)
 
-   Salida de --lanzar: 0 lanzado · 3 ya corre uno con ese nombre · 64 uso.
+   Solo lanza las órdenes de tools/esperar.json, que es de cada repo (esta copia es común): `ordenes`, exactas, y
+   `con_argumentos`, prefijos que el `allow` del repo ya deja correr con cualquier argumento. `Bash(node
+   tools/esperar.mjs *)` está en el `allow` y un `deny` calza con la forma escrita del comando: si --lanzar corriera
+   cualquier orden, `--lanzar x -- git push --force origin main` correría sin preguntar. Sin el archivo no lanza nada,
+   y --correr a mano solo corre la orden que --lanzar dejó en <nombre>.orden.json.
+
+   Salida de --lanzar: 0 lanzado · 3 ya corre uno con ese nombre · 64 uso o una orden fuera de la lista.
    Salida de la espera: la del comando si terminó · 124 sigue corriendo (llamar otra vez) · 125 el vigilante
    murió sin dejar el código (la máquina se reinició o alguien lo mató; un estado lanzado antes del arranque del
    equipo, btime de /proc/stat, es de una corrida muerta aunque su pid exista) · 64 uso o nada lanzado con ese
@@ -94,7 +100,7 @@ export function opciones(argv) {
   return o;
 }
 
-const rutas = (dir, nombre) => ({ log: join(dir, `${nombre}.log`), estado: join(dir, `${nombre}.json`), fin: join(dir, `${nombre}.fin.json`) });
+const rutas = (dir, nombre) => ({ log: join(dir, `${nombre}.log`), estado: join(dir, `${nombre}.json`), fin: join(dir, `${nombre}.fin.json`), orden: join(dir, `${nombre}.orden.json`) });
 const leerJson = (ruta) => {
   try {
     return JSON.parse(readFileSync(ruta, 'utf8'));
@@ -107,6 +113,25 @@ const escribirJson = (ruta, datos) => {
   writeFileSync(`${ruta}.tmp`, JSON.stringify(datos, null, 2));
   renameSync(`${ruta}.tmp`, ruta);
 };
+const igual = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => x === b[i]);
+const ordenesValidas = (v) => (Array.isArray(v) && v.every((o) => Array.isArray(o) && o.length && o.every((x) => typeof x === 'string')) ? v : []);
+/** Lo que --lanzar acepta, de tools/esperar.json del repo de esta copia; sin el archivo (o roto), nada. */
+export function lista(ruta = join(root, 'tools', 'esperar.json')) {
+  const d = leerJson(ruta) ?? {};
+  return { ordenes: ordenesValidas(d.ordenes), con_argumentos: ordenesValidas(d.con_argumentos) };
+}
+/** ¿Es una orden de la lista? Se compara pieza a pieza (sin shell: un argumento nunca es otra orden), sin el `./` del
+    principio. */
+export function esperable(comando, { ordenes, con_argumentos } = lista()) {
+  if (!comando.length) return false;
+  const c = [comando[0].replace(/^\.\//, ''), ...comando.slice(1)];
+  return ordenes.some((o) => igual(o, c)) || con_argumentos.some((p) => igual(p, c.slice(0, p.length)));
+}
+/** --correr solo corre lo que --lanzar dejó en su carpeta: llamarlo a mano no lanza otra orden. */
+export function preparada({ nombre, comando, dir = carpeta() }) {
+  return igual(leerJson(rutas(dir, nombre).orden), comando);
+}
+
 /** true si el proceso existe (EPERM: existe y es de otro usuario). */
 export function vivo(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -148,7 +173,13 @@ function cola(ruta, n) {
 }
 
 /** Lanza el vigilante desprendido (otra sesión de procesos: sobrevive al fin de la llamada) y vuelve. */
-export function lanzar({ nombre, comando, dir = carpeta(), cwd = process.cwd(), print = console.log, arranque = arranqueDelEquipo() }) {
+export function lanzar({ nombre, comando, dir = carpeta(), cwd = process.cwd(), print = console.log, arranque = arranqueDelEquipo(), permitidas = lista() }) {
+  if (!esperable(comando, permitidas)) {
+    // Antes de tocar la carpeta: una orden rechazada no deja estado ni pisa el de una corrida en curso.
+    const ver = (l) => l.map((o) => o.join(' ')).join(' · ') || '(ninguna)';
+    print(`--lanzar solo lanza las órdenes de tools/esperar.json: ${ver(permitidas.ordenes)}; con argumentos: ${ver(permitidas.con_argumentos)}`);
+    return USO_MAL;
+  }
   mkdirSync(dir, { recursive: true });
   const r = rutas(dir, nombre);
   const previo = leerJson(r.estado);
@@ -158,6 +189,7 @@ export function lanzar({ nombre, comando, dir = carpeta(), cwd = process.cwd(), 
   }
   for (const f of [r.log, r.estado, r.fin]) rmSync(f, { force: true });
   writeFileSync(r.log, '');
+  escribirJson(r.orden, comando); // antes de lanzar: es lo que el vigilante comprueba (preparada)
   const hijo = spawn(process.execPath, [fileURLToPath(import.meta.url), '--correr', nombre, '--', ...comando], {
     cwd,
     detached: true,
@@ -238,7 +270,10 @@ async function main(argv) {
     console.log(USO);
     return 0;
   }
-  if (o.correr !== null) return correr({ nombre: o.correr, comando: o.comando });
+  if (o.correr !== null) {
+    if (!preparada({ nombre: o.correr, comando: o.comando })) throw new EsperaError('--correr solo corre la orden que --lanzar preparó en su carpeta');
+    return correr({ nombre: o.correr, comando: o.comando });
+  }
   if (o.lanzar !== null) return lanzar({ nombre: o.lanzar, comando: o.comando });
   return esperar({ nombre: o.nombre, max: o.max, cada: o.cada });
 }

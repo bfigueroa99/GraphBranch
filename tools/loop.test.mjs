@@ -863,6 +863,26 @@ node tools/esperar.mjs puerta
     assert.equal(nivel(r8({ skill: SKILL + '\n```sh\nnode tools/audit.mjs --base\n```\n' }), 'R8'), 'ok');
   });
 
+  test('cada orden que la documentación lanza con tools/esperar.mjs está en tools/esperar.json, y nada más', async () => {
+    // esperar.mjs (copia común) solo lanza lo de tools/esperar.json: si la skill nombra una orden que no está, el
+    // loop no puede lanzarla; si la lista trae una que nadie nombra, amplía de balde lo que corre desprendido.
+    const { esperable, lista } = await import('./esperar.mjs');
+    const permitidas = lista();
+    const docs = ['.claude/skills/iteracion/SKILL.md', '.claude/skills/iteracion/MANTENIMIENTO.md', 'CLAUDE.md', 'README.md'];
+    const usadas = new Set();
+    for (const d of docs) {
+      for (const m of readFileSync(join(root, d), 'utf8').matchAll(/esperar\.mjs --lanzar [\w.-]+ -- ([^`\n]+)/g)) {
+        const orden = m[1].trim().split(/\s+/);
+        assert.ok(esperable(orden, permitidas), `${d} lanza «${m[1].trim()}», que no está en tools/esperar.json`);
+        usadas.add(JSON.stringify(orden.slice(0, 4)));
+      }
+    }
+    for (const o of [...permitidas.ordenes, ...permitidas.con_argumentos]) {
+      assert.ok([...usadas].some((u) => JSON.parse(u).join(' ').startsWith(o.join(' '))), `tools/esperar.json trae «${o.join(' ')}» y ningún documento la lanza`);
+    }
+    assert.equal(esperable(['git', 'push', '--force', 'origin', 'master'], permitidas), false);
+  });
+
   test('la skill del repo espera lo largo con tools/esperar.mjs y lo explica', () => {
     const real = readFileSync(join(root, '.claude', 'skills', 'iteracion', 'SKILL.md'), 'utf8');
     assert.match(real, /node tools\/esperar\.mjs --lanzar puerta -- npm run check/);

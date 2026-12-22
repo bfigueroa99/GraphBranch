@@ -2200,6 +2200,82 @@ function clash() {
   return r;
 }
 
+test('a mitad de un conflicto, los comandos que lo tocan contestan como git y no cambian nada', () => {
+  // las líneas son las de git 2.43 en la misma situación
+  const stuck = (what, fatal) => `error: ${what} is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: ${fatal}`;
+  const exit = 'Exiting because of an unresolved conflict.';
+  const at = (...more) => {
+    const r = start(15, NOW);
+    run(r, ...more, 'merge feature');
+    assert.deepEqual(plain(r.conflicts), ['login.js']);
+    return r;
+  };
+  for (const [cmd, said] of [
+    ['restore login.js', "error: path 'login.js' is unmerged"],
+    ['restore .', "error: path 'login.js' is unmerged"],
+    ['restore otro.js login.js', "error: path 'login.js' is unmerged"],
+    ['pull', stuck('Pulling', exit)],
+    ['pull --rebase', stuck('Pulling', exit)],
+    ['merge feature', stuck('Merging', exit)],
+    ['cherry-pick feature', stuck('Cherry-picking', 'cherry-pick failed')],
+    ['revert HEAD', stuck('Reverting', 'revert failed')],
+    ['commit -m x', stuck('Committing', exit)],
+    ['stash', 'login.js: needs merge'],
+    ['stash push -m x', 'login.js: needs merge'],
+    ['stash pop', 'error: No stash entries found.'],
+    ['reset --soft HEAD~1', 'fatal: Cannot do a soft reset in the middle of a merge.'],
+    ['reset --soft', 'fatal: Cannot do a soft reset in the middle of a merge.'],
+    ['git mv login.js b.js', 'fatal: conflicted, source=login.js, destination=b.js'],
+    ['switch -c nueva', "fatal: cannot switch branch while merging\nConclude it with 'commit', or cancel it with 'merge --abort'."],
+  ]) {
+    const r = at();
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    assert.equal(res.lines.join('\n'), said, cmd);
+    r.reflog = r.reflog.slice(0, JSON.parse(before).find(([k]) => k === 'reflog')[1].length);
+    assert.equal(Repo.print(r), before, `${cmd} cambió algo`);
+  }
+  // un stash guardado de antes se queda donde está
+  const kept = at('touch README.md', 'stash');
+  assert.deepEqual(plain(kept.run('stash pop').lines), ['login.js: needs merge', 'The stash entry is kept in case you need it again.']);
+  assert.deepEqual(plain(kept.run('stash apply').lines), ['login.js: needs merge']);
+  assert.equal(kept.stashes.length, 1);
+  // restore --staged lo saca del conflicto: queda cambiado sin preparar, y la fusión sigue
+  for (const cmd of ['restore --staged login.js', 'restore --staged .']) {
+    const r = at();
+    assert.deepEqual([r.run(cmd).ok, plain(r.conflicts), r.work.includes('login.js'), !!r.merging], [true, [], true, true], cmd);
+    assert.equal(r.run('restore login.js').ok, true);
+  }
+  // `status` dice lo que quedó sin preparar, y soltarlo así no resuelve el ejercicio
+  const loose = at();
+  run(loose, 'restore --staged login.js');
+  assert.match(loose.run('status').lines.join('\n'), /still merging[\s\S]*Changes not staged for commit:\n\tmodified:   login\.js/);
+  assert.equal(loose.run('commit').ok, true);
+  assert.equal(EXERCISES[15].done(loose), false);
+  const good = at();
+  run(good, 'add login.js', 'commit');
+  assert.equal(EXERCISES[15].done(good), true);
+  // borrado a mano y soltado: está borrado, no cambiado
+  const cut = at();
+  run(cut, 'rm login.js', 'restore --staged login.js');
+  assert.deepEqual([plain(cut.work), plain(cut.deleted)], [[], ['login.js']]);
+  // una rama nueva a mitad del conflicto se niega; con todo resuelto, git la crea y olvida la fusión: un solo padre
+  const r = at();
+  assert.equal(r.run('checkout -b nueva').ok, false);
+  run(r, 'add login.js', 'checkout -b nueva');
+  assert.deepEqual([r.head.branch, r.merging], ['nueva', null]);
+  run(r, 'commit -m x');
+  assert.equal(r.commits.get(r.headSha).parents.length, 1);
+  // resuelto pero sin cerrar, pull tampoco trae nada
+  const open = at();
+  open.run('add login.js');
+  assert.equal(open.run('pull').lines[0], 'error: You have not concluded your merge (MERGE_HEAD exists).');
+  for (const c of ['switch feature', 'switch -c z', 'checkout feature']) assert.equal(open.run(c).lines[0], 'fatal: cannot switch branch while merging', c);
+  run(open, 'restore --staged .', 'restore .');
+  for (const c of ['cherry-pick feature', 'revert HEAD']) assert.match(open.run(c).lines[0], /not concluded your merge/, c);
+});
+
 test('merge con un archivo tocado en las dos ramas se detiene en conflicto: status, add y commit lo cierran', () => {
   const r = clash();
   const main = r.branches.get('main');

@@ -6041,23 +6041,47 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
 {
   const page = await openPage({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
   await step(page, 'a 320 px, una etiqueta 3D tapada por otra no recibe el toque (sigue accesible con Tab)', async () => {
-    await page.goto(`${base}/index.html?lang=es`);
-    await loaded(page);
-    await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) });
-    await page.locator('#graph3d').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(T(2500));
-    // la demo viva mueve las etiquetas: en un momento dado puede no haber ninguna tapada (2 de 60 muestras de un segundo,
-    // con la colocación que prueba 12 lugares), así que se espera a que haya una; lo que se comprueba no cambia
-    await page
-      .waitForFunction(() => [...document.querySelectorAll('#graph3d .g3-head.tapada')].some((e) => getComputedStyle(e).display !== 'none'), null, { timeout: T(10000) })
-      .catch(() => {});
-    const r = await page.evaluate(() => {
-      const tapadas = [...document.querySelectorAll('#graph3d .g3-head.tapada')].filter((e) => getComputedStyle(e).display !== 'none');
-      return { tapadas: tapadas.length, tactiles: tapadas.filter((e) => getComputedStyle(e).pointerEvents !== 'none').map((e) => e.textContent.trim()), tab: tapadas.every((e) => e.tabIndex >= 0) };
+    // el caso se arma, no se espera: la demo viva casi nunca deja una etiqueta tapada (de 0 a 8 muestras de 30 de un
+    // segundo, y con la máquina cargada a veces ninguna en 30 s: fallaba «el caso no se probó», pendiente 1). Un repo
+    // quieto con 30 ramas que salen de main, a 320 px, no les deja lugar libre a todas.
+    const gh = fakeGitHub();
+    const r = gh.repo('o/muchas');
+    const tip = r.branches.get('main');
+    for (let i = 0; i < 30; i++) {
+      r.branches.set(`feature/rama-${String(i).padStart(2, '0')}`, tip);
+      gh.push('o/muchas', `feature/rama-${String(i).padStart(2, '0')}`, `cambio ${i}`);
+    }
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', gh.handle);
+    await page.goto(`${base}/index.html?lang=es&repo=o/muchas`);
+    await loaded(page).catch(async (e) => {
+      throw new Error(`${e.message.split('\n')[0]} · ${JSON.stringify(await page.evaluate(() => ({ overlay: document.querySelector('#overlay')?.textContent.trim().slice(0, 200), estado: document.querySelector('#status')?.textContent.trim(), repo: document.querySelector('#repo-link')?.textContent })))} · ${page.errors.join(' | ').slice(0, 300)}`);
     });
-    if (!r.tapadas) throw new Error('ninguna etiqueta quedó tapada: el caso no se probó');
-    if (r.tactiles.length) throw new Error(`etiquetas atenuadas que reciben el toque: ${r.tactiles.join(', ')}`);
-    if (!r.tab) throw new Error('una etiqueta tapada quedó fuera del orden de Tab');
+    await page.waitForFunction(() => document.querySelectorAll('#graph svg .head, #graph3d .g3-head').length > 0, null, { timeout: T(15000) });
+    if ((await page.getAttribute('#view-3d', 'aria-pressed')) !== 'true') await page.click('#view-3d');
+    await page.locator('#graph3d').scrollIntoViewIfNeeded(); // fuera de la pantalla el 3D no pone etiquetas
+    await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) }).catch(async (e) => {
+      throw new Error(`${e.message.split('\n')[0]} · ${JSON.stringify(await page.evaluate(() => ({ v3: document.querySelector('#view-3d')?.getAttribute('aria-pressed'), dis: document.querySelector('#view-3d')?.disabled, g3: !!document.querySelector('#graph3d'), heads2d: document.querySelectorAll('#graph svg .head').length, g3heads: document.querySelectorAll('#graph3d .g3-head').length, g3vis: [...document.querySelectorAll('#graph3d .g3-head')].filter((e) => getComputedStyle(e).display !== 'none').length, box: JSON.stringify(document.querySelector('#graph3d').getBoundingClientRect()), max: window.__g3?.maxLabels, canvas: document.querySelectorAll('#graph3d canvas').length, hidden: document.querySelector('#graph3d')?.hidden })))}`);
+    });
+    await page
+      .waitForFunction(() => [...document.querySelectorAll('#graph3d .g3-head.tapada')].some((e) => getComputedStyle(e).display !== 'none'), null, { timeout: T(15000) })
+      .catch(() => {});
+    const m = await page.evaluate(() => {
+      const tapadas = [...document.querySelectorAll('#graph3d .g3-head.tapada')].filter((e) => getComputedStyle(e).display !== 'none');
+      return { tapadas: tapadas.length, tactiles: tapadas.filter((e) => getComputedStyle(e).pointerEvents !== 'none').map((e) => e.textContent.trim()), tab: tapadas.every((e) => e.tabIndex >= 0), etiquetas: document.querySelectorAll('#graph3d .g3-head').length };
+    });
+    if (!m.tapadas) throw new Error(`ninguna etiqueta quedó tapada: el caso no se probó (${m.etiquetas} etiquetas)`);
+    if (m.tactiles.length) throw new Error(`etiquetas atenuadas que reciben el toque: ${m.tactiles.join(', ')}`);
+    if (!m.tab) throw new Error('una etiqueta tapada quedó fuera del orden de Tab');
+  }).finally(async () => {
+    // los pasos que siguen miran la demo: sin el repo recordado y con la guarda de siempre (la demo no consulta GitHub)
+    await page.evaluate(() => localStorage.clear()).catch(() => {});
+    await page.goto('about:blank'); // nada queda consultando el repo simulado
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', (r) => {
+      page.errors.push(`la demo consultó ${r.request().url()}`);
+      return r.abort();
+    });
   });
   await step(page, 'a 320 px, las cifras ocupan tres columnas compactas y el grafo empieza antes', async () => {
     await page.goto(`${base}/index.html?lang=es`);

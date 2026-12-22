@@ -294,6 +294,7 @@
     onMore: (name) => loadMore(name),
     onDiff: (sha) => openDiff(sha),
     onPrView: (n) => active.source.prDetail(n),
+    onAhead: (name) => active.source.aheadBehind(name),
     diffing: () => diffView.isOpen,
   });
   /* El nivel de calidad del 3D (ver quality.js): el que pidió el anfitrión (&quality=), el último que terminó de cargar
@@ -325,6 +326,7 @@
       onMore: (name) => loadMore(name),
       onDiff: (sha) => openDiff(sha),
       onPrView: (n) => active.source.prDetail(n),
+      onAhead: (name) => active.source.aheadBehind(name),
       diffing: () => diffView.isOpen,
       onFlightChange: (on) => setPressed(el.flyBtn, on),
       // zumbido del motor mientras se vuela (solo con el sonido activado)
@@ -1734,6 +1736,8 @@
     canHide: tab === active && !allOn, // y ocultarla o dejarla sola, también en la demo
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
+    // por delante y por detrás de la rama por defecto (ítem 260): una consulta al abrir la ficha de otra rama
+    canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,

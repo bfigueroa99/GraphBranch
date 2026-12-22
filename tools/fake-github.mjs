@@ -100,7 +100,7 @@ export function fakeGitHub() {
     if (dst) return gh.deployStatuses?.has(Number(dst[1])) ? { body: gh.deployStatuses.get(Number(dst[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
     const runs = p.match(/^\/repos\/o\/r\/commits\/([^/]+)\/check-runs$/);
     if (runs) return gh.checks ? { body: { total_count: 0, check_runs: gh.checks.get(runs[1]) || [] } } : { status: 404, body: { message: 'Not Found' } };
-    if (p.startsWith('/repos/o/r/compare/')) return { body: { total_commits: 1, ahead_by: 1, commits: [] } };
+    if (p.startsWith('/repos/o/r/compare/')) return { body: { total_commits: 312, ahead_by: 312, behind_by: 45, commits: [] } };
     return { status: 404, body: { message: 'Not Found' } };
   }
 

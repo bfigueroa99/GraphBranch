@@ -681,5 +681,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=13 hallazgos (13 arreglados o dichos), de un revisor en subagente en los dos ejes y contra git real, sin CRITICAL: HIGH, repetir `bisect start` no volvía al punto de partida y podía acusar a un commit inocente; MEDIUM, se podía borrar o renombrar la rama de partida; MEDIUM, marcar un commit que no es el propuesto no volvía a mirar los buenos; MEDIUM, el registro mostraba `$ git npm test`; MEDIUM, tardaba segundos con miles de commits; LOW, los textos de ocho errores raros · verificación=—
 - Reclamo: loop/373, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1147 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 374, expansión: ítem 265 (Tamaño de los PRs abiertos en la salud, Análisis)

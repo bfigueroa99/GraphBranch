@@ -2231,6 +2231,8 @@
         url: c.url || `${this.data.repo.url}/commit/${c.oid}`,
         // el cuerpo no se guarda (solo el titular): de él sale el agente, si lo firma uno (Co-Authored-By, sesión)
         ...agentOf({ name: c.author?.name, login: c.author?.user?.login, email: c.author?.email }, c.messageBody ? `${c.messageHeadline || ''}\n\n${c.messageBody}` : c.messageHeadline),
+        // y si dice que rompe la compatibilidad (el pie de Conventional Commits), para la salud del repo
+        ...(/^BREAKING[ -]CHANGE: /m.test(c.messageBody || '') ? { breaking: true } : {}),
         ...this.signed(sigOf(c)),
       });
       this.kids = null;

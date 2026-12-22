@@ -1222,6 +1222,7 @@ GB.i18n.define('tr', {
   'tip.sigOk': 'Doğrulanmış imza',
   'tip.sigNone': 'İmzasız',
   'tip.sigBad': 'Doğrulanmamış imza ({reason})',
+  'pr.size': 'Boyut: {size}',
   'pr.queue': 'Birleştirme kuyruğunda: {pos}. sıra',
   'pr.queueState.QUEUED': 'kuyrukta',
   'pr.queueState.AWAITING_CHECKS': 'kontrolleri bekliyor',

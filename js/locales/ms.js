@@ -1222,6 +1222,7 @@ GB.i18n.define('ms', {
   'tip.sigOk': 'Tandatangan disahkan',
   'tip.sigNone': 'Tidak ditandatangani',
   'tip.sigBad': 'Tandatangan belum disahkan ({reason})',
+  'pr.size': 'Saiz: {size}',
   'pr.queue': 'Dalam baris gilir merge: kedudukan {pos}',
   'pr.queueState.QUEUED': 'dalam baris gilir',
   'pr.queueState.AWAITING_CHECKS': 'menunggu semakan',

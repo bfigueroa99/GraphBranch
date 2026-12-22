@@ -1288,6 +1288,7 @@
       return {
         number: n,
         body: pr?.body || '',
+        size: U.prSize(pr?.additions, pr?.deletions, pr?.changed_files), // por REST, el tamaño llega con la vista del PR (ítem 254)
         total,
         comments: list.slice(-5).map((c) => ({
           user: { login: c.user?.login, name: c.user?.login, avatar: c.user?.avatar_url },
@@ -1537,7 +1538,7 @@
           ${listing ? `page: ${this.refsPage()}` : ''}
           pullRequests(states: OPEN, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
             totalCount
-            nodes { number title isDraft reviewDecision url headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.noQueue ? '' : ' ' + GQL_QUEUE} }
+            nodes { number title isDraft reviewDecision url additions deletions changedFiles headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.noQueue ? '' : ' ' + GQL_QUEUE} }
           }
           ${aliases(first)}
         }
@@ -1676,6 +1677,7 @@
         createdAt: Date.parse(p.createdAt) || Date.now(),
         ci: ciState(p.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state),
         queue: queueOf(p.mergeQueueEntry, at), // su lugar en la cola de fusión, o null fuera de ella (ítem 231)
+        size: U.prSize(p.additions, p.deletions, p.changedFiles), // líneas sumadas y quitadas, y archivos (ítem 254)
       }));
       await this.applyPulls(acts, quiet, pulls, prs.totalCount);
       this.lastPoll.pulls = Date.now();

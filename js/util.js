@@ -31,6 +31,11 @@ window.GB = window.GB || {};
   U.fmtDate = (ms) => GB.i18n.fmtDate(ms);
   U.fmtDateTime = (ms) => GB.i18n.fmtDateTime(ms);
   U.fmtNum = (n) => GB.i18n.fmtNum(n);
+  /** El tamaño de un PR (ítem 254): { add, del, files } si los tres son enteros de 0 en adelante, o null (otra forja, un
+      dato roto). Viene de afuera: se valida aquí y se muestra con U.prSizeText. */
+  U.prSize = (add, del, files) => ([add, del, files].every((v) => Number.isInteger(v) && v >= 0) ? { add, del, files } : null);
+  /** «+120 −8 · 4 archivos», con los números del idioma. */
+  U.prSizeText = (size) => `+${U.fmtNum(size.add)} −${U.fmtNum(size.del)} · ${GB.i18n.t('galaxy.files', { n: size.files })}`;
   U.fmtUsd = (n) => GB.i18n.fmtUsd(n);
   U.dayKey = (ms) => {
     const d = new Date(ms);

@@ -1222,6 +1222,7 @@ GB.i18n.define('zh-Hans', {
   'tip.sigOk': '签名已验证',
   'tip.sigNone': '未签名',
   'tip.sigBad': '签名未验证（{reason}）',
+  'pr.size': '大小：{size}',
   'pr.queue': '在合并队列中：第 {pos} 位',
   'pr.queueState.QUEUED': '排队中',
   'pr.queueState.AWAITING_CHECKS': '等待检查',

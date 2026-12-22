@@ -1222,6 +1222,7 @@ GB.i18n.define('zh-Hant', {
   'tip.sigOk': '簽章已驗證',
   'tip.sigNone': '未簽章',
   'tip.sigBad': '簽章未驗證（{reason}）',
+  'pr.size': '大小：{size}',
   'pr.queue': '在合併佇列中：第 {pos} 位',
   'pr.queueState.QUEUED': '排隊中',
   'pr.queueState.AWAITING_CHECKS': '等待檢查',

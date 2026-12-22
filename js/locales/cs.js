@@ -1233,6 +1233,7 @@ GB.i18n.define('cs', {
   'tip.sigOk': 'Ověřený podpis',
   'tip.sigNone': 'Bez podpisu',
   'tip.sigBad': 'Neověřený podpis ({reason})',
+  'pr.size': 'Velikost: {size}',
   'pr.queue': 'Ve frontě ke sloučení: pozice {pos}',
   'pr.queueState.QUEUED': 've frontě',
   'pr.queueState.AWAITING_CHECKS': 'čeká na kontroly',

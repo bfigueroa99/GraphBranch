@@ -463,3 +463,26 @@ test('mount: el Launchpad se pliega a su título y se despliega, con el botón o
   assert.equal(box2.children.find((e) => e.className === 'ap-body').hidden, true, 'si se recordó plegado, abre plegado');
   assert.equal(box2.children.find((e) => e.className === 'ap-fold').attrs['aria-expanded'], 'false');
 });
+
+test('mount: el Launchpad dice el tamaño de cada PR que lo trae (ítem 254), también en su nombre accesible', () => {
+  const els = [];
+  const mkEl = (tag) => {
+    const el = { tag, children: [], dataset: {}, attrs: {}, classList: { toggle() {} }, hidden: false, listeners: {}, value: '', append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this.listeners[t] = f; }, querySelectorAll: () => [], querySelector: () => null, focus() {}, closest: () => null };
+    els.push(el);
+    return el;
+  };
+  const util = readFileSync(join(root, 'js', 'util.js'), 'utf8').match(/U\.prSize = [^\n]+/)[0]; // la validación de verdad, no una copia
+  const U = { truncate: (x) => x, prSizeText: (s) => `+${s.add} −${s.del} · ${s.files}` };
+  vm.runInNewContext(util, { U });
+  const c2 = vm.createContext({ window: { GB: { U } }, matchMedia: null, document: { createElement: mkEl }, Option: function (t, v) { this.text = t; this.value = v; } });
+  vm.runInContext(readFileSync(join(root, 'js', 'overview.js'), 'utf8'), c2, { filename: 'overview.js' });
+  const ov = c2.window.GB.overview.mount(mkEl('div'), { prsRoot: mkEl('div'), text: (k, p) => (k === 'pr.size' ? `Tamaño: ${p.size}` : k), num: String });
+  const pr = (n, size) => ({ number: n, title: `PR ${n}`, createdAt: n, user: { login: 'ana' }, ...(size === undefined ? {} : { size }) });
+  ov.setPulls([{ key: 'a', name: 'o/a', pulls: [pr(1, { add: 120, del: 8, files: 4 }), pr(2), pr(3, { add: '1', del: 0, files: 1 })] }]);
+  const rows = els.filter((e) => e.className === 'ap-row');
+  const size = (n) => rows.find((b) => b.dataset.number === String(n)).children.find((c) => c.className === 'ap-size')?.textContent || '';
+  assert.equal(size(1), 'Tamaño: +120 −8 · 4');
+  assert.match(rows.find((b) => b.dataset.number === '1').attrs['aria-label'], /\. Tamaño: \+120 −8 · 4$/);
+  assert.equal(size(2), '', 'sin tamaño (REST, otra forja), nada');
+  assert.equal(size(3), '', 'un tamaño roto no se muestra');
+});

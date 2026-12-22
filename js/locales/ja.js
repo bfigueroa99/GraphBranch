@@ -1222,6 +1222,7 @@ GB.i18n.define('ja', {
   'tip.sigOk': '検証済みの署名',
   'tip.sigNone': '署名なし',
   'tip.sigBad': '未検証の署名（{reason}）',
+  'pr.size': 'サイズ：{size}',
   'pr.queue': 'マージキュー: {pos}番目',
   'pr.queueState.QUEUED': '待機中',
   'pr.queueState.AWAITING_CHECKS': 'チェック待ち',

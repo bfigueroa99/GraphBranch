@@ -1223,6 +1223,7 @@ GB.i18n.define('nl', {
   'tip.sigOk': 'Geverifieerde handtekening',
   'tip.sigNone': 'Niet ondertekend',
   'tip.sigBad': 'Niet-geverifieerde handtekening ({reason})',
+  'pr.size': 'Grootte: {size}',
   'pr.queue': 'In de merge-wachtrij: positie {pos}',
   'pr.queueState.QUEUED': 'in de wachtrij',
   'pr.queueState.AWAITING_CHECKS': 'wacht op checks',

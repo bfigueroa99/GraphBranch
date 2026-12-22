@@ -1265,6 +1265,7 @@ GB.i18n.define('ur', {
   'tip.sigOk': 'تصدیق شدہ دستخط',
   'tip.sigNone': 'دستخط نہیں',
   'tip.sigBad': 'غیر تصدیق شدہ دستخط ({reason})',
+  'pr.size': 'سائز: {size}',
   'pr.queue': 'merge قطار میں: مقام {pos}',
   'pr.queueState.QUEUED': 'قطار میں',
   'pr.queueState.AWAITING_CHECKS': 'چیکس کا انتظار',

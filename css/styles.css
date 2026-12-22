@@ -3703,6 +3703,10 @@ kbd {
   max-height: 140px;
   overflow: auto;
 }
+.tip-prbody .pv-size,
+#prview-body .pv-size {
+  font-variant-numeric: tabular-nums;
+}
 .tip-prbody .pv-head {
   font-weight: 600;
   color: var(--ink);
@@ -7658,6 +7662,12 @@ a.ap-row {
   border: 1px solid var(--line);
   border-radius: 6px;
   color: var(--ink);
+}
+/* el tamaño de un PR (ítem 254): líneas sumadas y quitadas, y archivos; los números no se parten */
+.ap-size {
+  font-size: 11px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
 /* con una persona elegida: por qué está un PR que no abrió ella (se le pidió revisión o está asignada) */
 .ap-role {

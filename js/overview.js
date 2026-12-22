@@ -215,6 +215,7 @@
           // en la cola de fusión (ítem 231): su lugar y su estado, sin la hora estimada, que cambia en cada ciclo y
           // repintaría el Launchpad (y le quitaría el foco) sin que nada cambie a la vista
           ...(p.queue && Number.isInteger(p.queue.position) ? { queue: { position: p.queue.position, state: p.queue.state || null } } : {}),
+          ...(p.size ? { size: GB.U.prSize(p.size.add, p.size.del, p.size.files) } : {}), // ítem 254
         });
       }
       for (const i of e.issues || []) {
@@ -504,7 +505,10 @@
           // en la cola de fusión (ítem 231): su lugar y, si GitHub lo dice, su estado, también en el nombre accesible
           const queue = it.queue ? [t('pr.queue', { pos: num(it.queue.position) }), QUEUE_STATES.includes(it.queue.state) ? t(`pr.queueState.${it.queue.state}`) : ''].filter(Boolean).join(' · ') : '';
           if (queue) b.append(mk('span', 'ap-queue', queue));
-          const label = [t(it.issue ? 'all.issues.open' : 'all.prs.open', { num: it.number, repo: it.repo, title: GB.U.truncate(it.title, 80) }), role, queue].filter(Boolean).join('. ');
+          // su tamaño (ítem 254): líneas sumadas y quitadas, y archivos, también en el nombre accesible
+          const size = it.size ? t('pr.size', { size: GB.U.prSizeText(it.size) }) : '';
+          if (size) b.append(mk('span', 'ap-size', size));
+          const label = [t(it.issue ? 'all.issues.open' : 'all.prs.open', { num: it.number, repo: it.repo, title: GB.U.truncate(it.title, 80) }), role, queue, size].filter(Boolean).join('. ');
           b.setAttribute('aria-label', label);
           b.title = label;
           if (it.issue) {

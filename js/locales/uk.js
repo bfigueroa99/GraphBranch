@@ -1238,6 +1238,7 @@ GB.i18n.define('uk', {
   'tip.sigOk': 'Перевірений підпис',
   'tip.sigNone': 'Без підпису',
   'tip.sigBad': 'Неперевірений підпис ({reason})',
+  'pr.size': 'Розмір: {size}',
   'pr.queue': 'У черзі злиття: позиція {pos}',
   'pr.queueState.QUEUED': 'у черзі',
   'pr.queueState.AWAITING_CHECKS': 'чекає на перевірки',

@@ -862,5 +862,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=3 hallazgos (3 arreglados), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: LOW, con el aviso ya puesto al abrir, cualquier otro cambio del panel lo anunciaba (ahora solo cuando aparece); LOW, al recorrer el panel línea a línea se oye dos veces la primera vez (se acorta con lo anterior: si ya estaba al abrir, la región queda vacía); LOW, el paso del foco podía no encontrar etiqueta o rama si el director o la demo se movían justo entonces (ahora vuelve a entrar) · verificación=—
 - Reclamo: loop/363, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1123 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 364, expansión: ítem 256 (Tipos de commit en la salud del repo, Análisis)

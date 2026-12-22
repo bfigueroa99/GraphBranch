@@ -517,7 +517,7 @@ GB.i18n.define('ru', {
   'settings.bbdcTokenWherePlain': 'Токен хранится только на этом компьютере, но без шифрования: в системе нет связки ключей. Он привязан к {host} и отправляется только туда.',
   'settings.forgeToken': 'Токен вашего сервера Forgejo или Gitea',
   'settings.forgeTokenHelp': 'Для собственного Forgejo или Gitea: токен доступа с областью <code>read:repository</code>, чтобы видеть приватные репозитории. Публичным он не нужен.',
-  'settings.hooks': 'Уведомления в Slack, Discord и Teams',
+  'settings.hooks': 'Уведомления в Slack, Discord, Teams и Mattermost',
   'settings.hooksHelp': 'Каждый вебхук получает отмеченные события: релизы, слияния в ветку по умолчанию, CI, ставший красным, и принудительные пуши в неё. URL — это секрет: он остаётся на этом компьютере (зашифрованным, если в системе есть связка ключей) и отправляется только своему сервису.',
   'settings.webhook': 'Вебхук {service}',
   'settings.hooksTest': 'Отправить тест',

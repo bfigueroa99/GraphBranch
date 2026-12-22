@@ -121,7 +121,7 @@ test('send manda el JSON de cada servicio y no sigue redirecciones', async () =>
 });
 
 const act = (kind, branch, extra = {}) => ({ kind, branch, id: kind + branch, ...extra });
-const ON = { slack: true, discord: true, teams: true };
+const ON = { slack: true, discord: true, teams: true, mattermost: true };
 
 test('qué actividad es qué evento: solo la rama por defecto cuenta para merge y force-push', () => {
   const e = (a) => hooks.eventOf(a, 'main');
@@ -198,4 +198,82 @@ test('una URL larga se valida entera: lo que pasa del carácter 500 no cierra el
   assert.equal(wh.payload('slack', { title: 't', url: 'https://github.com/' + 'a'.repeat(600) }).blocks.length, 1); // demasiado larga: sin enlace
   const blanco = wh.payload('slack', { repo: 'acme/app', title: '   ', detail: ' \n ' });
   assert.ok(blanco.blocks.every((b) => [b.text, ...(b.elements || [])].filter(Boolean).every((x) => x.text.trim())), JSON.stringify(blanco)); // sin bloques vacíos
+});
+
+/* ---------- Mattermost (ítem 250) ---------- */
+
+const MM = 'https://mm.example.com/hooks/abcdefghij0123456789abcdef';
+
+test('Mattermost: solo la URL de un webhook de un servidor con nombre DNS, en https y con /hooks/<clave>', () => {
+  for (const u of [MM, 'https://chat.equipo.io:8065/hooks/AbCdEf0123456789', 'https://equipo.example.com/mattermost/hooks/abcdefghij0123456789']) assert.equal(wh.valid('mattermost', u), true, u);
+  for (const u of [
+    'http://mm.example.com/hooks/abcdefghij0123456789', // sin https
+    'https://127.0.0.1/hooks/abcdefghij0123456789', // una IP literal
+    'https://127.1/hooks/abcdefghij0123456789',
+    'https://0x7f.1/hooks/abcdefghij0123456789',
+    'https://localhost/hooks/abcdefghij0123456789', // sin punto
+    'https://localhost./hooks/abcdefghij0123456789', // con punto final
+    'https://mm.example.com./hooks/abcdefghij0123456789',
+    'https://Mm.Example.com/hooks/abcdefghij0123456789', // en mayúsculas
+    'https://u:p@mm.example.com/hooks/abcdefghij0123456789', // con usuario
+    'https://mm.example.com/hooks/abc', // clave corta
+    'https://mm.example.com/api/abcdefghij0123456789', // sin /hooks/
+    'https://mm.example.com/hooks/abcdefghij0123456789?x=1', // con consulta
+    'https://mm.example.com/hooks/abcdefghij0123456789#x', // con fragmento
+    'https://mm.example.com/../hooks/abcdefghij0123456789',
+    'javascript:alert(1)//mm.example.com/hooks/abcdefghij0123456789',
+  ])
+    assert.equal(wh.valid('mattermost', u), false, u);
+  assert.equal(wh.valid('slack', MM), false, 'y no vale por otro servicio');
+});
+
+test('Mattermost: el cuerpo es solo `text`, y un texto ajeno no menciona, no da formato, no enlaza ni carga imágenes', () => {
+  // (el título se corta en 200 caracteres: lo hostil cabe entero)
+  const hostil = 'https://e.vil www.e.vil & @channel @Here @ALL hola@equipo.io <!channel> <5fb5f7iw8tfrfcwssd1xmx3j7y> <https://e.vil|aquí> [x](y) ![i](https://t.k/p.png) #tag ~town :tada: **b** _i_ `c` | t |';
+  const body = wh.payload('mattermost', { repo: 'acme/app', kind: 'Release', title: hostil, detail: 'línea\notra', url: 'https://github.com/acme/app/releases/v1' });
+  assert.deepEqual(Object.keys(body), ['text'], 'sin channel, username, icon_url ni props');
+  const t = body.text;
+  assert.ok(t.startsWith('**acme/app** · Release\n'), t);
+  assert.ok(t.endsWith('\n> línea otra\n<https://github.com/acme/app/releases/v1>'), 'el enlace propio queda, y el detalle en una línea citada');
+  const titulo = t.split('\n')[1];
+  for (const m of ['@channel', '@Here', '@ALL', 'hola@equipo']) assert.ok(!titulo.includes(m), `sigue la mención o el correo: ${m}`);
+  assert.ok(titulo.includes('@\u200bchannel') && titulo.includes('@\u200bALL'));
+  assert.ok(!/[<>]/.test(titulo), 'sin < ni > crudos: ni <!channel>, ni <userid>, ni <url|texto>');
+  assert.ok(titulo.includes('&lt;\\!channel&gt;'));
+  // cada carácter de formato va escapado con \\ (Markdown lo muestra tal cual)
+  for (const c of ['\\[x\\]\\(', '\\!\\[i\\]', '\\#tag', '\\~town', '\\:tada\\:', '\\*\\*b\\*\\*', '\\_i\\_', '\\`c\\`', '\\| t \\|']) assert.ok(titulo.includes(c), `sin escapar: ${c}`);
+  assert.ok(wh.payload('mattermost', { title: 'a\n===' }).text.includes('\\=\\=\\='), 'una línea === no hace encabezado');
+  assert.ok(!/https:\/\//.test(titulo) && !/www\.e/.test(titulo), 'sin enlaces automáticos');
+  assert.ok(titulo.includes(' &amp; @'), 'el & como entidad');
+  assert.ok(titulo.endsWith('\\| t \\|'), 'el título entero, sin cortar');
+  assert.ok(wh.payload('mattermost', { title: 'x'.repeat(9000) }).text.length <= 4000, 'un tope de 4000 caracteres');
+});
+
+test('Mattermost: send no escribe a un servidor que resuelve al propio equipo, a una dirección de enlace local ni a una sin especificar', async () => {
+  const sent = [];
+  const fake = async (url, opts) => (sent.push({ url, body: JSON.parse(opts.body), redirect: opts.redirect }), { status: 200 });
+  const ev = { repo: 'acme/app', kind: 'CI', title: 'main falló' };
+  const resolves = (...addresses) => async () => addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+  for (const ip of ['127.0.0.1', '127.8.9.10', '169.254.169.254', '0.0.0.0', '::1', '::ffff:127.0.0.1', 'fe80::1']) {
+    assert.deepEqual(await wh.send('mattermost', MM, ev, fake, '', resolves('93.184.216.34', ip)), { ok: false, status: 0 }, ip);
+  }
+  assert.deepEqual(await wh.send('mattermost', MM, ev, fake, '', async () => { throw new Error('ENOTFOUND'); }), { ok: false, status: 0 }, 'un nombre que no resuelve');
+  assert.equal(sent.length, 0, 'ninguno salió');
+  // la red privada sí: ahí vive un Mattermost propio
+  for (const ip of ['10.0.0.5', '192.168.1.2', '172.16.0.9', '93.184.216.34']) assert.deepEqual(await wh.send('mattermost', MM, ev, fake, '', resolves(ip)), { ok: true, status: 200 }, ip);
+  assert.equal(sent.length, 4);
+  assert.equal(sent[0].redirect, 'error');
+  assert.deepEqual(Object.keys(sent[0].body), ['text']);
+  // los demás servicios, con su host fijo, no resuelven nada aparte
+  let asked = 0;
+  await wh.send('slack', SLACK, ev, fake, '', async () => (asked++, []));
+  assert.equal(asked, 0);
+});
+
+test('Mattermost: la ruta de eventos lo trata como a los demás, con su elección', () => {
+  const acts = [act('release', null), act('ci-fail', 'main'), act('force', 'main')];
+  assert.equal(hooks.SERVICES.includes('mattermost'), true);
+  assert.equal(hooks.route(acts, 'main', {}, ON).mattermost.length, 3);
+  assert.deepEqual(Array.from(hooks.route(acts, 'main', { mattermost: ['release'] }, ON).mattermost, (a) => a.kind), ['release']);
+  assert.equal(hooks.route(acts, 'main', {}, { mattermost: false }).mattermost.length, 0);
 });

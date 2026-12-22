@@ -66,6 +66,7 @@
     healthBtn: $('#health-btn'),
     health: $('#health'),
     healthBody: $('#health-body'),
+    healthLive: $('#health-live'),
     agentsBtn: $('#agents-btn'),
     agents: $('#agents'),
     agentsBody: $('#agents-body'),
@@ -2511,6 +2512,10 @@
         }),
       ),
     );
+    /* Lo que aparece con el panel ya abierto y pide hacer algo se anuncia: el cuerpo se rehace entero, así que la región viva
+       está fuera de él y ya existía (WCAG 4.1.3). Al abrir no: ahí la línea se lee en su lugar. */
+    const say = el.health.open && h.code?.pending ? t('health.codePending') : '';
+    if (el.healthLive.textContent !== say) el.healthLive.textContent = say;
     if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus(); // la fila que ya no está: el foco queda en el panel
   }
 

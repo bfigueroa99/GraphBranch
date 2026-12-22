@@ -572,7 +572,19 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     arreglos), y la e2e de escritorio en verde. Baja y no Media: la 45.3.2 ya trae el Chromium del Extended Stable del
     2026-11-11 y la app de escritorio solo abre la página propia (`app://graphbranch/`), sin navegar a otras. (Auditoría de la iteración 331, punto 4 del protocolo de Seguridad.)
     Reproducción: `npm view electron version` → `45.8.1`, con `package.json` en `45.3.2`.
-
+34. [Rendimiento] Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi todo el cuadro es el
+    dibujo: en un perfil de CPU de 6 s, `(program)` (el rasterizador) se lleva 5,97 s y el JS del cuadro (`frame`,
+    `placeLabels`, `setStyle`, three.js) menos de 0,1 s. Medir qué cuesta en el dibujo (llamadas, relleno, `pixelRatio`,
+    los efectos) y si `adapt` (`js/quality.js`) baja la calidad cuando el cuadro pasa de 50 ms. Con GPU no se midió.
+    Reproducción: un script de Playwright con `Profiler.start` de CDP sobre la demo en 3D, 2 s después de cargar, 6 s
+    (iteración 347: `5966.3 ms (program)`, `6.6 ms frame js/graph3d.js`).
+35. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+    segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
+    Reproducción: leer `put` en `tickClock`.
+36. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+    `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
+    sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
+    `makeItem`.
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
@@ -819,3 +831,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1065 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 39 e2e en verde.
 - **Siguiente:** iteración 347, mantenimiento · Rendimiento: auditoría (sin pendientes de Rendimiento)
+
+### 2026-12-22 · Iteración 347 · Mantenimiento · Rendimiento
+
+- **Auditoría de Rendimiento: la medida de las tareas largas mezclaba la carga con los cuadros del 3D, y la misma versión pasaba el presupuesto o no según el equipo.** La base (`--repetir 3` sobre `dev`) dio un hallazgo de presupuesto: `tareasLargasMs` 4390 (67 tareas) en `escritorio-3d`, contra el tope de 4000; la versión del 2026-12-14 (#430), medida igual en este equipo, dio 2015 (29). No es una regresión: una medida corta del mismo escenario (la demo en 3D a 1280×800, la mejor de 3) dio 18,7 fps con `dev` y 19,1 con #430, y en las dos de 15,2 a 19,1 de una corrida a otra. La medida sumaba las tareas largas desde la carga hasta el final de la ventana de 3 s de cuadros por segundo, y sin GPU el 3D va cerca de 20 fps: cada cuadro de más de 50 ms es una tarea larga, así que un 11 % menos de fps duplicaba la suma. Un perfil de CPU de 6 s del 3D lo confirma: `(program)`, el rasterizador sin GPU, se lleva 5,97 s, y el JS del cuadro menos de 0,1 s. **Arreglo**: `medidasTareas` (`tools/audit.mjs`) parte la cuenta al empezar la ventana: `tareasLargasMs`, `tareasLargas` y `tareaLargaMaxMs` son las de la carga, con su presupuesto y en `--comparar`; las de la ventana van aparte (`tareasLargasVentanaMs`, `tareasLargasVentana`), informativas, porque esos cuadros ya los mide `fps3d`. Hallazgos nuevos: 3 pendientes Baja de Rendimiento (34: el dibujo del 3D sin GPU; 35: el reloj del tablero de agentes crea un formateador por segundo; 36: el panel de actividad lee el sitio de Jira por elemento).
+- **Reproducción:** `node tools/audit.mjs --repetir 3` sobre `dev` → `Baja [Rendimiento] rendimiento · escritorio-3d · tareasLargasMs — 4390 (presupuesto: ≤ 4000)`; la misma auditoría sobre #430, en un worktree del scratchpad → `tareasLargasMs: 2015`, `tareasLargas: 29`; y un script de Playwright del scratchpad con la demo en 3D, la mejor de 3 → `{"dir":"graphbranch","fps":18.7,"tareas":70}` y `{"dir":"gb430","fps":19.1,"tareas":57}`.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/audit.test.mjs`, «las tareas largas de la carga se miden aparte de las de la ventana de cuadros por segundo (iteración 347)» (la carga y la ventana con cuentas fabricadas, una ventana lenta que ya no pasa el presupuesto, la ventana fuera de `--comparar` y el presupuesto de la carga que sigue diciendo 4500 ms), en rojo con el `tools/audit.mjs` de `dev` (no exporta `medidasTareas`). La prueba de la 323 mira ahora que `medir('3d')` guarde las de la carga con `medidasTareas`.
+- README: Pruebas (qué cuentan `tareasLargasMs` y `tareasLargasVentanaMs`, y por qué van aparte).
+- QA: Rendimiento: base `--repetir 3` antes y `--comparar` después: `tareasLargasMs` 4390 → 1527 (−65 %, ahora solo la carga; la ventana, 3021 ms en 44 tareas), 13 → 12 hallazgos (sin el de presupuesto), carga 1302 → 1366 ms (+5 %), `fps3d` 18,5 → 15,8 (+15 % peor), `tareaLargaMaxMs` 198 → 221 (+12 %), `fps2d` 60,3 → 60, `escena3dUs` 103,7 → 106, `etiquetas3dUs` 64 → 61,7, memoria 17 → 18 MB, 10 consultas igual, `programas3d` 13. Las dos que empeoran más de un 10 % no son del cambio: el PR no toca `js/` (la página es la misma), y en este equipo la misma versión dio de 15,2 a 19,1 fps entre corridas. Auditoría: la de la puerta.
+- Skills: no aplica: el protocolo de Rendimiento y el perfilador de Chromium por CDP alcanzan.
+- Arena: no aplica: una sola forma (partir la cuenta al empezar la ventana).
+- Guías: systematic-debugging (medir la versión vieja en el mismo equipo y perfilar antes de buscar una regresión que no estaba)
+- OMC: plan=— (no toca la puerta de `tools/check.mjs` ni la base de la auditoría: la medida de una auditoría exploratoria) · revisión=pendiente · verificación=—
+- Reclamo: loop/347, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 348, expansión: ítem 249 (La cola de fusión en la vista de texto, Público)

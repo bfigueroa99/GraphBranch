@@ -699,6 +699,7 @@ GB.i18n.define('he', {
   'health.issueWeeks': 'Issues שנפתחו בשבוע: {list}',
   'health.prCloseWeeks': 'Pull requests שנסגרו בלי מיזוג בשבוע: {list}',
   'health.forkWeeks': 'פורקים חדשים בשבוע: {list}',
+  'health.starWeeks': 'כוכבים חדשים בשבוע: {list}',
   'health.addedWeeks': 'שורות שנוספו בשבוע: {list}',
   'health.deletedWeeks': 'שורות שנמחקו בשבוע: {list}',
   'health.codePending': 'GitHub עדיין מחשב את השורות שנוספו ונמחקו בכל שבוע: פתחו את החלונית שוב בעוד רגע.',

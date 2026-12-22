@@ -643,6 +643,7 @@ GB.i18n.define('de', {
   'health.issueWeeks': 'Geöffnete Issues pro Woche: {list}',
   'health.prCloseWeeks': 'Ohne Merge geschlossene Pull Requests pro Woche: {list}',
   'health.forkWeeks': 'Neue Forks pro Woche: {list}',
+  'health.starWeeks': 'Neue Sterne pro Woche: {list}',
   'health.addedWeeks': 'Hinzugefügte Zeilen pro Woche: {list}',
   'health.deletedWeeks': 'Gelöschte Zeilen pro Woche: {list}',
   'health.codePending': 'GitHub berechnet die hinzugefügten und gelöschten Zeilen pro Woche noch: Öffne das Panel gleich noch einmal.',

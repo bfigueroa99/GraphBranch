@@ -658,6 +658,7 @@ GB.i18n.define('ru', {
   'health.issueWeeks': 'Открытые issue в неделю: {list}',
   'health.prCloseWeeks': 'Pull request’ы, закрытые без слияния, в неделю: {list}',
   'health.forkWeeks': 'Новые форки в неделю: {list}',
+  'health.starWeeks': 'Новые звёзды по неделям: {list}',
   'health.addedWeeks': 'Добавленные строки в неделю: {list}',
   'health.deletedWeeks': 'Удалённые строки в неделю: {list}',
   'health.codePending': 'GitHub ещё подсчитывает добавленные и удалённые строки по неделям: откройте панель снова чуть позже.',

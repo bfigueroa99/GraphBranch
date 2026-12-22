@@ -642,6 +642,7 @@ GB.i18n.define('es', {
   'health.issueWeeks': 'Issues abiertos por semana: {list}',
   'health.prCloseWeeks': 'Pull requests cerrados sin fusionar por semana: {list}',
   'health.forkWeeks': 'Forks nuevos por semana: {list}',
+  'health.starWeeks': 'Estrellas nuevas por semana: {list}',
   'health.addedWeeks': 'Líneas añadidas por semana: {list}',
   'health.deletedWeeks': 'Líneas borradas por semana: {list}',
   'health.codePending': 'GitHub todavía está calculando las líneas añadidas y borradas por semana: vuelve a abrir el panel en un momento.',

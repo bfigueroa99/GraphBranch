@@ -87,7 +87,7 @@ test('ritmo: merges en 7 y 30 días y releases en 30, sin repetir una actividad'
     { id: '6', kind: 'push', time: ago(1) },
   ];
   const pace = compute(repo(), acts, NOW).pace;
-  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
+  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
 });
 
 test('DORA: despliegues en 30 días, mediana entre releases y tiempo de entrega', () => {
@@ -904,4 +904,26 @@ test('alertas de Dependabot (ítem 232): las abiertas por gravedad con su total 
   }
   data.dependabot = { state: 'raro' };
   assert.deepEqual({ ...compute(data, [], NOW).dependabot }, { state: 'error' }, 'un estado que no se conoce se dice como un fallo');
+});
+
+test('estrellas nuevas por semana: las últimas 8, cada usuario una vez en la semana de su primera estrella vista (ítem 200)', () => {
+  const star = (id, d, login) => ({ id, kind: 'star', time: ago(d), ...(login != null ? { actor: { login } } : {}) });
+  const acts = [
+    star('s1', 1, 'beto'),
+    star('s2', 3, 'Carla'),
+    star('s3', 5, 'carla'), // la misma persona (sin distinguir mayúsculas), vista antes: cuenta una vez, en esta semana
+    star('s4', 9, 'dani'),
+    star('s5', 23, ''), // sin usuario: cada actividad cuenta sola
+    star('s6', 23, null),
+    star('s7', 52, 'eva'), // la semana más vieja de las 8
+    star('s8', 57, 'fede'), // fuera de las 8 semanas
+    star('s9', -1, 'futuro'), // con la hora en el futuro: no cuenta
+    star('s10', 30, 'beto'), // beto dio su primera estrella hace 30 días (quitarla y volver a ponerla no suma dos)
+    { id: 'f1', kind: 'fork', time: ago(1), detail: 'ana/orbita' }, // un fork no es una estrella
+    { id: 's11', kind: 'star', actor: { login: 'sinhora' } }, // sin hora: no cuenta
+  ];
+  const h = compute(repo(), acts, NOW);
+  assert.deepEqual([...h.pace.starWeeks], [1, 0, 0, 1, 2, 0, 1, 1], 'carla esta semana; dani la pasada; las dos sin usuario hace tres; beto hace cuatro; eva hace siete');
+  assert.equal(h.pace.starWeeks[7], h.stars.week, 'la semana actual de la serie es la de la tendencia de estrellas');
+  assert.deepEqual([...compute(repo(), [], NOW).pace.starWeeks], [0, 0, 0, 0, 0, 0, 0, 0]);
 });

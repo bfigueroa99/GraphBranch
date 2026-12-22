@@ -642,6 +642,7 @@ GB.i18n.define('fi', {
   'health.issueWeeks': 'Avatut issuet viikossa: {list}',
   'health.prCloseWeeks': 'Ilman yhdistämistä suljetut pull requestit viikossa: {list}',
   'health.forkWeeks': 'Uudet forkit viikossa: {list}',
+  'health.starWeeks': 'Uudet tähdet viikossa: {list}',
   'health.addedWeeks': 'Lisätyt rivit viikossa: {list}',
   'health.deletedWeeks': 'Poistetut rivit viikossa: {list}',
   'health.codePending': 'GitHub laskee vielä viikoittain lisättyjä ja poistettuja rivejä: avaa paneeli uudelleen hetken päästä.',

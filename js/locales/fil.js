@@ -643,6 +643,7 @@ GB.i18n.define('fil', {
   'health.issueWeeks': 'Mga issue na binuksan kada linggo: {list}',
   'health.prCloseWeeks': 'Mga pull request na isinara nang hindi na-merge kada linggo: {list}',
   'health.forkWeeks': 'Mga bagong fork kada linggo: {list}',
+  'health.starWeeks': 'Mga bagong star bawat linggo: {list}',
   'health.addedWeeks': 'Mga linyang idinagdag bawat linggo: {list}',
   'health.deletedWeeks': 'Mga linyang binura bawat linggo: {list}',
   'health.codePending': 'Kinakalkula pa ng GitHub ang mga linyang idinagdag at binura bawat linggo: buksan muli ang panel maya-maya.',

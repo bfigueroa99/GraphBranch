@@ -22,6 +22,10 @@
    - Gerrit no tiene una lista de commits: cada commit se pide suelto (`commits/<sha>`, con sus padres) y la historia de
      una rama se recorre desde su cabeza, de a PARALLEL a la vez, sin volver a pedir lo que ya está. Para no cargar al
      servidor, cada historia pedida trae como mucho HISTORY commits y cada ciclo gasta como mucho CYCLE_CALLS consultas.
+     En googlesource (`<x>-review.googlesource.com`), la historia de una cabeza sale de su gitiles (`<x>.googlesource.com`,
+     `/<proyecto>/+log/<sha>?format=JSON&n=`): una consulta por tanda de hasta `depth` commits, con sus padres (ítem 243),
+     y el commit enlaza a su página de gitiles. Si gitiles falla la primera vez, o LOG_STRIKES veces seguidas, se apaga
+     para la sesión; un fallo suelto sigue commit a commit en esa llamada (walkLog).
    - Los cambios abiertos son los PRs (`changes/?q=project:"…" status:open`, hasta MAX_CHANGES siguiendo
      `_more_changes`): su número, su asunto, su rama de destino y su dueño. Los CHANGE_BRANCHES de actividad más
      reciente se dibujan además como una rama corta, `change/N`, en su último patchset (`current_revision`, con su
@@ -44,7 +48,9 @@
   const MAX_CHANGES = 200; // cambios abiertos leídos como mucho (de a 50)
   const CHANGE_BRANCHES = 20; // cambios abiertos dibujados como rama, los de actividad más reciente (ítem 242)
   const PARALLEL = 6; // commits sueltos pedidos a la vez
-  const HISTORY = 30; // commits como mucho por historia pedida
+  const HISTORY = 30; // commits como mucho por historia pedida commit a commit
+  const LOG_MAX = 100; // commits como mucho por consulta de historia a gitiles (ítem 243)
+  const LOG_STRIKES = 3; // fallos seguidos de gitiles que lo apagan para la sesión (o el primero, si nunca respondió)
   const CYCLE_CALLS = 60; // consultas de commits como mucho por ciclo
   const LOADS = 4; // ramas por ciclo que se cargan de la lista de espera
   const WAIT_429 = 60000;
@@ -71,6 +77,18 @@
     return m ? `${m[1]}T${m[2]}.${(m[3] || '0').padEnd(3, '0').slice(0, 3)}Z` : '';
   };
 
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** Una fecha de gitiles (`Mon Dec 21 07:52:58 2026 -0800`, con su zona) en ISO y en UTC, o ''. Sin `Date.parse`, que
+      cada motor lee a su manera. */
+  const gitilesDate = (s) => {
+    const m = /^[A-Z][a-z]{2} ([A-Z][a-z]{2}) {1,2}(\d{1,2}) (\d\d):(\d\d):(\d\d) (\d{4}) ([+-])(\d\d)(\d\d)$/.exec(String(s || ''));
+    const mon = m ? MONTHS.indexOf(m[1]) : -1;
+    if (mon < 0) return '';
+    const off = (m[7] === '-' ? -1 : 1) * (Number(m[8]) * 60 + Number(m[9])) * 60000;
+    const t = Date.UTC(Number(m[6]), mon, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])) - off;
+    return Number.isFinite(t) ? new Date(t).toISOString() : '';
+  };
+
   /** Una respuesta del proceso principal con la forma de la de `fetch` (lo que lee `request`). */
   const asResponse = (r) => {
     const status = Number(r?.status) || 0;
@@ -91,6 +109,11 @@
       this.data.repo.host = 'gerrit';
       this.data.repo.private = false;
       this.calls = 0; // consultas de commits de este ciclo
+      // la historia por gitiles (ítem 243): solo en googlesource, donde `<x>-review` tiene su gitiles en `<x>`
+      const gs = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)-review\.googlesource\.com$/.exec(host);
+      this.gitiles = gs ? `https://${gs[1]}.googlesource.com` : null;
+      this.logOk = false; // gitiles ya respondió una vez en esta sesión
+      this.logFails = 0; // fallos seguidos de gitiles
       // las consultas van por el proceso principal de la app de escritorio, cortadas si la fuente se detiene
       this.fetcher = (url, opts) => this.viaDesktop(url, opts);
       for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncMilestones', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
@@ -198,7 +221,7 @@
       const p = enc(this.project);
       if (kind === 'change') return `${o}/c/${this.project.split('/').map(enc).join('/')}/+/${Number(a)}`;
       if (kind === 'tree' || kind === 'commits') return `${o}/q/project:${p}+branch:${enc(a)}`;
-      if (kind === 'commit') return `${o}/q/commit:${a}`;
+      if (kind === 'commit') return this.gitiles ? `${this.gitiles}/${this.project.split('/').map(enc).join('/')}/+/${a}` : `${o}/q/commit:${a}`;
       if (kind === 'compare') return `${o}/q/commit:${b}`;
       return `${o}/q/project:${p}`;
     }
@@ -347,10 +370,59 @@
       return got;
     }
 
-    /** La historia de una cabeza (lo que piden fillBacklog y ensureHistory). */
+    /** La historia desde `head` en una sola consulta a gitiles (`/<proyecto>/+log/<sha>?format=JSON&n=`), con los padres
+        de cada commit; `added` recibe los que entraron. Devuelve cuántos entraron, o -1 si no se pudo usar gitiles: sin
+        gitiles, sin consultas en el ciclo, o un fallo (no 2xx, un rechazo del proceso principal, algo que no es su JSON),
+        y quien la llama sigue commit a commit. Solo un corte de la fuente o la cuota se propagan. gitiles se apaga para
+        la sesión si falla la primera vez o LOG_STRIKES veces seguidas: un 404 suelto (un commit que gitiles todavía no
+        replicó) no lo apaga. */
+    async walkLog(head, n, added = null) {
+      if (!this.gitiles || !SHA.test(head) || this.calls >= CYCLE_CALLS) return -1;
+      this.calls++;
+      const url = `${this.gitiles}/${this.project.split('/').map(enc).join('/')}/+log/${head}?format=JSON&n=${Math.max(1, Math.min(LOG_MAX, n))}`;
+      let data = null;
+      try {
+        const { res, body } = await this.request(url, { raw: true });
+        this.cost++;
+        if (res.status === 429) throw this.toError(res, body);
+        if (res.ok) {
+          const t = String(body || '');
+          try {
+            data = JSON.parse(t.startsWith(PREFIX) ? t.slice(PREFIX.length) : t);
+          } catch {
+            data = null;
+          }
+        }
+      } catch (err) {
+        if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+        data = null;
+      }
+      if (!Array.isArray(data?.log)) {
+        this.logFails++;
+        if (!this.logOk || this.logFails >= LOG_STRIKES) this.gitiles = null;
+        return -1;
+      }
+      this.logOk = true;
+      this.logFails = 0;
+      let got = 0;
+      for (const c of data.log) {
+        if (!SHA.test(c?.commit) || this.data.commits.has(c.commit)) continue;
+        const parents = (Array.isArray(c.parents) ? c.parents : []).filter((p) => SHA.test(p)).map((p) => ({ commit: p }));
+        const name = typeof c.author?.name === 'string' ? c.author.name : '';
+        const date = gitilesDate(c.committer?.time) || gitilesDate(c.author?.time);
+        // a la forma de un commit de la API de Gerrit, la que lee addCommit
+        const g = { commit: c.commit, parents, author: { name, date: '' }, committer: { date: '' }, message: typeof c.message === 'string' ? c.message : '' };
+        if (!this.addCommit(g, { author: gitilesDate(c.author?.time) || date, committer: date })) continue;
+        got++;
+        added?.add(c.commit);
+      }
+      return got;
+    }
+
+    /** La historia de una cabeza (lo que piden fillBacklog y ensureHistory): por gitiles si lo hay, si no commit a commit. */
     async fetchBranch(sha) {
       if (!SHA.test(sha)) return null;
-      await this.walk([sha], Math.min(this.depth, HISTORY));
+      if (!this.data.commits.has(sha) && (await this.walkLog(sha, this.depth)) < 0) await this.walk([sha], Math.min(this.depth, HISTORY));
       return this.data.commits.has(sha) ? sha : null;
     }
 
@@ -363,16 +435,17 @@
     }
 
     /** Pasa un commit de Gerrit a la forma que entiende la fuente de GitHub. */
-    addCommit(c) {
+    addCommit(c, iso = null) {
       if (!SHA.test(c?.commit)) return false;
       const name = typeof c.author?.name === 'string' ? c.author.name.slice(0, 100) : '';
-      const date = isoDate(c.committer?.date) || isoDate(c.author?.date);
+      // `iso`: las fechas ya leídas (las de gitiles, que vienen en otro formato)
+      const date = iso ? iso.committer : isoDate(c.committer?.date) || isoDate(c.author?.date);
       const message = typeof c.message === 'string' && c.message ? c.message : typeof c.subject === 'string' ? c.subject : '';
       return super.addCommit({
         sha: c.commit,
         parents: (Array.isArray(c.parents) ? c.parents : []).filter((p) => SHA.test(p?.commit)).map((p) => ({ sha: p.commit })),
         html_url: this.link('commit', c.commit),
-        commit: { message, author: { name, date: isoDate(c.author?.date) || date }, committer: { date } },
+        commit: { message, author: { name, date: (iso ? iso.author : isoDate(c.author?.date)) || date }, committer: { date } },
         author: { login: name || null, avatar_url: null },
       });
     }
@@ -386,7 +459,7 @@
       const spent = this.calls; // «Cargar más» tiene su propia tanda: no gasta ni libera las del ciclo
       this.calls = 0;
       try {
-        await this.walk([from], Math.min(this.depth, HISTORY), added);
+        if ((await this.walkLog(from, this.depth, added)) < 0) await this.walk([from], Math.min(this.depth, HISTORY), added);
       } finally {
         this.calls = spent;
       }

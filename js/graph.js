@@ -170,6 +170,8 @@
       // claves de Jira (ítem 244) del nombre de la rama y del título de su PR que el mensaje no trae ya enlazadas
       const jiraKeys = ctx.jira && GB.jira ? GB.jira.keys(branch, pr?.title).filter((k) => !GB.jira.keys(U.firstLine(c.message)).includes(k)) : [];
       if (jiraKeys.length) rows.push(`<span class="tip-jira">Jira: ${GB.jira.links(jiraKeys, ctx.jira, (k) => tr('jira.open', { key: k }))}</span>`);
+      // ítem 260: con la ficha abierta (no al pasar el puntero), una consulta dice por delante y por detrás; ver fillAhead
+      if (pin && ctx.canAhead?.(branch)) rows.push(`<span class="tip-ahead" role="status" data-branch="${U.esc(branch)}">${U.esc(tr('tip.aheadBusy'))}</span>`);
       const queue = queueText(pr?.queue);
       if (queue) rows.push(`<span class="tip-queue">${U.esc(queue)}</span>`);
       if (pr?.reviewers?.length) {
@@ -319,6 +321,26 @@
         delete b.dataset.busy;
       }
     });
+  }
+
+  /** Llena «por delante y por detrás» de la ficha recién abierta (ítem 260): `load(nombre)` da `{ base, ahead, behind }` o
+      null (la línea se va). Si mientras tanto se abrió otra ficha, la línea ya no está en la página y no se toca nada. */
+  async function fillAhead(view, load) {
+    const row = view.tip.querySelector('.tip-ahead');
+    if (!row) return;
+    let html = '';
+    try {
+      const r = await load?.(row.dataset.branch);
+      if (r) html = i18n.html('tip.ahead', { base: U.truncate(r.base, 28), ahead: U.fmtNum(r.ahead), behind: U.fmtNum(r.behind) });
+    } catch (e) {
+      console.warn('No se pudo comparar la rama:', e?.message || e);
+      html = U.esc(tr('tip.aheadFail'));
+    }
+    if (!row.isConnected) return;
+    if (html) row.innerHTML = html;
+    else row.remove();
+    view.tipBox = null; // cambió de tamaño: se vuelve a medir y a ubicar
+    if (!view.tip.hidden) view.placeTip();
   }
 
   /** Conecta el botón "Fijar" de un tooltip con la acción de la app. */
@@ -2245,6 +2267,7 @@
       this.tipSha = sha;
       if (pin) this.pinned = { sha };
       this.placeTip();
+      if (pin) fillAhead(this, this.opts.onAhead);
     }
 
     placeTip() {
@@ -2301,5 +2324,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, fillAhead, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

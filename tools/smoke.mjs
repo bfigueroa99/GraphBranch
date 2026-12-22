@@ -1896,6 +1896,16 @@ if (seccion('Escritorio (1280×800)'))
     await page.keyboard.press('Escape');
   }));
 
+  await step(page, 'por delante y por detrás (ítem 260): la ficha abierta de una rama lo dice frente a main', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    const row = await openBranchTip(page, '.tip-ahead');
+    await page.waitForFunction(() => /\d/.test(document.querySelector('#graph .tip .tip-ahead')?.textContent || ''), null, { timeout: T(3000) });
+    const said = (await row.textContent()).trim();
+    if (!/^Frente a main: [\d.]+ por delante · [\d.]+ por detrás$/.test(said)) throw new Error(`la ficha de una rama dice «${said}»`);
+    await page.keyboard.press('Escape');
+  });
+
   await step(page, 'firma de los commits: la ficha de un commit dice su firma, y la salud cuenta los de main sin firma verificada y lleva a cada uno', async () => {
     // la demo firma cada commit como lo diría GitHub (ítem 230): verificada, sin firma o firmado sin verificar con su motivo
     await page.keyboard.press('Escape');
@@ -6035,8 +6045,48 @@ if (seccion('Fijar una rama con el teclado'))
     if (!back.head) throw new Error(`${view}: tras Esc, el foco quedó en ${back.tag}`);
   };
   await step(page, 'Enter en una etiqueta lleva el foco a su ficha (2D), y Esc lo devuelve', () => focusRoundTrip('2d', '#graph svg .head[role=button]'));
-  if (await page.locator('#graph3d canvas').count())
+  if (await page.locator('#graph3d canvas').count()) {
     await step(page, 'Enter en una etiqueta lleva el foco a su ficha (3D), y Esc lo devuelve', () => focusRoundTrip('3d', '#graph3d .g3-head'));
+    await step(page, 'por delante y por detrás (ítem 260): también en la ficha 3D, con lo que cuenta GitHub y sin preguntar dos veces', async () => {
+      const asked = [];
+      let falla = false;
+      const responder = (route) => {
+        asked.push(route.request().url());
+        // sin las cuentas también es un fallo, y no deja un error de red en la consola
+        if (falla) return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ahead_by: 312, behind_by: 45, commits: [] }) });
+      };
+      await page.route('**/repos/o/f/compare/**', responder);
+      try {
+        await page.waitForSelector('#graph3d .g3-head:not(.default)', { state: 'attached', timeout: T(5000) });
+        await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+        await page.waitForTimeout(300);
+        if (asked.length || (await page.$('#graph3d .tip-ahead'))) throw new Error('al pasar el puntero, sin abrir la ficha, ya compara');
+        await page.waitForSelector('#graph3d .g3-head.default', { state: 'attached', timeout: T(5000) });
+        await page.$eval('#graph3d .g3-head.default', (h) => h.click());
+        const deMain = await page.evaluate(() => ({ ficha: !!document.querySelector('#graph3d .tip:not([hidden]) .tip-actions'), linea: !!document.querySelector('#graph3d .tip-ahead') }));
+        if (!deMain.ficha || deMain.linea || asked.length) throw new Error(`la ficha de main: ${JSON.stringify(deMain)}, ${asked.length} consultas`);
+        await page.keyboard.press('Escape');
+        // un fallo se dice en la ficha y no queda guardado: la siguiente vez se pregunta de nuevo
+        falla = true;
+        await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.click());
+        await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-ahead')?.textContent === GB.i18n.t('tip.aheadFail'), null, { timeout: T(8000) });
+        await page.keyboard.press('Escape');
+        falla = false;
+        asked.length = 0;
+        for (let i = 0; i < 2; i++) {
+          await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.click());
+          await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-ahead')?.textContent === 'Frente a main: 312 por delante · 45 por detrás', null, { timeout: T(3000) }).catch(async () => {
+            throw new Error(`la ficha 3D dice «${await page.evaluate(() => document.querySelector('#graph3d .tip')?.textContent.replace(/\s+/g, ' ').trim())}»`);
+          });
+          await page.keyboard.press('Escape');
+        }
+      } finally {
+        await page.unroute('**/repos/o/f/compare/**', responder);
+      }
+      if (asked.length !== 1) throw new Error(`abrir dos veces la misma ficha preguntó ${asked.length} veces: ${asked.join(' ')}`);
+    });
+  }
   await page.context().close();
 }
 

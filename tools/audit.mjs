@@ -67,7 +67,7 @@ export const TIPOS = {
 /** Presupuestos de las medidas en un Chromium sin GPU (SwiftShader), como el de las sesiones del loop.
     Medido el 2026-10-13 sobre f7749bd: carga 2,9 s, 3 tareas largas (2,3 s), 1.113 nodos, 4,3 cuadros
     por segundo en 3D y 38 en 2D. Con margen para no saltar por ruido: se pasan si algo se rompió. */
-export const PRESUPUESTO = { cargaMs: 6000, tareasLargasMs: 4000, nodosDOM: 4000, heapMB: 150, fps3d: 2, fps2d: 10 };
+export const PRESUPUESTO = { cargaMs: 6000, tareasLargasMs: 2500, nodosDOM: 4000, heapMB: 150, fps3d: 2, fps2d: 10 };
 
 /** Consultas de más que la puerta tolera sobre la base: según si la historia de las otras ramas llega
     antes o después de que termine la ventana, abrir el repo simulado costó 5 o 7 (medido el 2026-10-13). */
@@ -123,14 +123,17 @@ export function comparar(hallazgos, base, medidas = {}) {
 /** Las medidas de las tareas largas, partidas en la carga y la ventana en que se miden los cuadros por segundo
     (iteración 347). Sin GPU, el 3D dibuja cerca de 20 cuadros por segundo, y un cuadro de más de 50 ms es una tarea
     larga: contadas juntas, la misma versión daba 2015 ms (29 tareas) o 4390 (67) según el cuadro cayera a un lado u otro
-    de los 50 ms, y pasaba el presupuesto por eso. La carga (`tareasLargasMs`, `tareas`, la mayor) es lo que se juzga y se
-    compara; la ventana (`tareasLargasVentanaMs`) queda informativa: esos cuadros ya los mide `fps3d`. `carga` y `fin`
-    son las cuentas acumuladas ({ n, ms, max }) al empezar y al terminar la ventana. */
+    de los 50 ms, y pasaba el presupuesto por eso. La suma de la carga (`tareasLargasMs`, `tareasLargas`) es lo que se
+    juzga y se compara; la de la ventana (`tareasLargasVentanaMs`) queda informativa: esos cuadros ya los mide `fps3d`. La
+    mayor (`tareaLargaMaxMs`) es la de toda la medida, carga y ventana: si el estreno de los programas del 3D (la
+    regresión de la iteración 323) cae dentro de la ventana, se sigue viendo. El observador de tareas largas avisa un
+    poco después de que terminan: una de la carga que todavía no llegó al empezar la ventana cuenta como de la ventana.
+    `carga` y `fin` son las cuentas acumuladas ({ n, ms, max }) al empezar y al terminar la ventana. */
 export function medidasTareas(carga, fin) {
   return {
     tareasLargasMs: Math.round(carga.ms),
     tareasLargas: carga.n,
-    tareaLargaMaxMs: Math.round(carga.max),
+    tareaLargaMaxMs: Math.round(Math.max(carga.max, fin.max)), // la mayor, de toda la medida: el primer cuadro 3D puede caer en la ventana
     tareasLargasVentanaMs: Math.round(Math.max(0, fin.ms - carga.ms)),
     tareasLargasVentana: Math.max(0, fin.n - carga.n),
   };

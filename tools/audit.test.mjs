@@ -255,11 +255,14 @@ test('las tareas largas de la carga se miden aparte de las de la ventana de cuad
   const carga = { n: 4, ms: 900.4, max: 198.2 };
   const fin = { n: 61, ms: 3900.6, max: 198.2 };
   assert.deepEqual(medidasTareas(carga, fin), { tareasLargasMs: 900, tareasLargas: 4, tareaLargaMaxMs: 198, tareasLargasVentanaMs: 3000, tareasLargasVentana: 57 });
+  // la mayor es la de toda la medida: un primer cuadro 3D de 690 ms que cae en la ventana (la regresión de la 323) se ve
+  assert.equal(medidasTareas(carga, { n: 5, ms: 1590, max: 690 }).tareaLargaMaxMs, 690);
   // la ventana no entra en el presupuesto ni en --comparar: esos cuadros ya los miden fps3d y fps2d
   const fuera = presupuestos({ ...medidasTareas(carga, fin), cargaEquipo: 0 });
   assert.deepEqual(fuera, [], 'una ventana de cuadros lentos no pasa el presupuesto de la carga');
   assert.deepEqual(compararMedidas({ tareasLargasVentanaMs: 1000 }, { tareasLargasVentanaMs: 4000 }), []);
   assert.equal(medidasTareas({ n: 0, ms: 0, max: 0 }, { n: 0, ms: 0, max: 0 }).tareasLargasVentanaMs, 0);
-  // el presupuesto de la carga sigue: 4000 ms de tareas largas al cargar sí se dicen
-  assert.equal(presupuestos({ ...medidasTareas({ n: 30, ms: 4500, max: 300 }, { n: 30, ms: 4500, max: 300 }), cargaEquipo: 0 })[0]?.donde, 'tareasLargasMs');
+  // el presupuesto de la carga sigue, y más apretado (antes 4000 para carga y ventana juntas; la carga sola da unos 1500)
+  assert.equal(PRESUPUESTO.tareasLargasMs, 2500);
+  assert.equal(presupuestos({ ...medidasTareas({ n: 20, ms: 2600, max: 300 }, { n: 20, ms: 2600, max: 300 }), cargaEquipo: 0 })[0]?.donde, 'tareasLargasMs');
 });

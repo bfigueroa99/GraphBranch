@@ -504,8 +504,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 20. [Accesibilidad] Salud del repo: la línea «GitHub todavía está calculando las líneas por semana» (`#hl-codepending`) aparece después de abrir el panel, cuando responde el 202, sin región viva: quien usa lector de pantalla no se entera de que hay que volver a abrir el panel (WCAG 4.1.3, menor). Anunciarla con un `role="status"` que exista desde la apertura. Reproducción: API simulada con 202 en `/stats/code_frequency`, `?repo=o/r&health=1` → `#hl-codepending` sin `role`/`aria-live` ni ancestro vivo.
 
 21. [QA] La práctica a mitad de un conflicto de merge (iteración 289, revisión): `restore login.js` y `restore .` salen bien sin hacer nada y `restore --staged login.js` da «pathspec did not match» (git: `error: path 'login.js' is unmerged`); `reset --soft` funciona y vacía la fusión (git: `fatal: Cannot do a soft reset in the middle of a merge.`, igual que ya pasaba con `merge --no-commit`); `pull` hace el fetch y después dice «Already up to date.» o «You have not concluded your merge» (git: `error: Pulling is not possible because you have unmerged files.` sin traer nada); `stash` a secas da el error de `checkout` y no el «Cannot save the current index state» de git. Reproducción: `?practice=16`, `merge feature` y cada comando.
-    de REST), así que no sale el rótulo «Repo vacío» de la iteración 287. Fijar qué muestra ese caso y darle el mismo estado.
-    Reproducción: `connect(gh, 'tok')` en `tools/github.test.mjs` con `/graphql` devolviendo el repo sin ramas → sin error `empty`.
 
 22. [Seguridad] El sha de un padre entra literal en la consulta GraphQL de historia (`object(oid: "…")` de `historyQuery` en `js/sources/github.js`, de antes y que ahora usa también «Cargar más»; iteración 293, revisión de seguridad): una API hostil (un `?api=` de GitHub Enterprise comprometido) podría cambiar la consulta, aunque solo hacia su propio host, con el mismo token y sin mutaciones. Reproducción: un commit falso con `parents: [{ oid: 'x") { __typename } } #' }]` en una prueba de `tools/github.test.mjs` y mirar la consulta enviada. Arreglo: pasar los oid como variables `GitObjectID!` (o validarlos como hex de 40).
 23. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
@@ -803,19 +801,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 
 ### 2026-12-22 · Iteración 355 · Mantenimiento · QA
 
-- **Arreglo: un repo de GitHub vacío también se dice «Repo vacío» con token** (pendiente 21). Con token la carga va por GraphQL, que a un repo sin ningún commit responde 200 sin rama por defecto y sin ramas (no el 409 «Git Repository is empty» de REST), y la página quedaba «en vivo» con el grafo vacío y sin decir por qué. Ahora ese caso da el mismo error `empty` que REST: el indicador dice «Repo vacío», la vista avisa que todavía no tiene commits, se vuelve a mirar cada minuto (no cada pocos segundos), no cuenta como fallo y no se pasa a REST; el primer push lo llena. El error lo arma un solo método para los dos caminos. README: la línea del repo vacío ya no dice que con token falta el rótulo.
+- **Arreglo: un repo de GitHub vacío también se dice «Repo vacío» con token** (pendiente 21). Con token la carga va por GraphQL, que a un repo sin ningún commit responde 200 sin rama por defecto y sin ramas (no el 409 «Git Repository is empty» de REST), y la página quedaba «en vivo» con el grafo vacío y sin decir por qué. Ahora ese caso da el mismo error `empty` que REST: el indicador dice «Repo vacío», la vista avisa que todavía no tiene commits, se vuelve a mirar cada minuto (no cada pocos segundos), no cuenta como fallo y no se pasa a REST; el primer push lo llena. El error lo arma un solo método para los dos caminos. README: las líneas del repo vacío y de «Error del servicio» ya no dicen que con token falta el rótulo.
 - **Reproducción:** `node --test --test-name-pattern="repo vacío con token" tools/github.test.mjs` → `expected: 1, actual: 0` (ningún error `empty` con token).
 - **Hallazgos:** 1 nuevo (pendiente 35: un proyecto vacío de GitLab tampoco dice «Repo vacío», y Codeberg, Bitbucket y Azure DevOps no usan ese error), visto con una sonda en `tools/gitlab.test.mjs` (`connect(fakeGitLab())` sin push → sin error y «en vivo»); 0 a la base de la auditoría.
 - **Pruebas que fallan sin el arreglo:** «un repo vacío con token (GraphQL: sin rama por defecto ni ramas) se dice vacío, como por REST», en `tools/github.test.mjs`: el error `empty`, el estado «Repo vacío», que sigue en GraphQL, el reintento de un minuto, sin contarlo como fallo, y que el primer push lo llena.
-- README: la línea del repo vacío, con el camino de GraphQL.
+- README: la línea del repo vacío, con el camino de GraphQL, y la de «Error del servicio» sin la excepción que ya no hay.
 - QA: repo vacío con token y sin token (las dos pruebas de `tools/github.test.mjs`), y el mismo borde en GitLab con una sonda (el pendiente nuevo); auditoría: con la puerta.
 - Skills: no aplica: un arreglo en la fuente de GitHub.
 - Arena: no aplica: una forma (el mismo error que REST).
 - Guías: ninguna: la reproducción es la prueba nueva, vista fallar sin el arreglo.
 - Sentry: sin acceso
-- OMC: plan=— · revisión=pendiente · verificación=—
+- OMC: plan=— · revisión=5 hallazgos (2 arreglados, 3 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (`all` cuenta todas las ramas sin el filtro, así que un filtro no da «vacío»; sin pasar a REST; el listado a medias vuelve a empezar; la prueba, vista fallar sin el arreglo), sin CRITICAL ni HIGH: MEDIUM, dos líneas del pendiente 21 quedaron colgando bajo el nuevo 21 (quitadas); MEDIUM, otra línea del README decía que el repo vacío con token salía sin su rótulo (corregida); LOW, un repo ya cargado que pierde todas sus ramas muestra «Repo vacío» junto al grafo viejo (dicho, raro); LOW, un repo con tags y sin ramas también se dice vacío con token, y por REST no (dicho: es lo correcto para quien lo mira); LOW, la línea Validado (completada) · verificación=—
 - Reclamo: loop/355, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1092 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 39 e2e en verde.
 - **Siguiente:** iteración 356, expansión: ítem 254 (Tamaño de los PRs abiertos, Análisis)
 

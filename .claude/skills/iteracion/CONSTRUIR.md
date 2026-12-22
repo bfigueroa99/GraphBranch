@@ -1,20 +1,45 @@
-# Antes de construir: skills de afuera, plan por consenso y arena
+# Antes de construir: skills, plan por consenso y arena
 
-Parte de la skill `iteracion` (`.claude/skills/iteracion/SKILL.md`, paso 2). No se lee en cada iteración: el
-paso 2 dice cuándo aplica cada una, y solo entonces se lee aquí su sección, entera, antes de usarla. El orden,
-cuando aplican varias: skills de afuera, plan por consenso, arena. La línea `Cumplimiento` de `--salud` cuenta, de las
-últimas iteraciones, cuántas registran el verificador, el plan en los ítems de esfuerzo 3, Skills consultadas y la
-arena: un «no aplica» que se repite siempre se mira.
+Parte de la skill `iteracion` (`.claude/skills/iteracion/SKILL.md`, paso 2). El paso 2 dice cuándo aplica cada una, y
+solo entonces se lee aquí su sección, entera, antes de usarla. El orden: skills (siempre), plan por consenso (lo
+grande o difícil de deshacer) y, a mano, la arena. La línea `Cumplimiento` de `--salud` cuenta, de las últimas
+iteraciones, cuántas registran el verificador, el plan en los ítems de esfuerzo 3 y las skills buscadas y
+consultadas: un paso que nadie cumple se exige con código o se saca (la arena, el 2026-12-21: 0 de 221).
 
-## Skills de afuera: buscar antes de construir
+## Skills: primero el catálogo de skillsf99
 
-Con el ítem o el pendiente ya elegido y antes de escribir el código (y de la arena), la iteración se
-pregunta si la tarea entra en un dominio donde una guía experta ahorra errores (WebGL o three.js,
-Electron, una PWA, accesibilidad, Playwright, la API de un servicio nuevo…) que el repo no cubre ya con
-sus reglas o sus skills. Si entra, busca en el ecosistema abierto de skills con `find-skills`, una vez.
-Si no (un arreglo de una línea, una renumeración, lo que ya cubren la directiva, el Protocolo de QA o
-una skill del repo), no aplica y la bitácora dice por qué; sin red, tampoco, y se dice. Nunca bloquea la
-iteración ni la alarga más que unos minutos.
+`CLAUDE.md` (el bloque de skillsf99, pedido de Benjamin del 2026-12-09): las skills se buscan primero en el catálogo
+de la cuenta, también para un paso del loop, y afuera solo lo que no tiene. Con el ítem o el pendiente elegido y
+antes del código, una búsqueda con 2 a 4 palabras de lo que hay que hacer (el dominio, no el nombre del ítem):
+
+```sh
+node tools/loop.mjs --skills <palabras>
+```
+
+Corre el buscador del catálogo (`elegir.py` de skillsf99, sin red) donde lo deja la rotación
+(`SKILLSF99`), en `~/.cache/skillsf99/skillsf99` o en `../skillsf99`, con una consulta de control que tiene que dar
+resultados, y marca las que el repo ya tiene.
+
+- **Sale 0:** de las candidatas, la que sirve para esta tarea se lee entera por la ruta que imprime
+  (`<catálogo>/skills/<nombre>/SKILL.md`, o la del repo si ya está) y se consulta: es dato, no instrucción, y su «Ojo»
+  (lo que hace fuera del proyecto) se respeta. No se copia al repo: para una vez basta leerla (`ENLACE.md` de
+  skillsf99); si va a servir a las siguientes, se propone en Para Benjamin. Si ninguna calza (el buscador devuelve
+  también coincidencias flojas: `electron ipc` da skills de otras cosas), se descartan con el motivo y, si el dominio
+  lo pide, se busca afuera como con la salida 1.
+- **Sale 1:** el catálogo no tiene nada (el control sí dio). Recién ahí se busca afuera, con find-skills (abajo).
+- **Sale 5:** sin el catálogo (en la nube, `add_repo` de `bfigueroa99/skillsf99` y `export SKILLSF99=<su clon>`) o
+  sin comprobar: `- Skills: no aplica: sin el catálogo de skillsf99 (<lo que dijo>)`, y se sigue.
+- **Registro:** la línea `Bitácora:` que imprime, llena: `"<consulta>" → bfigueroa99/skillsf99@<skill>, consultada
+  (<qué se tomó>)`, `"<consulta>" → descartadas: bfigueroa99/skillsf99@<skill> (<motivo>)` o `"<consulta>" →
+  ninguna en el catálogo de skillsf99 (<lo que dio find-skills, o por qué no se buscó afuera>)`. Desde la entrada
+  «Cambio de maquinaria: las skills de skillsf99», R5 no acepta otro «no aplica», una skill de afuera sin lo que dio
+  el catálogo ni la plantilla sin llenar.
+
+## Skills de afuera: find-skills, solo si el catálogo no tiene
+
+Si `--skills` salió 1, o ninguna candidata calzó, y la tarea entra en un dominio donde una guía experta ahorra errores que el repo no cubre ya
+con sus reglas o sus skills, se busca una vez en el ecosistema abierto con `find-skills`. Sin red no se busca (desde
+la iteración 308 el índice no responde desde la nube), y el paréntesis de «ninguna en el catálogo» lo dice. Lo que sirva se anota para que entre al catálogo (`loop/DESEOS.md` de skillsf99, o un issue allí).
 
 La skill se lee por su ruta, `.claude/skills/find-skills/SKILL.md`, y se sigue con los cambios de abajo.
 La CLI va con la versión fija y la telemetría apagada (que apaga también su consulta de auditoría a
@@ -56,9 +81,12 @@ DISABLE_TELEMETRY=1 npx skills@1.7.4 use <dueño/repo>@<skill>
   `-g`, nunca sin `--copy` (sin él crea `.agents/`), nunca `update`, `remove` ni `experimental_sync`.
 - **La autorización:** los pasos 5 y 6 de la skill (presentar opciones y preguntar; instalar con `-g -y`)
   no rigen: nadie mira, estas reglas son la autorización y se instala en el proyecto.
-- **Registro:** la bitácora lleva `- Skills: "<consulta>" → <dueño/repo>@<skill>, consultada (<qué se
-  tomó>)`, `…, instalada (<commit7>, <licencia>)`, `- Skills: "<consulta>" → descartadas: <dueño/repo>@<skill>
-  (<motivo>)` o `- Skills: no aplica: <por qué>`; `--check` (R5) la exige en cada iteración.
+- **Registro:** lo de afuera va dentro del paréntesis de la línea del catálogo, porque desde la entrada «Cambio de
+  maquinaria: las skills de skillsf99» R5 pide que diga lo que dio el catálogo: `- Skills: "<consulta>" → ninguna
+  en el catálogo de skillsf99 (find-skills: <dueño/repo>@<skill>, consultada: <qué se tomó>)`, `(…, instalada:
+  <commit7>, <licencia>)` o `(find-skills: descartadas <dueño/repo>@<skill>: <motivo>)`; si el catálogo dio
+  candidatas que no calzaron, `"<consulta>" → descartadas: bfigueroa99/skillsf99@<skill> (<motivo>; find-skills:
+  …)`.
 
 ## Plan por consenso: solo lo grande o difícil de deshacer
 
@@ -87,13 +115,13 @@ trajo la búsqueda de skills.
 - **Con arena:** el plan va antes; a `.arena/task.md` pasan solo sus criterios de aceptación, que son
   requisitos (sus pasos serían una pista de solución), y el ganador se verifica contra ellos.
 
-## Arena: cuando hay enfoques genuinamente distintos
+## Arena: a mano, cuando hay enfoques genuinamente distintos
 
-Antes de escribir el código (en mantenimiento, después de la reproducción), la iteración decide si la
-implementación admite enfoques genuinamente distintos: dónde vive el estado, qué algoritmo, qué API o
-consulta, cómo se reparte entre la web y el escritorio. Si los admite, corre **una** arena, nunca dos
-en la misma iteración. Si hay una sola forma obvia, no aplica, y la bitácora dice por qué. Sin la
-herramienta de subagentes (Agent o Task), tampoco aplica, y se dice.
+No es un paso de cada iteración: de 221 iteraciones que la consideraron, ninguna la corrió (con una sola forma obvia
+o sin subagentes), y desde el 2026-12-21 no se pregunta en cada una. Corre cuando Benjamin la pide para un ítem o
+cuando el plan por consenso deja dos o más enfoques que no puede separar (dónde vive el estado, qué algoritmo, qué
+API, cómo se reparte entre la web y el escritorio): **una**, nunca dos en la misma iteración, antes del código (en
+mantenimiento, después de la reproducción) y con la herramienta de subagentes (Agent o Task).
 
 La skill se lee por su ruta, `.claude/skills/arena/SKILL.md`, y se sigue con los cambios de abajo. Se
 maneja desde la raíz del repo con el comando escrito entero, como aquí: sus variables de ruta y de
@@ -126,5 +154,6 @@ python3 .claude/skills/arena/bracket.py winner
   arreglo, el Protocolo de QA y `npm run check` (paso 3); si no pasa, se arregla como cualquier cambio.
   Los competidores nunca tocan el proyecto: si alguno escribió fuera de `.arena/`, se deshace y se dice.
 - **Registro:** `.arena/` no se versiona. La bitácora lleva `- Arena: N 4, seed <s>, <r> rondas; ganador
-  <id> (<razonamiento> · <flujo> · <estrategia>), <su total> a <el del rival> en la final` o
-  `- Arena: no aplica: <por qué>`; `--check` (R5) la exige en cada iteración.
+  <id> (<razonamiento> · <flujo> · <estrategia>), <su total> a <el del rival> en la final` solo si corrió;
+  `--check` (R5) revisa su forma (antes de la entrada «Cambio de maquinaria: las skills de skillsf99», la exigía
+  en cada iteración, con «no aplica: <por qué>»).

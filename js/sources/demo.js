@@ -83,7 +83,8 @@
         loaded: false,
       };
       this.C = GB.demoContent[i18n.locale] || GB.demoContent[i18n.locale.split('-')[0]] || GB.demoContent.en;
-      this.rnd = mulberry32(Date.now() % 100000);
+      // el azar de cada demo; las pruebas del navegador lo fijan para que una segunda carga (o repetir un fallo) dé la misma
+      this.rnd = mulberry32(Number.isInteger(window.__gbDemoSeed) ? window.__gbDemoSeed : Date.now() % 100000);
       this.prSeq = 30;
       this.issueSeq = 85;
       this.release = [1, 4, 0];

@@ -662,12 +662,26 @@
        `antialias`, el del nivel con que se va a armar (quality.js): el renderer se queda con este contexto. */
     static supported(antialias = true) {
       if (!window.THREE || !THREE.OrbitControls) return false;
+      const old = Graph3D.probe; // la prueba de otro nivel, si la hay: sirve si pide lo mismo, y si no, se suelta
+      if (old?.antialias === !!antialias && !old.context.isContextLost()) return true;
       try {
+        old?.context.getExtension('WEBGL_lose_context')?.loseContext();
         const canvas = document.createElement('canvas');
         const attrs = { alpha: true, depth: true, stencil: true, antialias: !!antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
         const context = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
-        Graph3D.probe = context ? { canvas, context } : null;
+        Graph3D.probe = context ? { canvas, context, antialias: !!antialias } : null;
         return !!context;
+      } catch {
+        return false;
+      }
+    }
+
+    /** El contexto que dejó `supported`, ¿lo dibuja el procesador? Si el navegador no dice con qué, no. */
+    static software() {
+      const gl = Graph3D.probe?.context;
+      try {
+        const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+        return !!gl && GB.quality.software(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       } catch {
         return false;
       }

@@ -308,6 +308,7 @@
     deviceMemory: navigator.deviceMemory,
     coarse: !!window.matchMedia?.('(pointer: coarse)').matches,
   });
+  let soft = false; // el nivel bajó porque no hay tarjeta gráfica: no se recuerda
   const blank3d = el.graph3d.cloneNode(false); // el contenedor del 3D, vacío: si se pierde el contexto, el nuevo va en otro así
   /** Arma el 3D en `level`, avisando antes que empieza (al anfitrión, o con la marca q3d-loading, que sobrevive solo a una
       pestaña que revienta) y, con su primer cuadro, que alcanzó. */
@@ -319,7 +320,7 @@
       onFirstFrame: () => {
         if (HOST) return GB.host.quality(level, 'ready');
         U.store.set('q3d-loading', null);
-        U.store.set('q3d', level);
+        if (!soft) U.store.set('q3d', level);
       },
       onFollowChange: (v) => graph === graph3d && followUI(v),
       onTogglePin: (name) => togglePin(name),
@@ -359,8 +360,19 @@
     return g;
   }
   let graph3d = null;
+  /** ¿Se puede armar el 3D en `q3d`? Sin tarjeta gráfica (una máquina virtual, un escritorio remoto, o un proceso de GPU
+      que se cayó) el procesador dibuja cada píxel: `high` queda en 15 cuadros por segundo y `low` en 40, así que baja a
+      `low`, salvo que el anfitrión haya pedido otro nivel. No se recuerda como nivel del equipo: con la tarjeta de vuelta,
+      vuelve al suyo. */
+  const fit3d = () => {
+    const ok = !!GB.Graph3D?.supported(GB.quality.params(q3d).antialias);
+    if (!ok || !['high', 'medium'].includes(q3d) || (HOST && GB.hostOptions(location.search)?.quality) || !GB.Graph3D.software()) return ok;
+    soft = true;
+    q3d = 'low';
+    return GB.Graph3D.supported(GB.quality.params(q3d).antialias);
+  };
   try {
-    if (q3d !== '2d' && GB.Graph3D?.supported(GB.quality.params(q3d).antialias)) graph3d = make3d(q3d);
+    if (q3d !== '2d' && fit3d()) graph3d = make3d(q3d);
   } catch (err) {
     console.warn('La vista 3D no está disponible:', err);
   }
@@ -5280,11 +5292,11 @@
     q3d = level;
     if (q3d !== '2d') {
       try {
-        graph3d = make3d(q3d);
+        if (fit3d()) graph3d = make3d(q3d);
       } catch (err) {
         console.warn('La vista 3D no está disponible:', err);
-        q3d = '2d';
       }
+      if (!graph3d) q3d = '2d';
     }
     director = graph3d?.director || null;
     if (graph3d) {

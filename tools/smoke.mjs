@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apply as withSentryDsn } from './sentry-web.mjs';
+import { conTarjeta } from './tarjeta.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allLangs = process.argv.includes('--langs');
@@ -87,6 +88,12 @@ const browser = listar ? null : await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 
+/* La demo siembra su azar con la hora: un fallo que dependía de lo que la demo publicó no se podía repetir. Aquí
+   todas las cargas de una corrida comparten su semilla, que cambia en cada una y sale al empezar:
+   `GB_SMOKE_SEED=<número>` la repite. */
+const semilla = /^\d+$/.test(process.env.GB_SMOKE_SEED || '') ? Number(process.env.GB_SMOKE_SEED) : Date.now() % 100000;
+if (!listar) console.log(`Demo con la semilla ${semilla} (GB_SMOKE_SEED=${semilla} la repite)`);
+
 let failures = 0;
 const fail = (msg, paso = msg) => {
   failures++;
@@ -133,8 +140,12 @@ function sinContextos() {
 }
 
 /** Abre una pestaña que anota todo error y aísla la app de lo que no es suyo. */
-async function openPage(contextOptions = {}) {
+async function openPage({ software = false, ...contextOptions } = {}) {
   const context = await browser.newContext({ reducedMotion: 'no-preference', ...contextOptions });
+  await context.addInitScript((n) => { window.__gbDemoSeed = n; }, semilla);
+  // el Chromium de las pruebas dibuja WebGL con el procesador, y así la app baja el 3D a `low` (js/quality.js): aquí dice
+  // que tiene una tarjeta (tools/tarjeta.mjs), para probar el 3D entero; `software: true` lo deja como es
+  if (!software) await context.addInitScript(conTarjeta);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(`excepción: ${e.message}`));
@@ -6520,6 +6531,34 @@ if (seccion('Calidad del 3D'))
     if (r?.antialias !== false) throw new Error(`el contexto del 3D en medium: ${JSON.stringify(r)}`);
   });
   await page.context().close();
+  const sinTarjeta = await openPage({ software: true });
+  /** Carga la demo y devuelve los niveles del 3D que se empezaron a armar, el guardado y si el botón 3D quedó apagado. */
+  const armado = async () => {
+    await sinTarjeta.goto(`${base}/index.html?lang=es`);
+    await loaded(sinTarjeta);
+    // su primer cuadro borra la marca de carga
+    await sinTarjeta.waitForFunction(() => window.__niveles?.length && localStorage.getItem('graphbranch:q3d-loading') === null, null, { timeout: T(15000) });
+    return sinTarjeta.evaluate(() => ({ niveles: window.__niveles.join(), q3d: localStorage.getItem('graphbranch:q3d'), boton: document.querySelector('#view-3d').disabled }));
+  };
+  await sinTarjeta.addInitScript(() => {
+    // antes de armar el 3D, la app anota su nivel en la marca de carga
+    window.__niveles = [];
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'graphbranch:q3d-loading' && v !== 'null') window.__niveles.push(v);
+      return real.call(this, k, v);
+    };
+  });
+  await step(sinTarjeta, 'sin tarjeta gráfica (WebGL lo dibuja el procesador), el 3D arranca en low y no lo recuerda como nivel del equipo', async () => {
+    const st = await armado();
+    const ctx = await lienzo(sinTarjeta.mainFrame());
+    if (st.niveles !== '"low"' || st.q3d !== null || st.boton || ctx?.antialias !== false) throw new Error(`el 3D sin tarjeta: ${JSON.stringify({ ...st, ctx })}`);
+    // con un nivel ya guardado de cuando sí había tarjeta: arranca igual en low y lo guardado queda como estaba
+    await sinTarjeta.evaluate(() => localStorage.setItem('graphbranch:q3d', '"high"'));
+    const otra = await armado();
+    if (otra.niveles !== '"low"' || otra.q3d !== '"high"') throw new Error(`con high guardado y sin tarjeta: ${JSON.stringify(otra)}`);
+  });
+  await sinTarjeta.context().close();
 }
 
 if (seccion('Galaxias: cortar un salto hiperespacial'))
@@ -7227,7 +7266,8 @@ if (seccion('Búsqueda desde la URL (?q=)'))
     await page.click('#search-btn');
     await page.waitForSelector('#search[open]', { timeout: T(3000) });
     const word = await page.evaluate(() => {
-      const msg = document.querySelector('#search .sr-hit .tv-msg')?.textContent || '';
+      // el más viejo de la lista: el primero puede ser uno que la demo acaba de publicar, y la segunda carga todavía no lo tiene
+      const msg = [...document.querySelectorAll('#search .sr-hit .tv-msg')].pop()?.textContent || '';
       return msg.split(/[^\p{L}\p{N}]+/u).sort((a, b) => b.length - a.length)[0] || '';
     });
     if (!word) throw new Error('no hay un mensaje del que sacar una búsqueda');

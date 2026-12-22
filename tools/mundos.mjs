@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { conTarjeta } from './tarjeta.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (name, fb) => {
@@ -308,6 +309,7 @@ async function forest(scheme) {
 
 async function valley(scheme) {
   const context = await browser.newContext({ viewport: { width: W, height: H }, colorScheme: scheme, reducedMotion: 'no-preference', deviceScaleFactor: 1 });
+  await context.addInitScript(conTarjeta); // el valle entero, no el de `low`
   const page = await context.newPage();
   page.on('pageerror', (e) => report.errores.push(`valle ${scheme}: excepción: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && report.errores.push(`valle ${scheme}: consola: ${m.text()}`));

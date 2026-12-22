@@ -374,6 +374,7 @@
     if (agentsOn && !agents) setAgentsView(false, { save }); // 3D o 2D vuelven al grafo
     view = v;
     graph = v === '3d' ? graph3d : graph2d;
+    document.getElementById('graph-skel')?.remove(); // ya hay un grafo que ocupa el escenario
     el.graph3d.hidden = v !== '3d';
     el.graph.hidden = v !== '2d';
     el.graph.parentElement.dataset.view = v; // el Replay acomoda su fecha según la vista
@@ -2422,7 +2423,8 @@
     const delta = (w, p) => (w > p ? `+${U.fmtNum(w - p)}` : w < p ? `−${U.fmtNum(p - w)}` : '±0'); // la diferencia de esta semana frente a la anterior
     // forks nuevos de la semana frente a la anterior, de la actividad ya cargada (sin consultas): solo si alguna de las dos tiene alguno
     // la semana frente a la anterior; si la actividad cargada no llega entera a la anterior (prev null), solo esta semana
-    const trend = (x, full, only) => (x.prev == null ? t(only, { week: U.fmtNum(x.week) }) : t(full, { week: U.fmtNum(x.week), prev: U.fmtNum(x.prev), delta: delta(x.week, x.prev) }));
+    const weekText = (n) => `${h.activityWeekComplete ? '' : '≥ '}${U.fmtNum(n)}`;
+    const trend = (x, full, only) => (x.prev == null ? t(only, { week: weekText(x.week) }) : t(full, { week: weekText(x.week), prev: U.fmtNum(x.prev), delta: delta(x.week, x.prev) }));
     const forkTrend = showForks && (h.forkTrend.week || h.forkTrend.prev) ? `<p class="hl-line" id="hl-forks-trend">${U.esc(trend(h.forkTrend, 'health.forksNew', 'health.forksNewOnly'))}</p>` : '';
     const forksBody = !showForks ? '' : forkTrend + (forkRows ? `<ul class="hl-list" data-list="forks">${forkRows}</ul>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
     el.healthBody.innerHTML =

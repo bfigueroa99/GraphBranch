@@ -309,11 +309,11 @@
       dir = true;
       p = p.replace(/\/+$/, '');
     }
-    // en GitLab solo la `/` del principio ancla (`internal/README.md` vale en cualquier carpeta), y un `/**` final vale
-    // como `/*`: un nivel, no todo lo de adentro
-    if (gitlab) p = p.replace(/\/\*\*$/, '/*');
+    // en GitLab solo la `/` del principio ancla (`internal/README.md` vale en cualquier carpeta), un `/**` final vale
+    // como `/*` (un nivel, no todo lo de adentro), y solo la `/` final abarca una carpeta: `/docs` es el archivo `docs`
+    if (gitlab) p = p === '**' ? '*' : p.replace(/\/\*\*$/, '/*');
     else if (p.includes('/')) anchored = true;
-    const open = !dir && !/(^|\/)\*$/.test(p); // también vale para lo que hay dentro de esa ruta
+    const open = !gitlab && !dir && !/(^|\/)\*$/.test(p); // también vale para lo que hay dentro de esa ruta
     const toks = []; // un carácter, o '?', '*', '**' y '**/'
     for (let i = 0; i < p.length; i++) {
       const ch = p[i];
@@ -321,6 +321,10 @@
       else if (p.startsWith('**/', i)) {
         toks.push({ k: '**/' });
         i += 2;
+      } else if (gitlab && p.startsWith('**', i)) {
+        // en GitLab solo `**/` cruza carpetas: `**` suelto es `*`
+        if (toks.at(-1)?.k !== '*') toks.push({ k: '*' });
+        i += 1;
       } else if (p.startsWith('**', i)) {
         toks.push({ k: '**' });
         i += 1;
@@ -385,7 +389,8 @@
       `[Nombre][2]` (con aprobaciones) y `[Nombre] @dueño…` (los dueños por defecto de la sección, para sus reglas sin
       dueños). Lo de antes de la primera sección es una sección sin nombre, y dos secciones con el mismo nombre (sin
       mirar mayúsculas) son una. Cada regla lleva su `section`, y el arreglo `sectioned`: `ownersOf` suma los dueños de
-      cada sección. Los patrones se leen como en GitLab (ver `ownerMatcher`); los de exclusión (`!`) no se leen. */
+      cada sección. Los patrones se leen como en GitLab (ver `ownerMatcher`). Un patrón de exclusión (`!ruta`, desde GitLab
+      17.11) deja sin dueños en su sección a los archivos que calzan con él, esté antes o después de las demás reglas. */
   function parseGitlabOwners(text) {
     const out = [];
     out.sectioned = true;
@@ -406,16 +411,19 @@
       if (!line || line.startsWith('#')) continue;
       const head = /^\^?\[([^\]]+)\](?:\[\d+\])?(?:\s+(.*))?$/.exec(line);
       if (head) {
+        if (!head[1].trim()) continue; // GitLab pide que la sección tenga nombre
         section = head[1].trim().toLowerCase();
         defaults = ownersFrom((head[2] || '').trim().split(/\s+/).filter(Boolean));
         continue;
       }
       const parts = line.split(/\s+/);
       const pattern = parts.shift();
-      if (pattern.startsWith('!') || /(^|[^\\])\[/.test(pattern) || pattern.length > OWNERS_PATTERN) continue;
-      if (!pattern.replace(/\/+/g, '') || /\\$/.test(pattern)) continue;
-      const own = ownersFrom(parts);
-      out.push({ pattern, owners: own.length ? own : defaults.slice(), section, test: ownerMatcher(pattern, true) });
+      const exclude = pattern.startsWith('!');
+      const path = exclude ? pattern.slice(1) : pattern;
+      if (/(^|[^\\])\[/.test(path) || path.length > OWNERS_PATTERN) continue;
+      if (!path.replace(/\/+/g, '') || /\\$/.test(path)) continue;
+      const own = exclude ? [] : ownersFrom(parts);
+      out.push({ pattern, owners: own.length || exclude ? own : defaults.slice(), section, exclude, test: ownerMatcher(path, true) });
       if (out.length >= OWNERS_RULES) break;
     }
     return out;
@@ -427,8 +435,10 @@
   function ownersOf(rules, path) {
     const clean = String(path || '').replace(/^\/+/, '');
     if (rules?.sectioned) {
+      // una sección con una exclusión que calza no da dueños (y en ella el archivo no cuenta como encontrado)
+      const excluded = new Set(rules.filter((r) => r.exclude && r.test(clean)).map((r) => r.section));
       const hit = new Map();
-      for (let i = rules.length - 1; i >= 0; i--) if (!hit.has(rules[i].section) && rules[i].test(clean)) hit.set(rules[i].section, rules[i].owners);
+      for (let i = rules.length - 1; i >= 0; i--) if (!rules[i].exclude && !excluded.has(rules[i].section) && !hit.has(rules[i].section) && rules[i].test(clean)) hit.set(rules[i].section, rules[i].owners);
       if (!hit.size) return null;
       const out = [];
       for (const sec of new Set(rules.map((r) => r.section))) for (const o of hit.get(sec) || []) if (!out.includes(o)) out.push(o);

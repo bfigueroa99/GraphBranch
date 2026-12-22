@@ -1293,6 +1293,7 @@
         this.goneHeads.set(name, { pos: it.curV.clone(), color: it.liveColor || it.data.color, t: now });
         const el = it.el;
         if (el) {
+          this.keepFocus(el);
           el.classList.add('exit');
           setTimeout(() => el.remove(), 420);
         }
@@ -1390,7 +1391,11 @@
         const it = headOf(ev);
         if (!it) return;
         // el foco cuenta si llegó con el teclado: tras un clic, la rama queda resaltada solo mientras su ficha esté abierta
-        if (ev.type === 'focusin') return void (this.hlFocus = ev.target.matches?.(':focus-visible') ? it.data.chain : null);
+        if (ev.type === 'focusin') {
+          this.hlFocus = ev.target.matches?.(':focus-visible') ? it.data.chain : null;
+          if (this.hlFocus) this.touch(); // quien recorre las ramas con Tab está mirando: el director espera, como con un gesto
+          return;
+        }
         this.setHover(it.data.sha);
         this.hlHover = it.data.chain;
       };
@@ -3224,7 +3229,7 @@
           c.py = p.y;
           c.dist = dist;
           cand.push(c);
-        } else if (it.el) this.setStyle(it, 'display', 'none');
+        } else if (it.el) this.hideHead(it);
       }
       for (let i = cand.length; i < pool.length && pool[i].it; i++) pool[i].it = null; // no retener ramas que ya no están
       const hl = this.hlAmt ? this.hlChain : null;
@@ -3257,7 +3262,7 @@
       for (const s of cand) {
         const it = s.it;
         if (shown >= this.maxLabels) {
-          if (it.el) this.setStyle(it, 'display', 'none');
+          if (it.el) this.hideHead(it);
           continue;
         }
         // la etiqueta se aleja del tronco en pantalla, así las ramas vecinas no se pisan
@@ -3301,11 +3306,11 @@
         // punta ya se perdió en la bruma (nombraba algo que no se ve); la de la rama resaltada, nunca
         const lost = !space && labelLost(hit && this.gridHits(s, true), s.dist, fog.near, fog.far);
         if (lost && it.data.chain !== hl) {
-          if (it.el) this.setStyle(it, 'display', 'none');
+          if (it.el) this.hideHead(it);
           continue;
         }
         if (hit && crowd) {
-          if (it.el) this.setStyle(it, 'display', 'none');
+          if (it.el) this.hideHead(it);
           continue;
         }
         if (!hit) {
@@ -3465,10 +3470,25 @@
       it.el.style[prop] = value;
     }
 
+    /** Una etiqueta que se va (la cámara se movió, no cabe, su rama se borró) y tenía el foco se lo deja al grafo: con
+        `display: none` caía a `<body>` y el siguiente Tab empezaba la página de nuevo (WCAG 2.4.3). */
+    keepFocus(el) {
+      if (el === document.activeElement) this.wrap.focus({ preventScroll: true });
+    }
+
+    hideHead(it) {
+      if (it.st?.display !== 'none') this.keepFocus(it.el);
+      this.setStyle(it, 'display', 'none');
+    }
+
     clear() {
       this.cmpMarks = null;
       this.ag = null;
-      for (const it of this.heads.values()) it.el?.remove();
+      for (const it of this.heads.values()) {
+        if (!it.el) continue;
+        this.keepFocus(it.el);
+        it.el.remove();
+      }
       for (const d of this.days.values()) (this.gDays.remove(d.mesh), d.el.remove());
       for (const r of this.ripples) (this.gFx.remove(r.mesh), r.mesh.material.dispose());
       for (const m of [this.nodes, this.edges, this.heads, this.pointers, this.days]) m.clear();

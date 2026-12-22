@@ -7399,6 +7399,45 @@ if (seccion('Modo TV directo (?tv=1)'))
     await page.waitForTimeout(4000);
     if (!(await page.locator('#graph3d').isVisible())) throw new Error('el modo TV no muestra la vista 3D');
   });
+  await step(page, 'el foco en una rama del 3D frena al director y no cae a <body> cuando su etiqueta sale de cuadro (WCAG 2.4.3)', async () => {
+    await page.evaluate(() => {
+      const proto = GB.Graph3D.prototype;
+      const real = proto.placeLabels;
+      proto.placeLabels = function () {
+        window.__g3 = this;
+        return real.call(this);
+      };
+    });
+    await page.waitForFunction(() => window.__g3?.director.rolling && [...document.querySelectorAll('.g3-head')].some((h) => h.style.display !== 'none'), null, { timeout: T(10000) });
+    // el director sigue filmando: si justo no había ninguna etiqueta a la vista, se vuelve a entrar
+    for (let i = 0; i < 5 && !(await page.evaluate(() => document.activeElement.matches('.g3-head'))); i++) {
+      if (i) await page.waitForTimeout(500);
+      await page.focus('#graph3d');
+      await page.keyboard.press('Tab');
+    }
+    // en la misma tarea que mira el foco: el director sigue filmando y no hay que esperar a que la saque él
+    const at = await page.evaluate((tope) => {
+      const g = window.__g3;
+      const h = document.activeElement;
+      if (!h?.matches('.g3-head') || !g.heads.has(h.__name)) return { foco: h?.id || h?.tagName };
+      const cedida = !g.director.rolling;
+      const punta = g.heads.get(h.__name).curV;
+      const cam = g.camera.position;
+      g.fly = null;
+      g.controls.target.copy(cam).add(cam.clone().sub(punta)); // la cámara le da la espalda a la rama
+      g.needsRender = true;
+      return new Promise((ok) => {
+        const t0 = performance.now();
+        const mira = () => {
+          if (h.style.display === 'none' || !h.isConnected) requestAnimationFrame(() => ok({ cedida, oculta: true, foco: document.activeElement.id || document.activeElement.tagName }));
+          else if (performance.now() - t0 > tope) ok({ cedida, oculta: false });
+          else requestAnimationFrame(mira);
+        };
+        mira();
+      });
+    }, T(8000));
+    if (!at.cedida || !at.oculta || at.foco !== 'graph3d') throw new Error(JSON.stringify(at));
+  });
   await page.context().close();
 }
 
@@ -7480,6 +7519,43 @@ if (seccion('Salud del repo directa (?health=1)'))
     if (await page.evaluate(() => document.querySelector('#health').open)) throw new Error('health=0 abrió el panel');
   });
   await page.context().close();
+
+  const gh = fakeGitHub();
+  gh.repo('o/calc');
+  const p2 = await openPage({ viewport: { width: 1280, height: 800 } });
+  await p2.unroute('https://api.github.com/**');
+  await p2.route('https://api.github.com/**', gh.handle);
+  await step(p2, 'que GitHub todavía calcula las líneas por semana se anuncia aunque llegue con la salud abierta (WCAG 4.1.3)', async () => {
+    let release;
+    const held = new Promise((r) => (release = r));
+    const pattern = 'https://api.github.com/repos/o/calc/stats/code_frequency';
+    await p2.route(pattern, async (r) => {
+      await held;
+      await r.fulfill({ status: 202, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    });
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForSelector('#health[open]', { timeout: T(10000) });
+      // la región viva tiene que existir, vacía, antes de lo que anuncia
+      const antes = await p2.evaluate(() => [...document.querySelectorAll('#health [role=status]')].filter((e) => !e.closest('#health-body')).map((e) => e.textContent));
+      if (antes.length !== 1 || antes[0]) throw new Error(`regiones vivas fuera del cuerpo al abrir: ${JSON.stringify(antes)}`);
+      release();
+      await p2.waitForSelector('#hl-codepending', { state: 'attached', timeout: T(8000) });
+      const [visto, dicho] = await p2.evaluate(() => ['#hl-codepending', '#health-live'].map((q) => document.querySelector(q)?.textContent));
+      if (!visto || dicho !== visto) throw new Error(`se ve «${visto}» y se anuncia «${dicho}»`);
+      // al abrirlo otra vez con el aviso ya puesto se lee en su lugar: ni al abrir ni al cambiar otra cosa se anuncia
+      await p2.keyboard.press('Escape');
+      await clickMas(p2, '#health-btn');
+      await p2.waitForSelector('#health[open] #hl-codepending', { state: 'attached', timeout: T(5000) });
+      await p2.click('#hl-forks-toggle');
+      const otra = await p2.$eval('#health-live', (e) => e.textContent);
+      if (otra) throw new Error(`con el aviso ya puesto, marcar los forks vuelve a anunciar «${otra}»`);
+    } finally {
+      release();
+      await p2.unroute(pattern);
+    }
+  });
+  await p2.context().close();
 }
 
 if (seccion('OpenSSF Scorecard en la salud'))

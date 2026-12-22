@@ -66,6 +66,7 @@
     healthBtn: $('#health-btn'),
     health: $('#health'),
     healthBody: $('#health-body'),
+    healthLive: $('#health-live'),
     agentsBtn: $('#agents-btn'),
     agents: $('#agents'),
     agentsBody: $('#agents-body'),
@@ -2422,6 +2423,7 @@
     return `<section class="hl-sec" id="hl-signed"><h3>${U.esc(t('health.signed'))}</h3><p class="hl-line" id="hl-signed-count">${U.esc(t('health.signedCount', { branch: '\u2068' + s.branch + '\u2069', weeks: GB.health.SIGN_DAYS / 7, n: U.fmtNum(s.unverified), total: U.fmtNum(s.total) }))}</p>${rows ? `<ul class="hl-list" data-list="signed">${rows}</ul>` : ''}</section>`;
   }
 
+  let codeWaiting = false; // el último dibujo del panel ya decía que GitHub calcula las líneas por semana
   function renderHealth() {
     const had = healthFocusKey();
     const data = source.view ? source.view() : source.data;
@@ -2511,6 +2513,13 @@
         }),
       ),
     );
+    /* Lo que aparece con el panel ya abierto y pide hacer algo se anuncia: el cuerpo se rehace entero, así que la región viva
+       está fuera de él y ya existía (WCAG 4.1.3). Lo que ya estaba al abrir no: esa línea se lee en su lugar, y otro
+       cambio del panel (los forks, una casilla) no tiene por qué volver a decirla. */
+    const waiting = !!h.code?.pending;
+    if (!waiting || !el.health.open) el.healthLive.textContent = '';
+    else if (!codeWaiting) el.healthLive.textContent = t('health.codePending');
+    codeWaiting = waiting;
     if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus(); // la fila que ya no está: el foco queda en el panel
   }
 

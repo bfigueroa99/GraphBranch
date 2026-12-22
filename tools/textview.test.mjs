@@ -381,3 +381,29 @@ test('cada rama dice quién hizo el commit de su punta (nombre, o el login si no
   d.commits.get('m3').author = null;
   assert.equal(tips().main, '', 'sin autor no se inventa');
 });
+
+test('cada rama dice si su PR está en la cola de fusión, con su lugar y su estado, de lo ya cargado (ítem 249)', () => {
+  const d = repo();
+  d.pulls = new Map([
+    [1, { number: 1, head: 'feature', sameRepo: true, queue: { position: 3, state: 'QUEUED', eta: 1 } }],
+    [2, { number: 2, head: 'feature', sameRepo: true, queue: { position: 2, state: 'AWAITING_CHECKS' } }], // dos en la cola: el de más adelante
+    [3, { number: 3, head: 'main', sameRepo: false, queue: { position: 1, state: 'MERGEABLE' } }], // de un fork: su rama no es de este repo
+    [4, { number: 4, head: 'main', sameRepo: true, queue: { position: -1, state: 'QUEUED' } }], // sin lugar válido
+    [5, { number: 5, head: 'main', sameRepo: true, queue: { position: 1.5, state: 'QUEUED' } }], // tampoco
+  ]);
+  const by = Object.fromEntries(build(d).branches.map((b) => [b.name, b.queue]));
+  assert.deepEqual(by, { main: null, feature: { position: 2, state: 'AWAITING_CHECKS' } });
+  // un estado desconocido no se inventa: solo el lugar
+  d.pulls = new Map([[1, { number: 1, head: 'feature', sameRepo: true, queue: { position: 1, state: '<b>RARO</b>' } }]]);
+  assert.deepEqual(build(d).branches.find((b) => b.name === 'feature').queue, { position: 1, state: '' });
+  assert.equal(build(repo()).branches[1].queue, null, 'sin PRs cargados, nada');
+  // el lugar 0 vale, como en la fuente y en la ficha
+  d.pulls = new Map([[1, { number: 1, head: 'feature', sameRepo: true, queue: { position: 0, state: 'QUEUED' } }]]);
+  assert.deepEqual(build(d).branches.find((b) => b.name === 'feature').queue, { position: 0, state: 'QUEUED' });
+  // el texto, con los de la ficha (pr.queue y pr.queueState.*) y el número formateado
+  const text = (k, p) => (k === 'pr.queue' ? `En la cola de fusión: puesto ${p.pos}` : { 'pr.queueState.AWAITING_CHECKS': 'esperando los checks' }[k] || k);
+  const { queueText } = ctx.window.GB.textview;
+  assert.equal(queueText({ position: 1200, state: 'AWAITING_CHECKS' }, text, (n) => '1.200'), 'En la cola de fusión: puesto 1.200 · esperando los checks');
+  assert.equal(queueText({ position: 2, state: '' }, text), 'En la cola de fusión: puesto 2');
+  assert.equal(queueText(null, text), '');
+});

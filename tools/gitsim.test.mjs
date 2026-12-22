@@ -431,6 +431,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['fetch', 'merge origin/main', 'push'],
     ['pull', 'fetch --prune', 'branch -d feature', 'push origin --delete experiment'],
     ['merge feature', 'status', 'add login.js', 'commit'],
+    ['bisect start', 'bisect bad', 'bisect good HEAD~10', 'bisect good', 'bisect bad', 'bisect bad', 'bisect reset'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -439,6 +440,177 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     for (const c of solutions[i]) assert.ok(r.run(c).ok, c);
     assert.equal(ex.done(r), true, `${ex.id} queda resuelto`);
   });
+});
+
+/** Un repo en línea de n commits, c0 a c(n-1), con el que rompió las pruebas en `bug`. */
+function broken(n, bug) {
+  const r = new Repo({ now: NOW });
+  const shas = [];
+  for (let i = 0; i < n; i++) {
+    r.commit(`c${i}`);
+    shas.push(r.headSha);
+  }
+  r.bug = shas[bug];
+  return { r, shas };
+}
+
+test('bisect a medias: volver a empezar, la rama de partida protegida, marcar otro commit y lo que no se puede empezar', () => {
+  const r = new Repo({ now: NOW });
+  const git = (l) => r.run(l);
+  for (let i = 0; i < 8; i++) git(`commit -m c${i}`);
+  const main = r.headSha;
+  const at = () => r.commits.get(r.headSha).message;
+  // empezar otra vez vuelve primero a main: HEAD~n se lee desde ahí
+  git('bisect start HEAD HEAD~7');
+  assert.notEqual(r.headSha, main);
+  const again = git('bisect start').lines;
+  assert.match(again[0], /^Previous HEAD position was /);
+  assert.deepEqual(plain(again.slice(1)), ["Switched to branch 'main'", 'status: waiting for both good and bad commits']);
+  assert.equal(r.head.branch, 'main');
+  assert.deepEqual(plain(git('bisect reset').lines), ["Already on 'main'"]);
+  // uno al revés no empieza, y el de antes se terminó
+  git('bisect start HEAD HEAD~7');
+  assert.match(git('bisect start HEAD~3 HEAD').lines.join('\n'), /Some good revs are not ancestors of the bad rev/);
+  assert.equal(r.bisecting, null);
+  git('checkout main');
+  // la rama de partida no se borra, ni se renombra, ni se mueve
+  git('bisect start HEAD HEAD~7');
+  for (const [c, m] of [['branch -D main', /cannot delete branch 'main'/], ['branch -m main otra', /refs\/heads\/main is being bisected/], ['branch -f main HEAD~1', /cannot force update the branch 'main'/]]) {
+    const res = git(c);
+    assert.equal(res.ok, false, c);
+    assert.match(res.lines.join('\n'), m, c);
+  }
+  // marcar un commit que no es el propuesto vuelve a mirar los buenos: sin una lista de saltados vacía
+  git('bisect bad');
+  assert.match(git('bisect good main').lines.join('\n'), /^Some good revs are not ancestors/);
+  assert.equal(git('bisect reset a b').lines[0], "error: 'git bisect reset' requires either no argument or a commit");
+  git('bisect reset');
+  // dónde se separan dos ramas: si se salta, avisa; si falla, el arreglo está en la buena
+  git('checkout -b f HEAD~4');
+  git('commit -m f1');
+  git('checkout main');
+  assert.equal(git('bisect start main f').lines[0], 'Bisecting: a merge base must be tested');
+  assert.equal(at(), 'c3');
+  assert.match(git('bisect skip').lines[0], /^warning: the merge base between .* must be skipped\.$/);
+  git('bisect start main f');
+  assert.match(git('bisect bad').lines[0], /^The merge base .* is bad\.$/);
+  git('bisect reset');
+  // con una fusión a medias no empieza, y sin commits tampoco
+  git('merge --no-commit f');
+  assert.equal(git('bisect start').lines[0], 'fatal: cannot switch branch while merging');
+  assert.equal(new Repo({ now: NOW }).run('bisect start').ok, false);
+});
+
+test('bisect elige la mitad sin recorrer la historia por cada commit', () => {
+  const r = new Repo({ now: NOW });
+  const shas = [];
+  for (let i = 0; i < 6000; i++) shas.push(r.make('c' + i, i ? [shas[i - 1]] : []));
+  r.branches.set('main', shas[5999]);
+  let walks = 0;
+  const ancestors = r.ancestors;
+  r.ancestors = function (...a) {
+    walks++;
+    return ancestors.apply(this, a);
+  };
+  assert.match(r.run(`bisect start ${shas[5999]} ${shas[0]}`).lines[0], /^Bisecting: 2999 revisions left to test after this \(roughly 12 steps\)$/);
+  assert.ok(walks < 20, `recorrió la historia ${walks} veces`);
+});
+
+test('typed: git delante, salvo en lo que no es de git', () => {
+  const { typed } = ctx.window.GB.gitsim;
+  for (const [a, b] of [['commit -m x', 'git commit -m x'], ['git  status', 'git  status'], ['npm test', 'npm test'], ['rm a', 'rm a'], ['git rm a', 'git rm a'], ['touch a', 'touch a'], ['undo', 'undo'], ['constructor', 'git constructor']]) assert.equal(typed(a), b);
+});
+
+test('bisect: va a la mitad, cuenta lo que falta y dice el primer commit malo, como git', () => {
+  // las líneas son las de git 2.43 con 11 commits en línea y el malo en c4
+  const { r, shas } = broken(11, 4);
+  const git = (c) => r.run(`git ${c}`);
+  const short = (x) => x.lines.map((l) => l.replace(/[0-9a-f]{40}/g, (s) => `#${shas.indexOf(s)}`));
+  assert.deepEqual(plain(short(git('bisect start'))), ['status: waiting for both good and bad commits']);
+  assert.deepEqual(plain(short(git('bisect bad'))), ['status: waiting for good commit(s), bad commit known']);
+  assert.equal(r.head.branch, 'main', 'sin los dos extremos no se mueve');
+  assert.deepEqual(plain(short(git('bisect good HEAD~10'))), ['Bisecting: 4 revisions left to test after this (roughly 2 steps)', '[#5] c5']);
+  assert.equal(r.headSha, shas[5]);
+  assert.match(git('status').lines.join('\n'), /HEAD detached at .*\nYou are currently bisecting, started from branch 'main'\./);
+  assert.equal(r.run('npm test').ok, false);
+  assert.deepEqual(plain(short(git('bisect bad'))), ['Bisecting: 2 revisions left to test after this (roughly 1 step)', '[#2] c2']);
+  assert.equal(r.run('npm test').ok, true);
+  assert.deepEqual(plain(short(git('bisect good'))), ['Bisecting: 0 revisions left to test after this (roughly 1 step)', '[#4] c4']);
+  git('bisect bad');
+  const found = short(git('bisect good'));
+  assert.equal(found[0], '#4 is the first bad commit');
+  assert.ok(found.some((l) => l.trim() === 'c4'), 'y muestra el commit');
+  assert.equal(r.headSha, shas[3], 'HEAD queda en el último que se probó');
+  const log = short(git('bisect log'));
+  assert.deepEqual(plain(log.slice(0, 5)), ['git bisect start', '# status: waiting for both good and bad commits', '# bad: [#10] c10', 'git bisect bad #10', '# status: waiting for good commit(s), bad commit known']);
+  assert.equal(log[log.length - 1], '# first bad commit: [#4] c4');
+  assert.deepEqual(plain(git('bisect reset').lines), [`Previous HEAD position was ${shas[3].slice(0, 7)} c3`, "Switched to branch 'main'"]);
+  assert.equal(r.head.branch, 'main');
+  assert.deepEqual(plain(git('bisect reset').lines), ['We are not bisecting.']);
+});
+
+test('bisect: encuentra el malo esté donde esté, también con fusiones y en los pasos que promete', () => {
+  for (let bug = 1; bug < 23; bug++) {
+    const { r } = broken(23, bug);
+    let x = r.run('bisect start main main~22');
+    let n = 0;
+    while (r.bisected == null && n++ < 10) x = r.run(r.run('npm test').ok ? 'bisect good' : 'bisect bad');
+    assert.equal(r.bisected, r.bug, `c${bug}: ${x.lines[0]}`);
+    assert.ok(n <= 5, `${n} pasos para 22 sospechosos`);
+  }
+  const r = start(EXERCISES.findIndex((e) => e.id === 'merge'), NOW);
+  r.bug = r.branches.get('feature');
+  r.run('merge feature');
+  r.run('bisect start HEAD HEAD~2');
+  for (let n = 0; r.bisected == null && n < 8; n++) r.run(r.run('npm test').ok ? 'bisect good' : 'bisect bad');
+  assert.equal(r.bisected, r.bug, 'el malo venía de la rama fusionada');
+});
+
+test('bisect: saltar un commit, un bueno en otra rama y lo que git niega', () => {
+  const { r, shas } = broken(6, 2);
+  const line = (c) => r.run(c).lines[0];
+  assert.equal(line('bisect good'), 'You need to start by "git bisect start"');
+  assert.equal(line('bisect log'), 'error: We are not bisecting.');
+  assert.match(line('bisect'), /^fatal: need a command/);
+  assert.match(line('bisect zzz'), /^error: unknown command: 'git bisect zzz'/);
+  assert.match(line('bisect run npm test'), /^error: unknown command/);
+  assert.equal(line('bisect start nada'), "fatal: 'nada' does not appear to be a valid revision");
+  assert.equal(line('bisect start HEAD~3 HEAD'), 'Some good revs are not ancestors of the bad rev.');
+  assert.equal(r.bisecting, null, 'un start al revés no empieza');
+  r.run('bisect start HEAD HEAD~3');
+  assert.equal(line('bisect good nada'), 'error: Bad rev input: nada');
+  r.run('bisect skip');
+  assert.equal(r.headSha, shas[3]);
+  const only = r.run('bisect skip');
+  assert.equal(only.ok, false);
+  assert.equal(only.lines[0], "There are only 'skip'ped commits left to test.");
+  assert.equal(only.lines.length, 6, 'los dos saltados y el malo');
+  r.run('bisect reset');
+  r.run('touch a.txt');
+  assert.match(line('bisect start HEAD HEAD~4'), /^error: Your local changes/, 'como checkout, no pisa lo cambiado');
+  assert.equal(r.bisecting, null);
+
+  // un bueno en otra rama: antes se prueba dónde se separaron; si ya fallaba ahí, el arreglo está en la otra
+  const d = start(EXERCISES.findIndex((e) => e.id === 'merge'), NOW);
+  assert.equal(d.run('bisect start main feature').lines[0], 'Bisecting: a merge base must be tested');
+  assert.match(d.run('bisect bad').lines[0], /^The merge base [0-9a-f]{40} is bad\.$/);
+  const e = start(EXERCISES.findIndex((x) => x.id === 'merge'), NOW);
+  e.run('bisect start main feature');
+  assert.equal(e.run('bisect good').lines[0], `${e.branches.get('main')} is the first bad commit`);
+});
+
+test('bisect: undo lo deshace paso a paso, y npm solo sabe test', () => {
+  const { r, shas } = broken(8, 3);
+  r.run('bisect start HEAD HEAD~7');
+  const at = r.headSha;
+  r.run('bisect bad');
+  assert.notEqual(r.headSha, at);
+  r.run('undo');
+  assert.equal(r.headSha, at);
+  assert.equal(r.bisecting.bad, shas[7]);
+  assert.match(r.run('npm install').lines[0], /only 'npm test'/);
+  assert.equal(r.run('git npm test').ok, false);
+  assert.match(r.run('reflog').lines[0], /checkout: moving from main to /);
 });
 
 test('un ejercicio no se da por resuelto con el atajo equivocado', () => {
@@ -925,7 +1097,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('14')), { index: 13 });
   assert.deepEqual(plain(decodeExercise('15')), { index: 14 });
   assert.deepEqual(plain(decodeExercise('16')), { index: 15 });
-  for (const bad of ['0', '17', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('17')), { index: 16 });
+  for (const bad of ['0', '18', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -2430,7 +2603,7 @@ test('undo deshace un commit: la rama, lo preparado y el reflog vuelven a como e
   assert.deepEqual(state(r), before);
   // y otra vez: el add, después el touch, hasta el repo de partida
   assert.deepEqual(plain(r.run('git undo').lines), ['Undid: git add a.txt']);
-  assert.deepEqual(plain(r.run('undo').lines), ['Undid: git touch a.txt']);
+  assert.deepEqual(plain(r.run('undo').lines), ['Undid: touch a.txt']);
   assert.deepEqual(plain(r.work), []);
 });
 

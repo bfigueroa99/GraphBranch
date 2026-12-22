@@ -745,6 +745,8 @@ GB.i18n.define('pt', {
   'practice.ex15.goal': 'A Ana fez o merge de feature em origin/main e apagou o branch no remoto, mas você ainda vê origin/feature. Traga o merge dela para main com pull, tire o origin/feature que sobrou com fetch --prune e apague feature com branch -d. Você também não precisa mais de experiment: apague-o do remoto com push origin --delete experiment.',
   'practice.ex16.title': 'Resolver um conflito de merge',
   'practice.ex16.goal': 'main e feature mudaram login.js desde que se separaram. Funda feature em main com merge: o git para num conflito. Veja status (login.js aparece como both modified), marque-o como resolvido com add login.js e conclua a fusão com commit. Se se perder, merge --abort a cancela.',
+  'practice.ex17.title': 'Encontrar o commit que quebrou os testes',
+  'practice.ex17.goal': 'Algum commit da main quebrou os testes, e npm test só diz se eles falham onde você está. Encontre-o com bisect: bisect start, bisect bad (aqui falham) e bisect good HEAD~10 (lá passavam). O git leva você ao meio: em cada parada rode npm test e marque bisect good ou bisect bad até ele apontar o culpado. Volte com bisect reset.',
   'practice.share': 'Copiar link do exercício',
   'practice.link': 'Link do exercício',
   'practice.copied': 'Link copiado.',

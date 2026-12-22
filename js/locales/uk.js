@@ -760,6 +760,8 @@ GB.i18n.define('uk', {
   'practice.ex15.goal': 'Ana злила feature в origin/main і видалила гілку у віддаленому репозиторії, але ви досі бачите origin/feature. Заберіть її злиття в main командою pull, приберіть застарілу origin/feature командою fetch --prune і видаліть feature командою branch -d. Гілка experiment вам теж більше не потрібна: видаліть її з віддаленого репозиторію командою push origin --delete experiment.',
   'practice.ex16.title': 'Розв’язати конфлікт під час merge',
   'practice.ex16.goal': 'І main, і feature змінили login.js відтоді, як розійшлися. Злийте feature в main командою merge: git зупиниться на конфлікті. Подивіться status (login.js показано як both modified), позначте його розв’язаним через add login.js і завершіть злиття командою commit. Якщо заплутаєтеся, merge --abort його скасує.',
+  'practice.ex17.title': 'Знайти коміт, що зламав тести',
+  'practice.ex17.goal': 'Якийсь коміт у main зламав тести, а npm test каже лише, чи падають вони там, де ви зараз. Знайдіть його за допомогою bisect: bisect start, bisect bad (тут падають) і bisect good HEAD~10 (там проходили). Git переносить вас на середину: на кожній зупинці запускайте npm test і позначайте bisect good або bisect bad, доки він не назве винуватця. Поверніться командою bisect reset.',
   'practice.share': 'Копіювати посилання на вправу',
   'practice.link': 'Посилання на вправу',
   'practice.copied': 'Посилання скопійовано.',

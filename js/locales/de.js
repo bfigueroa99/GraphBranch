@@ -745,6 +745,8 @@ GB.i18n.define('de', {
   'practice.ex15.goal': 'Ana hat feature in origin/main gemergt und den Branch auf dem Remote gelöscht, aber du siehst noch origin/feature. Hol ihren Merge mit pull nach main, entferne das veraltete origin/feature mit fetch --prune und lösche feature mit branch -d. Auch experiment brauchst du nicht mehr: lösche es auf dem Remote mit push origin --delete experiment.',
   'practice.ex16.title': 'Einen Merge-Konflikt lösen',
   'practice.ex16.goal': 'main und feature haben beide login.js geändert, seit sie sich getrennt haben. Führe feature mit merge in main zusammen: git hält bei einem Konflikt an. Sieh dir status an (login.js steht als both modified da), markiere die Datei mit add login.js als gelöst und schließe den Merge mit commit ab. Wenn du dich verirrst, bricht merge --abort ihn ab.',
+  'practice.ex17.title': 'Den Commit finden, der die Tests kaputt gemacht hat',
+  'practice.ex17.goal': 'Irgendein Commit in main hat die Tests kaputt gemacht, und npm test sagt nur, ob sie dort fehlschlagen, wo du gerade bist. Finde ihn mit bisect: bisect start, bisect bad (hier schlagen sie fehl) und bisect good HEAD~10 (dort liefen sie durch). Git bringt dich in die Mitte: Führe bei jedem Halt npm test aus und markiere ihn mit bisect good oder bisect bad, bis der Schuldige feststeht. Mit bisect reset kehrst du zurück.',
   'practice.share': 'Link zur Übung kopieren',
   'practice.link': 'Link zur Übung',
   'practice.copied': 'Link kopiert.',

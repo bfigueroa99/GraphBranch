@@ -755,6 +755,8 @@ GB.i18n.define('pl', {
   'practice.ex15.goal': 'Ana scaliła feature do origin/main i usunęła gałąź na zdalnym repozytorium, ale ty wciąż widzisz origin/feature. Ściągnij jej scalenie do main poleceniem pull, usuń nieaktualną origin/feature poleceniem fetch --prune i skasuj feature poleceniem branch -d. Nie potrzebujesz już też experiment: usuń ją ze zdalnego repozytorium poleceniem push origin --delete experiment.',
   'practice.ex16.title': 'Rozwiąż konflikt przy merge',
   'practice.ex16.goal': 'Zarówno main, jak i feature zmieniły login.js, odkąd się rozeszły. Scal feature z main poleceniem merge: git zatrzyma się na konflikcie. Zajrzyj do status (login.js widnieje jako both modified), oznacz go jako rozwiązany przez add login.js i zakończ scalanie poleceniem commit. Jeśli się pogubisz, merge --abort je anuluje.',
+  'practice.ex17.title': 'Znaleźć commit, który zepsuł testy',
+  'practice.ex17.goal': 'Któryś commit w main zepsuł testy, a npm test mówi tylko, czy nie przechodzą tam, gdzie jesteś. Znajdź go za pomocą bisect: bisect start, bisect bad (tutaj nie przechodzą) i bisect good HEAD~10 (tam przechodziły). Git przenosi cię na środek: na każdym przystanku uruchom npm test i oznacz bisect good albo bisect bad, aż wskaże winnego. Wróć poleceniem bisect reset.',
   'practice.share': 'Kopiuj link do ćwiczenia',
   'practice.link': 'Link do ćwiczenia',
   'practice.copied': 'Skopiowano link.',

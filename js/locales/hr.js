@@ -752,6 +752,8 @@ GB.i18n.define('hr', {
   'practice.ex15.goal': 'Ana je spojila feature u origin/main i obrisala granu na udaljenom repozitoriju, ali ti još vidiš origin/feature. Dovedi njezino spajanje u main pomoću pull, ukloni zastarjeli origin/feature pomoću fetch --prune i obriši feature pomoću branch -d. Ne trebaš više ni experiment: obriši ga s udaljenog repozitorija pomoću push origin --delete experiment.',
   'practice.ex16.title': 'Riješi sukob pri merge',
   'practice.ex16.goal': 'I main i feature promijenile su login.js otkad su se razdvojile. Spoji feature u main naredbom merge: git staje na sukobu. Pogledaj status (login.js se prikazuje kao both modified), označi ga riješenim s add login.js i dovrši spajanje s commit. Ako se zapetljaš, merge --abort ga otkazuje.',
+  'practice.ex17.title': 'Pronaći commit koji je pokvario testove',
+  'practice.ex17.goal': 'Neki commit u main pokvario je testove, a npm test kaže samo padaju li ondje gdje jesi. Pronađi ga pomoću bisect: bisect start, bisect bad (ovdje padaju) i bisect good HEAD~10 (ondje su prolazili). Git te vodi na sredinu: na svakom zaustavljanju pokreni npm test i označi bisect good ili bisect bad dok ne imenuje krivca. Vrati se s bisect reset.',
   'practice.share': 'Kopiraj poveznicu vježbe',
   'practice.link': 'Poveznica vježbe',
   'practice.copied': 'Poveznica kopirana.',

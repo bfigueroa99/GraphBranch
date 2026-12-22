@@ -744,6 +744,8 @@ GB.i18n.define('ms', {
   'practice.ex15.goal': 'Ana telah merge feature ke dalam origin/main dan memadam cabang itu di remote, tetapi anda masih nampak origin/feature. Bawa merge beliau ke main dengan pull, buang origin/feature yang lapuk dengan fetch --prune dan padam feature dengan branch -d. Anda juga tidak perlukan experiment lagi: padamkannya di remote dengan push origin --delete experiment.',
   'practice.ex16.title': 'Selesaikan konflik merge',
   'practice.ex16.goal': 'main dan feature kedua-duanya mengubah login.js sejak berpisah. Gabungkan feature ke dalam main dengan merge: git berhenti pada konflik. Lihat status (login.js dipaparkan sebagai both modified), tandakannya selesai dengan add login.js dan tamatkan penggabungan dengan commit. Jika keliru, merge --abort membatalkannya.',
+  'practice.ex17.title': 'Mencari commit yang merosakkan ujian',
+  'practice.ex17.goal': 'Ada commit dalam main yang merosakkan ujian, dan npm test hanya memberitahu sama ada ujian gagal di tempat anda berada. Cari dengan bisect: bisect start, bisect bad (di sini gagal) dan bisect good HEAD~10 (di sana lulus). Git membawa anda ke tengah: di setiap hentian jalankan npm test dan tandakan bisect good atau bisect bad sehingga puncanya dinamakan. Kembali dengan bisect reset.',
   'practice.share': 'Salin pautan latihan',
   'practice.link': 'Pautan latihan',
   'practice.copied': 'Pautan disalin.',

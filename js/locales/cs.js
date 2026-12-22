@@ -755,6 +755,8 @@ GB.i18n.define('cs', {
   'practice.ex15.goal': 'Ana sloučila feature do origin/main a smazala větev na vzdáleném repozitáři, ale ty pořád vidíš origin/feature. Přenes její sloučení do main pomocí pull, odstraň zastaralou origin/feature pomocí fetch --prune a smaž feature pomocí branch -d. Ani experiment už nepotřebuješ: smaž ji na vzdáleném repozitáři pomocí push origin --delete experiment.',
   'practice.ex16.title': 'Vyřešit konflikt při merge',
   'practice.ex16.goal': 'main i feature od rozdělení změnily login.js. Slouč feature do main pomocí merge: git se zastaví na konfliktu. Podívej se na status (login.js je uveden jako both modified), označ ho za vyřešený pomocí add login.js a dokonči sloučení pomocí commit. Když se ztratíš, merge --abort ho zruší.',
+  'practice.ex17.title': 'Najít commit, který rozbil testy',
+  'practice.ex17.goal': 'Některý commit v main rozbil testy a npm test řekne jen to, jestli selhávají tam, kde právě jste. Najděte ho pomocí bisect: bisect start, bisect bad (tady selhávají) a bisect good HEAD~10 (tam procházely). Git vás přesune doprostřed: na každé zastávce spusťte npm test a označte ji bisect good nebo bisect bad, dokud viníka nepojmenuje. Vraťte se pomocí bisect reset.',
   'practice.share': 'Zkopírovat odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz zkopírován.',

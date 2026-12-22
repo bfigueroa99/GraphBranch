@@ -744,6 +744,8 @@ GB.i18n.define('ko', {
   'practice.ex15.goal': 'Ana가 feature를 origin/main에 병합하고 원격의 브랜치를 삭제했지만, 아직 origin/feature가 보입니다. pull로 그 병합을 main에 가져오고, fetch --prune으로 낡은 origin/feature를 없애고, branch -d로 feature를 삭제하세요. experiment도 더는 필요 없습니다: push origin --delete experiment로 원격에서 삭제하세요.',
   'practice.ex16.title': 'merge 충돌 해결하기',
   'practice.ex16.goal': '갈라진 뒤로 main과 feature가 모두 login.js를 바꿨습니다. merge로 feature를 main에 병합하세요. git은 충돌에서 멈춥니다. status를 보고(login.js가 both modified로 나옵니다), add login.js로 해결됨으로 표시한 뒤 commit으로 병합을 마치세요. 헷갈리면 merge --abort로 취소할 수 있습니다.',
+  'practice.ex17.title': '테스트를 깨뜨린 커밋 찾기',
+  'practice.ex17.goal': 'main의 어떤 커밋이 테스트를 깨뜨렸고, npm test는 지금 있는 곳에서 실패하는지만 알려 줍니다. bisect로 찾아보세요. bisect start, bisect bad(여기서는 실패), bisect good HEAD~10(거기서는 통과)을 입력합니다. git이 중간 지점으로 옮겨 주면, 멈출 때마다 npm test를 실행하고 bisect good 또는 bisect bad로 표시하세요. 그러면 원인 커밋을 알려 줍니다. bisect reset으로 돌아옵니다.',
   'practice.share': '연습 링크 복사',
   'practice.link': '연습 링크',
   'practice.copied': '링크를 복사했습니다.',

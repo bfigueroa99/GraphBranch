@@ -745,6 +745,8 @@ GB.i18n.define('it', {
   'practice.ex15.goal': 'Ana ha unito feature in origin/main e ha cancellato il ramo sul remoto, ma tu vedi ancora origin/feature. Porta il suo merge in main con pull, togli l’origin/feature rimasto con fetch --prune e cancella feature con branch -d. Non ti serve più nemmeno experiment: cancellalo dal remoto con push origin --delete experiment.',
   'practice.ex16.title': 'Risolvere un conflitto di merge',
   'practice.ex16.goal': 'main e feature hanno entrambi modificato login.js da quando si sono separati. Unisci feature in main con merge: git si ferma su un conflitto. Guarda status (login.js compare come both modified), segnalo come risolto con add login.js e chiudi l’unione con commit. Se ti perdi, merge --abort la annulla.',
+  'practice.ex17.title': 'Trovare il commit che ha rotto i test',
+  'practice.ex17.goal': 'Un commit di main ha rotto i test, e npm test dice solo se falliscono dove ti trovi. Trovalo con bisect: bisect start, bisect bad (qui falliscono) e bisect good HEAD~10 (lì passavano). Git ti porta a metà strada: a ogni fermata esegui npm test e segna bisect good o bisect bad finché non indica il colpevole. Torna indietro con bisect reset.',
   'practice.share': 'Copia il link dell\'esercizio',
   'practice.link': 'Link dell\'esercizio',
   'practice.copied': 'Link copiato.',

@@ -744,6 +744,8 @@ GB.i18n.define('ca', {
   'practice.ex15.goal': 'L’Ana ha fusionat feature a origin/main i ha esborrat la branca al remot, però tu encara veus origin/feature. Porta la seva fusió a main amb pull, treu l’origin/feature que ha quedat amb fetch --prune i esborra feature amb branch -d. Tampoc no necessites experiment: esborra-la del remot amb push origin --delete experiment.',
   'practice.ex16.title': 'Resoldre un conflicte de merge',
   'practice.ex16.goal': 'main i feature han canviat login.js des que es van separar. Fusiona feature a main amb merge: git s’atura en un conflicte. Mira status (login.js surt com a both modified), marca’l com a resolt amb add login.js i tanca la fusió amb commit. Si t’embolics, merge --abort la cancel·la.',
+  'practice.ex17.title': 'Trobar el commit que va trencar les proves',
+  'practice.ex17.goal': 'Algun commit de main va trencar les proves, i npm test només diu si fallen on ets. Troba’l amb bisect: bisect start, bisect bad (aquí fallen) i bisect good HEAD~10 (allà passaven). Git et porta a la meitat: a cada parada executa npm test i marca bisect good o bisect bad fins que digui quin és el culpable. Torna amb bisect reset.',
   'practice.share': 'Copia l\'enllaç de l\'exercici',
   'practice.link': 'Enllaç de l\'exercici',
   'practice.copied': 'Enllaç copiat.',

@@ -744,6 +744,8 @@ GB.i18n.define('hi', {
   'practice.ex15.goal': 'Ana ने feature को origin/main में मर्ज करके रिमोट पर ब्रांच हटा दी, पर आपको अब भी origin/feature दिखती है। pull से उसका मर्ज main में लाएँ, fetch --prune से पुरानी origin/feature हटाएँ और branch -d से feature मिटाएँ। experiment की भी अब ज़रूरत नहीं: push origin --delete experiment से उसे रिमोट से हटा दें।',
   'practice.ex16.title': 'merge का कॉन्फ़्लिक्ट सुलझाएँ',
   'practice.ex16.goal': 'अलग होने के बाद से main और feature दोनों ने login.js बदली है। merge से feature को main में मिलाएँ: git एक कॉन्फ़्लिक्ट पर रुक जाएगा। status देखें (login.js both modified के रूप में दिखेगी), add login.js से उसे सुलझा हुआ चिह्नित करें और commit से मर्ज पूरा करें। उलझ जाएँ तो merge --abort उसे रद्द कर देता है।',
+  'practice.ex17.title': 'वह commit खोजें जिसने टेस्ट तोड़े',
+  'practice.ex17.goal': 'main के किसी commit ने टेस्ट तोड़ दिए, और npm test सिर्फ़ यह बताता है कि आप जहाँ हैं वहाँ वे विफल होते हैं या नहीं। उसे bisect से खोजें: bisect start, bisect bad (यहाँ विफल होते हैं) और bisect good HEAD~10 (वहाँ पास होते थे)। git आपको बीच में ले जाता है: हर पड़ाव पर npm test चलाएँ और bisect good या bisect bad से चिह्नित करें, जब तक वह दोषी का नाम न बता दे। bisect reset से वापस आएँ।',
   'practice.share': 'अभ्यास का लिंक कॉपी करें',
   'practice.link': 'अभ्यास का लिंक',
   'practice.copied': 'लिंक कॉपी हो गया।',

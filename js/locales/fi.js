@@ -744,6 +744,8 @@ GB.i18n.define('fi', {
   'practice.ex15.goal': 'Ana yhdisti feature-haaran origin/mainiin ja poisti haaran etärepositoriosta, mutta näet yhä origin/featuren. Tuo hänen yhdistämisensä mainiin komennolla pull, poista vanhentunut origin/feature komennolla fetch --prune ja poista feature komennolla branch -d. Et tarvitse enää experimentiäkään: poista se etärepositoriosta komennolla push origin --delete experiment.',
   'practice.ex16.title': 'Ratkaise merge-konflikti',
   'practice.ex16.goal': 'Sekä main että feature ovat muuttaneet login.js-tiedostoa erkanemisensa jälkeen. Yhdistä feature mainiin komennolla merge: git pysähtyy konfliktiin. Katso status (login.js näkyy tilassa both modified), merkitse se ratkaistuksi komennolla add login.js ja viimeistele yhdistäminen komennolla commit. Jos eksyt, merge --abort peruu sen.',
+  'practice.ex17.title': 'Etsi commit, joka rikkoi testit',
+  'practice.ex17.goal': 'Jokin mainin commit rikkoi testit, ja npm test kertoo vain, epäonnistuvatko ne siinä, missä olet. Etsi se bisectillä: bisect start, bisect bad (täällä ne epäonnistuvat) ja bisect good HEAD~10 (siellä ne menivät läpi). Git vie sinut puoliväliin: aja jokaisella pysähdyksellä npm test ja merkitse bisect good tai bisect bad, kunnes syyllinen nimetään. Palaa takaisin komennolla bisect reset.',
   'practice.share': 'Kopioi tehtävän linkki',
   'practice.link': 'Tehtävän linkki',
   'practice.copied': 'Linkki kopioitu.',

@@ -81,6 +81,9 @@
       this.revertAborts = 0; // cuántos revert --no-commit se cancelaron con revert --abort
       this.rebasing = null; // { orig, branch, base, rest } mientras un rebase -i espera su --continue
       this.rebaseAborts = 0; // cuántos rebase se cancelaron con rebase --abort
+      this.bisecting = null; // { from: HEAD al empezar, bad, good, skip, log, checked } mientras un bisect busca
+      this.bug = null; // el commit que rompió las pruebas del proyecto simulado (npm test): el ejercicio de bisect lo pone
+      this.bisected = null; // el primer commit malo que encontró el último bisect
       this.reflog = []; // { sha, msg }, el más nuevo al final (HEAD@{0}); cada vez que HEAD se mueve
       this.renamed = null; // { from, to } si el último comando renombró una rama (branch -m): el panel de actividad lo dice así
       this.remote = null; // { name, branches: Map rama -> sha }: el remoto simulado (origin), lo que tiene «el servidor»
@@ -447,7 +450,7 @@
       const { flags, rest } = parse(args, ['-m']);
       if (cmd === 'commit' && flags['--amend']) return `commit (amend): ${this.commits.get(this.headSha).message}`;
       if (cmd === 'commit') return `commit: ${flags['-m'] ?? this.commits.get(this.headSha).message}`;
-      if (cmd === 'checkout' || cmd === 'switch') return `checkout: moving from ${from} to ${this.head.branch ?? this.short(this.headSha)}`;
+      if (cmd === 'checkout' || cmd === 'switch' || cmd === 'bisect') return `checkout: moving from ${from} to ${this.head.branch ?? this.short(this.headSha)}`;
       if (cmd === 'reset') return `reset: moving to ${rest[0] || 'HEAD'}`;
       if (cmd === 'branch') return `Branch: renamed refs/heads/${from} to refs/heads/${this.head.branch}`;
       return `${cmd}${args.length ? ` ${args.join(' ')}` : ''}`;
@@ -533,7 +536,7 @@
 
     /** Lo que mira run() para saber si un comando cambió el repo. */
     snapshot() {
-      return JSON.stringify([[...this.branches], [...this.tags], [...this.tracking], this.remote && [...this.remote.branches], this.head, this.commits.size, this.merging, this.conflicts, this.aborts, this.picking, this.pickAborts, this.revertAborts, this.rebasing, this.rebaseAborts]);
+      return JSON.stringify([this.bisecting, [...this.branches], [...this.tags], [...this.tracking], this.remote && [...this.remote.branches], this.head, this.commits.size, this.merging, this.conflicts, this.aborts, this.picking, this.pickAborts, this.revertAborts, this.rebasing, this.rebaseAborts]);
     }
 
     /** La foto de todo lo que un comando puede cambiar, para que undo la reponga. Los commits no se clonan uno por uno:
@@ -558,13 +561,13 @@
       const last = this.undos.pop();
       if (!last) fail('nothing to undo');
       Object.assign(this, last.state);
-      return [`Undid: git ${last.line}`];
+      return [`Undid: ${last.line}`];
     }
 
-    /** Guarda la foto de antes si el comando cambió algo, con la línea tal como se escribió (sin «git»). */
+    /** Guarda la foto de antes si el comando cambió algo, con la línea que se corrió (`typed`). */
     keep(photo, line) {
       if (Repo.print(photo) === Repo.print(this)) return;
-      this.undos.push({ line: line.trim().replace(/^git\s+/, ''), state: photo });
+      this.undos.push({ line: typed(line), state: photo });
       if (this.undos.length > UNDO_MAX) this.undos.shift();
     }
 
@@ -626,6 +629,14 @@
     const width = Math.max(...rows.map(([, f]) => f.length));
     const note = { A: 'new', M: 'changed', D: 'deleted' };
     return [...rows.map(([k, f]) => ` ${f.padEnd(width)} | ${note[k]}`), ` ${rows.length} file${rows.length > 1 ? 's' : ''} changed`];
+  }
+
+  /** Una línea como la mostraría una terminal de verdad: «git» delante aunque no se escriba, salvo en lo que no es de git
+      (npm, touch, undo) y en rm y mv, que sin él son otros. */
+  function typed(line) {
+    const text = line.trim();
+    const [first] = text.split(/\s/);
+    return first === 'git' || first === 'touch' || first === 'undo' || Object.hasOwn(SHELL, first) ? text : `git ${text}`;
   }
 
   /** Lo que se niega con un rebase a medias (git exige terminarlo o cancelarlo antes). */
@@ -760,6 +771,10 @@
         'tag [name] [-d name]        list, create or delete tags on a commit',
         'tag -a <name> -m "msg"      an annotated tag, with its message (tag -n lists the messages, -l "v1*" filters)',
         'log [--oneline]             the history that leads to HEAD',
+        'bisect start [<bad> [<good>...]]  search for the commit that broke something: it goes halfway, you say if it works',
+        'bisect good|bad|skip [<commit>]  mark a commit (HEAD without one) and go to the next one to test',
+        'bisect log | reset          what has been marked, or finish and go back to where you started',
+        'npm test                    not git: run the project tests on the files of HEAD (to know if a commit is good or bad)',
         'undo                        not git: put the practice repo back as it was before the last command that changed it (also Ctrl+Z on an empty line)',
         'show [<commit>]             the sha, message and files of a commit (HEAD without one), moving nothing (--name-status, -s)',
         'diff [--staged] [-- <path>] the changed files not yet prepared (--staged: the prepared ones), moving nothing (--name-status)',
@@ -825,6 +840,10 @@
 
     status() {
       const where = this.head.branch ? [`On branch ${this.head.branch}`, ...this.trackingLines()] : [`HEAD detached at ${this.short(this.head.sha)}`];
+      if (this.bisecting) {
+        const { from } = this.bisecting;
+        where.push(`You are currently bisecting, started from ${from.branch ? `branch '${from.branch}'` : this.short(from.sha)}.`, '  (use "git bisect reset" to get back to the original branch)');
+      }
       const kind = (s) => (s.gone ? `deleted:    ${s.file}` : s.from ? `renamed:    ${s.from} -> ${s.file}` : `${s.isNew ? 'new file' : 'modified'}:   ${s.file}`);
       if (this.merging) {
         const loose = this.work.length || this.deleted.length ? ['', 'Changes not staged for commit:', ...this.unstagedLines()] : [];
@@ -1051,7 +1070,7 @@
         const out = [];
         for (const name of rest) {
           if (!this.branches.has(name)) fail(`error: branch '${name}' not found.`);
-          if (this.head.branch === name) fail(`error: cannot delete branch '${name}' used by worktree`);
+          if (this.head.branch === name || this.bisecting?.from.branch === name) fail(`error: cannot delete branch '${name}' used by worktree`);
           const tip = this.branches.get(name);
           if (!flags['-D'] && !this.isAncestor(tip, this.headSha)) {
             fail(`error: the branch '${name}' is not fully merged.\nIf you are sure you want to delete it, run 'branch -D ${name}'.`);
@@ -1081,7 +1100,7 @@
       if (!validName(name)) fail(`fatal: '${name}' is not a valid branch name`);
       if (this.branches.has(name)) {
         if (!flags['-f'] && !flags['--force']) fail(`fatal: a branch named '${name}' already exists`);
-        if (this.head.branch === name || this.rebasing?.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
+        if (this.head.branch === name || this.rebasing?.branch === name || this.bisecting?.from.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
       }
       const from = start ? this.resolve(start) : this.headSha;
       if (!from) fail(start ? `fatal: not a valid object name: '${start}'` : 'fatal: not a valid object name: the current branch has no commits');
@@ -1425,11 +1444,12 @@
     const [old, name] = rest.length === 2 ? rest : [this.head.branch, rest[0]];
     if (!this.branches.has(old)) fail(`fatal: no branch named '${old}'`);
     if (this.rebasing?.branch === old) fail(`fatal: branch refs/heads/${old} is being rebased`);
+    if (this.bisecting?.from.branch === old) fail(`fatal: branch refs/heads/${old} is being bisected`);
     if (!validName(name)) fail(`fatal: '${name}' is not a valid branch name`);
     if (old === name) return [];
     if (this.branches.has(name)) {
       if (!force) fail(`fatal: a branch named '${name}' already exists`);
-      if (this.head.branch === name || this.rebasing?.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
+      if (this.head.branch === name || this.rebasing?.branch === name || this.bisecting?.from.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
     }
     // en su mismo lugar de la lista: el grafo no reordena los carriles por un cambio de nombre
     const entries = [...this.branches].filter(([n]) => n !== name).map(([n, s]) => [n === old ? name : n, s]);
@@ -1461,7 +1481,7 @@
     if (old === name) return []; // como git: copiar una rama sobre sí misma no hace nada, con -c o con -C
     if (this.branches.has(name)) {
       if (!force) fail(`fatal: a branch named '${name}' already exists`);
-      if (this.head.branch === name || this.rebasing?.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
+      if (this.head.branch === name || this.rebasing?.branch === name || this.bisecting?.from.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
     }
     this.branches.set(name, tip);
     return [];
@@ -1494,6 +1514,173 @@
       fail(`fatal: invalid reference: ${target}`);
     }
     return Repo.prototype.commands.checkout.call(this, [target]);
+  };
+
+  /* ---------- bisect ---------- */
+
+  /** Los commits entre los que puede estar el primero malo: los que alcanza el malo y ninguno de los buenos, del más viejo al
+      más nuevo, que es como los recorre git. */
+  Repo.prototype.suspects = function () {
+    const { bad, good } = this.bisecting;
+    const ok = new Set();
+    for (const g of good) for (const s of this.ancestors(g)) ok.add(s);
+    return this.log(bad).filter((s) => !ok.has(s)).reverse();
+  };
+
+  /** El que sigue, elegido como git (`find_bisection`): el que parte los sospechosos lo más por la mitad que se pueda. Con
+      commits saltados, el mejor de los demás (git, además, se aleja un poco de lo saltado). Devuelve { sha, reach }, con
+      cuántos sospechosos alcanza el mejor, o nulo si todos se saltaron. */
+  Repo.prototype.halfway = function (list) {
+    const inside = new Set(list);
+    const { skip } = this.bisecting;
+    const parentsOf = (sha) => this.commits.get(sha).parents.filter((p) => inside.has(p));
+    const parents = (sha) => parentsOf(sha).length;
+    // cuántos sospechosos alcanza cada uno: en línea, los de su padre y él mismo; solo una fusión recorre la historia
+    const reached = new Map();
+    for (const sha of list) {
+      const from = parentsOf(sha);
+      const line = from.length === 1 ? reached.get(from[0]) : from.length ? null : 0;
+      if (line != null) {
+        reached.set(sha, line + 1);
+        continue;
+      }
+      const seen = new Set([sha]);
+      for (const s of seen) for (const q of parentsOf(s)) seen.add(q);
+      reached.set(sha, seen.size);
+    }
+    const reach = (sha) => reached.get(sha);
+    // git cuenta primero las fusiones, y después baja por la historia; el primero que cae en la mitad justa gana
+    const order = [...list.filter((s) => parents(s) > 1), ...list.filter((s) => parents(s) === 1)].map((sha) => ({ sha, reach: reach(sha) }));
+    const exact = !skip.length && order.find((c) => Math.abs(2 * c.reach - list.length) <= 1);
+    if (exact) return exact;
+    let best = null;
+    let top = null; // con saltados: el mejor de todos es el que git cuenta en «left to test»
+    for (const sha of list) {
+      const c = { sha, reach: reach(sha) };
+      c.far = Math.min(c.reach, list.length - c.reach);
+      if (!top || c.far > top.far) top = c;
+      if (!skip.includes(sha) && (!best || c.far > best.far)) best = c;
+    }
+    return best && { sha: best.sha, reach: top.reach };
+  };
+
+  /** Va a otro commit durante un bisect, como checkout --detach. */
+  Repo.prototype.bisectGo = function (sha, text) {
+    if (sha !== this.headSha) this.needClean('checkout');
+    this.head = { sha };
+    this.bisecting.expected = sha; // si se marca otro, los buenos se vuelven a mirar
+    return [text, `[${sha}] ${this.commits.get(sha).message}`];
+  };
+
+  /** Con un malo y un bueno, va al que toca probar o dice cuál fue el primero malo; si falta alguno, dice qué espera. */
+  Repo.prototype.bisectNext = function () {
+    const b = this.bisecting;
+    const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+    if (!b.bad || !b.good.length) {
+      const line = `status: waiting for ${!b.bad && !b.good.length ? 'both good and bad commits' : b.bad ? 'good commit(s), bad commit known' : `bad commit, ${n(b.good.length, 'good commit')} known`}`;
+      b.log.push(`# ${line}`);
+      return [line];
+    }
+    if (b.good.includes(b.bad)) fail(`${b.bad} was both good and bad`);
+    const warnings = [];
+    // git mira una sola vez, mientras se marque el que propuso, si los buenos son antepasados del malo; uno de otra rama pide probar antes dónde se separaron
+    if (!b.checked) {
+      const aside = b.good.filter((g) => !this.isAncestor(g, b.bad));
+      const past = aside.some((g) => this.isAncestor(b.bad, g));
+      // el lugar donde dos ramas se separan también falla: el arreglo está entre él y el bueno, no hay un primer malo que buscar
+      if (past && b.bad === b.expected) fail(`The merge base ${b.bad} is bad.\nThis means the bug has been fixed between ${b.bad} and [${b.good.join(' ')}].`);
+      if (past) fail('Some good revs are not ancestors of the bad rev.\ngit bisect cannot work properly in this case.\nMaybe you mistook good and bad revs?');
+      for (const g of aside) {
+        const mine = this.ancestors(b.bad);
+        const base = this.log(g).find((s) => mine.has(s));
+        if (!base || b.good.includes(base)) continue;
+        if (!b.skip.includes(base)) return this.bisectGo(base, 'Bisecting: a merge base must be tested');
+        warnings.push(`warning: the merge base between ${b.bad} and [${b.good.join(' ')}] must be skipped.`, `So we cannot be sure the first bad commit is between ${base} and ${b.bad}.`, 'We continue anyway.');
+      }
+      b.checked = true;
+    }
+    const list = this.suspects();
+    const next = this.halfway(list);
+    if (list.length === 1) {
+      this.bisected = b.bad;
+      const line = `# first bad commit: [${b.bad}] ${this.commits.get(b.bad).message}`;
+      if (b.log[b.log.length - 1] !== line) b.log.push(line);
+      return [...warnings, `${b.bad} is the first bad commit`, ...this.commands.show.call(this, [b.bad])];
+    }
+    if (list.every((s) => s === b.bad || b.skip.includes(s))) {
+      const lines = ['# only skipped commits left to test', ...[...list].reverse().map((s) => `# possible first bad commit: [${s}] ${this.commits.get(s).message}`)];
+      if (b.log[b.log.length - 1] !== lines[lines.length - 1]) b.log.push(...lines);
+      fail(`There are only 'skip'ped commits left to test.\nThe first bad commit could be any of:\n${[...list].reverse().join('\n')}\nWe cannot bisect more!`);
+    }
+    const left = list.length - next.reach - 1;
+    // los pasos que calcula git: el logaritmo en base 2, redondeado según lo que sobre
+    const log2 = Math.floor(Math.log2(list.length));
+    const power = 2 ** log2;
+    const steps = list.length < 3 ? 0 : power < 3 * (list.length - power) ? log2 : log2 - 1;
+    return [...warnings, ...this.bisectGo(next.sha, `Bisecting: ${n(left, 'revision')} left to test after this (roughly ${n(steps, 'step')})`)];
+  };
+
+  /** bisect start|good|bad|skip|log|reset: busca a mitades el primer commit malo. */
+  Repo.prototype.commands.bisect = function (args) {
+    const usage = 'usage: git bisect start [<bad> [<good>...]]\n   or: git bisect (good|bad) [<rev>...]\n   or: git bisect skip [<rev>...]\n   or: git bisect reset [<commit>]\n   or: git bisect log';
+    const [verb, ...rest] = args;
+    if (!verb) fail(`fatal: need a command\n\n${usage}`);
+    if (!['start', 'good', 'bad', 'skip', 'log', 'reset'].includes(verb)) fail(`error: unknown command: 'git bisect ${verb}'\n\n${usage}`);
+    const odd = rest.find((a) => a.length > 1 && a[0] === '-');
+    if (odd) fail(`error: unrecognized option: '${odd}'`);
+    if (verb === 'reset' && rest.length > 1) fail("error: 'git bisect reset' requires either no argument or a commit");
+    if (verb === 'reset' && !this.bisecting && !rest.length) return ['We are not bisecting.'];
+    if (verb === 'log') return this.bisecting ? this.bisecting.log.slice() : fail('error: We are not bisecting.');
+    const message = (sha) => `[${sha}] ${this.commits.get(sha).message}`;
+    // a una rama o a un commit, con las líneas de checkout; un commit sale desprendido
+    const back = (to) => {
+      const sha = this.resolve(to);
+      const was = this.headSha;
+      if (sha !== was) this.needClean('checkout');
+      const old = this.head.branch;
+      const branch = this.branches.has(to);
+      this.head = branch ? { branch: to } : { sha };
+      const left = !old && was !== sha ? [`Previous HEAD position was ${this.short(was)} ${this.commits.get(was).message}`] : [];
+      return [...left, branch ? `${old === to ? 'Already on' : 'Switched to branch'} '${to}'` : `HEAD is now at ${this.short(sha)} ${this.commits.get(sha).message}`];
+    };
+    if (verb === 'reset') {
+      const from = this.bisecting?.from;
+      const to = rest[0] ?? from.branch ?? from.sha;
+      if (!this.resolve(to)) fail(rest[0] ? `error: '${to}' is not a valid commit` : `error: could not check out original HEAD '${to}'. Try 'git bisect reset <commit>'.`);
+      const lines = back(to);
+      this.bisecting = null;
+      return lines;
+    }
+    if (verb === 'start') {
+      this.needResolved();
+      if (!this.headSha) fail('error: bad HEAD - strange symbolic ref');
+      // git empieza igual y la fusión o el rebase quedan a medias por debajo; aquí se niega, como switch
+      if (this.merging) fail('fatal: cannot switch branch while merging');
+      if (this.rebasing) fail('fatal: cannot switch branch while rebasing');
+      const revs = rest.map((r) => this.resolve(r) || fail(`fatal: '${r}' does not appear to be a valid revision`));
+      // con otro bisect en curso, git vuelve primero a donde empezó ese: desde ahí se leen HEAD y HEAD~n
+      const old = this.bisecting?.from;
+      const lines = old ? back(old.branch ?? old.sha) : [];
+      this.bisecting = { from: old ?? { ...this.head }, bad: revs[0] || null, good: revs.slice(1), skip: [], checked: false, expected: null, log: revs.map((s, i) => `# ${i ? 'good' : 'bad'}: ${message(s)}`) };
+      this.bisecting.log.push(['git bisect start', ...rest.map((r) => `'${r}'`)].join(' '));
+      try {
+        return [...lines, ...this.bisectNext()];
+      } catch (e) {
+        this.bisecting = null; // como git: un start que no se puede empezar no deja ningún bisect en curso
+        throw e;
+      }
+    }
+    if (!this.bisecting) fail('You need to start by "git bisect start"');
+    if (verb === 'bad' && rest.length > 1) fail("error: 'git bisect bad' can take only one argument.");
+    const b = this.bisecting;
+    const revs = (rest.length ? rest : ['HEAD']).map((r) => this.resolve(r) || fail(`error: Bad rev input: ${r}`));
+    if (revs.some((sha) => sha !== b.expected)) b.checked = false;
+    for (const sha of revs) {
+      if (verb === 'bad') b.bad = sha;
+      else if (!b[verb].includes(sha)) b[verb].push(sha);
+      b.log.push(`# ${verb}: ${message(sha)}`, `git bisect ${verb} ${sha}`);
+    }
+    return this.bisectNext();
   };
 
   /** `add <archivo>…` o `add .` prepara los cambios (y los archivos nuevos) para el próximo commit;
@@ -1674,6 +1861,13 @@
 
   /** rm y mv de la terminal (sin git delante): cambian el árbol y nada más; git los ve como borrado y archivo nuevo. */
   const SHELL = {
+    /** Las pruebas del proyecto simulado: fallan en los commits que traen el que las rompió. Dicen si marcar good o bad. */
+    npm(args) {
+      if (args.length !== 1 || !['test', 't'].includes(args[0])) fail("npm: only 'npm test' works in this practice repo");
+      if (!this.headSha) fail('npm error Missing script: "test"');
+      if (this.bug && this.isAncestor(this.bug, this.headSha)) fail('FAIL  login keeps the session\nTests: 1 failed, 11 passed, 12 total');
+      return ['PASS  login keeps the session', 'Tests: 12 passed, 12 total'];
+    },
     rm(args) {
       const { rest } = parse(args);
       if (!rest.length) fail('rm: missing operand');
@@ -2330,6 +2524,17 @@
         return !!feature && r.conflictMerges > 0 && !r.merging && !r.conflicts.length && r.head.branch === 'main' && r.commits.get(main).parents.length === 2 && r.isAncestor(feature, main);
       },
     },
+    {
+      id: 'bisect',
+      setup: (r) => {
+        for (const m of ['Add profile page', 'Add search box', 'Tidy the styles', 'Cache the session', 'Rename the helpers', 'Add dark theme', 'Speed up the list', 'Update the footer']) {
+          r.commit(m);
+          if (m === 'Cache the session') r.bug = r.headSha; // desde aquí fallan las pruebas: solo npm test lo dice
+        }
+      },
+      // bisect dio con el commit que rompió las pruebas y se volvió a main
+      done: (r) => !!r.bug && r.bisected === r.bug && !r.bisecting && r.head.branch === 'main',
+    },
   ];
 
   /** main avanzó un commit mientras feature llevaba dos: las ramas divergieron. */
@@ -2508,6 +2713,7 @@
   ];
 
   GB.gitsim = {
+    typed,
     Repo,
     fromData,
     EXERCISES,

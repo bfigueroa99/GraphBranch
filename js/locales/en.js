@@ -750,6 +750,8 @@ GB.i18n.define('en', {
   'practice.ex15.goal': 'Ana merged feature into origin/main and deleted the branch on the remote, but you still see origin/feature. Bring her merge into main with pull, drop the stale origin/feature with fetch --prune and delete feature with branch -d. You no longer need experiment either: delete it on the remote with push origin --delete experiment.',
   'practice.ex16.title': 'Resolve a merge conflict',
   'practice.ex16.goal': 'main and feature both changed login.js since they split. Merge feature into main with merge: git stops on a conflict. Look at status (login.js shows as both modified), mark it resolved with add login.js and finish the merge with commit. If you get lost, merge --abort cancels it.',
+  'practice.ex17.title': 'Find the commit that broke the tests',
+  'practice.ex17.goal': 'Some commit in main broke the tests, and npm test only tells you whether they fail where you are. Find it with bisect: bisect start, bisect bad (they fail here) and bisect good HEAD~10 (they passed there). Git takes you to the middle: at each stop run npm test and mark it bisect good or bisect bad until it names the culprit. Go back with bisect reset.',
   'practice.share': 'Copy exercise link',
   'practice.link': 'Exercise link',
   'practice.copied': 'Link copied.',

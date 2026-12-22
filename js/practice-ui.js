@@ -327,7 +327,7 @@
       this.history.push(text);
       this.cursor = this.history.length;
       this.input.value = '';
-      this.print(`$ git ${text.replace(/^git\s+/, '')}`, 'pr-cmd');
+      this.print(`$ ${GB.gitsim.typed(text)}`, 'pr-cmd');
       const res = this.source.run(text);
       for (const l of res.lines) this.print(l, res.ok ? '' : 'pr-err');
       this.render();

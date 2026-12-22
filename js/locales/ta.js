@@ -744,6 +744,8 @@ GB.i18n.define('ta', {
   'practice.ex15.goal': 'Ana, feature-ஐ origin/main-இல் மெர்ஜ் செய்து ரிமோட்டில் அந்தக் கிளையை நீக்கிவிட்டார், ஆனால் உங்களுக்கு இன்னும் origin/feature தெரிகிறது. pull மூலம் அவரது மெர்ஜை main-க்குக் கொண்டு வாருங்கள், fetch --prune மூலம் பழைய origin/feature-ஐ அகற்றுங்கள், branch -d மூலம் feature-ஐ நீக்குங்கள். experiment-உம் இனி தேவையில்லை: push origin --delete experiment மூலம் அதை ரிமோட்டிலிருந்து நீக்குங்கள்.',
   'practice.ex16.title': 'merge முரண்பாட்டைத் தீர்த்தல்',
   'practice.ex16.goal': 'பிரிந்ததிலிருந்து main, feature இரண்டுமே login.js-ஐ மாற்றியுள்ளன. merge மூலம் feature-ஐ main-இல் இணைக்கவும்: git ஒரு முரண்பாட்டில் நிற்கும். status-ஐப் பாருங்கள் (login.js both modified எனக் காட்டப்படும்), add login.js மூலம் அதைத் தீர்ந்ததாகக் குறித்து, commit மூலம் இணைப்பை முடிக்கவும். குழம்பினால் merge --abort அதை ரத்து செய்யும்.',
+  'practice.ex17.title': 'சோதனைகளை உடைத்த commit-ஐக் கண்டறிதல்',
+  'practice.ex17.goal': 'main-இல் உள்ள ஏதோ ஒரு commit சோதனைகளை உடைத்துவிட்டது; npm test நீங்கள் இருக்கும் இடத்தில் அவை தோல்வியடைகின்றனவா என்பதை மட்டுமே சொல்லும். bisect மூலம் அதைக் கண்டறியுங்கள்: bisect start, bisect bad (இங்கே தோல்வி), bisect good HEAD~10 (அங்கே வெற்றி). git உங்களை நடுவே கொண்டு செல்லும்: ஒவ்வொரு நிறுத்தத்திலும் npm test-ஐ இயக்கி, காரணமான commit-ஐ அது சொல்லும் வரை bisect good அல்லது bisect bad எனக் குறிக்கவும். bisect reset மூலம் திரும்பவும்.',
   'practice.share': 'பயிற்சி இணைப்பை நகலெடு',
   'practice.link': 'பயிற்சி இணைப்பு',
   'practice.copied': 'இணைப்பு நகலெடுக்கப்பட்டது.',

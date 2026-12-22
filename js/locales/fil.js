@@ -745,6 +745,8 @@ GB.i18n.define('fil', {
   'practice.ex15.goal': 'Na-merge ni Ana ang feature sa origin/main at binura ang branch sa remote, pero nakikita mo pa rin ang origin/feature. Dalhin ang merge niya sa main gamit ang pull, alisin ang lumang origin/feature gamit ang fetch --prune at burahin ang feature gamit ang branch -d. Hindi mo na rin kailangan ang experiment: burahin ito sa remote gamit ang push origin --delete experiment.',
   'practice.ex16.title': 'Ayusin ang conflict sa merge',
   'practice.ex16.goal': 'Parehong binago ng main at feature ang login.js mula nang maghiwalay sila. Pagsamahin ang feature sa main gamit ang merge: titigil ang git sa isang conflict. Tingnan ang status (lalabas ang login.js bilang both modified), markahan itong naayos gamit ang add login.js at tapusin ang merge gamit ang commit. Kung maligaw ka, kinakansela ito ng merge --abort.',
+  'practice.ex17.title': 'Hanapin ang commit na sumira sa mga test',
+  'practice.ex17.goal': 'May commit sa main na sumira sa mga test, at sinasabi lang ng npm test kung pumapalya ang mga ito kung nasaan ka. Hanapin ito gamit ang bisect: bisect start, bisect bad (pumapalya rito) at bisect good HEAD~10 (pumapasa roon). Dadalhin ka ng git sa gitna: sa bawat hinto, patakbuhin ang npm test at markahan ng bisect good o bisect bad hanggang pangalanan nito ang may sala. Bumalik gamit ang bisect reset.',
   'practice.share': 'Kopyahin ang link ng ehersisyo',
   'practice.link': 'Link ng ehersisyo',
   'practice.copied': 'Nakopya ang link.',

@@ -3290,7 +3290,7 @@ if (seccion('Varios repos a la vez'))
     if ((await lab.evaluate(() => document.activeElement?.className)) !== 'pr-input') throw new Error('el foco no quedó en la línea de comandos');
     const nodes = () => lab.locator('#graph svg .node').count();
     const before = await nodes();
-    for (const c of ['checkout -b feature', 'commit -m uno', 'git commit -m "dos <img src=x onerror=alert(1)>"', 'bisect start']) {
+    for (const c of ['checkout -b feature', 'commit -m uno', 'git commit -m "dos <img src=x onerror=alert(1)>"', 'worktree list']) {
       await lab.fill('.pr-input', c);
       await lab.press('.pr-input', 'Enter');
     }
@@ -3715,6 +3715,37 @@ if (seccion('Varios repos a la vez'))
     await lab.fill('.pr-input', 'revert HEAD~1');
     await lab.press('.pr-input', 'Enter');
     await lab.waitForFunction(() => document.querySelector('.pr-log')?.textContent.includes('Revert "Break checkout totals"'), null, { timeout: T(5000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
+  await step(lab, 'el ejercicio de bisect: npm test dice si fallan, git salta a la mitad en el grafo y nombra al commit que rompió las pruebas', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=17`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('bisect'), null, { timeout: T(5000) });
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log')?.textContent.includes(s), sale, { timeout: T(5000) });
+    };
+    await run('npm test', '1 failed');
+    await run('bisect start', 'waiting for both good and bad commits');
+    await run('bisect bad', 'waiting for good commit(s)');
+    await run('bisect good HEAD~10', 'Bisecting:');
+    // el grafo sigue a HEAD: ya no está en la punta de main
+    await run('status', 'You are currently bisecting');
+    for (let i = 0; i < 6; i++) {
+      const antes = await lab.evaluate(() => document.querySelector('.pr-log').textContent.length);
+      await lab.fill('.pr-input', 'npm test');
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((n) => /(FAIL|PASS)/.test(document.querySelector('.pr-log').textContent.slice(n)), antes, { timeout: T(5000) });
+      const falla = await lab.evaluate((n) => document.querySelector('.pr-log').textContent.slice(n).includes('FAIL'), antes);
+      await run(`bisect ${falla ? 'bad' : 'good'}`, 'Bisecting:');
+      if (await lab.evaluate(() => document.querySelector('.pr-log').textContent.includes('is the first bad commit'))) break;
+    }
+    const log = await lab.textContent('.pr-log');
+    if (!/is the first bad commit[\s\S]*Cache the session/.test(log)) throw new Error(`bisect no nombró al commit: «${log.slice(-300)}»`);
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('se resolvió sin volver a main');
+    await lab.fill('.pr-input', 'bisect reset');
+    await lab.press('.pr-input', 'Enter');
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
   await step(lab, 'el ejercicio de stash: con cambios a medias checkout falla, stash los guarda y stash pop los devuelve', async () => {

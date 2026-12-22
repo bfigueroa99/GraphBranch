@@ -744,6 +744,8 @@ GB.i18n.define('nb', {
   'practice.ex15.goal': 'Ana har merget feature inn i origin/main og slettet grenen på remoten, men du ser fortsatt origin/feature. Hent mergen hennes inn i main med pull, fjern den utdaterte origin/feature med fetch --prune og slett feature med branch -d. Du trenger heller ikke experiment lenger: slett den på remoten med push origin --delete experiment.',
   'practice.ex16.title': 'Løs en merge-konflikt',
   'practice.ex16.goal': 'Både main og feature har endret login.js siden de skilte lag. Slå sammen feature inn i main med merge: git stopper på en konflikt. Se på status (login.js vises som both modified), merk den som løst med add login.js og fullfør sammenslåingen med commit. Går du deg vill, avbryter merge --abort den.',
+  'practice.ex17.title': 'Finn commiten som ødela testene',
+  'practice.ex17.goal': 'En commit i main ødela testene, og npm test sier bare om de feiler der du står. Finn den med bisect: bisect start, bisect bad (her feiler de) og bisect good HEAD~10 (der besto de). Git flytter deg til midten: kjør npm test ved hvert stopp og merk med bisect good eller bisect bad til den skyldige blir navngitt. Gå tilbake med bisect reset.',
   'practice.share': 'Kopier lenken til oppgaven',
   'practice.link': 'Oppgavelenke',
   'practice.copied': 'Lenken er kopiert.',

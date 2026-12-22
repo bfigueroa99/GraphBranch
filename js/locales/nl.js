@@ -745,6 +745,8 @@ GB.i18n.define('nl', {
   'practice.ex15.goal': 'Ana heeft feature in origin/main gemerged en de branch op de remote verwijderd, maar jij ziet nog origin/feature. Haal haar merge met pull naar main, haal de verouderde origin/feature weg met fetch --prune en verwijder feature met branch -d. Ook experiment heb je niet meer nodig: verwijder hem op de remote met push origin --delete experiment.',
   'practice.ex16.title': 'Een merge-conflict oplossen',
   'practice.ex16.goal': 'main en feature hebben allebei login.js gewijzigd sinds ze uit elkaar gingen. Voeg feature samen in main met merge: git stopt bij een conflict. Bekijk status (login.js staat als both modified), markeer het als opgelost met add login.js en rond de samenvoeging af met commit. Raak je de weg kwijt, dan breekt merge --abort hem af.',
+  'practice.ex17.title': 'De commit vinden die de tests brak',
+  'practice.ex17.goal': 'Een commit in main heeft de tests gebroken, en npm test zegt alleen of ze falen waar je nu bent. Vind hem met bisect: bisect start, bisect bad (hier falen ze) en bisect good HEAD~10 (daar slaagden ze). Git brengt je naar het midden: voer bij elke stop npm test uit en markeer met bisect good of bisect bad tot de schuldige wordt genoemd. Ga terug met bisect reset.',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

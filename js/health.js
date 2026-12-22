@@ -92,6 +92,16 @@
     return rows.length ? { state: 'ok', branch: d.branch, rows: rows.slice(0, 5), hidden: Math.max(0, rows.length - 5) } : null;
   }
 
+  /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);
+      `{ state: 'error' }` con un fallo; y si no, el porcentaje de GitHub, los archivos recomendados que encontró, los que no, y
+      la página donde GitHub los explica (null en la demo). */
+  function communityView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    const keys = Object.keys(d.has || {});
+    return { state: 'ok', pct: d.pct, has: keys.filter((k) => d.has[k]), missing: keys.filter((k) => !d.has[k]), url: repoUrl ? `${repoUrl}/community` : null };
+  }
+
   /** Las discusiones sin respuesta que trajo la fuente al abrir el panel (`data.discussions`, ítem 238) listas para mostrar:
       null sin consulta (otra fuente, un repo local) o con un repo sin discusiones (la sección no sale); `{ state }` sin
       token (`notoken`) o con un fallo (`error`, también un estado que no se conoce); y con la respuesta, cuántas hay sin
@@ -653,6 +663,7 @@
       advisories: advisoriesView(data.advisories, data.repo?.url), // los avisos de seguridad publicados: null sin consulta; un fallo, o las cifras por gravedad y los últimos 5
       ciTimes: ciTimesView(data.ciTimes), // cuánto tarda el CI de la rama por defecto, por workflow: null sin consulta o sin corridas
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
+      community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)

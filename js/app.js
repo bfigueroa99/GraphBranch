@@ -2427,6 +2427,22 @@
     return `<section class="hl-sec" id="hl-citimes">${title}<ul class="hl-list" data-list="citimes">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}</section>`;
   }
 
+  /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y
+      el enlace a la página donde GitHub los explica. Con un fallo, lo dice; sin consulta, privado o de un fork, no sale. */
+  const COMMUNITY = { readme: 'README', license: 'health.fileLicense', contributing: 'health.fileContributing', code_of_conduct: 'health.fileConduct', issue_template: 'health.fileIssue', pull_request_template: 'health.filePr' };
+  function communityHtml(c) {
+    if (!c) return '';
+    const names = (list) => i18n.fmtList(list.map((k) => (k === 'readme' ? COMMUNITY.readme : t(COMMUNITY[k]))));
+    const body =
+      c.state !== 'ok'
+        ? `<p class="hl-none" id="hl-community-error">${U.esc(t('health.communityError'))}</p>`
+        : `<p class="hl-line">${U.esc(t('health.communityPct', { pct: U.fmtNum(c.pct) }))}</p>` +
+          (c.has.length ? `<p class="hl-line" id="hl-community-has">${U.esc(t('health.communityHas', { list: names(c.has) }))}</p>` : '') +
+          (c.missing.length ? `<p class="hl-line" id="hl-community-missing">${U.esc(t('health.communityMissing', { list: names(c.missing) }))}</p>` : '') +
+          (U.safeUrl(c.url) && c.missing.length ? `<ul class="hl-list"><li><a class="hl-row" id="hl-community-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.communityOpen'))}</span></a></li></ul>` : '');
+    return `<section class="hl-sec" id="hl-community"><h3>${U.esc(t('health.community'))}</h3>${body}</section>`;
+  }
+
   /** Los hitos abiertos de GitHub (ítem 236): hasta 10, el de fecha más cercana primero, cada uno con su avance (issues
       cerrados sobre el total), su fecha y, si ya pasó, «venció»; cada fila lleva a la página del hito, salvo en la demo.
       Con un fallo, lo dice; sin consulta o sin hitos, no sale. El título lo escribió alguien: va como texto. */
@@ -2535,6 +2551,7 @@
       ciTimesHtml(h.ciTimes) +
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
+      communityHtml(h.community) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
       advisoriesHtml(h.advisories) +
@@ -2826,6 +2843,7 @@
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
+    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
     if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
     if (asked.syncFirstCommits) {

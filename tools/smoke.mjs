@@ -2513,6 +2513,7 @@ function fakeGitHub() {
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
+    if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
     if (rest.startsWith('/compare/')) return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, commits: [], files: [] } }; // y la de otra
@@ -7944,6 +7945,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
     const ci = (await page.$$eval('#hl-citimes h3, #hl-citimes .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (ci !== 'Cuánto tarda el CI en main (mediana de las últimas corridas con éxito) | CI 12 min · antes 8 min | Deploy 3 min · antes 3 min | Lint 39 s') throw new Error(`cuánto tarda el CI (ítem 259) dice «${ci}»`);
+    const com = (await page.$$eval('#hl-community .hl-line', (els) => els.map((e) => e.textContent))).join(' | ');
+    if (com !== 'GitHub lo da por completo al 71 %. | Tiene: README, licencia, guía para contribuir, plantilla de issue | GitHub no encontró: código de conducta y plantilla de pull request' || (await page.$('#hl-community-link'))) throw new Error(`el perfil de comunidad (ítem 262) dice «${com}»`);
     if (asked.length) throw new Error(`la demo consultó los hitos: ${JSON.stringify(asked)}`);
     await page.keyboard.press('Escape');
   });
@@ -7958,6 +7961,9 @@ if (seccion('Hitos de GitHub en la salud'))
     const got = await rows();
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
     if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);
+    await page.waitForSelector('#hl-community .hl-line', { timeout: T(5000) }); // el perfil de comunidad (ítem 262)
+    const com = await page.$eval('#hl-community', (e) => ({ texto: [...e.querySelectorAll('.hl-line')].map((x) => x.textContent).join(' | '), href: e.querySelector('a')?.getAttribute('href') }));
+    if (!/28 %\. \| Tiene: README \| GitHub no encontró: licencia, /.test(com.texto) || com.href !== 'https://github.com/o/m/community') throw new Error(`el perfil de comunidad: ${JSON.stringify(com)}`);
     if (asked.length !== 1 || asked[0] !== '/repos/o/m/milestones?state=open&sort=due_on&direction=asc&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked)}`);
     const html = await page.$eval('#health', (e) => e.innerHTML);
     if (/descripcion-secreta|evil\.example|<img/.test(html)) throw new Error('la descripción o el enlace de la API entraron a la página');

@@ -367,3 +367,60 @@ test('Google Chat: send manda solo `text` y no sigue redirecciones; la ruta de e
   assert.deepEqual(Array.from(hooks.route(acts, 'main', { googlechat: ['force'] }, { googlechat: true }).googlechat, (a) => a.kind), ['force']);
   assert.equal(hooks.route(acts, 'main', {}, { googlechat: false }).googlechat.length, 0);
 });
+
+/* Matrix (ítem 252): el webhook genérico del puente hookshot de un servidor propio */
+const MATRIX = 'https://matrix.example.org/webhook/0f7f1b2c-6d3a-4b8e-9f1a-1234567890ab';
+
+test('Matrix: solo la URL de un webhook de hookshot en un servidor con nombre DNS, en https y con el id al final', () => {
+  for (const ok of [MATRIX, 'https://example.org/mywebhookspath/abcdef12', 'https://hooks.example.org:8443/webhook/AbC_dEf-12']) assert.equal(wh.valid('matrix', ok), true, ok);
+  for (const bad of [
+    MATRIX.replace('https:', 'http:'),
+    'https://127.0.0.1/webhook/abcdef12',
+    'https://[::1]/webhook/abcdef12',
+    'https://localhost/webhook/abcdef12',
+    'https://Matrix.example.org/webhook/abcdef12',
+    'https://user@matrix.example.org/webhook/abcdef12',
+    'https://matrix.example.org/webhook/abc', // un id corto
+    `${MATRIX}?x=1`,
+    `${MATRIX}#x`,
+    'https://matrix.example.org/../abcdef12',
+    'https://matrix.example.org:99999/webhook/abcdef12',
+    `https://matrix.example.org/${'a'.repeat(101)}/abcdef12`, // una carpeta de más de 100
+    'javascript:alert(1)',
+  ]) assert.equal(wh.valid('matrix', bad), false, bad);
+  assert.equal(wh.valid('slack', MATRIX), false);
+});
+
+test('Matrix: van `text` y `html` (hookshot no pasa el texto por Markdown), sin username, y un texto ajeno no menciona, no da formato ni enlaza', () => {
+  const ev = { repo: 'acme/app', kind: 'Release', title: '<b>@room</b> @ana:matrix.org **x** [a](https://evil.example) www.evil.example evil.example/login пример.рф', detail: 'línea 1\nlínea 2', url: 'https://github.com/acme/app/releases/tag/v1' };
+  const body = wh.payload('matrix', ev);
+  assert.deepEqual(Object.keys(body), ['text', 'html']);
+  assert.doesNotMatch(body.html, /<b>|<a href="https:\/\/evil/, 'ninguna etiqueta del título');
+  assert.match(body.html, /^<strong>acme\/app · Release<\/strong><br>&lt;b&gt;/);
+  assert.match(body.html, /<a href="https:\/\/github\.com\/acme\/app\/releases\/tag\/v1">/, 'el enlace del evento sí');
+  for (const t of [body.text, body.html]) {
+    assert.doesNotMatch(t, /@room|@ana/, 'sin menciones');
+    assert.doesNotMatch(t, /evil\.example|www\.|:\/\/evil|пример\.рф/, 'sin enlaces automáticos');
+  }
+  assert.match(body.text, /línea 1 línea 2/);
+  assert.equal(body.text.split('\n').at(-1), ev.url);
+});
+
+test('Matrix: send no escribe a un servidor que resuelve al propio equipo, a una dirección de enlace local ni a una sin especificar', async () => {
+  const calls = [];
+  const fetchFn = async (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body), redirect: opts.redirect });
+    return { status: 200 };
+  };
+  const ev = { repo: 'a/b', kind: 'CI', title: 'rojo' };
+  for (const addr of ['127.0.0.1', '169.254.169.254', '0.0.0.0', '::1', 'fe80::1']) {
+    assert.deepEqual(await wh.send('matrix', MATRIX, ev, fetchFn, '', async () => [{ address: addr }]), { ok: false, status: 0 }, addr);
+  }
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await wh.send('matrix', MATRIX, ev, fetchFn, '', async () => [{ address: '10.0.0.5' }]), { ok: true, status: 200 }, 'la red privada sí: ahí vive un servidor propio');
+  assert.equal(calls[0].redirect, 'error');
+  assert.deepEqual(Object.keys(calls[0].body), ['text', 'html']);
+  const acts = [act('release', null), act('ci-fail', 'main'), act('force', 'main')];
+  assert.equal(hooks.route(acts, 'main', {}, { matrix: true }).matrix.length, 3);
+  assert.deepEqual(Array.from(hooks.route(acts, 'main', { matrix: ['ci'] }, { matrix: true }).matrix, (a) => a.kind), ['ci-fail']);
+});

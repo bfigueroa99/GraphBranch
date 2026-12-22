@@ -502,7 +502,7 @@ GB.i18n.define('pt', {
   'settings.bbdcTokenWherePlain': 'O token é guardado só neste computador, mas sem cifrar: o sistema não tem um chaveiro disponível. Está ligado a {host} e é enviado apenas para lá.',
   'settings.forgeToken': 'Token do seu servidor Forgejo ou Gitea',
   'settings.forgeTokenHelp': 'Para um Forgejo ou Gitea próprio: um token de acesso com o escopo <code>read:repository</code>, para ver repositórios privados. Os públicos não precisam dele.',
-  'settings.hooks': 'Avisos para Slack, Discord, Teams, Mattermost e Google Chat',
+  'settings.hooks': 'Avisos para Slack, Discord, Teams, Mattermost, Google Chat e Matrix',
   'settings.hooksHelp': 'Cada webhook recebe os eventos que você marcar: releases, merges na branch padrão, CI ficando vermelho e force-push nela. A URL é um segredo: fica neste computador (cifrada se o sistema tiver um chaveiro) e é enviada só ao seu próprio serviço.',
   'settings.webhook': 'Webhook do {service}',
   'settings.hooksTest': 'Enviar teste',

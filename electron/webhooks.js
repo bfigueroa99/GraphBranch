@@ -1,11 +1,12 @@
-/* Avisos a Slack, Discord, Microsoft Teams, Mattermost y Google Chat desde la app de escritorio: una URL de webhook no acepta llamadas desde
+/* Avisos a Slack, Discord, Microsoft Teams, Mattermost, Google Chat y Matrix desde la app de escritorio: una URL de webhook no acepta llamadas desde
    una página (no manda CORS), así que las hace el proceso principal. La URL es un secreto (quien la
    tiene puede escribir en el canal): se guarda cifrada como un token (electron/token.js, servicios
-   'slack', 'discord', 'teams', 'mattermost' y 'googlechat') y solo se acepta si es de verdad del servicio, nunca una dirección
-   cualquiera (la de Mattermost, de un servidor propio: un nombre DNS con /hooks/<clave>).
+   'slack', 'discord', 'teams', 'mattermost', 'googlechat' y 'matrix') y solo se acepta si es de verdad del servicio, nunca una dirección
+   cualquiera (la de Mattermost, de un servidor propio: un nombre DNS con /hooks/<clave>; la de Matrix, el puente hookshot
+   de un servidor propio: un nombre DNS con el id del webhook al final).
    Este archivo no usa Electron: lo prueban tools/webhooks.test.mjs y la e2e de escritorio. */
 
-const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat'];
+const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix'];
 const URLS = {
   slack: /^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[\w\-/]{8,200}$/,
   discord: /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[\w-]{8,200}$/,
@@ -16,6 +17,10 @@ const URLS = {
   // Google Chat (ítem 251): el webhook entrante de un espacio, con su `key` (común a los webhooks) y su `token` (el secreto),
   // en ese orden y nada más, como lo da Chat al crearlo
   googlechat: /^https:\/\/chat\.googleapis\.com\/v1\/spaces\/[A-Za-z0-9_-]{4,64}\/messages\?key=[\w-]{16,100}&token=[\w%-]{16,200}$/,
+  // Matrix (ítem 252): el webhook genérico del puente hookshot de un servidor propio, su `urlPrefix` y el id del webhook al
+  // final; como en Mattermost, un nombre DNS (no una IP), con puerto y bajo una carpeta si hace falta, sin usuario,
+  // consulta ni fragmento
+  matrix: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]{1,100}){0,6}\/[A-Za-z0-9_-]{8,64}$/,
   teams: /^https:\/\/(?:[\w-]+\.)+(?:logic\.azure\.com(?::443)?\/workflows|environment\.api\.powerplatform\.com(?::443)?\/powerautomate\/automations\/direct\/workflows)\/[\w-]{8,64}\/triggers\/\w{1,40}\/paths\/invoke\?[\w\-.~%=&]{8,600}$|^https:\/\/[\w-]+\.webhook\.office\.com\/webhookb2\/[\w@.-]{8,200}\/IncomingWebhook\/[\w-]{8,100}\/[\w-]{8,100}(?:\/[\w-]{1,60})?$/,
 };
 const TIMEOUT = 10_000;
@@ -90,6 +95,21 @@ function bytesFit(s, max) {
   return out;
 }
 
+/* Matrix: el puente hookshot pasa `text` de Markdown a HTML salvo que venga `html`, así que van los dos y el HTML se arma
+   aquí, escapado entero: un texto ajeno no da formato ni arma etiquetas o enlaces. Las menciones de Matrix (`@room`, un
+   `@usuario:servidor`) y los enlaces que los clientes arman solos (una URL, `www.`, un dominio suelto) llevan un espacio
+   de ancho cero, en los dos. Los nombres visibles y las palabras clave con que cada persona pide que le avisen no se
+   pueden neutralizar (README, Límites). No va `username`, que hookshot antepone al mensaje. */
+const matrixText = (s) =>
+  s
+    .replace(/\s*[\r\n\u2028\u2029\u0085]\s*/g, ' ')
+    .trim()
+    .replace(/:\/\//g, ':\u200b//')
+    .replace(/\bwww\./gi, (w) => w.slice(0, 3) + '\u200b.')
+    .replace(/([\p{L}\p{N}_-])\.(?=[\p{L}\p{N}_-])/gu, '$1.\u200b') // también un dominio con letras no ASCII (пример.рф)
+    .replace(/@/g, '@\u200b');
+const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 const teamsText = (s) => s.replace(/([\\`*_{}[\]()#+!|<>~&@:-])/g, '\\$1'); // Markdown de la tarjeta, sin @menciones ni enlaces ajenos
 
 /** El cuerpo JSON que cada servicio espera. Un texto de GitHub no puede mencionar a nadie ni dar formato.
@@ -130,6 +150,13 @@ function payload(service, ev, { blocks = true } = {}) {
     const lines = [head, line(e.title), e.detail && `> ${line(e.detail)}`, e.url && `<${e.url}>`].filter(Boolean);
     return { text: lines.join('\n').slice(0, 4000) };
   }
+  if (service === 'matrix') {
+    const head = [e.repo && matrixText(e.repo), matrixText(e.kind)].filter(Boolean).join(' · ');
+    const lines = [head, matrixText(e.title), e.detail && matrixText(e.detail)].filter(Boolean);
+    const text = [...lines, e.url].filter(Boolean).join('\n').slice(0, 4000);
+    const body = [head && `<strong>${html(head)}</strong>`, e.title && html(matrixText(e.title)), e.detail && `<em>${html(matrixText(e.detail))}</em>`, e.url && `<a href="${html(e.url)}">${html(e.url)}</a>`].filter(Boolean);
+    return { text, html: body.join('<br>') }; // sin cortar: los topes de cada campo (clean) ya lo acotan
+  }
   if (service === 'googlechat') {
     const head = [e.repo && `*${chatText(e.repo)}*`, chatText(e.kind)].filter(Boolean).join(' · ');
     const lines = [head, chatText(e.title), e.detail && `> ${chatText(e.detail)}`, e.url].filter(Boolean);
@@ -158,10 +185,10 @@ function local(ip) {
 }
 
 /** Manda el aviso → { ok, status }. Nunca lleva la URL en un error. `lookup` (dns.promises.lookup; otro en las pruebas)
-    se usa solo con Mattermost, el único cuyo servidor no es fijo. */
+    se usa solo con Mattermost y Matrix, cuyos servidores no son fijos. */
 async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.promises.lookup) {
   if (!valid(service, url, testPrefix)) throw new Error('webhook inválido');
-  if (service === 'mattermost' && !(testPrefix && url.startsWith(testPrefix))) {
+  if ((service === 'mattermost' || service === 'matrix') && !(testPrefix && url.startsWith(testPrefix))) {
     let host;
     try {
       host = new URL(url).hostname;

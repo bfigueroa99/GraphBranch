@@ -7664,6 +7664,18 @@ a.ap-row {
   color: var(--ink);
 }
 /* el tamaño de un PR (ítem 254): líneas sumadas y quitadas, y archivos; los números no se parten */
+/* los archivos que más cambian en el panel de salud (ítem 253): una ruta larga parte la línea en vez de desbordar */
+.hl-hot-list {
+  margin: 2px 0 6px;
+  padding-inline-start: 22px;
+}
+.hl-hot-list code {
+  overflow-wrap: anywhere;
+}
+.hl-hot-n {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
 .ap-size {
   font-size: 11px;
   color: var(--ink-2);

@@ -98,6 +98,8 @@ test('log trae los commits de una cabeza sin los de la otra, los más nuevos pri
   assert.equal(all[0].name, 'Ana');
   assert.equal(all[1].message, 'dos\n\ncuerpo largo');
   assert.deepEqual((await local.log(id, c3, c2, 10)).map((c) => c.sha), [c3]);
+  // los archivos que tocó cada commit, en la misma llamada (ítem 253): sin el del commit anterior ni los de otros
+  assert.deepEqual(all.map((c) => c.paths), [['b.txt'], ['a.txt'], ['a.txt']]);
   assert.equal((await local.log(id, c3, null, 2)).length, 2);
   await assert.rejects(local.log(id, '--output=/tmp/x', null, 5), /inválido/);
   await assert.rejects(local.log(id, c3, '-p', 5), /inválido/);
@@ -223,4 +225,34 @@ test('codeOwners: el de HEAD, en el orden de GitHub, crudo y sin correr nada del
   commit(solo, 'CODEOWNERS', '#'.repeat(3 * 1024 * 1024 + 1), 'enorme');
   assert.deepEqual(await local.codeOwners(id2), { path: 'CODEOWNERS', text: '' }, 'uno de más de 3 MB no se usa');
   await assert.rejects(local.codeOwners('0000'), (err) => err.kind === 'unknown');
+});
+
+test('log trae los archivos de cada commit aunque tengan espacios, acentos o el commit no tenga mensaje, y un merge los suyos', async () => {
+  const dir = makeRepo('rutas-raras');
+  commit(dir, 'base.txt', '0\n', 'base');
+  mkdirSync(join(dir, 'carpeta con espacio'));
+  writeFileSync(join(dir, 'carpeta con espacio', 'ñandú.md'), 'x\n');
+  writeFileSync(join(dir, 'dos.txt'), 'y\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '--allow-empty-message', '-m', '');
+  const sinMensaje = git(dir, 'rev-parse', 'HEAD');
+  git(dir, 'checkout', '-q', '-b', 'lado', 'HEAD~1');
+  commit(dir, 'lado.txt', 'l\n', 'lado');
+  git(dir, 'checkout', '-q', 'main');
+  git(dir, 'merge', '-q', '--no-ff', '-m', 'fusión', 'lado');
+  const merge = git(dir, 'rev-parse', 'HEAD');
+  const { id } = await local.allow(dir);
+  const all = await local.log(id, merge, null, 10);
+  const by = new Map(all.map((c) => [c.sha, c]));
+  assert.deepEqual(by.get(sinMensaje).paths.sort(), ['carpeta con espacio/ñandú.md', 'dos.txt']);
+  assert.equal(by.get(sinMensaje).message, '');
+  assert.deepEqual(by.get(merge).paths, [], 'un merge sin conflictos no lista archivos con --name-only');
+  // una ruta con comillas, un tabulador o espacios a los lados llega como es (git la escribe entre comillas)
+  writeFileSync(join(dir, 'con "comillas".txt'), 'q\n');
+  writeFileSync(join(dir, 'tab\tab.txt'), 't\n');
+  writeFileSync(join(dir, ' lados .txt'), 's\n');
+  const raro = commit(dir, 'otro.txt', 'o\n', 'rutas raras');
+  const [r] = await local.log(id, raro, null, 1);
+  assert.deepEqual(r.paths.sort(), [' lados .txt', 'con "comillas".txt', 'otro.txt', 'tab\tab.txt'].sort());
+  assert.equal(all.length, 4);
 });

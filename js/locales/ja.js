@@ -637,6 +637,7 @@ GB.i18n.define('ja', {
   'health.branchWeeks': '週ごとの新しいブランチ：{list}',
   'health.commitWeeks': '週ごとのコミット数：{list}',
   'health.commitWeekdays': '曜日別のコミット（直近 8 週間）: {list}',
+  'health.hotspots': 'よく変更されるファイル（直近 {n} 週間）',
   'health.authorWeeks': '週ごとの異なる作成者数：{list}',
   'health.newAuthorWeeks': '週ごとの新しい作成者数（読み込んだ最初のコミット）：{list}',
   'health.absence': 'コミットの半分を占める人数（不在係数）：{authors} 人の作成者のうち {n} 人、読み込んだ {commits} 件のコミット',

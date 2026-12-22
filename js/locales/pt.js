@@ -638,6 +638,7 @@ GB.i18n.define('pt', {
   'health.branchWeeks': 'Branches novos por semana: {list}',
   'health.commitWeeks': 'Commits por semana: {list}',
   'health.commitWeekdays': 'Commits por dia da semana, últimas 8 semanas: {list}',
+  'health.hotspots': 'Os arquivos que mais mudam, últimas {n} semanas',
   'health.authorWeeks': 'Autores distintos por semana: {list}',
   'health.newAuthorWeeks': 'Novos autores por semana (primeiro commit carregado): {list}',
   'health.absence': 'Pessoas que somam metade dos commits (fator de ausência): {n} de {authors} autores, em {commits} commits carregados',

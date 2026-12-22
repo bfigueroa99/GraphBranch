@@ -487,6 +487,64 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** en la práctica de git de GraphBranch, quien aprende podría deshacer el último comando (el estado
   del repo simulado de antes) con un comando o un atajo, sin empezar el ejercicio de nuevo.
 
+### 2026-12-22 · Conventional Commits 1.0.0
+
+- **Qué es:** una convención para el título de cada commit: «`<type>[optional scope]: <description>`», con el
+  alcance entre paréntesis. La especificación define solo `fix` (arregla un error) y `feat` (una función nueva);
+  `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf` y `test` son los que recomienda la convención de
+  Angular y no son obligatorios. Un cambio que rompe se marca con «`!`» justo antes de los dos puntos o con el pie
+  «BREAKING CHANGE:», en cualquier tipo; con SemVer, `fix` es PATCH, `feat` MINOR y un cambio que rompe, MAJOR.
+- **Fuente:** https://www.conventionalcommits.org/en/v1.0.0/ (consultada el 2026-12-22)
+- **Implica:** de los mensajes que GraphBranch ya cargó (sin consultas) se puede contar qué tipo de trabajo entra
+  (funciones, arreglos, documentación…) y cuántos cambios rompen, en la salud del repo; y agrupar por tipo el
+  borrador de notas de la versión.
+
+### 2026-12-22 · Keep a Changelog 1.1.0
+
+- **Qué es:** una guía para escribir el registro de cambios de un proyecto, con las categorías «Added», «Changed»,
+  «Deprecated», «Removed», «Fixed» y «Security», y una sección «Unreleased» arriba para lo que todavía no salió.
+- **Fuente:** https://keepachangelog.com/en/1.1.0/ (consultada el 2026-12-22)
+- **Implica:** el borrador de notas de la versión de GraphBranch podría salir en esas secciones cuando los commits
+  siguen Conventional Commits (`feat` a «Added», `fix` a «Fixed»…), listo para pegar en un CHANGELOG.
+
+### 2026-12-22 · Estadísticas de un repo de GitHub: commits por día y hora (punch card)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/stats/punch_card` da arreglos con «the day number, hour number, and number
+  of commits» (día de 0 a 6, de domingo a sábado; hora de 0 a 23), con las horas «based on the time zone of
+  individual commits»; sin caché, responde 202 y arma los datos en segundo plano.
+- **Fuente:** https://docs.github.com/en/rest/metrics/statistics (consultada el 2026-12-22)
+- **Implica:** un mapa de día y hora de los commits; con lo ya cargado alcanza para un primer paso sin consultas,
+  como los commits por día de la semana (ítem 207).
+
+### 2026-12-22 · Corridas de workflow de un repo de GitHub (Actions)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/actions/runs` lista las corridas con `created_at`, `updated_at`,
+  `run_started_at`, `status`, `conclusion` y `head_branch`; filtra por `branch` y `status`, con `per_page` de
+  hasta 100. «Anyone with read access to the repository can use this endpoint»; sin autenticación en un repo
+  público, no consta.
+- **Fuente:** https://docs.github.com/en/rest/actions/workflow-runs (consultada el 2026-12-22)
+- **Implica:** cuánto tarda el CI de la rama por defecto (de `run_started_at` a `updated_at` de las corridas
+  terminadas) y si sube o baja, en la salud, con una consulta al abrirla.
+
+### 2026-12-22 · Comparar dos commits en la API de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/compare/{basehead}` («BASE...HEAD») devuelve `status` (diverged, ahead,
+  behind, identical), `ahead_by`, `behind_by`, `total_commits` y `merge_base_commit`, con la lista de commits
+  limitada a 250 sin paginar.
+- **Fuente:** https://docs.github.com/en/rest/commits/commits (consultada el 2026-12-22)
+- **Implica:** la ficha de una rama podría decir exacto cuánto va por delante y por detrás de la rama por defecto,
+  aunque su historia no esté cargada entera (hoy «Comparar dos ramas» cuenta solo lo cargado).
+
+### 2026-12-22 · Reglas de una rama en la API de GitHub (rulesets)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/rules/branches/{branch}` «Returns all active rules that apply to the
+  specified branch», del nivel que sean (repo u organización); entre sus tipos, `pull_request`,
+  `required_status_checks`, `non_fast_forward`, `deletion`, `required_signatures` y `merge_queue`. Quién puede
+  leerlas y si se leen sin autenticación: no consta.
+- **Fuente:** https://docs.github.com/en/rest/repos/rules (consultada el 2026-12-22)
+- **Implica:** la ficha de la rama por defecto podría decir qué la protege (pide PR, pide checks, no deja
+  force-push), con una consulta al abrirla; hoy GraphBranch solo marca si una rama está protegida.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -495,6 +553,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Idea | Eje | a×i/e | Puntaje | De dónde | Estado |
 | --- | --- | --- | --- | --- | --- |
 | Widget embebible y capa para streaming | Plataformas | 2×3/1 | 6,0 | Capas para OBS | ítem 11 |
+| Tipos de commit (Conventional Commits) en la salud | Análisis | 3×2/1 | 6,0 | Conventional Commits | ítem 256 |
+| Notas de la versión por secciones (Keep a Changelog) | Salidas | 2×2/1 | 4,0 | Keep a Changelog, Conventional Commits | ítem 257 |
+| Mapa de día y hora de los commits | Análisis | 2×2/1 | 4,0 | Punch card de GitHub | ítem 258 |
+| Adelante y atrás exactos en la ficha de una rama | Datos | 3×1/1 | 3,0 | Comparar dos commits | ítem 260 |
+| Cuánto tarda el CI de la rama por defecto | Análisis | 2×2/2 | 2,0 | Corridas de workflow | ítem 259 |
+| Qué protege la rama por defecto (rulesets) | Datos | 2×2/2 | 2,0 | Reglas de una rama | ítem 261 |
 | Salud del repo | Análisis | 3×2/1 | 6,0 | GitKraken (Launchpad), DORA | ítem 12 |
 | Búsqueda y filtro por autor | Análisis | 3×2/1 | 6,0 | Sublime Merge, GitLens | ítem 19 |
 | CI en el grafo | Datos | 3×3/2 | 4,5 | GitButler, DORA | ítem 9 |

@@ -637,6 +637,7 @@ GB.i18n.define('id', {
   'health.branchWeeks': 'Branch baru per minggu: {list}',
   'health.commitWeeks': 'Commit per minggu: {list}',
   'health.commitWeekdays': 'Commit per hari dalam seminggu, 8 minggu terakhir: {list}',
+  'health.hotspots': 'Berkas yang paling sering berubah, {n} minggu terakhir',
   'health.authorWeeks': 'Penulis berbeda per minggu: {list}',
   'health.newAuthorWeeks': 'Penulis baru per minggu (commit pertama yang dimuat): {list}',
   'health.absence': 'Orang yang menyumbang separuh commit (faktor ketidakhadiran): {n} dari {authors} penulis, dalam {commits} commit yang dimuat',

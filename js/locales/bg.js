@@ -637,6 +637,7 @@ GB.i18n.define('bg', {
   'health.branchWeeks': 'Нови клонове седмично: {list}',
   'health.commitWeeks': 'Комити седмично: {list}',
   'health.commitWeekdays': 'Къмити по ден от седмицата, последните 8 седмици: {list}',
+  'health.hotspots': 'Най-често променяни файлове, последните {n} седмици',
   'health.authorWeeks': 'Различни автори седмично: {list}',
   'health.newAuthorWeeks': 'Нови автори седмично (първи зареден commit): {list}',
   'health.absence': 'Хора, които правят половината от къмитите (фактор на отсъствие): {n} от {authors} автори, в {commits} заредени къмита',

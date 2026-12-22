@@ -637,6 +637,7 @@ GB.i18n.define('zh-Hans', {
   'health.branchWeeks': '每周新建的分支：{list}',
   'health.commitWeeks': '每周提交数：{list}',
   'health.commitWeekdays': '按星期几统计的提交（最近 8 周）：{list}',
+  'health.hotspots': '改动最多的文件，最近 {n} 周',
   'health.authorWeeks': '每周不同作者数：{list}',
   'health.newAuthorWeeks': '每周新作者数（已加载的第一个提交）：{list}',
   'health.absence': '贡献一半提交的人数（缺席系数）：{authors} 位作者中的 {n} 位，基于已加载的 {commits} 个提交',

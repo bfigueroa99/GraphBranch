@@ -638,6 +638,7 @@ GB.i18n.define('th', {
   'health.branchWeeks': 'branch ใหม่ต่อสัปดาห์: {list}',
   'health.commitWeeks': 'คอมมิตต่อสัปดาห์: {list}',
   'health.commitWeekdays': 'คอมมิตตามวันในสัปดาห์ 8 สัปดาห์ล่าสุด: {list}',
+  'health.hotspots': 'ไฟล์ที่เปลี่ยนบ่อยที่สุด {n} สัปดาห์ล่าสุด',
   'health.authorWeeks': 'ผู้เขียนที่ไม่ซ้ำกันต่อสัปดาห์: {list}',
   'health.newAuthorWeeks': 'ผู้เขียนใหม่ต่อสัปดาห์ (คอมมิตแรกที่โหลด): {list}',
   'health.absence': 'จำนวนคนที่รวมกันได้ครึ่งหนึ่งของคอมมิต (ปัจจัยการขาดหาย): {n} จาก {authors} ผู้เขียน ในคอมมิตที่โหลด {commits} รายการ',

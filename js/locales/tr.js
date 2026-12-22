@@ -637,6 +637,7 @@ GB.i18n.define('tr', {
   'health.branchWeeks': 'Haftalık yeni dallar: {list}',
   'health.commitWeeks': 'Haftalık commit sayısı: {list}',
   'health.commitWeekdays': 'Haftanın günlerine göre commit\'ler, son 8 hafta: {list}',
+  'health.hotspots': 'En çok değişen dosyalar, son {n} hafta',
   'health.authorWeeks': 'Haftalık farklı yazar sayısı: {list}',
   'health.newAuthorWeeks': 'Haftalık yeni yazar sayısı (yüklenen ilk commit): {list}',
   'health.absence': 'Commitlerin yarısını oluşturan kişiler (yokluk faktörü): {authors} yazardan {n} kişi, yüklenen {commits} committe',

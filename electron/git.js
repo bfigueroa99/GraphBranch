@@ -16,6 +16,7 @@ const MAX_BUFFER = 64 * 1024 * 1024;
 const TIMEOUT = 20000;
 const US = '\x1f';
 const RS = '\x1e';
+const GS = '\x1d'; // fin del mensaje de un commit en `log`: después van sus archivos
 
 /** Carpetas permitidas: id -> ruta absoluta de la raíz del repo. */
 const repos = new Map();
@@ -162,22 +163,58 @@ async function branches(id) {
   return { name: path.basename(dir), gitDir: abs.trim(), defaultBranch, branches: list };
 }
 
-/** Hasta `n` commits de `sha` hacia atrás, sin los que ya alcanza `exclude` (otra cabeza), los más nuevos primero. */
+const PATHS_MAX = 200; // los archivos de un commit que se anotan (uno enorme, como un vendorizado, no pesa de más)
+
+/** Hasta `n` commits de `sha` hacia atrás, sin los que ya alcanza `exclude` (otra cabeza), los más nuevos primero. Cada
+    uno con los archivos que tocó (`paths`, de `--name-only`, en la misma llamada: sin cuota ni otra consulta; ítem 253).
+    Cada registro empieza con RS y su mensaje termina en GS: después vienen sus archivos, uno por línea. */
 async function log(id, sha, exclude, n) {
   const dir = dirOf(id);
   if (!SHA.test(sha) || (exclude != null && !SHA.test(exclude))) throw new Error('commit inválido');
   const count = Math.max(1, Math.min(2000, Math.floor(Number(n)) || 100));
-  const args = ['log', `--max-count=${count}`, `--format=%H${US}%P${US}%an${US}%ae${US}%ct${US}%B${RS}`, sha];
-  if (exclude) args.push('--not', exclude);
-  const out = await git(dir, args);
+  const args = (names) => [
+    '-c', 'core.quotePath=false', 'log', `--max-count=${count}`, ...(names ? ['--name-only', '--no-renames'] : []),
+    `--format=${RS}%H${US}%P${US}%an${US}%ae${US}%ct${US}%B${GS}`, sha, ...(exclude ? ['--not', exclude] : []),
+  ];
+  // los archivos hacen que git compare cada commit: en un repo enorme eso puede vencer el tiempo o pasar el tope de
+  // salida, y entonces se trae la historia sin ellos (los archivos que más cambian no salen; el grafo sí)
+  const out = await git(dir, args(true)).catch((err) => {
+    if (err.kind === 'nogit') throw err;
+    return git(dir, args(false));
+  });
   return out
     .split(RS)
-    .map((rec) => rec.replace(/^\n/, ''))
-    .filter(Boolean)
+    .filter((rec) => rec.includes(GS))
     .map((rec) => {
-      const [hash, parents, name, email, time, message] = rec.split(US);
-      return { sha: hash, parents: parents ? parents.split(' ') : [], name, email, date: Number(time) * 1000, message: (message || '').trim() };
+      const cut = rec.lastIndexOf(GS);
+      const [hash, parents, name, email, time, message] = rec.slice(0, cut).split(US);
+      const paths = [...new Set(rec.slice(cut + 1).split('\n').filter((l) => l !== '').map(unquote))].slice(0, PATHS_MAX);
+      return { sha: hash, parents: parents ? parents.split(' ') : [], name, email, date: Number(time) * 1000, message: (message || '').trim(), paths };
     });
+}
+
+/** Una ruta como la escribe git: con `core.quotePath=false` solo va entre comillas y con escapes de C la que lleva
+    comillas, una barra invertida, un salto, un tabulador u otro carácter de control. */
+function unquote(line) {
+  if (!(line.length > 1 && line[0] === '"' && line.endsWith('"'))) return line;
+  const C = { n: '\n', t: '\t', r: '\r', '"': '"', '\\': '\\', a: '\x07', b: '\b', f: '\f', v: '\v' };
+  const bytes = [];
+  const body = line.slice(1, -1);
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] !== '\\') {
+      bytes.push(...Buffer.from(body[i]));
+      continue;
+    }
+    const oct = /^[0-7]{3}/.exec(body.slice(i + 1));
+    if (oct) {
+      bytes.push(parseInt(oct[0], 8));
+      i += 3;
+    } else {
+      bytes.push(...Buffer.from(C[body[i + 1]] ?? body[i + 1] ?? ''));
+      i++;
+    }
+  }
+  return Buffer.from(bytes).toString('utf8');
 }
 
 /** ¿`a` es ancestro de `b`? Sirve para distinguir un push de un force-push. false si `a` ya no existe. */

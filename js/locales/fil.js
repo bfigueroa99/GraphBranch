@@ -638,6 +638,7 @@ GB.i18n.define('fil', {
   'health.branchWeeks': 'Mga bagong branch kada linggo: {list}',
   'health.commitWeeks': 'Mga commit kada linggo: {list}',
   'health.commitWeekdays': 'Mga commit ayon sa araw ng linggo, huling 8 linggo: {list}',
+  'health.hotspots': 'Ang mga file na pinakamadalas magbago, huling {n} linggo',
   'health.authorWeeks': 'Magkakaibang may-akda kada linggo: {list}',
   'health.newAuthorWeeks': 'Bagong may-akda kada linggo (unang na-load na commit): {list}',
   'health.absence': 'Mga taong bumubuo sa kalahati ng mga commit (absence factor): {n} sa {authors} na may-akda, sa {commits} na na-load na commit',

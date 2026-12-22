@@ -733,6 +733,23 @@ test('un repositorio de esta máquina se sigue sin GitHub: ve un commit y una ra
   await app.close();
 });
 
+test('los archivos que más cambian: el panel de salud de un repo de esta máquina los dice con su cifra (ítem 253)', async ({}, testInfo) => {
+  const repo = localRepo(testInfo);
+  repo.commit('a.txt', 'dos');
+  repo.commit('a.txt', 'tres');
+  repo.commit('b b.txt', 'cuatro'); // un archivo con espacio sigue siendo uno
+  const { app, page } = await launch(testInfo, { args: ['--lang=es', `--local=${repo.dir}`] });
+  await loaded(page);
+  await expect(page.locator('#st-commits')).toHaveText('4');
+  if (!(await page.locator('#health-btn').isVisible())) await page.click('#more-btn');
+  await page.click('#health-btn');
+  const list = page.locator('#hl-hotspots');
+  await expect(list.locator('#hl-hot-head')).toHaveText('Los archivos que más cambian, últimas 8 semanas');
+  await expect(list.locator('li')).toHaveText(['a.txt 3 commits', 'b b.txt 1 commit']);
+  await expect(list.locator('code').first()).toHaveAttribute('dir', 'ltr');
+  await app.close();
+});
+
 test('la bitácora en vivo de un repo de esta máquina: se cierra en la app de escritorio y sigue cerrada al reabrir', async ({}, testInfo) => {
   const repo = localRepo(testInfo);
   repo.commit('b.txt', 'segundo');

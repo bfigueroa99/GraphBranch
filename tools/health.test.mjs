@@ -87,7 +87,7 @@ test('ritmo: merges en 7 y 30 días y releases en 30, sin repetir una actividad'
     { id: '6', kind: 'push', time: ago(1) },
   ];
   const pace = compute(repo(), acts, NOW).pace;
-  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
+  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, hotspots: null, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
 });
 
 test('DORA: despliegues en 30 días, mediana entre releases y tiempo de entrega', () => {
@@ -949,4 +949,33 @@ test('commits por día de la semana: los cargados de las últimas 8 semanas, de 
   assert.deepEqual(days, [2, 1, 2, 0, 0, 0, 1], 'lunes b y c, martes a, miércoles e y f, domingo d');
   data.commits = new Map();
   assert.deepEqual([...compute(data, [], NOW).pace.commitWeekdays], [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('los archivos que más cambian (ítem 253): los que más commits tocaron en las últimas 8 semanas, sin merges, de más a menos', () => {
+  const { hotspots } = ctx.window.GB.health;
+  const NOW = Date.UTC(2026, 11, 22, 12);
+  const day = 864e5;
+  const c = (daysAgo, paths, parents = ['p']) => ({ date: NOW - daysAgo * day, parents, paths });
+  const list = hotspots([
+    c(1, ['js/app.js', 'README.md']),
+    c(2, ['js/app.js', 'js/app.js']), // un archivo repetido cuenta una vez por commit
+    c(3, ['css/styles.css', 'js/app.js']),
+    c(4, ['css/styles.css']),
+    c(5, ['b.txt']),
+    c(5, ['a.txt']), // a igual cifra, por nombre
+    c(6, ['js/app.js', 'js/graph.js'], ['p', 'q']), // un merge no cuenta: repetiría lo de sus ramas
+    c(60, ['viejo.js']), // fuera de las 8 semanas
+    { date: NOW - day, parents: ['p'] }, // sin archivos (la fuente no los trae): no cuenta
+  ], NOW);
+  assert.deepEqual(JSON.parse(JSON.stringify(list)), [
+    { path: 'js/app.js', n: 3 },
+    { path: 'css/styles.css', n: 2 },
+    { path: 'a.txt', n: 1 },
+    { path: 'b.txt', n: 1 },
+    { path: 'README.md', n: 1 },
+  ].sort((x, y) => y.n - x.n || (x.path < y.path ? -1 : x.path > y.path ? 1 : 0)));
+  // hasta 10, y sin ningún commit con archivos, nada (null: el panel no lo nombra)
+  assert.equal(hotspots(Array.from({ length: 30 }, (_, i) => c(1, [`f${i}`])), NOW).length, 10);
+  assert.equal(hotspots([{ date: NOW - day, parents: [] }], NOW), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(hotspots([c(70, ['x'])], NOW))), [], 'con archivos pero ninguno reciente: vacía');
 });

@@ -433,6 +433,34 @@
   const byVersion = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: true });
   const whoOf = (p) => (p?.login ? { name: String(p.login), at: true } : p?.name ? { name: String(p.name), at: false } : null);
 
+  /* Conventional Commits 1.0.0 (ítem 257): «tipo(alcance)!: descripción». La especificación define `feat` y `fix`; los
+     demás son los de la convención de Angular. Cada tipo va a una sección de Keep a Changelog 1.1.0; los que rompen
+     (con `!`) van arriba, y lo que no es de ninguna, a «otros». */
+  const CC = /^([a-z]+)(?:\(([^()\n]{1,40})\))?(!)?:\s+(\S.*)$/i;
+  const CC_SECTION = { feat: 'added', fix: 'fixed', perf: 'changed', refactor: 'changed', revert: 'changed', style: 'changed', docs: 'other', test: 'other', tests: 'other', build: 'other', ci: 'other', chore: 'other', deps: 'other' };
+  const CC_ORDER = ['breaking', 'added', 'changed', 'fixed', 'other'];
+  /** El tipo de un título que sigue la convención → { section, scope, text }, o null. Un tipo que no es de la lista no
+      cuenta (un «Nota: algo» no es un commit convencional). */
+  function conventional(title) {
+    const t = String(title || '').trim();
+    if (/^Revert ".+"$/.test(t)) return { section: 'changed', scope: null, text: t }; // el título que pone GitHub al revertir un PR
+    const m = CC.exec(t);
+    if (!m) return null;
+    const type = m[1].toLowerCase();
+    if (!(type in CC_SECTION)) return null;
+    return { section: m[3] ? 'breaking' : CC_SECTION[type], scope: m[2] ? m[2].trim() : null, text: m[4].trim() };
+  }
+
+  /** Los PRs en secciones si la mayoría (y al menos uno) sigue la convención; si no, null y el borrador sale como antes. */
+  function sections(rows) {
+    const parsed = rows.map((r) => ({ r, cc: conventional(r.title) }));
+    const hits = parsed.filter((x) => x.cc).length;
+    if (hits * 2 <= rows.length) return null; // la mayoría: más de la mitad
+    const by = new Map(CC_ORDER.map((k) => [k, []]));
+    for (const { r, cc } of parsed) by.get(cc ? cc.section : 'other').push(cc ? { ...r, title: cc.scope ? `${cc.scope}: ${cc.text}` : cc.text } : r);
+    return CC_ORDER.filter((k) => by.get(k).length).map((key) => ({ key, rows: by.get(key) }));
+  }
+
   /** El borrador de notas de la versión, con lo ya cargado y sin consultas: el último tag de la rama por defecto
       (el del commit más nuevo que alcanza su punta; en un mismo commit, la versión más alta), los PRs fusionados en
       ella después (de sus commits: «Merge pull request #N» y «Título (#N)»; y de la actividad «PR fusionado» en esa
@@ -517,11 +545,13 @@
       tag,
       tagsOut: !tag && [...(data.tags || [])].some(([, names]) => names?.length), // hay tags cargados, pero ninguno en la historia cargada de la rama
       prs: { total: rows.length, rows: rows.slice(0, NOTES_MAX).map((r) => ({ number: r.number, title: String(r.title || ''), author: r.who?.name || null, at: !!r.who?.at, url: r.url, time: r.time })) },
+      sections: sections(rows.slice(0, NOTES_MAX).map((r) => ({ number: r.number, title: String(r.title || ''), author: r.who?.name || null, at: !!r.who?.at, url: r.url, time: r.time }))), // ítem 257
       people: { total: people.size, rows: [...people.values()].sort((a, b) => b.commits - a.commits || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) },
     };
   }
 
-  /** Markdown del borrador. `t`: { head, since, noTag, tagsOut, prs, people } ya traducidas. */
+  /** Markdown del borrador. `t`: { head, since, noTag, tagsOut, prs, people } ya traducidas, y las de las secciones
+      (`breaking`, `added`, `changed`, `fixed`, `other`) si los PRs siguen Conventional Commits (ítem 257). */
   function toMarkdownNotes(n, repo, t, fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10), none = '—') {
     const code = (s) => '`' + String(s).replace(/`/g, "'") + '`';
     // una @ de afuera (un título, un nombre sin cuenta) no avisa a nadie al pegar el borrador en GitHub
@@ -532,14 +562,21 @@
     out.push(n.tag ? fill(t.since, { tag: md(n.tag.name), date: fmtDate(n.tag.time), branch: code(n.branch) }) : fill(n.tagsOut && t.tagsOut ? t.tagsOut : t.noTag, { branch: code(n.branch) }));
     out.push('', `## ${t.prs} (${n.prs.total})`, '');
     const link = (r, s) => (r.url && /^https?:\/\//.test(r.url) ? `[${s}](${r.url.replace(/[()\s]/g, encodeURIComponent)})` : s);
-    if (n.prs.rows.length) for (const r of n.prs.rows) out.push(`- ${link(r, `#${r.number} ${quiet(r.title)}`)}${r.author ? ` (${person(r.author, r.at)})` : ''}`);
+    const row = (r) => `- ${link(r, `#${r.number} ${quiet(r.title)}`)}${r.author ? ` (${person(r.author, r.at)})` : ''}`;
+    if (n.sections && n.sections.every((x) => t[x.key])) {
+      n.sections.forEach((x, i) => {
+        if (i) out.push('');
+        out.push(`### ${t[x.key]} (${x.rows.length})`, '', ...x.rows.map(row));
+      });
+    } else if (n.prs.rows.length) for (const r of n.prs.rows) out.push(row(r));
     else out.push(none);
-    if (n.prs.total > n.prs.rows.length) out.push(`- … +${n.prs.total - n.prs.rows.length}`);
+    // los que no entran: con secciones, en su línea aparte (dentro de la última parecería de ese tipo)
+    if (n.prs.total > n.prs.rows.length) out.push(...(n.sections && n.sections.every((x) => t[x.key]) ? ['', `… +${n.prs.total - n.prs.rows.length}`] : [`- … +${n.prs.total - n.prs.rows.length}`]));
     out.push('', `## ${t.people} (${n.people.total})`, '');
     if (n.people.rows.length) for (const p of n.people.rows) out.push(`- ${person(p.name, p.at)} (${p.commits})`);
     else out.push(none);
     return out.join('\n') + '\n';
   }
 
-  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, toMarkdownNotes };
+  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, toMarkdownNotes, conventional };
 })(window.GB);

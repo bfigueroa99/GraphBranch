@@ -876,5 +876,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=7 hallazgos (4 arreglados, 3 dichos), de un revisor en subagente en los dos ejes, sin CRITICAL: HIGH, con token el pie `BREAKING CHANGE:` no contaba, porque por GraphQL el cuerpo no llega a la página (ahora la fuente lo anota, con prueba); MEDIUM, un commit que rompe con un tipo que no está en la lista no contaba entre los que rompen (ahora sí); MEDIUM, «otros» y los nombres del oficio en tamil, tailandés, malayo y persa (corregidos); LOW, el tipo se leía con la voz del idioma de la página (ahora con `lang="en"`); LOW, el pie vale en cualquier línea del cuerpo y no solo al final (dicho: la especificación lo pone al final, y nadie lo escribe antes por otra cosa); LOW, el smoke no mira la línea de los que rompen porque la demo no tiene ninguno (dicho: la cuenta la prueba `node --test`); LOW, la bitácora (esta entrada) · verificación=—
 - Reclamo: loop/364, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1125 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 365, expansión: ítem 260 (Adelante y atrás exactos en la ficha de una rama, Datos)

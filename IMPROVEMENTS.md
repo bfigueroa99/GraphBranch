@@ -783,9 +783,9 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: no hay API de Jira que llamar, solo una dirección que se arma (`/browse/<clave>`).
 - Arena: no aplica: una forma dada por el ítem (la dirección en Ajustes, por repo, y enlaces donde ya se ve el texto).
 - Guías: ninguna: los enlaces siguen los de la ficha (`tip-link`) y del panel (`act-link`).
-- OMC: plan=— · revisión=pendiente · verificación=—
+- OMC: plan=— · revisión=2 hallazgos (0 arreglados, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes y en seguridad (el escape en `html()` y `links()`, el sitio guardado revalidado al leer, `javascript:` y comillas en la dirección, `rel` y la CSP, la expresión sin retroceso catastrófico, `graph.js` y `feed.js` sin `jira.js`), sin CRITICAL, HIGH ni MEDIUM: LOW, una ficha fijada y abierta al guardar el sitio no se rehace hasta reabrirla; LOW, el rótulo «Jira:» de la ficha va sin traducir (es el nombre del producto) · verificación=—
 - Replica: paridad, sin pasada nueva (la del 2026-12-14 sigue vigente); la fila «Issues de rastreadores» sigue `partial`, ahora con las claves de Jira enlazadas.
 - Reclamo: loop/344, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1054 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 345, expansión: ítem 243 (Gerrit: la historia por gitiles, Fuentes)

@@ -1896,6 +1896,24 @@ if (seccion('Escritorio (1280×800)'))
     await page.keyboard.press('Escape');
   }));
 
+  await step(page, 'por delante y por detrás (ítem 260): la ficha abierta de una rama lo dice frente a main, y la de main no', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    const row = await openBranchTip(page, '.tip-ahead');
+    await page.waitForFunction(() => /\d/.test(document.querySelector('#graph .tip .tip-ahead')?.textContent || ''), null, { timeout: T(3000) });
+    const said = (await row.textContent()).trim();
+    if (!/^Frente a main: [\d.]+ por delante · [\d.]+ por detrás$/.test(said)) throw new Error(`la ficha de una rama dice «${said}»`);
+    await page.keyboard.press('Escape');
+    const main = await cadaPunta(page, '#graph svg .head[role=button].default', async (h) => {
+      if (!(await h.isVisible())) return null; // fuera de la vista no toma el foco, y Enter abriría otra ficha
+      await h.focus();
+      await page.keyboard.press('Enter');
+      return page.evaluate(() => ({ ficha: !!document.querySelector('#graph .tip:not([hidden])'), linea: !!document.querySelector('#graph .tip .tip-ahead') }));
+    });
+    if (main && (!main.ficha || main.linea)) throw new Error(`la ficha de main: ${JSON.stringify(main)}`);
+    await page.keyboard.press('Escape');
+  });
+
   await step(page, 'firma de los commits: la ficha de un commit dice su firma, y la salud cuenta los de main sin firma verificada y lleva a cada uno', async () => {
     // la demo firma cada commit como lo diría GitHub (ítem 230): verificada, sin firma o firmado sin verificar con su motivo
     await page.keyboard.press('Escape');
@@ -6035,8 +6053,30 @@ if (seccion('Fijar una rama con el teclado'))
     if (!back.head) throw new Error(`${view}: tras Esc, el foco quedó en ${back.tag}`);
   };
   await step(page, 'Enter en una etiqueta lleva el foco a su ficha (2D), y Esc lo devuelve', () => focusRoundTrip('2d', '#graph svg .head[role=button]'));
-  if (await page.locator('#graph3d canvas').count())
+  if (await page.locator('#graph3d canvas').count()) {
     await step(page, 'Enter en una etiqueta lleva el foco a su ficha (3D), y Esc lo devuelve', () => focusRoundTrip('3d', '#graph3d .g3-head'));
+    await step(page, 'por delante y por detrás (ítem 260): también en la ficha 3D, con lo que cuenta GitHub y sin preguntar dos veces', async () => {
+      const asked = [];
+      const responder = (route) => {
+        asked.push(route.request().url());
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ahead_by: 312, behind_by: 45, commits: [] }) });
+      };
+      await page.route('**/repos/o/f/compare/**', responder);
+      try {
+        await page.waitForSelector('#graph3d .g3-head:not(.default)', { state: 'attached', timeout: T(5000) });
+        for (let i = 0; i < 2; i++) {
+          await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.click());
+          await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-ahead')?.textContent === 'Frente a main: 312 por delante · 45 por detrás', null, { timeout: T(3000) }).catch(async () => {
+            throw new Error(`la ficha 3D dice «${await page.evaluate(() => document.querySelector('#graph3d .tip')?.textContent.replace(/\s+/g, ' ').trim())}»`);
+          });
+          await page.keyboard.press('Escape');
+        }
+      } finally {
+        await page.unroute('**/repos/o/f/compare/**', responder);
+      }
+      if (asked.length !== 1) throw new Error(`abrir dos veces la misma ficha preguntó ${asked.length} veces: ${asked.join(' ')}`);
+    });
+  }
   await page.context().close();
 }
 

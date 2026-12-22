@@ -1277,6 +1277,29 @@
       return { files, truncated: /rel="next"/.test(headers?.get?.('Link') || '') };
     }
 
+    /** Cuántos commits va la rama por delante y por detrás de la rama por defecto, contados por GitHub sobre toda la
+        historia y no solo lo cargado (ítem 260): `{ base, ahead, behind }`, o null en la propia rama por defecto o si
+        falta alguna de las dos. Una consulta, solo al abrir la ficha de la rama; la respuesta sirve mientras ninguna de
+        las dos se mueva (la clave son sus dos puntas) y un fallo no se guarda. */
+    async aheadBehind(name) {
+      const base = this.data.repo.defaultBranch;
+      const from = this.data.branches.get(base)?.sha;
+      const to = this.data.branches.get(name)?.sha;
+      if (!from || !to || name === base) return null;
+      const key = `${from}...${to}`;
+      this.aheads ??= new Map();
+      if (!this.aheads.has(key)) {
+        const p = this.api(`${this.base}/compare/${key}?per_page=1`).then(({ data }) => {
+          if (!Number.isInteger(data?.ahead_by) || !Number.isInteger(data?.behind_by)) throw new Error('/compare sin ahead_by ni behind_by');
+          return { base, ahead: data.ahead_by, behind: data.behind_by };
+        });
+        this.aheads.set(key, p);
+        p.catch(() => this.aheads.delete(key));
+        if (this.aheads.size > 200) this.aheads.delete(this.aheads.keys().next().value);
+      }
+      return this.aheads.get(key);
+    }
+
     /** La descripción de un PR y sus últimos comentarios (los de la conversación, no los de revisión): hasta dos
         consultas, y solo al pedir la vista del PR desde la ficha de su rama. */
     async prDetail(number) {

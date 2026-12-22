@@ -657,6 +657,38 @@ test('GraphQL: el pie BREAKING CHANGE del cuerpo marca el commit como que rompe,
   }
 });
 
+test('por delante y por detrás de la rama por defecto (ítem 260): una consulta por rama mientras ninguna se mueva, y un fallo no se guarda', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('feat', 'b1', 'a1');
+  const asked = [];
+  let answer = { ahead_by: 312, behind_by: 45 };
+  const fetch = gh.fetch;
+  gh.fetch = async (url, opts) => {
+    const path = String(url).replace(/^https:\/\/[^/]+/, '');
+    if (!path.includes('/compare/')) return fetch(url, opts);
+    asked.push(path);
+    return new Response(JSON.stringify(answer || { message: 'boom' }), { status: answer ? 200 : 500, headers: { 'content-type': 'application/json' } });
+  };
+  const { src } = connect(gh);
+  await src.cycle();
+  asked.length = 0;
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(await src.aheadBehind('feat')), { base: 'main', ahead: 312, behind: 45 });
+  await src.aheadBehind('feat');
+  assert.deepEqual(asked, ['/repos/o/r/compare/a1...b1?per_page=1'], 'la segunda vez no pregunta');
+  assert.equal(await src.aheadBehind('main'), null, 'la rama por defecto no se compara consigo misma');
+  assert.equal(await src.aheadBehind('no-existe'), null);
+  assert.equal(asked.length, 1);
+  src.data.branches.get('feat').sha = 'b2'; // la rama se movió: se vuelve a preguntar
+  answer = null;
+  await assert.rejects(src.aheadBehind('feat'));
+  answer = { ahead_by: 1 }; // una respuesta a medias también es un fallo
+  await assert.rejects(src.aheadBehind('feat'));
+  answer = { ahead_by: 313, behind_by: 45 };
+  assert.equal((await src.aheadBehind('feat')).ahead, 313, 'tras un fallo se vuelve a preguntar');
+});
+
 test('los comentarios de un PR llevan su número para las interacciones; pedir revisión no es revisar', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

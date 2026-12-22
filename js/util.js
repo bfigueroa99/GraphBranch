@@ -34,8 +34,9 @@ window.GB = window.GB || {};
   /** El tamaño de un PR (ítem 254): { add, del, files } si los tres son enteros de 0 en adelante, o null (otra forja, un
       dato roto). Viene de afuera: se valida aquí y se muestra con U.prSizeText. */
   U.prSize = (add, del, files) => ([add, del, files].every((v) => Number.isInteger(v) && v >= 0) ? { add, del, files } : null);
-  /** «+120 −8 · 4 archivos», con los números del idioma. */
-  U.prSizeText = (size) => `+${U.fmtNum(size.add)} −${U.fmtNum(size.del)} · ${GB.i18n.t('galaxy.files', { n: size.files })}`;
+  /** «+120 −8 · 4 archivos», con los números del idioma. «+120 −8» va aislado de izquierda a derecha (U+2066…U+2069): en
+      árabe o en hebreo, los signos sin un número delante se irían al otro lado («120+ 8−»). */
+  U.prSizeText = (size) => `\u2066+${U.fmtNum(size.add)} −${U.fmtNum(size.del)}\u2069 · ${GB.i18n.t('galaxy.files', { n: size.files })}`;
   U.fmtUsd = (n) => GB.i18n.fmtUsd(n);
   U.dayKey = (ms) => {
     const d = new Date(ms);

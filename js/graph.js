@@ -270,12 +270,12 @@
   }
 
   /** El cuerpo de la vista de un PR (descripción y últimos comentarios) como HTML: todo texto de afuera, escapado. */
-  function prBodyHTML(d) {
+  function prBodyHTML(d, { size: withSize = true } = {}) {
     const body = String(d.body || '').trim();
     const comments = (d.comments || [])
       .map((c) => `<li><span class="pv-who">${U.avatarHTML(c.user, 16)}<b>${U.esc(c.user?.login || tr('author.unknown'))}</b>${c.date ? ` <span class="pv-time">${U.esc(U.timeAgo(c.date))}</span>` : ''}</span><p>${U.esc(U.truncate(String(c.body).trim(), 400))}</p></li>`)
       .join('');
-    const size = U.prSize(d.size?.add, d.size?.del, d.size?.files); // ítem 254: por REST llega aquí, con la vista
+    const size = withSize && U.prSize(d.size?.add, d.size?.del, d.size?.files); // ítem 254: por REST llega aquí, con la vista
     return `${size ? `<p class="pv-size">${U.esc(tr('pr.size', { size: U.prSizeText(size) }))}</p>` : ''}<p class="pv-body">${body ? U.esc(U.truncate(body, 1200)) : `<i>${U.esc(tr('prview.noBody'))}</i>`}</p>
       <p class="pv-head">${U.esc(tr('prview.comments'))}</p>
       ${comments ? `<ul class="pv-list">${comments}</ul>` : `<p class="pv-none">${U.esc(tr('prview.noComments'))}</p>`}`;
@@ -311,7 +311,7 @@
       try {
         const d = await load(Number(b.dataset.pr));
         if (box.dataset.pr !== b.dataset.pr) return;
-        box.innerHTML = prBodyHTML(d || {});
+        box.innerHTML = prBodyHTML(d || {}, { size: !tip.querySelector('.tip-prsize') }); // si la ficha ya lo dice, no se repite
         box.dataset.ok = '1';
       } catch (e) {
         box.textContent = tr('prview.fail');

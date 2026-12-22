@@ -6054,15 +6054,11 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
     await page.unroute('https://api.github.com/**');
     await page.route('https://api.github.com/**', gh.handle);
     await page.goto(`${base}/index.html?lang=es&repo=o/muchas`);
-    await loaded(page).catch(async (e) => {
-      throw new Error(`${e.message.split('\n')[0]} · ${JSON.stringify(await page.evaluate(() => ({ overlay: document.querySelector('#overlay')?.textContent.trim().slice(0, 200), estado: document.querySelector('#status')?.textContent.trim(), repo: document.querySelector('#repo-link')?.textContent })))} · ${page.errors.join(' | ').slice(0, 300)}`);
-    });
+    await loaded(page);
     await page.waitForFunction(() => document.querySelectorAll('#graph svg .head, #graph3d .g3-head').length > 0, null, { timeout: T(15000) });
     if ((await page.getAttribute('#view-3d', 'aria-pressed')) !== 'true') await page.click('#view-3d');
     await page.locator('#graph3d').scrollIntoViewIfNeeded(); // fuera de la pantalla el 3D no pone etiquetas
-    await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) }).catch(async (e) => {
-      throw new Error(`${e.message.split('\n')[0]} · ${JSON.stringify(await page.evaluate(() => ({ v3: document.querySelector('#view-3d')?.getAttribute('aria-pressed'), dis: document.querySelector('#view-3d')?.disabled, g3: !!document.querySelector('#graph3d'), heads2d: document.querySelectorAll('#graph svg .head').length, g3heads: document.querySelectorAll('#graph3d .g3-head').length, g3vis: [...document.querySelectorAll('#graph3d .g3-head')].filter((e) => getComputedStyle(e).display !== 'none').length, box: JSON.stringify(document.querySelector('#graph3d').getBoundingClientRect()), max: window.__g3?.maxLabels, canvas: document.querySelectorAll('#graph3d canvas').length, hidden: document.querySelector('#graph3d')?.hidden })))}`);
-    });
+    await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) });
     await page
       .waitForFunction(() => [...document.querySelectorAll('#graph3d .g3-head.tapada')].some((e) => getComputedStyle(e).display !== 'none'), null, { timeout: T(15000) })
       .catch(() => {});
@@ -6074,14 +6070,19 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
     if (m.tactiles.length) throw new Error(`etiquetas atenuadas que reciben el toque: ${m.tactiles.join(', ')}`);
     if (!m.tab) throw new Error('una etiqueta tapada quedó fuera del orden de Tab');
   }).finally(async () => {
-    // los pasos que siguen miran la demo: sin el repo recordado y con la guarda de siempre (la demo no consulta GitHub)
-    await page.evaluate(() => localStorage.clear()).catch(() => {});
-    await page.goto('about:blank'); // nada queda consultando el repo simulado
-    await page.unroute('https://api.github.com/**');
-    await page.route('https://api.github.com/**', (r) => {
-      page.errors.push(`la demo consultó ${r.request().url()}`);
-      return r.abort();
-    });
+    // los pasos que siguen miran la demo: sin el repo recordado y con la guarda de siempre (la demo no consulta GitHub).
+    // Un fallo aquí no corta el smoke entero: los pasos que siguen lo dirán
+    try {
+      await page.evaluate(() => localStorage.clear()).catch(() => {});
+      await page.goto('about:blank'); // nada queda consultando el repo simulado
+      await page.unroute('https://api.github.com/**');
+      await page.route('https://api.github.com/**', (r) => {
+        page.errors.push(`la demo consultó ${r.request().url()}`);
+        return r.abort();
+      });
+    } catch (e) {
+      console.log(`  (no se pudo dejar la página como estaba: ${e.message.split('\n')[0]})`);
+    }
   });
   await step(page, 'a 320 px, las cifras ocupan tres columnas compactas y el grafo empieza antes', async () => {
     await page.goto(`${base}/index.html?lang=es`);

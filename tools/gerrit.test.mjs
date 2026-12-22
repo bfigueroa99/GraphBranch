@@ -599,6 +599,8 @@ function fakeGitiles() {
       const m = /^\/demo\/proyecto\/\+log\/([0-9a-f]{40})$/.exec(u.pathname);
       if (g.logMode === '404' || !m) return { status: 404, body: 'Not Found' };
       if (g.logMode === 'html') return { status: 200, body: '<html>login</html>' };
+      if (g.logMode === 'empty') return { status: 200, body: ")]}'\n" + JSON.stringify({ log: [] }) };
+      if (g.logMode === 'other') return { status: 200, body: ")]}'\n" + JSON.stringify({ log: [{ commit: 'no-es-un-sha', parents: [] }] }) };
       const n = Number(u.searchParams.get('n'));
       const seen = new Set();
       const stack = [m[1]];
@@ -614,8 +616,10 @@ function fakeGitiles() {
     },
   };
   const bridge = g.desktop.gerrit;
+  g.logAsked = 0; // las consultas de log que la fuente le pidió al puente, también las que el puente rechaza
   g.desktop = {
     gerrit: async (host, path) => {
+      if (path.includes('/+log/')) g.logAsked++;
       if (g.logMode === 'throw' && path.includes('/+log/')) throw new Error('redirect mode is set to error');
       return bridge(host, path);
     },
@@ -651,8 +655,8 @@ test('gitiles: la historia de una rama llega en una consulta, con padres y fecha
   assert.equal(g.calls.filter((c) => c.includes('/commits/')).length, 0);
 });
 
-test('gitiles: si nunca respondió (404, un 200 que no es JSON o un rechazo del puente), sigue commit a commit y no lo vuelve a pedir', async () => {
-  for (const mode of ['404', 'html', 'throw']) {
+test('gitiles: si nunca respondió (404, un 200 que no es JSON, un rechazo del puente o un log sin la cabeza), sigue commit a commit y no lo vuelve a pedir', async () => {
+  for (const mode of ['404', 'html', 'throw', 'empty', 'other']) {
     const g = fakeGitiles();
     g.logMode = mode;
     g.push('main', 'm1');
@@ -663,7 +667,7 @@ test('gitiles: si nunca respondió (404, un 200 que no es JSON o un rechazo del 
     assert.deepEqual(errors, [], mode);
     assert.ok(src.data.commits.has(sha('m2')) && src.data.commits.has(sha('f1')) && src.data.commits.has(sha('m1')), `${mode}: el grafo se llena igual`);
     assert.ok(g.calls.some((c) => c.includes('/commits/')), `${mode}: commit a commit`);
-    assert.ok(logCalls(g).length <= 1, `${mode}: gitiles se pidió una vez: ${logCalls(g)}`);
+    assert.equal(g.logAsked, 1, `${mode}: gitiles se pidió una vez`);
     assert.equal(src.gitiles, null, mode);
     assert.equal(src.data.commits.get(sha('m2')).url, `https://demo-review.googlesource.com/q/commit:${sha('m2')}`, `${mode}: sin gitiles, el commit enlaza a la búsqueda`);
   }
@@ -749,13 +753,14 @@ test('gitiles: la fecha se lee con su zona, sin Date.parse, y una mal formada no
   // un log de un solo commit con la fecha dada; gitilesDate es interna y se prueba por walkLog
   const read = async (time) => {
     g.gitiles.route = () => ({ status: 200, body: JSON.stringify({ log: [{ commit: sha(time), parents: [], author: { name: 'Ana', time }, committer: { name: 'Ana', time }, message: 'x' }] }) });
-    assert.equal(await src.walkLog(sha('cabeza'), 1), 1, time);
+    assert.equal(await src.walkLog(sha(time), 1), 1, time);
     return src.data.commits.get(sha(time)).date;
   };
   assert.equal(new Date(await read('Mon Dec 21 07:52:58 2026 -0800')).toISOString(), '2026-12-21T15:52:58.000Z');
   assert.equal(new Date(await read('Tue Dec 22 01:02:03 2026 +0530')).toISOString(), '2026-12-21T19:32:03.000Z');
   assert.equal(new Date(await read('Thu Jan  1 00:00:00 2026 +0000')).toISOString(), '2026-01-01T00:00:00.000Z');
   const bad = await read('2026-12-21 07:52:58');
-  // sin fecha leída, la fuente hace lo de siempre con un commit sin fecha; lo que no hace es leerla a su manera
-  assert.notEqual(bad, Date.UTC(2026, 11, 21, 7, 52, 58), 'una fecha que no es de gitiles no se lee con otro formato');
+  // sin fecha leída, la fuente hace lo de siempre con un commit sin fecha; lo que no hace es leerla con otro formato, en
+  // ninguna zona (de -14 h a +14 h de esa hora)
+  assert.ok(Math.abs(bad - Date.UTC(2026, 11, 21, 7, 52, 58)) > 14 * 3600e3, `una fecha que no es de gitiles no se lee con otro formato: ${new Date(bad).toISOString()}`);
 });

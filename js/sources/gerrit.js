@@ -373,7 +373,7 @@
     /** La historia desde `head` en una sola consulta a gitiles (`/<proyecto>/+log/<sha>?format=JSON&n=`), con los padres
         de cada commit; `added` recibe los que entraron. Devuelve cuántos entraron, o -1 si no se pudo usar gitiles: sin
         gitiles, sin consultas en el ciclo, o un fallo (no 2xx, un rechazo del proceso principal, algo que no es su JSON),
-        y quien la llama sigue commit a commit. Solo un corte de la fuente o la cuota se propagan. gitiles se apaga para
+        y quien la llama sigue commit a commit; también si el log no trae la cabeza pedida. Solo un corte de la fuente o la cuota se propagan. gitiles se apaga para
         la sesión si falla la primera vez o LOG_STRIKES veces seguidas: un 404 suelto (un commit que gitiles todavía no
         replicó) no lo apaga. */
     async walkLog(head, n, added = null) {
@@ -397,7 +397,8 @@
         if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
         data = null;
       }
-      if (!Array.isArray(data?.log)) {
+      // un log que no trae la cabeza pedida (vacío, o con ids que no son SHA) tampoco es la historia: falla igual
+      if (!Array.isArray(data?.log) || !data.log.some((c) => c?.commit === head)) {
         this.logFails++;
         if (!this.logOk || this.logFails >= LOG_STRIKES) this.gitiles = null;
         return -1;

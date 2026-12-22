@@ -544,3 +544,30 @@ test('se dibujan como rama los 20 cambios abiertos más recientes; los demás qu
   assert.equal(src.data.pulls.size, 25);
   assert.equal(src.data.pulls.get(21).sameRepo, false);
 });
+
+test('con un filtro de ramas que no los deja, los cambios quedan como PRs solos; y un cambio nunca es la rama por defecto', async () => {
+  const g = repo();
+  g.commit('px', ['m4']);
+  const c = { ...g.commits.get(sha('px')) };
+  g.commits.delete(sha('px'));
+  g.change(5, 'main', 'NEW', { current_revision: sha('px'), revisions: { [sha('px')]: { commit: c } } });
+  const { src, errors } = connect(g, { filter: 'main' });
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.equal(src.data.branches.has('change/5'), false);
+  assert.equal(src.data.pulls.get(5).sameRepo, false, 'sin rama dibujada, el PR no se une a ninguna');
+
+  const h = repo();
+  h.head = 'refs/heads/nada'; // HEAD apunta a una rama que no existe, y no hay main ni master
+  h.branches.set('stable', h.branches.get('main'));
+  h.branches.delete('main');
+  h.commit('py', ['m4']);
+  const d = { ...h.commits.get(sha('py')) };
+  h.commits.delete(sha('py'));
+  h.change(6, 'stable', 'NEW', { current_revision: sha('py'), revisions: { [sha('py')]: { commit: d } } });
+  const two = connect(h);
+  await two.src.cycle();
+  assert.deepEqual(two.errors, []);
+  assert.ok(two.src.data.branches.has('change/6'));
+  assert.notEqual(two.src.data.repo.defaultBranch, 'change/6', 'la por defecto es una rama del proyecto');
+});

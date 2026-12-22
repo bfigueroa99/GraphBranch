@@ -278,7 +278,7 @@
       // los cambios abiertos dibujados como rama (syncPulls los dejó en changeHeads), después de las del proyecto
       for (const [name, s] of this.changeHeads || []) if (!remote.has(name)) remote.set(name, { sha: s, protected: false });
       if (!this.data.repo.defaultBranch || !remote.has(this.data.repo.defaultBranch)) {
-        const names = [...remote.keys()].sort();
+        const names = [...remote.keys()].filter((n) => !this.changeHeads?.has(n)).sort(); // un cambio nunca es la por defecto
         this.data.repo.defaultBranch = ['main', 'master'].find((n) => remote.has(n)) || names[0] || this.data.repo.defaultBranch;
       }
       await this.applyBranchList(acts, quiet, remote);
@@ -463,6 +463,7 @@
       const parents = [];
       for (const c of list) {
         if (heads.size >= CHANGE_BRANCHES) break;
+        if (!this.wanted(`change/${Number(c._number)}`)) continue; // con un filtro de ramas que no la deja, queda como PR solo
         const rev = c.current_revision;
         const commit = SHA.test(rev) ? c.revisions?.[rev]?.commit : null;
         if (!commit || typeof commit !== 'object') continue;

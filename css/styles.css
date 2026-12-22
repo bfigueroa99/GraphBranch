@@ -5793,7 +5793,7 @@ a.hl-row:focus-visible {
   content: '';
 }
 .hl-pgrid i[class]::before {
-  background: var(--accent);
+  background: var(--s1);
 }
 .hl-pgrid .p1::before {
   width: 4px;

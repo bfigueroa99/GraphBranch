@@ -87,7 +87,7 @@ test('ritmo: merges en 7 y 30 días y releases en 30, sin repetir una actividad'
     { id: '6', kind: 'push', time: ago(1) },
   ];
   const pace = compute(repo(), acts, NOW).pace;
-  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, hotspots: null, commitTypes: null, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
+  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, hotspots: null, commitTypes: null, commitHours: pace.commitHours, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
 });
 
 test('DORA: despliegues en 30 días, mediana entre releases y tiempo de entrega', () => {
@@ -949,6 +949,28 @@ test('commits por día de la semana: los cargados de las últimas 8 semanas, de 
   assert.deepEqual(days, [2, 1, 2, 0, 0, 0, 1], 'lunes b y c, martes a, miércoles e y f, domingo d');
   data.commits = new Map();
   assert.deepEqual([...compute(data, [], NOW).pace.commitWeekdays], [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('commits por día y hora (ítem 258): una casilla por hora local de cada día, con la de más commits; sin ninguno, null', () => {
+  const { commitHours } = ctx.window.GB.health;
+  const now = new Date(2026, 11, 22, 12).getTime(); // martes, en la hora local de quien corre la prueba
+  const c = (y, m, d, h, min = 0) => ({ date: new Date(y, m, d, h, min).getTime() });
+  const r = JSON.parse(JSON.stringify(commitHours([
+    c(2026, 11, 21, 0), // lunes, la primera hora
+    c(2026, 11, 20, 23, 59), // domingo, la última
+    c(2026, 11, 15, 9), c(2026, 11, 8, 9, 30), // martes a las 9, en dos semanas
+    c(2026, 11, 22, 9, 59),
+    c(2026, 11, 22, 13), // en el futuro
+    c(2026, 9, 20, 9), // hace 9 semanas
+    { date: 'no es fecha' }, {}, null,
+  ], now)));
+  assert.equal(r.hours.length, 7);
+  assert.ok(r.hours.every((row) => row.length === 24));
+  assert.equal(r.hours.flat().reduce((a, b) => a + b), 5);
+  assert.deepEqual([r.hours[0][0], r.hours[6][23], r.hours[1][9]], [1, 1, 3]);
+  assert.deepEqual(r.peak, { day: 1, hour: 9, n: 3 });
+  assert.deepEqual(JSON.parse(JSON.stringify(commitHours([c(2026, 11, 21, 5), c(2026, 11, 20, 5)], now).peak)), { day: 0, hour: 5, n: 1 }, 'a igual cifra, la primera de la semana');
+  assert.equal(commitHours([], now), null);
 });
 
 test('tipos de commit (ítem 256): cuenta los títulos de Conventional Commits de las últimas 8 semanas, los que rompen y los que no la siguen', () => {

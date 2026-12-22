@@ -688,8 +688,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: el arnés del smoke del repo.
 - Arena: no aplica: una sola forma obvia (buscar el nodo de nuevo).
 - Guías: ninguna: la lección del pendiente 1 (medir antes de suponer) ya dice cómo, y el script del scratchpad la sigue.
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=— (solo el arnés del smoke: dos bucles que buscan cada punta de nuevo, sin cambiar lo que comprueban) · verificación=—
 - Reclamo: loop/339, sin colisión
 - Issues: sin pedidos (#438 espera a Benjamin con GB-7)
-- Validado: pendiente
+- Validado: 1043 pruebas (`node --test`), frontera, smoke, i18n (0 errores) en verde; e2e no corridas (no toca la página ni el escritorio).
 - **Siguiente:** iteración 340, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

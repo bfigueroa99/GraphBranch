@@ -8,12 +8,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync, writeFileSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync, writeFileSync, symlinkSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { bundleScripts, joinScripts, minifyCss, swWithBundle, build, BUNDLE } from './empaquetar.mjs';
+import { bundleScripts, joinScripts, minifyCss, minifyJs, packScripts, swWithBundle, build, BUNDLE } from './empaquetar.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -134,4 +134,112 @@ test('build: la copia de verdad abre la demo en Chromium con dos scripts, sin er
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
+});
+
+test('minifyJs: sin comentarios ni sangría, con cadenas, plantillas y expresiones regulares intactas y la misma inserción de ;', () => {
+  const src = `/* arriba */
+'use strict';
+// una línea
+const a = 1 // sin ;
+const b = a
+++c
+const s = "  // no  " + '/* tampoco */'
+const t = \`  \${ { x: '}' }.x }  \${a + \`\${b}\`} \`
+const r = /['"]\\/\\/[/]x/g.test(s) ? 1.5 / a / 2 : (a) / 2
+const n = a + +b - -a
+function f() { return /a b/.source }
+/*! licencia */
+x = a;
+/re/.test('re')
+`;
+  const out = minifyJs(src);
+  assert.equal(out, `'use strict';
+const a=1
+const b=a
+++c
+const s="  // no  "+'/* tampoco */'
+const t=\`  \${{x:'}'}.x}  \${a+\`\${b}\`} \`
+const r=/['"]\\/\\/[/]x/g.test(s)?1.5/a/2:(a)/2
+const n=a+ +b- -a
+function f(){return/a b/.source}
+/*! licencia */
+x=a;
+/re/.test('re')
+`);
+  // corre igual que el original
+  const run = (code) => {
+    const ctx = vm.createContext({ c: 0 });
+    vm.runInContext(code.replace("'use strict';", ''), ctx);
+    return JSON.stringify([ctx.a, ctx.b, ctx.c, ctx.s, ctx.t, ctx.r, ctx.n, ctx.f(), ctx.x]);
+  };
+  assert.equal(run(out.replaceAll('const ', 'var ')), run(src.replaceAll('const ', 'var ')));
+  // las líneas del original de cada línea de la salida, para el mapa de fuentes
+  const lines = [];
+  minifyJs(src, { lines });
+  assert.deepEqual(lines, [2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  assert.throws(() => minifyJs('const s = "sin cerrar\n'), /cadena sin cerrar/);
+});
+
+test('minifyJs sobre la app: cada archivo de js/ compila, y la lógica de la práctica de git da lo mismo minificada', () => {
+  const walk = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.js') ? [join(d, e.name)] : []));
+  for (const f of walk('js')) new vm.Script(minifyJs(readFileSync(join(root, f), 'utf8')), { filename: f });
+  // el intérprete de git de la práctica (2400 líneas de lógica pura): los mismos comandos, la misma salida y el mismo repo
+  const load = (code) => {
+    const ctx = vm.createContext({ window: { GB: {} }, TextEncoder, TextDecoder, btoa, atob, Uint8Array });
+    vm.runInContext(code, ctx);
+    return ctx.window.GB.gitsim;
+  };
+  const code = readFileSync(join(root, 'js', 'gitsim.js'), 'utf8');
+  const [A, B] = [load(code), load(minifyJs(code))];
+  const NOW = Date.UTC(2026, 9, 13, 12);
+  const lines = ['status', 'checkout -b feature', 'touch a.txt', 'add .', 'commit -m "uno"', 'checkout main', 'merge feature', 'log --oneline', 'rebase feature', 'reset --hard HEAD~1', 'reflog', 'stash', 'tag v1', 'help', 'undo', 'branch -m feature f2', 'cherry-pick f2', 'push', 'fetch', 'pull'];
+  for (let i = 0; i < A.EXERCISES.length; i++) {
+    const [ra, rb] = [A.start(i, NOW), B.start(i, NOW)];
+    for (const l of lines) assert.equal(JSON.stringify(rb.run(l)), JSON.stringify(ra.run(l)), `ejercicio ${i + 1}: ${l}`);
+    assert.equal(B.Repo.print(rb), A.Repo.print(ra));
+    assert.equal(B.EXERCISES[i].done(rb), A.EXERCISES[i].done(ra));
+  }
+});
+
+test('el mapa de fuentes lleva cada línea del paquete a su archivo y su línea', () => {
+  const src = { 'js/a.js': '// uno\nvar a = 1\n\n/* dos */\nvar b = 2\n', 'vendor/v.js': 'var v=1;\nvar w=2;' };
+  const { code, map } = packScripts(Object.keys(src), (f) => {
+    if (!f.startsWith('js/')) return { code: src[f] };
+    const lines = [];
+    return { code: minifyJs(src[f], { lines }), lines, original: src[f] };
+  });
+  const m = JSON.parse(map);
+  assert.deepEqual(m.sources, ['a.js', '../vendor/v.js']);
+  assert.deepEqual(m.sourcesContent, [src['js/a.js'], src['vendor/v.js']]);
+  // decodifica los segmentos (un número VLQ por campo, relativos al anterior)
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const dec = (seg) => {
+    const out = [];
+    let v = 0;
+    let shift = 0;
+    for (const ch of seg) {
+      const d = B64.indexOf(ch);
+      v += (d & 31) << shift;
+      if (d & 32) shift += 5;
+      else {
+        out.push(v & 1 ? -(v >> 1) : v >> 1);
+        v = 0;
+        shift = 0;
+      }
+    }
+    return out;
+  };
+  let srcIdx = 0;
+  let line = 0;
+  const where = m.mappings.split(';').map((seg) => {
+    if (!seg) return null;
+    const [, ds, dl] = dec(seg);
+    srcIdx += ds;
+    line += dl;
+    return `${m.sources[srcIdx]}:${line + 1}`;
+  });
+  const out = code.split('\n');
+  assert.equal(out[where.indexOf('a.js:2')], 'var a=1');
+  assert.equal(out[where.indexOf('a.js:5')], 'var b=2');
+  assert.equal(out[where.indexOf('../vendor/v.js:2')], 'var w=2;');
 });

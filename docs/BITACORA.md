@@ -6168,3 +6168,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1132 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 369, expansión: ítem 259 (Cuánto tarda el CI de la rama por defecto, Análisis)
+
+### 2026-12-22 · Iteración 369 · Expansión · Análisis
+
+- **Capacidad nueva: cuánto tarda el CI de la rama por defecto** (ítem 259 de la hoja de ruta). Al abrir la salud de un repo de GitHub, una sección dice cuánto tarda cada workflow de Actions en la rama por defecto, el más lento primero y hasta 5: la mediana de sus últimas corridas con éxito y la de las anteriores («CI 12 min · antes 8 min»), para ver si se está volviendo más lento. Es una consulta de las últimas 60 corridas, con token o sin él, no más de una cada 15 minutos y con ETag. No cuentan las de un PR (la rama de un fork también puede llamarse `main`), las que arma GitHub ni las que fallaron. Sin Actions o sin permiso no sale; un fallo lo dice. La demo trae tres. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, «cuánto tarda el CI (ítem 259)…» (la mediana y el corte con 5, 6 y 25 corridas, las que no cuentan, el 304, dos aperturas seguidas, un fallo, la cuota y el cambio de rama por defecto) y «…sin permiso o sin Actions…» (y una fuente que hereda no sale a la red); y el paso de la salud del smoke, en la demo.
+- README: la función, el permiso *Actions* del token en un repo privado, Pruebas, Límites y Seguridad.
+- QA: la demo a 1280 px en español y a 320 px en árabe con tema oscuro, en tamil y en alemán, sin desborde; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "ci duration github actions" → descartadas: bfigueroa99/skillsf99@ci-cd-and-automation (arma pipelines), bfigueroa99/skillsf99@github-ops (gestiona un repo con la CLI gh)
+- Guías: ninguna: sigue a los hitos en la salud (ítem 236).
+- OMC: plan=— · revisión=8 hallazgos (7 arreglados, 1 dicho), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, «antes 8 min» se leía «hace 8 min» en búlgaro y croata; MEDIUM, al cambiar la rama por defecto salían las cifras de la vieja; MEDIUM, el README no decía qué permiso hace falta; LOW, el corte sin prueba, las corridas `dynamic`, las de un PR y la nota de seguridad (arreglados); dicho: el tiempo llega hasta la última novedad de la corrida · verificación=—
+- Replica: paridad, sin pasada nueva (la del 2026-12-14 sigue vigente): 97/100, must hechos 13 de 13; ningún must que falte. Repuesta la hoja de ruta de 9 a 15 con los ítems 262 a 267, de 5 fuentes nuevas consultadas hoy (el perfil de comunidad de GitHub, `git bisect`, `git status` y `git log`, los programas para clonar de GitLab y las métricas de Swarmia); 5 de los 6 son de alcance 2.
+- Reclamo: loop/369, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1134 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 370, expansión: ítem 266 (Clonar o abrir el repo en otro programa, Salidas)

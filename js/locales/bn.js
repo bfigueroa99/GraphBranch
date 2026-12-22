@@ -640,6 +640,8 @@ GB.i18n.define('bn', {
   'health.branchWeeks': 'প্রতি সপ্তাহে নতুন ব্রাঞ্চ: {list}',
   'health.commitWeeks': 'প্রতি সপ্তাহে কমিট: {list}',
   'health.commitWeekdays': 'সপ্তাহের দিন অনুযায়ী কমিট, শেষ ৮ সপ্তাহ: {list}',
+  'health.commitHours': 'দিন ও ঘণ্টা অনুযায়ী কমিট, শেষ ৮ সপ্তাহ',
+  'health.commitPeak': 'সবচেয়ে বেশি কমিট: {when} ({n})',
   'health.hotspots': 'সবচেয়ে বেশি বদলানো ফাইল, শেষ {n} সপ্তাহ',
   'health.commitTypes': 'ধরন অনুযায়ী কমিট, শেষ {n} সপ্তাহ: {list}',
   'health.commitOther': 'অন্যান্য',

@@ -640,6 +640,8 @@ GB.i18n.define('fi', {
   'health.branchWeeks': 'Uudet haarat viikossa: {list}',
   'health.commitWeeks': 'Commitit viikossa: {list}',
   'health.commitWeekdays': 'Commitit viikonpäivittäin, viimeiset 8 viikkoa: {list}',
+  'health.commitHours': 'Commitit päivän ja tunnin mukaan, viimeiset 8 viikkoa',
+  'health.commitPeak': 'Eniten commiteja: {when} ({n})',
   'health.hotspots': 'Eniten muuttuvat tiedostot, viimeiset {n} viikkoa',
   'health.commitTypes': 'Commitit tyypin mukaan, viimeiset {n} viikkoa: {list}',
   'health.commitOther': 'muut',

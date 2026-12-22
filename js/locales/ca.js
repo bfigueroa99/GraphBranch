@@ -640,6 +640,8 @@ GB.i18n.define('ca', {
   'health.branchWeeks': 'Branques noves per setmana: {list}',
   'health.commitWeeks': 'Commits per setmana: {list}',
   'health.commitWeekdays': 'Commits per dia de la setmana, últimes 8 setmanes: {list}',
+  'health.commitHours': 'Commits per dia i hora, últimes 8 setmanes',
+  'health.commitPeak': 'Més commits: {when} ({n})',
   'health.hotspots': 'Els fitxers que més canvien, últimes {n} setmanes',
   'health.commitTypes': 'Commits per tipus, últimes {n} setmanes: {list}',
   'health.commitOther': 'altres',

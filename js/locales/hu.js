@@ -640,6 +640,8 @@ GB.i18n.define('hu', {
   'health.branchWeeks': 'Új ágak hetente: {list}',
   'health.commitWeeks': 'Commitok hetente: {list}',
   'health.commitWeekdays': 'Commitok a hét napjai szerint, az utolsó 8 hét: {list}',
+  'health.commitHours': 'Commitok nap és óra szerint, az utolsó 8 hét',
+  'health.commitPeak': 'A legtöbb commit: {when} ({n})',
   'health.hotspots': 'A legtöbbet változó fájlok, az elmúlt {n} hét',
   'health.commitTypes': 'Commitok típus szerint, utolsó {n} hét: {list}',
   'health.commitOther': 'egyéb',

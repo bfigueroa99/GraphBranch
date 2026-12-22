@@ -648,6 +648,8 @@ GB.i18n.define('ro', {
   'health.branchWeeks': 'Ramuri noi pe săptămână: {list}',
   'health.commitWeeks': 'Commituri pe săptămână: {list}',
   'health.commitWeekdays': 'Commituri pe zile ale săptămânii, ultimele 8 săptămâni: {list}',
+  'health.commitHours': 'Commituri pe zile și ore, ultimele 8 săptămâni',
+  'health.commitPeak': 'Cele mai multe commituri: {when} ({n})',
   'health.hotspots': 'Fișierele care se schimbă cel mai des, ultimele {n} săptămâni',
   'health.commitTypes': 'Commituri după tip, ultimele {n} săptămâni: {list}',
   'health.commitOther': 'altele',

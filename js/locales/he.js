@@ -697,6 +697,8 @@ GB.i18n.define('he', {
   'health.branchWeeks': 'ענפים חדשים בשבוע: {list}',
   'health.commitWeeks': 'קומיטים בשבוע: {list}',
   'health.commitWeekdays': 'קומיטים לפי יום בשבוע, 8 השבועות האחרונים: {list}',
+  'health.commitHours': 'קומיטים לפי יום ושעה, 8 השבועות האחרונים',
+  'health.commitPeak': 'הכי הרבה קומיטים: {when} ({n})',
   'health.hotspots': 'הקבצים שמשתנים הכי הרבה, {n} השבועות האחרונים',
   'health.commitTypes': 'קומיטים לפי סוג, {n} השבועות האחרונים: {list}',
   'health.commitOther': 'אחרים',

@@ -656,6 +656,8 @@ GB.i18n.define('ru', {
   'health.branchWeeks': 'Новые ветки в неделю: {list}',
   'health.commitWeeks': 'Коммиты в неделю: {list}',
   'health.commitWeekdays': 'Коммиты по дням недели, последние 8 недель: {list}',
+  'health.commitHours': 'Коммиты по дням и часам, последние 8 недель',
+  'health.commitPeak': 'Больше всего коммитов: {when} ({n})',
   'health.hotspots': 'Чаще всего меняющиеся файлы, последние {n} недель',
   'health.commitTypes': 'Коммиты по типам, последние {n} недель: {list}',
   'health.commitOther': 'другие',

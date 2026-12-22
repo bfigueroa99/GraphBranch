@@ -651,6 +651,8 @@ GB.i18n.define('cs', {
   'health.branchWeeks': 'Nové větve za týden: {list}',
   'health.commitWeeks': 'Commity za týden: {list}',
   'health.commitWeekdays': 'Commity podle dne v týdnu, posledních 8 týdnů: {list}',
+  'health.commitHours': 'Commity podle dne a hodiny, posledních 8 týdnů',
+  'health.commitPeak': 'Nejvíce commitů: {when} ({n})',
   'health.hotspots': 'Nejčastěji měněné soubory, posledních {n} týdnů',
   'health.commitTypes': 'Commity podle typu, posledních {n} týdnů: {list}',
   'health.commitOther': 'ostatní',

@@ -640,6 +640,8 @@ GB.i18n.define('bg', {
   'health.branchWeeks': 'Нови клонове седмично: {list}',
   'health.commitWeeks': 'Комити седмично: {list}',
   'health.commitWeekdays': 'Къмити по ден от седмицата, последните 8 седмици: {list}',
+  'health.commitHours': 'Къмити по ден и час, последните 8 седмици',
+  'health.commitPeak': 'Най-много къмити: {when} ({n})',
   'health.hotspots': 'Най-често променяни файлове, последните {n} седмици',
   'health.commitTypes': 'Комити по тип, последните {n} седмици: {list}',
   'health.commitOther': 'други',

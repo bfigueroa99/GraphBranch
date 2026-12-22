@@ -739,6 +739,8 @@ GB.i18n.define('ar', {
   'health.branchWeeks': 'الفروع الجديدة في الأسبوع: {list}',
   'health.commitWeeks': 'الإيداعات في الأسبوع: {list}',
   'health.commitWeekdays': 'الإيداعات حسب يوم الأسبوع، آخر 8 أسابيع: {list}',
+  'health.commitHours': 'الإيداعات حسب اليوم والساعة، آخر 8 أسابيع',
+  'health.commitPeak': 'أكثر الإيداعات: {when} ({n})',
   'health.hotspots': 'الملفات الأكثر تغييرًا، آخر {n} أسابيع',
   'health.commitTypes': 'الإيداعات حسب النوع، آخر {n} أسابيع: {list}',
   'health.commitOther': 'أخرى',

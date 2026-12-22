@@ -640,6 +640,8 @@ GB.i18n.define('vi', {
   'health.branchWeeks': 'Nhánh mới mỗi tuần: {list}',
   'health.commitWeeks': 'Commit mỗi tuần: {list}',
   'health.commitWeekdays': 'Commit theo ngày trong tuần, 8 tuần gần nhất: {list}',
+  'health.commitHours': 'Commit theo ngày và giờ, 8 tuần gần nhất',
+  'health.commitPeak': 'Nhiều commit nhất: {when} ({n})',
   'health.hotspots': 'Các tệp thay đổi nhiều nhất, {n} tuần gần đây',
   'health.commitTypes': 'Commit theo loại, {n} tuần gần đây: {list}',
   'health.commitOther': 'khác',

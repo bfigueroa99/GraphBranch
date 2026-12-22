@@ -640,6 +640,8 @@ GB.i18n.define('da', {
   'health.branchWeeks': 'Nye branches pr. uge: {list}',
   'health.commitWeeks': 'Commits pr. uge: {list}',
   'health.commitWeekdays': 'Commits pr. ugedag, de seneste 8 uger: {list}',
+  'health.commitHours': 'Commits pr. dag og time, de seneste 8 uger',
+  'health.commitPeak': 'Flest commits: {when} ({n})',
   'health.hotspots': 'De filer, der ændres mest, seneste {n} uger',
   'health.commitTypes': 'Commits efter type, seneste {n} uger: {list}',
   'health.commitOther': 'andre',

@@ -640,6 +640,8 @@ GB.i18n.define('ms', {
   'health.branchWeeks': 'Branch baharu setiap minggu: {list}',
   'health.commitWeeks': 'Commit setiap minggu: {list}',
   'health.commitWeekdays': 'Komit mengikut hari dalam minggu, 8 minggu terakhir: {list}',
+  'health.commitHours': 'Komit mengikut hari dan jam, 8 minggu terakhir',
+  'health.commitPeak': 'Komit terbanyak: {when} ({n})',
   'health.hotspots': 'Fail yang paling kerap berubah, {n} minggu terakhir',
   'health.commitTypes': 'Komit mengikut jenis, {n} minggu terakhir: {list}',
   'health.commitOther': 'lain-lain',

@@ -640,6 +640,8 @@ GB.i18n.define('hi', {
   'health.branchWeeks': 'प्रति सप्ताह नई ब्रांच: {list}',
   'health.commitWeeks': 'प्रति सप्ताह कमिट: {list}',
   'health.commitWeekdays': 'सप्ताह के दिन के अनुसार कमिट, पिछले 8 सप्ताह: {list}',
+  'health.commitHours': 'दिन और घंटे के अनुसार कमिट, पिछले 8 सप्ताह',
+  'health.commitPeak': 'सबसे ज़्यादा कमिट: {when} ({n})',
   'health.hotspots': 'सबसे ज़्यादा बदलने वाली फ़ाइलें, पिछले {n} हफ़्ते',
   'health.commitTypes': 'प्रकार के अनुसार कमिट, पिछले {n} हफ़्ते: {list}',
   'health.commitOther': 'अन्य',

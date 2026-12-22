@@ -656,6 +656,8 @@ GB.i18n.define('uk', {
   'health.branchWeeks': 'Нові гілки за тиждень: {list}',
   'health.commitWeeks': 'Коміти за тиждень: {list}',
   'health.commitWeekdays': 'Коміти за днями тижня, останні 8 тижнів: {list}',
+  'health.commitHours': 'Коміти за днями й годинами, останні 8 тижнів',
+  'health.commitPeak': 'Найбільше комітів: {when} ({n})',
   'health.hotspots': 'Файли, що змінюються найчастіше, останні {n} тижнів',
   'health.commitTypes': 'Коміти за типом, останні {n} тижнів: {list}',
   'health.commitOther': 'інші',

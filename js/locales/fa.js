@@ -683,6 +683,8 @@ GB.i18n.define('fa', {
   'health.branchWeeks': 'شاخه‌های جدید در هفته: {list}',
   'health.commitWeeks': 'کامیت‌ها در هفته: {list}',
   'health.commitWeekdays': 'کامیت‌ها بر اساس روز هفته، ۸ هفتهٔ اخیر: {list}',
+  'health.commitHours': 'کامیت‌ها بر اساس روز و ساعت، ۸ هفتهٔ اخیر',
+  'health.commitPeak': 'بیشترین کامیت: {when} ({n})',
   'health.hotspots': 'فایل‌هایی که بیشتر تغییر می‌کنند، {n} هفتهٔ اخیر',
   'health.commitTypes': 'کامیت‌ها بر اساس نوع، {n} هفتهٔ اخیر: {list}',
   'health.commitOther': 'سایر',

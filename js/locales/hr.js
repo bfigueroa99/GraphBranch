@@ -648,6 +648,8 @@ GB.i18n.define('hr', {
   'health.branchWeeks': 'Nove grane tjedno: {list}',
   'health.commitWeeks': 'Commitovi tjedno: {list}',
   'health.commitWeekdays': 'Commitovi po danu u tjednu, zadnjih 8 tjedana: {list}',
+  'health.commitHours': 'Commitovi po danu i satu, zadnjih 8 tjedana',
+  'health.commitPeak': 'Najviše commitova: {when} ({n})',
   'health.hotspots': 'Datoteke koje se najviše mijenjaju, zadnjih {n} tjedana',
   'health.commitTypes': 'Commitovi po vrsti, zadnjih {n} tjedana: {list}',
   'health.commitOther': 'ostalo',

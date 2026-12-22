@@ -683,6 +683,8 @@ GB.i18n.define('ur', {
   'health.branchWeeks': 'ہفتہ وار نئی برانچیں: {list}',
   'health.commitWeeks': 'ہفتہ وار کمٹس: {list}',
   'health.commitWeekdays': 'ہفتے کے دن کے لحاظ سے کمٹس، پچھلے 8 ہفتے: {list}',
+  'health.commitHours': 'دن اور گھنٹے کے لحاظ سے کمٹس، پچھلے 8 ہفتے',
+  'health.commitPeak': 'سب سے زیادہ کمٹس: {when} ({n})',
   'health.hotspots': 'سب سے زیادہ بدلنے والی فائلیں، پچھلے {n} ہفتے',
   'health.commitTypes': 'قسم کے لحاظ سے کمٹس، پچھلے {n} ہفتے: {list}',
   'health.commitOther': 'دیگر',

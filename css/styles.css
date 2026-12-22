@@ -5756,6 +5756,71 @@ a.hl-row:focus-visible {
   color: var(--ink-2);
   font-weight: 600;
 }
+/* los commits por día y hora (ítem 258): el nombre del día y 24 columnas iguales, que entran a 320 px; el tamaño del punto
+   dice cuántos, sin depender del color */
+.hl-punch {
+  position: relative; /* el bloque contenedor de su .sr-only, como .hl-line */
+}
+.hl-pgrid {
+  display: grid;
+  grid-template-columns: auto repeat(24, minmax(0, 1fr));
+  align-items: center;
+  max-width: 480px;
+  margin: 4px 0;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.hl-ph {
+  grid-column: span 6;
+  white-space: nowrap;
+}
+.hl-pd {
+  padding-inline-end: 6px;
+  white-space: nowrap;
+}
+.hl-pgrid i {
+  display: grid;
+  aspect-ratio: 1;
+  min-height: 12px;
+  place-items: center;
+  justify-self: center;
+}
+.hl-pgrid i::before {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: '';
+}
+.hl-pgrid i[class]::before {
+  background: var(--accent);
+}
+.hl-pgrid .p1::before {
+  width: 4px;
+  height: 4px;
+}
+.hl-pgrid .p2::before {
+  width: 5px;
+  height: 5px;
+}
+.hl-pgrid .p3::before {
+  width: 7px;
+  height: 7px;
+}
+.hl-pgrid .p4::before {
+  width: 9px;
+  height: 9px;
+}
+.hl-pgrid .p5::before {
+  width: 11px;
+  height: 11px;
+}
+@media (forced-colors: active) {
+  .hl-pgrid i[class]::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
 /* los commits por tipo (ítem 256): un tipo y su cifra no se separan al partir la línea */
 #hl-types bdi {
   white-space: nowrap;

@@ -640,6 +640,8 @@ GB.i18n.define('zh-Hant', {
   'health.branchWeeks': '每週新建的分支：{list}',
   'health.commitWeeks': '每週提交數：{list}',
   'health.commitWeekdays': '依星期幾統計的提交（最近 8 週）：{list}',
+  'health.commitHours': '依星期幾和小時統計的提交（最近 8 週）',
+  'health.commitPeak': '提交最多的時段：{when}（{n}）',
   'health.hotspots': '變更最多的檔案，最近 {n} 週',
   'health.commitTypes': '依類型統計的提交，最近 {n} 週：{list}',
   'health.commitOther': '其他',

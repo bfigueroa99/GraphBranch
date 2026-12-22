@@ -893,3 +893,42 @@ test('Scorecard: un proyecto privado, interno o de un GitLab propio no se consul
   assert.equal(await before.src.syncScorecard(), false, 'antes de cargar el proyecto no se sabe si es público');
   assert.equal(askedEarly.length, 0);
 });
+
+test('codeOwners: busca en la raíz, docs/ y .gitlab/ (el primero que existe, en ese orden), una vez por repo y nunca sin pedirlo (ítem 245)', async () => {
+  const text = '[Docs] @docs\n/docs/\n';
+  const b64 = (s) => Buffer.from(s).toString('base64');
+  for (const [where, also] of [
+    ['CODEOWNERS', ['docs/CODEOWNERS', '.gitlab/CODEOWNERS']],
+    ['docs/CODEOWNERS', ['.gitlab/CODEOWNERS']],
+    ['.gitlab/CODEOWNERS', []],
+  ]) {
+    const gl = project();
+    // existen la buscada y las que van después: manda la primera del orden de GitLab
+    const have = new Set([where, ...also]);
+    gl.override = (path) => {
+      const m = /\/repository\/files\/([^?]+)\?ref=([^&]+)$/.exec(path);
+      if (!m) return null;
+      const file = decodeURIComponent(m[1]);
+      if (decodeURIComponent(m[2]) !== 'main') return { status: 400, body: { message: 'otra rama' } };
+      return have.has(file) ? { body: { file_path: file, encoding: 'base64', content: b64(`${text}# ${file}\n`) } } : { status: 404, body: { message: '404 File Not Found' } };
+    };
+    const { src } = connect(gl);
+    await src.cycle();
+    const before = gl.calls.filter((c) => c.includes('/repository/files/')).length;
+    assert.equal(before, 0, 'el ciclo no lo pide: solo el panel de cambios');
+    const got = JSON.parse(JSON.stringify(await src.codeOwners()));
+    assert.deepEqual(got, { path: where, text: `${text}# ${where}\n`, gitlab: true }, where);
+    const asked = gl.calls.filter((c) => c.includes('/repository/files/'));
+    const order = ['CODEOWNERS', 'docs/CODEOWNERS', '.gitlab/CODEOWNERS'];
+    assert.deepEqual(asked.map((c) => decodeURIComponent(/files\/([^?]+)/.exec(c)[1])), order.slice(0, order.indexOf(where) + 1), `${where}: en orden y hasta el primero`);
+    await src.codeOwners();
+    assert.equal(gl.calls.filter((c) => c.includes('/repository/files/')).length, asked.length, 'una vez por repo');
+  }
+  // sin ninguno, null; y el lector lo lee con las secciones de GitLab
+  const gl = project();
+  gl.override = (path) => (path.includes('/repository/files/') ? { status: 404, body: { message: '404 File Not Found' } } : null);
+  const { src } = connect(gl);
+  await src.cycle();
+  assert.equal(await src.codeOwners(), null);
+  assert.equal(gl.calls.filter((c) => c.includes('/repository/files/')).length, 3);
+});

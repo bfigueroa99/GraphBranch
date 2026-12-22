@@ -684,5 +684,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=8 hallazgos (8 arreglados o dichos), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, la guarda del escritorio dejaba pasar una dirección que no era la de un repo; MEDIUM, faltaba la e2e de escritorio; LOW, ramas con `@`, el aviso si no se puede copiar, los límites de `git switch` y cuatro traducciones · verificación=—
 - Reclamo: loop/370, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1138 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 371, mantenimiento · QA: pendiente 17 (La práctica a mitad de un conflicto de merge (iteración 289, revisión): `restor…)

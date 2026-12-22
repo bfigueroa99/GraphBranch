@@ -762,4 +762,12 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
   «(», descartadas unidas con «y», el puntero de `CLAUDE.md`, la directiva de find-skills y el borde del
   2026-12-09 sin prueba.
 - Validado: 1050 pruebas (`node --test`), frontera (4 declaración(es) «Frontera:»), smoke (283 pasos), i18n (0 errores) y loop --check en verde, sobre el merge de `dev` hasta la iteración 337 (cbd32ccf) y hasta la 338 (07c0c2e3, smoke de 284 pasos); auditoría y e2e no corridas (no toca la página ni el escritorio).
+- **También, desde la misma revisión de los loops:** `tools/esperar.mjs` lanzaba cualquier orden (`--lanzar x -- …`),
+  y `--correr` a mano también. Aquí el `allow` ya deja correr `node` con cualquier argumento, pero la copia es común y
+  en mike `Bash(node tools/esperar.mjs *)` dejaba pasar envuelto lo que sus `deny` niegan. Ahora solo lanza las
+  órdenes de `tools/esperar.json` (de cada repo, protegido por la frontera; sin él no lanza nada) y `--correr` solo
+  la que `--lanzar` preparó. `tools/esperar.test.mjs` (16, fallan con la copia anterior) y una prueba en
+  `tools/loop.test.mjs`: cada orden que la skill, `MANTENIMIENTO.md`, `CLAUDE.md` y el README lanzan está en la lista,
+  y la lista no trae ninguna que nadie lance (se vio fallar quitando una y agregando otra). Puerta en verde sobre
+  `3fffe7b1`, lanzada con el `esperar` nuevo: 1055 pruebas, frontera (5), i18n, `--check` y smoke (284 pasos).
 - **Siguiente:** iteración 340, expansión: ítem 200 (Salud del repo: estrellas nuevas por semana, Análisis)

@@ -6,6 +6,8 @@
   const { U, i18n } = GB;
   /* mensaje diferido: se traduce al mostrarlo (ver i18n.js) */
   const MSG = i18n.msg;
+  /** El tamaño de un PR de la demo (ítem 254): sale de su número, así no cambia lo que la demo sortea después. */
+  const demoSize = (n) => ({ add: 8 + ((n * 37) % 380), del: (n * 13) % 90, files: 1 + (n % 9) });
 
   const AUTHORS = [
     { name: 'Valentina Rojas', login: 'vrojas' },
@@ -384,7 +386,7 @@
       const openPR = (head, base, title, user, draft = false, requested = [], assignees = []) => {
         const n = ++this.prSeq;
         this.data.branches.get(head).pr = n;
-        this.data.pulls.set(n, { number: n, title, head, base, sameRepo: true, url: null, draft, user: this.actor(user), requested: requested.map((a) => a.login), assignees: assignees.map((a) => a.login), createdAt: t });
+        this.data.pulls.set(n, { number: n, title, head, base, sameRepo: true, url: null, draft, user: this.actor(user), requested: requested.map((a) => a.login), assignees: assignees.map((a) => a.login), createdAt: t, size: demoSize(n) });
       };
       this.prSeq = 35;
       openPR('feature/login', 'develop', S.prLogin, J, false, [], [J]);
@@ -498,7 +500,7 @@
       // un borrador todavía no pide revisión; el revisor sale del número (no del azar: así no cambia lo que la demo sortea después)
       const others = AUTHORS.filter((a) => a.login !== user.login);
       const reviewer = draft ? null : others[n % others.length];
-      this.data.pulls.set(n, { number: n, title, head: b.name, base: b.base, sameRepo: true, url: null, draft, user: this.actor(user), requested: reviewer ? [reviewer.login] : [], assignees: [], createdAt: Date.now(), ci: this.data.ci.get(b.name) });
+      this.data.pulls.set(n, { number: n, title, head: b.name, base: b.base, sameRepo: true, url: null, draft, user: this.actor(user), requested: reviewer ? [reviewer.login] : [], assignees: [], createdAt: Date.now(), ci: this.data.ci.get(b.name), size: demoSize(n) });
       return [this.act('pr-open', { title: MSG(draft ? 'act.prOpenedDraft' : 'act.prOpened', { num: n }), detail: this.data.pulls.get(n).title, ref: `${b.name} → ${b.base}`, branch: b.name, sha: b.sha, actor: this.actor(user), number: n })];
     }
 
@@ -564,7 +566,7 @@
       dev.base = 'main';
       const user = this.actor(AUTHORS[0]);
       const title = `Release ${this.release[0]}.${this.release[1] + 1}`;
-      this.data.pulls.set(n, { number: n, title, head: 'develop', base: 'main', sameRepo: true, url: null, draft: false, user, createdAt: Date.now() });
+      this.data.pulls.set(n, { number: n, title, head: 'develop', base: 'main', sameRepo: true, url: null, draft: false, user, createdAt: Date.now(), size: demoSize(n) });
       dev.own = Math.max(dev.own, 2);
       return [this.act('pr-open', { title: MSG('act.prOpened', { num: n }), detail: title, ref: 'develop → main', branch: 'develop', sha: dev.sha, actor: user, number: n })];
     }
@@ -882,6 +884,7 @@
       const out = {
         number: Number(number),
         body: pr ? `${pr.title}\n\n- ${pr.head} → ${pr.base}\n- Closes #${pr.number}` : '',
+        size: pr?.size || null,
         total: pr ? 2 : 0,
         comments: pr
           ? [

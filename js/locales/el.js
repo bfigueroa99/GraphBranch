@@ -1222,6 +1222,7 @@ GB.i18n.define('el', {
   'tip.sigOk': 'Επαληθευμένη υπογραφή',
   'tip.sigNone': 'Χωρίς υπογραφή',
   'tip.sigBad': 'Μη επαληθευμένη υπογραφή ({reason})',
+  'pr.size': 'Μέγεθος: {size}',
   'pr.queue': 'Στην ουρά merge: θέση {pos}',
   'pr.queueState.QUEUED': 'σε αναμονή',
   'pr.queueState.AWAITING_CHECKS': 'αναμένει τους ελέγχους',

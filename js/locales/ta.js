@@ -1222,6 +1222,7 @@ GB.i18n.define('ta', {
   'tip.sigOk': 'சரிபார்க்கப்பட்ட கையொப்பம்',
   'tip.sigNone': 'கையொப்பம் இல்லை',
   'tip.sigBad': 'சரிபார்க்கப்படாத கையொப்பம் ({reason})',
+  'pr.size': 'அளவு: {size}',
   'pr.queue': 'மெர்ஜ் வரிசையில்: இடம் {pos}',
   'pr.queueState.QUEUED': 'வரிசையில்',
   'pr.queueState.AWAITING_CHECKS': 'சரிபார்ப்புகளுக்காகக் காத்திருக்கிறது',

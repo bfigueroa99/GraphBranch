@@ -166,6 +166,7 @@
       const stack = ctx.stacks?.get(branch);
       if (stack) rows.push(`<span class="tip-stack">${i18n.html('tip.stacked', { num: stack.parentNum, parent: stack.parent })}</span>`);
       if (pr) rows.push(`<span>${i18n.html(prKey(pr, pr.draft ? 'tip.prDraft' : 'tip.pr'), { num: pr.number, base: pr.base })}${U.safeUrl(pr.url) ? ` · <a href="${U.esc(U.safeUrl(pr.url))}" target="_blank" rel="noopener">${U.esc(tr(prKey(pr, 'tip.viewPr')))}</a>` : ''}</span>`);
+      if (pr?.size) rows.push(`<span class="tip-prsize">${U.esc(tr('pr.size', { size: U.prSizeText(pr.size) }))}</span>`); // ítem 254
       // claves de Jira (ítem 244) del nombre de la rama y del título de su PR que el mensaje no trae ya enlazadas
       const jiraKeys = ctx.jira && GB.jira ? GB.jira.keys(branch, pr?.title).filter((k) => !GB.jira.keys(U.firstLine(c.message)).includes(k)) : [];
       if (jiraKeys.length) rows.push(`<span class="tip-jira">Jira: ${GB.jira.links(jiraKeys, ctx.jira, (k) => tr('jira.open', { key: k }))}</span>`);
@@ -269,12 +270,13 @@
   }
 
   /** El cuerpo de la vista de un PR (descripción y últimos comentarios) como HTML: todo texto de afuera, escapado. */
-  function prBodyHTML(d) {
+  function prBodyHTML(d, { size: withSize = true } = {}) {
     const body = String(d.body || '').trim();
     const comments = (d.comments || [])
       .map((c) => `<li><span class="pv-who">${U.avatarHTML(c.user, 16)}<b>${U.esc(c.user?.login || tr('author.unknown'))}</b>${c.date ? ` <span class="pv-time">${U.esc(U.timeAgo(c.date))}</span>` : ''}</span><p>${U.esc(U.truncate(String(c.body).trim(), 400))}</p></li>`)
       .join('');
-    return `<p class="pv-body">${body ? U.esc(U.truncate(body, 1200)) : `<i>${U.esc(tr('prview.noBody'))}</i>`}</p>
+    const size = withSize && U.prSize(d.size?.add, d.size?.del, d.size?.files); // ítem 254: por REST llega aquí, con la vista
+    return `${size ? `<p class="pv-size">${U.esc(tr('pr.size', { size: U.prSizeText(size) }))}</p>` : ''}<p class="pv-body">${body ? U.esc(U.truncate(body, 1200)) : `<i>${U.esc(tr('prview.noBody'))}</i>`}</p>
       <p class="pv-head">${U.esc(tr('prview.comments'))}</p>
       ${comments ? `<ul class="pv-list">${comments}</ul>` : `<p class="pv-none">${U.esc(tr('prview.noComments'))}</p>`}`;
   }
@@ -309,7 +311,7 @@
       try {
         const d = await load(Number(b.dataset.pr));
         if (box.dataset.pr !== b.dataset.pr) return;
-        box.innerHTML = prBodyHTML(d || {});
+        box.innerHTML = prBodyHTML(d || {}, { size: !tip.querySelector('.tip-prsize') }); // si la ficha ya lo dice, no se repite
         box.dataset.ok = '1';
       } catch (e) {
         box.textContent = tr('prview.fail');

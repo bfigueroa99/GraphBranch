@@ -1223,6 +1223,7 @@ GB.i18n.define('de', {
   'tip.sigOk': 'Verifizierte Signatur',
   'tip.sigNone': 'Nicht signiert',
   'tip.sigBad': 'Nicht verifizierte Signatur ({reason})',
+  'pr.size': 'Größe: {size}',
   'pr.queue': 'In der Merge-Warteschlange: Position {pos}',
   'pr.queueState.QUEUED': 'eingereiht',
   'pr.queueState.AWAITING_CHECKS': 'wartet auf Checks',

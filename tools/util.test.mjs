@@ -164,3 +164,14 @@ test('U.spreadRepos: «Mis repos» da primero una pestaña a cada dueño sin nin
   ];
   assert.deepEqual(names(U.spreadRepos(listedTwice, 2)), ['Acme/Core', 'acme/docs']);
 });
+
+test('U.prSize y U.prSizeText (ítem 254): solo tres enteros de 0 en adelante, y «+N −M» aislado de izquierda a derecha', () => {
+  const U = load({});
+  U.fmtNum = String; // sin el i18n de la página: lo que se prueba es la forma, no el formato del idioma
+  const ctxGB = { i18n: { t: (k, p) => `${p.n} files` } };
+  assert.deepEqual(JSON.parse(JSON.stringify(U.prSize(120, 8, 4))), { add: 120, del: 8, files: 4 });
+  for (const bad of [['1', 0, 1], [-1, 0, 1], [1.5, 0, 1], [1, 0, undefined], [1, null, 1]]) assert.equal(U.prSize(...bad), null, JSON.stringify(bad));
+  const text = vm.runInNewContext(`(${readFileSync(join(root, 'js', 'util.js'), 'utf8').match(/U\.prSizeText = (\(size\) => [^\n]+);/)[1]})`, { U, GB: ctxGB })({ add: 120, del: 8, files: 4 });
+  // en árabe o en hebreo los signos sin número delante se irían al otro lado: van entre U+2066 y U+2069
+  assert.equal(text, '\u2066+120 −8\u2069 · 4 files');
+});

@@ -1222,6 +1222,7 @@ GB.i18n.define('fi', {
   'tip.sigOk': 'Vahvistettu allekirjoitus',
   'tip.sigNone': 'Ei allekirjoitettu',
   'tip.sigBad': 'Vahvistamaton allekirjoitus ({reason})',
+  'pr.size': 'Koko: {size}',
   'pr.queue': 'Yhdistämisjonossa: sija {pos}',
   'pr.queueState.QUEUED': 'jonossa',
   'pr.queueState.AWAITING_CHECKS': 'odottaa tarkistuksia',

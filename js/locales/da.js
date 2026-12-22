@@ -1222,6 +1222,7 @@ GB.i18n.define('da', {
   'tip.sigOk': 'Verificeret signatur',
   'tip.sigNone': 'Ikke signeret',
   'tip.sigBad': 'Ikke-verificeret signatur ({reason})',
+  'pr.size': 'Størrelse: {size}',
   'pr.queue': 'I merge-køen: plads {pos}',
   'pr.queueState.QUEUED': 'i kø',
   'pr.queueState.AWAITING_CHECKS': 'venter på checks',

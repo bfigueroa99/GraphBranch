@@ -1321,6 +1321,7 @@ GB.i18n.define('ar', {
   'tip.sigOk': 'توقيع موثَّق',
   'tip.sigNone': 'غير موقَّع',
   'tip.sigBad': 'توقيع غير موثَّق ({reason})',
+  'pr.size': 'الحجم: {size}',
   'pr.queue': 'في قائمة انتظار الدمج: الموضع {pos}',
   'pr.queueState.QUEUED': 'في الانتظار',
   'pr.queueState.AWAITING_CHECKS': 'بانتظار الفحوصات',

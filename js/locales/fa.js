@@ -1265,6 +1265,7 @@ GB.i18n.define('fa', {
   'tip.sigOk': 'امضای تأییدشده',
   'tip.sigNone': 'بدون امضا',
   'tip.sigBad': 'امضای تأییدنشده ({reason})',
+  'pr.size': 'اندازه: {size}',
   'pr.queue': 'در صف merge: جایگاه {pos}',
   'pr.queueState.QUEUED': 'در صف',
   'pr.queueState.AWAITING_CHECKS': 'در انتظار بررسی‌ها',

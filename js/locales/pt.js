@@ -1223,6 +1223,7 @@ GB.i18n.define('pt', {
   'tip.sigOk': 'Assinatura verificada',
   'tip.sigNone': 'Sem assinatura',
   'tip.sigBad': 'Assinatura não verificada ({reason})',
+  'pr.size': 'Tamanho: {size}',
   'pr.queue': 'Na fila de mesclagem: posição {pos}',
   'pr.queueState.QUEUED': 'na fila',
   'pr.queueState.AWAITING_CHECKS': 'aguardando as verificações',

@@ -1230,6 +1230,7 @@ GB.i18n.define('hr', {
   'tip.sigOk': 'Provjeren potpis',
   'tip.sigNone': 'Bez potpisa',
   'tip.sigBad': 'Neprovjeren potpis ({reason})',
+  'pr.size': 'Veličina: {size}',
   'pr.queue': 'U redu za spajanje: mjesto {pos}',
   'pr.queueState.QUEUED': 'u redu',
   'pr.queueState.AWAITING_CHECKS': 'čeka provjere',

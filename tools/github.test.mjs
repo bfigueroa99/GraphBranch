@@ -1409,6 +1409,35 @@ test('la vista de un PR: descripción y los últimos 5 comentarios, solo al pedi
   assert.deepEqual([empty.body, empty.comments.length], ['', 0]);
 });
 
+test('el tamaño de un PR (ítem 254): GraphQL lo trae en la misma consulta de PRs, REST con la vista del PR, y un dato roto no se muestra', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  fakeGraphQL(gh, { main: 'SUCCESS', pr: 'SUCCESS', prNode: { additions: 120, deletions: 8, changedFiles: 4 } });
+  const asked = [];
+  const fetch = gh.fetch;
+  gh.fetch = (url, opts = {}) => {
+    if (url.endsWith('/graphql')) asked.push(JSON.parse(opts.body).query);
+    return fetch(url, opts);
+  };
+  const { src } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(src.mode, 'graphql');
+  assert.ok(asked.some((q) => /pullRequests\(states: OPEN[\s\S]*additions deletions changedFiles/.test(q)), 'lo pide en la consulta de PRs de siempre, sin otra');
+  assert.deepEqual(plain(src.data.pulls.get(7).size), { add: 120, del: 8, files: 4 });
+  // por REST, la vista del PR lo da (la misma consulta de su descripción)
+  const r = fakeGitHub();
+  r.push('main', 'a1');
+  const rest = connect(r).src;
+  await rest.cycle();
+  r.override = (path) => (path === '/repos/o/r/pulls/9' ? { body: { number: 9, body: 'x', comments: 0, additions: 3, deletions: 0, changed_files: 1 } } : null);
+  assert.deepEqual(plain((await rest.prDetail(9)).size), { add: 3, del: 0, files: 1 });
+  // un dato que no es un entero de 0 en adelante (otra forja, una respuesta rota) no se muestra
+  for (const bad of [{ additions: '3', deletions: 0, changed_files: 1 }, { additions: -1, deletions: 0, changed_files: 1 }, { additions: 1.5, deletions: 0, changed_files: 1 }, {}]) {
+    r.override = (path) => (path === '/repos/o/r/pulls/9' ? { body: { number: 9, body: 'x', comments: 0, ...bad } } : null);
+    assert.equal((await rest.prDetail(9)).size, null, JSON.stringify(bad));
+  }
+});
+
 test('mapPull: un repo renombrado sigue marcando sus PRs de la misma repo (compara con la base que da GitHub)', () => {
   const gh = fakeGitHub();
   const { src } = connect(gh); // escrito como o/r, pero GitHub lo conoce ya como nuevo/nombre

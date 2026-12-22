@@ -1222,6 +1222,7 @@ GB.i18n.define('hi', {
   'tip.sigOk': 'सत्यापित हस्ताक्षर',
   'tip.sigNone': 'हस्ताक्षर नहीं',
   'tip.sigBad': 'असत्यापित हस्ताक्षर ({reason})',
+  'pr.size': 'आकार: {size}',
   'pr.queue': 'मर्ज कतार में: स्थान {pos}',
   'pr.queueState.QUEUED': 'कतार में',
   'pr.queueState.AWAITING_CHECKS': 'जाँचों की प्रतीक्षा में',

@@ -1855,7 +1855,7 @@ if (seccion('Escritorio (1280×800)'))
     });
   });
 
-  await step(page, 'vista de un PR: la ficha de una rama con PR muestra su descripción y comentarios al pulsar, sin consultar api.github.com', () => quietaConPr(page, async () => {
+  await step(page, 'vista de un PR: la ficha de una rama con PR dice su tamaño y muestra su descripción y comentarios al pulsar, sin consultar api.github.com', () => quietaConPr(page, async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');
     const seen = []; // de cada punta, su rama y qué botones trae su ficha: si falla, el error dice dónde (pendiente 1)
@@ -1880,8 +1880,12 @@ if (seccion('Escritorio (1280×800)'))
       body: document.querySelector('.tip-prbody .pv-body').textContent,
       n: document.querySelectorAll('.tip-prbody .pv-list li').length,
       focus: document.activeElement?.className,
+      size: document.querySelector('#graph .tip .tip-prsize')?.textContent || '', // ítem 254: el tamaño del PR, en la ficha
+      viewSize: document.querySelector('.tip-prbody .pv-size')?.textContent || '', // su vista no lo repite
     }));
     if (r.expanded !== 'true' || !r.body.trim() || !r.n || r.focus !== 'tip-prview') throw new Error('vista del PR rota: ' + JSON.stringify(r));
+    const sized = /^(Size|Tamaño): \u2066\+\d+ −\d+\u2069 · \d+ (file|files|archivo|archivos)$/; // «+N −M» aislado de izquierda a derecha
+    if (!sized.test(r.size) || r.viewSize) throw new Error(`el tamaño del PR (ítem 254): ficha «${r.size}», y la vista no lo repite: «${r.viewSize}»`);
     if (/undefined|NaN|prview\./.test(r.body)) throw new Error('texto sin resolver: ' + r.body);
     await page.keyboard.press('Enter');
     const hidden = await page.$eval('.tip-prbody', (b) => b.hidden);

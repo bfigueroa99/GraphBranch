@@ -680,5 +680,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=9 hallazgos (9 arreglados), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: 3 MEDIUM y 6 LOW · verificación=—
 - Reclamo: loop/374, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1148 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 375, mantenimiento · Rendimiento: pendiente 26 (Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi…)

@@ -1518,6 +1518,38 @@ test('add -u prepara solo lo cambiado que git sigue; add . también lo sin segui
   assert.match(plain(clean.run('help').lines).join('\n'), /add -u/);
 });
 
+test('add se niega con las banderas que no conoce, como git, sin preparar nada', () => {
+  // add -n (--dry-run) y add -p preparaban todo en silencio: quien quería solo mirar la lista se encontraba todo preparado
+  for (const cmd of ['add -n .', 'add --dry-run .', 'add -p', 'add -p a.txt', 'add -An', 'add --intent-to-add n.txt', 'add -f .']) {
+    const r = fresh();
+    run(r, 'touch a.txt', 'touch --new n.txt');
+    const out = r.run(cmd);
+    assert.equal(out.ok, false, `${cmd} tendría que fallar`);
+    assert.match(plain(out.lines).join('\n'), /^error: unknown (switch|option) `/, cmd);
+    assert.match(plain(out.lines).join('\n'), /usage: add /, `${cmd} muestra cómo se usa`);
+    assert.equal(r.staged.length, 0, `${cmd} no prepara nada`);
+    assert.deepEqual(plain(r.work), ['a.txt'], cmd);
+    assert.deepEqual(plain(r.untracked), ['n.txt'], cmd);
+  }
+  // las que conoce siguen igual, también juntas y con -- antes de las rutas
+  for (const cmd of ['add -u', 'add --update', 'add -A', 'add --all', 'add -Au', 'add -- a.txt', 'add -A -- .']) {
+    const r = fresh();
+    run(r, 'touch a.txt', 'touch --new n.txt');
+    const out = r.run(cmd);
+    if (cmd === 'add -Au') assert.match(plain(out.lines).join('\n'), /cannot be used together/, cmd);
+    else assert.ok(out.ok, cmd);
+  }
+  // después de -- lo que empieza con - es una ruta, no una bandera (revisión de la iteración 343)
+  for (const cmd of ['add -- -u', 'add -- -n']) {
+    const r = fresh();
+    run(r, 'touch a.txt', 'touch --new n.txt');
+    const out = r.run(cmd);
+    assert.equal(out.ok, false, cmd);
+    assert.match(plain(out.lines).join('\n'), /pathspec '-[un]' did not match any files/, cmd);
+    assert.equal(r.staged.length, 0, `${cmd} no prepara nada`);
+  }
+});
+
 test('add -A prepara todo: lo cambiado y lo sin seguir, como add . y a diferencia de add -u', () => {
   const setup = (cmd) => {
     const r = fresh();

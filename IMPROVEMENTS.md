@@ -457,9 +457,13 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 9. [Deuda] `tools/audit.mjs --langs` repite un mismo hallazgo en cada idioma (84 fuera de la base por una sola
     regla CSS a ≤560 px): agrupar por firma y mostrar «× N idiomas» para que la causa se lea de una vez.
     Reproducción: una regla que desborde `#st-prs` a ≤560 px → `node tools/audit.mjs --langs` → 84 hallazgos `borde`.
-10. [Errores] Práctica de git: `add` ignora sin avisar las banderas que no conoce, así que `add -n .` (o `--dry-run`)
-    prepara de verdad en vez de solo listar, y `add -p` prepara todo. Negarse con el `error: unknown switch` de git (o
-    admitir `-n`). Reproducción: `node --test` con `touch a.txt`, `add -n .` → `a.txt` queda preparado.
+10. [Errores] Práctica de git: el resto de los comandos sigue aceptando banderas que no conoce, como `add` hasta la
+    iteración 343: `commit`, `branch`, `checkout`, `switch`, `reset`, `restore`, `rm`, `mv`, `stash`, `log` y `status` toman
+    `--zzz` sin quejarse, y los que cambian algo lo hacen de verdad: `commit --dry-run -m x` crea el commit, `rm -n a.txt`
+    lo borra y prepara el borrado, `stash -p` guarda todo, `reset -p HEAD` y `restore -p a.txt` sacan todo de lo
+    preparado. Negarse con el `error: unknown switch`/`unknown option` de git y su `usage:`, como ya hacen `add`, `tag`,
+    `clean`, `push`, `fetch` y `pull`. Reproducción: `node --test` con `touch a.txt`, `add .`, `commit --dry-run -m x` →
+    la rama avanza; `rm -n a.txt` → `a.txt` queda borrado. (Iteración 343, con una sonda de `--zzz` en cada comando.)
 11. [Seguridad] `npm audit` da 13 avisos (1 alto, 12 moderados) en dependencias de desarrollo que arman el instalador,
     ninguna dentro de la app (iteración 331, que bajó de 16 avisos, 1 crítico y 2 altos, con `npm audit fix` y
     `electron-builder` 26.18.0): el alto es `tar` 7.5.24, que `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo
@@ -752,3 +756,20 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#438 espera a Benjamin con GB-7)
 - Validado: 1048 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 343, mantenimiento · Errores: pendiente 10 (Práctica de git: `add` ignora sin avisar las banderas que no conoce, así que `a…)
+
+### 2026-12-22 · Iteración 343 · Mantenimiento · Errores
+
+- **Arreglo: en la práctica de git, `add` se niega con las banderas que no conoce** (pendiente 10). `add -n .` (o `--dry-run`), que en git solo lista lo que prepararía, preparaba todo de verdad, y `add -p` también, sin aviso. Ahora `add` admite solo `-u`, `--update`, `-A` y `--all` (también juntas, y `--` antes de las rutas, tras el que todo es ruta aunque empiece con `-`) y, con cualquier otra, sale como git, `error: unknown switch `n'` o `error: unknown option `dry-run'`, con su `usage: add [-u | -A] [--] <file|.>...`, antes de tocar nada. Buscado el mismo patrón en los demás comandos con una sonda (`--zzz` en cada uno): `commit`, `branch`, `checkout`, `switch`, `reset`, `restore`, `rm`, `mv`, `stash`, `log` y `status` también lo aceptan, y `commit --dry-run` crea el commit y `rm -n` borra el archivo: van al pendiente 10 nuevo.
+- **Reproducción:** `node --test --test-name-pattern="banderas que no conoce" tools/gitsim.test.mjs` → `add -n . tendría que fallar` (con `touch a.txt`, `add -n .` dejaba `a.txt` preparado).
+- **Pruebas que fallan sin el arreglo:** `node --test tools/gitsim.test.mjs`, «add se niega con las banderas que no conoce, como git, sin preparar nada»: siete formas (`-n .`, `--dry-run .`, `-p`, `-p a.txt`, `-An`, `--intent-to-add`, `-f .`) fallan con el error de git y su uso y no preparan nada, y las que conoce siguen igual (`-u`, `--update`, `-A`, `--all`, `-Au` con su error de siempre, `-- a.txt`, `-A -- .`), y `add -- -u` y `add -- -n` dan el error de pathspec de git sin preparar nada. En rojo con el `js/gitsim.js` de `dev`.
+- README: sin cambios (la práctica ya lista las banderas de `add` que admite).
+- QA: la práctica de git con `node --test` (86 pruebas de `gitsim`) y la sonda de banderas en el scratchpad; auditoría: la de la puerta.
+- Skills: no aplica: un arreglo de la práctica de git con la forma que ya usan `tag`, `clean` y `push`.
+- Arena: no aplica: una sola forma obvia (negarse antes de tocar nada, como los vecinos).
+- Guías: ninguna: la reproducción y la prueba siguen las de los demás arreglos de la práctica.
+- Sentry: sin acceso
+- OMC: plan=— · revisión=3 hallazgos (1 arreglado, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, `parse` tomaba como bandera lo que venía después de `--` (`add -- -u` preparaba como `add -u`; arreglado, con prueba); LOW, `add -- -p` decía «Nothing specified» en vez del pathspec (lo arregla lo mismo); LOW, `add -uu` y `add -AA` se aceptan, como en git · verificación=—
+- Reclamo: loop/343, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1049 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
+- **Siguiente:** iteración 344, expansión: ítem 244 (Claves de Jira en los commits y en los PRs, Datos)

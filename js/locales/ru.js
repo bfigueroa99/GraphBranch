@@ -652,6 +652,7 @@ GB.i18n.define('ru', {
   'health.closedWeeks': 'Закрытые issue в неделю: {list}',
   'health.branchWeeks': 'Новые ветки в неделю: {list}',
   'health.commitWeeks': 'Коммиты в неделю: {list}',
+  'health.commitWeekdays': 'Коммиты по дням недели, последние 8 недель: {list}',
   'health.authorWeeks': 'Разные авторы в неделю: {list}',
   'health.newAuthorWeeks': 'Новые авторы в неделю (первый загруженный коммит): {list}',
   'health.absence': 'Люди, на которых приходится половина коммитов (фактор отсутствия): {n} из {authors} авторов, в {commits} загруженных коммитах',

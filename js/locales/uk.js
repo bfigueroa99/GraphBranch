@@ -652,6 +652,7 @@ GB.i18n.define('uk', {
   'health.closedWeeks': 'Закриті issue за тиждень: {list}',
   'health.branchWeeks': 'Нові гілки за тиждень: {list}',
   'health.commitWeeks': 'Коміти за тиждень: {list}',
+  'health.commitWeekdays': 'Коміти за днями тижня, останні 8 тижнів: {list}',
   'health.authorWeeks': 'Різні автори за тиждень: {list}',
   'health.newAuthorWeeks': 'Нові автори за тиждень (перший завантажений коміт): {list}',
   'health.absence': 'Люди, на яких припадає половина комітів (фактор відсутності): {n} з {authors} авторів, у {commits} завантажених комітах',

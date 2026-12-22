@@ -636,6 +636,7 @@ GB.i18n.define('sw', {
   'health.closedWeeks': 'Issue zilizofungwa kwa wiki: {list}',
   'health.branchWeeks': 'Matawi mapya kwa wiki: {list}',
   'health.commitWeeks': 'Commit kwa wiki: {list}',
+  'health.commitWeekdays': 'Commit kwa siku ya wiki, wiki 8 zilizopita: {list}',
   'health.authorWeeks': 'Waandishi tofauti kwa wiki: {list}',
   'health.newAuthorWeeks': 'Waandishi wapya kwa wiki (commit ya kwanza iliyopakiwa): {list}',
   'health.absence': 'Watu wanaofanya nusu ya commit (kipengele cha kutokuwepo): {n} kati ya waandishi {authors}, katika commit {commits} zilizopakiwa',

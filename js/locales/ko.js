@@ -636,6 +636,7 @@ GB.i18n.define('ko', {
   'health.closedWeeks': '주별 닫힌 이슈: {list}',
   'health.branchWeeks': '주별 새 브랜치: {list}',
   'health.commitWeeks': '주별 커밋: {list}',
+  'health.commitWeekdays': '요일별 커밋, 최근 8주: {list}',
   'health.authorWeeks': '주별 서로 다른 작성자 수: {list}',
   'health.newAuthorWeeks': '주별 새 작성자 수(불러온 첫 커밋 기준): {list}',
   'health.absence': '커밋의 절반을 차지하는 사람 수(부재 계수): 작성자 {authors}명 중 {n}명, 불러온 커밋 {commits}개 기준',

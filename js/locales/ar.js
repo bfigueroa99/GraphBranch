@@ -735,6 +735,7 @@ GB.i18n.define('ar', {
   'health.closedWeeks': 'المشكلات المغلقة في الأسبوع: {list}',
   'health.branchWeeks': 'الفروع الجديدة في الأسبوع: {list}',
   'health.commitWeeks': 'الإيداعات في الأسبوع: {list}',
+  'health.commitWeekdays': 'الإيداعات حسب يوم الأسبوع، آخر 8 أسابيع: {list}',
   'health.authorWeeks': 'المؤلفون المختلفون في الأسبوع: {list}',
   'health.newAuthorWeeks': 'المؤلفون الجدد في الأسبوع (أول إيداع محمَّل): {list}',
   'health.absence': 'الأشخاص الذين يشكّلون نصف الإيداعات (عامل الغياب): {n} من {authors} مؤلفين، في {commits} إيداعًا محمَّلًا',

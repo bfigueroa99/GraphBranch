@@ -637,6 +637,7 @@ GB.i18n.define('nl', {
   'health.closedWeeks': 'Gesloten issues per week: {list}',
   'health.branchWeeks': 'Nieuwe branches per week: {list}',
   'health.commitWeeks': 'Commits per week: {list}',
+  'health.commitWeekdays': 'Commits per dag van de week, laatste 8 weken: {list}',
   'health.authorWeeks': 'Verschillende auteurs per week: {list}',
   'health.newAuthorWeeks': 'Nieuwe auteurs per week (eerste geladen commit): {list}',
   'health.absence': 'Personen die samen de helft van de commits maken (afwezigheidsfactor): {n} van {authors} auteurs, in {commits} geladen commits',

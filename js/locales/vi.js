@@ -636,6 +636,7 @@ GB.i18n.define('vi', {
   'health.closedWeeks': 'Issue đã đóng mỗi tuần: {list}',
   'health.branchWeeks': 'Nhánh mới mỗi tuần: {list}',
   'health.commitWeeks': 'Commit mỗi tuần: {list}',
+  'health.commitWeekdays': 'Commit theo ngày trong tuần, 8 tuần gần nhất: {list}',
   'health.authorWeeks': 'Số tác giả khác nhau mỗi tuần: {list}',
   'health.newAuthorWeeks': 'Số tác giả mới mỗi tuần (commit đầu tiên đã tải): {list}',
   'health.absence': 'Số người tạo ra một nửa số commit (hệ số vắng mặt): {n} trên {authors} tác giả, trong {commits} commit đã tải',

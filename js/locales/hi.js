@@ -636,6 +636,7 @@ GB.i18n.define('hi', {
   'health.closedWeeks': 'प्रति सप्ताह बंद हुए issue: {list}',
   'health.branchWeeks': 'प्रति सप्ताह नई ब्रांच: {list}',
   'health.commitWeeks': 'प्रति सप्ताह कमिट: {list}',
+  'health.commitWeekdays': 'सप्ताह के दिन के अनुसार कमिट, पिछले 8 सप्ताह: {list}',
   'health.authorWeeks': 'प्रति सप्ताह अलग-अलग लेखक: {list}',
   'health.newAuthorWeeks': 'प्रति सप्ताह नए लेखक (लोड किया गया पहला कमिट): {list}',
   'health.absence': 'आधे कमिट करने वाले लोग (अनुपस्थिति कारक): {authors} लेखकों में से {n}, {commits} लोड किए गए कमिट में',

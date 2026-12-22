@@ -636,6 +636,7 @@ GB.i18n.define('fi', {
   'health.closedWeeks': 'Suljetut issuet viikossa: {list}',
   'health.branchWeeks': 'Uudet haarat viikossa: {list}',
   'health.commitWeeks': 'Commitit viikossa: {list}',
+  'health.commitWeekdays': 'Commitit viikonpäivittäin, viimeiset 8 viikkoa: {list}',
   'health.authorWeeks': 'Eri tekijöitä viikossa: {list}',
   'health.newAuthorWeeks': 'Uusia tekijöitä viikossa (ensimmäinen ladattu commit): {list}',
   'health.absence': 'Henkilöt, jotka tekevät puolet commiteista (poissaolokerroin): {n}/{authors} tekijää, {commits} ladatussa commitissa',

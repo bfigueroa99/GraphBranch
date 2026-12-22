@@ -929,6 +929,23 @@ if (seccion('Escritorio (1280×800)'))
     if (iweeks && (!/(\d+ · ){7}\d+$/.test(iweeks) || /^(0 · ){7}0$/.test(iweeks.split(': ').pop()))) throw new Error(`la tendencia de issues abiertos por semana no trae 8 cifras con algún issue: ${iweeks}`);
     const pcweeks = await page.$eval('#hl-prcloseweeks', (p) => [...p.childNodes].filter((n) => !n.classList?.contains('sr-only')).map((n) => n.textContent).join('')).catch(() => '');
     if (pcweeks && (!/(\d+ · ){7}\d+$/.test(pcweeks) || /^(0 · ){7}0$/.test(pcweeks.split(': ').pop()))) throw new Error(`la tendencia de PRs cerrados sin fusionar por semana no trae 8 cifras con algún PR: ${pcweeks}`);
+    // los commits por día y hora (ítem 258): 7 filas de 24 horas, la suma de los días igual a la línea de los días, y lo mismo para un lector de pantalla
+    const punch = await page.evaluate(() => {
+      const num = (x) => Number(x.replace(/\D/g, ''));
+      const cells = [...document.querySelectorAll('#hl-hours .hl-pgrid i')];
+      const dias = document.querySelector('#hl-weekdays .hl-vals')?.textContent.split(' · ').map(num);
+      const leido = [...document.querySelectorAll('#hl-hours .sr-only li')].map((li) => li.textContent);
+      return {
+        cells: cells.length,
+        porDia: [0, 1, 2, 3, 4, 5, 6].map((d) => cells.slice(d * 24, d * 24 + 24).reduce((a, i) => a + (i.title ? num(i.title.split(': ').pop()) : 0), 0)),
+        dias,
+        leido: leido.length,
+        peak: document.querySelector('#hl-peak')?.textContent || '',
+        con: document.querySelectorAll('#hl-hours i[class]').length,
+        texto: document.querySelector('#hl-hours')?.textContent || '',
+      };
+    });
+    if (punch.cells !== 168 || String(punch.porDia) !== String(punch.dias) || punch.leido !== punch.dias.filter(Boolean).length || !punch.con || !/^(Hora con más commits: .+ \d+:00 \(\d+\))?$/.test(punch.peak) || /undefined|NaN|health\./.test(punch.texto)) throw new Error(`los commits por día y hora: ${JSON.stringify(punch)}`);
     // los tipos de commit (ítem 256): los títulos de la demo siguen Conventional Commits, así que salen con su cifra
     const types = await page.$eval('#hl-types', (p) => [p.querySelector('.hl-vals').textContent, p.querySelector('.sr-only').textContent]).catch(() => null);
     if (!types || !/\bfeat [\d.]+( · |$)/.test(types[0]) || !/\bfix [\d.]+( · |$)/.test(types[0]) || !/\bfeat: [\d.]+/.test(types[1])) throw new Error(`los tipos de commit de la demo no salen en la salud: ${JSON.stringify(types)}`);

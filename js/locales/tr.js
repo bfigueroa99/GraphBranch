@@ -640,6 +640,8 @@ GB.i18n.define('tr', {
   'health.branchWeeks': 'Haftalık yeni dallar: {list}',
   'health.commitWeeks': 'Haftalık commit sayısı: {list}',
   'health.commitWeekdays': 'Haftanın günlerine göre commit\'ler, son 8 hafta: {list}',
+  'health.commitHours': 'Güne ve saate göre commit\'ler, son 8 hafta',
+  'health.commitPeak': 'En çok commit: {when} ({n})',
   'health.hotspots': 'En çok değişen dosyalar, son {n} hafta',
   'health.commitTypes': 'Türe göre commit’ler, son {n} hafta: {list}',
   'health.commitOther': 'diğer',

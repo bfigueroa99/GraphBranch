@@ -641,6 +641,8 @@ GB.i18n.define('de', {
   'health.branchWeeks': 'Neue Branches pro Woche: {list}',
   'health.commitWeeks': 'Commits pro Woche: {list}',
   'health.commitWeekdays': 'Commits nach Wochentag, letzte 8 Wochen: {list}',
+  'health.commitHours': 'Commits nach Tag und Stunde, letzte 8 Wochen',
+  'health.commitPeak': 'Die meisten Commits: {when} ({n})',
   'health.hotspots': 'Die am häufigsten geänderten Dateien, letzte {n} Wochen',
   'health.commitTypes': 'Commits nach Typ, letzte {n} Wochen: {list}',
   'health.commitOther': 'andere',

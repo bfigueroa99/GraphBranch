@@ -2249,6 +2249,31 @@
     return `<p class="hl-line" id="hl-weekdays">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(shown)}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>`;
   }
 
+  /* Los commits por día y hora (ítem 258): una fila por día y una columna por hora, con un punto más grande cuantos más
+     commits (el tamaño lo dice sin depender del color), y debajo, la casilla con más (si pasa de uno). Un lector de pantalla no recorre las
+     168 casillas: oye cada día que tiene commits con sus horas. Los nombres de días y horas son los del idioma (Intl). */
+  const PUNCH_LEVELS = 5;
+  const PUNCH_FULL = 4; // con menos commits que estos en la casilla mayor, ninguna llega al punto más grande: pocos commits se ven pocos
+  function punchCard(ch) {
+    if (!ch) return '';
+    const fmt = (opts) => new Intl.DateTimeFormat(i18n.locale, { ...opts, timeZone: 'UTC' });
+    const when = (day, hour) => Date.UTC(2024, 0, 1 + day, hour); // el 1 de enero de 2024 fue lunes
+    // con minutos («4:00») donde la hora va junto a una cifra: en español, la hora sola es otro número
+    const [short, long, hourHead, hourOf, both] = [{ weekday: 'short' }, { weekday: 'long' }, { hour: 'numeric' }, { hour: 'numeric', minute: '2-digit' }, { weekday: 'long', hour: 'numeric', minute: '2-digit' }].map(fmt);
+    const head = [0, 6, 12, 18].map((h) => `<span class="hl-ph">${U.esc(hourHead.format(when(0, h)))}</span>`).join('');
+    const rows = ch.hours
+      .map((row, day) => `<span class="hl-pd">${U.esc(short.format(when(day, 0)))}</span>${row
+        .map((n, hour) => (n ? `<i class="p${Math.ceil(PUNCH_LEVELS * Math.sqrt(n / Math.max(PUNCH_FULL, ch.peak.n)))}" title="${U.esc(`${both.format(when(day, hour))}: ${U.fmtNum(n)}`)}"></i>` : '<i></i>'))
+        .join('')}`)
+      .join('');
+    const said = ch.hours
+      .map((row, day) => [day, row.map((n, hour) => n && `${U.fmtNum(n)} (${hourOf.format(when(day, hour))})`).filter(Boolean)])
+      .filter(([, list]) => list.length)
+      .map(([day, list]) => `<li>${U.esc(`${long.format(when(day, 0))}: ${i18n.fmtList(list)}`)}</li>`)
+      .join('');
+    return `<div class="hl-punch" id="hl-hours" role="group" aria-labelledby="hl-hours-head"><p class="hl-line hl-weekly-head" id="hl-hours-head">${U.esc(t('health.commitHours'))}</p><div class="hl-pgrid" aria-hidden="true"><span></span>${head}${rows}</div><ul class="sr-only">${said}</ul>${ch.peak.n > 1 ? `<p class="hl-line" id="hl-peak">${U.esc(t('health.commitPeak', { when: both.format(when(ch.peak.day, ch.peak.hour)), n: U.fmtNum(ch.peak.n) }))}</p>` : ''}</div>`;
+  }
+
   /* Los commits por tipo (ítem 256, Conventional Commits): el tipo es un dato y va sin traducir; los demás, al final. En otra línea, los que rompen la compatibilidad, si hay. Sin ninguno con tipo, no sale. */
   function commitTypeLines(ct) {
     if (!ct) return '';
@@ -2472,7 +2497,7 @@
       `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
-      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${commitTypeLines(h.pace.commitTypes)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${commitTypeLines(h.pace.commitTypes)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${
         h.dora.deploys30 || h.dora.gap != null || h.dora.lead != null || h.dora.weeks.some(Boolean)

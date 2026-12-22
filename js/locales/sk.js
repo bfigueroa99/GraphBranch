@@ -651,6 +651,8 @@ GB.i18n.define('sk', {
   'health.branchWeeks': 'Nové vetvy za týždeň: {list}',
   'health.commitWeeks': 'Commity za týždeň: {list}',
   'health.commitWeekdays': 'Commity podľa dňa v týždni, posledných 8 týždňov: {list}',
+  'health.commitHours': 'Commity podľa dňa a hodiny, posledných 8 týždňov',
+  'health.commitPeak': 'Najviac commitov: {when} ({n})',
   'health.hotspots': 'Najčastejšie menené súbory, posledných {n} týždňov',
   'health.commitTypes': 'Commity podľa typu, posledných {n} týždňov: {list}',
   'health.commitOther': 'ostatné',

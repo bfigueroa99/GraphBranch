@@ -696,5 +696,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=8 hallazgos (5 arreglados, 3 dichos), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: con pocos commits todo punto salía al máximo (ahora el máximo pide al menos 4), a 320 px los puntos grandes se tocaban, el búlgaro decía otra cosa, «Hora con más commits» en cuatro idiomas y una variable que sobraba (arreglados); dichos: quien ve necesita un puntero para la cifra exacta, la hora destacada puede no salir en la demo, y en japonés y coreano quedan paréntesis dobles · verificación=—
 - Reclamo: loop/366, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1128 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 367, mantenimiento · Errores: pendiente 10 (Práctica de git: el resto de los comandos sigue aceptando banderas que no conoc…)

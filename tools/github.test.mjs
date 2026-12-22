@@ -2259,6 +2259,105 @@ test('hitos: un 404 o un 410 es «sin hitos» y no vuelve a preguntar; un fallo 
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).milestones.rows[0].url, 'https://ghe.example.com/o/r/milestone/2');
 });
 
+/* Cuánto tarda el CI (ítem 259): /actions/runs de la rama por defecto, solo al abrir la salud. */
+
+const CI_RUNS = '/repos/o/r/actions/runs?branch=main&status=success&exclude_pull_requests=true&per_page=60';
+const ciAsked = (gh) => gh.calls.filter((c) => c.includes('/actions/runs'));
+/** Una corrida como la da la API, `min` minutos después de empezar su último intento. */
+const ciRun = (id, name, min, extra = {}) => ({ id: Math.random(), workflow_id: id, name, event: 'push', conclusion: 'success', created_at: '2026-10-01T00:00:00Z', run_started_at: '2026-10-02T00:00:00Z', updated_at: new Date(Date.parse('2026-10-02T00:00:00Z') + min * 60000).toISOString(), repository: { full_name: 'o/r', description: 'relleno' }, ...extra });
+
+test('cuánto tarda el CI (ítem 259): una consulta al abrir la salud, por workflow, la mediana de las últimas y la de las anteriores', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = {
+    body: {
+      workflow_runs: [
+        ...[12, 10, 14, 11].map((m) => ciRun(1, 'CI', m)), // las más nuevas
+        ...[5, 6, 7].map((m) => ciRun(1, 'CI', m)),
+        ciRun(1, 'CI', 900, { event: 'pull_request' }), // la rama main de un fork
+        ciRun(1, 'CI', 900, { event: 'pull_request_target' }),
+        ciRun(9, 'npm_and_yarn in /. - Update #1', 900, { event: 'dynamic' }), // lo arma GitHub
+        ciRun(1, 'CI', 900, { conclusion: 'failure' }),
+        ciRun(1, 'CI', -5), // terminó antes de empezar
+        ciRun(1, 'CI', 1, { updated_at: null }),
+        ciRun(2, 'Lint  \n x', 0.5),
+        ciRun(2, 'Lint x', 1.5),
+        ciRun(3, '', 3), // sin nombre
+        ciRun('4', 'raro', 3),
+        ciRun(5, 'Release', 40, { run_started_at: undefined, created_at: '2026-10-02T00:10:00Z' }), // sin run_started_at: desde que se creó
+        null,
+      ],
+    },
+  };
+  gh.override = (path) => (path.includes('/actions/runs') ? reply : null);
+  const { src, errors, GB } = connect(gh); // sin token
+  await src.cycle();
+  assert.deepEqual(ciAsked(gh), [], 'sin abrir la salud no se consulta');
+  assert.equal(await src.syncCiTimes(), true);
+  assert.deepEqual(ciAsked(gh), [CI_RUNS]);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).ciTimes);
+  const min = (r) => [r.name, r.median / 6e4, r.before == null ? null : r.before / 6e4];
+  assert.deepEqual(view().rows.map(min), [['Release', 30, null], ['CI', 11.5, 6], ['Lint x', 1, null]], 'el más lento primero; con menos de 3 a cada lado no se compara');
+  const d = plain(src.data.ciTimes);
+  assert.ok(!/relleno|full_name/.test(JSON.stringify([d, plain([...src.etags.values()])])), 'la página de corridas no queda guardada');
+  assert.equal(await src.syncCiTimes(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+  src.lastPoll.ciTimes = Date.now() - 16 * 60000;
+  const both = await Promise.all([src.syncCiTimes(), src.syncCiTimes()]);
+  assert.deepEqual(both, [true, false], 'dos aperturas seguidas: una sola consulta en vuelo');
+  assert.deepEqual(plain(src.data.ciTimes), d, 'el 304 deja lo mismo');
+  // más de 5 workflows: los 5 más lentos y cuántos quedan
+  src.lastPoll.ciTimes = Date.now() - 16 * 60000;
+  reply = { body: { workflow_runs: Array.from({ length: 7 }, (_, i) => ciRun(i + 1, `W${i + 1}`, i + 1)) } };
+  await src.syncCiTimes();
+  assert.deepEqual([view().rows.map((r) => r.name), view().hidden], [['W7', 'W6', 'W5', 'W4', 'W3'], 2]);
+  // un fallo se dice y se reintenta; sin corridas, nada
+  for (const bad of [{ status: 500, body: {} }, { body: [] }]) {
+    src.lastPoll.ciTimes = Date.now() - 16 * 60000;
+    reply = bad;
+    assert.equal(await src.syncCiTimes(), true);
+    assert.deepEqual(view(), { state: 'error', branch: 'main' });
+  }
+  reply = { body: { workflow_runs: [] } };
+  assert.equal(await src.syncCiTimes(), true, 'tras un fallo, la próxima apertura pregunta enseguida');
+  assert.equal(view(), null);
+  src.lastPoll.ciTimes = Date.now() - 16 * 60000;
+  reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  await assert.rejects(src.syncCiTimes(), (err) => err.kind === 'rate');
+  assert.equal(src.data.ciTimes.state, 'ok', 'la cuota no cambia nada');
+  // el corte: con 5 no se compara; con 25, las 10 nuevas y las 10 siguientes
+  const cut = (runs) => plain(GB.health.compute({ ...src.data, ciTimes: { state: 'ok', branch: 'main', list: [{ name: 'CI', runs }] } }, [], Date.now()).ciTimes.rows[0]);
+  assert.deepEqual(cut([1, 1, 1, 9, 9]), { name: 'CI', median: 1, before: null, n: 5 });
+  assert.deepEqual(cut([1, 1, 1, 9, 9, 9]), { name: 'CI', median: 1, before: 9, n: 3 });
+  assert.deepEqual(cut([...Array(10).fill(2), ...Array(10).fill(5), ...Array(5).fill(99)]), { name: 'CI', median: 2, before: 5, n: 10 });
+  // si cambia la rama por defecto, lo de la vieja no vale: pregunta por la nueva aunque no hayan pasado 15 minutos
+  src.lastPoll.ciTimes = Date.now();
+  src.data.repo.defaultBranch = 'trunk/a';
+  reply = { body: { workflow_runs: [ciRun(1, 'CI', 3)] } };
+  assert.equal(await src.syncCiTimes(), true);
+  assert.equal(ciAsked(gh).at(-1), CI_RUNS.replace('main', 'trunk%2Fa'));
+  assert.equal(view().branch, 'trunk/a');
+  assert.equal(errors.length, 0, 'el grafo no se entera');
+});
+
+test('cuánto tarda el CI: sin permiso o sin Actions no sale ni insiste, y solo pregunta GitHub', async () => {
+  for (const status of [403, 404]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    gh.override = (path) => (path.includes('/actions/runs') ? { status, body: { message: 'Resource not accessible by personal access token' } } : null);
+    const { src, GB } = connect(gh, 'tok');
+    await src.cycle();
+    assert.equal(await src.syncCiTimes(), true);
+    assert.equal(GB.health.compute(src.data, [], Date.now()).ciTimes, null);
+    src.lastPoll.ciTimes = 0;
+    assert.equal(await src.syncCiTimes(), false);
+    assert.equal(ciAsked(gh).length, 1);
+    src.data.ciTimes = null;
+    src.host = 'local';
+    assert.equal(await src.syncCiTimes(), false, 'una fuente que hereda de esta no sale a la red');
+    assert.equal(ciAsked(gh).length, 1);
+  }
+});
+
 /* Discusiones sin respuesta (ítem 238): GraphQL `repository.discussions(answered: false)`, solo al abrir la salud y con
    token, y solo lo que muestra la salud. */
 

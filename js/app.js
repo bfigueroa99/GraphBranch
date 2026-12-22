@@ -2410,6 +2410,20 @@
     return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))} <span class="hl-n">${U.fmtNum(a.total)}${a.more ? '+' : ''}</span></h3>${count}${more}<ul class="hl-list" data-list="advisories">${rows}</ul></section>`;
   }
 
+  /** Cuánto tarda el CI de la rama por defecto (ítem 259): por workflow, el más lento primero, la mediana de sus últimas
+      corridas con éxito y la de las anteriores. Con un fallo, lo dice; sin consulta o sin corridas, no sale. */
+  function ciTimesHtml(c) {
+    if (!c) return '';
+    const title = `<h3>${U.esc(t('health.ciTimes', { branch: `\u2068${c.branch}\u2069` }))}</h3>`;
+    if (c.state !== 'ok') return `<section class="hl-sec" id="hl-citimes">${title}<p class="hl-none" id="hl-citimes-error">${U.esc(t('health.ciTimesError'))}</p></section>`;
+    // en segundos o en minutos hasta las 3 horas: «2 h» no deja ver que un CI pasó de 95 a 130 minutos
+    const took = (ms) => (ms < 6e4 ? GB.i18n.fmtUnit(Math.max(1, Math.round(ms / 1e3)), 'second') : ms < 108e5 ? GB.i18n.fmtUnit(Math.round(ms / 6e4), 'minute') : GB.i18n.fmtSpan(ms));
+    const rows = c.rows
+      .map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main">${U.esc(r.name)}</span><span class="hl-aside">${U.esc(r.before == null ? took(r.median) : t('health.ciTimesBefore', { median: took(r.median), before: took(r.before) }))}</span></span></li>`)
+      .join('');
+    return `<section class="hl-sec" id="hl-citimes">${title}<ul class="hl-list" data-list="citimes">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}</section>`;
+  }
+
   /** Los hitos abiertos de GitHub (ítem 236): hasta 10, el de fecha más cercana primero, cada uno con su avance (issues
       cerrados sobre el total), su fecha y, si ya pasó, «venció»; cada fila lleva a la página del hito, salvo en la demo.
       Con un fallo, lo dice; sin consulta o sin hitos, no sale. El título lo escribió alguien: va como texto. */
@@ -2515,6 +2529,7 @@
             `<p class="hl-line">${U.esc(t('health.ciFeed', { n: h.ci.fails30 }))}</p>`
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
+      ciTimesHtml(h.ciTimes) +
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       discussionsHtml(h.discussions) +
@@ -2807,6 +2822,7 @@
     if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
+    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
     if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
     if (asked.syncFirstCommits) {

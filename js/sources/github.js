@@ -177,6 +177,25 @@
     open.sort((a, b) => (a.due && b.due ? a.due - b.due : a.due ? -1 : b.due ? 1 : 0) || a.number - b.number);
     return { state: 'ok', list: open.slice(0, MILESTONES_SHOWN), total: open.length, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Cuánto tarda el CI (ítem 259): una página de las corridas de Actions con éxito en la rama por defecto, de la más nueva a
+      la más vieja, como `{ state: 'ok', list }`, o null si la respuesta no es una lista. `list`: por workflow (su id), su
+      nombre y lo que tardó cada corrida en ms, desde que empezó su último intento. Las de un PR no cuentan: la rama de un
+      fork también puede llamarse `main`; ni las `dynamic`, que las arma GitHub (Dependabot, Pages) y no son el CI del repo. Una corrida sin fechas, o que «terminó» antes de empezar, se salta. */
+  const CI_RUNS_PAGE = 60;
+  const CI_NAME = 80;
+  const ciTimesOf = (body) => {
+    if (!Array.isArray(body?.workflow_runs)) return null;
+    const by = new Map();
+    for (const r of body.workflow_runs.slice(0, CI_RUNS_PAGE)) {
+      if (r?.conclusion !== 'success' || !Number.isInteger(r.workflow_id) || /^(pull_request|dynamic)/.test(r.event || '')) continue;
+      const ms = Date.parse(r.updated_at) - Date.parse(r.run_started_at || r.created_at);
+      const name = typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, CI_NAME) : '';
+      if (!(ms >= 0) || !name) continue;
+      if (!by.has(r.workflow_id)) by.set(r.workflow_id, { name, runs: [] });
+      by.get(r.workflow_id).runs.push(ms);
+    }
+    return { state: 'ok', list: [...by.values()] };
+  };
   /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
       la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
   const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -1054,6 +1073,43 @@
         if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 410) next = { state: 'none' };
       }
       this.data.milestones = next || { state: 'error', at: Date.now() };
+      return true;
+    }
+
+    /** Cuánto tarda el CI de la rama por defecto (ítem 259, `data.ciTimes`): una consulta de las últimas corridas con éxito
+        (`/actions/runs?branch=…&status=success`, con ETag), solo cuando el panel de salud lo pide, no más de una cada 15
+        minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise, con token o sin él. Un 403 o un 404 (sin Actions, o
+        un token sin ese permiso) quedan como «sin corridas»: la salud no muestra nada y en esta visita no se vuelve a
+        preguntar. Otro fallo se reintenta en la próxima apertura; la cuota agotada lanza su error y no cambia nada.
+        Devuelve si cambió lo que muestra la salud. */
+    syncCiTimes() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const branch = this.data.repo.defaultBranch;
+      const prev = this.data.ciTimes?.branch === branch ? this.data.ciTimes : null; // otra rama por defecto: lo de la vieja no vale
+      if (!branch || prev?.state === 'none') return Promise.resolve(false);
+      if (this.ciTimesAsk) return this.ciTimesAsk.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll.ciTimes < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll.ciTimes = Date.now();
+      const ask = this.askCiTimes(branch).finally(() => (this.ciTimesAsk = null));
+      this.ciTimesAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askCiTimes(branch) {
+      const key = `ci-times:${branch}`;
+      let next;
+      try {
+        const { data, fresh, headers } = await this.api(`${this.base}/actions/runs?branch=${encodeURIComponent(branch)}&status=success&exclude_pull_requests=true&per_page=${CI_RUNS_PAGE}`, { cacheKey: key });
+        // con un 304, lo de la vez anterior: junto a su ETag quedan solo las duraciones, no la página entera (pesa cientos de kB)
+        next = fresh ? ciTimesOf(data) : data?.state === 'ok' ? { ...data } : null;
+        const kept = this.etags.get(key);
+        if (kept && next && (!fresh || kept.etag === headers?.get?.('ETag'))) kept.data = { ...next };
+        else this.etags.delete(key);
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 403) next = { state: 'none' };
+      }
+      this.data.ciTimes = { ...(next || { state: 'error', at: Date.now() }), branch };
       return true;
     }
 

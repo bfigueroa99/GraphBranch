@@ -23,9 +23,12 @@
      una rama se recorre desde su cabeza, de a PARALLEL a la vez, sin volver a pedir lo que ya está. Para no cargar al
      servidor, cada historia pedida trae como mucho HISTORY commits y cada ciclo gasta como mucho CYCLE_CALLS consultas.
    - Los cambios abiertos son los PRs (`changes/?q=project:"…" status:open`, hasta MAX_CHANGES siguiendo
-     `_more_changes`): su número, su asunto, su rama de destino y su dueño. No son ramas del proyecto, así que el grafo
-     no los busca entre ellas. Los que dejan de estar abiertos se miran uno por uno: MERGED es fusionado, ABANDONED
-     cerrado y NEW sigue abierto.
+     `_more_changes`): su número, su asunto, su rama de destino y su dueño. Los CHANGE_BRANCHES de actividad más
+     reciente se dibujan además como una rama corta, `change/N`, en su último patchset (`current_revision`, con su
+     commit y sus padres de `o=CURRENT_COMMIT`: la misma consulta, sin pedir el commit suelto), que sale del commit de
+     la rama de destino sobre el que se subió (ítem 242). Un patchset nuevo mueve la rama; fusionado o abandonado, la
+     rama se va. Los que dejan de estar abiertos se miran uno por uno: MERGED es fusionado, ABANDONED cerrado y NEW sigue
+     abierto.
    - Sin feed de eventos, checks, despliegues, árbol de archivos, cambios de un commit ni avatares. */
 (function (GB) {
   'use strict';
@@ -39,6 +42,7 @@
   const MAX_BRANCHES = 500;
   const MAX_TAGS = 100;
   const MAX_CHANGES = 200; // cambios abiertos leídos como mucho (de a 50)
+  const CHANGE_BRANCHES = 20; // cambios abiertos dibujados como rama, los de actividad más reciente (ítem 242)
   const PARALLEL = 6; // commits sueltos pedidos a la vez
   const HISTORY = 30; // commits como mucho por historia pedida
   const CYCLE_CALLS = 60; // consultas de commits como mucho por ciclo
@@ -214,18 +218,21 @@
       if (initial) await this.loadRepo();
       if (reseed !== this.reseeded) this.prune();
       const continuing = this.more && !quiet && Date.now() - (this.lastPoll.branches || 0) < POLL_MS;
+      // los cambios antes que las ramas: sus patchsets son ramas cortas de la lista (changeHeads)
+      if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
       if (!continuing) {
         await this.syncBranchList(acts, quiet);
         this.lastPoll.branches = Date.now();
       }
-      if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
       await this.fillBacklog(deadline);
       if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       this.data.mode = this.mode;
       this.reseeded = reseed;
       this.gc();
       this.countPending();
-      return acts;
+      // que la rama de un cambio aparezca o se vaya ya lo dice su PR (abierto, fusionado, cerrado): sin esos dos avisos;
+      // un patchset nuevo sí se cuenta, como force-push (es una enmienda del commit)
+      return acts.filter((a) => !(/^change\/\d+$/.test(a?.branch || '') && /^branch-(new|create|delete)/.test(a.kind)));
     }
 
     /** El proyecto (404 si no existe o no es público) y su rama por defecto (`HEAD`). */
@@ -268,8 +275,10 @@
           if (refName(name) && SHA.test(data?.revision)) remote.set(name, { sha: data.revision, protected: false });
         }
       }
+      // los cambios abiertos dibujados como rama (syncPulls los dejó en changeHeads), después de las del proyecto
+      for (const [name, s] of this.changeHeads || []) if (!remote.has(name)) remote.set(name, { sha: s, protected: false });
       if (!this.data.repo.defaultBranch || !remote.has(this.data.repo.defaultBranch)) {
-        const names = [...remote.keys()].sort();
+        const names = [...remote.keys()].filter((n) => !this.changeHeads?.has(n)).sort(); // un cambio nunca es la por defecto
         this.data.repo.defaultBranch = ['main', 'master'].find((n) => remote.has(n)) || names[0] || this.data.repo.defaultBranch;
       }
       await this.applyBranchList(acts, quiet, remote);
@@ -424,7 +433,7 @@
         title: typeof c.subject === 'string' ? c.subject : '',
         head: `change/${n}`,
         base: refName(c.branch),
-        sameRepo: false, // un cambio no es una rama del proyecto
+        sameRepo: !!this.changeHeads?.has(`change/${n}`), // dibujado como rama: el grafo lo une a su punta
         url: this.link('change', n),
         draft: c.work_in_progress === true,
         user: this.person(c.owner),
@@ -436,13 +445,34 @@
       const q = `project:"${this.project}" status:open`;
       const list = [];
       for (let skip = 0; skip < MAX_CHANGES; skip += 50) {
-        const { data } = await this.api(`/changes/?q=${enc(q)}&n=50&S=${skip}&o=DETAILED_ACCOUNTS`);
+        const { data } = await this.api(`/changes/?q=${enc(q)}&n=50&S=${skip}&o=DETAILED_ACCOUNTS&o=CURRENT_REVISION&o=CURRENT_COMMIT`);
         const page = Array.isArray(data) ? data : [];
         for (const c of page) if (Number.isInteger(c?._number) && c._number > 0 && (!c.project || c.project === this.project)) list.push(c);
         if (!page.at(-1)?._more_changes) break;
       }
       this.lastPoll.pulls = Date.now();
+      await this.changeBranches(list);
       await this.applyPulls(acts, initial, list.map((c) => this.mapPull(c)), null);
+    }
+
+    /** Los CHANGE_BRANCHES cambios de actividad más reciente (Gerrit los da así ordenados), como ramas `change/N` en su
+        último patchset. Su commit llega con la lista; sus padres que falten (el commit de la rama de destino sobre el que
+        se subió) se piden con las consultas del ciclo. Un cambio sin patchset legible no se dibuja. */
+    async changeBranches(list) {
+      const heads = new Map();
+      const parents = [];
+      for (const c of list) {
+        if (heads.size >= CHANGE_BRANCHES) break;
+        if (!this.wanted(`change/${Number(c._number)}`)) continue; // con un filtro de ramas que no la deja, queda como PR solo
+        const rev = c.current_revision;
+        const commit = SHA.test(rev) ? c.revisions?.[rev]?.commit : null;
+        if (!commit || typeof commit !== 'object') continue;
+        if (!this.data.commits.has(rev) && !this.addCommit({ ...commit, commit: rev })) continue;
+        heads.set(`change/${Number(c._number)}`, rev);
+        for (const p of Array.isArray(commit.parents) ? commit.parents : []) if (SHA.test(p?.commit) && !this.data.commits.has(p.commit)) parents.push(p.commit);
+      }
+      this.changeHeads = heads;
+      if (parents.length) await this.walk([...new Set(parents)], Math.min(this.depth, HISTORY));
     }
 
     /** Qué pasó con los cambios que dejaron de estar entre los abiertos: uno por consulta (son pocos por ciclo). */

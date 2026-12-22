@@ -416,11 +416,13 @@ test('los avisos a Slack, Discord y Teams: la URL se guarda cifrada y la prueba 
   }
 });
 
-test('Gerrit: el proceso principal consulta el servidor sin credenciales y el grafo muestra sus ramas; los cambios abiertos se piden', async ({}, testInfo) => {
+test('Gerrit: el proceso principal consulta el servidor sin credenciales y el grafo muestra sus ramas y su cambio abierto como una rama corta', async ({}, testInfo) => {
   // un Gerrit falso en esta máquina: GB_GERRIT_TEST_PREFIX (solo sin empaquetar) lo pone en lugar de https://host
   const P = encodeURIComponent('demo/proyecto');
   const c = (id, parents, i) => ({ commit: id, parents: parents.map((p) => ({ commit: p })), author: { name: 'Ana', date: `2026-01-0${i} 10:00:00.000000000` }, committer: { name: 'Ana', date: `2026-01-0${i} 10:00:00.000000000` }, subject: `commit ${i}`, message: `commit ${i}\n` });
-  const [a, b, f] = ['a', 'b', 'f'].map((x) => x.repeat(40));
+  const [a, b, f, k] = ['a', 'b', 'f', 'c'].map((x) => x.repeat(40));
+  const patchset = c(k, [b], 4); // el cambio 7: su último patchset, sobre main, llega con la lista de cambios (ítem 242)
+  delete patchset.commit;
   const commits = { [a]: c(a, [], 1), [b]: c(b, [a], 2), [f]: c(f, [a], 3) };
   const seen = [];
   const routes = {
@@ -433,7 +435,7 @@ test('Gerrit: el proceso principal consulta el servidor sin credenciales y el gr
     seen.push({ url: req.url, cookie: req.headers.cookie || '', auth: req.headers.authorization || '' });
     const u = req.url;
     const commit = /\/commits\/([0-9a-f]{40})$/.exec(u)?.[1];
-    const body = u.startsWith('/changes/?') ? [{ _number: 7, project: 'demo/proyecto', branch: 'main', subject: 'Arreglo del cambio siete', status: 'NEW', created: '2026-01-04 10:00:00.000000000', owner: { name: 'Ana' } }] : commit ? commits[commit] : routes[u];
+    const body = u.startsWith('/changes/?') ? [{ _number: 7, project: 'demo/proyecto', branch: 'main', subject: 'Arreglo del cambio siete', status: 'NEW', created: '2026-01-04 10:00:00.000000000', owner: { name: 'Ana' }, current_revision: k, revisions: { [k]: { commit: patchset } } }] : commit ? commits[commit] : routes[u];
     if (body === undefined) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
     res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'GerritAccount=secreto' }).end(`)]}'\n${JSON.stringify(body)}`);
   });
@@ -445,7 +447,9 @@ test('Gerrit: el proceso principal consulta el servidor sin credenciales y el gr
     await expect(page.locator('#repo-link')).toHaveText('review.example.org/demo/proyecto');
     await page.click('#view-2d');
     await expect.poll(() => page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | ')), { timeout: 20_000 }).toMatch(/feature.*main|main.*feature/);
-    await expect.poll(() => page.$$eval('#graph .node', (ns) => ns.length)).toBe(3);
+    await expect.poll(() => page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | ')), { timeout: 20_000 }).toMatch(/change\/7/);
+    await expect.poll(() => page.$$eval('#graph .node', (ns) => ns.length)).toBe(4);
+    expect(seen.some((r) => r.url.includes(`/commits/${k}`))).toBe(false); // el patchset llegó con la lista de cambios
     expect(seen.some((r) => r.url.startsWith('/changes/?q='))).toBe(true);
     expect(seen.every((r) => !r.cookie && !r.auth)).toBe(true); // la cookie que dio el servidor no vuelve: la sesión es aparte y sin credenciales
     expect(seen.filter((r) => r.url === `/projects/${P}`).length).toBe(1);

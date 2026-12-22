@@ -685,5 +685,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Replica: paridad, sin pasada nueva (la del 2026-12-14 sigue vigente): 97/100, must hechos 13 de 13; ningún must que falte. Repuesta la hoja de ruta de 9 a 15 con los ítems 262 a 267, de 5 fuentes nuevas consultadas hoy (el perfil de comunidad de GitHub, `git bisect`, `git status` y `git log`, los programas para clonar de GitLab y las métricas de Swarmia); 5 de los 6 son de alcance 2.
 - Reclamo: loop/369, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1134 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 370, expansión: ítem 266 (Clonar o abrir el repo en otro programa, Salidas)

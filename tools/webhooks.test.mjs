@@ -385,13 +385,14 @@ test('Matrix: solo la URL de un webhook de hookshot en un servidor con nombre DN
     `${MATRIX}#x`,
     'https://matrix.example.org/../abcdef12',
     'https://matrix.example.org:99999/webhook/abcdef12',
+    `https://matrix.example.org/${'a'.repeat(101)}/abcdef12`, // una carpeta de más de 100
     'javascript:alert(1)',
   ]) assert.equal(wh.valid('matrix', bad), false, bad);
   assert.equal(wh.valid('slack', MATRIX), false);
 });
 
 test('Matrix: van `text` y `html` (hookshot no pasa el texto por Markdown), sin username, y un texto ajeno no menciona, no da formato ni enlaza', () => {
-  const ev = { repo: 'acme/app', kind: 'Release', title: '<b>@room</b> @ana:matrix.org **x** [a](https://evil.example) www.evil.example evil.example/login', detail: 'línea 1\nlínea 2', url: 'https://github.com/acme/app/releases/tag/v1' };
+  const ev = { repo: 'acme/app', kind: 'Release', title: '<b>@room</b> @ana:matrix.org **x** [a](https://evil.example) www.evil.example evil.example/login пример.рф', detail: 'línea 1\nlínea 2', url: 'https://github.com/acme/app/releases/tag/v1' };
   const body = wh.payload('matrix', ev);
   assert.deepEqual(Object.keys(body), ['text', 'html']);
   assert.doesNotMatch(body.html, /<b>|<a href="https:\/\/evil/, 'ninguna etiqueta del título');
@@ -399,7 +400,7 @@ test('Matrix: van `text` y `html` (hookshot no pasa el texto por Markdown), sin 
   assert.match(body.html, /<a href="https:\/\/github\.com\/acme\/app\/releases\/tag\/v1">/, 'el enlace del evento sí');
   for (const t of [body.text, body.html]) {
     assert.doesNotMatch(t, /@room|@ana/, 'sin menciones');
-    assert.doesNotMatch(t, /evil\.example|www\.|:\/\/evil/, 'sin enlaces automáticos');
+    assert.doesNotMatch(t, /evil\.example|www\.|:\/\/evil|пример\.рф/, 'sin enlaces automáticos');
   }
   assert.match(body.text, /línea 1 línea 2/);
   assert.equal(body.text.split('\n').at(-1), ev.url);

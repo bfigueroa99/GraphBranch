@@ -1819,7 +1819,7 @@
 
   /* avisos a Slack, Discord, Teams, Mattermost, Google Chat y Matrix (solo escritorio, js/hooks.js decide y electron/webhooks.js envía): lo
      que pasa en vivo en un repo real, nunca la primera carga ni la demo */
-  const hookUrls = { slack: '', discord: '', teams: '' };
+  const hookUrls = Object.fromEntries(GB.hooks.SERVICES.map((service) => [service, ''])); // se llenan al abrir, desde el llavero
   const hookPrefs = U.store.get('hooks', {});
   function sendHooks(tab, activities, initial) {
     if (!desktop || initial || tab.demo || !activities.length) return;

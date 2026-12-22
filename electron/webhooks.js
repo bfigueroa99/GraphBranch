@@ -20,7 +20,7 @@ const URLS = {
   // Matrix (ítem 252): el webhook genérico del puente hookshot de un servidor propio, su `urlPrefix` y el id del webhook al
   // final; como en Mattermost, un nombre DNS (no una IP), con puerto y bajo una carpeta si hace falta, sin usuario,
   // consulta ni fragmento
-  matrix: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]+){0,6}\/[A-Za-z0-9_-]{8,64}$/,
+  matrix: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]{1,100}){0,6}\/[A-Za-z0-9_-]{8,64}$/,
   teams: /^https:\/\/(?:[\w-]+\.)+(?:logic\.azure\.com(?::443)?\/workflows|environment\.api\.powerplatform\.com(?::443)?\/powerautomate\/automations\/direct\/workflows)\/[\w-]{8,64}\/triggers\/\w{1,40}\/paths\/invoke\?[\w\-.~%=&]{8,600}$|^https:\/\/[\w-]+\.webhook\.office\.com\/webhookb2\/[\w@.-]{8,200}\/IncomingWebhook\/[\w-]{8,100}\/[\w-]{8,100}(?:\/[\w-]{1,60})?$/,
 };
 const TIMEOUT = 10_000;
@@ -106,7 +106,7 @@ const matrixText = (s) =>
     .trim()
     .replace(/:\/\//g, ':\u200b//')
     .replace(/\bwww\./gi, (w) => w.slice(0, 3) + '\u200b.')
-    .replace(/([\w-])\.(?=[\w-])/g, '$1.\u200b')
+    .replace(/([\p{L}\p{N}_-])\.(?=[\p{L}\p{N}_-])/gu, '$1.\u200b') // también un dominio con letras no ASCII (пример.рф)
     .replace(/@/g, '@\u200b');
 const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 

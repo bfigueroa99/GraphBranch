@@ -1817,7 +1817,7 @@
     if (diffTab === tab) diffView.refresh(); // puede haber llegado el commit siguiente
   }
 
-  /* avisos a Slack, Discord, Teams, Mattermost y Google Chat (solo escritorio, js/hooks.js decide y electron/webhooks.js envía): lo
+  /* avisos a Slack, Discord, Teams, Mattermost, Google Chat y Matrix (solo escritorio, js/hooks.js decide y electron/webhooks.js envía): lo
      que pasa en vivo en un repo real, nunca la primera carga ni la demo */
   const hookUrls = { slack: '', discord: '', teams: '' };
   const hookPrefs = U.store.get('hooks', {});
@@ -5274,7 +5274,7 @@
   const hookFields = !desktop
     ? []
     : GB.hooks.SERVICES.map((service) => {
-        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost', googlechat: 'Google Chat' }[service];
+        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost', googlechat: 'Google Chat', matrix: 'Matrix (hookshot)' }[service];
         const row = document.createElement('div');
         row.className = 'field hook';
         const events = GB.hooks.EVENTS.map(
@@ -5283,7 +5283,7 @@
         row.innerHTML = `
           <label for="hook-${service}">${U.esc(t('settings.webhook', { service: name }))} <span class="opt">${U.esc(t('settings.optional'))}</span></label>
           <div class="field-row">
-            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…', googlechat: 'https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…' }[service]}">
+            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…', googlechat: 'https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…', matrix: 'https://matrix.example.com/webhook/…' }[service]}">
             <button type="button" class="btn btn-ghost hook-toggle"></button>
             <button type="button" class="btn btn-ghost hook-test">${U.esc(t('settings.hooksTest'))}</button>
           </div>

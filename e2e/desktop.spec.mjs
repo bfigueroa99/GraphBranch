@@ -355,7 +355,7 @@ test('el gasto en IA: la clave de OmniRoute queda en el llavero y la consulta la
   }
 });
 
-test('los avisos a Slack, Discord, Teams, Mattermost y Google Chat: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
+test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat y Matrix: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
   const got = [];
   const server = createServer((req, res) => {
     let body = '';
@@ -374,7 +374,7 @@ test('los avisos a Slack, Discord, Teams, Mattermost y Google Chat: la URL se gu
     await loaded(page);
     await page.click('#settings-btn');
     await expect(page.locator('#hooks-box')).toBeVisible();
-    await expect(page.locator('#hooks-box .hook')).toHaveCount(5);
+    await expect(page.locator('#hooks-box .hook')).toHaveCount(6);
     await page.fill('#hook-slack', `${base}/slack/${SECRET}`);
     await page.locator('#hooks-box .hook').nth(0).locator('.hook-test').click();
     await expect(page.locator('#hooks-box .hook-state').first()).toHaveText('Enviado.');
@@ -414,6 +414,16 @@ test('los avisos a Slack, Discord, Teams, Mattermost y Google Chat: la URL se gu
     expect(Object.keys(got[3].body)).toEqual(['text']);
     expect(got[3].body.text).toContain('GraphBranch');
     await page.fill('#hook-googlechat', '');
+    // Matrix (ítem 252) recibe `text` y `html`, sin username, y su nombre en el campo
+    await expect(page.locator('label[for=hook-matrix]')).toContainText('Matrix');
+    await page.fill('#hook-matrix', `${base}/webhook/${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(5).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(5)).toHaveText('Enviado.');
+    expect(got).toHaveLength(5);
+    expect(got[4].url).toBe(`/webhook/${SECRET}`);
+    expect(Object.keys(got[4].body)).toEqual(['text', 'html']);
+    expect(got[4].body.html).toContain('GraphBranch');
+    await page.fill('#hook-matrix', '');
     // los eventos que se desmarcan quedan desmarcados al volver
     await page.locator('#hooks-box .hook').first().locator('[data-event=force]').uncheck();
     await page.fill('#hook-discord', '');

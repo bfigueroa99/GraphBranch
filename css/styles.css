@@ -4037,6 +4037,22 @@ button.act-main:hover {
   background: var(--surface-2);
   color: var(--ink);
 }
+/* claves de Jira de la actividad (ítem 244): enlaces a su issue, fuera del botón que lleva al commit */
+.act-jira {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px 6px;
+  max-width: 9em;
+  margin: 12px 0 0;
+  margin-inline-end: 4px;
+  font-size: 12px;
+  flex: none;
+}
+.jira-key {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
 
 /* ---------- avisos emergentes ---------- */
 .toasts {

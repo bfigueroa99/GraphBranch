@@ -722,5 +722,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=6 hallazgos (3 arreglados, 3 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes y en seguridad (los datos del servidor: el patchset solo entra con un SHA válido, el número es un entero, sin claves de prototipo), sin CRITICAL ni HIGH: MEDIUM, sin HEAD ni main ni master la por defecto podía ser un `change/N` (ya no); MEDIUM, con un filtro de ramas el cambio se cargaba igual y su PR quedaba unido a una rama que no se dibuja (ahora queda como PR solo, con prueba); LOW, una rama real llamada `change/N` gana y su PR se le une; LOW, la cifra de ramas cuenta también los cambios dibujados; LOW, en la primera carga los padres de los cambios gastan consultas del ciclo antes que la historia de la por defecto · verificación=—
 - Reclamo: loop/341, sin colisión
 - Issues: sin pedidos (#438 espera a Benjamin con GB-7)
-- Validado: pendiente
+- Validado: 1047 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 342, expansión: ítem 201 (Resumen de la semana de la organización: quién cerró más issues, Salidas)

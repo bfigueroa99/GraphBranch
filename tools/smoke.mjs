@@ -1926,13 +1926,16 @@ if (seccion('Escritorio (1280×800)'))
   await step(page, 'qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la demo', async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');
-    await page.focus('#graph');
-    await page.keyboard.press('End');
-    await page.focus('#graph svg .head.default[role=button]');
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('#graph .tip .tip-rules')?.textContent.trim(), null, { timeout: T(3000) });
-    const said = (await page.$eval('#graph .tip .tip-rules', (r) => r.textContent)).trim();
-    if (said !== 'Protegida: pide un PR con aprobaciones: 1 · checks obligatorios: test, lint · sin force-push · no se puede borrar') throw new Error(`la ficha de main dice «${said}»`);
+    // en pausa: si la demo publica entre el foco y Enter, la etiqueta se redibuja y Enter no abre nada
+    await quieta(page, async () => {
+      await page.focus('#graph');
+      await page.keyboard.press('End');
+      await page.focus('#graph svg .head.default[role=button]');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelector('#graph .tip .tip-rules')?.textContent.trim(), null, { timeout: T(3000) });
+      const said = (await page.$eval('#graph .tip .tip-rules', (r) => r.textContent)).trim();
+      if (said !== 'Protegida: pide un PR con aprobaciones: 1 · checks obligatorios: test, lint · sin force-push · no se puede borrar') throw new Error(`la ficha de main dice «${said}»`);
+    });
     await page.keyboard.press('Escape');
   });
 

@@ -3725,6 +3725,7 @@ kbd {
   color: var(--ink-2);
 }
 .tip-prview,
+.tip-switch,
 .tip-pin,
 .tip-view,
 .tip-more {
@@ -3741,6 +3742,7 @@ kbd {
   cursor: pointer;
 }
 .tip-prview:hover,
+.tip-switch:hover,
 .tip-pin:hover,
 .tip-view:hover,
 .tip-more:hover {
@@ -7495,6 +7497,28 @@ html.tv .agk-btn {
   .bt-eyebrow .live-dot::after {
     animation: none;
   }
+}
+
+/* ---------- clonar o abrir en otro programa (js/clone.js) ---------- */
+.clone .tr-wrap {
+  display: grid;
+  gap: 14px;
+}
+.clone .field-row {
+  align-items: center;
+}
+.clone .field-row .btn {
+  flex: none;
+}
+.cl-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.cl-links {
+  flex-wrap: wrap;
+}
+.cl-out:empty {
+  display: none;
 }
 
 /* ---------- el prompt del loop autónomo (js/loopprompt.js) ---------- */

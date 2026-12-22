@@ -241,6 +241,10 @@
             <span class="more-label" data-i18n="game.trophies">Trophies</span>
             <span class="trophy-count" id="trophy-count" aria-hidden="true" hidden></span>
           </button>
+          <button class="icon-btn more-item" type="button" id="clone-btn" aria-haspopup="dialog" hidden title="Clone or open in another app" aria-label="Clone or open in another app" data-i18n-attr="title:clone.title;aria-label:clone.title">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v7.5M5 6.8l3 3 3-3M2.5 11v2.5h11V11"/></svg>
+            <span class="more-label" data-i18n="clone.title">Clone or open in another app</span>
+          </button>
           <button class="icon-btn more-item" type="button" id="loop-btn" aria-haspopup="dialog" title="Copy a prompt that makes Claude Code develop this project on its own" aria-label="Autonomous loop prompt" data-i18n-attr="title:loopPrompt.btnTitle;aria-label:loopPrompt.title">
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 8c-1.4-1.9-2.6-3-4-3a3 3 0 0 0 0 6c1.4 0 2.6-1.1 4-3s2.6-3 4-3a3 3 0 0 1 0 6c-1.4 0-2.6-1.1-4-3z"/></svg>
             <span class="more-label" data-i18n="loopPrompt.title">Autonomous loop prompt</span>
@@ -800,6 +804,38 @@
   </div>
 </dialog>
 
+<!-- clonar el repo a la vista o abrirlo en otro programa (js/clone.js): arma los textos y los enlaces, sin consultar nada -->
+<dialog class="settings clone" id="clone" aria-labelledby="clone-title">
+  <div class="tr-wrap">
+    <div class="tr-head">
+      <h2 id="clone-title" data-i18n="clone.title">Clone or open in another app</h2>
+      <button type="button" class="icon-btn" id="clone-close" title="Close" aria-label="Close" data-i18n-attr="title:toast.close;aria-label:toast.close">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="cl-url" id="cl-url-label" data-i18n="clone.url">Address (HTTPS)</label>
+      <div class="field-row">
+        <input id="cl-url" type="text" readonly dir="ltr" spellcheck="false">
+        <button type="button" class="btn cl-copy" id="cl-url-copy" data-copy="cl-url" aria-labelledby="cl-url-copy cl-url-label" data-i18n="clone.copy">Copy</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="cl-cmd" id="cl-cmd-label" data-i18n="clone.cmd">Command</label>
+      <div class="field-row">
+        <input id="cl-cmd" type="text" readonly dir="ltr" spellcheck="false">
+        <button type="button" class="btn cl-copy" id="cl-cmd-copy" data-copy="cl-cmd" aria-labelledby="cl-cmd-copy cl-cmd-label" data-i18n="clone.copy">Copy</button>
+      </div>
+    </div>
+    <div class="field" id="cl-apps" role="group" aria-labelledby="cl-apps-label">
+      <span class="cl-label" id="cl-apps-label" data-i18n="clone.open">Open the clone in</span>
+      <div class="field-row cl-links" id="cl-links"></div>
+      <p class="help" data-i18n="clone.help">Each link opens its app only if it is installed. No link or command carries a token: for a private repository, git asks for your access.</p>
+    </div>
+    <p class="help cl-out" id="cl-out" role="status"></p>
+  </div>
+</dialog>
+
 <!-- el prompt del loop autónomo (js/loopprompt.js): se arma con el repo a la vista y se copia -->
 <dialog class="settings loop-prompt" id="loop-prompt" aria-labelledby="lp-title">
   <form id="lp-form" novalidate>
@@ -1043,6 +1079,7 @@
 <script src="js/digest.js"></script>
 <script src="js/bitacora.js"></script>
 <script src="js/loopprompt.js"></script>
+<script src="js/clone.js"></script>
 <script src="js/textview.js"></script>
 <script src="js/constellation.js"></script>
 <script src="js/overview.js"></script>

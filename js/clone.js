@@ -1,0 +1,47 @@
+/* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
+   `git clone`, los enlaces que abren el clon en un programa instalado y el `git switch` que trae una rama. Solo arma texto:
+   no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
+   Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
+   una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
+(function (GB) {
+  'use strict';
+
+  const segs = (path) => String(path).split('/').map(encodeURIComponent).join('/');
+  /** Una dirección https (o http, de un servidor propio) sin usuario, consulta ni nada que una terminal interprete. */
+  const SAFE_URL = /^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._~%+-]+)+$/;
+  const SAFE_BRANCH = /^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_./+@-]*$/u;
+
+  /** La dirección para clonar el repo de una fuente, o '' si no la tiene (la demo, una carpeta de este equipo). */
+  function urlOf(src) {
+    const repo = src?.data?.repo;
+    if (!repo || repo.demo || typeof repo.url !== 'string') return '';
+    const url = {
+      github: () => `${repo.url}.git`,
+      gitlab: () => `${repo.url}.git`,
+      codeberg: () => `${repo.url}.git`,
+      forgejo: () => `${repo.url}.git`,
+      bitbucket: () => `${repo.url}.git`,
+      bitbucketdc: () => `${src.ep.web}/scm/${segs(src.owner)}/${segs(src.name)}.git`.replace('/%7E', '/~'),
+      azure: () => repo.url, // …/_git/<repo>: la misma de la página
+      huggingface: () => repo.url,
+      gerrit: () => `${src.origin}/${segs(src.project)}`,
+    }[src.host || 'github']?.();
+    return url && SAFE_URL.test(url) ? url : '';
+  }
+
+  const command = (url) => (SAFE_URL.test(url) ? `git clone ${url}` : '');
+
+  /** Los programas que abren un clon desde un enlace. Los esquemas de Tower y de Sourcetree son los de la documentación de
+      GitLab («Custom Git clients in the Code dropdown list»); el de VS Code, el de su extensión de Git. */
+  const APPS = [
+    { id: 'vscode', name: 'VS Code', href: (u) => `vscode://vscode.git/clone?url=${u}` },
+    { id: 'tower', name: 'Tower', href: (u) => `gittower://openRepo/${u}` },
+    { id: 'sourcetree', name: 'Sourcetree', href: (u) => `sourcetree://cloneRepo?cloneUrl=${u}` },
+  ];
+  const apps = (url) => (SAFE_URL.test(url) ? APPS.map((a) => ({ id: a.id, name: a.name, href: a.href(encodeURIComponent(url)) })) : []);
+
+  /** El comando que trae una rama del repo a un clon ya hecho, o '' si su nombre no puede ir tal cual en una terminal. */
+  const switchTo = (branch) => (SAFE_BRANCH.test(String(branch ?? '')) ? `git fetch origin && git switch ${branch}` : '');
+
+  GB.clone = { urlOf, command, apps, switchTo };
+})((window.GB = window.GB || {}));

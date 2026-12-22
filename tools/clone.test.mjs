@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+/* Pruebas de «Clonar o abrir en otro programa» (ítem 266): js/clone.js con las fuentes de verdad, sin red, y electron/clone-link.js.
+
+     node --test                   todas las pruebas (archivos *.test.mjs)
+     node tools/clone.test.mjs     solo estas */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { isCloneLink } = createRequire(import.meta.url)('../electron/clone-link.js');
+
+const ctx = vm.createContext({
+  console, setTimeout, clearTimeout, URL, URLSearchParams, AbortController, TextEncoder, TextDecoder,
+  fetch: (u) => assert.fail(`consultó ${u}`),
+  navigator: { onLine: true },
+  document: { hidden: false, addEventListener() {}, removeEventListener() {} },
+  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  addEventListener() {},
+  removeEventListener() {},
+});
+ctx.window = ctx;
+const run = (file) => vm.runInContext(readFileSync(join(root, 'js', file), 'utf8'), ctx, { filename: file });
+run('util.js');
+run('diff.js');
+vm.runInContext('GB.i18n = { msg: (k, p) => ({ key: k, params: p }), t: (k) => k, text: (m) => (m && m.key) || String(m ?? ""), fmtNum: String };', ctx);
+run('sources/github.js');
+for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHubSource/.test(readFileSync(join(root, 'js', 'sources', f), 'utf8'))) run('sources/' + f);
+run('clone.js');
+const { GB } = ctx;
+const { urlOf, command, apps, switchTo } = GB.clone;
+
+test('la dirección para clonar, en cada servicio', () => {
+  const casos = [
+    [new GB.GitHubSource({ owner: 'o', name: 'r.js', token: 'ghp_x' }), 'https://github.com/o/r.js.git'],
+    [new GB.GitHubSource({ owner: 'o', name: 'r', apiUrl: 'https://ghe.example.com/api/v3' }), 'https://ghe.example.com/o/r.git'],
+    [new GB.GitLabSource({ path: 'grupo/sub/repo', token: 'glpat' }), 'https://gitlab.com/grupo/sub/repo.git'],
+    [new GB.CodebergSource({ owner: 'o', name: 'r' }), 'https://codeberg.org/o/r.git'],
+    [new GB.CodebergSource({ owner: 'o', name: 'r', webUrl: 'https://git.example.com/forja' }), 'https://git.example.com/forja/o/r.git'],
+    [new GB.BitbucketSource({ owner: 'o', name: 'r' }), 'https://bitbucket.org/o/r.git'],
+    [new GB.BitbucketServerSource({ owner: 'ANA', name: 'api', webUrl: 'https://bb.example.com' }), 'https://bb.example.com/scm/ANA/api.git'],
+    [new GB.BitbucketServerSource({ owner: '~ana', name: 'api', webUrl: 'https://bb.example.com' }), 'https://bb.example.com/scm/~ana/api.git'],
+    [new GB.AzureSource({ owner: 'org/Mi proyecto', name: 'api' }), 'https://dev.azure.com/org/Mi%20proyecto/_git/api'],
+    [new GB.HuggingFaceSource({ owner: 'datasets/o', name: 'r' }), 'https://huggingface.co/datasets/o/r'],
+  ];
+  for (const [src, url] of casos) {
+    assert.equal(urlOf(src), url);
+    assert.equal(command(url), `git clone ${url}`);
+  }
+  const g = new GB.GerritSource({ owner: 'review.example.com/a/b', name: 'c' });
+  assert.equal(urlOf(g), `https://${g.server}/${g.project}`);
+});
+
+test('sin dirección no hay nada que clonar: la demo, una carpeta local, un servicio que no se conoce', () => {
+  assert.equal(urlOf(null), '');
+  assert.equal(urlOf({ data: { repo: { url: null, demo: true } } }), '');
+  assert.equal(urlOf({ data: { repo: { url: 'https://github.com/o/r', demo: true } } }), '');
+  assert.equal(urlOf(new GB.LocalGitSource({ id: 'x', name: 'carpeta' })), '');
+  assert.equal(urlOf({ host: 'otro', data: { repo: { url: 'https://otro.example/o/r' } } }), '');
+});
+
+test('nada que una terminal pueda interpretar se ofrece para copiar', () => {
+  for (const url of ['https://github.com/o/$(id).git', 'https://github.com/o/r;id', 'https://u:clave@github.com/o/r.git', "https://github.com/o/r'", 'https://github.com/o/r&x=1', 'ssh://git@github.com/o/r', 'javascript:alert(1)', 'https://github.com/o/r\nid']) {
+    assert.equal(command(url), '', url);
+    assert.equal(apps(url).length, 0, url);
+    assert.equal(urlOf({ data: { repo: { url } } }), '', url);
+  }
+  for (const b of ['$(id)', 'a$(id)', 'a`id`', 'a;id', 'a&id', 'a|id', "a'b", 'a"b', '-f', '--orphan', 'a>b', 'a b', 'a\nid', 'a%PATH%', '!x', '@', 'a#b', '', null]) assert.equal(switchTo(b), '', String(b));
+  for (const b of ['main', 'feat/x-1', 'dependabot/npm_and_yarn/a-1.2.3', 'año/ñandú', '修正/甲', 'feat/@scope/x']) assert.equal(switchTo(b), `git fetch origin && git switch ${b}`);
+});
+
+test('los enlaces a los programas llevan la dirección codificada, y la app de escritorio solo abre esos', () => {
+  const list = apps('https://github.com/o/r.git');
+  assert.deepEqual([...list].map((a) => a.href), [
+    'vscode://vscode.git/clone?url=https%3A%2F%2Fgithub.com%2Fo%2Fr.git',
+    'gittower://openRepo/https%3A%2F%2Fgithub.com%2Fo%2Fr.git',
+    'sourcetree://cloneRepo?cloneUrl=https%3A%2F%2Fgithub.com%2Fo%2Fr.git',
+  ]);
+  for (const a of list) assert.equal(isCloneLink(a.href), true, a.id);
+  for (const a of apps('https://dev.azure.com/org/Mi%20proyecto/_git/api')) assert.equal(isCloneLink(a.href), true, a.id);
+  for (const malo of [
+    'vscode://file/etc/passwd', 'vscode://vscode.git/clone?url=file%3A%2F%2F%2Fetc', 'vscode://vscode.git/clone?url=https%3A%2F%2Fu%3Ap%40h.com%2Fr',
+    'vscode://vscode.git/clone?url=https%3A%2F%2Fh.com%2Fr&ref=--x', 'vscode://otra.extension/clone?url=https%3A%2F%2Fh.com%2Fr', 'vscode://vscode.git/clone?url=ssh%3A%2F%2Fh.com%2Fr',
+    'vscode://vscode.git/clone?url=https%3A%2F%2Fh.com%2Fr%', ...['https://h.com/r\n--upload-pack=x', 'https://h.com/r --config a=b', 'https://h.com/";calc', 'https://h.com\\x', 'https://h.com/r?x=1', 'https://h.com/r#x'].map((u) => `vscode://vscode.git/clone?url=${encodeURIComponent(u)}`),
+    'file:///etc/passwd', 'http://h.com', 'ms-msdt:/id', '', null,
+  ]) assert.equal(isCloneLink(malo), false, String(malo));
+  const forma = (file, name) => readFileSync(join(root, file), 'utf8').match(new RegExp(`const ${name} = (.+);`))[1];
+  assert.equal(forma('electron/clone-link.js', 'REPO'), forma('js/clone.js', 'SAFE_URL'), 'la página y la app de escritorio piden la misma forma');
+});

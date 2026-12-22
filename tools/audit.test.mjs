@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BASE, CARGA_MAX, MARGEN_CUOTA, PRESUPUESTO, TIPOS, agrupar, clasesDeEstado, clave, comparar, conocido, compararMedidas, escenarios, guardarInforme, instrumentar, leerBase, presupuestos } from './audit.mjs';
+import { BASE, CARGA_MAX, MARGEN_CUOTA, PRESUPUESTO, TIPOS, agrupar, clasesDeEstado, clave, comparar, conocido, compararMedidas, escenarios, guardarInforme, instrumentar, leerBase, medidasTareas, presupuestos } from './audit.mjs';
 import { PRIORIDADES, SUBTIPOS } from './loop.mjs';
 
 const h = (tipo, escenario = 'escritorio-3d', donde = '#x', extra = {}) => ({ tipo, escenario, donde, ...extra });
@@ -221,7 +221,7 @@ describe('tools/audit.mjs', () => {
     cb({ getEntries: () => [{ duration: 120 }, { duration: 690 }, { duration: 60 }] });
     assert.deepEqual([win.__audit.tareas.n, win.__audit.tareas.ms, win.__audit.tareas.max], [3, 870, 690]);
     const src = readFileSync(new URL('./audit.mjs', import.meta.url), 'utf8');
-    assert.match(src, /medidas\.tareaLargaMaxMs = Math\.round\(m\.tareas\.max\)/, 'medir("3d") la guarda');
+    assert.match(src, /Object\.assign\(medidas, medidasTareas\(m\.carga, m\.tareas\)\)/, 'medir("3d") la guarda (la de la carga: medidasTareas)');
     // subir es peor
     assert.deepEqual(compararMedidas({ tareaLargaMaxMs: 690 }, { tareaLargaMaxMs: 150 }).map((x) => [x.medida, x.peor]), [['tareaLargaMaxMs', -78]]);
   });
@@ -247,4 +247,19 @@ describe('tools/audit.mjs', () => {
       assert.equal(JSON.parse(readFileSync(ruta, 'utf8')).medidas.cargaMs, 1);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+});
+
+test('las tareas largas de la carga se miden aparte de las de la ventana de cuadros por segundo (iteración 347)', () => {
+  // sin GPU el 3D va cerca de 20 cuadros por segundo: cada cuadro de más de 50 ms es una tarea larga, y contados con la
+  // carga la misma versión daba 2015 ms o 4390 según el lado de los 50 ms en que cayeran
+  const carga = { n: 4, ms: 900.4, max: 198.2 };
+  const fin = { n: 61, ms: 3900.6, max: 198.2 };
+  assert.deepEqual(medidasTareas(carga, fin), { tareasLargasMs: 900, tareasLargas: 4, tareaLargaMaxMs: 198, tareasLargasVentanaMs: 3000, tareasLargasVentana: 57 });
+  // la ventana no entra en el presupuesto ni en --comparar: esos cuadros ya los miden fps3d y fps2d
+  const fuera = presupuestos({ ...medidasTareas(carga, fin), cargaEquipo: 0 });
+  assert.deepEqual(fuera, [], 'una ventana de cuadros lentos no pasa el presupuesto de la carga');
+  assert.deepEqual(compararMedidas({ tareasLargasVentanaMs: 1000 }, { tareasLargasVentanaMs: 4000 }), []);
+  assert.equal(medidasTareas({ n: 0, ms: 0, max: 0 }, { n: 0, ms: 0, max: 0 }).tareasLargasVentanaMs, 0);
+  // el presupuesto de la carga sigue: 4000 ms de tareas largas al cargar sí se dicen
+  assert.equal(presupuestos({ ...medidasTareas({ n: 30, ms: 4500, max: 300 }, { n: 30, ms: 4500, max: 300 }), cargaEquipo: 0 })[0]?.donde, 'tareasLargasMs');
 });

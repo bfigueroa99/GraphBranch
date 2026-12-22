@@ -120,6 +120,22 @@ export function comparar(hallazgos, base, medidas = {}) {
   return { nuevos, resueltos: [...conocidas].filter((k) => !vistas.has(k)) };
 }
 
+/** Las medidas de las tareas largas, partidas en la carga y la ventana en que se miden los cuadros por segundo
+    (iteración 347). Sin GPU, el 3D dibuja cerca de 20 cuadros por segundo, y un cuadro de más de 50 ms es una tarea
+    larga: contadas juntas, la misma versión daba 2015 ms (29 tareas) o 4390 (67) según el cuadro cayera a un lado u otro
+    de los 50 ms, y pasaba el presupuesto por eso. La carga (`tareasLargasMs`, `tareas`, la mayor) es lo que se juzga y se
+    compara; la ventana (`tareasLargasVentanaMs`) queda informativa: esos cuadros ya los mide `fps3d`. `carga` y `fin`
+    son las cuentas acumuladas ({ n, ms, max }) al empezar y al terminar la ventana. */
+export function medidasTareas(carga, fin) {
+  return {
+    tareasLargasMs: Math.round(carga.ms),
+    tareasLargas: carga.n,
+    tareaLargaMaxMs: Math.round(carga.max),
+    tareasLargasVentanaMs: Math.round(Math.max(0, fin.ms - carga.ms)),
+    tareasLargasVentana: Math.max(0, fin.n - carga.n),
+  };
+}
+
 /** Las medidas de dos informes, con su diferencia en porcentaje (positivo = peor). */
 export function compararMedidas(antes, ahora) {
   const sube = { cargaMs: true, tareasLargasMs: true, tareaLargaMaxMs: true, nodosDOM: true, heapMB: true, consultas: true, consultasCarga: true, fps3d: false, fps2d: false, escena3dUs: true, etiquetas3dUs: true, programas3d: true };
@@ -831,10 +847,11 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
             new Promise((ok) => {
               let n = 0;
               const t0 = performance.now();
+              const carga = { ...window.__audit.tareas }; // las de la carga: lo que pasó antes de esta ventana
               const f = () => {
                 n++;
                 if (performance.now() - t0 < 3000) return requestAnimationFrame(f);
-                ok({ fps: (n * 1000) / (performance.now() - t0), nodos: document.getElementsByTagName('*').length, heap: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null, tareas: window.__audit.tareas, programas: window.__audit.programas });
+                ok({ fps: (n * 1000) / (performance.now() - t0), nodos: document.getElementsByTagName('*').length, heap: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null, carga, tareas: { ...window.__audit.tareas }, programas: window.__audit.programas });
               };
               requestAnimationFrame(f);
             }),
@@ -843,9 +860,7 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
         if (vista !== '3d') return;
         medidas.nodosDOM = m.nodos;
         if (m.heap) medidas.heapMB = Math.round(m.heap);
-        medidas.tareasLargasMs = Math.round(m.tareas.ms);
-        medidas.tareasLargas = m.tareas.n;
-        medidas.tareaLargaMaxMs = Math.round(m.tareas.max);
+        Object.assign(medidas, medidasTareas(m.carga, m.tareas));
         medidas.programas3d = m.programas;
       },
     };

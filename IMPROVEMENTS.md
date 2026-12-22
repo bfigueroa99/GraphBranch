@@ -680,5 +680,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=7 hallazgos (5 arreglados, 2 dichos), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, «Restrict updates», la regla más estricta, se callaba (ahora se dice; los workflows obligatorios de una organización, en Límites); MEDIUM, ninguna prueba miraba la ficha 2D ni la demo (ahora sí); LOW, el `/compare` simulado del smoke sin su estado (arreglado), «Protegida» en urdu decía «guardada», y dos términos en polaco y portugués (arreglados); dichos: ninguna prueba mira que `?embed=1` y la vista conjunta no pregunten, y la protección clásica, que da al menos si la rama está protegida, queda para otra entrega · verificación=—
 - Reclamo: loop/368, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1132 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 369, expansión: ítem 259 (Cuánto tarda el CI de la rama por defecto, Análisis)

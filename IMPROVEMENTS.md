@@ -687,7 +687,7 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Guías: ninguna: sigue a la medición de la 347.
 - OMC: plan=— · revisión=sí (0 CRITICAL y 0 HIGH; 4 MEDIUM: la auditoría y las capturas de los mundos pasaban a medir en `low`, perder el contexto y quedar sin tarjeta no bajaba de nivel, se creaban dos contextos de WebGL al arrancar y el README no decía qué recuerda el anfitrión; arreglados, y el paso del smoke comprueba el nivel, también con uno guardado) · verificación=—
 - Sentry: sin acceso
-- Reclamo: loop/375, sin colisión
+- Reclamo: loop/375, sin colisión. El reclamo daba el pendiente 1 (Deuda): se avanzó con la semilla y la causa de la cascada, y lo principal de la iteración fue el 26
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: pendiente
 - **Siguiente:** iteración 376, expansión: ítem 268 (PRs abiertos con conflicto, Datos)

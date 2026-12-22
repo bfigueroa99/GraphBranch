@@ -63,8 +63,8 @@ function load(desktop) {
 }
 
 /** El Gerrit simulado. */
-function fakeGerrit() {
-  const g = { commits: new Map(), branches: new Map(), tags: [], changes: new Map(), calls: [], urls: [], opts: [], head: 'refs/heads/main', missing: false, prefix: true };
+function fakeGerrit(host = HOST) {
+  const g = { host, gitiles: null, commits: new Map(), branches: new Map(), tags: [], changes: new Map(), calls: [], urls: [], opts: [], head: 'refs/heads/main', missing: false, prefix: true };
   let n = 0;
   const date = () => {
     const d = new Date(Date.UTC(2026, 0, 1) + ++n * 60000).toISOString(); // 2026-01-01T00:01:00.000Z
@@ -126,7 +126,12 @@ function fakeGerrit() {
     g.urls.push(url);
     g.opts.push(opts);
     const u = new URL(url);
-    assert.equal(u.origin, `https://${HOST}`, `solo al servidor del proyecto: ${url}`);
+    if (g.gitiles && u.origin === g.gitiles.origin) {
+      g.calls.push(u.origin + u.pathname + u.search);
+      const { status, body } = g.gitiles.route(u);
+      return { status, headers: { get: () => null }, text: async () => body };
+    }
+    assert.equal(u.origin, `https://${g.host}`, `solo al servidor del proyecto: ${url}`);
     g.calls.push(u.pathname + u.search);
     const { status, body } = g.override?.(u) || route(u);
     return { status, headers: { get: () => null }, text: async () => body };
@@ -137,7 +142,7 @@ function fakeGerrit() {
 
 function connect(g, opts = {}, desktop = g.desktop) {
   const GB = load(desktop);
-  const src = new GB.GerritSource({ owner: `${HOST}/demo`, name: 'proyecto', ...opts });
+  const src = new GB.GerritSource({ owner: `${g.host}/demo`, name: 'proyecto', ...opts });
   const updates = [];
   const errors = [];
   src.on('update', (u) => updates.push(u));
@@ -484,4 +489,278 @@ test('una rama fijada con paréntesis se pide escapada, y un host que el proceso
   assert.equal(lost.errors[0].message.key, 'err.notFoundGerrit');
   assert.equal(lost.src.running, false, 'fatal: no reintenta para siempre');
   assert.equal(blocked.calls.length, 0);
+});
+
+test('cada cambio abierto se dibuja como una rama corta desde su padre, en su último patchset, y se va al cerrarse (ítem 242)', async () => {
+  const g = repo();
+  // el patchset de un cambio: un commit que no está en ninguna rama, con sus padres, como lo da o=CURRENT_COMMIT
+  const patchset = (id, parent) => {
+    g.commit(id, [parent]);
+    const c = { ...g.commits.get(sha(id)) };
+    g.commits.delete(sha(id)); // no se puede pedir suelto: tiene que llegar con la lista de cambios
+    delete c.commit;
+    return { current_revision: sha(id), revisions: { [sha(id)]: { _number: 1, commit: c } } };
+  };
+  g.commit('viejo', ['m1']); // un commit de main que la historia cargada no trae: el padre de un cambio que se pide aparte
+  g.change(7, 'main', 'NEW', patchset('c7', 'm4'));
+  g.change(8, 'feature', 'NEW', patchset('c8', 'viejo'));
+  g.change(9, 'main'); // sin patchset legible: es un PR, no una rama
+  const { src, updates, errors } = connect(g);
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  const { branches, commits, pulls } = src.data;
+  assert.equal(branches.get('change/7')?.sha, sha('c7'), 'el cambio 7 es una rama en su patchset');
+  assert.deepEqual([...commits.get(sha('c7')).parents], [sha('m4')], 'que sale del commit de main sobre el que se subió');
+  assert.equal(commits.get(sha('c7')).message.split('\n')[0], 'commit c7');
+  assert.equal(branches.get('change/8')?.sha, sha('c8'));
+  assert.ok(commits.has(sha('viejo')), 'el padre que faltaba se pidió con las consultas del ciclo');
+  assert.equal(branches.has('change/9'), false);
+  assert.deepEqual([pulls.get(7).head, pulls.get(7).sameRepo, pulls.get(9).sameRepo], ['change/7', true, false], 'el PR dibujado va unido a su rama');
+  assert.ok(!g.calls.some((c) => c.includes(`/commits/${sha('c7')}`)), 'el patchset no se pide suelto');
+  assert.ok(g.calls.some((c) => c.startsWith('/changes/?') && c.includes('o=CURRENT_REVISION') && c.includes('o=CURRENT_COMMIT')));
+
+  // un patchset nuevo mueve la rama; el cambio fusionado se va con su rama
+  Object.assign(g.changes.get(7), patchset('c7b', 'm4'));
+  g.changes.get(8).status = 'MERGED';
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.equal(src.data.branches.get('change/7')?.sha, sha('c7b'));
+  assert.equal(src.data.branches.has('change/8'), false, 'fusionado, ya no es una rama');
+  const got = acts(updates);
+  assert.ok(got.some((a) => a.branch === 'change/7' && a.kind === 'force'), 'el patchset nuevo es una enmienda: un force-push a la rama del cambio: ' + JSON.stringify(got));
+  assert.ok(got.some((a) => a.kind === 'pr-merge' && a.number === 8));
+  assert.ok(!got.some((a) => a.branch === 'change/8' && a.kind.startsWith('branch-')), 'la rama del cambio fusionado se va sin un aviso de rama borrada: lo dice el PR');
+});
+
+test('se dibujan como rama los 20 cambios abiertos más recientes; los demás quedan como PRs', async () => {
+  const g = repo();
+  for (let i = 1; i <= 25; i++) {
+    g.commit(`p${i}`, ['m4']);
+    const c = { ...g.commits.get(sha(`p${i}`)) };
+    g.commits.delete(sha(`p${i}`));
+    g.change(i, 'main', 'NEW', { current_revision: sha(`p${i}`), revisions: { [sha(`p${i}`)]: { commit: c } } });
+  }
+  const { src, errors } = connect(g);
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  const drawn = [...src.data.branches.keys()].filter((n) => n.startsWith('change/'));
+  assert.equal(drawn.length, 20);
+  assert.equal(src.data.pulls.size, 25);
+  assert.equal(src.data.pulls.get(21).sameRepo, false);
+});
+
+test('con un filtro de ramas que no los deja, los cambios quedan como PRs solos; y un cambio nunca es la rama por defecto', async () => {
+  const g = repo();
+  g.commit('px', ['m4']);
+  const c = { ...g.commits.get(sha('px')) };
+  g.commits.delete(sha('px'));
+  g.change(5, 'main', 'NEW', { current_revision: sha('px'), revisions: { [sha('px')]: { commit: c } } });
+  const { src, errors } = connect(g, { filter: 'main' });
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.equal(src.data.branches.has('change/5'), false);
+  assert.equal(src.data.pulls.get(5).sameRepo, false, 'sin rama dibujada, el PR no se une a ninguna');
+
+  const h = repo();
+  h.head = 'refs/heads/nada'; // HEAD apunta a una rama que no existe, y no hay main ni master
+  h.branches.set('stable', h.branches.get('main'));
+  h.branches.delete('main');
+  h.commit('py', ['m4']);
+  const d = { ...h.commits.get(sha('py')) };
+  h.commits.delete(sha('py'));
+  h.change(6, 'stable', 'NEW', { current_revision: sha('py'), revisions: { [sha('py')]: { commit: d } } });
+  const two = connect(h);
+  await two.src.cycle();
+  assert.deepEqual(two.errors, []);
+  assert.ok(two.src.data.branches.has('change/6'));
+  assert.notEqual(two.src.data.repo.defaultBranch, 'change/6', 'la por defecto es una rama del proyecto');
+});
+
+/* ---------- la historia por gitiles (ítem 243) ---------- */
+
+/** Un Gerrit de googlesource con su gitiles al lado: `/demo/proyecto/+log/<sha>?format=JSON&n=` da los `n` commits
+    alcanzables desde `sha`, del más nuevo al más viejo, con sus padres, la fecha de gitiles y `next`. `mode` cambia la
+    respuesta del log: 'ok', '404', 'html' (un 200 que no es JSON) o 'throw' (el puente rechaza, como una redirección). */
+function fakeGitiles() {
+  const g = fakeGerrit('demo-review.googlesource.com');
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // la fecha de Gerrit (UTC) escrita como gitiles, en la zona -0800
+  const time = (d) => {
+    const t = new Date(Date.parse(d.replace(' ', 'T').replace(/\.\d+$/, 'Z')) - 8 * 3600e3);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${DAYS[t.getUTCDay()]} ${MON[t.getUTCMonth()]} ${p(t.getUTCDate())} ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}:${p(t.getUTCSeconds())} ${t.getUTCFullYear()} -0800`;
+  };
+  g.logMode = 'ok';
+  g.gitiles = {
+    origin: 'https://demo.googlesource.com',
+    route(u) {
+      const m = /^\/demo\/proyecto\/\+log\/([0-9a-f]{40})$/.exec(u.pathname);
+      if (g.logMode === '404' || !m) return { status: 404, body: 'Not Found' };
+      if (g.logMode === 'html') return { status: 200, body: '<html>login</html>' };
+      if (g.logMode === 'empty') return { status: 200, body: ")]}'\n" + JSON.stringify({ log: [] }) };
+      if (g.logMode === 'other') return { status: 200, body: ")]}'\n" + JSON.stringify({ log: [{ commit: 'no-es-un-sha', parents: [] }] }) };
+      const n = Number(u.searchParams.get('n'));
+      const seen = new Set();
+      const stack = [m[1]];
+      while (stack.length) {
+        const s = stack.pop();
+        if (seen.has(s) || !g.commits.has(s)) continue;
+        seen.add(s);
+        for (const p of g.commits.get(s).parents) stack.push(p.commit);
+      }
+      const all = [...seen].map((s) => g.commits.get(s)).sort((a, b) => b.committer.date.localeCompare(a.committer.date));
+      const log = all.slice(0, n).map((c) => ({ commit: c.commit, tree: 'f'.repeat(40), parents: c.parents.map((p) => p.commit), author: { name: c.author.name, email: c.author.email, time: time(c.author.date) }, committer: { name: c.committer.name, email: c.committer.email, time: time(c.committer.date) }, message: c.message }));
+      return { status: 200, body: ")]}'\n" + JSON.stringify(all.length > n ? { log, next: all[n].commit } : { log }) };
+    },
+  };
+  const bridge = g.desktop.gerrit;
+  g.logAsked = 0; // las consultas de log que la fuente le pidió al puente, también las que el puente rechaza
+  g.desktop = {
+    gerrit: async (host, path) => {
+      if (path.includes('/+log/')) g.logAsked++;
+      if (g.logMode === 'throw' && path.includes('/+log/')) throw new Error('redirect mode is set to error');
+      return bridge(host, path);
+    },
+  };
+  return g;
+}
+
+const logCalls = (g) => g.calls.filter((c) => c.includes('/+log/'));
+
+test('gitiles: la historia de una rama llega en una consulta, con padres y fechas con su zona, sin pedir commit a commit', async () => {
+  const g = fakeGitiles();
+  g.push('main', 'c0');
+  for (let i = 1; i < 120; i++) g.push('main', `c${i}`, [`c${i - 1}`]);
+  g.push('feature', 'f1', ['c100']);
+  const { src, errors } = connect(g, { depth: 60 });
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.equal(g.calls.filter((c) => c.includes('/commits/')).length, 0, 'ningún commit suelto');
+  const logs = logCalls(g);
+  assert.ok(logs.length >= 1 && logs.length <= 2, `una consulta por historia: ${logs}`);
+  assert.ok(logs.every((c) => c.startsWith('https://demo.googlesource.com/demo/proyecto/+log/') && c.endsWith('?format=JSON&n=60')), String(logs));
+  assert.ok(src.data.commits.size >= 60, `trae la profundidad, no 30: ${src.data.commits.size}`);
+  const head = src.data.commits.get(sha('c119'));
+  assert.deepEqual([...head.parents], [sha('c118')]);
+  assert.equal(new Date(head.date).toISOString(), new Date(Date.UTC(2026, 0, 1) + 120 * 60000).toISOString(), 'la fecha con su zona, en UTC');
+  assert.equal(head.message.split('\n')[0], 'commit c119');
+  assert.equal(head.url, `https://demo.googlesource.com/demo/proyecto/+/${sha('c119')}`, 'el commit enlaza a su página de gitiles');
+  // «Cargar más» sigue desde el corte con otra consulta de log
+  const before = logCalls(g).length;
+  const n = await src.loadMore('main');
+  assert.ok(n > 0);
+  assert.equal(logCalls(g).length, before + 1);
+  assert.equal(g.calls.filter((c) => c.includes('/commits/')).length, 0);
+});
+
+test('gitiles: si nunca respondió (404, un 200 que no es JSON, un rechazo del puente o un log sin la cabeza), sigue commit a commit y no lo vuelve a pedir', async () => {
+  for (const mode of ['404', 'html', 'throw', 'empty', 'other']) {
+    const g = fakeGitiles();
+    g.logMode = mode;
+    g.push('main', 'm1');
+    g.push('main', 'm2', ['m1']);
+    g.push('feature', 'f1', ['m1']);
+    const { src, errors } = connect(g);
+    await src.cycle();
+    assert.deepEqual(errors, [], mode);
+    assert.ok(src.data.commits.has(sha('m2')) && src.data.commits.has(sha('f1')) && src.data.commits.has(sha('m1')), `${mode}: el grafo se llena igual`);
+    assert.ok(g.calls.some((c) => c.includes('/commits/')), `${mode}: commit a commit`);
+    assert.equal(g.logAsked, 1, `${mode}: gitiles se pidió una vez`);
+    assert.equal(src.gitiles, null, mode);
+    assert.equal(src.data.commits.get(sha('m2')).url, `https://demo-review.googlesource.com/q/commit:${sha('m2')}`, `${mode}: sin gitiles, el commit enlaza a la búsqueda`);
+  }
+});
+
+test('gitiles: un fallo suelto después de responder no lo apaga; tres seguidos sí', async () => {
+  const g = fakeGitiles();
+  g.push('main', 'm1');
+  g.push('main', 'm2', ['m1']);
+  const { src } = connect(g);
+  await src.cycle();
+  assert.ok(src.gitiles, 'respondió');
+  g.logMode = '404';
+  for (const [i, id] of ['x1', 'x2'].entries()) {
+    g.push(`b${i}`, id, ['m2']);
+    assert.equal(await src.fetchBranch(sha(id)), sha(id), 'cae a commit a commit y la trae igual');
+    assert.ok(src.gitiles, `tras ${i + 1} fallo(s) sigue`);
+  }
+  g.logMode = 'ok';
+  g.push('b3', 'x3', ['m2']);
+  await src.fetchBranch(sha('x3'));
+  assert.equal(src.logFails, 0, 'una consulta buena reinicia la cuenta');
+  g.logMode = '404';
+  for (const id of ['y1', 'y2', 'y3']) {
+    g.push(id, id, ['m2']);
+    await src.fetchBranch(sha(id));
+  }
+  assert.equal(src.gitiles, null, 'tres seguidos lo apagan');
+  const n = logCalls(g).length;
+  g.push('z', 'z1', ['m2']);
+  await src.fetchBranch(sha('z1'));
+  assert.equal(logCalls(g).length, n, 'ya no lo pide');
+});
+
+test('gitiles: un servidor que no es de googlesource nunca pide +log', async () => {
+  const g = fakeGerrit();
+  g.push('main', 'm1');
+  g.push('main', 'm2', ['m1']);
+  const { src } = connect(g);
+  await src.cycle();
+  assert.equal(src.gitiles, null);
+  assert.equal(logCalls(g).length, 0);
+  assert.equal(src.data.commits.get(sha('m2')).url, `https://${HOST}/q/commit:${sha('m2')}`);
+});
+
+test('gitiles: el proceso principal solo admite el log exacto en <x>.googlesource.com', () => {
+  const S = sha('a');
+  const ok = [`/platform/build/+log/${S}?format=JSON&n=40`, `/gerrit/+log/${S}?format=JSON&n=100`, `/a-b/c_d/e.f/+log/${S}?format=JSON&n=1`];
+  for (const p of ok) assert.equal(gerrit.target('android.googlesource.com', p), `https://android.googlesource.com${p}`, p);
+  const bad = [
+    `/p/+log/${S.toUpperCase()}?format=JSON&n=40`,
+    `/p/+log/${S.slice(1)}?format=JSON&n=40`,
+    `/p/+log/${S}?format=JSON&n=0`,
+    `/p/+log/${S}?format=JSON&n=101`,
+    `/p/+log/${S}?format=JSON&n=01`,
+    `/p/+log/${S}?format=JSON&n=4&s=${S}`,
+    `/p/+log/${S}?format=TEXT&n=4`,
+    `/p/+log/${S}`,
+    `/p/+log/refs/heads/main?format=JSON&n=4`,
+    `/a/p/+log/${S}?format=JSON&n=4`,
+    `/projects/x/+log/${S}?format=JSON&n=4`,
+    `/changes/x/+log/${S}?format=JSON&n=4`,
+    `/./p/+log/${S}?format=JSON&n=4`,
+    `/../p/+log/${S}?format=JSON&n=4`,
+    `/.git/+log/${S}?format=JSON&n=4`,
+    `/p//q/+log/${S}?format=JSON&n=4`,
+    `/p/+log/x/+log/${S}?format=JSON&n=4`,
+    `/p%2Bq/+log/${S}?format=JSON&n=4`,
+    `/p%2e%2e/+log/${S}?format=JSON&n=4`,
+    `/p/%2Blog/${S}?format=JSON&n=4`,
+    `/p/+/${S}?format=JSON&n=4`,
+  ];
+  for (const p of bad) assert.equal(gerrit.target('android.googlesource.com', p), '', p);
+  for (const h of ['android-review.googlesource.com', 'review.opendev.org', 'android.googlesource.com.evil.io', 'googlesource.com', 'x.y.googlesource.com.', '-x.googlesource.com'])
+    assert.equal(gerrit.target(h, ok[0]), '', h);
+  assert.ok(gerrit.target('android-review.googlesource.com', '/projects/platform%2Fbuild'), 'la API de Gerrit sigue igual');
+  assert.equal(gerrit.target('android.googlesource.com', '/projects/platform%2Fbuild'), 'https://android.googlesource.com/projects/platform%2Fbuild', 'la API de lectura sigue siendo de cualquier host de internet, como antes');
+});
+
+test('gitiles: la fecha se lee con su zona, sin Date.parse, y una mal formada no se inventa', async () => {
+  const g = fakeGitiles();
+  const { src } = connect(g);
+  // un log de un solo commit con la fecha dada; gitilesDate es interna y se prueba por walkLog
+  const read = async (time) => {
+    g.gitiles.route = () => ({ status: 200, body: JSON.stringify({ log: [{ commit: sha(time), parents: [], author: { name: 'Ana', time }, committer: { name: 'Ana', time }, message: 'x' }] }) });
+    assert.equal(await src.walkLog(sha(time), 1), 1, time);
+    return src.data.commits.get(sha(time)).date;
+  };
+  assert.equal(new Date(await read('Mon Dec 21 07:52:58 2026 -0800')).toISOString(), '2026-12-21T15:52:58.000Z');
+  assert.equal(new Date(await read('Tue Dec 22 01:02:03 2026 +0530')).toISOString(), '2026-12-21T19:32:03.000Z');
+  assert.equal(new Date(await read('Thu Jan  1 00:00:00 2026 +0000')).toISOString(), '2026-01-01T00:00:00.000Z');
+  const bad = await read('2026-12-21 07:52:58');
+  // sin fecha leída, la fuente hace lo de siempre con un commit sin fecha; lo que no hace es leerla con otro formato, en
+  // ninguna zona (de -14 h a +14 h de esa hora)
+  assert.ok(Math.abs(bad - Date.UTC(2026, 11, 21, 7, 52, 58)) > 14 * 3600e3, `una fecha que no es de gitiles no se lee con otro formato: ${new Date(bad).toISOString()}`);
 });

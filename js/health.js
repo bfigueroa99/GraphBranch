@@ -128,6 +128,19 @@
     return weeks;
   }
 
+  /** Los commits cargados de las últimas WEEKS semanas por día de la semana (ítem 207), de lunes a domingo, en la hora local
+      del navegador (los commits cargados son un Map por sha: cada uno una vez). Sin fecha válida, del futuro o más viejos,
+      no cuentan. */
+  function weekdays(commits, now) {
+    const days = new Array(7).fill(0);
+    for (const c of commits) {
+      const t = at(c?.date);
+      if (!t || t > now || now - t >= WEEKS * 7 * DAY) continue;
+      days[(new Date(t).getDay() + 6) % 7]++; // getDay: 0 es domingo; aquí 0 es lunes
+    }
+    return days;
+  }
+
   /** La clave de un autor: su usuario o, sin usuario, su nombre (como en la búsqueda por autor), sin distinguir
       mayúsculas; vacía si el commit no trae autor. La misma en los autores distintos y en los nuevos, para que
       nunca salgan más nuevos que distintos en una semana. */
@@ -556,7 +569,7 @@
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)
-      pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual
+      pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual
     };
   }
 

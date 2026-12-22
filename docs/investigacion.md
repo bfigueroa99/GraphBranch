@@ -433,6 +433,60 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** una fuente nueva para un público que hoy no llega (proyectos grandes en Gerrit); por el CORS, la
   primera entrega encaja en la app de escritorio, y en la web solo donde el servidor lo permita.
 
+### 2026-12-22 · Mattermost (webhooks entrantes)
+
+- **Qué es:** un webhook entrante de Mattermost recibe un POST con JSON (`{"text": "…"}`) en una URL con una clave
+  generada (`https://<servidor>/hooks/<clave>`) y lo publica en un canal. Por compatibilidad con los webhooks
+  entrantes de Slack, sin `Content-Type` el cuerpo va con `payload=` delante. Un administrador del sistema puede
+  tenerlos apagados.
+- **Fuente:** https://developers.mattermost.com/integrate/webhooks/incoming/ (consultada el 2026-12-22)
+- **Implica:** los avisos de la app de escritorio ya van a Slack, Discord y Teams; Mattermost, donde se instala
+  en un servidor propio, recibe el mismo `{"text"}` sin otro formato. La URL es un secreto, como las demás.
+
+### 2026-12-22 · Google Chat (webhooks entrantes)
+
+- **Qué es:** un webhook entrante manda mensajes a un espacio de Google Chat desde un servicio externo; cada
+  webhook sirve solo en el espacio donde se registró, y en mensajes directos solo si todos tienen las apps de Chat
+  activadas.
+- **Fuente:** https://developers.google.com/workspace/chat/quickstart/webhooks (consultada el 2026-12-22)
+- **Implica:** los equipos de Google Workspace podrían recibir los avisos (releases, merges a la rama por
+  defecto, CI en rojo, force-push) en un espacio, como ya los reciben Slack, Discord y Teams. El ejemplo de la
+  página manda un JSON con `text` y `Content-Type: application/json`.
+
+### 2026-12-22 · matrix-hookshot (webhooks genéricos de Matrix)
+
+- **Qué es:** el puente hookshot de Matrix admite webhooks genéricos entrantes: un servicio llama a una URL única
+  y el mensaje entra a una sala de Matrix, sin saber del protocolo. Se activa en la configuración del puente.
+- **Fuente:** https://matrix-org.github.io/matrix-hookshot/latest/setup/webhooks.html (consultada el 2026-12-22)
+- **Implica:** una sala de Matrix con hookshot podría recibir los avisos; depende de que quien administra el
+  servidor tenga el puente, así que es un nicho.
+
+### 2026-12-22 · CodeScene (hotspots)
+
+- **Qué es:** CodeScene parte de los archivos que más cambian («change frequency») y tienen baja salud de código, y
+  los prioriza además si cambian junto con otros módulos o los tocan muchas personas de equipos distintos.
+- **Fuente:** https://codescene.io/docs/guides/technical/hotspots.html (consultada el 2026-12-22)
+- **Implica:** la frecuencia de cambio sale de la historia que GraphBranch ya lee: los archivos más cambiados en
+  lo cargado son una primera mirada a dónde se concentra el trabajo, sin medir la calidad del código (eso es de
+  CodeScene). En una carpeta local, `git log` da los archivos de cada commit sin cuota.
+
+### 2026-12-22 · El tamaño de un pull request en la API de GitHub
+
+- **Qué es:** la respuesta de un pull request de la API REST de GitHub trae `commits`, `additions`, `deletions` y
+  `changed_files`.
+- **Fuente:** https://docs.github.com/en/rest/pulls/pulls (consultada el 2026-12-22)
+- **Implica:** el tamaño de cada PR abierto (líneas y archivos) ayuda a ver de un vistazo cuál es grande antes de
+  revisarlo. Si la consulta de PRs de GraphQL ya puede pedir esos campos en la misma consulta no consta en esta
+  página: se comprueba al construir.
+
+### 2026-12-22 · Tower (deshacer)
+
+- **Qué es:** el cliente de Git Tower promete «Undo Anything — Just press Cmd+Z»: deshacer la última operación con
+  un atajo.
+- **Fuente:** https://www.git-tower.com/features/undo (consultada el 2026-12-22)
+- **Implica:** en la práctica de git de GraphBranch, quien aprende podría deshacer el último comando (el estado
+  del repo simulado de antes) con un comando o un atajo, sin empezar el ejercicio de nuevo.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -447,9 +501,13 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Resumen de la semana | Salidas | 2×2/1 | 4,0 | GitHub Pulse | ítem 23 |
 | Replay por tramo de fechas y con rótulos propios | Salidas | 2×2/1 | 4,0 | Gource | ítem 27 |
 | Ejercicios de Aprender git compartidos por URL | Público | 2×2/1 | 4,0 | Learn Git Branching | ítem 28 |
+| Avisos a Mattermost | Salidas | 2×2/1 | 4,0 | Mattermost | ítem 250 |
+| Avisos a Google Chat | Salidas | 2×2/1 | 4,0 | Google Chat | ítem 251 |
+| Deshacer el último comando en la práctica de git | Público | 2×2/1 | 4,0 | Tower | ítem 255 |
 | Repos locales en la app de escritorio | Fuentes | 3×3/3 | 3,0 | GitUp | ítem 10 |
 | Choques entre ramas | Análisis | 2×3/2 | 3,0 | GitKraken (Pro), gitk | ítem 14 |
 | Aprender git | Público | 3×3/3 | 3,0 | Learn Git Branching, git-sim | ítem 16 |
+| Tamaño de los PRs abiertos | Análisis | 3×2/2 | 3,0 | API de GitHub | ítem 254 |
 | Avisos a Slack y Discord | Salidas | 2×2/2 | 2,0 | Fork | ítem 15 |
 | Tags y despliegues | Datos | 2×2/2 | 2,0 | DORA | hecho en #68 |
 | Comparar dos ramas | Análisis | 2×2/2 | 2,0 | gitk | ítem 20 |
@@ -458,6 +516,8 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Filtrar el grafo por ruta de archivo | Análisis | 2×2/2 | 2,0 | gitk | hecho en #86 |
 | Los forks en el grafo | Datos | 2×2/2 | 2,0 | Red de ramas de GitHub | ítem 30 |
 | Ensayar un comando sobre el repo real | Público | 2×3/3 | 2,0 | git-sim | ítem 31 |
+| Los archivos que más cambian (puntos calientes) | Análisis | 2×2/2 | 2,0 | CodeScene | ítem 253 |
+| Avisos a una sala de Matrix | Salidas | 1×2/1 | 2,0 | matrix-hookshot | ítem 252 |
 | GitHub Enterprise Server | Fuentes | 1×3/2 | 1,5 | GitKraken (plan Advanced) | ítem 13 |
 | Vista de texto accesible | Público | 1×3/2 | 1,5 | (accesibilidad) | hecho en #69 |
 | Vista de texto, segunda entrega | Público | 1×2/2 | 1,0 | (accesibilidad) | ítem 33 |

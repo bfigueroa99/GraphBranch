@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     files: (id, sha, base) => ipcRenderer.invoke('git:files', String(id), String(sha), base == null ? null : String(base)),
     /** Los cambios de un commit frente a su primer padre → { text, truncated } (texto de git diff). */
     diff: (id, sha) => ipcRenderer.invoke('git:diff', String(id), String(sha)),
+    codeOwners: (id) => ipcRenderer.invoke('git:codeowners', String(id)),
     /** Empieza (o deja) de vigilar las ramas de esa carpeta; los cambios llegan a onChange(id). */
     watch: (id) => ipcRenderer.invoke('git:watch', String(id)),
     unwatch: (id) => ipcRenderer.invoke('git:unwatch', String(id)),
@@ -33,7 +34,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     },
   },
   /** Avisos a Slack, Discord o Teams: lo manda el proceso principal con la URL guardada de `service`
-      ('slack', 'discord' o 'teams'). ev = { repo, kind, title, detail, url } → { ok, status }. */
+      ('slack', 'discord', 'teams' o 'mattermost'). ev = { repo, kind, title, detail, url } → { ok, status }. */
   webhook: (service, ev) => ipcRenderer.invoke('webhook:send', String(service), ev && typeof ev === 'object' ? ev : {}),
   /** Una consulta de solo lectura a la API de un servidor Gerrit (`host`, ruta `/projects/…` o `/changes/…`): la hace el
       proceso principal, sin credenciales, y solo a un host de internet (electron/gerrit.js) → { status, body }. */

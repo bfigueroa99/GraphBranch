@@ -16,9 +16,9 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const json = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
 
-/* 45.3.2 (2026-11-12) trae Chromium 156.0.8078.100, el Extended Stable del 2026-11-11 con 72 arreglos de seguridad
-   (4 críticos); la 45.2.3 iba con Chromium 156.0.8078.80. Iteración 299. */
-const PISO = '45.3.2';
+/* 45.8.2 (2026-12-17) trae Chromium 156.0.8078.159 (sus notas en releases.electronjs.org: «Updated Chromium to
+   156.0.8078.159»); la 45.3.2 (2026-11-12, iteración 299) iba con Chromium 156.0.8078.100. Iteración 351. */
+const PISO = '45.8.2';
 
 const partes = (v) => v.split('.').map(Number);
 const menor = (a, b) => {

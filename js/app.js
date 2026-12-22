@@ -177,6 +177,9 @@
     bbdcTokenToggle: $('#bbdc-token-toggle'),
     bbdcTokenWhere: $('#bbdc-token-where'),
     forgeTokenField: $('#forge-token-field'),
+    jiraField: $('#jira-field'),
+    jiraInput: $('#jira-input'),
+    jiraRepo: $('#jira-repo'),
     forgeTokenInput: $('#forge-token-input'),
     forgeTokenToggle: $('#forge-token-toggle'),
     forgeTokenWhere: $('#forge-token-where'),
@@ -1729,6 +1732,7 @@
     canHide: tab === active && !allOn, // y ocultarla o dejarla sola, también en la demo
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
+    jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,
   });
@@ -2205,7 +2209,7 @@
   // Las series por semana del panel de salud: el periodo («últimas 8 semanas, de la más vieja a la actual») va una sola
   // vez, como encabezado del grupo, y cada línea dice solo qué cuenta y sus cifras (pendiente 12: un lector de pantalla
   // leía la frase larga en cada una). Las que dan cero todas las semanas no salen; sin ninguna, tampoco el encabezado.
-  const WEEKLY_SERIES = [['merge', 'mergeWeeks'], ['opened', 'openedWeeks'], ['closed', 'closedWeeks'], ['branch', 'branchWeeks'], ['commit', 'commitWeeks'], ['author', 'authorWeeks'], ['newauthor', 'newAuthorWeeks'], ['tag', 'tagWeeks'], ['issue', 'issueWeeks'], ['prclose', 'prCloseWeeks'], ['fork', 'forkWeeks'], ['added', 'addedWeeks'], ['deleted', 'deletedWeeks']];
+  const WEEKLY_SERIES = [['merge', 'mergeWeeks'], ['opened', 'openedWeeks'], ['closed', 'closedWeeks'], ['branch', 'branchWeeks'], ['commit', 'commitWeeks'], ['author', 'authorWeeks'], ['newauthor', 'newAuthorWeeks'], ['tag', 'tagWeeks'], ['issue', 'issueWeeks'], ['prclose', 'prCloseWeeks'], ['fork', 'forkWeeks'], ['star', 'starWeeks'], ['added', 'addedWeeks'], ['deleted', 'deletedWeeks']];
   const BIG_SERIES = new Set(['addedWeeks', 'deletedWeeks']); // cifras que pueden pasar de mil: con el separador del idioma
   /* Una serie por semana en su línea: se ven las cifras con «·» (corto, de un vistazo), y un lector de pantalla lee
      cada una con su semana y el separador del idioma («3 (hace 7 semanas), 0 (hace 6 semanas), …, 5 (esta semana)»)
@@ -2223,6 +2227,17 @@
     return `<div class="hl-weekly" id="hl-weekly" role="group" aria-labelledby="hl-weekly-head"><p class="hl-line hl-weekly-head" id="hl-weekly-head">${U.esc(t('health.weeksHead', { n }))}</p>${shown
       .map(([id, k]) => seriesLine(`hl-${id}weeks`, 'health.' + k, {}, BIG_SERIES.has(k) ? pace[k].map(U.fmtNum) : pace[k]))
       .join('')}</div>`;
+  }
+
+  /* Los commits por día de la semana (ítem 207), de lunes a domingo, con los nombres de los días del idioma (Intl): se ven
+     cortos con «·» y un lector de pantalla oye cada día entero con su cifra. Sin commits en esas semanas, no sale. */
+  function weekdayLine(days) {
+    if (!days?.some(Boolean)) return '';
+    const name = (i, style) => new Intl.DateTimeFormat(i18n.locale, { weekday: style, timeZone: 'UTC' }).format(Date.UTC(2024, 0, 1 + i)); // el 1 de enero de 2024 fue lunes
+    const shown = days.map((n, i) => `${name(i, 'short')} ${U.fmtNum(n)}`).join(' · ');
+    const said = i18n.fmtList(days.map((n, i) => `${name(i, 'long')}: ${U.fmtNum(n)}`));
+    const [before, after = ''] = t('health.commitWeekdays', { n: 8, list: '\u0001' }).split('\u0001');
+    return `<p class="hl-line" id="hl-weekdays">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(shown)}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>`;
   }
 
   /** Una lista de filas; cada una lleva a su rama en el grafo. */
@@ -2426,7 +2441,7 @@
       `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
-      }${weeklyLines(h.pace, showForks)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${
         h.dora.deploys30 || h.dora.gap != null || h.dora.lead != null || h.dora.weeks.some(Boolean)
@@ -4010,6 +4025,7 @@
     showAllEl: $('#textview-showall'),
     text: (k, p) => t(k, p),
     ago: (ms) => U.timeAgo(ms),
+    num: (n) => U.fmtNum(n),
     canHide: () => !allOn, // en la vista conjunta no se ocultan ramas (como en el grafo)
     onView: (name, how) => {
       onBranchView(name, how);
@@ -5166,6 +5182,10 @@
     }
     el.depth.value = settings.depth;
     el.marks.checked = settings.marks;
+    // el sitio de Jira es del repo a la vista (ítem 244): sin repo, el campo no se ve
+    el.jiraField.hidden = !active || allOn;
+    el.jiraRepo.textContent = active && !allOn ? nameOf(active) : '';
+    el.jiraInput.value = active && !allOn ? GB.jira.siteFor(active.key) || '' : '';
     errorReports.show();
     for (const f of hookFields) {
       f.input.value = hookUrls[f.service];
@@ -5249,7 +5269,7 @@
   const hookFields = !desktop
     ? []
     : GB.hooks.SERVICES.map((service) => {
-        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams' }[service];
+        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost' }[service];
         const row = document.createElement('div');
         row.className = 'field hook';
         const events = GB.hooks.EVENTS.map(
@@ -5258,7 +5278,7 @@
         row.innerHTML = `
           <label for="hook-${service}">${U.esc(t('settings.webhook', { service: name }))} <span class="opt">${U.esc(t('settings.optional'))}</span></label>
           <div class="field-row">
-            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…' }[service]}">
+            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…' }[service]}">
             <button type="button" class="btn btn-ghost hook-toggle"></button>
             <button type="button" class="btn btn-ghost hook-test">${U.esc(t('settings.hooksTest'))}</button>
           </div>
@@ -5495,6 +5515,12 @@
       desktop.setToken(hookUrls[f.service], f.service).catch((err) => console.error('No se pudo guardar el webhook:', err));
     }
     if (hookFields.length) U.store.set('hooks', hookPrefs);
+    if (active && !allOn && !el.jiraField.hidden) {
+      // sin consultas: la ficha y el panel de actividad vuelven a armar sus enlaces con el sitio nuevo
+      const jira = GB.jira.setSite(active.key, el.jiraInput.value);
+      for (const g of [graph2d, graph3d]) if (g?.ctx) g.ctx.jira = jira;
+      feed.relocalize();
+    }
     errorReports.save();
     closeSettings();
     renderMineBtn();

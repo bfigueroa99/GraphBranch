@@ -8,7 +8,8 @@
      conexión vuelve a resolver el nombre, y un DNS que cambie de respuesta entre las dos (rebinding) la lleva a otra
      dirección; lo que se lee igual solo es la API de lectura de Gerrit y vuelve solo a la página.
    - La ruta: solo GET a la API anónima de lectura (`/projects/…` o `/changes/…`, nunca `/a/…`), validada sobre la URL
-     ya normalizada (un `%2e%2e` no la saca de ahí) y con el mismo origen.
+     ya normalizada (un `%2e%2e` no la saca de ahí) y con el mismo origen. Y la historia por gitiles (ítem 243): solo en
+     `<x>.googlesource.com`, `/<proyecto>/+log/<sha>?format=JSON&n=<1..100>`, exacta (ver `gitilesLog`).
    - Sin credenciales: la consulta sale de una sesión aparte, en memoria (sin cookies ni caché de la ventana), sin
      redirecciones, con un tope de 15 s, de 4 MB de cuerpo (leído por partes) y de 6 consultas a la vez.
 
@@ -24,6 +25,20 @@ const HOST = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[
 const PATH = /^\/(?:projects|changes)\/[A-Za-z0-9%._~\-/]*$/;
 const QUERY = /^(?:\?[A-Za-z0-9%._~\-+:=&,]*)?$/;
 const PREFIX = ")]}'";
+/* La historia por gitiles (ítem 243): solo en un host de googlesource que no sea el de Gerrit (`<x>.googlesource.com`,
+   no `<x>-review…`), la ruta `/<proyecto>/+log/<sha>` (tramos sin `+`, `%` ni que empiecen con `.`, así que tampoco
+   `.`, `..` ni un segundo `/+log/`; el primero no es `a`, `projects` ni `changes`) y la consulta exacta. */
+const GITILES_HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.googlesource\.com$/;
+const SEG = '[A-Za-z0-9_~-][A-Za-z0-9._~-]*';
+const GITILES_PATH = new RegExp(`^/(${SEG}(?:/${SEG})*)/\\+log/[0-9a-f]{40}$`);
+const GITILES_QUERY = /^\?format=JSON&n=(?:[1-9]\d?|100)$/;
+
+/** ¿Es `host` + `p` + `query` una consulta de historia a gitiles que se acepta? */
+function gitilesLog(host, p, query) {
+  if (!GITILES_HOST.test(host) || /-review\.googlesource\.com$/.test(host) || !GITILES_QUERY.test(query)) return false;
+  const m = GITILES_PATH.exec(p);
+  return !!m && !['a', 'projects', 'changes'].includes(m[1].split('/')[0]);
+}
 
 /** ¿Es `host` un nombre que se puede consultar? Sin IP literal (el último tramo es de letras), sin localhost. */
 function validHost(host) {
@@ -51,7 +66,8 @@ function target(host, path, base = '') {
   if (!validHost(host) || typeof path !== 'string' || path.length > 2000) return '';
   const q = path.indexOf('?');
   const [p, query] = q < 0 ? [path, ''] : [path.slice(0, q), path.slice(q)];
-  if (!PATH.test(p) || !QUERY.test(query) || p.includes('//')) return '';
+  const log = gitilesLog(host, p, query);
+  if (!log && (!PATH.test(p) || !QUERY.test(query) || p.includes('//'))) return '';
   const origin = `https://${host}`;
   let url;
   try {
@@ -60,6 +76,7 @@ function target(host, path, base = '') {
     return '';
   }
   // ya normalizada: un %2e%2e o un /./ que la saquen de la API no pasan
+  if (log) return url.origin === origin && url.pathname === p && url.search === query ? (base || origin) + url.pathname + url.search : '';
   if (url.origin !== origin || !PATH.test(url.pathname) || url.pathname !== p || /%2e|%5c/i.test(url.pathname)) return '';
   return (base || origin) + url.pathname + url.search;
 }
@@ -113,4 +130,4 @@ function create({ fetch, lookup = dns.promises.lookup, base = '' } = {}) {
   };
 }
 
-module.exports = { create, target, validHost, privateIp, strip, MAX_BYTES, PARALLEL };
+module.exports = { create, target, validHost, privateIp, strip, gitilesLog, MAX_BYTES, PARALLEL };

@@ -67,7 +67,7 @@ export const TIPOS = {
 /** Presupuestos de las medidas en un Chromium sin GPU (SwiftShader), como el de las sesiones del loop.
     Medido el 2026-10-13 sobre f7749bd: carga 2,9 s, 3 tareas largas (2,3 s), 1.113 nodos, 4,3 cuadros
     por segundo en 3D y 38 en 2D. Con margen para no saltar por ruido: se pasan si algo se rompió. */
-export const PRESUPUESTO = { cargaMs: 6000, tareasLargasMs: 4000, nodosDOM: 4000, heapMB: 150, fps3d: 2, fps2d: 10 };
+export const PRESUPUESTO = { cargaMs: 6000, tareasLargasMs: 2500, nodosDOM: 4000, heapMB: 150, fps3d: 2, fps2d: 10 };
 
 /** Consultas de más que la puerta tolera sobre la base: según si la historia de las otras ramas llega
     antes o después de que termine la ventana, abrir el repo simulado costó 5 o 7 (medido el 2026-10-13). */
@@ -118,6 +118,25 @@ export function comparar(hallazgos, base, medidas = {}) {
     nuevos.push({ tipo: 'cuota', escenario: 'cuota-sin-token', donde: 'api.github.com', detalle: `${medidas.consultas} consultas y la base dice ${tope} (+${MARGEN_CUOTA})${medidas.consultasPor ? `: ${medidas.consultasPor}` : ''}`, prioridad: 'Media', subtipo: 'Rendimiento', n: 1 });
   }
   return { nuevos, resueltos: [...conocidas].filter((k) => !vistas.has(k)) };
+}
+
+/** Las medidas de las tareas largas, partidas en la carga y la ventana en que se miden los cuadros por segundo
+    (iteración 347). Sin GPU, el 3D dibuja cerca de 20 cuadros por segundo, y un cuadro de más de 50 ms es una tarea
+    larga: contadas juntas, la misma versión daba 2015 ms (29 tareas) o 4390 (67) según el cuadro cayera a un lado u otro
+    de los 50 ms, y pasaba el presupuesto por eso. La suma de la carga (`tareasLargasMs`, `tareasLargas`) es lo que se
+    juzga y se compara; la de la ventana (`tareasLargasVentanaMs`) queda informativa: esos cuadros ya los mide `fps3d`. La
+    mayor (`tareaLargaMaxMs`) es la de toda la medida, carga y ventana: si el estreno de los programas del 3D (la
+    regresión de la iteración 323) cae dentro de la ventana, se sigue viendo. El observador de tareas largas avisa un
+    poco después de que terminan: una de la carga que todavía no llegó al empezar la ventana cuenta como de la ventana.
+    `carga` y `fin` son las cuentas acumuladas ({ n, ms, max }) al empezar y al terminar la ventana. */
+export function medidasTareas(carga, fin) {
+  return {
+    tareasLargasMs: Math.round(carga.ms),
+    tareasLargas: carga.n,
+    tareaLargaMaxMs: Math.round(Math.max(carga.max, fin.max)), // la mayor, de toda la medida: el primer cuadro 3D puede caer en la ventana
+    tareasLargasVentanaMs: Math.round(Math.max(0, fin.ms - carga.ms)),
+    tareasLargasVentana: Math.max(0, fin.n - carga.n),
+  };
 }
 
 /** Las medidas de dos informes, con su diferencia en porcentaje (positivo = peor). */
@@ -831,10 +850,11 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
             new Promise((ok) => {
               let n = 0;
               const t0 = performance.now();
+              const carga = { ...window.__audit.tareas }; // las de la carga: lo que pasó antes de esta ventana
               const f = () => {
                 n++;
                 if (performance.now() - t0 < 3000) return requestAnimationFrame(f);
-                ok({ fps: (n * 1000) / (performance.now() - t0), nodos: document.getElementsByTagName('*').length, heap: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null, tareas: window.__audit.tareas, programas: window.__audit.programas });
+                ok({ fps: (n * 1000) / (performance.now() - t0), nodos: document.getElementsByTagName('*').length, heap: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null, carga, tareas: { ...window.__audit.tareas }, programas: window.__audit.programas });
               };
               requestAnimationFrame(f);
             }),
@@ -843,9 +863,7 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
         if (vista !== '3d') return;
         medidas.nodosDOM = m.nodos;
         if (m.heap) medidas.heapMB = Math.round(m.heap);
-        medidas.tareasLargasMs = Math.round(m.tareas.ms);
-        medidas.tareasLargas = m.tareas.n;
-        medidas.tareaLargaMaxMs = Math.round(m.tareas.max);
+        Object.assign(medidas, medidasTareas(m.carga, m.tareas));
         medidas.programas3d = m.programas;
       },
     };

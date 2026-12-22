@@ -22,10 +22,17 @@
    - Gerrit no tiene una lista de commits: cada commit se pide suelto (`commits/<sha>`, con sus padres) y la historia de
      una rama se recorre desde su cabeza, de a PARALLEL a la vez, sin volver a pedir lo que ya está. Para no cargar al
      servidor, cada historia pedida trae como mucho HISTORY commits y cada ciclo gasta como mucho CYCLE_CALLS consultas.
+     En googlesource (`<x>-review.googlesource.com`), la historia de una cabeza sale de su gitiles (`<x>.googlesource.com`,
+     `/<proyecto>/+log/<sha>?format=JSON&n=`): una consulta por tanda de hasta `depth` commits, con sus padres (ítem 243),
+     y el commit enlaza a su página de gitiles. Si gitiles falla la primera vez, o LOG_STRIKES veces seguidas, se apaga
+     para la sesión; un fallo suelto sigue commit a commit en esa llamada (walkLog).
    - Los cambios abiertos son los PRs (`changes/?q=project:"…" status:open`, hasta MAX_CHANGES siguiendo
-     `_more_changes`): su número, su asunto, su rama de destino y su dueño. No son ramas del proyecto, así que el grafo
-     no los busca entre ellas. Los que dejan de estar abiertos se miran uno por uno: MERGED es fusionado, ABANDONED
-     cerrado y NEW sigue abierto.
+     `_more_changes`): su número, su asunto, su rama de destino y su dueño. Los CHANGE_BRANCHES de actividad más
+     reciente se dibujan además como una rama corta, `change/N`, en su último patchset (`current_revision`, con su
+     commit y sus padres de `o=CURRENT_COMMIT`: la misma consulta, sin pedir el commit suelto), que sale del commit de
+     la rama de destino sobre el que se subió (ítem 242). Un patchset nuevo mueve la rama; fusionado o abandonado, la
+     rama se va. Los que dejan de estar abiertos se miran uno por uno: MERGED es fusionado, ABANDONED cerrado y NEW sigue
+     abierto.
    - Sin feed de eventos, checks, despliegues, árbol de archivos, cambios de un commit ni avatares. */
 (function (GB) {
   'use strict';
@@ -39,8 +46,11 @@
   const MAX_BRANCHES = 500;
   const MAX_TAGS = 100;
   const MAX_CHANGES = 200; // cambios abiertos leídos como mucho (de a 50)
+  const CHANGE_BRANCHES = 20; // cambios abiertos dibujados como rama, los de actividad más reciente (ítem 242)
   const PARALLEL = 6; // commits sueltos pedidos a la vez
-  const HISTORY = 30; // commits como mucho por historia pedida
+  const HISTORY = 30; // commits como mucho por historia pedida commit a commit
+  const LOG_MAX = 100; // commits como mucho por consulta de historia a gitiles (ítem 243)
+  const LOG_STRIKES = 3; // fallos seguidos de gitiles que lo apagan para la sesión (o el primero, si nunca respondió)
   const CYCLE_CALLS = 60; // consultas de commits como mucho por ciclo
   const LOADS = 4; // ramas por ciclo que se cargan de la lista de espera
   const WAIT_429 = 60000;
@@ -67,6 +77,18 @@
     return m ? `${m[1]}T${m[2]}.${(m[3] || '0').padEnd(3, '0').slice(0, 3)}Z` : '';
   };
 
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** Una fecha de gitiles (`Mon Dec 21 07:52:58 2026 -0800`, con su zona) en ISO y en UTC, o ''. Sin `Date.parse`, que
+      cada motor lee a su manera. */
+  const gitilesDate = (s) => {
+    const m = /^[A-Z][a-z]{2} ([A-Z][a-z]{2}) {1,2}(\d{1,2}) (\d\d):(\d\d):(\d\d) (\d{4}) ([+-])(\d\d)(\d\d)$/.exec(String(s || ''));
+    const mon = m ? MONTHS.indexOf(m[1]) : -1;
+    if (mon < 0) return '';
+    const off = (m[7] === '-' ? -1 : 1) * (Number(m[8]) * 60 + Number(m[9])) * 60000;
+    const t = Date.UTC(Number(m[6]), mon, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])) - off;
+    return Number.isFinite(t) ? new Date(t).toISOString() : '';
+  };
+
   /** Una respuesta del proceso principal con la forma de la de `fetch` (lo que lee `request`). */
   const asResponse = (r) => {
     const status = Number(r?.status) || 0;
@@ -87,6 +109,11 @@
       this.data.repo.host = 'gerrit';
       this.data.repo.private = false;
       this.calls = 0; // consultas de commits de este ciclo
+      // la historia por gitiles (ítem 243): solo en googlesource, donde `<x>-review` tiene su gitiles en `<x>`
+      const gs = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)-review\.googlesource\.com$/.exec(host);
+      this.gitiles = gs ? `https://${gs[1]}.googlesource.com` : null;
+      this.logOk = false; // gitiles ya respondió una vez en esta sesión
+      this.logFails = 0; // fallos seguidos de gitiles
       // las consultas van por el proceso principal de la app de escritorio, cortadas si la fuente se detiene
       this.fetcher = (url, opts) => this.viaDesktop(url, opts);
       for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncMilestones', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
@@ -194,7 +221,7 @@
       const p = enc(this.project);
       if (kind === 'change') return `${o}/c/${this.project.split('/').map(enc).join('/')}/+/${Number(a)}`;
       if (kind === 'tree' || kind === 'commits') return `${o}/q/project:${p}+branch:${enc(a)}`;
-      if (kind === 'commit') return `${o}/q/commit:${a}`;
+      if (kind === 'commit') return this.gitiles ? `${this.gitiles}/${this.project.split('/').map(enc).join('/')}/+/${a}` : `${o}/q/commit:${a}`;
       if (kind === 'compare') return `${o}/q/commit:${b}`;
       return `${o}/q/project:${p}`;
     }
@@ -214,18 +241,21 @@
       if (initial) await this.loadRepo();
       if (reseed !== this.reseeded) this.prune();
       const continuing = this.more && !quiet && Date.now() - (this.lastPoll.branches || 0) < POLL_MS;
+      // los cambios antes que las ramas: sus patchsets son ramas cortas de la lista (changeHeads)
+      if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
       if (!continuing) {
         await this.syncBranchList(acts, quiet);
         this.lastPoll.branches = Date.now();
       }
-      if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
       await this.fillBacklog(deadline);
       if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       this.data.mode = this.mode;
       this.reseeded = reseed;
       this.gc();
       this.countPending();
-      return acts;
+      // que la rama de un cambio aparezca o se vaya ya lo dice su PR (abierto, fusionado, cerrado): sin esos dos avisos;
+      // un patchset nuevo sí se cuenta, como force-push (es una enmienda del commit)
+      return acts.filter((a) => !(/^change\/\d+$/.test(a?.branch || '') && /^branch-(new|create|delete)/.test(a.kind)));
     }
 
     /** El proyecto (404 si no existe o no es público) y su rama por defecto (`HEAD`). */
@@ -268,8 +298,10 @@
           if (refName(name) && SHA.test(data?.revision)) remote.set(name, { sha: data.revision, protected: false });
         }
       }
+      // los cambios abiertos dibujados como rama (syncPulls los dejó en changeHeads), después de las del proyecto
+      for (const [name, s] of this.changeHeads || []) if (!remote.has(name)) remote.set(name, { sha: s, protected: false });
       if (!this.data.repo.defaultBranch || !remote.has(this.data.repo.defaultBranch)) {
-        const names = [...remote.keys()].sort();
+        const names = [...remote.keys()].filter((n) => !this.changeHeads?.has(n)).sort(); // un cambio nunca es la por defecto
         this.data.repo.defaultBranch = ['main', 'master'].find((n) => remote.has(n)) || names[0] || this.data.repo.defaultBranch;
       }
       await this.applyBranchList(acts, quiet, remote);
@@ -338,10 +370,60 @@
       return got;
     }
 
-    /** La historia de una cabeza (lo que piden fillBacklog y ensureHistory). */
+    /** La historia desde `head` en una sola consulta a gitiles (`/<proyecto>/+log/<sha>?format=JSON&n=`), con los padres
+        de cada commit; `added` recibe los que entraron. Devuelve cuántos entraron, o -1 si no se pudo usar gitiles: sin
+        gitiles, sin consultas en el ciclo, o un fallo (no 2xx, un rechazo del proceso principal, algo que no es su JSON),
+        y quien la llama sigue commit a commit; también si el log no trae la cabeza pedida. Solo un corte de la fuente o la cuota se propagan. gitiles se apaga para
+        la sesión si falla la primera vez o LOG_STRIKES veces seguidas: un 404 suelto (un commit que gitiles todavía no
+        replicó) no lo apaga. */
+    async walkLog(head, n, added = null) {
+      if (!this.gitiles || !SHA.test(head) || this.calls >= CYCLE_CALLS) return -1;
+      this.calls++;
+      const url = `${this.gitiles}/${this.project.split('/').map(enc).join('/')}/+log/${head}?format=JSON&n=${Math.max(1, Math.min(LOG_MAX, n))}`;
+      let data = null;
+      try {
+        const { res, body } = await this.request(url, { raw: true });
+        this.cost++;
+        if (res.status === 429) throw this.toError(res, body);
+        if (res.ok) {
+          const t = String(body || '');
+          try {
+            data = JSON.parse(t.startsWith(PREFIX) ? t.slice(PREFIX.length) : t);
+          } catch {
+            data = null;
+          }
+        }
+      } catch (err) {
+        if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+        data = null;
+      }
+      // un log que no trae la cabeza pedida (vacío, o con ids que no son SHA) tampoco es la historia: falla igual
+      if (!Array.isArray(data?.log) || !data.log.some((c) => c?.commit === head)) {
+        this.logFails++;
+        if (!this.logOk || this.logFails >= LOG_STRIKES) this.gitiles = null;
+        return -1;
+      }
+      this.logOk = true;
+      this.logFails = 0;
+      let got = 0;
+      for (const c of data.log) {
+        if (!SHA.test(c?.commit) || this.data.commits.has(c.commit)) continue;
+        const parents = (Array.isArray(c.parents) ? c.parents : []).filter((p) => SHA.test(p)).map((p) => ({ commit: p }));
+        const name = typeof c.author?.name === 'string' ? c.author.name : '';
+        const date = gitilesDate(c.committer?.time) || gitilesDate(c.author?.time);
+        // a la forma de un commit de la API de Gerrit, la que lee addCommit
+        const g = { commit: c.commit, parents, author: { name, date: '' }, committer: { date: '' }, message: typeof c.message === 'string' ? c.message : '' };
+        if (!this.addCommit(g, { author: gitilesDate(c.author?.time) || date, committer: date })) continue;
+        got++;
+        added?.add(c.commit);
+      }
+      return got;
+    }
+
+    /** La historia de una cabeza (lo que piden fillBacklog y ensureHistory): por gitiles si lo hay, si no commit a commit. */
     async fetchBranch(sha) {
       if (!SHA.test(sha)) return null;
-      await this.walk([sha], Math.min(this.depth, HISTORY));
+      if (!this.data.commits.has(sha) && (await this.walkLog(sha, this.depth)) < 0) await this.walk([sha], Math.min(this.depth, HISTORY));
       return this.data.commits.has(sha) ? sha : null;
     }
 
@@ -354,16 +436,17 @@
     }
 
     /** Pasa un commit de Gerrit a la forma que entiende la fuente de GitHub. */
-    addCommit(c) {
+    addCommit(c, iso = null) {
       if (!SHA.test(c?.commit)) return false;
       const name = typeof c.author?.name === 'string' ? c.author.name.slice(0, 100) : '';
-      const date = isoDate(c.committer?.date) || isoDate(c.author?.date);
+      // `iso`: las fechas ya leídas (las de gitiles, que vienen en otro formato)
+      const date = iso ? iso.committer : isoDate(c.committer?.date) || isoDate(c.author?.date);
       const message = typeof c.message === 'string' && c.message ? c.message : typeof c.subject === 'string' ? c.subject : '';
       return super.addCommit({
         sha: c.commit,
         parents: (Array.isArray(c.parents) ? c.parents : []).filter((p) => SHA.test(p?.commit)).map((p) => ({ sha: p.commit })),
         html_url: this.link('commit', c.commit),
-        commit: { message, author: { name, date: isoDate(c.author?.date) || date }, committer: { date } },
+        commit: { message, author: { name, date: (iso ? iso.author : isoDate(c.author?.date)) || date }, committer: { date } },
         author: { login: name || null, avatar_url: null },
       });
     }
@@ -377,7 +460,7 @@
       const spent = this.calls; // «Cargar más» tiene su propia tanda: no gasta ni libera las del ciclo
       this.calls = 0;
       try {
-        await this.walk([from], Math.min(this.depth, HISTORY), added);
+        if ((await this.walkLog(from, this.depth, added)) < 0) await this.walk([from], Math.min(this.depth, HISTORY), added);
       } finally {
         this.calls = spent;
       }
@@ -424,7 +507,7 @@
         title: typeof c.subject === 'string' ? c.subject : '',
         head: `change/${n}`,
         base: refName(c.branch),
-        sameRepo: false, // un cambio no es una rama del proyecto
+        sameRepo: !!this.changeHeads?.has(`change/${n}`), // dibujado como rama: el grafo lo une a su punta
         url: this.link('change', n),
         draft: c.work_in_progress === true,
         user: this.person(c.owner),
@@ -436,13 +519,34 @@
       const q = `project:"${this.project}" status:open`;
       const list = [];
       for (let skip = 0; skip < MAX_CHANGES; skip += 50) {
-        const { data } = await this.api(`/changes/?q=${enc(q)}&n=50&S=${skip}&o=DETAILED_ACCOUNTS`);
+        const { data } = await this.api(`/changes/?q=${enc(q)}&n=50&S=${skip}&o=DETAILED_ACCOUNTS&o=CURRENT_REVISION&o=CURRENT_COMMIT`);
         const page = Array.isArray(data) ? data : [];
         for (const c of page) if (Number.isInteger(c?._number) && c._number > 0 && (!c.project || c.project === this.project)) list.push(c);
         if (!page.at(-1)?._more_changes) break;
       }
       this.lastPoll.pulls = Date.now();
+      await this.changeBranches(list);
       await this.applyPulls(acts, initial, list.map((c) => this.mapPull(c)), null);
+    }
+
+    /** Los CHANGE_BRANCHES cambios de actividad más reciente (Gerrit los da así ordenados), como ramas `change/N` en su
+        último patchset. Su commit llega con la lista; sus padres que falten (el commit de la rama de destino sobre el que
+        se subió) se piden con las consultas del ciclo. Un cambio sin patchset legible no se dibuja. */
+    async changeBranches(list) {
+      const heads = new Map();
+      const parents = [];
+      for (const c of list) {
+        if (heads.size >= CHANGE_BRANCHES) break;
+        if (!this.wanted(`change/${Number(c._number)}`)) continue; // con un filtro de ramas que no la deja, queda como PR solo
+        const rev = c.current_revision;
+        const commit = SHA.test(rev) ? c.revisions?.[rev]?.commit : null;
+        if (!commit || typeof commit !== 'object') continue;
+        if (!this.data.commits.has(rev) && !this.addCommit({ ...commit, commit: rev })) continue;
+        heads.set(`change/${Number(c._number)}`, rev);
+        for (const p of Array.isArray(commit.parents) ? commit.parents : []) if (SHA.test(p?.commit) && !this.data.commits.has(p.commit)) parents.push(p.commit);
+      }
+      this.changeHeads = heads;
+      if (parents.length) await this.walk([...new Set(parents)], Math.min(this.depth, HISTORY));
     }
 
     /** Qué pasó con los cambios que dejaron de estar entre los abiertos: uno por consulta (son pocos por ciclo). */

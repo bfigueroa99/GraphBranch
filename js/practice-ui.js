@@ -96,6 +96,16 @@
           this.submit();
           return;
         }
+        // Ctrl+Z (⌘Z en Mac) con la línea vacía deshace el último comando; con texto, deshace lo escrito, como siempre. Con un
+        // teclado no latino (ruso, griego, árabe…) `key` es la letra de esa distribución: vale la tecla física de la Z
+        const z = ev.key.toLowerCase() === 'z' || (ev.code === 'KeyZ' && !/^[a-z]$/i.test(ev.key));
+        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && z && !this.input.value) {
+          ev.preventDefault();
+          if (ev.repeat) return; // sostenida no deshace de a ráfagas: una pulsación, un comando
+          this.input.value = 'undo';
+          this.submit();
+          return;
+        }
         if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
         ev.preventDefault();
         this.cursor = Math.max(0, Math.min(this.history.length, this.cursor + (ev.key === 'ArrowUp' ? -1 : 1)));

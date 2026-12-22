@@ -3253,6 +3253,57 @@ if (seccion('Varios repos a la vez'))
     await lab.selectOption('.pr-ex', '3');
     await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('reset'), null, { timeout: T(5000) });
   });
+  await step(lab, 'claves de Jira: con el sitio del repo en Ajustes, las del commit, la rama y el panel son enlaces a su issue', async () => {
+    // ítem 244: la práctica escribe los mensajes y las ramas, así que no depende de la demo viva
+    await lab.goto(`${base}/index.html?lang=es&practice=1`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-input', { timeout: T(15000) });
+    await lab.click('#view-2d');
+    const cmd = async (c) => {
+      await lab.fill('.pr-input', c);
+      await lab.press('.pr-input', 'Enter');
+    };
+    try {
+      // sin sitio no cambia nada
+      await cmd('checkout -b feature/WEB-7-login');
+      await cmd('commit -m "PAY-12 arregla UTF-8 en el login"');
+      await lab.waitForFunction(() => document.querySelectorAll('#feed .act').length >= 2, null, { timeout: T(10000) });
+      if (await lab.locator('a.jira-key').count()) throw new Error('sin sitio de Jira ya hay enlaces a claves');
+      await lab.click('#settings-btn');
+      if (!(await lab.isVisible('#jira-field'))) throw new Error('Ajustes no muestra el sitio de Jira con un repo abierto');
+      if ((await lab.textContent('#jira-repo')) !== 'practice/git') throw new Error(`el campo no dice de qué repo es: «${await lab.textContent('#jira-repo')}»`);
+      await lab.fill('#jira-input', 'equipo.atlassian.net/');
+      await lab.click('#settings-form button[type=submit]');
+      await lab.waitForFunction(() => !document.querySelector('#settings').open, null, { timeout: T(5000) });
+      // el panel de actividad: enlaces fuera del botón del commit, al sitio normalizado
+      const feed = await lab.$$eval('#feed .act .act-jira a', (as) => as.map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel, !!a.closest('button')]));
+      const hrefs = feed.map((x) => x[1]);
+      if (!hrefs.includes('https://equipo.atlassian.net/browse/PAY-12') || !hrefs.includes('https://equipo.atlassian.net/browse/WEB-7')) throw new Error(`el panel no enlaza PAY-12 y WEB-7: ${JSON.stringify(feed)}`);
+      if (feed.some((x) => x[4] || x[2] !== '_blank' || !x[3].includes('noopener'))) throw new Error(`un enlace del panel está dentro de un botón o sin noopener: ${JSON.stringify(feed)}`);
+      if (feed.some((x) => /UTF/.test(x[0]))) throw new Error('UTF-8 se enlazó como una clave');
+      // la ficha de la rama: la clave del mensaje, enlazada en su lugar, y la de la rama aparte
+      await cadaPunta(lab, '#graph svg .head[role=button]:not(.exit)', async (h) => {
+        if (!(await h.evaluate((n) => (n.getAttribute('aria-label') || '').includes('WEB-7')))) return null;
+        await h.focus();
+        await lab.keyboard.press('Enter');
+        return true;
+      });
+      await lab.waitForSelector('#graph .tip:not([hidden]) .tip-msg a.jira-key', { timeout: T(5000) });
+      const tip = await lab.$eval('#graph .tip', (t) => ({ msg: t.querySelector('.tip-msg').textContent, msgLinks: [...t.querySelectorAll('.tip-msg a')].map((a) => a.getAttribute('href')), branch: [...t.querySelectorAll('.tip-jira a')].map((a) => a.getAttribute('href')), title: t.querySelector('.tip-msg a')?.title }));
+      if (tip.msg !== 'PAY-12 arregla UTF-8 en el login') throw new Error(`la ficha cambió el mensaje: «${tip.msg}»`);
+      if (tip.msgLinks.join() !== 'https://equipo.atlassian.net/browse/PAY-12') throw new Error(`la ficha enlaza ${JSON.stringify(tip.msgLinks)} en el mensaje`);
+      if (tip.branch.join() !== 'https://equipo.atlassian.net/browse/WEB-7') throw new Error(`la ficha no enlaza la clave de la rama: ${JSON.stringify(tip.branch)}`);
+      if (tip.title !== 'Abrir PAY-12 en Jira') throw new Error(`el enlace no dice adónde lleva: «${tip.title}»`);
+      await lab.keyboard.press('Escape');
+      // lo guardado vuelve a Ajustes normalizado, y borrarlo quita los enlaces
+      await lab.click('#settings-btn');
+      if ((await lab.inputValue('#jira-input')) !== 'https://equipo.atlassian.net') throw new Error(`Ajustes muestra «${await lab.inputValue('#jira-input')}»`);
+      await lab.fill('#jira-input', '');
+      await lab.click('#settings-form button[type=submit]');
+      await lab.waitForFunction(() => !document.querySelector('#settings').open && !document.querySelector('#feed a.jira-key'), null, { timeout: T(5000) });
+    } finally {
+      await lab.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('graphbranch:jira:')).forEach((k) => localStorage.removeItem(k))).catch(() => {});
+    }
+  });
   await step(lab, 'las cartas de comandos escriben su comando en la línea sin ejecutarlo, y se recorren con el teclado', async () => {
     const cards = lab.locator('.pr-cards[role="toolbar"] .pr-card');
     if ((await cards.count()) < 8) throw new Error(`solo ${await cards.count()} cartas`);
@@ -3388,6 +3439,30 @@ if (seccion('Varios repos a la vez'))
     for (const c of ['reset --hard HEAD~1', 'reflog', 'reset --hard HEAD@{1}', 'log --oneline']) await send(c);
     await lab.waitForFunction(() => /HEAD@\{0\}: reset: moving to HEAD~1/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
     await lab.waitForFunction(() => /HEAD is now at [0-9a-f]{7} Oops: debug logging left in/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
+  });
+  await step(lab, 'la práctica deshace el último comando con undo y con Ctrl+Z en la línea vacía, sin resolver el ejercicio', async () => {
+    const send = async (c) => {
+      await lab.fill('.pr-input', c);
+      await lab.press('.pr-input', 'Enter');
+    };
+    await lab.selectOption('.pr-ex', '1'); // el de fusionar: merge feature lo resuelve
+    await send('merge feature');
+    await lab.waitForFunction(() => /Merge made by|Fast-forward/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
+    await send('undo');
+    await lab.waitForFunction(() => /Undid: git merge feature/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
+    // Ctrl+Z con la línea vacía: no queda nada más que deshacer (la preparación del ejercicio no se deshace)
+    await lab.fill('.pr-input', '');
+    await lab.press('.pr-input', 'Control+z');
+    await lab.waitForFunction(() => /nothing to undo/.test(document.querySelector('.pr-log')?.textContent || ''), null, { timeout: T(5000) });
+    const hecho = await lab.evaluate(() => ({ estado: document.querySelector('.pr-status')?.textContent || '', linea: document.querySelector('.pr-input')?.value }));
+    if (hecho.estado) throw new Error(`tras deshacer el merge, el ejercicio quedó como resuelto: «${hecho.estado}»`);
+    if (hecho.linea !== '') throw new Error(`Ctrl+Z dejó «${hecho.linea}» en la línea`);
+    // con texto en la línea, Ctrl+Z es el del campo: no corre undo
+    await send('commit -m "uno"');
+    await lab.fill('.pr-input', 'status');
+    await lab.press('.pr-input', 'Control+z');
+    const log = await lab.textContent('.pr-log');
+    if (/Undid: git commit/.test(log)) throw new Error('Ctrl+Z con texto en la línea deshizo el commit');
   });
   await step(lab, 'la práctica corrige el último commit con commit --amend', async () => {
     const send = async (c) => {
@@ -8055,6 +8130,44 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     const cycle = sent.filter((q) => q.includes('pullRequests('));
     if (!cycle.length || cycle.some((q) => !q.includes('mergeQueueEntry { position state estimatedTimeToMerge }'))) throw new Error('la consulta de PRs no pide la entrada en la cola');
     if (sent.filter((q) => /mergeQueue/.test(q)).length !== cycle.length) throw new Error('la cola se pidió en otra consulta');
+  }, { allow: /404/ });
+  await step(page, 'la vista de texto dice en la rama de un PR en la cola de fusión su lugar y su estado, en su nombre accesible y a la vista; la de uno fuera, nada (ítem 249)', async () => {
+    // con el repo simulado y no con la demo, que fusiona su PR en la cola (feature/login) a los pocos segundos
+    await page.goto(`${base}/index.html?lang=es&repo=o/q`);
+    await loaded(page);
+    await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
+    await page.click('#textview-btn');
+    await page.waitForSelector('#textview[open] .tv-branch[data-branch="feat/cola"]', { timeout: T(10000) });
+    const rama = (n) =>
+      page.$eval(`#textview .tv-branch[data-branch="${n}"]`, (li) => ({
+        label: li.getAttribute('aria-label'),
+        tag: li.querySelector('.tv-queue')?.textContent ?? null,
+        oculta: li.querySelector('.tv-queue')?.closest('[aria-hidden="true"]') ? true : false,
+      }));
+    const cola = await rama('feat/cola');
+    const QUE = 'En la cola de fusión: puesto 2 · esperando los checks';
+    if (cola.tag !== QUE) throw new Error(`la marca de la rama dice ${JSON.stringify(cola.tag)}`);
+    if (!cola.label.includes(`, ${QUE}`)) throw new Error(`el nombre accesible no lo dice: ${cola.label}`);
+    if (!cola.oculta) throw new Error('la marca se leería dos veces: va en el nombre accesible y sin aria-hidden');
+    const fuera = await rama('feat/fuera');
+    if (fuera.tag !== null || /cola de fusión/.test(fuera.label)) throw new Error(`la rama del PR fuera de la cola dice ${JSON.stringify(fuera)}`);
+    await page.keyboard.press('Escape');
+    // a 320 px en árabe la marca, la más larga de una rama, se parte dentro del panel y la página no se desborda
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/q`);
+    await loaded(page);
+    await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
+    await page.click('#textview-btn');
+    await page.waitForSelector('#textview[open] .tv-branch[data-branch="feat/cola"] .tv-queue', { timeout: T(10000) });
+    const m = await page.evaluate(() => {
+      const c = document.querySelector('#textview .tv-branch[data-branch="feat/cola"] .tv-queue');
+      const w = document.querySelector('#textview .tr-wrap').getBoundingClientRect();
+      const r = c.getBoundingClientRect();
+      return { inside: r.left >= w.left - 1 && r.right <= w.right + 1, page: document.documentElement.scrollWidth <= document.documentElement.clientWidth, panel: document.querySelector('#textview .tr-wrap').scrollWidth - document.querySelector('#textview .tr-wrap').clientWidth };
+    });
+    if (!m.inside || !m.page || m.panel > 1) throw new Error(`a 320 px en árabe la marca de la cola se sale: ${JSON.stringify(m)}`);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 800 });
   }, { allow: /404/ });
   await step(page, 'el Launchpad marca el PR en la cola con su lugar y su estado, también en su nombre accesible, y a 320 px en árabe no desborda', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/q,o/a&all=1`);

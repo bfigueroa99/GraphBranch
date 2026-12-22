@@ -1539,6 +1539,15 @@ test('add se niega con las banderas que no conoce, como git, sin preparar nada',
     if (cmd === 'add -Au') assert.match(plain(out.lines).join('\n'), /cannot be used together/, cmd);
     else assert.ok(out.ok, cmd);
   }
+  // después de -- lo que empieza con - es una ruta, no una bandera (revisión de la iteración 343)
+  for (const cmd of ['add -- -u', 'add -- -n']) {
+    const r = fresh();
+    run(r, 'touch a.txt', 'touch --new n.txt');
+    const out = r.run(cmd);
+    assert.equal(out.ok, false, cmd);
+    assert.match(plain(out.lines).join('\n'), /pathspec '-[un]' did not match any files/, cmd);
+    assert.equal(r.staged.length, 0, `${cmd} no prepara nada`);
+  }
 });
 
 test('add -A prepara todo: lo cambiado y lo sin seguir, como add . y a diferencia de add -u', () => {

@@ -1335,8 +1335,10 @@
         for (const l of a.slice(1)) if (!'uA'.includes(l)) fail(`error: unknown switch \`${l}'\n${usage}`);
       }
     }
-    // las banderas cortas juntas (-Au, -uA) son dos, como en git
-    const { flags, rest } = parse(args.flatMap((a) => (/^-[Au]{2,}$/.test(a) ? [...a.slice(1)].map((c) => `-${c}`) : [a])));
+    // después de `--` todo es ruta, aunque empiece con `-`; las banderas cortas juntas (-Au, -uA) son dos, como en git
+    const cut = args.indexOf('--');
+    const { flags, rest } = parse((cut < 0 ? args : args.slice(0, cut)).flatMap((a) => (/^-[Au]{2,}$/.test(a) ? [...a.slice(1)].map((c) => `-${c}`) : [a])));
+    if (cut >= 0) rest.push(...args.slice(cut + 1));
     // una carpeta (`build/` o `build`, como la muestra status) vale por los archivos de adentro que la práctica conoce
     const names = [...new Set([...this.work, ...this.untracked, ...this.deleted, ...this.staged.map((x) => x.file)])];
     rest.splice(0, rest.length, ...rest.flatMap((f) => {

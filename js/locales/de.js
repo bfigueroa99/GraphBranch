@@ -637,6 +637,7 @@ GB.i18n.define('de', {
   'health.closedWeeks': 'Geschlossene Issues pro Woche: {list}',
   'health.branchWeeks': 'Neue Branches pro Woche: {list}',
   'health.commitWeeks': 'Commits pro Woche: {list}',
+  'health.commitWeekdays': 'Commits nach Wochentag, letzte 8 Wochen: {list}',
   'health.authorWeeks': 'Verschiedene Autoren pro Woche: {list}',
   'health.newAuthorWeeks': 'Neue Autoren pro Woche (erster geladener Commit): {list}',
   'health.absence': 'Personen, die die Hälfte der Commits ausmachen (Abwesenheitsfaktor): {n} von {authors} Autoren, bei {commits} geladenen Commits',

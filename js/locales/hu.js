@@ -636,6 +636,7 @@ GB.i18n.define('hu', {
   'health.closedWeeks': 'Lezárt issue-k hetente: {list}',
   'health.branchWeeks': 'Új ágak hetente: {list}',
   'health.commitWeeks': 'Commitok hetente: {list}',
+  'health.commitWeekdays': 'Commitok a hét napjai szerint, az utolsó 8 hét: {list}',
   'health.authorWeeks': 'Különböző szerzők hetente: {list}',
   'health.newAuthorWeeks': 'Új szerzők hetente (első betöltött commit): {list}',
   'health.absence': 'A commitok felét adó személyek (hiánytényező): {n} a(z) {authors} szerzőből, {commits} betöltött commitban',

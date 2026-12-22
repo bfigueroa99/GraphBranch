@@ -20,7 +20,7 @@ features 97.0  (38 counted, must-haves 13 of 13 done)
 
 ## Missing, in build order
 - [should] cuentas: Varios perfiles o cuentas, partial  (un token por servicio y hasta 5 cuentas más de GitHub, cada una atada a un dueño (README, Token); faltan perfiles completos (cada cuenta con sus repos seguidos))
-- [should] integraciones: Issues de rastreadores (Jira Trello GitHub Issues), partial  (issues de GitHub GitLab Codeberg y Bitbucket en el panel de actividad y la salud; sin Jira ni Trello)
+- [should] integraciones: Issues de rastreadores (Jira Trello GitHub Issues), partial  (issues de GitHub GitLab Codeberg y Bitbucket en el panel de actividad y la salud; claves de Jira como enlaces a su issue en la ficha y el panel (ítem 244); sin traer las issues de Jira ni Trello)
 - [could] varios repos: Workspaces compartidos con el equipo, partial  (se comparten por URL con sus repos; sin cuentas ni nube (lo que no cambia))
 
 ## Left out on purpose (not scored)

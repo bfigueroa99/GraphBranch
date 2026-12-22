@@ -636,6 +636,7 @@ GB.i18n.define('nb', {
   'health.closedWeeks': 'Lukkede issues per uke: {list}',
   'health.branchWeeks': 'Nye branches per uke: {list}',
   'health.commitWeeks': 'Commits per uke: {list}',
+  'health.commitWeekdays': 'Commits per ukedag, siste 8 uker: {list}',
   'health.authorWeeks': 'Ulike forfattere per uke: {list}',
   'health.newAuthorWeeks': 'Nye forfattere per uke (første innlastede commit): {list}',
   'health.absence': 'Personer som står for halvparten av commitene (fraværsfaktor): {n} av {authors} forfattere, i {commits} innlastede commiter',

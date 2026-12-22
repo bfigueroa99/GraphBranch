@@ -647,6 +647,7 @@ GB.i18n.define('sk', {
   'health.closedWeeks': 'Uzavreté issues za týždeň: {list}',
   'health.branchWeeks': 'Nové vetvy za týždeň: {list}',
   'health.commitWeeks': 'Commity za týždeň: {list}',
+  'health.commitWeekdays': 'Commity podľa dňa v týždni, posledných 8 týždňov: {list}',
   'health.authorWeeks': 'Rôzni autori za týždeň: {list}',
   'health.newAuthorWeeks': 'Noví autori za týždeň (prvý načítaný commit): {list}',
   'health.absence': 'Ľudia, ktorí tvoria polovicu commitov (faktor absencie): {n} z {authors} autorov, v {commits} načítaných commitoch',

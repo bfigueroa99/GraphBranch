@@ -644,6 +644,7 @@ GB.i18n.define('ro', {
   'health.closedWeeks': 'Issue-uri închise pe săptămână: {list}',
   'health.branchWeeks': 'Ramuri noi pe săptămână: {list}',
   'health.commitWeeks': 'Commituri pe săptămână: {list}',
+  'health.commitWeekdays': 'Commituri pe zile ale săptămânii, ultimele 8 săptămâni: {list}',
   'health.authorWeeks': 'Autori diferiți pe săptămână: {list}',
   'health.newAuthorWeeks': 'Autori noi pe săptămână (primul commit încărcat): {list}',
   'health.absence': 'Persoane care fac jumătate din commituri (factor de absență): {n} din {authors} autori, în {commits} commituri încărcate',

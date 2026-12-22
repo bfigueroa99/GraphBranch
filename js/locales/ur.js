@@ -679,6 +679,7 @@ GB.i18n.define('ur', {
   'health.closedWeeks': 'ہفتہ وار بند ہونے والے issue: {list}',
   'health.branchWeeks': 'ہفتہ وار نئی برانچیں: {list}',
   'health.commitWeeks': 'ہفتہ وار کمٹس: {list}',
+  'health.commitWeekdays': 'ہفتے کے دن کے لحاظ سے کمٹس، پچھلے 8 ہفتے: {list}',
   'health.authorWeeks': 'ہفتہ وار مختلف مصنفین: {list}',
   'health.newAuthorWeeks': 'ہفتہ وار نئے مصنفین (لوڈ شدہ پہلا کمٹ): {list}',
   'health.absence': 'وہ لوگ جو آدھے کمٹس کرتے ہیں (غیر حاضری کا عنصر): {authors} مصنفین میں سے {n}، {commits} لوڈ شدہ کمٹس میں',

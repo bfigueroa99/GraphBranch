@@ -703,8 +703,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: no aplica: una serie más con la maquinaria de las otras doce.
 - Arena: no aplica: la serie ya se calculaba para la tendencia (`starWeeks`); solo faltaba mostrarla.
 - Guías: ninguna: una serie más del panel, con su prueba de `node --test` como las otras.
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=— (una serie ya calculada que pasa a `pace` y a la lista de series, más su texto: tres líneas de código y la prueba) · verificación=—
 - Reclamo: loop/340, sin colisión
 - Issues: sin pedidos (#438 espera a Benjamin con GB-7)
-- Validado: pendiente
+- Validado: 1044 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 341, expansión: ítem 242 (Gerrit: los cambios abiertos en el grafo y la historia por gitiles, Fuentes)

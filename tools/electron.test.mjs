@@ -16,9 +16,9 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const json = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
 
-/* 45.3.2 (2026-11-12) trae Chromium 156.0.8078.100, el Extended Stable del 2026-11-11 con 72 arreglos de seguridad
-   (4 críticos); la 45.2.3 iba con Chromium 156.0.8078.80. Iteración 299. */
-const PISO = '45.3.2';
+/* 45.8.2 (2026-12-17) trae Chromium 156.0.8078.159 (sus notas en releases.electronjs.org: «Updated Chromium to
+   156.0.8078.159»); la 45.3.2 (2026-11-12, iteración 299) iba con Chromium 156.0.8078.100. Iteración 351. */
+const PISO = '45.8.2';
 
 const partes = (v) => v.split('.').map(Number);
 const menor = (a, b) => {
@@ -48,4 +48,36 @@ test('la comparación de versiones mira mayor, menor y parche como números', ()
   assert.equal(menor('46.0.0', '45.99.99'), false);
   assert.equal(menor('45.3.2', '45.3.2'), false);
   assert.equal(menor('44.11.3', '45.0.0'), true);
+});
+
+/* Las dependencias de desarrollo que arma el instalador (`npm run dist`) no vuelven por debajo de lo que dejó la
+   auditoría de Seguridad de la iteración 331: `npm audit` daba 16 avisos (1 crítico, 2 altos) y con estas versiones da
+   13 (ningún crítico; el alto que queda es `tar` 7, que electron-builder fija en ^7). Un `npm install` o un conflicto de
+   package-lock.json resuelto hacia el lado viejo las haría bajar sin que nadie lo vea. Por paquete y por mayor, el piso:
+   la primera versión sin el aviso o, si su arreglo pide otra mayor, la última de la suya. Se mira cada copia del
+   paquete en package-lock.json, esté donde esté anidada. */
+const PISOS_DESARROLLO = {
+  'electron-builder': { 26: '26.18.0' },
+  'cross-spawn': { 7: '7.1.1' },           // crítico <7.1.0; alto <7.1.1
+  undici: { 6: '6.29.1', 7: '7.30.1' },     // altos: 4.0.0 - 6.29.0 (la de node-gyp) y 7.0.0 - 7.30.0 (la de @electron/get)
+  'fast-uri': { 3: '3.1.9' },              // moderado: 3.0.0 - 3.1.8
+  tar: { 7: '7.5.24' },                    // la última 7; el aviso alto sigue hasta la 8.0.2
+};
+
+test('las dependencias del instalador no bajan de lo que dejó la auditoría de Seguridad (iteración 331)', () => {
+  const lock = json('package-lock.json');
+  const fijada = json('package.json').devDependencies['electron-builder'];
+  assert.match(fijada, /^\d+\.\d+\.\d+$/, 'electron-builder fijado exacto');
+  assert.equal(lock.packages['node_modules/electron-builder']?.version, fijada, 'electron-builder: el mismo en package.json y en package-lock.json');
+  const vistos = new Set();
+  for (const [ruta, datos] of Object.entries(lock.packages)) {
+    const nombre = ruta.slice(ruta.lastIndexOf('node_modules/') + 'node_modules/'.length);
+    const pisos = PISOS_DESARROLLO[nombre];
+    if (!ruta || !pisos || !datos.version) continue;
+    vistos.add(nombre);
+    const piso = pisos[partes(datos.version)[0]];
+    assert.ok(piso, `package-lock.json trae ${nombre} ${datos.version} (${ruta}), una mayor sin piso: auditarla y sumarla aquí`);
+    assert.ok(!menor(datos.version, piso), `package-lock.json trae ${nombre} ${datos.version} (${ruta}), por debajo de ${piso}`);
+  }
+  assert.ok(vistos.has('electron-builder'), 'package-lock.json no trae electron-builder');
 });

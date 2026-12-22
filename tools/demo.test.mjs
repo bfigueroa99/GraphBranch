@@ -17,7 +17,7 @@ const code = (file) => readFileSync(join(root, 'js', file), 'utf8');
 function demo(seed) {
   const ctx = vm.createContext({ setTimeout, clearTimeout, TextEncoder, TextDecoder, console, document: { hidden: false, addEventListener() {}, removeEventListener() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } });
   ctx.window = ctx;
-  for (const f of ['util.js', 'diff.js']) vm.runInContext(code(f), ctx, { filename: f });
+  for (const f of ['util.js', 'diff.js', 'project.js']) vm.runInContext(code(f), ctx, { filename: f });
   vm.runInContext(`GB.i18n = { locale: 'en', msg: (k, p) => ({ key: k, params: p }), t: (k) => k, text: String, fmtNum: String };`, ctx);
   for (const f of ['sources/demo-content.js', 'sources/demo.js']) vm.runInContext(code(f), ctx, { filename: f });
   const src = new ctx.GB.DemoSource();
@@ -259,6 +259,46 @@ test('la demo trae sus alertas de Dependabot (ítem 232) sin consultar nada: abi
   assert.ok(GB);
 });
 
+test('la demo trae sus hitos (ítem 236) sin consultar nada: uno vencido primero, uno sin issues, uno sin fecha al final y sin enlace', () => {
+  const { src } = demo(7);
+  const health = vm.createContext({ window: { GB: {} } });
+  vm.runInContext(code('health.js'), health, { filename: 'health.js' });
+  const m = health.window.GB.health.compute(src.view(), [], Date.now()).milestones;
+  assert.equal(m?.state, 'ok', 'la salud de la demo muestra la sección');
+  assert.ok(m.rows[0].overdue, 'el primero es el vencido');
+  assert.ok(m.rows.some((r) => r.total === 0 && r.pct === null), 'uno sin issues');
+  assert.equal(m.rows.at(-1).due, null, 'el sin fecha va al final');
+  assert.ok(m.rows.every((r) => r.url === null), 'la demo no es un repo de GitHub: sin enlace');
+  assert.equal(typeof src.syncMilestones, 'undefined', 'y no tiene a quién preguntar');
+});
+
+test('la demo trae sus discusiones sin respuesta (ítem 238) sin consultar nada: siete, las cinco más viejas primero y sin enlace', () => {
+  const { src } = demo(7);
+  const health = vm.createContext({ window: { GB: {} } });
+  vm.runInContext(code('health.js'), health, { filename: 'health.js' });
+  const d = health.window.GB.health.compute(src.view(), [], Date.now()).discussions;
+  assert.equal(d?.state, 'ok', 'la salud de la demo muestra la sección');
+  assert.equal(d.total, 7);
+  assert.equal(d.rows.length, 5);
+  assert.ok(d.rows.every((r, i) => i === 0 || r.created >= d.rows[i - 1].created), 'la más vieja primero');
+  assert.ok(d.rows.every((r) => r.category && r.url === null), 'con su categoría y, como la demo no es un repo de GitHub, sin enlace');
+  assert.equal(typeof src.syncDiscussions, 'undefined', 'y no tiene a quién preguntar');
+});
+
+test('la demo trae sus avisos de seguridad publicados (ítem 237) sin consultar nada: uno de cada gravedad, uno sin CVE y sin enlace', () => {
+  const { src } = demo(7);
+  const health = vm.createContext({ window: { GB: {} } });
+  vm.runInContext(code('health.js'), health, { filename: 'health.js' });
+  const a = health.window.GB.health.compute(src.view(), [], Date.now()).advisories;
+  assert.equal(a?.state, 'ok', 'la salud de la demo muestra la sección');
+  assert.deepEqual([a.total, a.critical, a.high, a.medium, a.low], [4, 1, 1, 1, 1]);
+  assert.deepEqual([...new Set(a.rows.map((r) => r.severity))].sort(), ['critical', 'high', 'low', 'medium']);
+  assert.ok(a.rows.some((r) => r.cve === null), 'uno sin CVE');
+  assert.ok(a.rows.every((r, i, all) => !i || all[i - 1].published >= r.published), 'el más nuevo primero');
+  assert.ok(a.rows.every((r) => r.url === null), 'la demo no es un repo de GitHub: sin enlace');
+  assert.equal(typeof src.syncAdvisories, 'undefined', 'y no tiene a quién preguntar');
+});
+
 test('la demo trae un PR en la cola de fusión (ítem 231): el aprobado de feature/login, el primero, esperando los checks', () => {
   for (const seed of [1, 7, 42]) {
     const { src } = demo(seed);
@@ -271,4 +311,22 @@ test('la demo trae un PR en la cola de fusión (ítem 231): el aprobado de featu
     assert.equal(p.queue.state, 'AWAITING_CHECKS');
     assert.ok(p.queue.eta > Date.now() && p.queue.eta <= Date.now() + 10 * 60e3, 'con su hora estimada de fusión, unos minutos adelante');
   }
+});
+
+test('la demo trae el tablero de un project (ítem 239) sin consultar nada: columnas por Status, sus PRs con rama, un borrador, uno sin permiso y uno sin estado', async () => {
+  const { src } = demo(7);
+  assert.equal(await src.syncProject('acme', 3), true);
+  const p = JSON.parse(JSON.stringify(src.data.project));
+  assert.equal(p.state, 'ok');
+  assert.equal(p.key, 'acme/3');
+  assert.match(p.title, /acme\/3/);
+  assert.deepEqual(p.columns.map((c) => c.name), ['Todo', 'In progress', 'In review', 'Done', '']);
+  assert.ok(p.columns.at(-1).none, 'los sin estado, al final');
+  assert.equal(p.redacted, 1);
+  assert.ok(p.columns[0].items.some((i) => i.kind === 'draft'), 'un borrador');
+  const prs = p.columns.flatMap((c) => c.items).filter((i) => i.kind === 'pr');
+  assert.ok(prs.length >= 1, 'con los PRs abiertos de la demo');
+  assert.ok(prs.every((i) => i.branch && src.data.branches.has(i.branch)), 'cada PR con su rama, que está en el grafo');
+  assert.ok(p.columns.flatMap((c) => c.items).every((i) => i.url === null), 'la demo no es GitHub: sin enlaces');
+  assert.equal(await src.syncProject('acme', 3), false, 'el mismo project: nada que rehacer');
 });

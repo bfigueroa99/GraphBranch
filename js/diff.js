@@ -297,7 +297,7 @@
       cruzan carpetas, `**` sí; un patrón que nombra una carpeta abarca lo de adentro, salvo que termine en `/*`.
       Sin expresiones regulares: el texto es de afuera, y un patrón como `*a*a*a*a*b` haría retroceder a una sin fin.
       Se recorre con memoria (patrón × ruta): cada par se mira una vez. */
-  function ownerMatcher(pattern) {
+  function ownerMatcher(pattern, gitlab = false) {
     let p = pattern;
     let anchored = false;
     let dir = false;
@@ -309,8 +309,11 @@
       dir = true;
       p = p.replace(/\/+$/, '');
     }
-    if (p.includes('/')) anchored = true;
-    const open = !dir && !/(^|\/)\*$/.test(p); // también vale para lo que hay dentro de esa ruta
+    // en GitLab solo la `/` del principio ancla (`internal/README.md` vale en cualquier carpeta), un `/**` final vale
+    // como `/*` (un nivel, no todo lo de adentro), y solo la `/` final abarca una carpeta: `/docs` es el archivo `docs`
+    if (gitlab) p = p === '**' ? '*' : p.replace(/\/\*\*$/, '/*');
+    else if (p.includes('/')) anchored = true;
+    const open = !gitlab && !dir && !/(^|\/)\*$/.test(p); // también vale para lo que hay dentro de esa ruta
     const toks = []; // un carácter, o '?', '*', '**' y '**/'
     for (let i = 0; i < p.length; i++) {
       const ch = p[i];
@@ -318,6 +321,10 @@
       else if (p.startsWith('**/', i)) {
         toks.push({ k: '**/' });
         i += 2;
+      } else if (gitlab && p.startsWith('**', i)) {
+        // en GitLab solo `**/` cruza carpetas: `**` suelto es `*`
+        if (toks.at(-1)?.k !== '*') toks.push({ k: '*' });
+        i += 1;
       } else if (p.startsWith('**', i)) {
         toks.push({ k: '**' });
         i += 1;
@@ -378,10 +385,65 @@
     return out;
   }
 
+  /** Las reglas de un CODEOWNERS de GitLab (ítem 245), con sus secciones: `[Nombre]`, `^[Nombre]` (opcional),
+      `[Nombre][2]` (con aprobaciones) y `[Nombre] @dueño…` (los dueños por defecto de la sección, para sus reglas sin
+      dueños). Lo de antes de la primera sección es una sección sin nombre, y dos secciones con el mismo nombre (sin
+      mirar mayúsculas) son una. Cada regla lleva su `section`, y el arreglo `sectioned`: `ownersOf` suma los dueños de
+      cada sección. Los patrones se leen como en GitLab (ver `ownerMatcher`). Un patrón de exclusión (`!ruta`, desde GitLab
+      17.11) deja sin dueños en su sección a los archivos que calzan con él, esté antes o después de las demás reglas. */
+  function parseGitlabOwners(text) {
+    const out = [];
+    out.sectioned = true;
+    const src = String(text ?? '');
+    if (src.length > OWNERS_MAX) return out;
+    let section = '';
+    let defaults = [];
+    const ownersFrom = (words) => {
+      const list = [];
+      for (const w of words) {
+        if (w.startsWith('#')) break;
+        list.push(w);
+      }
+      return list;
+    };
+    for (const raw of src.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) continue;
+      const head = /^\^?\[([^\]]+)\](?:\[\d+\])?(?:\s+(.*))?$/.exec(line);
+      if (head) {
+        if (!head[1].trim()) continue; // GitLab pide que la sección tenga nombre
+        section = head[1].trim().toLowerCase();
+        defaults = ownersFrom((head[2] || '').trim().split(/\s+/).filter(Boolean));
+        continue;
+      }
+      const parts = line.split(/\s+/);
+      const pattern = parts.shift();
+      const exclude = pattern.startsWith('!');
+      const path = exclude ? pattern.slice(1) : pattern;
+      if (/(^|[^\\])\[/.test(path) || path.length > OWNERS_PATTERN) continue;
+      if (!path.replace(/\/+/g, '') || /\\$/.test(path)) continue;
+      const own = exclude ? [] : ownersFrom(parts);
+      out.push({ pattern, owners: own.length || exclude ? own : defaults.slice(), section, exclude, test: ownerMatcher(path, true) });
+      if (out.length >= OWNERS_RULES) break;
+    }
+    return out;
+  }
+
   /** Los dueños de `path` según las reglas de `parseOwners`: los del último patrón que coincide ([] si ese patrón
-      no nombra a nadie) o null si ninguno coincide. */
+      no nombra a nadie) o null si ninguno coincide. Con las de `parseGitlabOwners`, en cada sección manda su último
+      patrón que coincide y se suman los de todas, en el orden de las secciones y sin repetir. */
   function ownersOf(rules, path) {
     const clean = String(path || '').replace(/^\/+/, '');
+    if (rules?.sectioned) {
+      // una sección con una exclusión que calza no da dueños (y en ella el archivo no cuenta como encontrado)
+      const excluded = new Set(rules.filter((r) => r.exclude && r.test(clean)).map((r) => r.section));
+      const hit = new Map();
+      for (let i = rules.length - 1; i >= 0; i--) if (!rules[i].exclude && !excluded.has(rules[i].section) && !hit.has(rules[i].section) && rules[i].test(clean)) hit.set(rules[i].section, rules[i].owners);
+      if (!hit.size) return null;
+      const out = [];
+      for (const sec of new Set(rules.map((r) => r.section))) for (const o of hit.get(sec) || []) if (!out.includes(o)) out.push(o);
+      return out;
+    }
     for (let i = (rules?.length || 0) - 1; i >= 0; i--) if (rules[i].test(clean)) return rules[i].owners.slice();
     return null;
   }
@@ -400,7 +462,7 @@
    *   canHistory() → ¿se puede filtrar el grafo por una ruta?; onHistory(path): dejar a la vista los commits que tocaron ese archivo
    *   canBlame() → ¿la fuente sabe quién tocó un archivo?; fileLog(path, sha) → Promise de [{ sha, author, date, message }]: los últimos commits que lo cambiaron
    *   fileBlame(path, sha) → Promise de [{ from, to, sha, author, date, message }] por tramo de líneas, o null si la fuente no puede (entonces rige fileLog)
-   *   codeOwners() → Promise de { path, text } (el CODEOWNERS de la rama por defecto) o null: los dueños de cada archivo van en su cabecera
+   *   codeOwners() → Promise de { path, text, gitlab? } (el CODEOWNERS de la rama por defecto; en una carpeta local, el de HEAD; `gitlab`: con sus reglas) o null: los dueños de cada archivo van en su cabecera
    * Devuelve { open(sha, { focusGraph }), close(), step(dir), reset(), relocalize(), refresh(), get sha(), get isOpen(), get wide() }.
    */
   function mount(root, opts) {
@@ -763,9 +825,10 @@
         .then((got) => {
           if (mine !== ownersSeq || shown !== want || root.hidden) return;
           const text = typeof got?.text === 'string' ? got.text : '';
-          if (text !== ownersSeen) {
-            ownersSeen = text;
-            ownersRules = parseOwners(text);
+          const key = (got?.gitlab ? 'gitlab:' : '') + text;
+          if (key !== ownersSeen) {
+            ownersSeen = key;
+            ownersRules = got?.gitlab ? parseGitlabOwners(text) : parseOwners(text); // GitLab, con sus secciones (ítem 245)
             ownersOfPath.clear();
           }
           const t = opts.text;
@@ -1003,5 +1066,5 @@
     };
   }
 
-  GB.diff = { parseGit, hunks, rows, words, count, totals, childrenOf, steps, mount, unquote, parseOwners, ownersOf };
+  GB.diff = { parseGit, hunks, rows, words, count, totals, childrenOf, steps, mount, unquote, parseOwners, parseGitlabOwners, ownersOf };
 })((window.GB = window.GB || {}));

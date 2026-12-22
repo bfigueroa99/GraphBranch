@@ -84,6 +84,7 @@
     stBitScore: $('#st-bitacora-score'),
     stBitTrend: $('#st-bitacora-trend'),
     stBitSub: $('#st-bitacora-sub'),
+    stBitDesc: $('#st-bitacora-desc'),
     bitacora: $('#bitacora'),
     btEyebrow: $('#bt-eyebrow'),
     btTitle: $('#bt-title'),
@@ -123,6 +124,7 @@
     trProgress: $('#tr-progress'),
     trGrid: $('#tr-grid'),
     gameEnable: $('#game-enable'),
+    gameStripShow: $('#game-strip-show'),
     graphPanel: $('.graph-panel'),
     main: $('.main'),
     diffPanel: $('#diff-panel'),
@@ -175,6 +177,9 @@
     bbdcTokenToggle: $('#bbdc-token-toggle'),
     bbdcTokenWhere: $('#bbdc-token-where'),
     forgeTokenField: $('#forge-token-field'),
+    jiraField: $('#jira-field'),
+    jiraInput: $('#jira-input'),
+    jiraRepo: $('#jira-repo'),
     forgeTokenInput: $('#forge-token-input'),
     forgeTokenToggle: $('#forge-token-toggle'),
     forgeTokenWhere: $('#forge-token-where'),
@@ -673,9 +678,9 @@
   const STAGGER = 700; // los repos que arrancan juntos, escalonados: GitHub no recibe todo a la vez
   /** Clave de un repo (de su fuente o de { owner, name }): con ella se guarda lo suyo (fijadas, filtro, logros). */
   /** Los proyectos de GitLab llevan "gitlab:" delante (en la clave, en lo que se guarda y en la URL). */
-  const hostPrefix = (src) => (src.host === 'gitlab' ? 'gitlab:' : src.host === 'codeberg' ? 'codeberg:' : src.host === 'forgejo' ? 'forgejo:' : src.host === 'bitbucket' ? 'bitbucket:' : src.host === 'bitbucketdc' ? 'bitbucketdc:' : src.host === 'azure' ? 'azure:' : src.host === 'huggingface' ? 'huggingface:' : src.host === 'local' ? 'local:' : '');
+  const hostPrefix = (src) => (src.host === 'gitlab' ? 'gitlab:' : src.host === 'codeberg' ? 'codeberg:' : src.host === 'forgejo' ? 'forgejo:' : src.host === 'bitbucket' ? 'bitbucket:' : src.host === 'bitbucketdc' ? 'bitbucketdc:' : src.host === 'azure' ? 'azure:' : src.host === 'huggingface' ? 'huggingface:' : src.host === 'gerrit' ? 'gerrit:' : src.host === 'local' ? 'local:' : '');
   /** Los servicios que no son GitHub, con el nombre que lleva su etiqueta. */
-  const FORGES = { gitlab: 'GitLab', codeberg: 'Codeberg', forgejo: 'Forgejo', bitbucket: 'Bitbucket', bitbucketdc: 'Bitbucket', azure: 'Azure DevOps', huggingface: 'Hugging Face' };
+  const FORGES = { gitlab: 'GitLab', codeberg: 'Codeberg', forgejo: 'Forgejo', bitbucket: 'Bitbucket', bitbucketdc: 'Bitbucket', azure: 'Azure DevOps', huggingface: 'Hugging Face', gerrit: 'Gerrit' };
   /** Las claves de un GitLab propio llevan su host: lo guardado de `grupo/proyecto` en gitlab.com no se mezcla con el suyo. */
   const keyPrefix = (src) =>
     src.host === 'gitlab' && GITLAB_URL ? `gitlab@${new URL(GITLAB_URL).host}:` : src.host === 'forgejo' && FORGE_URL ? `forgejo@${new URL(FORGE_URL).host}:` : src.host === 'bitbucketdc' && BITBUCKET_URL ? `bitbucketdc@${new URL(BITBUCKET_URL).host}:` : hostPrefix(src);
@@ -696,6 +701,7 @@
     if (host === 'local') return new GB.LocalGitSource({ id: owner, name, ...remembered });
     if (host === 'azure') return new GB.AzureSource({ owner, name, token: settings.azureToken, ...remembered });
     if (host === 'huggingface') return new GB.HuggingFaceSource({ owner, name, ...remembered }); // sin token: ninguno va al Hub
+    if (host === 'gerrit') return new GB.GerritSource({ owner, name, ...remembered }); // sin token; las consultas, por la app de escritorio
     if (host === 'bitbucketdc') return new GB.BitbucketServerSource({ owner, name, webUrl: BITBUCKET_URL, serverToken: settings.bbdcToken, ...remembered });
     if (host === 'bitbucket') return new GB.BitbucketSource({ owner, name, token: settings.bitbucketToken, ...remembered });
     if (host === 'codeberg') return new GB.CodebergSource({ owner, name, token: settings.codebergToken, ...remembered });
@@ -850,6 +856,7 @@
       renderSummary(data, L);
       if (initialText && L.nodes.length) startUrlText();
       if (initialPr && L.nodes.length) startUrlPr();
+      if (initialProject && L.nodes.length) openProject();
       if (initialQuery && L.nodes.length) startUrlQuery();
       if (initialPath && L.nodes.length) startUrlPath(); // la demo y los repos ya cargados no pasan por onUpdate
       if (initialConflicts && L.nodes.length) startUrlConflicts();
@@ -1135,7 +1142,7 @@
   /** ¿Hay una pestaña de GitHub de lo que sigue `who` (un dueño, o una tarea con su prefijo)? */
   function ownerHasTab(who) {
     const low = who.owner.toLowerCase();
-    return realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'huggingface', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
+    return realTabs().some((x) => !['gitlab', 'codeberg', 'forgejo', 'bitbucket', 'bitbucketdc', 'azure', 'huggingface', 'gerrit', 'local'].includes(x.source.host) && String(x.source.owner).toLowerCase() === low && U.ownerMatch(who, x.source.name));
   }
 
   /** Una organización (o una tarea) deja de seguirse cuando se cierra el último de sus repos. */
@@ -1725,6 +1732,7 @@
     canHide: tab === active && !allOn, // y ocultarla o dejarla sola, también en la demo
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
+    jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,
   });
@@ -1801,6 +1809,7 @@
     if (initialReplay && L.nodes.length) startUrlReplay();
     if (initialText && tab === active && L.nodes.length) startUrlText();
     if (initialPr && tab === active && L.nodes.length) startUrlPr();
+    if (initialProject && tab === active && L.nodes.length) openProject();
     if (initialQuery && tab === active && L.nodes.length) startUrlQuery();
     if (initialPath && tab === active && L.nodes.length) startUrlPath();
     if (initialConflicts && tab === active && L.nodes.length) startUrlConflicts();
@@ -2116,10 +2125,19 @@
     return n >= 5 && n > Math.max(0, ...perDay.values());
   }
 
+  // la franja de nivel y misión sobre el grafo: solo si se pidió en Trofeos (pedido GraphBranch#438, GB-5); los logros,
+  // las misiones y sus avisos siguen como estaban
+  // (una función declarada, no una variable: renderGame puede correr antes de llegar a esta línea)
+  function stripShown() {
+    return U.store.get('gameStrip', false) === true;
+  }
   function renderGame(v = game?.view()) {
     el.trophyCount.hidden = !v?.count;
+    $('#more-dot').hidden = !v?.count; // los trofeos viven en «Más»: un punto en él dice que hay (su cifra, adentro)
     if (v) el.trophyCount.textContent = U.fmtNum(v.count);
-    el.gameStrip.hidden = !v?.enabled;
+    // con la cifra a la vista, el nombre la lleva (WCAG 2.5.3): «Trofeos 3»
+    el.trophyBtn.setAttribute('aria-label', v?.count ? `${t('game.trophies')} ${U.fmtNum(v.count)}` : t('game.trophies'));
+    el.gameStrip.hidden = !v?.enabled || !stripShown();
     if (!v) return;
     const pct = `${Math.round(Math.min(1, (v.xp - v.floor) / Math.max(1, v.next - v.floor)) * 100)}%`;
     const lv = t('game.level', { n: v.level });
@@ -2164,6 +2182,8 @@
       })
       .join('');
     el.gameEnable.checked = v.enabled;
+    el.gameStripShow.checked = stripShown();
+    el.gameStripShow.disabled = !v.enabled;
   }
 
   function openTrophies() {
@@ -2177,6 +2197,11 @@
   // la capa de juego se apaga o enciende para todos los repos
   el.gameEnable.addEventListener('change', () => {
     for (const x of tabs) x.game.setEnabled(el.gameEnable.checked);
+    el.gameStripShow.disabled = !el.gameEnable.checked;
+  });
+  el.gameStripShow.addEventListener('change', () => {
+    U.store.set('gameStrip', el.gameStripShow.checked || null);
+    renderGame();
   });
 
   /* ---------- salud del repo: lo ya cargado como señales de equipo (ver health.js) ---------- */
@@ -2184,7 +2209,7 @@
   // Las series por semana del panel de salud: el periodo («últimas 8 semanas, de la más vieja a la actual») va una sola
   // vez, como encabezado del grupo, y cada línea dice solo qué cuenta y sus cifras (pendiente 12: un lector de pantalla
   // leía la frase larga en cada una). Las que dan cero todas las semanas no salen; sin ninguna, tampoco el encabezado.
-  const WEEKLY_SERIES = [['merge', 'mergeWeeks'], ['opened', 'openedWeeks'], ['closed', 'closedWeeks'], ['branch', 'branchWeeks'], ['commit', 'commitWeeks'], ['author', 'authorWeeks'], ['newauthor', 'newAuthorWeeks'], ['tag', 'tagWeeks'], ['issue', 'issueWeeks'], ['prclose', 'prCloseWeeks'], ['fork', 'forkWeeks'], ['added', 'addedWeeks'], ['deleted', 'deletedWeeks']];
+  const WEEKLY_SERIES = [['merge', 'mergeWeeks'], ['opened', 'openedWeeks'], ['closed', 'closedWeeks'], ['branch', 'branchWeeks'], ['commit', 'commitWeeks'], ['author', 'authorWeeks'], ['newauthor', 'newAuthorWeeks'], ['tag', 'tagWeeks'], ['issue', 'issueWeeks'], ['prclose', 'prCloseWeeks'], ['fork', 'forkWeeks'], ['star', 'starWeeks'], ['added', 'addedWeeks'], ['deleted', 'deletedWeeks']];
   const BIG_SERIES = new Set(['addedWeeks', 'deletedWeeks']); // cifras que pueden pasar de mil: con el separador del idioma
   /* Una serie por semana en su línea: se ven las cifras con «·» (corto, de un vistazo), y un lector de pantalla lee
      cada una con su semana y el separador del idioma («3 (hace 7 semanas), 0 (hace 6 semanas), …, 5 (esta semana)»)
@@ -2202,6 +2227,17 @@
     return `<div class="hl-weekly" id="hl-weekly" role="group" aria-labelledby="hl-weekly-head"><p class="hl-line hl-weekly-head" id="hl-weekly-head">${U.esc(t('health.weeksHead', { n }))}</p>${shown
       .map(([id, k]) => seriesLine(`hl-${id}weeks`, 'health.' + k, {}, BIG_SERIES.has(k) ? pace[k].map(U.fmtNum) : pace[k]))
       .join('')}</div>`;
+  }
+
+  /* Los commits por día de la semana (ítem 207), de lunes a domingo, con los nombres de los días del idioma (Intl): se ven
+     cortos con «·» y un lector de pantalla oye cada día entero con su cifra. Sin commits en esas semanas, no sale. */
+  function weekdayLine(days) {
+    if (!days?.some(Boolean)) return '';
+    const name = (i, style) => new Intl.DateTimeFormat(i18n.locale, { weekday: style, timeZone: 'UTC' }).format(Date.UTC(2024, 0, 1 + i)); // el 1 de enero de 2024 fue lunes
+    const shown = days.map((n, i) => `${name(i, 'short')} ${U.fmtNum(n)}`).join(' · ');
+    const said = i18n.fmtList(days.map((n, i) => `${name(i, 'long')}: ${U.fmtNum(n)}`));
+    const [before, after = ''] = t('health.commitWeekdays', { n: 8, list: '\u0001' }).split('\u0001');
+    return `<p class="hl-line" id="hl-weekdays">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(shown)}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>`;
   }
 
   /** Una lista de filas; cada una lleva a su rama en el grafo. */
@@ -2295,6 +2331,68 @@
     return `<section class="hl-sec" id="hl-dependabot"><h3>${U.esc(t('health.dependabot'))}</h3>${body}</section>`;
   }
 
+  /** Los avisos de seguridad publicados del repo (ítem 237): cuántos hay por gravedad (o una línea que dice que no hay
+      ninguno) y los últimos 5, cada uno con su gravedad, su CVE (o su GHSA si no tiene) y su fecha; cada fila lleva a la
+      página del aviso, salvo en la demo. Con un fallo, lo dice; sin consulta, no sale. El resumen lo escribió alguien: va
+      como texto. */
+  const ADVISORY_LEVEL = { critical: 'health.advisoryCritical', high: 'health.advisoryHigh', medium: 'health.advisoryMedium', low: 'health.advisoryLow' };
+  function advisoriesHtml(a) {
+    if (!a) return '';
+    if (a.state !== 'ok') return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))}</h3><p class="hl-none" id="hl-advisories-error">${U.esc(t('health.advisoriesError'))}</p></section>`;
+    if (!a.total) return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))}</h3><p class="hl-line" id="hl-advisories-zero">${U.esc(t('health.advisoriesZero'))}</p></section>`;
+    const rows = a.rows
+      .map((r) => {
+        const aside = [t(ADVISORY_LEVEL[r.severity] || 'health.advisoryUnknown'), r.cve || r.ghsa, r.published ? U.fmtDate(r.published) : ''].filter(Boolean).join(' · ');
+        const body = `<span class="hl-main">${U.esc(r.summary)}</span><span class="hl-aside"><span class="hl-sev hl-sev-${r.severity || 'unknown'}">${U.esc(aside)}</span></span>`;
+        return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.ghsa)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.ghsa)}">${body}</span>`}</li>`;
+      })
+      .join('');
+    const count = `<p class="hl-line" id="hl-advisories-count">${U.esc(t('health.advisoriesCount', { n: U.fmtNum(a.total), critical: U.fmtNum(a.critical), high: U.fmtNum(a.high), medium: U.fmtNum(a.medium), low: U.fmtNum(a.low) }) + (a.unknown ? ` · ${t('health.advisoryUnknown')}: ${U.fmtNum(a.unknown)}` : ''))}</p>`; // sin gravedad, aparte: así la cuenta suma el total
+    const more = a.more ? `<p class="hl-none" id="hl-advisories-more">${U.esc(t('health.advisoriesMore', { n: U.fmtNum(a.page || a.total) }))}</p>` : '';
+    return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))} <span class="hl-n">${U.fmtNum(a.total)}${a.more ? '+' : ''}</span></h3>${count}${more}<ul class="hl-list" data-list="advisories">${rows}</ul></section>`;
+  }
+
+  /** Los hitos abiertos de GitHub (ítem 236): hasta 10, el de fecha más cercana primero, cada uno con su avance (issues
+      cerrados sobre el total), su fecha y, si ya pasó, «venció»; cada fila lleva a la página del hito, salvo en la demo.
+      Con un fallo, lo dice; sin consulta o sin hitos, no sale. El título lo escribió alguien: va como texto. */
+  function milestonesHtml(m) {
+    if (!m) return '';
+    if (m.state !== 'ok') return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))}</h3><p class="hl-none" id="hl-milestones-error">${U.esc(t('health.milestonesError'))}</p></section>`;
+    const rows = m.rows
+      .map((r) => {
+        const progress = r.total ? t('health.milestoneProgress', { closed: U.fmtNum(r.closed), total: U.fmtNum(r.total), pct: U.fmtNum(r.pct) }) : t('health.milestoneEmpty');
+        const when = r.due ? t(r.overdue ? 'health.milestoneOverdue' : 'health.milestoneDue', { date: U.fmtDate(r.due) }) : t('health.milestoneNoDue');
+        const body = `<span class="hl-main">${U.esc(r.title)}</span><span class="hl-aside">${U.esc(progress)} · <span class="${r.overdue ? 'hl-overdue' : 'hl-due'}">${U.esc(when)}</span></span>`;
+        return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
+      })
+      .join('');
+    const tail = m.more || m.hidden ? t(m.more ? 'health.milestonesMany' : 'health.milestonesMore', { n: U.fmtNum(m.rows.length + m.hidden), shown: U.fmtNum(m.rows.length) }) : '';
+    return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}</section>`;
+  }
+
+  /** Las discusiones de GitHub sin respuesta (ítem 238): cuántas hay y las más viejas, cada una con su categoría y hace
+      cuánto se abrió; cada fila lleva a su página, salvo en la demo. Sin token, ninguna o con un fallo, lo dice; sin
+      consulta o sin discusiones, no sale. El título y la categoría los escribió alguien: van como texto. */
+  function discussionsHtml(d) {
+    if (!d) return '';
+    const head = (n) => `<h3>${U.esc(t('health.discussions'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    const note = (id, key, p) => `<p class="hl-none" id="hl-discussions-${id}">${U.esc(t(key, p))}</p>`;
+    if (d.state === 'notoken') return `<section class="hl-sec" id="hl-discussions">${head('')}${note('notoken', 'health.discussionsNoToken')}</section>`;
+    if (d.state !== 'ok') return `<section class="hl-sec" id="hl-discussions">${head('')}${note('error', 'health.discussionsError')}</section>`;
+    if (!d.total) return `<section class="hl-sec" id="hl-discussions">${head('0')}${note('zero', 'health.discussionsZero')}</section>`;
+    const now = Date.now();
+    const rows = d.rows
+      .map((r) => {
+        const aside = [r.category, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · ');
+        const body = `<span class="hl-main">${U.esc(r.title)}</span>${aside ? `<span class="hl-aside">${U.esc(aside)}</span>` : ''}`;
+        return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
+      })
+      .join('');
+    const n = U.fmtNum(d.total) + (d.more ? '+' : '');
+    const tail = d.more || d.total > d.rows.length ? note('oldest', 'health.discussionsOldest', { shown: U.fmtNum(d.rows.length) }) : '';
+    return `<section class="hl-sec" id="hl-discussions">${head(n)}<ul class="hl-list" data-list="discussions">${rows}</ul>${tail}</section>`;
+  }
+
   /** La firma de un commit en palabras (ítem 230), para las filas de la salud: sin firma, o firmado sin verificar con el
       motivo que da GitHub. */
   const sigText = (r) => (r.state === 'UNSIGNED' ? t('tip.sigNone') : t('tip.sigBad', { reason: r.state }));
@@ -2343,7 +2441,7 @@
       `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
-      }${weeklyLines(h.pace, showForks)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${
         h.dora.deploys30 || h.dora.gap != null || h.dora.lead != null || h.dora.weeks.some(Boolean)
@@ -2358,7 +2456,10 @@
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
       signedHtml(h.signed) +
+      milestonesHtml(h.milestones) +
+      discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
+      advisoriesHtml(h.advisories) +
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-cmp"><h3>${U.esc(t('cmp.title'))}</h3><p class="hl-none">${U.esc(t('cmp.help'))}</p><div class="sr-row"><select id="cmp-a" aria-label="${U.esc(t('cmp.a'))}"></select><select id="cmp-b" aria-label="${U.esc(t('cmp.b'))}"></select></div><button type="button" class="btn btn-ghost" id="cmp-go">${U.esc(t('cmp.go'))}</button><div id="cmp-out" role="status" aria-live="polite"></div></section>` +
@@ -2580,7 +2681,7 @@
   const DIGEST_COLORS = { bg: '#0e1514', fg: '#e6efed', dim: '#93a5a1', accent: '#4ade80' };
   const digestLabels = () => {
     const label = (k) => t('digest.' + k);
-    return { head: label('head'), commits: label('commits'), perday: label('perday'), newcomers: label('newcomers'), newbranches: label('newbranches'), merged: label('merged'), mergers: label('mergers'), opened: label('opened'), openers: label('openers'), closed: label('closed'), closers: label('closers'), dropped: label('dropped'), releases: label('releases'), tags: label('tags'), people: label('people'), branch: label('branch') };
+    return { head: label('head'), commits: label('commits'), perday: label('perday'), newcomers: label('newcomers'), newbranches: label('newbranches'), newstars: label('newstars'), newforks: label('newforks'), merged: label('merged'), mergers: label('mergers'), opened: label('opened'), openers: label('openers'), closed: label('closed'), closers: label('closers'), dropped: label('dropped'), releases: label('releases'), tags: label('tags'), people: label('people'), branch: label('branch') };
   };
 
   /** El resumen de la semana (js/digest.js): se arma con lo ya cargado, se copia o se baja como .md. */
@@ -2638,6 +2739,9 @@
     if (asked.syncDeployStatuses && asked.data.deploys?.size) asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
     if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
+    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
+    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
+    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
     if (asked.syncFirstCommits) {
       const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
       asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
@@ -3368,7 +3472,7 @@
   el.agentsGraph.addEventListener('change', () => setAgentGraph(el.agentsGraph.checked));
   $('#ag-key-close').addEventListener('click', () => {
     setAgentGraph(false);
-    (el.agentsBtn.offsetParent ? el.agentsBtn : shownGraph().wrap)?.focus?.({ preventScroll: true }); // el foco no cae a <body>
+    (el.agentsBtn.offsetParent ? el.agentsBtn : $('#more-btn').offsetParent ? $('#more-btn') : shownGraph().wrap)?.focus?.({ preventScroll: true }); // el foco no cae a <body>
   });
   el.agKeyFold.addEventListener('click', () => {
     foldAgentKey(!agKeyOpen);
@@ -3688,7 +3792,9 @@
     setText(el.stBitTrend, d ? `${d > 0 ? '▲' : '▼'}${U.fmtNum(Math.abs(d))}` : '');
     el.stBitTrend.className = `bt-trend${d > 0 ? ' up' : d < 0 ? ' down' : ''}`;
     setText(el.stBitSub, `${t('status.live')} · ${t('bitacora.cardFindings', { n: b.findings.length })}`);
-    el.stBit.setAttribute('aria-label', `${t('bitacora.card', { n: b.n })}. ${t('bitacora.score', { score: b.score.total, trend: bitTrend(b) })} ${t('bitacora.cardFindings', { n: b.findings.length })}.`);
+    // el nombre es lo que se ve (número, nota, ▲2, hallazgos), para quien la maneja por voz (WCAG 2.5.3); la nota
+    // explicada, de descripción
+    setText(el.stBitDesc, t('bitacora.score', { score: b.score.total, trend: bitTrend(b) }));
   }
 
   /** El panel entero. Las secciones solo se reemplazan si cambiaron y nadie está parado con el foco en ellas. */
@@ -3832,6 +3938,57 @@
     else lp.dialog.removeAttribute('open');
   }
   $('#loop-btn').addEventListener('click', openLoopPrompt);
+
+  // el menú «Más» (pedido GraphBranch#435): un <details> con lo secundario de la barra, cada acción con su nombre.
+  // Se cierra al elegir una acción, con Esc o con un clic afuera. Al elegir, el foco vuelve a «Más» (su botón ya no
+  // se ve): enseguida, si la acción no abrió un diálogo, o cuando este se cierra (el navegador lo devolvería al botón
+  // escondido, y caería en <body>).
+  {
+    const more = $('#more-menu');
+    const summary = $('#more-btn');
+    const close = (focus) => {
+      if (!more.open) return;
+      more.open = false;
+      if (focus) summary.focus({ preventScroll: true });
+    };
+    // en una barra angosta «Más» puede quedar al principio de su fila y el panel, alineado a su final, salirse de
+    // la pantalla: al abrirlo se corre lo justo para que entre (con transform, igual en los dos sentidos de escritura)
+    const panel = $('#more-panel');
+    more.addEventListener('toggle', () => {
+      panel.style.transform = '';
+      if (!more.open) return;
+      const r = panel.getBoundingClientRect();
+      const dx = Math.max(0, 8 - r.left) - Math.max(0, r.right - (innerWidth - 8));
+      if (dx) panel.style.transform = `translateX(${Math.round(dx)}px)`;
+    });
+    let volver = false;
+    $('#more-panel').addEventListener('click', (e) => {
+      if (!more.open || !e.target.closest('button')) return; // la paleta de comandos los pulsa con el menú cerrado
+      // los oyentes del botón ya corrieron (el clic llega aquí al subir): si abrió un diálogo, ya está abierto
+      volver = !!document.querySelector('dialog[open]');
+      close(false);
+      const a = document.activeElement;
+      if (!volver && (!a || a === document.body || more.contains(a))) summary.focus({ preventScroll: true });
+    });
+    for (const d of document.querySelectorAll('dialog')) {
+      d.addEventListener('close', () => {
+        if (!volver) return;
+        volver = false;
+        // el foco queda en <body>, en el diálogo ya cerrado o en el botón escondido del menú: se lleva a «Más»
+        const a = document.activeElement;
+        if (!a || a === document.body || a.closest('dialog:not([open])') || more.contains(a)) summary.focus({ preventScroll: true });
+      });
+    }
+    document.addEventListener('pointerdown', (e) => {
+      if (more.open && !more.contains(e.target) && !e.target.closest?.('dialog')) close(false);
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !more.open || document.querySelector('dialog[open]')) return;
+      const inside = more.contains(document.activeElement);
+      close(inside);
+      if (inside) e.preventDefault();
+    });
+  }
   $('#bt-loop').addEventListener('click', () => {
     closeBitacora();
     openLoopPrompt();
@@ -3868,6 +4025,7 @@
     showAllEl: $('#textview-showall'),
     text: (k, p) => t(k, p),
     ago: (ms) => U.timeAgo(ms),
+    num: (n) => U.fmtNum(n),
     canHide: () => !allOn, // en la vista conjunta no se ocultan ramas (como en el grafo)
     onView: (name, how) => {
       onBranchView(name, how);
@@ -3943,6 +4101,81 @@
     if (q) textview.setFilter(q);
   }
   $('#textview-close').addEventListener('click', closeTextview);
+
+  /* ---------- el tablero de un GitHub Project: ?project=dueño/N (ver project.js), de solo lectura ---------- */
+  let wantProject = null; // { owner, number } de la URL: sin él, ni botón ni consulta
+  let initialProject = false; // se abre solo una vez, en cuanto el repo a la vista tiene grafo
+  el.project = $('#project');
+  el.projectBody = $('#project-body');
+  el.projectBtn = $('#project-btn');
+  function closeProject() {
+    if (typeof el.project.close === 'function') el.project.close();
+    else el.project.removeAttribute('open');
+  }
+  /** Una línea de aviso del tablero (sin project que mostrar, o una nota sobre el que se muestra). */
+  const pjNote = (id, key, params) => `<p class="hl-none" id="pj-${id}">${U.esc(t(key, params))}</p>`;
+  function renderProject() {
+    const want = wantProject;
+    const d = source?.data?.project;
+    const key = want ? want.owner.toLowerCase() + '/' + want.number : '';
+    let html;
+    if (!want) html = '';
+    else if (!source?.syncProject) html = pjNote('unsupported', 'project.unsupported');
+    else if (!d || d.key !== key) html = pjNote('busy', 'project.busy');
+    else if (d.state !== 'ok') html = pjNote(d.state, { notoken: 'project.notoken', scope: 'project.scope', denied: 'project.denied', none: 'project.none' }[d.state] || 'project.error');
+    else {
+      const loaded = source.data.branches;
+      const item = (it, i, c) => {
+        const ref = it.number ? '#' + it.number : '';
+        const kind = it.kind === 'pr' ? t('project.pr') : it.kind === 'issue' ? t('project.issue') : t('project.draft');
+        const meta = [kind + (ref ? ' ' + ref : ''), it.repo && it.repo.toLowerCase() !== (source.data.repo.owner + '/' + source.data.repo.name).toLowerCase() ? '\u2068' + it.repo + '\u2069' : '', it.draft ? t('project.prDraft') : '', it.state === 'closed' || it.state === 'merged' ? t('project.' + it.state) : ''].filter(Boolean).join(' · ');
+        const main = `<span class="hl-main">${U.esc(it.title || ref || '—')}</span><span class="hl-aside">${U.esc(meta)}</span>`;
+        const row = it.url ? `<a class="hl-row" href="${U.esc(U.safeUrl(it.url))}" target="_blank" rel="noopener noreferrer">${main}</a>` : `<span class="hl-row">${main}</span>`;
+        const go = it.branch && loaded?.has(it.branch) ? `<button type="button" class="btn pj-go" data-col="${c}" data-go="${i}">${U.esc(t('project.goBranch', { branch: '\u2068' + it.branch + '\u2069' }))}</button>` : '';
+        return `<li class="pj-item">${row}${go}</li>`;
+      };
+      const cols = d.columns
+        .map((col, c) => {
+          const name = col.none ? t('project.noStatus') : col.name;
+          const id = 'pj-col-' + c;
+          return `<section class="pj-col" aria-labelledby="${id}"><h3 id="${id}">${U.esc(name)} <span class="hl-n">${U.fmtNum(col.items.length)}</span></h3>${col.items.length ? `<ul class="hl-list">${col.items.map((it, i) => item(it, i, c)).join('')}</ul>` : `<p class="hl-none">${U.esc(t('project.empty'))}</p>`}</section>`;
+        })
+        .join('');
+      const head = `<p class="hl-line pj-name" id="pj-name">${d.url ? `<a href="${U.esc(U.safeUrl(d.url))}" target="_blank" rel="noopener noreferrer">${U.esc(d.title || key)}</a>` : U.esc(d.title || key)} <span class="hl-n">${U.fmtNum(d.total)}${d.more ? '+' : ''}</span></p>`;
+      html =
+        head +
+        (d.redacted ? pjNote('redacted', 'project.redacted', { n: U.fmtNum(d.redacted) }) : '') +
+        (d.more ? pjNote('more', 'project.more', { n: U.fmtNum(GB.project.PAGE) }) : '') +
+        (d.columns.length ? `<div class="pj-cols">${cols}</div>` : pjNote('empty', 'project.emptyBoard'));
+    }
+    el.projectBody.innerHTML = html;
+    el.projectBody.querySelectorAll('.pj-go').forEach((b) =>
+      b.addEventListener('click', () => {
+        const it = d.columns[Number(b.dataset.col)]?.items[Number(b.dataset.go)];
+        if (!it?.branch) return;
+        closeProject();
+        shownGraph().focusBranch(it.branch);
+      }),
+    );
+  }
+  /** Abre el tablero del project de la URL y lo pide a la fuente (una consulta, con token; la demo lo fabrica). */
+  function openProject() {
+    initialProject = false;
+    if (!wantProject) return;
+    renderProject();
+    const asked = source;
+    if (asked?.syncProject)
+      asked.syncProject(wantProject.owner, wantProject.number).then(
+        (ran) => ran && source === asked && el.project.open && renderProject(),
+        () => source === asked && el.project.open && !source.data.project && (el.projectBody.innerHTML = pjNote('error', 'project.error')), // la cuota o un corte: lo dice en vez de quedar «cargando»
+      );
+    if (!el.project.open) {
+      if (typeof el.project.showModal === 'function') el.project.showModal();
+      else el.project.setAttribute('open', '');
+    }
+  }
+  el.projectBtn.addEventListener('click', openProject);
+  $('#project-close').addEventListener('click', closeProject);
 
   /* ---------- constelación: cada repo seguido, una galaxia (ver constellation.js) ---------- */
   const constellation = GB.constellation.mount($('#constellation-body'), {
@@ -4081,6 +4314,10 @@
     });
     // el botón de la barra: la misma paleta, para quien no sabe del atajo (que se ve a su lado: ⌘K en Mac)
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')) $('#cmdk-kbd').textContent = '⌘K';
+    // su nombre empieza por el atajo que se ve en él, para quien lo dice por voz (WCAG 2.5.3): «Ctrl K, Paleta de comandos»
+    const cmdkName = () => $('#cmdk-btn').setAttribute('aria-label', `${$('#cmdk-kbd').textContent}, ${t('cmdk.title')}`);
+    cmdkName();
+    i18n.onChange(cmdkName);
     $('#cmdk-btn').addEventListener('click', () => palette.open());
   } else $('#cmdk-btn').hidden = true;
   $('#search-input').addEventListener('input', () => {
@@ -4329,7 +4566,7 @@
     el.stBitScore.textContent = '–';
     el.stBitTrend.textContent = '';
     el.stBitSub.textContent = '';
-    el.stBit.removeAttribute('aria-label');
+    el.stBitDesc.textContent = '';
     el.stBit.hidden = !bitOn();
   }
 
@@ -4419,7 +4656,7 @@
     } else if (kind === 'empty') {
       o.innerHTML = `<div class="ov-card"><p class="ov-title">${U.esc(t('overlay.empty.title'))}</p><p>${U.esc(t('overlay.empty.body'))}</p></div>`;
     } else {
-      const settingsOk = fatal && !HOST && source?.host !== 'huggingface'; // el Hub de Hugging Face no tiene token en Ajustes: no hay nada que cambiar ahí
+      const settingsOk = fatal && !HOST && !['huggingface', 'gerrit'].includes(source?.host); // el Hub de Hugging Face y Gerrit no tienen token en Ajustes: no hay nada que cambiar ahí
       o.innerHTML = `<div class="ov-card" role="alert">
           <p class="ov-title">${U.esc(t('overlay.error.title'))}</p>
           <p>${U.esc(i18n.text(message))}</p>
@@ -4679,6 +4916,7 @@
 
   /** Entra o sale del modo TV. `user`: viene de un clic (solo así se puede pedir pantalla completa). */
   function setTV(on, user = false) {
+    if (on) $('#more-menu').open = false; // el modo TV esconde la barra: el menú «Más» no queda abierto detrás
     if (tv.on === on) return;
     tv.on = on;
     const root = document.documentElement;
@@ -4944,6 +5182,10 @@
     }
     el.depth.value = settings.depth;
     el.marks.checked = settings.marks;
+    // el sitio de Jira es del repo a la vista (ítem 244): sin repo, el campo no se ve
+    el.jiraField.hidden = !active || allOn;
+    el.jiraRepo.textContent = active && !allOn ? nameOf(active) : '';
+    el.jiraInput.value = active && !allOn ? GB.jira.siteFor(active.key) || '' : '';
     errorReports.show();
     for (const f of hookFields) {
       f.input.value = hookUrls[f.service];
@@ -5027,7 +5269,7 @@
   const hookFields = !desktop
     ? []
     : GB.hooks.SERVICES.map((service) => {
-        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams' }[service];
+        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost' }[service];
         const row = document.createElement('div');
         row.className = 'field hook';
         const events = GB.hooks.EVENTS.map(
@@ -5036,7 +5278,7 @@
         row.innerHTML = `
           <label for="hook-${service}">${U.esc(t('settings.webhook', { service: name }))} <span class="opt">${U.esc(t('settings.optional'))}</span></label>
           <div class="field-row">
-            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…' }[service]}">
+            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…' }[service]}">
             <button type="button" class="btn btn-ghost hook-toggle"></button>
             <button type="button" class="btn btn-ghost hook-test">${U.esc(t('settings.hooksTest'))}</button>
           </div>
@@ -5273,13 +5515,19 @@
       desktop.setToken(hookUrls[f.service], f.service).catch((err) => console.error('No se pudo guardar el webhook:', err));
     }
     if (hookFields.length) U.store.set('hooks', hookPrefs);
+    if (active && !allOn && !el.jiraField.hidden) {
+      // sin consultas: la ficha y el panel de actividad vuelven a armar sus enlaces con el sitio nuevo
+      const jira = GB.jira.setSite(active.key, el.jiraInput.value);
+      for (const g of [graph2d, graph3d]) if (g?.ctx) g.ctx.jira = jira;
+      feed.relocalize();
+    }
     errorReports.save();
     closeSettings();
     renderMineBtn();
     // se reconecta lo que cambió: un token de GitLab nuevo no gasta la cuota de GitHub. Si no cambió
     // nada, todo, como dice el botón
     const changed = (tab) =>
-      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
+      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
     if (realTabs().length) reconnectAll(realTabs().some(changed) ? changed : undefined);
     else el.tokenBanner.hidden = true;
     // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida
@@ -5361,6 +5609,7 @@
     el.langSelect.value = i18n.locale;
     const current = i18n.locales.find((l) => l.code === i18n.locale);
     el.langBtn.title = `${t('ctl.language')}: ${current ? current.name : i18n.locale}`;
+    $('#lang-code').textContent = i18n.locale.toUpperCase();
   }
 
   fillLanguages();
@@ -5454,6 +5703,9 @@
     initialQuery = EMBED ? '' : GB.search.queryParam(q);
     initialText = !EMBED && GB.textview.openParam(q);
     initialPr = EMBED ? 0 : GB.search.prParam(q);
+    wantProject = EMBED ? null : GB.project.param(q); // ?project=dueño/N: el tablero de ese GitHub Project, junto al grafo
+    initialProject = !!wantProject;
+    el.projectBtn.hidden = !wantProject;
     initialConflicts = !EMBED && GB.health.conflictsParam(q);
     initialTV = !EMBED && !HOST && q.has('tv') && !/^(0|false|no|off)$/i.test(q.get('tv'));
     initialAll = EMBED ? false : GB.overview.allParam(q);

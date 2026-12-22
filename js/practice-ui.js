@@ -32,6 +32,17 @@
         <input class="pr-link" type="text" readonly hidden>
         <div class="pr-log" role="log" aria-live="polite" tabindex="0"></div>
         <p class="pr-status" role="status"></p>
+        <div class="pr-line">
+          <span class="pr-prompt" aria-hidden="true">$ git</span>
+          <input class="pr-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off">
+        </div>
+        <div class="pr-cards" role="toolbar"></div>
+        <div class="pr-areas" role="group">
+          <div class="pr-area" data-area="work"><p class="pr-area-h" id="pr-area-work"></p><ul aria-labelledby="pr-area-work" tabindex="0"></ul></div>
+          <div class="pr-area" data-area="index"><p class="pr-area-h" id="pr-area-index"></p><ul aria-labelledby="pr-area-index" tabindex="0"></ul></div>
+          <div class="pr-area" data-area="head"><p class="pr-area-h" id="pr-area-head"></p><ul aria-labelledby="pr-area-head" tabindex="0"></ul></div>
+        </div>
+        <!-- crear un ejercicio propio va al final, plegado y aparte: no se confunde con la línea de comandos (pedido GraphBranch#437) -->
         <details class="pr-make">
           <summary></summary>
           <label><span class="pr-l-title"></span><input class="pr-m-title" type="text" maxlength="60"></label>
@@ -43,17 +54,7 @@
           <p class="pr-m-help"></p>
           <p class="pr-m-err" role="alert"></p>
           <button type="button" class="btn pr-m-go"></button>
-        </details>
-        <div class="pr-line">
-          <span class="pr-prompt" aria-hidden="true">$ git</span>
-          <input class="pr-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off">
-        </div>
-        <div class="pr-cards" role="toolbar"></div>
-        <div class="pr-areas" role="group">
-          <div class="pr-area" data-area="work"><p class="pr-area-h" id="pr-area-work"></p><ul aria-labelledby="pr-area-work" tabindex="0"></ul></div>
-          <div class="pr-area" data-area="index"><p class="pr-area-h" id="pr-area-index"></p><ul aria-labelledby="pr-area-index" tabindex="0"></ul></div>
-          <div class="pr-area" data-area="head"><p class="pr-area-h" id="pr-area-head"></p><ul aria-labelledby="pr-area-head" tabindex="0"></ul></div>
-        </div>`;
+        </details>`;
       this.sel = root.querySelector('.pr-ex');
       this.restart = root.querySelector('.pr-restart');
       this.share = root.querySelector('.pr-share');
@@ -92,6 +93,16 @@
         if (ev.key === 'Enter') {
           // con más de un campo el formulario ya no envía solo al pulsar Enter
           ev.preventDefault();
+          this.submit();
+          return;
+        }
+        // Ctrl+Z (⌘Z en Mac) con la línea vacía deshace el último comando; con texto, deshace lo escrito, como siempre. Con un
+        // teclado no latino (ruso, griego, árabe…) `key` es la letra de esa distribución: vale la tecla física de la Z
+        const z = ev.key.toLowerCase() === 'z' || (ev.code === 'KeyZ' && !/^[a-z]$/i.test(ev.key));
+        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && z && !this.input.value) {
+          ev.preventDefault();
+          if (ev.repeat) return; // sostenida no deshace de a ráfagas: una pulsación, un comando
+          this.input.value = 'undo';
           this.submit();
           return;
         }

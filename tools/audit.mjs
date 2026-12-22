@@ -47,6 +47,7 @@ export const TIPOS = {
   trampa: { prioridad: 'Alta', subtipo: 'Accesibilidad', puerta: true, que: 'trampa de teclado: Tab no sale de un par de elementos' },
   desborde: { prioridad: 'Media', subtipo: 'Errores', puerta: true, que: 'la página es más ancha que la pantalla' },
   'sin-nombre': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'control sin nombre accesible' },
+  'nombre-visible': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'el nombre accesible no contiene el texto visible del control (WCAG 2.5.3)' },
   'id-duplicado': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'id repetido (rompe aria-labelledby, label for y los anclajes)' },
   'foco-oculto': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'elemento enfocable dentro de aria-hidden' },
   'foco-invisible': { prioridad: 'Media', subtipo: 'Accesibilidad', puerta: true, que: 'Tab lleva el foco a algo que no se ve' },
@@ -66,7 +67,7 @@ export const TIPOS = {
 /** Presupuestos de las medidas en un Chromium sin GPU (SwiftShader), como el de las sesiones del loop.
     Medido el 2026-10-13 sobre f7749bd: carga 2,9 s, 3 tareas largas (2,3 s), 1.113 nodos, 4,3 cuadros
     por segundo en 3D y 38 en 2D. Con margen para no saltar por ruido: se pasan si algo se rompió. */
-export const PRESUPUESTO = { cargaMs: 6000, tareasLargasMs: 4000, nodosDOM: 4000, heapMB: 150, fps3d: 2, fps2d: 10 };
+export const PRESUPUESTO = { cargaMs: 6000, tareasLargasMs: 2500, nodosDOM: 4000, heapMB: 150, fps3d: 2, fps2d: 10 };
 
 /** Consultas de más que la puerta tolera sobre la base: según si la historia de las otras ramas llega
     antes o después de que termine la ventana, abrir el repo simulado costó 5 o 7 (medido el 2026-10-13). */
@@ -119,9 +120,28 @@ export function comparar(hallazgos, base, medidas = {}) {
   return { nuevos, resueltos: [...conocidas].filter((k) => !vistas.has(k)) };
 }
 
+/** Las medidas de las tareas largas, partidas en la carga y la ventana en que se miden los cuadros por segundo
+    (iteración 347). Sin GPU, el 3D dibuja cerca de 20 cuadros por segundo, y un cuadro de más de 50 ms es una tarea
+    larga: contadas juntas, la misma versión daba 2015 ms (29 tareas) o 4390 (67) según el cuadro cayera a un lado u otro
+    de los 50 ms, y pasaba el presupuesto por eso. La suma de la carga (`tareasLargasMs`, `tareasLargas`) es lo que se
+    juzga y se compara; la de la ventana (`tareasLargasVentanaMs`) queda informativa: esos cuadros ya los mide `fps3d`. La
+    mayor (`tareaLargaMaxMs`) es la de toda la medida, carga y ventana: si el estreno de los programas del 3D (la
+    regresión de la iteración 323) cae dentro de la ventana, se sigue viendo. El observador de tareas largas avisa un
+    poco después de que terminan: una de la carga que todavía no llegó al empezar la ventana cuenta como de la ventana.
+    `carga` y `fin` son las cuentas acumuladas ({ n, ms, max }) al empezar y al terminar la ventana. */
+export function medidasTareas(carga, fin) {
+  return {
+    tareasLargasMs: Math.round(carga.ms),
+    tareasLargas: carga.n,
+    tareaLargaMaxMs: Math.round(Math.max(carga.max, fin.max)), // la mayor, de toda la medida: el primer cuadro 3D puede caer en la ventana
+    tareasLargasVentanaMs: Math.round(Math.max(0, fin.ms - carga.ms)),
+    tareasLargasVentana: Math.max(0, fin.n - carga.n),
+  };
+}
+
 /** Las medidas de dos informes, con su diferencia en porcentaje (positivo = peor). */
 export function compararMedidas(antes, ahora) {
-  const sube = { cargaMs: true, tareasLargasMs: true, nodosDOM: true, heapMB: true, consultas: true, consultasCarga: true, fps3d: false, fps2d: false, escena3dUs: true, etiquetas3dUs: true, programas3d: true };
+  const sube = { cargaMs: true, tareasLargasMs: true, tareaLargaMaxMs: true, nodosDOM: true, heapMB: true, consultas: true, consultasCarga: true, fps3d: false, fps2d: false, escena3dUs: true, etiquetas3dUs: true, programas3d: true };
   return Object.keys(sube)
     .filter((k) => typeof antes?.[k] === 'number' && typeof ahora?.[k] === 'number')
     .map((k) => {
@@ -208,7 +228,7 @@ export function instrumentar(estado) {
   const ESTADO = new Set(estado);
   window.__audit = {
     csp: [],
-    tareas: { n: 0, ms: 0 },
+    tareas: { n: 0, ms: 0, max: 0 },
     programas: 0,
     firma(el) {
       const partes = [];
@@ -222,6 +242,14 @@ export function instrumentar(estado) {
         partes.unshift(e.tagName.toLowerCase() + (cls.length ? '.' + cls.join('.') : '') + (rol ? `[role=${rol}]` : ''));
       }
       return partes.join(' > ') || el.tagName.toLowerCase();
+    },
+    /** WCAG 2.5.3 (etiqueta en el nombre), como la regla label-content-name-mismatch de axe: el nombre contiene el
+        texto que se ve, sin mayúsculas, signos ni símbolos (⌘, ▲, ✓, «#», «/»). Quien maneja la página por voz
+        dice lo que ve. Sin letras ni cifras a la vista (un ícono), no hay nada que contener. */
+    etiquetaEnNombre(nombre, visible) {
+      const limpio = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const v = limpio(visible);
+      return !v || limpio(nombre).includes(v);
     },
   };
   document.addEventListener('securitypolicyviolation', (e) => window.__audit.csp.push(`${e.violatedDirective} ${e.blockedURI || ''}`.trim()));
@@ -241,6 +269,8 @@ export function instrumentar(estado) {
       for (const e of l.getEntries()) {
         window.__audit.tareas.n++;
         window.__audit.tareas.ms += e.duration;
+        // la mayor: lo que la página estuvo sin responder de un tirón (el primer cuadro 3D, pendiente 25)
+        window.__audit.tareas.max = Math.max(window.__audit.tareas.max, e.duration);
       }
     }).observe({ type: 'longtask', buffered: true });
   } catch {
@@ -272,6 +302,13 @@ function revisar({ ambito, rtl }) {
     if (n.tagName.toLowerCase() === 'svg') return n.querySelector('title')?.textContent || '';
     return [...n.childNodes].map(texto).join(' ');
   };
+  // el texto que se ve dentro de un control, aunque esté en aria-hidden (se ve igual: ⌘K, una cifra); no el sr-only
+  const aLaVista = (el) => {
+    const out = [];
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.data.trim() && visible(n.parentElement, 2)) out.push(n.data);
+    return out.join(' ');
+  };
   const nombre = (el) => {
     const by = el.getAttribute('aria-labelledby');
     if (by) {
@@ -296,12 +333,19 @@ function revisar({ ambito, rtl }) {
     return (el.getAttribute('title') || el.getAttribute('placeholder') || '').trim();
   };
   const INTERACTIVOS = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch], [role=menuitem], [role=option], [tabindex]:not([tabindex="-1"])';
+  const DESDE_CONTENIDO = 'button, a[href], summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch], [role=radio], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=treeitem]';
   const enfocable = (el) => el.matches('button, a[href], input, select, textarea, summary, [tabindex]') && !el.disabled && el.tabIndex >= 0;
 
   // controles: nombre accesible y tamaño del objetivo
   for (const el of raiz.querySelectorAll(INTERACTIVOS)) {
     if (!visible(el) && !(el.matches('select, input') && visible(el.parentElement))) continue;
     if (!nombre(el)) out.push({ tipo: 'sin-nombre', donde: firma(el) });
+    // solo los controles que toman el nombre de su contenido (botón, enlace, pestaña…), como axe: un contenedor
+    // enfocable (el lienzo 3D, una lista con scroll) se nombra aparte de lo que muestra
+    else if ((el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) && el.matches(DESDE_CONTENIDO)) {
+      const vista = aLaVista(el);
+      if (!window.__audit.etiquetaEnNombre(nombre(el), vista)) out.push({ tipo: 'nombre-visible', donde: firma(el), detalle: `«${vista.replace(/\s+/g, ' ').trim().slice(0, 40)}» no está en «${nombre(el).slice(0, 60)}»` });
+    }
     if (!visible(el)) continue;
     let r = el.getBoundingClientRect();
     // una casilla con su etiqueta se pulsa en las dos: cuenta la caja que las abarca
@@ -545,6 +589,10 @@ export function escenarios({ langs = false, completa = false } = {}) {
           ['#settings-btn', '#settings'],
           ['#trophy-btn', '#trophies'],
         ]) {
+          // las acciones del menú «Más» (pedido GraphBranch#435) se alcanzan abriéndolo, y el foco vuelve a «Más»
+          const enMas = await ctx.page.evaluate((b) => !!document.querySelector(b)?.closest('#more-menu'), boton);
+          if (enMas && !(await ctx.page.evaluate(() => document.querySelector('#more-menu').open))) await ctx.page.click('#more-btn');
+          const vuelve = enMas ? '#more-btn' : boton;
           if (!(await ctx.page.locator(boton).isVisible())) continue;
           await ctx.page.focus(boton);
           await ctx.page.keyboard.press('Enter');
@@ -553,7 +601,7 @@ export function escenarios({ langs = false, completa = false } = {}) {
           await ctx.revisar(dialogo);
           await ctx.page.keyboard.press('Escape');
           await ctx.page.waitForSelector(`${dialogo}:not([open])`, { state: 'attached', timeout: 5000 });
-          if (!(await ctx.page.evaluate((b) => document.activeElement === document.querySelector(b), boton))) ctx.add([{ tipo: 'dialogo-foco', donde: dialogo, detalle: 'al cerrarse, el foco no vuelve al botón' }]);
+          if (!(await ctx.page.evaluate((b) => document.activeElement === document.querySelector(b), vuelve))) ctx.add([{ tipo: 'dialogo-foco', donde: dialogo, detalle: 'al cerrarse, el foco no vuelve al botón' }]);
         }
       },
     },
@@ -802,10 +850,11 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
             new Promise((ok) => {
               let n = 0;
               const t0 = performance.now();
+              const carga = { ...window.__audit.tareas }; // las de la carga: lo que pasó antes de esta ventana
               const f = () => {
                 n++;
                 if (performance.now() - t0 < 3000) return requestAnimationFrame(f);
-                ok({ fps: (n * 1000) / (performance.now() - t0), nodos: document.getElementsByTagName('*').length, heap: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null, tareas: window.__audit.tareas, programas: window.__audit.programas });
+                ok({ fps: (n * 1000) / (performance.now() - t0), nodos: document.getElementsByTagName('*').length, heap: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null, carga, tareas: { ...window.__audit.tareas }, programas: window.__audit.programas });
               };
               requestAnimationFrame(f);
             }),
@@ -814,8 +863,7 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
         if (vista !== '3d') return;
         medidas.nodosDOM = m.nodos;
         if (m.heap) medidas.heapMB = Math.round(m.heap);
-        medidas.tareasLargasMs = Math.round(m.tareas.ms);
-        medidas.tareasLargas = m.tareas.n;
+        Object.assign(medidas, medidasTareas(m.carga, m.tareas));
         medidas.programas3d = m.programas;
       },
     };

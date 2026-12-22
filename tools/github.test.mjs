@@ -45,6 +45,7 @@ function load(gh) {
     ctx,
   );
   vm.runInContext(code('agents.js'), ctx, { filename: 'agents.js' });
+  vm.runInContext(code('project.js'), ctx, { filename: 'project.js' }); // el tablero de un GitHub Project (ítem 239)
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('health.js'), ctx, { filename: 'health.js' }); // para ver lo que el panel de salud hace con lo cargado
   return ctx.GB;
@@ -1921,6 +1922,446 @@ test('alertas de Dependabot: la cuota agotada no es «sin permiso», un fallo se
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).dependabot.url, 'https://ghe.example.com/o/r/security/dependabot');
 });
 
+/* Hitos (ítem 236): /milestones, solo al abrir la salud, con token o sin él, y solo lo que muestra la salud. */
+
+const MILESTONES = '/repos/o/r/milestones?state=open&sort=due_on&direction=asc&per_page=100';
+const DAY = 864e5;
+/** Un hito como lo da la API, con la descripción y el creador que la página no guarda. */
+const milestone = (n, extra = {}) => ({
+  url: `https://api.github.com/repos/o/r/milestones/${n}`,
+  html_url: `https://github.com/o/r/milestone/${n}`,
+  number: n,
+  state: 'open',
+  title: `Hito ${n}`,
+  description: 'la descripción entera del hito',
+  creator: { login: 'quien-lo-creo' },
+  open_issues: 3,
+  closed_issues: 1,
+  due_on: null,
+  ...extra,
+});
+const msAsked = (gh) => gh.calls.filter((c) => c.includes('/milestones'));
+
+test('hitos: una consulta al abrir la salud (con ETag, también sin token), los abiertos por fecha y solo lo que se muestra', async () => {
+  for (const token of ['tok', undefined]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    const now = Date.now();
+    const iso = (ms) => new Date(ms).toISOString();
+    let reply = {
+      body: [
+        milestone(1, { title: 'Sin fecha', due_on: null }),
+        milestone(2, { title: 'Vencido', due_on: iso(now - 3 * DAY), open_issues: 2, closed_issues: 6 }),
+        milestone(3, { title: 'Próximo', due_on: iso(now + 5 * DAY) }),
+        milestone(4, { title: 'Sin issues', due_on: iso(now + 40 * DAY), open_issues: 0, closed_issues: 0 }),
+        milestone(5, { title: '  <img src=x onerror=alert(1)>\n  con\tespacios ', due_on: 'no es una fecha', open_issues: -4, closed_issues: 'x' }),
+        milestone(6, { state: 'closed', due_on: iso(now + DAY) }), // cerrado: aunque llegue, no es abierto
+        milestone(7, { title: '   ' }), // sin título: se salta
+        milestone(1.5), // sin número entero: se salta
+        null,
+      ],
+    };
+    const inm = [];
+    gh.override = (path, opts) => {
+      if (!path.includes('/milestones')) return null;
+      inm.push(opts.headers?.['If-None-Match'] || null);
+      return reply;
+    };
+    const { src, errors, GB } = connect(gh, token);
+    await src.cycle();
+    assert.deepEqual(msAsked(gh), [], 'sin abrir la salud no se consulta');
+    assert.equal(await src.syncMilestones(), true);
+    assert.deepEqual(msAsked(gh), [MILESTONES], 'una consulta: los abiertos, por fecha, 100 por página');
+    assert.equal(errors.length, 0);
+    const d = plain(src.data.milestones);
+    assert.deepEqual(d.list.map((m) => m.number), [2, 3, 4, 1, 5], 'con fecha primero (la más cercana, vencidos incluidos) y después sin fecha, por número');
+    assert.equal(d.total, 5);
+    assert.equal(d.more, false);
+    assert.deepEqual(d.list[4], { number: 5, title: '<img src=x onerror=alert(1)> con espacios', open: 0, closed: 0, due: null }, 'una cifra rara cuenta 0 y una fecha rara es sin fecha');
+    const saved = JSON.stringify([d, plain([...src.etags.values()])]);
+    assert.ok(!/descripción|quien-lo-creo|html_url|api\.github/.test(saved), `ni la descripción ni el creador quedan en la página: ${saved}`);
+    const v = plain(GB.health.compute(src.data, [], now).milestones);
+    assert.equal(v.state, 'ok');
+    assert.deepEqual(v.rows.map((r) => [r.number, r.total, r.pct, r.overdue]), [[2, 8, 75, true], [3, 4, 25, false], [4, 0, null, false], [1, 4, 25, false], [5, 0, null, false]]);
+    assert.equal(v.rows[0].url, 'https://github.com/o/r/milestone/2', 'el enlace sale del repo, no de lo que dijo la API');
+    assert.equal(v.hidden, 0);
+    assert.equal(await src.syncMilestones(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    const [a, b] = await Promise.all([src.syncMilestones(), src.syncMilestones()]);
+    assert.deepEqual([a, b], [true, false], 'dos aperturas seguidas: una sola consulta en vuelo');
+    assert.equal(msAsked(gh).length, 2);
+    assert.ok(!inm[0] && inm[1], 'la segunda llevó el ETag de la primera (y la respuesta fue un 304)');
+    assert.deepEqual(plain(src.data.milestones), d, 'el 304 deja lo mismo');
+    // más de 10: se muestran los 10 más cercanos, y se dice cuántos hay; más de una página, también
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    reply = { body: Array.from({ length: 100 }, (_, i) => milestone(i + 1, { due_on: iso(now + (100 - i) * DAY) })), headers: { Link: `<${gh.base}${MILESTONES}&page=2>; rel="next"` } };
+    assert.equal(await src.syncMilestones(), true);
+    const many = GB.health.compute(src.data, [], now).milestones;
+    assert.deepEqual([...many.rows.map((r) => r.number)], [100, 99, 98, 97, 96, 95, 94, 93, 92, 91]);
+    assert.deepEqual([many.hidden, many.more], [90, true]);
+    // ninguno abierto: la sección no sale
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    reply = { body: [] };
+    assert.equal(await src.syncMilestones(), true);
+    assert.equal(GB.health.compute(src.data, [], now).milestones, null, 'sin hitos, nada');
+    assert.equal(errors.length, 0);
+  }
+});
+
+test('hitos: un 404 o un 410 es «sin hitos» y no vuelve a preguntar; un fallo se reintenta; la cuota lanza; en GitHub Enterprise va a su host', async () => {
+  for (const r of [{ status: 404, body: { message: 'Not Found' } }, { status: 410, body: { message: 'Issues are disabled for this repo' } }]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    gh.override = (path) => (path.includes('/milestones') ? r : null);
+    const { src, errors, GB } = connect(gh, 'tok');
+    await src.cycle();
+    assert.equal(await src.syncMilestones(), true);
+    assert.deepEqual(plain(src.data.milestones), { state: 'none' }, `${r.status}`);
+    assert.equal(GB.health.compute(src.data, [], Date.now()).milestones, null, 'la salud no muestra la sección');
+    src.lastPoll.milestones = Date.now() - 24 * 3600e3;
+    assert.equal(await src.syncMilestones(), false, 'en esa visita no vuelve a preguntar');
+    assert.equal(msAsked(gh).length, 1);
+    assert.equal(errors.length, 0, 'el grafo no se entera');
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  gh.override = (path) => (path.includes('/milestones') ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  await assert.rejects(src.syncMilestones(), (err) => err.kind === 'rate');
+  assert.equal(src.data.milestones ?? null, null, 'la cuota no cambia nada');
+  for (const r of [{ status: 500, body: { message: 'Server Error' } }, { body: { message: 'no es una lista' } }]) {
+    src.lastPoll.milestones = Date.now() - 16 * 60000;
+    reply = r;
+    assert.equal(await src.syncMilestones(), true);
+    assert.equal(src.data.milestones.state, 'error', `${r.status || 200}: un fallo`);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).milestones), { state: 'error' });
+    reply = { body: [milestone(1)] };
+    assert.equal(await src.syncMilestones(), true, 'la próxima apertura vuelve a preguntar enseguida');
+    assert.equal(src.data.milestones.list.length, 1);
+  }
+  gh.failOnce = (path) => path.includes('/milestones');
+  src.lastPoll.milestones = Date.now() - 16 * 60000;
+  assert.equal(await src.syncMilestones(), true);
+  assert.equal(src.data.milestones.state, 'error', 'sin red, también un fallo que se reintenta');
+  const ghe = fakeGitHub();
+  ghe.base = GHE;
+  ghe.repo.html_url = 'https://ghe.example.com/o/r';
+  ghe.push('main', 'a1');
+  ghe.override = (path) => (path.includes('/milestones') ? { body: [milestone(2)] } : null);
+  const c = connect(ghe, 'tok', GHE);
+  await c.src.cycle();
+  assert.equal(await c.src.syncMilestones(), true);
+  assert.deepEqual(msAsked(ghe), [MILESTONES]);
+  assert.ok(ghe.urls.filter((u) => u.includes('/milestones')).every((u) => u.startsWith(GHE + '/')));
+  assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).milestones.rows[0].url, 'https://ghe.example.com/o/r/milestone/2');
+});
+
+/* Discusiones sin respuesta (ítem 238): GraphQL `repository.discussions(answered: false)`, solo al abrir la salud y con
+   token, y solo lo que muestra la salud. */
+
+/** Una discusión como la da GraphQL, con lo que la consulta no pide pero un servidor podría mandar igual. */
+const discussion = (n, extra = {}) => ({
+  number: n,
+  title: `Pregunta ${n}`,
+  createdAt: new Date(Date.now() - (100 - n) * DAY).toISOString(),
+  closed: false,
+  isAnswered: false,
+  category: { name: 'Q&A', isAnswerable: true },
+  body: 'el texto entero de la discusión',
+  author: { login: 'quien-pregunta' },
+  ...extra,
+});
+const isDiscussions = (path, opts) => path === '/graphql' && /discussions\(/.test(JSON.parse(opts?.body || '{}').query || '');
+
+test('discusiones sin respuesta: una consulta GraphQL al abrir la salud, con token; las de preguntas, la más vieja primero, y solo lo que se muestra', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const now = Date.now();
+  const iso = (ms) => new Date(ms).toISOString();
+  let reply = {
+    hasDiscussionsEnabled: true,
+    discussions: {
+      pageInfo: { hasNextPage: false },
+      nodes: [
+        discussion(30, { createdAt: iso(now - 2 * DAY), category: { name: 'Ayuda', isAnswerable: true } }),
+        discussion(4, { createdAt: iso(now - 40 * DAY) }),
+        discussion(9, { createdAt: iso(now - 30 * DAY), category: { name: 'Anuncios', isAnswerable: false } }), // un anuncio no espera respuesta
+        discussion(10, { createdAt: iso(now - 20 * DAY), closed: true }), // cerrada: ya no espera
+        discussion(11, { createdAt: iso(now - 19 * DAY), isAnswered: true }), // respondida aunque llegue
+        discussion(12, { createdAt: iso(now - 18 * DAY), title: '  <img src=x onerror=alert(1)>\n  con\tespacios ', category: { name: '  Preguntas\n y  respuestas ', isAnswerable: true } }),
+        discussion(13, { createdAt: 'no es una fecha' }),
+        discussion(14, { title: '   ' }), // sin título: se salta
+        discussion(2.5), // sin número entero: se salta
+        discussion(15, { category: null }), // sin categoría: no se sabe si espera respuesta
+        discussion(16, { createdAt: iso(now - 10 * DAY) }),
+        discussion(17, { createdAt: iso(now - 5 * DAY) }),
+        null,
+      ],
+    },
+  };
+  const sent = [];
+  gh.override = (path, opts) => {
+    if (!isDiscussions(path, opts)) return null;
+    sent.push(JSON.parse(opts.body));
+    return { body: { data: { repository: reply } } };
+  };
+  const { src, errors, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(sent.length, 0, 'sin abrir la salud no se consulta');
+  assert.equal(await src.syncDiscussions(), true);
+  assert.equal(sent.length, 1, 'una consulta');
+  assert.match(sent[0].query, /discussions\(first: 100, answered: false, states: \[OPEN\], orderBy: \{ field: CREATED_AT, direction: ASC \}\)/, 'las abiertas sin respuesta, de la más vieja a la más nueva, 100 por página');
+  assert.deepEqual([sent[0].variables.owner, sent[0].variables.name], ['o', 'r']);
+  assert.equal(errors.length, 0);
+  const d = plain(src.data.discussions);
+  assert.deepEqual(d.list.map((x) => x.number), [4, 12, 16, 17, 30], 'las cinco más viejas de preguntas, abiertas y sin respuesta');
+  assert.equal(d.total, 6, 'seis esperan respuesta (la 13, sin fecha, va al final)');
+  assert.equal(d.more, false);
+  assert.deepEqual(d.list[1], { number: 12, title: '<img src=x onerror=alert(1)> con espacios', category: 'Preguntas y respuestas', created: now - 18 * DAY }, 'título y categoría en una línea');
+  const saved = JSON.stringify(d);
+  assert.ok(!/texto entero|quien-pregunta|Anuncios/.test(saved), `ni el texto ni quién la abrió quedan en la página: ${saved}`);
+  const v = plain(GB.health.compute(src.data, [], now).discussions);
+  assert.equal(v.state, 'ok');
+  assert.deepEqual([v.total, v.more, v.rows.length], [6, false, 5]);
+  assert.equal(v.rows[0].url, 'https://github.com/o/r/discussions/4', 'el enlace sale del repo');
+  assert.equal(await src.syncDiscussions(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  const [a, b] = await Promise.all([src.syncDiscussions(), src.syncDiscussions()]);
+  assert.deepEqual([a, b], [true, false], 'dos aperturas seguidas: una sola consulta en vuelo');
+  assert.equal(sent.length, 2);
+  // más de una página: lo dice
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: true }, nodes: Array.from({ length: 100 }, (_, i) => discussion(i + 1)) } };
+  assert.equal(await src.syncDiscussions(), true);
+  const many = plain(GB.health.compute(src.data, [], now).discussions);
+  assert.deepEqual([many.total, many.more, many.rows.map((r) => r.number)], [100, true, [1, 2, 3, 4, 5]]);
+  // ninguna sin respuesta: la sección lo dice
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: false }, nodes: [discussion(1, { isAnswered: true })] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.deepEqual(plain(GB.health.compute(src.data, [], now).discussions), { state: 'ok', rows: [], total: 0, more: false });
+  // una página entera de anuncios con otra detrás: no se sabe cuántas esperan, y la sección no dice «ninguna»
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: true }, nodes: [discussion(1, { category: { name: 'Anuncios', isAnswerable: false } })] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.equal(GB.health.compute(src.data, [], now).discussions, null);
+  // las discusiones desactivadas: la sección no sale y no vuelve a preguntar
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { hasDiscussionsEnabled: false, discussions: { pageInfo: { hasNextPage: false }, nodes: [] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.deepEqual(plain(src.data.discussions), { state: 'none' });
+  assert.equal(GB.health.compute(src.data, [], now).discussions, null);
+  src.lastPoll.discussions = Date.now() - 24 * 3600e3;
+  assert.equal(await src.syncDiscussions(), false, 'en esa visita no vuelve a preguntar');
+  assert.equal(sent.length, 6);
+  assert.equal(errors.length, 0);
+});
+
+test('discusiones sin respuesta: sin token no consulta y lo dice; un fallo se reintenta; la cuota lanza; un repo que no se ve no sale; en GitHub Enterprise va a su host', async () => {
+  {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    const { src, GB } = connect(gh);
+    await src.cycle();
+    gh.calls.length = 0;
+    assert.equal(await src.syncDiscussions(), true);
+    assert.equal(await src.syncDiscussions(), false, 'dice lo mismo: nada que rehacer');
+    assert.deepEqual(gh.calls.filter((c) => c.includes('graphql') || c.includes('discussions')), [], 'sin token, ninguna consulta');
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).discussions), { state: 'notoken' });
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  gh.override = (path, opts) => (isDiscussions(path, opts) ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  await assert.rejects(src.syncDiscussions(), (err) => err.kind === 'rate');
+  assert.equal(src.data.discussions ?? null, null, 'la cuota no cambia nada');
+  const ok = { body: { data: { repository: { hasDiscussionsEnabled: true, discussions: { pageInfo: { hasNextPage: false }, nodes: [discussion(1)] } } } } };
+  for (const r of [{ status: 502, body: { message: 'Bad Gateway' } }, { body: { errors: [{ type: 'FORBIDDEN', message: 'Resource not accessible by integration' }] } }, { body: { data: { repository: { hasDiscussionsEnabled: true } } } }]) {
+    src.lastPoll.discussions = Date.now() - 16 * 60000;
+    reply = r;
+    assert.equal(await src.syncDiscussions(), true);
+    assert.equal(src.data.discussions.state, 'error', `${JSON.stringify(r).slice(0, 60)}: un fallo`);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).discussions), { state: 'error' });
+    reply = ok;
+    assert.equal(await src.syncDiscussions(), true, 'la próxima apertura vuelve a preguntar enseguida');
+    assert.equal(src.data.discussions.list.length, 1);
+  }
+  src.lastPoll.discussions = Date.now() - 16 * 60000;
+  reply = { body: { data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'Could not resolve to a Repository' }] } };
+  assert.equal(await src.syncDiscussions(), true);
+  assert.deepEqual(plain(src.data.discussions), { state: 'none' }, 'un repo que el token ya no ve: sin sección');
+  {
+    const g = fakeGitHub();
+    g.push('main', 'a1');
+    g.override = (path, opts) => (isDiscussions(path, opts) ? { status: 401, body: { message: 'Bad credentials' } } : null);
+    const t = connect(g, 'tok');
+    await t.src.cycle();
+    await t.src.syncDiscussions();
+    assert.deepEqual(plain(t.src.data.discussions), { state: 'none' }, 'el token rechazado: sin sección y sin volver a preguntar');
+  }
+  const ghe = fakeGitHub();
+  ghe.base = GHE;
+  ghe.repo.html_url = 'https://ghe.example.com/o/r';
+  ghe.push('main', 'a1');
+  const fetch0 = ghe.fetch; // GraphQL de Enterprise va a https://host/api/graphql, fuera de la base REST del GitHub simulado
+  ghe.fetch = (url, opts = {}) =>
+    url === 'https://ghe.example.com/api/graphql' && isDiscussions('/graphql', opts)
+      ? (ghe.urls.push(url), Promise.resolve(new Response(JSON.stringify(ok.body), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+      : fetch0(url, opts);
+  const c = connect(ghe, 'tok', GHE);
+  await c.src.cycle();
+  ghe.urls.length = 0;
+  assert.equal(await c.src.syncDiscussions(), true);
+  assert.deepEqual([...ghe.urls], ['https://ghe.example.com/api/graphql']);
+  assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).discussions.rows[0].url, 'https://ghe.example.com/o/r/discussions/1');
+});
+
+/* Avisos de seguridad publicados (ítem 237): /security-advisories, solo al abrir la salud, con token o sin él, y solo lo que
+   muestra la salud. */
+
+const ADVISORIES = '/repos/o/r/security-advisories?state=published&sort=published&direction=desc&per_page=100';
+/** Un aviso como lo da la API, con la descripción, los paquetes y los créditos que la página no guarda. */
+const advisory = (ghsa, extra = {}) => ({
+  ghsa_id: ghsa,
+  cve_id: null,
+  url: `https://api.github.com/repos/o/r/security-advisories/${ghsa}`,
+  html_url: `https://github.com/o/r/security/advisories/${ghsa}`,
+  summary: `Aviso ${ghsa}`,
+  description: 'la descripción entera del aviso',
+  severity: 'high',
+  state: 'published',
+  published_at: '2026-01-01T00:00:00Z',
+  author: { login: 'quien-lo-informo' },
+  credits: [{ login: 'quien-lo-encontro' }],
+  vulnerabilities: [{ package: { ecosystem: 'npm', name: 'paquete-secreto' } }],
+  ...extra,
+});
+const advAsked = (gh) => gh.calls.filter((c) => c.includes('/security-advisories'));
+
+test('avisos de seguridad: una consulta al abrir la salud (con ETag, también sin token), cuántos por gravedad y los 5 últimos, y solo lo que se muestra', async () => {
+  for (const token of ['tok', undefined]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    let reply = {
+      body: [
+        advisory('GHSA-2222-3333-4444', { severity: 'critical', cve_id: 'CVE-2026-1234', published_at: '2026-03-01T00:00:00Z' }),
+        advisory('GHSA-cccc-ffff-gggg', { severity: 'high', published_at: '2026-05-01T00:00:00Z' }), // sin CVE
+        advisory('GHSA-hhhh-jjjj-mmmm', { severity: 'medium', cve_id: 'no es un CVE', published_at: '2026-02-01T00:00:00Z' }),
+        advisory('GHSA-pppp-qqqq-rrrr', { severity: 'low', published_at: '2026-04-01T00:00:00Z' }),
+        advisory('GHSA-vvvv-wwww-xxxx', { severity: null, summary: '  <img src=x onerror=alert(1)>\n  con\tespacios ', published_at: 'no es una fecha' }),
+        advisory('GHSA-2345-6789-cfgh', { severity: 'low', published_at: '2025-01-01T00:00:00Z' }),
+        advisory('GHSA-mal-formado'), // sin un GHSA que se entienda: se salta
+        advisory('GHSA-3333-4444-5555', { summary: '   ' }), // sin resumen: se salta
+        advisory('GHSA-4444-5555-6666', { state: 'draft' }), // un borrador, aunque llegue, no es publicado
+        null,
+      ],
+    };
+    const inm = [];
+    gh.override = (path, opts) => {
+      if (!path.includes('/security-advisories')) return null;
+      inm.push(opts.headers?.['If-None-Match'] || null);
+      return reply;
+    };
+    const { src, errors, GB } = connect(gh, token);
+    await src.cycle();
+    assert.deepEqual(advAsked(gh), [], 'sin abrir la salud no se consulta');
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual(advAsked(gh), [ADVISORIES], 'una consulta: los publicados, el más nuevo primero, 100 por página');
+    assert.equal(errors.length, 0);
+    const d = plain(src.data.advisories);
+    assert.deepEqual(d.counts, { critical: 1, high: 1, medium: 1, low: 2, unknown: 1 });
+    assert.equal(d.total, 6);
+    assert.equal(d.page, 10, 'cuántos trajo la página, los saltados incluidos: de ellos salen las cifras');
+    assert.equal(d.more, false);
+    assert.deepEqual(d.list.map((a) => a.ghsa), ['GHSA-cccc-ffff-gggg', 'GHSA-pppp-qqqq-rrrr', 'GHSA-2222-3333-4444', 'GHSA-hhhh-jjjj-mmmm', 'GHSA-2345-6789-cfgh'], 'los 5 publicados más nuevos, el más nuevo primero (uno sin fecha, al final y fuera)');
+    assert.deepEqual(d.list[2], { ghsa: 'GHSA-2222-3333-4444', cve: 'CVE-2026-1234', severity: 'critical', summary: 'Aviso GHSA-2222-3333-4444', published: Date.parse('2026-03-01T00:00:00Z') });
+    assert.equal(d.list[0].cve, null, 'sin CVE');
+    assert.equal(d.list[3].cve, null, 'un CVE que no se entiende es sin CVE');
+    const saved = JSON.stringify([d, plain([...src.etags.values()])]);
+    assert.ok(!/descripción|quien-lo|paquete-secreto|html_url|api\.github/.test(saved), `ni la descripción, ni los paquetes, ni quién lo informó quedan en la página: ${saved}`);
+    const v = plain(GB.health.compute(src.data, [], Date.now()).advisories);
+    assert.deepEqual([v.state, v.total, v.critical, v.high, v.medium, v.low, v.unknown, v.page, v.more], ['ok', 6, 1, 1, 1, 2, 1, 10, false]);
+    assert.equal(v.rows[0].url, 'https://github.com/o/r/security/advisories/GHSA-cccc-ffff-gggg', 'el enlace sale del repo y del GHSA, no de lo que dijo la API');
+    assert.equal(await src.syncAdvisories(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    const [a, b] = await Promise.all([src.syncAdvisories(), src.syncAdvisories()]);
+    assert.deepEqual([a, b], [true, false], 'dos aperturas seguidas: una sola consulta en vuelo');
+    assert.equal(advAsked(gh).length, 2);
+    assert.ok(!inm[0] && inm[1], 'la segunda llevó el ETag de la primera (y la respuesta fue un 304)');
+    assert.deepEqual(plain(src.data.advisories), d, 'el 304 deja lo mismo');
+    // uno sin gravedad y con HTML en el resumen: queda como texto, en una línea
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = { body: [advisory('GHSA-vvvv-wwww-xxxx', { severity: 'moderate', summary: '  <img src=x onerror=alert(1)>\n  con\tespacios ', published_at: '2026-06-01T00:00:00Z' })] };
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual(plain(src.data.advisories.list[0]), { ghsa: 'GHSA-vvvv-wwww-xxxx', cve: null, severity: null, summary: '<img src=x onerror=alert(1)> con espacios', published: Date.parse('2026-06-01T00:00:00Z') }, 'una gravedad que no es de las cuatro es sin gravedad');
+    // más de una página: se dice
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = { body: [advisory('GHSA-2222-3333-4444')], headers: { Link: `<${gh.base}${ADVISORIES}&after=x>; rel="next"` } };
+    assert.equal(await src.syncAdvisories(), true);
+    assert.equal(GB.health.compute(src.data, [], Date.now()).advisories.more, true);
+    // ninguno publicado: la sección sale y lo dice
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = { body: [] };
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual([GB.health.compute(src.data, [], Date.now()).advisories.state, GB.health.compute(src.data, [], Date.now()).advisories.total], ['ok', 0], 'sin avisos, una línea que lo dice');
+    assert.equal(errors.length, 0);
+  }
+});
+
+test('avisos de seguridad: un 404 o un 403 es «sin avisos que mostrar» y no vuelve a preguntar; un fallo se reintenta; la cuota lanza; en GitHub Enterprise va a su host', async () => {
+  for (const r of [{ status: 404, body: { message: 'Not Found' } }, { status: 403, body: { message: 'Resource not accessible by integration' } }]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    gh.override = (path) => (path.includes('/security-advisories') ? r : null);
+    const { src, errors, GB } = connect(gh, 'tok');
+    await src.cycle();
+    assert.equal(await src.syncAdvisories(), true);
+    assert.deepEqual(plain(src.data.advisories), { state: 'none' }, `${r.status}`);
+    assert.equal(GB.health.compute(src.data, [], Date.now()).advisories, null, 'la salud no muestra la sección');
+    src.lastPoll.advisories = Date.now() - 24 * 3600e3;
+    assert.equal(await src.syncAdvisories(), false, 'en esa visita no vuelve a preguntar');
+    assert.equal(advAsked(gh).length, 1);
+    assert.equal(errors.length, 0, 'el grafo no se entera');
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  gh.override = (path) => (path.includes('/security-advisories') ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  await assert.rejects(src.syncAdvisories(), (err) => err.kind === 'rate');
+  assert.equal(src.data.advisories ?? null, null, 'la cuota no cambia nada');
+  for (const r of [{ status: 500, body: { message: 'Server Error' } }, { body: { message: 'no es una lista' } }]) {
+    src.lastPoll.advisories = Date.now() - 16 * 60000;
+    reply = r;
+    assert.equal(await src.syncAdvisories(), true);
+    assert.equal(src.data.advisories.state, 'error', `${r.status || 200}: un fallo`);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).advisories), { state: 'error' });
+    reply = { body: [advisory('GHSA-2222-3333-4444')] };
+    assert.equal(await src.syncAdvisories(), true, 'la próxima apertura vuelve a preguntar enseguida');
+    assert.equal(src.data.advisories.list.length, 1);
+  }
+  gh.failOnce = (path) => path.includes('/security-advisories');
+  src.lastPoll.advisories = Date.now() - 16 * 60000;
+  assert.equal(await src.syncAdvisories(), true);
+  assert.equal(src.data.advisories.state, 'error', 'sin red, también un fallo que se reintenta');
+  const ghe = fakeGitHub();
+  ghe.base = GHE;
+  ghe.repo.html_url = 'https://ghe.example.com/o/r';
+  ghe.push('main', 'a1');
+  ghe.override = (path) => (path.includes('/security-advisories') ? { body: [advisory('GHSA-2222-3333-4444')] } : null);
+  const c = connect(ghe, 'tok', GHE);
+  await c.src.cycle();
+  assert.equal(await c.src.syncAdvisories(), true);
+  assert.deepEqual(advAsked(ghe), [ADVISORIES]);
+  assert.ok(ghe.urls.filter((u) => u.includes('/security-advisories')).every((u) => u.startsWith(GHE + '/')));
+  assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).advisories.rows[0].url, 'https://ghe.example.com/o/r/security/advisories/GHSA-2222-3333-4444');
+});
+
 /* La cola de fusión (ítem 231): con token, la consulta de PRs de siempre pide la entrada de cada PR en la cola de su base
    (`mergeQueueEntry { position state estimatedTimeToMerge }`), sin otra consulta; un PR fuera de la cola no cambia. */
 
@@ -2112,4 +2553,133 @@ test('un 304 por el anfitrión reusa la caché', async () => {
   assert.ok(hits.length > 0, 'la segunda vuelta recibió al menos un 304');
   assert.ok(hits.every((e) => !e.bodyRead), 'de un 304 no se vuelve a pedir el cuerpo');
   assert.deepEqual([...src.data.branches.keys()], branches, 'el 304 deja los mismos datos');
+});
+
+
+/* El tablero de un GitHub Project (ítem 239): GraphQL `repositoryOwner.projectV2`, solo cuando la URL lo pide y con
+   token; los errores se leen por su path. */
+
+const isProject = (path, opts) => path === '/graphql' && /projectV2\(/.test(JSON.parse(opts?.body || '{}').query || '');
+const projectNode = (nodes, more = false) => ({
+  title: 'Hoja de ruta',
+  url: 'https://github.com/orgs/acme/projects/3',
+  closed: false,
+  field: { options: [{ id: 'a', name: 'Todo' }, { id: 'b', name: 'Done' }] },
+  items: { totalCount: nodes.length + (more ? 50 : 0), pageInfo: { hasNextPage: more }, nodes },
+});
+const prItem = (n, head, status) => ({ type: 'PULL_REQUEST', fieldValueByName: { name: status }, content: { __typename: 'PullRequest', number: n, title: `PR ${n}`, url: `https://github.com/o/r/pull/${n}`, state: 'OPEN', isDraft: false, headRefName: head, repository: { nameWithOwner: 'o/r' } } });
+const redactedError = (i) => ({ type: 'FORBIDDEN', path: ['repositoryOwner', 'projectV2', 'items', 'nodes', i, 'content'], message: 'Resource not accessible by personal access token' });
+
+test('tablero de un project: una consulta GraphQL con el dueño y el número, con token; un ítem sin permiso solo se cuenta, con o sin su error', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { body: { data: { rateLimit: { limit: 5000, remaining: 4990, resetAt: new Date(Date.now() + 3600e3).toISOString(), cost: 1 }, repositoryOwner: { __typename: 'Organization', projectV2: projectNode([prItem(4, 'feat/x', 'Todo'), { type: 'REDACTED', fieldValueByName: null, content: null }, prItem(5, 'feat/y', 'Done')]) } }, errors: [redactedError(1)] } };
+  const sent = [];
+  gh.override = (path, opts) => {
+    if (!isProject(path, opts)) return null;
+    sent.push({ body: JSON.parse(opts.body), auth: opts.headers.Authorization });
+    return reply;
+  };
+  const { src, errors } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(sent.length, 0, 'sin ?project= no se consulta');
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].body.variables, { login: 'acme', number: 3 }, 'solo el dueño y el número del project');
+  assert.equal(sent[0].auth, 'Bearer tok');
+  const p = plain(src.data.project);
+  assert.equal(p.state, 'ok', 'un error de un ítem no corta el tablero');
+  assert.equal(p.key, 'acme/3');
+  assert.equal(p.redacted, 1);
+  assert.deepEqual(p.columns.map((c) => [c.name, c.items.map((i) => i.branch)]), [['Todo', ['feat/x']], ['Done', ['feat/y']]], 'cada PR de este repo con su rama');
+  assert.equal(src.gqlRate.remaining, 4990);
+  assert.equal(await src.syncProject('acme', 3), false, 'otra apertura antes de 5 minutos no vuelve a preguntar');
+  const [a, b] = await Promise.all([src.syncProject('acme', 4), src.syncProject('acme', 4)]);
+  assert.deepEqual([a, b], [true, false], 'otro project: una sola consulta en vuelo');
+  assert.equal(sent.length, 2);
+  // el mismo ítem sin permiso, sin error (otro tipo de token): igual
+  src.lastPoll.project = 0;
+  reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([{ type: 'REDACTED', fieldValueByName: null, content: null }], true) } } } };
+  assert.equal(await src.syncProject('acme', 4), true);
+  assert.deepEqual([src.data.project.state, src.data.project.redacted, src.data.project.more], ['ok', 1, true]);
+  assert.equal(errors.length, 0);
+});
+
+test('tablero de un project: sin token no consulta; sin read:project, SSO, inexistente, fallo, cuota; otra forja no lo hace', async () => {
+  {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    const { src } = connect(gh);
+    await src.cycle();
+    gh.calls.length = 0;
+    assert.equal(await src.syncProject('acme', 3), true);
+    assert.equal(await src.syncProject('acme', 3), false);
+    assert.deepEqual(gh.calls.filter((c) => c.includes('graphql')), [], 'sin token, ninguna consulta');
+    assert.deepEqual(plain(src.data.project), { key: 'acme/3', state: 'notoken' });
+  }
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply;
+  gh.override = (path, opts) => (isProject(path, opts) ? reply : null);
+  const { src } = connect(gh, 'tok');
+  await src.cycle();
+  const cases = [
+    [{ body: { data: { repositoryOwner: { __typename: 'Organization', projectV2: null } }, errors: [{ type: 'INSUFFICIENT_SCOPES', message: "Your token has not been granted the required scopes to execute this query. The 'id' field requires one of the following scopes: ['read:project']" }] } }, 'scope'],
+    [{ body: { data: { repositoryOwner: { __typename: 'Organization', projectV2: null } }, errors: [{ type: 'FORBIDDEN', path: ['repositoryOwner', 'projectV2'], message: 'Resource protected by organization SAML enforcement.' }] } }, 'denied'],
+    [{ body: { data: { repositoryOwner: { __typename: 'User', projectV2: null } }, errors: [{ type: 'NOT_FOUND', path: ['repositoryOwner', 'projectV2'], message: 'Could not resolve to a ProjectV2 with the number 3.' }] } }, 'none'],
+    [{ body: { data: { repositoryOwner: null } } }, 'none'],
+    [{ body: { data: { repositoryOwner: { __typename: 'User', projectV2: null } } } }, 'none'],
+    [{ status: 401, body: { message: 'Bad credentials' } }, 'denied'],
+    [{ status: 502, body: { message: 'Bad Gateway' } }, 'error'],
+    [{ body: { errors: [{ message: "Field 'projectV2' doesn't exist on type 'User'" }] } }, 'error'], // un Enterprise viejo, sin ProjectV2
+    [{ body: { data: { repositoryOwner: { __typename: 'User' } } } }, 'error'],
+  ];
+  for (const [r, state] of cases) {
+    src.lastPoll.project = 0;
+    reply = r;
+    assert.equal(await src.syncProject('acme', 3), true);
+    assert.equal(src.data.project.state, state, JSON.stringify(r).slice(0, 120));
+  }
+  src.lastPoll.project = 0;
+  reply = cases[0][0];
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(src.data.project.state, 'scope');
+  reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([]) } } } };
+  assert.equal(await src.syncProject('acme', 3), true, 'sin el permiso, la próxima apertura vuelve a preguntar enseguida (pudo darse)');
+  assert.equal(src.data.project.state, 'ok');
+  src.lastPoll.project = 0;
+  reply = cases[6][0];
+  assert.equal(await src.syncProject('acme', 3), true);
+  assert.equal(src.data.project.state, 'error');
+  reply = { body: { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([]) } } } };
+  assert.equal(await src.syncProject('acme', 3), true, 'tras un fallo, la próxima apertura vuelve a preguntar enseguida');
+  assert.equal(src.data.project.state, 'ok');
+  src.lastPoll.project = 0;
+  reply = { status: 403, body: { message: 'API rate limit exceeded for user ID 1.' }, headers: { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 600) } };
+  await assert.rejects(src.syncProject('acme', 3), (err) => err.kind === 'rate');
+  assert.equal(src.data.project.state, 'ok', 'la cuota no cambia nada');
+  src.lastPoll.project = 0;
+  reply = { body: { data: null, errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] } };
+  await assert.rejects(src.syncProject('acme', 3), (err) => err.kind === 'rate');
+  {
+    const GHE = 'https://ghe.example.com/api/v3';
+    const g = fakeGitHub();
+    g.base = GHE;
+    g.repo.html_url = 'https://ghe.example.com/o/r';
+    g.push('main', 'a1');
+    const fetch0 = g.fetch; // GraphQL de Enterprise va a https://host/api/graphql, fuera de la base REST del GitHub simulado
+    const answer = { data: { repositoryOwner: { __typename: 'User', projectV2: projectNode([prItem(4, 'feat/x', 'Todo')]) } } };
+    g.fetch = (url, opts = {}) =>
+      url === 'https://ghe.example.com/api/graphql' && isProject('/graphql', opts)
+        ? (g.urls.push(url), Promise.resolve(new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+        : fetch0(url, opts);
+    const c = connect(g, 'tok', GHE);
+    await c.src.cycle();
+    g.urls.length = 0;
+    assert.equal(await c.src.syncProject('acme', 3), true);
+    assert.equal(c.src.data.project.state, 'ok');
+    assert.equal(c.src.data.project.columns[0].items[0].url, null, 'un enlace de github.com no es de este Enterprise');
+    assert.ok(g.urls.some((u) => u.includes('graphql')));
+    assert.deepEqual(g.urls, ['https://ghe.example.com/api/graphql'], 'en Enterprise, a su GraphQL y nada más');
+  }
 });

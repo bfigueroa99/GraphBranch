@@ -304,6 +304,47 @@
       // las alertas de Dependabot abiertas, como las contaría la fuente de GitHub (solo las cifras, ítem 232): una de cada
       // gravedad por lo menos, para que se vean todas; la demo no es un repo de GitHub, así que la salud no lleva enlace
       this.data.dependabot = { state: 'ok', critical: 1, high: 2, medium: 4, low: 3, more: false };
+      // los hitos abiertos, como los daría la fuente de GitHub (ítem 236): uno vencido, uno con fecha, uno sin issues y uno
+      // sin fecha, en el orden en que la salud los muestra; la demo no es un repo de GitHub, así que no llevan enlace
+      this.data.milestones = {
+        state: 'ok',
+        list: [
+          { number: 3, title: 'v2.3 · login nuevo', open: 2, closed: 9, due: Date.now() - 2 * 864e5 },
+          { number: 4, title: 'v2.4 · modo oscuro', open: 5, closed: 3, due: Date.now() + 12 * 864e5 },
+          { number: 6, title: 'v3.0 · app de escritorio', open: 0, closed: 0, due: Date.now() + 60 * 864e5 },
+          { number: 5, title: 'Deuda técnica', open: 7, closed: 14, due: null },
+        ],
+        total: 4,
+        more: false,
+      };
+      // las discusiones sin respuesta, como las daría la fuente de GitHub con token (ítem 238): siete esperan respuesta y van
+      // las cinco más viejas, de dos categorías de preguntas; la demo no es un repo de GitHub, así que no llevan enlace
+      this.data.discussions = {
+        state: 'ok',
+        list: [
+          { number: 12, title: '¿Cómo se usa órbita detrás de un proxy?', category: 'Q&A', created: Date.now() - 41 * 864e5 },
+          { number: 15, title: 'El modo oscuro no respeta el tema del sistema', category: 'Ayuda', created: Date.now() - 23 * 864e5 },
+          { number: 18, title: '¿Se puede exportar el mapa a SVG?', category: 'Q&A', created: Date.now() - 9 * 864e5 },
+          { number: 21, title: 'Error al iniciar sesión con SSO', category: 'Ayuda', created: Date.now() - 3 * 864e5 },
+          { number: 22, title: '¿Hay planes para una app móvil?', category: 'Q&A', created: Date.now() - 20 * 36e5 },
+        ],
+        total: 7,
+        more: false,
+      };
+      // los avisos de seguridad publicados, como los daría la fuente de GitHub (ítem 237): uno de cada gravedad y uno sin
+      // CVE, el más nuevo primero; la demo no es un repo de GitHub, así que no llevan enlace
+      this.data.advisories = {
+        state: 'ok',
+        counts: { critical: 1, high: 1, medium: 1, low: 1, unknown: 0 },
+        list: [
+          { ghsa: 'GHSA-4wf5-vphf-c2xc', cve: null, severity: 'medium', summary: 'El enlace de invitación no caduca al cambiar de equipo', published: Date.now() - 3 * 864e5 },
+          { ghsa: 'GHSA-8r3f-844c-mc37', cve: 'CVE-2026-31204', severity: 'critical', summary: 'Ejecución de código al importar un tema con un SVG manipulado', published: Date.now() - 19 * 864e5 },
+          { ghsa: 'GHSA-mh63-6h87-95cp', cve: 'CVE-2026-28811', severity: 'high', summary: 'El token de sesión queda en el registro de errores', published: Date.now() - 47 * 864e5 },
+          { ghsa: 'GHSA-p6mc-m468-83gw', cve: 'CVE-2025-49010', severity: 'low', summary: 'Redirección abierta en la página de salida', published: Date.now() - 140 * 864e5 },
+        ],
+        total: 4,
+        more: false,
+      };
       this.data.forks = [
         { fullName: 'maya-dev/orbita', url: 'https://github.com/maya-dev/orbita', pushedAt: Date.now() - 6 * 36e5, stars: 4 },
         { fullName: 'lucas-r/orbita', url: 'https://github.com/lucas-r/orbita', pushedAt: Date.now() - 9 * 864e5, stars: 0 },
@@ -806,6 +847,33 @@
       });
       const out = { files: c ? files : [], truncated: false };
       return new Promise((resolve) => setTimeout(() => resolve(out), 150 + Math.random() * 250));
+    }
+
+    /** El tablero de un GitHub Project en la demo (ítem 239): uno fabricado con sus PRs abiertos (cada uno con su rama en
+        el grafo), issues, un borrador, un ítem sin permiso y uno sin `Status`, sin consultar nada y sin enlaces. Cualquier
+        `?project=` lo muestra con el título del project pedido. */
+    syncProject(owner, number) {
+      if (typeof owner !== 'string' || !Number.isInteger(number) || !GB.project) return Promise.resolve(false);
+      const key = owner.toLowerCase() + '/' + number;
+      if (this.data.project?.key === key) return Promise.resolve(false);
+      const pr = (p) => ({ type: 'PULL_REQUEST', content: { __typename: 'PullRequest', number: p.number, title: p.title, url: null, state: 'OPEN', isDraft: !!p.draft, headRefName: p.head, repository: { nameWithOwner: 'acme/orbita' } } });
+      const issue = (number, title, state = 'OPEN') => ({ type: 'ISSUE', content: { __typename: 'Issue', number, title, url: null, state, repository: { nameWithOwner: 'acme/orbita' } } });
+      const at = (node, name) => ({ ...node, fieldValueByName: name ? { name } : null });
+      const open = [...this.data.pulls.values()].filter((p) => p.base !== p.head).slice(0, 4);
+      const nodes = [
+        at(issue(3, 'Exportar el mapa a SVG'), 'Todo'),
+        at({ type: 'DRAFT_ISSUE', content: { __typename: 'DraftIssue', title: 'Idea: atajos de teclado para el zoom' } }, 'Todo'),
+        ...open.map((p, i) => at(pr(p), i % 2 ? 'In review' : 'In progress')),
+        at(issue(1, 'El modo oscuro no respeta el tema del sistema', 'CLOSED'), 'Done'),
+        at({ type: 'REDACTED', content: null }, 'Done'),
+        at(issue(7, 'Documentar el proxy de la API'), ''),
+      ];
+      const b = GB.project.board(
+        { title: `Roadmap · ${owner}/${number}`, url: null, field: { options: ['Todo', 'In progress', 'In review', 'Done'].map((name, i) => ({ id: 'o' + i, name })) }, items: { totalCount: nodes.length, pageInfo: { hasNextPage: false }, nodes } },
+        { repo: 'acme/orbita' },
+      );
+      this.data.project = { key, ...b };
+      return Promise.resolve(true);
     }
 
     /** La descripción y los comentarios de un PR de la demo (inventados, siempre los mismos para el mismo PR). */

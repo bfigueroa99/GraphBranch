@@ -22,6 +22,7 @@ const { pathToFileURL } = require('node:url');
 const local = require('./git');
 const token = require('./token');
 const webhooks = require('./webhooks');
+const gerrit = require('./gerrit'); // un servidor Gerrit (ítem 240): lo consulta este proceso, sin credenciales ni red interna
 const sentry = require('./sentry'); // el reporte de errores opcional: sin DSN, y mientras no se prenda, no hace nada
 const spend = require('../js/spend.js'); // el gasto de los servicios de IA: el mismo código que la web, sin CORS aquí
 const tray = require('./tray');
@@ -329,6 +330,15 @@ if (!app.requestSingleInstanceLock()) {
       if (!webhooks.SERVICES.includes(service)) throw new Error('servicio desconocido');
       return webhooks.send(service, await token.read(service), event, net.fetch, testPrefix);
     });
+    // un servidor Gerrit (electron/gerrit.js): el host es libre, así que este proceso valida el host y la ruta, mira que
+    // el host no sea de la red interna y consulta desde una sesión aparte, en memoria (sin cookies ni caché de la ventana)
+    const gerritSession = session.fromPartition('gerrit-anon', { cache: false });
+    const gerritBase = app.isPackaged ? '' : process.env.GB_GERRIT_TEST_PREFIX || ''; // un Gerrit de prueba, solo sin empaquetar
+    const gerritGet = gerrit.create({ fetch: (url, opts) => gerritSession.fetch(url, opts), base: gerritBase });
+    ipcMain.handle('gerrit:get', async (ev, host, apiPath) => {
+      if (!isApp(ev.senderFrame?.url)) throw new Error('origen no permitido');
+      return gerritGet(String(host), String(apiPath));
+    });
     // el gasto de los servicios de IA (js/spend.js): la clave no sale del proceso principal y la consulta no choca
     // con CORS. La página pide un servicio y un período; la dirección de cada API la arma spend.request
     ipcMain.handle('spend:fetch', async (ev, service, opts = {}) => {
@@ -401,6 +411,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('git:ancestor', guard((id, a, b) => local.isAncestor(id, a, b)));
     ipcMain.handle('git:files', guard((id, sha, base) => local.files(id, sha, base)));
     ipcMain.handle('git:diff', guard((id, sha) => local.diff(id, sha)));
+    ipcMain.handle('git:codeowners', guard((id) => local.codeOwners(id))); // el CODEOWNERS de HEAD (ítem 246): solo el id
     ipcMain.handle('git:watch', guard((id) => watchRepo(id)));
     ipcMain.handle('git:unwatch', guard((id) => unwatchRepo(id)));
     // los textos de la bandeja, en el idioma de la página

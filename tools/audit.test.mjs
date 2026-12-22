@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BASE, CARGA_MAX, MARGEN_CUOTA, PRESUPUESTO, TIPOS, agrupar, clasesDeEstado, clave, comparar, conocido, compararMedidas, escenarios, guardarInforme, instrumentar, leerBase, presupuestos } from './audit.mjs';
+import { BASE, CARGA_MAX, MARGEN_CUOTA, PRESUPUESTO, TIPOS, agrupar, clasesDeEstado, clave, comparar, conocido, compararMedidas, escenarios, guardarInforme, instrumentar, leerBase, medidasTareas, presupuestos } from './audit.mjs';
 import { PRIORIDADES, SUBTIPOS } from './loop.mjs';
 
 const h = (tipo, escenario = 'escritorio-3d', donde = '#x', extra = {}) => ({ tipo, escenario, donde, ...extra });
@@ -25,6 +25,25 @@ describe('tools/audit.mjs', () => {
       assert.equal(typeof t.puerta, 'boolean', tipo);
       assert.ok(t.que, tipo);
     }
+  });
+
+  test('nombre-visible (WCAG 2.5.3): el nombre contiene lo que se ve, sin mayúsculas, signos ni símbolos', () => {
+    const win = {};
+    new Function('window', 'document', 'PerformanceObserver', `(${instrumentar.toString()})([])`)(win, { addEventListener() {} }, undefined);
+    const ok = win.__audit.etiquetaEnNombre;
+    assert.equal(TIPOS['nombre-visible'].puerta, true);
+    // los tres del estudio de UX (GraphBranch#434), antes y después
+    assert.equal(ok('Paleta de comandos', 'Ctrl K'), false);
+    assert.equal(ok('Ctrl K, Paleta de comandos', 'Ctrl K'), true);
+    assert.equal(ok('⌘K, Paleta de comandos', '⌘K'), true);
+    assert.equal(ok('Bitácora n.º 5. La nota es 63/100: sube de 61. 1 hallazgo.', 'Bitácora n.º 5 63 /100 ▲2 En vivo · 1 hallazgo'), false);
+    assert.equal(ok('Bitácora n.º 5 63 /100 ▲2 En vivo · 1 hallazgo', 'Bitácora n.º 5 63 /100 ▲2 En vivo · 1 hallazgo'), true);
+    assert.equal(ok('Rama fix/rate-limit, PR #38 hacia main, Checks fallidos', 'fix/rate-limit #38 ✗'), false);
+    assert.equal(ok('Rama fix/rate-limit #38, PR #38 hacia main, Checks fallidos', 'fix/rate-limit #38 ✗'), true);
+    assert.equal(ok('Rama feature/una-rama-con-nombre-muy… #4, feature/una-rama-con-nombre-muy-largo', 'feature/una-rama-con-nombre-muy… #4'), true);
+    // sin letras ni cifras a la vista (un ícono, un ✓) no hay nada que contener
+    assert.equal(ok('Buscar commits', ''), true);
+    assert.equal(ok('Checks aprobados', '✓'), true);
   });
 
   test('la clave no lleva cifras ni detalle: el mismo problema con otra medida es el mismo hallazgo', () => {
@@ -188,6 +207,25 @@ describe('tools/audit.mjs', () => {
     assert.deepEqual(compararMedidas({ programas3d: 13 }, { programas3d: 15 }).map((x) => [x.medida, x.peor]), [['programas3d', 15]]);
   });
 
+  test('la carga mide la tarea larga mayor, además de la suma, y --comparar la vigila (pendiente 25, iteración 323)', () => {
+    // el primer cuadro 3D compilaba y estrenaba los 13 programas de una vez: una tarea de unos 700 ms sin GPU. Repartido
+    // en cuadros (warmUp de graph3d.js), la suma casi no cambia y la tarea mayor baja: eso es lo que se mide
+    let cb = null;
+    const PO = function (f) {
+      cb = f;
+    };
+    PO.prototype.observe = () => {};
+    const win = {};
+    const corre = new Function('window', 'document', 'PerformanceObserver', `(${instrumentar.toString()})([])`);
+    corre(win, { addEventListener() {} }, PO);
+    cb({ getEntries: () => [{ duration: 120 }, { duration: 690 }, { duration: 60 }] });
+    assert.deepEqual([win.__audit.tareas.n, win.__audit.tareas.ms, win.__audit.tareas.max], [3, 870, 690]);
+    const src = readFileSync(new URL('./audit.mjs', import.meta.url), 'utf8');
+    assert.match(src, /Object\.assign\(medidas, medidasTareas\(m\.carga, m\.tareas\)\)/, 'medir("3d") la guarda (la de la carga: medidasTareas)');
+    // subir es peor
+    assert.deepEqual(compararMedidas({ tareaLargaMaxMs: 690 }, { tareaLargaMaxMs: 150 }).map((x) => [x.medida, x.peor]), [['tareaLargaMaxMs', -78]]);
+  });
+
   test('la base del repo es válida: tipos conocidos de la puerta, escenarios de la puerta y la cuota', () => {
     const base = leerBase(BASE);
     const nombres = new Set(escenarios().map((e) => e.nombre));
@@ -209,4 +247,22 @@ describe('tools/audit.mjs', () => {
       assert.equal(JSON.parse(readFileSync(ruta, 'utf8')).medidas.cargaMs, 1);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+});
+
+test('las tareas largas de la carga se miden aparte de las de la ventana de cuadros por segundo (iteración 347)', () => {
+  // sin GPU el 3D va cerca de 20 cuadros por segundo: cada cuadro de más de 50 ms es una tarea larga, y contados con la
+  // carga la misma versión daba 2015 ms o 4390 según el lado de los 50 ms en que cayeran
+  const carga = { n: 4, ms: 900.4, max: 198.2 };
+  const fin = { n: 61, ms: 3900.6, max: 198.2 };
+  assert.deepEqual(medidasTareas(carga, fin), { tareasLargasMs: 900, tareasLargas: 4, tareaLargaMaxMs: 198, tareasLargasVentanaMs: 3000, tareasLargasVentana: 57 });
+  // la mayor es la de toda la medida: un primer cuadro 3D de 690 ms que cae en la ventana (la regresión de la 323) se ve
+  assert.equal(medidasTareas(carga, { n: 5, ms: 1590, max: 690 }).tareaLargaMaxMs, 690);
+  // la ventana no entra en el presupuesto ni en --comparar: esos cuadros ya los miden fps3d y fps2d
+  const fuera = presupuestos({ ...medidasTareas(carga, fin), cargaEquipo: 0 });
+  assert.deepEqual(fuera, [], 'una ventana de cuadros lentos no pasa el presupuesto de la carga');
+  assert.deepEqual(compararMedidas({ tareasLargasVentanaMs: 1000 }, { tareasLargasVentanaMs: 4000 }), []);
+  assert.equal(medidasTareas({ n: 0, ms: 0, max: 0 }, { n: 0, ms: 0, max: 0 }).tareasLargasVentanaMs, 0);
+  // el presupuesto de la carga sigue, y más apretado (antes 4000 para carga y ventana juntas; la carga sola da unos 1500)
+  assert.equal(PRESUPUESTO.tareasLargasMs, 2500);
+  assert.equal(presupuestos({ ...medidasTareas({ n: 20, ms: 2600, max: 300 }, { n: 20, ms: 2600, max: 300 }), cargaEquipo: 0 })[0]?.donde, 'tareasLargasMs');
 });

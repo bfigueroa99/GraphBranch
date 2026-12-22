@@ -5674,15 +5674,18 @@ a.hl-row:focus-visible {
 }
 /* los hitos (ítem 236) y las discusiones sin respuesta (ítem 238): el avance y la fecha son una frase larga en algunos idiomas; como en las firmas, en una pantalla
    angosta pasan a su propia línea al final en vez de desbordar, y «venció» se marca con peso, no solo con color */
+#hl-citimes .hl-row,
 #hl-milestones .hl-row,
 #hl-discussions .hl-row {
   flex-wrap: wrap;
   row-gap: 0;
 }
+#hl-citimes .hl-main,
 #hl-milestones .hl-main,
 #hl-discussions .hl-main {
   flex: 1 1 14em;
 }
+#hl-citimes .hl-aside,
 #hl-milestones .hl-aside,
 #hl-discussions .hl-aside {
   flex: 0 1 auto;

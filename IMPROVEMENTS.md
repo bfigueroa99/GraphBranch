@@ -681,5 +681,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Sentry: sin acceso
 - Reclamo: loop/367, sin colisión; el commit del reclamo nombra el pendiente 20 y se tomó el 10, que es lo que declaró la 366 y lo que da `--siguiente`
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1131 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 368, expansión: ítem 261 (Qué protege la rama por defecto, Datos)

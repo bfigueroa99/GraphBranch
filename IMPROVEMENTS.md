@@ -817,5 +817,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=5 hallazgos (4 arreglados, 1 dicho), de dos revisores en subagente sobre `git diff origin/dev...HEAD` en los dos ejes y contra la documentación de GitLab, sin CRITICAL ni HIGH (la condición nueva de `codeOwners` no hace pedir nada a Codeberg, Bitbucket, Azure, las carpetas locales, Hugging Face ni Gerrit): MEDIUM, una ruta sin `/` final abarcaba la carpeta (`/lib` daba dueño a `lib/y.js`), que en GitLab solo hace la `/` final; MEDIUM, las exclusiones (`!`) no se leían y el panel mostraba dueños que GitLab no exige; LOW, `/**` en la raíz cruzaba carpetas; LOW, `**` sin `/` cruzaba carpetas; LOW, una cabecera sin nombre (`[ ]`) se unía a la sección sin nombre (ahora se salta, sigue la sección de antes; dicho); los cuatro primeros, arreglados con su prueba. Lo que GitLab sí lee y aquí no: los rangos `[ ]` (dicho en Límites) · verificación=—
 - Reclamo: loop/346, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1065 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 39 e2e en verde.
 - **Siguiente:** iteración 347, mantenimiento · Rendimiento: auditoría (sin pendientes de Rendimiento)

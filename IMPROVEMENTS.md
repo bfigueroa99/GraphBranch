@@ -685,5 +685,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=10 hallazgos (10 arreglados), sin CRITICAL ni HIGH: 4 MEDIUM y 6 LOW, de un revisor en subagente en los dos ejes · verificación=—
 - Reclamo: loop/378, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1157 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «al llegar a una galaxia, el lector de pantalla oye el nombre una vez…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 379, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)

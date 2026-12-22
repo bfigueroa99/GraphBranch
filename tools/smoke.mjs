@@ -1103,6 +1103,15 @@ if (seccion('Escritorio (1280×800)'))
       open: document.querySelectorAll('#health .hl-list[data-list="prs"] li').length,
     }));
     if (!states.groups.length || states.inGroups !== states.open || states.groups.some((x) => /undefined|NaN|health\./.test(x))) throw new Error('PRs por estado en la demo: ' + JSON.stringify(states));
+    // por tamaño (ítem 265): la demo trae el de cada PR, así que los tramos suman los abiertos; la lista, sin los chicos y de más a menos
+    const sizes = await page.evaluate(() => {
+      const box = document.querySelector('#hl-prsizes');
+      const prs = document.querySelector('#health .hl-list[data-list="prs"]').closest('section').querySelector('.hl-n').textContent;
+      return box && { line: box.querySelector('.hl-line').textContent, n: Number(box.querySelector('.hl-n').textContent), prs: Number(prs), none: !!box.querySelector('.hl-none'), rows: [...box.querySelectorAll('li .hl-aside')].map((e) => e.textContent.replace(/[\u2066\u2069]/g, '')) };
+    });
+    const tiers = /^Chicos \(menos de 200 líneas\): (\d+) · medianos \(menos de 500\): (\d+) · grandes: (\d+)$/.exec(sizes?.line || '')?.slice(1).map(Number);
+    const cambios = (sizes?.rows || []).map((x) => /^\+(\d+) −(\d+) · \d+ archivos?$/.exec(x)).map((m) => (m ? Number(m[1]) + Number(m[2]) : NaN));
+    if (!tiers || tiers[0] + tiers[1] + tiers[2] !== sizes.prs || sizes.n !== sizes.prs || sizes.none || cambios.length !== Math.min(8, tiers[1] + tiers[2]) || (tiers[2] > 0 && !(cambios[0] >= 500)) || cambios.some((x, i) => !(x >= 200) || x > (cambios[i - 1] ?? Infinity))) throw new Error('PRs por tamaño en la demo: ' + JSON.stringify(sizes));
     // PRs sin revisión hace más de 7 días: los de la demo son de hace 3, así que la lista sale vacía y con su total en 0
     const unrev = await page.evaluate(() => {
       const box = document.querySelector('#hl-unreviewed');
@@ -1124,6 +1133,11 @@ if (seccion('Escritorio (1280×800)'))
     if (bad.length) throw new Error(`las etapas del tiempo de ciclo de la demo no salen con su mediana y al menos 2 PRs: ${cycle.stages.join(' | ')}`);
     if (!(/^Fusionados sin revisión: (\d+) · revisados y fusionados sin aprobación: \d+$/.exec(cycle.skipped)?.[1] >= 1)) throw new Error(`el PR de Dependabot, fusionado sin revisión, no se cuenta aparte: «${cycle.skipped}»`);
     if (cycle.early || cycle.noReviews) throw new Error(`la demo dice que le faltan revisiones: ${JSON.stringify(cycle)}`);
+    // una fila de cada lista salta a su rama y cierra el panel; la de tamaños, con su propia lista
+    await page.click('#health .hl-list[data-list="prSizes"] [data-go]');
+    await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
+    await page.evaluate(() => document.querySelector('#health-btn').click());
+    await page.waitForSelector('#health[open] .hl-list[data-list="prs"] [data-go]', { timeout: T(3000) });
     await page.click('#health .hl-list[data-list="prs"] [data-go]');
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   });
@@ -1930,13 +1944,19 @@ if (seccion('Escritorio (1280×800)'))
   await step(page, 'qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la demo', async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');
-    // en pausa: si la demo publica entre el foco y Enter, la etiqueta se redibuja y Enter no abre nada
+    // en pausa, para que la demo no redibuje la etiqueta a mitad; y Enter despachado en ella, como en «Cargar más»: si main
+    // no se movió hace rato queda fuera de la vista (`display: none`), y una etiqueta así no recibe el foco
     await quieta(page, async () => {
-      await page.focus('#graph');
-      await page.keyboard.press('End');
-      await page.focus('#graph svg .head.default[role=button]');
-      await page.keyboard.press('Enter');
-      await page.waitForFunction(() => document.querySelector('#graph .tip .tip-rules')?.textContent.trim(), null, { timeout: T(3000) });
+      await page.evaluate(() => document.querySelector('#graph svg .head.default[role=button]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+      await page.waitForFunction(() => document.querySelector('#graph .tip .tip-rules')?.textContent.trim(), null, { timeout: T(3000) }).catch(async (err) => {
+        // ha fallado bajo carga y no se ha podido repetir: que el error diga dónde estaba el foco y qué ficha había
+        const st = await page.evaluate(() => ({
+          foco: document.activeElement?.outerHTML.slice(0, 160),
+          ficha: document.querySelector('#graph .tip')?.hidden ? 'cerrada' : document.querySelector('#graph .tip')?.textContent.slice(0, 200),
+          main: (({ display, visibility, opacity }) => [display, visibility, opacity].join(' '))(getComputedStyle(document.querySelector('#graph svg .head.default') || document.body)),
+        }));
+        throw new Error(`la ficha de main no dijo sus reglas: ${JSON.stringify(st)}`, { cause: err });
+      });
       const said = (await page.$eval('#graph .tip .tip-rules', (r) => r.textContent)).trim();
       if (said !== 'Protegida: pide un PR con aprobaciones: 1 · checks obligatorios: test, lint · sin force-push · no se puede borrar') throw new Error(`la ficha de main dice «${said}»`);
     });

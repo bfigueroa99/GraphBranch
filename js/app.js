@@ -2301,14 +2301,19 @@
     return `<div class="hl-hot" id="hl-hotspots" role="group" aria-labelledby="hl-hot-head"><p class="hl-line hl-weekly-head" id="hl-hot-head">${U.esc(t('health.hotspots', { n: 8 }))}</p><ol class="hl-hot-list">${rows}</ol></div>`;
   }
 
+  /** Una fila con su salto a la rama; sin rama (un PR de un fork), solo texto. La clave es el número del PR: dos pueden
+      salir de la misma rama. */
+  const healthRow = (r, i, main, aside) => {
+    const go = r.name || r.head;
+    const body = `<span class="hl-main">${U.esc(main)}</span><span class="hl-aside">${U.esc(aside)}</span>`;
+    return `<li>${go ? `<button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(r.number ?? go)}" title="${U.esc(t('feed.locate'))}">${body}</button>` : `<span class="hl-row">${body}</span>`}</li>`;
+  };
   /** Una lista de filas; cada una lleva a su rama en el grafo. */
   function healthList(id, title, block, rowOf, sub = false) {
     const rows = block.rows
       .map((r, i) => {
         const [main, aside] = rowOf(r);
-        const go = r.name || r.head;
-        const body = `<span class="hl-main">${U.esc(main)}</span><span class="hl-aside">${U.esc(aside)}</span>`;
-        return `<li>${go ? `<button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(go)}" title="${U.esc(t('feed.locate'))}">${body}</button>` : `<span class="hl-row">${body}</span>`}</li>`;
+        return healthRow(r, i, main, aside);
       })
       .join('');
     const [box, head] = sub ? ['div class="hl-sub"', 'h4'] : ['section class="hl-sec"', 'h3'];
@@ -2411,6 +2416,19 @@
     const count = `<p class="hl-line" id="hl-advisories-count">${U.esc(t('health.advisoriesCount', { n: U.fmtNum(a.total), critical: U.fmtNum(a.critical), high: U.fmtNum(a.high), medium: U.fmtNum(a.medium), low: U.fmtNum(a.low) }) + (a.unknown ? ` · ${t('health.advisoryUnknown')}: ${U.fmtNum(a.unknown)}` : ''))}</p>`; // sin gravedad, aparte: así la cuenta suma el total
     const more = a.more ? `<p class="hl-none" id="hl-advisories-more">${U.esc(t('health.advisoriesMore', { n: U.fmtNum(a.page || a.total) }))}</p>` : '';
     return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))} <span class="hl-n">${U.fmtNum(a.total)}${a.more ? '+' : ''}</span></h3>${count}${more}<ul class="hl-list" data-list="advisories">${rows}</ul></section>`;
+  }
+
+  /** Los PRs abiertos por tamaño (ítem 265): cuántos son chicos, medianos o grandes y, sin los chicos, los más grandes
+      primero, cada uno con sus líneas y sus archivos. Si a alguno no le llegó el tamaño, dice a cuántos; si a ninguno, no sale. */
+  function prSizesHtml(p) {
+    if (!p) return '';
+    const n = U.fmtNum;
+    const { SIZE_SMALL, SIZE_LARGE } = GB.health;
+    const line = t('health.prSizesLine', { small: n(SIZE_SMALL), large: n(SIZE_LARGE), s: n(p.small), m: n(p.medium), l: n(p.large) });
+    const rows = p.rows
+      .map((r, i) => healthRow(r, i, `#${r.number} ${r.title}`, U.prSizeText(r.size)))
+      .join('');
+    return `<section class="hl-sec" id="hl-prsizes"><h3>${U.esc(t('health.prSizes'))} <span class="hl-n">${n(p.total)}</span></h3><p class="hl-line">${U.esc(line)}</p>${p.unknown ? `<p class="hl-none">${U.esc(t('health.prSizesUnknown', { n: n(p.unknown) }))}</p>` : ''}${rows ? `<ul class="hl-list" data-list="prSizes">${rows}</ul>` : ''}</section>`;
   }
 
   /** Cuánto tarda el CI de la rama por defecto (ítem 259): por workflow, el más lento primero, la mediana de sus últimas
@@ -2531,6 +2549,7 @@
         .filter((k) => h.prStates[k].total)
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
         .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}</section>` +
+      prSizesHtml(h.prSizes) +
       `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`

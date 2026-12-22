@@ -485,3 +485,62 @@ test('una rama fijada con paréntesis se pide escapada, y un host que el proceso
   assert.equal(lost.src.running, false, 'fatal: no reintenta para siempre');
   assert.equal(blocked.calls.length, 0);
 });
+
+test('cada cambio abierto se dibuja como una rama corta desde su padre, en su último patchset, y se va al cerrarse (ítem 242)', async () => {
+  const g = repo();
+  // el patchset de un cambio: un commit que no está en ninguna rama, con sus padres, como lo da o=CURRENT_COMMIT
+  const patchset = (id, parent) => {
+    g.commit(id, [parent]);
+    const c = { ...g.commits.get(sha(id)) };
+    g.commits.delete(sha(id)); // no se puede pedir suelto: tiene que llegar con la lista de cambios
+    delete c.commit;
+    return { current_revision: sha(id), revisions: { [sha(id)]: { _number: 1, commit: c } } };
+  };
+  g.commit('viejo', ['m1']); // un commit de main que la historia cargada no trae: el padre de un cambio que se pide aparte
+  g.change(7, 'main', 'NEW', patchset('c7', 'm4'));
+  g.change(8, 'feature', 'NEW', patchset('c8', 'viejo'));
+  g.change(9, 'main'); // sin patchset legible: es un PR, no una rama
+  const { src, updates, errors } = connect(g);
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  const { branches, commits, pulls } = src.data;
+  assert.equal(branches.get('change/7')?.sha, sha('c7'), 'el cambio 7 es una rama en su patchset');
+  assert.deepEqual([...commits.get(sha('c7')).parents], [sha('m4')], 'que sale del commit de main sobre el que se subió');
+  assert.equal(commits.get(sha('c7')).message.split('\n')[0], 'commit c7');
+  assert.equal(branches.get('change/8')?.sha, sha('c8'));
+  assert.ok(commits.has(sha('viejo')), 'el padre que faltaba se pidió con las consultas del ciclo');
+  assert.equal(branches.has('change/9'), false);
+  assert.deepEqual([pulls.get(7).head, pulls.get(7).sameRepo, pulls.get(9).sameRepo], ['change/7', true, false], 'el PR dibujado va unido a su rama');
+  assert.ok(!g.calls.some((c) => c.includes(`/commits/${sha('c7')}`)), 'el patchset no se pide suelto');
+  assert.ok(g.calls.some((c) => c.startsWith('/changes/?') && c.includes('o=CURRENT_REVISION') && c.includes('o=CURRENT_COMMIT')));
+
+  // un patchset nuevo mueve la rama; el cambio fusionado se va con su rama
+  Object.assign(g.changes.get(7), patchset('c7b', 'm4'));
+  g.changes.get(8).status = 'MERGED';
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  assert.equal(src.data.branches.get('change/7')?.sha, sha('c7b'));
+  assert.equal(src.data.branches.has('change/8'), false, 'fusionado, ya no es una rama');
+  const got = acts(updates);
+  assert.ok(got.some((a) => a.branch === 'change/7' && a.kind === 'force'), 'el patchset nuevo es una enmienda: un force-push a la rama del cambio: ' + JSON.stringify(got));
+  assert.ok(got.some((a) => a.kind === 'pr-merge' && a.number === 8));
+  assert.ok(!got.some((a) => a.branch === 'change/8' && a.kind.startsWith('branch-')), 'la rama del cambio fusionado se va sin un aviso de rama borrada: lo dice el PR');
+});
+
+test('se dibujan como rama los 20 cambios abiertos más recientes; los demás quedan como PRs', async () => {
+  const g = repo();
+  for (let i = 1; i <= 25; i++) {
+    g.commit(`p${i}`, ['m4']);
+    const c = { ...g.commits.get(sha(`p${i}`)) };
+    g.commits.delete(sha(`p${i}`));
+    g.change(i, 'main', 'NEW', { current_revision: sha(`p${i}`), revisions: { [sha(`p${i}`)]: { commit: c } } });
+  }
+  const { src, errors } = connect(g);
+  await src.cycle();
+  assert.deepEqual(errors, []);
+  const drawn = [...src.data.branches.keys()].filter((n) => n.startsWith('change/'));
+  assert.equal(drawn.length, 20);
+  assert.equal(src.data.pulls.size, 25);
+  assert.equal(src.data.pulls.get(21).sameRepo, false);
+});

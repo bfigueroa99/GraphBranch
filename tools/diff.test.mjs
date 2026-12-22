@@ -322,3 +322,90 @@ test('ownersOf: un patrón hecho para retroceder sin fin (`*a*a*a…b`) no cuelg
   assert.deepEqual(plain(D.ownersOf(rules, 'a'.repeat(30) + 'b')), ['@y'], 'y sigue coincidiendo cuando corresponde');
   assert.deepEqual(plain(D.parseOwners('x'.repeat(3 * 1024 * 1024 + 1))), [], 'de más de 3 MB, GitHub no lo usa');
 });
+
+/* Dueños del código en GitLab (ítem 245): sus secciones suman, y sus patrones se anclan solo con la `/` del principio. */
+
+test('parseGitlabOwners: las secciones suman sus dueños; en cada una manda su último patrón (el ejemplo de la documentación de GitLab)', () => {
+  const rules = D.parseGitlabOwners(['* @admin', '', '[README Owners]', 'README.md @user1 @user2', 'internal/README.md @user4', '', '[README other owners]', 'README.md @user3'].join('\n'));
+  const of = (p) => plain(D.ownersOf(rules, p));
+  assert.deepEqual(of('README.md'), ['@admin', '@user1', '@user2', '@user3']);
+  assert.deepEqual(of('internal/README.md'), ['@admin', '@user4', '@user3']);
+  assert.deepEqual(of('src/app.js'), ['@admin'], 'solo la sección sin nombre');
+  assert.equal(D.ownersOf(D.parseGitlabOwners('[S]\n/docs/ @d'), 'src/app.js'), null, 'si ninguna coincide, null');
+});
+
+test('parseGitlabOwners: cabeceras con dueños por defecto, opcionales, con aprobaciones y repetidas; comentarios y patrones que no se leen', () => {
+  const rules = D.parseGitlabOwners(
+    [
+      '# comentario',
+      '^[Docs][2] @docs-team @org/escritores  # por defecto',
+      '/docs/',
+      '/docs/api/ @api',
+      '[Front]',
+      '*.js @front',
+      '!*.min.js',
+      '[ab].js @nadie',
+      '[docs]',
+      '/docs/legal/ legal@ejemplo.com',
+      '\r',
+    ].join('\r\n'),
+  );
+  assert.deepEqual(plain(rules.map((r) => [r.section, r.pattern, r.owners])), [
+    ['docs', '/docs/', ['@docs-team', '@org/escritores']],
+    ['docs', '/docs/api/', ['@api']],
+    ['front', '*.js', ['@front']],
+    ['front', '!*.min.js', []],
+    ['docs', '/docs/legal/', ['legal@ejemplo.com']],
+  ]);
+  const of = (p) => plain(D.ownersOf(rules, p));
+  assert.deepEqual(of('docs/guia.md'), ['@docs-team', '@org/escritores'], 'una regla sin dueños toma los de su sección');
+  assert.deepEqual(of('docs/api/x.md'), ['@api']);
+  assert.deepEqual(of('docs/legal/aviso.js'), ['legal@ejemplo.com', '@front'], '[docs] y ^[Docs] son la misma sección: manda su último patrón');
+  assert.equal(D.ownersOf(rules, 'src/app.min.js'), null, 'la exclusión deja sin dueños en su sección');
+  assert.deepEqual(plain(D.parseGitlabOwners('')), []);
+  assert.deepEqual(plain(D.parseGitlabOwners(null)), []);
+});
+
+test('parseGitlabOwners: los patrones como en GitLab: sin `/` al principio valen en cualquier carpeta, y `/**` al final es un nivel', () => {
+  const rules = D.parseGitlabOwners('internal/README.md @int\n/docs/** @uno\n/src/**/index.js @idx\n/lib/ @lib\nlib/x.js @x\n');
+  const of = (p) => plain(D.ownersOf(rules, p));
+  assert.deepEqual(of('internal/README.md'), ['@int']);
+  assert.deepEqual(of('docs/internal/README.md'), ['@int'], 'en GitHub iría anclado a la raíz');
+  assert.deepEqual(of('docs/api/internal/README.md'), ['@int']);
+  assert.deepEqual(of('docs/index.md'), ['@uno']);
+  assert.equal(D.ownersOf(rules, 'docs/api/index.md'), null, '/docs/** no entra en subcarpetas');
+  assert.deepEqual(of('src/index.js'), ['@idx']);
+  assert.deepEqual(of('src/a/b/index.js'), ['@idx'], '**/ sí cruza carpetas');
+  assert.deepEqual(of('lib/y.js'), ['@lib']);
+  assert.deepEqual(of('pkg/lib/x.js'), ['@x']);
+  // el mismo texto leído como de GitHub ancla `internal/README.md`: las dos lecturas no se mezclan
+  assert.equal(D.ownersOf(D.parseOwners('internal/README.md @int'), 'docs/internal/README.md'), null);
+});
+
+test('parseGitlabOwners: las exclusiones valen en su sección, antes o después; una ruta sin `/` final no abarca la carpeta; `**` suelto y `[ ]` sin nombre', () => {
+  // los ejemplos de «Exclusion patterns» de la documentación de GitLab
+  const rules = D.parseGitlabOwners(['* @username', '!pom.xml', '', '[Ruby]', '*.rb @ruby-team', '!/config/**/*.rb', '/config/routes.rb @ops', '', '[Config]', '/config/ @ops-team'].join('\n'));
+  const of = (p) => plain(D.ownersOf(rules, p));
+  assert.equal(D.ownersOf(rules, 'pom.xml'), null, 'pom.xml queda fuera de la sección sin nombre');
+  assert.deepEqual(of('app/models/user.rb'), ['@username', '@ruby-team']);
+  assert.deepEqual(of('config/routes.rb'), ['@username', '@ops-team'], 'excluido de [Ruby] aunque la regla venga después; [Config] sigue');
+  assert.deepEqual(of('config/a/b.rb'), ['@username', '@ops-team']);
+  assert.deepEqual(plain(D.ownersOf(D.parseGitlabOwners('* @d\n!*.rb\n/special/*.rb @ruby'), 'special/x.rb')), null, 'una vez excluido, no vuelve a entrar en su sección');
+  // carpetas: solo la `/` final las abarca
+  const dirs = D.parseGitlabOwners('/** @raiz\n/lib @l\n/src/ @s\n/app/**.js @js');
+  const own = (p) => plain(D.ownersOf(dirs, p));
+  assert.deepEqual(own('lib'), ['@l']);
+  assert.equal(D.ownersOf(D.parseGitlabOwners('/lib @l'), 'lib/y.js'), null, '/lib es el archivo lib, no la carpeta');
+  assert.equal(D.ownersOf(D.parseGitlabOwners('docs @d'), 'src/docs/x.md'), null, 'docs, tampoco');
+  assert.deepEqual(plain(D.ownersOf(D.parseGitlabOwners('docs @d'), 'src/docs')), ['@d']);
+  assert.deepEqual(own('src/a/b.c'), ['@s']);
+  assert.deepEqual(own('README.md'), ['@raiz'], '/** es un nivel: los archivos de la raíz');
+  assert.equal(D.ownersOf(D.parseGitlabOwners('/** @raiz'), 'a/b.md'), null, '/** no baja a las carpetas');
+  assert.deepEqual(own('app/x.js'), ['@js']);
+  assert.equal(D.ownersOf(D.parseGitlabOwners('/app/**.js @js'), 'app/a/x.js'), null, '** sin / no cruza carpetas');
+  // una cabecera sin nombre no abre una sección ni se mezcla con la sin nombre
+  assert.deepEqual(plain(D.ownersOf(D.parseGitlabOwners('* @a\n[ ]\n*.md @b'), 'x.md')), ['@b'], 'sigue en la misma sección: manda su último patrón');
+  assert.deepEqual(plain(D.parseGitlabOwners('[ ]\n*.md @b').map((r) => r.section)), ['']);
+  // GitHub no cambia: /lib sigue abarcando lo de adentro
+  assert.deepEqual(plain(D.ownersOf(D.parseOwners('/lib @l'), 'lib/y.js')), ['@l']);
+});

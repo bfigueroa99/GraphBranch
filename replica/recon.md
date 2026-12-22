@@ -6,7 +6,7 @@ Launchpad). Las operaciones sobre el clon local (commit, push, rebase, merge) se
 marcarlas fuera de alcance.
 Para: el público de `docs/investigacion.md`: devs y equipos que siguen un repo, quien enseña o aprende
 Git, quien transmite y quien usa lector de pantalla.
-Fecha: 2026-10-28
+Fecha: 2026-12-14
 
 Solo fuentes públicas y sin iniciar sesión, leídas página por página con `WebFetch`; sin capturas
 (`replica/screens/` no se versiona) ni código de la app. Lo que la página no dice queda como «no consta».
@@ -15,7 +15,7 @@ Solo fuentes públicas y sin iniciar sesión, leídas página por página con `W
 
 | # | fuente | URL | notas |
 | --- | --- | --- | --- |
-| 1 | sitio (portada del cliente) | https://www.gitkraken.com/git-client | funciones por grupo: grafo, diffs, conflictos, IA, Launchpad, Workspaces, integraciones; enlaces a ayuda, precios y notas de versión |
+| 1 | sitio (portada del cliente) | https://www.gitkraken.com/git-client | funciones por grupo: grafo, diffs, conflictos, IA, Launchpad, Workspaces, integraciones; enlaces a ayuda, precios y notas de versión. Releída el 2026-12-14: agentes en paralelo en worktrees, explicar commits con IA, instalación propia (on-prem), Multiple Profiles en el plan Pro; Workspaces ya no se nombra |
 | 2 | precios | https://www.gitkraken.com/pricing | Community (gratis: solo repos locales y públicos), Pro, Advanced, Business, Enterprise; los montos no salen en el texto de la página |
 | 3 | centro de ayuda (índice) | https://help.gitkraken.com/gitkraken-client/gitkraken-client-home/ | secciones y artículos: interfaz, búsqueda, diffs, PRs, Workspaces, Launchpad, integraciones |
 | 4 | ayuda: interfaz | https://help.gitkraken.com/gitkraken-desktop/interface/ | barra, panel izquierdo, grafo (columnas, filtro por autor), panel del commit, pestañas |
@@ -28,7 +28,7 @@ Solo fuentes públicas y sin iniciar sesión, leídas página por página con `W
 | 11 | ayuda: Team View | https://help.gitkraken.com/gitkraken-desktop/team-view/ | rama y cambios sin commitear de cada compañero (plan Advanced) |
 | 12 | ayuda: Azure DevOps | https://help.gitkraken.com/gitkraken-desktop/azure-devops/ | clonar, PRs y revisores; OAuth o token personal; plan Pro |
 | 13 | ayuda: GitHub Actions | https://help.gitkraken.com/gitkraken-desktop/github-actions/ | se quitó del panel izquierdo en la 11.10 |
-| 14 | notas de versión | https://help.gitkraken.com/gitkraken-desktop/current/ | 12.6.1 (2026-10-20), 12.6.0 y 12.5.0 (2026-09-15): terminales, agentes, PRs apilados |
+| 14 | notas de versión | https://help.gitkraken.com/gitkraken-desktop/current/ | 12.6.1 (2026-10-20), 12.6.2 (2026-11-04), 12.7.0 (2026-11-17) y 12.7.1 (2026-12-01): terminales y worktrees, GitFlow, ejecutable de Git propio, rebase de toda una pila de PRs de GitHub; releída el 2026-12-14 |
 
 ## Ciclo principal
 

@@ -279,6 +279,35 @@ test('estrellas nuevas: las de la semana, cada usuario una vez, en Markdown e im
   assert.ok(!imageLines(sin, 'a/b', t).some((l) => /Estrellas:/.test(l.text)));
 });
 
+test('forks nuevos: los de la semana, cada fork una vez, en Markdown e imagen (ítem 199)', () => {
+  const fork = (id, name, days) => ({ id, kind: 'fork', time: ago(days), ...(name === undefined ? {} : { detail: name }) });
+  const forks = [
+    fork('f1', 'Ana/repo', 2),
+    fork('f2', 'ana/REPO', 1), // el mismo fork con otras mayúsculas (el feed y el sondeo): una vez
+    fork('f3', 'beto/repo', 3),
+    fork('f4', 'carla/repo', 10), // de la semana anterior: no cuenta
+    fork('f5', 'carla/repo', 1), // y verlo otra vez esta semana tampoco: se vio primero antes
+    fork('f6', undefined, 4), // sin nombre: cuenta solo
+    fork('f6', undefined, 4), // la misma actividad repetida: una vez
+    fork('f7', 'dani/repo', 9), // de la semana anterior
+    { id: 'f8', kind: 'fork', detail: 'eva/repo' }, // sin hora: no cuenta
+    { id: 'f9', kind: 'star', time: ago(1), actor: { login: 'fede' } }, // una estrella no es un fork
+  ];
+  const d = compute(repo(), [...acts, ...forks], NOW);
+  assert.equal(d.newForks, 3); // ana/repo (una vez), beto/repo y el sin nombre
+  const t = { head: 'S', commits: 'C {n}', merged: 'M', releases: 'R', people: 'P', branch: 'B', newstars: 'Estrellas: {n}', newforks: 'Forks: {n}' };
+  const md = toMarkdown(d, 'a/b', t);
+  assert.match(md, /- Estrellas: 1\n- Forks: 3\n/); // debajo de las estrellas nuevas
+  assert.ok(imageLines(d, 'a/b', t).some((l) => l.text === 'Forks: 3' && l.kind === 'row'));
+  // dos semanas fabricadas: corrido el reloj una semana atrás, los de esa semana son carla/repo y dani/repo
+  const antes = compute(repo(), [...acts, ...forks], NOW - 7 * DAY);
+  assert.equal(antes.newForks, 2);
+  const sin = compute(repo(), acts, NOW);
+  assert.equal(sin.newForks, 0);
+  assert.doesNotMatch(toMarkdown(sin, 'a/b', t), /Forks:/);
+  assert.ok(!imageLines(sin, 'a/b', t).some((l) => /Forks:/.test(l.text)));
+});
+
 test('commits por día: siete cifras, del día más viejo al de hoy', () => {
   const d = compute(repo(), acts, NOW);
   assert.deepEqual([...d.perDay], [0, 1, 0, 0, 1, 1, 2]); // el de hace 40 días no cuenta; el de «ahora» cae en el último día
@@ -723,4 +752,28 @@ test('notas de la versión: un PR que ya está en el tag no vuelve por la activi
   const big = toMarkdownNotes(releaseNotes(many, []), 'acme/app', NOTES_T, undefined, '—');
   assert.ok(big.includes('## PRs fusionados (207)') && big.includes('\n- … +7\n'), big.slice(0, 300));
   assert.ok(!/@alguien|@bob/.test(big), 'una @ de un título o de un nombre sin cuenta no queda como mención');
+});
+
+test('organización: suma quién cerró más issues entre los repos seguidos (la misma cuenta una vez, cada issue una vez en el suyo, hasta 5) en Markdown e imagen (ítem 201)', () => {
+  const cl = (id, number, days, who) => ({ id, kind: 'issue-close', number, detail: `Issue ${number}`, time: NOW - days * 864e5, ...(who ? { actor: { login: who } } : {}) });
+  const o = computeOrg([
+    // en web: el #1 se cerró dos veces (cuenta una, para quien lo cerró último: beto), y uno de hace 20 días no entra
+    { repo: 'acme/web', data: repo(), acts: [cl('1', 1, 2, 'ana'), cl('1b', 1, 1, 'beto'), cl('2', 2, 1, 'ana'), cl('3', 3, 1, 'ana'), cl('4', 4, 20, 'vieja')] },
+    // en api: el #1 es otro issue (otro repo), y uno sin autor no cuenta
+    { repo: 'acme/api', data: repo(), acts: [cl('5', 1, 1, 'ana'), cl('6', 2, 2, 'caro'), cl('7', 3, 2, 'd1'), cl('8', 4, 2, 'd2'), cl('9', 5, 2, 'd3'), cl('10', 6, 2)] },
+  ], NOW);
+  assert.equal(o.closed, 9);
+  assert.equal(o.closers.total, 6); // ana (en los dos repos, una cuenta), beto, caro, d1, d2, d3
+  assert.deepEqual(JSON.parse(JSON.stringify(o.closers.rows)), [{ name: 'ana', issues: 3 }, { name: 'beto', issues: 1 }, { name: 'caro', issues: 1 }, { name: 'd1', issues: 1 }, { name: 'd2', issues: 1 }]);
+  const t = { head: 'S {repo}', commits: 'C {n}', merged: 'M', closed: 'Cerrados', closers: 'Quién cerró más', releases: 'R', people: 'P', branch: 'B' };
+  assert.match(toMarkdownOrg(o, 'acme', t), /\n- Cerrados: 9\n- Quién cerró más: ana \(3\), beto \(1\), caro \(1\), d1 \(1\), d2 \(1\)\n/);
+  assert.ok(imageLinesOrg(o, 'acme', t).some((l) => l.kind === 'row' && l.text === 'Quién cerró más: ana (3) · beto (1) · caro (1) · d1 (1) · d2 (1)'));
+  const raro = computeOrg([{ repo: 'a/b', data: repo(), acts: [{ id: 'r', kind: 'issue-close', number: 1, time: NOW - 864e5, actor: { name: 'Ca*rla' } }] }], NOW);
+  assert.match(toMarkdownOrg(raro, 'a', t), /\n- Quién cerró más: Ca\\\*rla \(1\)\n/);
+  const sin = computeOrg([{ repo: 'a/b', data: repo(), acts: [cl('z', 9, 1)] }], NOW);
+  assert.equal(sin.closed, 1);
+  assert.equal(sin.closers.total, 0);
+  assert.doesNotMatch(toMarkdownOrg(sin, 'a', t), /Quién cerró más/);
+  assert.doesNotMatch(imageLinesOrg(sin, 'a', t).map((l) => l.text).join('\n'), /Quién cerró más/);
+  assert.doesNotMatch(toMarkdownOrg(o, 'acme', { ...t, closers: '' }), /Quién cerró más/);
 });

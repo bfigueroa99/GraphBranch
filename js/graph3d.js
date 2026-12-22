@@ -105,6 +105,9 @@
   const pxAt = (fov, h) => (2 * Math.tan((fov * Math.PI) / 360)) / Math.max(1, h);
   const CLEAR_D = 10; // en el espacio, fuera de las galaxias, las aristas se apagan a menos de esto de la cámara
   const AMBIENT_MS = 31; // en reposo, los efectos se dibujan a ~30 fps
+  const WARM_LAYER = 31; // la capa en que se estrena cada lote de programas antes del primer cuadro (warmUp)
+  const WARM_FRAMES = 60; // y el tope de cuadros de ese estreno: después, el primer cuadro estrena lo que quede
+  const WARM_MS = 40; // si un cuadro de ese estreno llega antes que esto desde el anterior, el siguiente estrena el doble
   const MAX_PIXELS = 4.6e6; // tope de píxeles del lienzo (pantallas 4K a pantalla completa)
   const SPIN_SPEED = 0.037; // rad/s del giro lento
   const SWAY = 0.55; // en el valle el giro es un vaivén: hasta tantos radianes a cada lado…
@@ -1333,13 +1336,13 @@
         const cls = it.cls + (it.el.classList.contains('moved') ? ' moved' : '') + (it.el.classList.contains('tapada') ? ' tapada' : '');
         if (it.el.className !== cls) it.el.className = cls;
       }
-      const aria = [tr(h.isDefault ? 'branch.ariaDefault' : 'branch.aria', { name: h.name })];
-      const { prRef, prKey, CI_MARK, ciText } = GB.graphShared;
+      const { prRef, prKey, CI_MARK, ciText, headAria } = GB.graphShared;
+      const name = U.truncate(h.name, 34);
+      const aria = headAria(h, name, pr);
       const ci = ctx.ci?.get(h.name);
       if (pr) aria.push(tr(prKey(pr, pr.draft ? 'branch.prDraftAria' : 'branch.prAria'), { num: pr.number, base: pr.base }));
       if (ci) aria.push(ciText(ci));
       if (pinned) aria.push(tr('branch.pinned'));
-      const name = U.truncate(h.name, 34);
       const html =
         `<span class="h3-dot" aria-hidden="true"></span><span class="h3-name">${U.esc(name)}</span>` +
         (pr ? `<span class="h3-pr${pr.draft ? ' draft' : ''}">${prRef(pr)}</span>` : '') +
@@ -2115,7 +2118,9 @@
 
     frame(now) {
       this.raf = this.active ? requestAnimationFrame(this.frame) : 0;
-      if (!this.active || !this.W || !this.onScreen) {
+      // fuera de la vista no se dibuja, salvo el primer cuadro: el estreno de los programas (warmUp) lleva varios cuadros
+      // y antes salía en el primero, que llegaba antes de saber que el lienzo no se ve (en el celular queda bajo el panel)
+      if (!this.active || !this.W || (!this.onScreen && this.drawn)) {
         this.lastNow = 0;
         return;
       }
@@ -2135,6 +2140,7 @@
          contexto perdido, y getProgramInfoLog da null («Cannot read properties of null (reading 'trim')»). */
       if ((full || ambient) && !this.renderer.getContext().isContextLost()) {
         this.beforeRender();
+        if (!this.drawn && !this.warmUp()) return; // antes del primer cuadro no hay nada que señalar ni que adaptar
         this.renderer.render(this.scene, this.camera);
         // el primer cuadro dibujado (con el contexto vivo): el nivel alcanzó (ver app.js)
         if (!this.drawn && !this.renderer.getContext().isContextLost()) {
@@ -3069,6 +3075,57 @@
       this.portal.scale.setScalar(this.portalR);
       this.nowLight.position.set(this.portalR * 0.4, this.portalR * 0.7, this.portalZ + 4);
       return moving;
+    }
+
+    /** Antes del primer cuadro, estrena los programas de shaders de a pocos por cuadro (pendiente 25): cada lote de lo
+        que se va a ver se dibuja solo, en un píxel, y el resto espera al cuadro siguiente. Compilar y estrenar un programa
+        (el enlace y el primer dibujo, que sin GPU es lo más caro) se hacía todo en el primer cuadro, una tarea de más de
+        medio segundo sin GPU; así se reparte en tareas cortas, y el cuadro que se ve sale igual. Devuelve true cuando ya
+        no queda nada que estrenar. */
+    warmUp() {
+      const r = this.renderer;
+      const cam = this.camera;
+      const done = (this.warmed ||= new Set());
+      const lote = [];
+      const luces = [];
+      this.scene.traverseVisible((o) => {
+        if (o.isLight) return void luces.push(o);
+        if (!o.material || !o.layers.test(cam.layers)) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const k = mats.map((m) => m.uuid).join() + (o.isInstancedMesh ? (o.instanceColor ? '/ic' : '/i') : '') + (o.isSkinnedMesh ? '/s' : '');
+        // la clave cuenta como estrenada aunque no se dibuje (fuera del encuadre) o aunque otra geometría con el mismo
+        // material pida otro programa: ese se compila al dibujarlo, de una, como antes
+        if (!done.has(k)) lote.push([k, o]);
+      });
+      // con un tope: si cada cuadro trajera materiales nuevos, el primer cuadro no llegaría nunca
+      if (!lote.length || (this.warmF = (this.warmF || 0) + 1) > WARM_FRAMES) return true;
+      const mask = cam.layers.mask;
+      const sombras = r.shadowMap.needsUpdate;
+      r.shadowMap.needsUpdate = false;
+      r.setScissorTest(true);
+      r.setScissor(0, 0, 1, 1);
+      for (const l of luces) l.layers.enable(WARM_LAYER);
+      cam.layers.set(WARM_LAYER);
+      /* Cuánto se estrena en este cuadro: lo caro no se ve al dibujar (el navegador compila después, al entregar el
+         cuadro), sino en cuánto tardó en llegar este cuadro desde el anterior. Si llegó rápido, el doble que la vez
+         anterior; si no, uno solo. */
+      const now = performance.now();
+      this.warmN = this.warmAt && now - this.warmAt < WARM_MS ? Math.min(64, (this.warmN || 1) * 2) : 1;
+      this.warmAt = now;
+      let i = 0;
+      // con el contexto perdido a mitad del estreno, compilar lanza (ver frame()): lo que queda espera al cuadro siguiente
+      while (i < lote.length && i < this.warmN && !r.getContext().isContextLost()) {
+        const [k, o] = lote[i++];
+        done.add(k);
+        o.layers.enable(WARM_LAYER);
+        r.render(this.scene, cam);
+        o.layers.disable(WARM_LAYER);
+      }
+      cam.layers.mask = mask;
+      for (const l of luces) l.layers.disable(WARM_LAYER);
+      r.setScissorTest(false);
+      r.shadowMap.needsUpdate = sombras;
+      return i >= lote.length;
     }
 
     beforeRender() {

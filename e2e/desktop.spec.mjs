@@ -11,7 +11,7 @@ test('arranca sin red: la demo, las librerías y las fuentes van dentro de la ap
   const { app, page } = await launch(testInfo, { args: ['--lang=es'] });
   await loaded(page);
   expect(page.url()).toMatch(/^app:\/\/graphbranch\/index\.html/);
-  await expect(page.locator('#status-text')).toHaveText('Simulación en vivo');
+  await expect(page.locator('#status-text')).toHaveText('Datos simulados');
   const info = await page.evaluate(async () => {
     await document.fonts.ready;
     return {
@@ -23,7 +23,7 @@ test('arranca sin red: la demo, las librerías y las fuentes van dentro de la ap
   });
   expect(info.libs).toEqual(['object', 'object', 'function']);
   expect(info.node).toEqual(['undefined', 'undefined']); // la página no ve Node
-  expect(info.bridge).toEqual(['errors', 'getToken', 'git', 'setLabels', 'setToken', 'show', 'spend', 'webhook']);
+  expect(info.bridge).toEqual(['errors', 'gerrit', 'getToken', 'git', 'setLabels', 'setToken', 'show', 'spend', 'webhook']);
   expect(info.fonts).toEqual(['Bricolage Grotesque', 'Instrument Sans', 'JetBrains Mono']);
   // corre el Electron que fija package.json: con un node_modules viejo (sin npm ci tras subirlo) se probaría otro
   const fijada = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).devDependencies.electron;
@@ -37,7 +37,7 @@ test('Guardar imagen deja un PNG en la carpeta de descargas, sin pisar el anteri
   mkdirSync(dir, { recursive: true });
   await app.evaluate(({ app }, d) => app.setPath('downloads', d), dir);
   await loaded(page);
-  await expect(page.locator('#status-text')).toHaveText('Simulación en vivo');
+  await expect(page.locator('#status-text')).toHaveText('Datos simulados');
   const pngs = () => readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
   for (const n of [1, 2]) {
     await page.click('#snap-btn');
@@ -61,7 +61,7 @@ test('grabar el Replay deja el video en la carpeta de descargas, con su duració
   mkdirSync(dir, { recursive: true });
   await app.evaluate(({ app }, d) => app.setPath('downloads', d), dir);
   await loaded(page);
-  await expect(page.locator('#status-text')).toHaveText('Simulación en vivo');
+  await expect(page.locator('#status-text')).toHaveText('Datos simulados');
   await page.click('#replay-btn');
   const rec = page.locator('#replay .rp-rec');
   await expect(rec).toHaveAttribute('aria-label', 'Grabar video');
@@ -355,7 +355,7 @@ test('el gasto en IA: la clave de OmniRoute queda en el llavero y la consulta la
   }
 });
 
-test('los avisos a Slack, Discord y Teams: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
+test('los avisos a Slack, Discord, Teams y Mattermost: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
   const got = [];
   const server = createServer((req, res) => {
     let body = '';
@@ -374,7 +374,7 @@ test('los avisos a Slack, Discord y Teams: la URL se guarda cifrada y la prueba 
     await loaded(page);
     await page.click('#settings-btn');
     await expect(page.locator('#hooks-box')).toBeVisible();
-    await expect(page.locator('#hooks-box .hook')).toHaveCount(3);
+    await expect(page.locator('#hooks-box .hook')).toHaveCount(4);
     await page.fill('#hook-slack', `${base}/slack/${SECRET}`);
     await page.locator('#hooks-box .hook').nth(0).locator('.hook-test').click();
     await expect(page.locator('#hooks-box .hook-state').first()).toHaveText('Enviado.');
@@ -394,6 +394,16 @@ test('los avisos a Slack, Discord y Teams: la URL se guarda cifrada y la prueba 
     expect(got[1].url).toBe(`/teams/${SECRET}`);
     expect(got[1].body.attachments[0].contentType).toBe('application/vnd.microsoft.card.adaptive');
     await page.fill('#hook-teams', '');
+    // Mattermost (ítem 250) recibe solo `text` en Markdown, con su nombre en el campo
+    await expect(page.locator('label[for=hook-mattermost]')).toContainText('Mattermost');
+    await page.fill('#hook-mattermost', `${base}/mm/hooks/${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(3).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(3)).toHaveText('Enviado.');
+    expect(got).toHaveLength(3);
+    expect(got[2].url).toBe(`/mm/hooks/${SECRET}`);
+    expect(Object.keys(got[2].body)).toEqual(['text']);
+    expect(got[2].body.text).toContain('GraphBranch');
+    await page.fill('#hook-mattermost', '');
     // los eventos que se desmarcan quedan desmarcados al volver
     await page.locator('#hooks-box .hook').first().locator('[data-event=force]').uncheck();
     await page.fill('#hook-discord', '');
@@ -410,6 +420,94 @@ test('los avisos a Slack, Discord y Teams: la URL se guarda cifrada y la prueba 
     await expect(page.locator('#hook-slack')).toHaveValue(`${base}/slack/${SECRET}`);
     await expect(page.locator('#hooks-box .hook').first().locator('[data-event=force]')).not.toBeChecked();
     await expect(page.locator('#hooks-box .hook').first().locator('[data-event=release]')).toBeChecked();
+    await app.close();
+  } finally {
+    server.close();
+  }
+});
+
+test('Gerrit: el proceso principal consulta el servidor sin credenciales y el grafo muestra sus ramas y su cambio abierto como una rama corta', async ({}, testInfo) => {
+  // un Gerrit falso en esta máquina: GB_GERRIT_TEST_PREFIX (solo sin empaquetar) lo pone en lugar de https://host
+  const P = encodeURIComponent('demo/proyecto');
+  const c = (id, parents, i) => ({ commit: id, parents: parents.map((p) => ({ commit: p })), author: { name: 'Ana', date: `2026-01-0${i} 10:00:00.000000000` }, committer: { name: 'Ana', date: `2026-01-0${i} 10:00:00.000000000` }, subject: `commit ${i}`, message: `commit ${i}\n` });
+  const [a, b, f, k] = ['a', 'b', 'f', 'c'].map((x) => x.repeat(40));
+  const patchset = c(k, [b], 4); // el cambio 7: su último patchset, sobre main, llega con la lista de cambios (ítem 242)
+  delete patchset.commit;
+  const commits = { [a]: c(a, [], 1), [b]: c(b, [a], 2), [f]: c(f, [a], 3) };
+  const seen = [];
+  const routes = {
+    [`/projects/${P}`]: { name: 'demo/proyecto', description: '' },
+    [`/projects/${P}/HEAD`]: 'refs/heads/main',
+    [`/projects/${P}/branches/?n=100&S=0`]: [{ ref: 'HEAD', revision: 'main' }, { ref: 'refs/heads/main', revision: b }, { ref: 'refs/heads/feature', revision: f }],
+    [`/projects/${P}/tags/?n=100`]: [],
+  };
+  const server = createServer((req, res) => {
+    seen.push({ url: req.url, cookie: req.headers.cookie || '', auth: req.headers.authorization || '' });
+    const u = req.url;
+    const commit = /\/commits\/([0-9a-f]{40})$/.exec(u)?.[1];
+    const body = u.startsWith('/changes/?') ? [{ _number: 7, project: 'demo/proyecto', branch: 'main', subject: 'Arreglo del cambio siete', status: 'NEW', created: '2026-01-04 10:00:00.000000000', owner: { name: 'Ana' }, current_revision: k, revisions: { [k]: { commit: patchset } } }] : commit ? commits[commit] : routes[u];
+    if (body === undefined) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'GerritAccount=secreto' }).end(`)]}'\n${JSON.stringify(body)}`);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const extraEnv = { GB_GERRIT_TEST_PREFIX: `http://127.0.0.1:${server.address().port}` };
+  try {
+    const { app, page } = await launch(testInfo, { args: ['--lang=es', '--repo=gerrit:review.example.org/demo/proyecto'], extraEnv });
+    await expect(page.locator('#repo-badge')).toHaveText('Gerrit', { timeout: 20_000 });
+    await expect(page.locator('#repo-link')).toHaveText('review.example.org/demo/proyecto');
+    await page.click('#view-2d');
+    await expect.poll(() => page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | ')), { timeout: 20_000 }).toMatch(/feature.*main|main.*feature/);
+    await expect.poll(() => page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | ')), { timeout: 20_000 }).toMatch(/change\/7/);
+    await expect.poll(() => page.$$eval('#graph .node', (ns) => ns.length)).toBe(4);
+    expect(seen.some((r) => r.url.includes(`/commits/${k}`))).toBe(false); // el patchset llegó con la lista de cambios
+    expect(seen.some((r) => r.url.startsWith('/changes/?q='))).toBe(true);
+    expect(seen.every((r) => !r.cookie && !r.auth)).toBe(true); // la cookie que dio el servidor no vuelve: la sesión es aparte y sin credenciales
+    expect(seen.filter((r) => r.url === `/projects/${P}`).length).toBe(1);
+    await app.close();
+  } finally {
+    server.close();
+  }
+});
+
+test('Gerrit de googlesource: la historia sale de gitiles en una consulta por rama, sin pedir commit a commit (ítem 243)', async ({}, testInfo) => {
+  // el mismo Gerrit falso sirve también el gitiles: GB_GERRIT_TEST_PREFIX pone los dos hosts (demo-review.googlesource.com
+  // y demo.googlesource.com) en este servidor, así que el host de gitiles lo comprueban las pruebas de target (gerrit.test.mjs)
+  const P = encodeURIComponent('demo/proyecto');
+  const [a, b, f] = ['a', 'b', 'f'].map((x) => x.repeat(40));
+  const t = (i) => `Fri Jan 0${i} 02:00:00 2026 -0800`; // las 10:00 UTC, en la zona de gitiles
+  const log = { [a]: { commit: a, parents: [], i: 1 }, [b]: { commit: b, parents: [a], i: 2 }, [f]: { commit: f, parents: [a], i: 3 } };
+  const entry = (c) => ({ commit: c.commit, tree: 'e'.repeat(40), parents: c.parents, author: { name: 'Ana', email: 'ana@example.org', time: t(c.i) }, committer: { name: 'Ana', email: 'ana@example.org', time: t(c.i) }, message: `commit ${c.i}\n` });
+  const seen = [];
+  const routes = {
+    [`/projects/${P}`]: { name: 'demo/proyecto', description: '' },
+    [`/projects/${P}/HEAD`]: 'refs/heads/main',
+    [`/projects/${P}/branches/?n=100&S=0`]: [{ ref: 'HEAD', revision: 'main' }, { ref: 'refs/heads/main', revision: b }, { ref: 'refs/heads/feature', revision: f }],
+    [`/projects/${P}/tags/?n=100`]: [],
+  };
+  const server = createServer((req, res) => {
+    seen.push({ url: req.url, cookie: req.headers.cookie || '', auth: req.headers.authorization || '' });
+    const u = new URL(req.url, 'http://x');
+    const head = /^\/demo\/proyecto\/\+log\/([0-9a-f]{40})$/.exec(u.pathname)?.[1];
+    let body;
+    if (head && u.searchParams.get('format') === 'JSON') {
+      const out = [];
+      for (let s = head; s && log[s]; s = log[s].parents[0]) out.push(entry(log[s]));
+      body = { log: out };
+    } else body = u.pathname.startsWith('/changes/') ? [] : routes[req.url];
+    if (body === undefined) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'GerritAccount=secreto' }).end(`)]}'\n${JSON.stringify(body)}`);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const extraEnv = { GB_GERRIT_TEST_PREFIX: `http://127.0.0.1:${server.address().port}` };
+  try {
+    const { app, page } = await launch(testInfo, { args: ['--lang=es', '--repo=gerrit:demo-review.googlesource.com/demo/proyecto'], extraEnv });
+    await expect(page.locator('#repo-badge')).toHaveText('Gerrit', { timeout: 20_000 });
+    await page.click('#view-2d');
+    await expect.poll(() => page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | ')), { timeout: 20_000 }).toMatch(/feature.*main|main.*feature/);
+    await expect.poll(() => page.$$eval('#graph .node', (ns) => ns.length), { timeout: 20_000 }).toBe(3);
+    expect(seen.some((r) => /\/\+log\/[0-9a-f]{40}\?format=JSON&n=\d+$/.test(r.url))).toBe(true);
+    expect(seen.some((r) => r.url.includes('/commits/'))).toBe(false); // ningún commit suelto: la historia llegó de gitiles
+    expect(seen.every((r) => !r.cookie && !r.auth)).toBe(true);
     await app.close();
   } finally {
     server.close();
@@ -680,7 +778,7 @@ test('la página no puede pedir carpetas que el usuario no eligió', async ({}, 
   expect(bad).toContain('unknown'); // el id se comprueba antes que lo demás
   const diff = await page.evaluate(() => window.GBDesktop.git.diff('0123456789ab', '--output=/tmp/x').then(() => null, (e) => e.message));
   expect(diff).toContain('unknown');
-  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['branches', 'diff', 'files', 'isAncestor', 'log', 'onChange', 'pick', 'unwatch', 'watch']);
+  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['branches', 'codeOwners', 'diff', 'files', 'isAncestor', 'log', 'onChange', 'pick', 'unwatch', 'watch']); // codeOwners: el CODEOWNERS de HEAD (ítem 246), solo con el id
   await app.close();
 });
 

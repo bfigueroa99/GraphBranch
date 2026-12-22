@@ -1518,6 +1518,38 @@ test('add -u prepara solo lo cambiado que git sigue; add . también lo sin segui
   assert.match(plain(clean.run('help').lines).join('\n'), /add -u/);
 });
 
+test('add se niega con las banderas que no conoce, como git, sin preparar nada', () => {
+  // add -n (--dry-run) y add -p preparaban todo en silencio: quien quería solo mirar la lista se encontraba todo preparado
+  for (const cmd of ['add -n .', 'add --dry-run .', 'add -p', 'add -p a.txt', 'add -An', 'add --intent-to-add n.txt', 'add -f .']) {
+    const r = fresh();
+    run(r, 'touch a.txt', 'touch --new n.txt');
+    const out = r.run(cmd);
+    assert.equal(out.ok, false, `${cmd} tendría que fallar`);
+    assert.match(plain(out.lines).join('\n'), /^error: unknown (switch|option) `/, cmd);
+    assert.match(plain(out.lines).join('\n'), /usage: add /, `${cmd} muestra cómo se usa`);
+    assert.equal(r.staged.length, 0, `${cmd} no prepara nada`);
+    assert.deepEqual(plain(r.work), ['a.txt'], cmd);
+    assert.deepEqual(plain(r.untracked), ['n.txt'], cmd);
+  }
+  // las que conoce siguen igual, también juntas y con -- antes de las rutas
+  for (const cmd of ['add -u', 'add --update', 'add -A', 'add --all', 'add -Au', 'add -- a.txt', 'add -A -- .']) {
+    const r = fresh();
+    run(r, 'touch a.txt', 'touch --new n.txt');
+    const out = r.run(cmd);
+    if (cmd === 'add -Au') assert.match(plain(out.lines).join('\n'), /cannot be used together/, cmd);
+    else assert.ok(out.ok, cmd);
+  }
+  // después de -- lo que empieza con - es una ruta, no una bandera (revisión de la iteración 343)
+  for (const cmd of ['add -- -u', 'add -- -n']) {
+    const r = fresh();
+    run(r, 'touch a.txt', 'touch --new n.txt');
+    const out = r.run(cmd);
+    assert.equal(out.ok, false, cmd);
+    assert.match(plain(out.lines).join('\n'), /pathspec '-[un]' did not match any files/, cmd);
+    assert.equal(r.staged.length, 0, `${cmd} no prepara nada`);
+  }
+});
+
 test('add -A prepara todo: lo cambiado y lo sin seguir, como add . y a diferencia de add -u', () => {
   const setup = (cmd) => {
     const r = fresh();
@@ -2270,4 +2302,89 @@ test('las partidas de un ejercicio propio fusionan sin conflicto: los enlaces de
   // en la terminal, en cambio, sí choca
   const t = startCustom(customExercise(cleanExercise({ title: 'x', goal: 'y', setup: setup.slice(0, 6), checks: ['on:main'] })), NOW);
   assert.deepEqual(plain(t.run('merge f').lines).slice(-1), ['Automatic merge failed; fix conflicts and then commit the result.']);
+});
+
+/* ítem 255: undo deshace el último comando de la práctica, sin empezar el ejercicio de nuevo */
+const state = (r) => plain({ branches: [...r.branches], head: r.head, work: r.work, staged: r.staged, reflog: r.reflog, commits: r.commits.size, tracking: [...r.tracking] });
+
+test('undo deshace un commit: la rama, lo preparado y el reflog vuelven a como estaban', () => {
+  const r = fresh();
+  run(r, 'touch a.txt', 'add a.txt');
+  const before = state(r);
+  assert.ok(r.run('commit -m "Add a"').ok);
+  assert.notDeepEqual(state(r), before);
+  const res = r.run('undo');
+  assert.ok(res.ok && res.changed && res.undone);
+  assert.deepEqual(plain(res.lines), ['Undid: git commit -m "Add a"']);
+  assert.deepEqual(state(r), before);
+  // y otra vez: el add, después el touch, hasta el repo de partida
+  assert.deepEqual(plain(r.run('git undo').lines), ['Undid: git add a.txt']);
+  assert.deepEqual(plain(r.run('undo').lines), ['Undid: git touch a.txt']);
+  assert.deepEqual(plain(r.work), []);
+});
+
+test('undo deshace un merge, también uno a medias (--no-commit)', () => {
+  const r = start(1, NOW);
+  const main = r.branches.get('main');
+  assert.ok(r.run('merge feature').ok);
+  assert.notEqual(r.branches.get('main'), main);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.branches.get('main'), main);
+  assert.equal(EXERCISES[1].done(r), false, 'deshacer el merge deja el ejercicio sin resolver');
+  // una fusión a medias (sin commit) también se deshace entera
+  assert.ok(r.run('merge --no-commit feature').ok);
+  assert.ok(r.merging);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.merging, null);
+  assert.equal(r.branches.get('main'), main);
+});
+
+test('undo deshace un rebase: la rama vuelve a sus commits de antes', () => {
+  const r = start(2, NOW);
+  run(r, 'checkout feature');
+  const tip = r.branches.get('feature');
+  const commits = r.commits.size;
+  assert.ok(r.run('rebase main').ok);
+  assert.notEqual(r.branches.get('feature'), tip);
+  assert.equal(r.run('undo').ok, true);
+  assert.equal(r.branches.get('feature'), tip);
+  assert.equal(r.commits.size, commits, 'las copias del rebase no quedan colgando en el repo');
+  assert.deepEqual(plain(r.head), { branch: 'feature' });
+  // un rebase -i a medias también: undo lo cancela como estaba antes de empezar
+  assert.ok(r.run('rebase -i main').ok);
+  assert.ok(r.rebasing);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.rebasing, null);
+  assert.equal(r.branches.get('feature'), tip);
+});
+
+test('undo sin nada que deshacer: ni la preparación del ejercicio ni los comandos que solo leen', () => {
+  for (let i = 0; i < EXERCISES.length; i++) {
+    const r = start(i, NOW);
+    r.run('status'); // el primer comando anota en el reflog de dónde partió HEAD, como git: eso no es un cambio que deshacer
+    const before = state(r);
+    run(r, 'status', 'log --oneline', 'reflog', 'branch', 'show', 'diff', 'help', 'nope');
+    const res = r.run('undo');
+    assert.equal(res.ok, false, `ejercicio ${i + 1}`);
+    assert.equal(res.changed, false);
+    assert.deepEqual(plain(res.lines), ['nothing to undo']);
+    assert.deepEqual(state(r), before, `ejercicio ${i + 1}: undo no tocó nada`);
+  }
+  assert.equal(fresh().run('undo now').ok, false, 'undo no lleva argumentos');
+});
+
+test('undo deshace commit --amend aunque reescriba el último commit, y recuerda hasta 50 comandos', () => {
+  const r = fresh();
+  run(r, 'commit -m "Fix tpyo"');
+  const sha = r.headSha;
+  assert.ok(r.run('commit --amend -m "Fix typo"').ok);
+  assert.ok(r.run('undo').ok);
+  assert.equal(r.headSha, sha);
+  assert.equal(r.commits.get(sha).message, 'Fix tpyo');
+  const tip = r.headSha;
+  for (let i = 0; i < 60; i++) r.run(`commit -m "c${i}"`);
+  let undone = 0;
+  while (r.run('undo').ok) undone++;
+  assert.equal(undone, 50);
+  assert.notEqual(r.headSha, tip, 'más allá de 50 comandos no se deshace');
 });

@@ -180,3 +180,47 @@ test('watch avisa cuando llega un commit y cuando nace una rama, y deja de avisa
   await new Promise((r) => setTimeout(r, 500));
   assert.equal(hits, after);
 });
+
+test('codeOwners: el de HEAD, en el orden de GitHub, crudo y sin correr nada del repo (ítem 246)', async () => {
+  const dir = makeRepo('duenos');
+  const { id } = await local.allow(dir);
+  assert.equal(await local.codeOwners(id), null, 'sin commits, null');
+  commit(dir, 'a.txt', 'a\n', 'sin dueños');
+  assert.equal(await local.codeOwners(id), null, 'sin ninguno, null');
+  mkdirSync(join(dir, 'docs'));
+  commit(dir, 'docs/CODEOWNERS', '* @docs\n', 'docs');
+  assert.deepEqual(await local.codeOwners(id), { path: 'docs/CODEOWNERS', text: '* @docs\n' });
+  commit(dir, 'CODEOWNERS', '* @raiz\n', 'raíz');
+  assert.deepEqual(await local.codeOwners(id), { path: 'CODEOWNERS', text: '* @raiz\n' }, 'la raíz gana a docs/');
+  mkdirSync(join(dir, '.github'));
+  commit(dir, '.github/CODEOWNERS', '* @github\n', 'github');
+  assert.deepEqual(await local.codeOwners(id), { path: '.github/CODEOWNERS', text: '* @github\n' }, '.github/ gana a todos');
+  // lo de la rama sacada, no lo del árbol de trabajo
+  writeFileSync(join(dir, '.github/CODEOWNERS'), '* @sin-commit\n');
+  assert.equal((await local.codeOwners(id)).text, '* @github\n');
+  git(dir, 'checkout', '-q', '--', '.github/CODEOWNERS');
+  // ni filtros ni textconv de .gitattributes: el blob crudo, y la marca no aparece
+  // (la configuración maliciosa va después del commit: así solo la ve la lectura)
+  commit(dir, '.gitattributes', 'CODEOWNERS filter=x diff=x\n', 'atributos');
+  const marca = join(dir, 'CORRIO');
+  for (const [k, v] of [['filter.x.smudge', `touch ${marca}; cat`], ['filter.x.clean', `touch ${marca}; cat`], ['filter.x.process', `touch ${marca}`], ['diff.x.textconv', `touch ${marca}; cat`], ['core.fsmonitor', `touch ${marca}`], ['core.hooksPath', dir]])
+    git(dir, 'config', k, v);
+  assert.deepEqual(await local.codeOwners(id), { path: '.github/CODEOWNERS', text: '* @github\n' });
+  assert.ok(!existsSync(marca), 'leer el CODEOWNERS corrió un programa de la configuración del repo');
+  // el primero que existe manda aunque no se pueda usar: un enlace simbólico, uno binario o uno enorme dan texto vacío
+  const solo = makeRepo('duenos2');
+  const { id: id2 } = await local.allow(solo);
+  commit(solo, 'docs.txt', 'x\n', 'base');
+  mkdirSync(join(solo, 'docs'));
+  commit(solo, 'docs/CODEOWNERS', '* @docs\n', 'docs');
+  execFileSync('ln', ['-s', 'docs/CODEOWNERS', 'CODEOWNERS'], { cwd: solo });
+  git(solo, 'add', 'CODEOWNERS');
+  git(solo, 'commit', '-q', '-m', 'enlace');
+  assert.deepEqual(await local.codeOwners(id2), { path: 'CODEOWNERS', text: '' }, 'un enlace simbólico no se sigue');
+  git(solo, 'rm', '-q', 'CODEOWNERS');
+  commit(solo, 'CODEOWNERS', 'a\0b\n', 'binario');
+  assert.deepEqual(await local.codeOwners(id2), { path: 'CODEOWNERS', text: '' }, 'uno binario no se lee');
+  commit(solo, 'CODEOWNERS', '#'.repeat(3 * 1024 * 1024 + 1), 'enorme');
+  assert.deepEqual(await local.codeOwners(id2), { path: 'CODEOWNERS', text: '' }, 'uno de más de 3 MB no se usa');
+  await assert.rejects(local.codeOwners('0000'), (err) => err.kind === 'unknown');
+});

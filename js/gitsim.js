@@ -11,6 +11,7 @@
   const AUTHOR = { name: 'You', login: 'you', avatar: null };
   const TEAMMATE = { name: 'Ana', login: 'ana', avatar: null }; // quien sube al remoto en los ejercicios
   const MINUTE = 60e3;
+  const UNDO_MAX = 50; // cuántos comandos hacia atrás deshace undo
 
   /** Hash determinista de 40 hex: la misma historia da los mismos shas (las pruebas y los ejercicios lo necesitan). */
   function hash(text) {
@@ -31,6 +32,16 @@
     let m;
     while ((m = re.exec(line))) out.push(m[0].replace(/"([^"]*)"|'([^']*)'/g, (_, d, q) => d ?? q));
     return out;
+  }
+
+  /** Copia honda del estado del repo (Map, Set, listas y objetos de datos), para la foto de undo. Sin structuredClone:
+      las pruebas cargan este archivo en un contexto de vm que no lo trae. */
+  function clone(v) {
+    if (v instanceof Map) return new Map([...v].map(([k, x]) => [k, clone(x)]));
+    if (v instanceof Set) return new Set([...v].map(clone));
+    if (Array.isArray(v)) return v.map(clone);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
+    return v;
   }
 
   class GitError extends Error {}
@@ -77,6 +88,7 @@
       this.upstream = new Map(); // rama local -> rama del remoto que sigue (push -u, o la de partida del escenario)
       this.defaultBranch = branch;
       this.branches.set(branch, null);
+      this.undos = []; // { line, state }: la foto del repo antes de cada comando que lo cambió (undo la repone), la más nueva al final
     }
 
     /* ---------- lectura ---------- */
@@ -506,6 +518,38 @@
       return JSON.stringify([[...this.branches], [...this.tags], [...this.tracking], this.remote && [...this.remote.branches], this.head, this.commits.size, this.merging, this.conflicts, this.aborts, this.picking, this.pickAborts, this.revertAborts, this.rebasing, this.rebaseAborts]);
     }
 
+    /** La foto de todo lo que un comando puede cambiar, para que undo la reponga. Los commits no se clonan uno por uno:
+        un comando nunca toca uno que ya estaba (amend, rebase y cherry-pick hacen otro), así que basta con la lista. */
+    photo() {
+      const state = {};
+      for (const [k, v] of Object.entries(this)) if (k !== 'undos' && k !== 'commits') state[k] = clone(v);
+      state.commits = new Map(this.commits);
+      return state;
+    }
+
+    /** La huella de la foto, para saber si un comando cambió algo (log, status y show no dejan nada que deshacer). */
+    static print(state) {
+      const keys = Object.keys(state).filter((k) => k !== 'undos').sort(); // la foto y el repo no tienen las claves en el mismo orden
+      return JSON.stringify(keys.map((k) => [k, state[k]]), (k, v) => (v instanceof Map && v === state.commits ? v.size : v instanceof Map || v instanceof Set ? [...v] : v));
+    }
+
+    /** undo: el repo vuelve a como estaba antes del último comando que lo cambió (hasta UNDO_MAX hacia atrás). No es un
+        comando de git: es el «deshacer» de la práctica, y lo que hizo la preparación del ejercicio no se deshace. */
+    undo(args) {
+      if (args.length) fail('usage: undo (it takes no arguments)');
+      const last = this.undos.pop();
+      if (!last) fail('nothing to undo');
+      Object.assign(this, last.state);
+      return [`Undid: git ${last.line}`];
+    }
+
+    /** Guarda la foto de antes si el comando cambió algo, con la línea tal como se escribió (sin «git»). */
+    keep(photo, line) {
+      if (Repo.print(photo) === Repo.print(this)) return;
+      this.undos.push({ line: line.trim().replace(/^git\s+/, ''), state: photo });
+      if (this.undos.length > UNDO_MAX) this.undos.shift();
+    }
+
     /** Corre una línea («git commit -m "x"» o «commit -m x»). Devuelve { ok, lines } y changed si cambió el repo,
         también cuando el comando falla después de cambiar algo (el fetch de un pull que se niega). */
     run(line) {
@@ -514,11 +558,20 @@
       if (viaGit) words.shift();
       if (!words.length) return { ok: true, lines: [], changed: false };
       const [cmd, ...args] = words;
+      if (cmd === 'undo') {
+        try {
+          return { ok: true, lines: this.undo(args), changed: true, undone: true };
+        } catch (e) {
+          if (!(e instanceof GitError)) throw e;
+          return { ok: false, lines: e.message.split('\n'), changed: false };
+        }
+      }
       const headBefore = this.head.branch ?? null;
       const shaBefore = this.headSha;
       this.renamed = null;
       // la primera línea del reflog es de dónde partió HEAD
       if (!this.reflog.length && shaBefore) this.reflog.push({ sha: shaBefore, msg: `commit: ${this.commits.get(shaBefore).message}` });
+      const photo = this.photo(); // después de esa primera línea: un comando que solo lee no deja nada que deshacer
       const before = this.snapshot();
       try {
         // rm y mv sin «git» delante son los de la terminal: borran o mueven el archivo sin preparar nada
@@ -534,10 +587,12 @@
           if (this.reflog.length > 100) this.reflog.shift();
         }
         const after = this.snapshot();
+        this.keep(photo, line);
         return { ok: true, lines, changed: before !== after };
       } catch (e) {
         if (!(e instanceof GitError)) throw e;
         // un comando que se niega a medias (pull trae con fetch y después se niega) deja lo hecho, como git: el grafo lo dibuja
+        this.keep(photo, line);
         return { ok: false, lines: e.message.split('\n'), changed: before !== this.snapshot() };
       }
     }
@@ -607,6 +662,7 @@
         'tag [name] [-d name]        list, create or delete tags on a commit',
         'tag -a <name> -m "msg"      an annotated tag, with its message (tag -n lists the messages, -l "v1*" filters)',
         'log [--oneline]             the history that leads to HEAD',
+        'undo                        not git: put the practice repo back as it was before the last command that changed it (also Ctrl+Z on an empty line)',
         'show [<commit>]             the sha, message and files of a commit (HEAD without one), moving nothing (--name-status, -s)',
         'diff [--staged] [-- <path>] the changed files not yet prepared (--staged: the prepared ones), moving nothing (--name-status)',
         'status                      where HEAD is (and how far ahead or behind origin the branch is)',
@@ -1324,8 +1380,21 @@
    *  `add -u` (`--update`) prepara solo lo cambiado que git ya sigue y deja fuera lo sin seguir;
    *  `add -A` (`--all`) prepara todo, lo cambiado y lo sin seguir: sin rutas es `add .`. */
   Repo.prototype.commands.add = function (args) {
-    // las banderas cortas juntas (-Au, -uA) son dos, como en git
-    const { flags, rest } = parse(args.flatMap((a) => (/^-[Au]{2,}$/.test(a) ? [...a.slice(1)].map((c) => `-${c}`) : [a])));
+    // una bandera que la práctica no conoce se niega como git, antes de tocar nada: `add -n .` o `add -p` no pueden
+    // preparar todo en silencio a quien solo quería mirar la lista o elegir trozos
+    const usage = 'usage: add [-u | -A] [--] <file|.>...';
+    for (const a of args) {
+      if (a === '--') break;
+      if (a.startsWith('--')) {
+        if (!['--update', '--all'].includes(a)) fail(`error: unknown option \`${a.slice(2)}'\n${usage}`);
+      } else if (a.length > 1 && a[0] === '-') {
+        for (const l of a.slice(1)) if (!'uA'.includes(l)) fail(`error: unknown switch \`${l}'\n${usage}`);
+      }
+    }
+    // después de `--` todo es ruta, aunque empiece con `-`; las banderas cortas juntas (-Au, -uA) son dos, como en git
+    const cut = args.indexOf('--');
+    const { flags, rest } = parse((cut < 0 ? args : args.slice(0, cut)).flatMap((a) => (/^-[Au]{2,}$/.test(a) ? [...a.slice(1)].map((c) => `-${c}`) : [a])));
+    if (cut >= 0) rest.push(...args.slice(cut + 1));
     // una carpeta (`build/` o `build`, como la muestra status) vale por los archivos de adentro que la práctica conoce
     const names = [...new Set([...this.work, ...this.untracked, ...this.deleted, ...this.staged.map((x) => x.file)])];
     rest.splice(0, rest.length, ...rest.flatMap((f) => {
@@ -1894,6 +1963,7 @@
     for (const m of BASE) r.commit(m);
     r.addOrigin();
     build?.(r);
+    r.undos = []; // la preparación del ejercicio no se deshace: undo llega como mucho al repo de partida
     return r;
   }
 

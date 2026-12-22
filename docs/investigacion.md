@@ -386,6 +386,107 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** el panel de salud podría contar las alertas abiertas por gravedad con una consulta al abrirlo, con el
   token de siempre y solo si tiene el permiso; sin él, decirlo y no insistir.
 
+### 2026-12-14 · Hitos de un repo de GitHub (API REST)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/milestones` lista los hitos de un repo (`state` open, closed o all;
+  orden por `due_on` o `completeness`), cada uno con `title`, `open_issues`, `closed_issues` y `due_on`.
+- **Fuente:** https://docs.github.com/en/rest/issues/milestones (consultada el 2026-12-14)
+- **Implica:** el panel de salud podría mostrar el avance de cada hito abierto (cerrados sobre el total y su
+  fecha) con una consulta al abrirlo, para los equipos que planifican con hitos. La página no dice si se lee sin
+  token en un repo público («no consta»): se comprueba al construir.
+
+### 2026-12-14 · Avisos de seguridad publicados de un repo de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/security-advisories` lista los avisos de seguridad del repo; con
+  `state=published`, los publicados, cada uno con `ghsa_id`, `cve_id`, `severity`, `summary` y `published_at`.
+- **Fuente:** https://docs.github.com/en/rest/security-advisories/repository-advisories (consultada el 2026-12-14)
+- **Implica:** la página dice que cualquiera puede ver un aviso publicado de un repo público; el panel de salud
+  podría listar los publicados con su gravedad y su fecha, distinto de las alertas de Dependabot (que piden
+  permiso de administración).
+
+### 2026-12-14 · Discusiones de GitHub (GraphQL)
+
+- **Qué es:** `repository.discussions` lista las discusiones de un repo, con filtro `answered` y orden por
+  `CREATED_AT` o `UPDATED_AT`; cada una trae `title`, `createdAt`, `isAnswered`, `answer`, `category` y
+  `comments.totalCount`. Para un repo público pide un token con `public_repo`.
+- **Fuente:** https://docs.github.com/en/graphql/guides/using-the-graphql-api-for-discussions (consultada el 2026-12-14)
+- **Implica:** hoy el feed solo muestra las discusiones nuevas y sus comentarios; con token, el panel de salud
+  podría contar las preguntas sin respuesta y su edad, como hace con los issues abiertos.
+
+### 2026-12-14 · GitHub Projects (GraphQL)
+
+- **Qué es:** los Projects se leen con la API GraphQL (`ProjectV2`): sus `items`, con `fieldValues` (el
+  `Status` es un campo de selección única) y su `content` (issue, PR o borrador). Leer pide un token con
+  `read:project`; sin permiso, un ítem sale como `REDACTED`. La página no dice si un project público se lee sin
+  token («no consta»).
+- **Fuente:** https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects (consultada el 2026-12-14)
+- **Implica:** un tablero del project (columnas por `Status`) junto al grafo, con las ramas de cada issue o PR,
+  para los equipos que planifican en Projects; pide un permiso más del token.
+
+### 2026-12-14 · Gerrit (API REST)
+
+- **Qué es:** el servidor de revisión de código de Android, Chromium y Go, entre otros. Su API REST responde
+  sin autenticar con lo que un anónimo puede leer; cada respuesta JSON empieza con `)]}'`, que hay que quitar;
+  con token, el prefijo `/a/`. El acceso desde otro origen (CORS) existe solo si el administrador configuró
+  `site.allowOriginRegex`. Paginación: no consta en esa página.
+- **Fuente:** https://gerrit-review.googlesource.com/Documentation/rest-api.html (consultada el 2026-12-14)
+- **Implica:** una fuente nueva para un público que hoy no llega (proyectos grandes en Gerrit); por el CORS, la
+  primera entrega encaja en la app de escritorio, y en la web solo donde el servidor lo permita.
+
+### 2026-12-22 · Mattermost (webhooks entrantes)
+
+- **Qué es:** un webhook entrante de Mattermost recibe un POST con JSON (`{"text": "…"}`) en una URL con una clave
+  generada (`https://<servidor>/hooks/<clave>`) y lo publica en un canal. Por compatibilidad con los webhooks
+  entrantes de Slack, sin `Content-Type` el cuerpo va con `payload=` delante. Un administrador del sistema puede
+  tenerlos apagados.
+- **Fuente:** https://developers.mattermost.com/integrate/webhooks/incoming/ (consultada el 2026-12-22)
+- **Implica:** los avisos de la app de escritorio ya van a Slack, Discord y Teams; Mattermost, donde se instala
+  en un servidor propio, recibe el mismo `{"text"}` sin otro formato. La URL es un secreto, como las demás.
+
+### 2026-12-22 · Google Chat (webhooks entrantes)
+
+- **Qué es:** un webhook entrante manda mensajes a un espacio de Google Chat desde un servicio externo; cada
+  webhook sirve solo en el espacio donde se registró, y en mensajes directos solo si todos tienen las apps de Chat
+  activadas.
+- **Fuente:** https://developers.google.com/workspace/chat/quickstart/webhooks (consultada el 2026-12-22)
+- **Implica:** los equipos de Google Workspace podrían recibir los avisos (releases, merges a la rama por
+  defecto, CI en rojo, force-push) en un espacio, como ya los reciben Slack, Discord y Teams. El ejemplo de la
+  página manda un JSON con `text` y `Content-Type: application/json`.
+
+### 2026-12-22 · matrix-hookshot (webhooks genéricos de Matrix)
+
+- **Qué es:** el puente hookshot de Matrix admite webhooks genéricos entrantes: un servicio llama a una URL única
+  y el mensaje entra a una sala de Matrix, sin saber del protocolo. Se activa en la configuración del puente.
+- **Fuente:** https://matrix-org.github.io/matrix-hookshot/latest/setup/webhooks.html (consultada el 2026-12-22)
+- **Implica:** una sala de Matrix con hookshot podría recibir los avisos; depende de que quien administra el
+  servidor tenga el puente, así que es un nicho.
+
+### 2026-12-22 · CodeScene (hotspots)
+
+- **Qué es:** CodeScene parte de los archivos que más cambian («change frequency») y tienen baja salud de código, y
+  los prioriza además si cambian junto con otros módulos o los tocan muchas personas de equipos distintos.
+- **Fuente:** https://codescene.io/docs/guides/technical/hotspots.html (consultada el 2026-12-22)
+- **Implica:** la frecuencia de cambio sale de la historia que GraphBranch ya lee: los archivos más cambiados en
+  lo cargado son una primera mirada a dónde se concentra el trabajo, sin medir la calidad del código (eso es de
+  CodeScene). En una carpeta local, `git log` da los archivos de cada commit sin cuota.
+
+### 2026-12-22 · El tamaño de un pull request en la API de GitHub
+
+- **Qué es:** la respuesta de un pull request de la API REST de GitHub trae `commits`, `additions`, `deletions` y
+  `changed_files`.
+- **Fuente:** https://docs.github.com/en/rest/pulls/pulls (consultada el 2026-12-22)
+- **Implica:** el tamaño de cada PR abierto (líneas y archivos) ayuda a ver de un vistazo cuál es grande antes de
+  revisarlo. Si la consulta de PRs de GraphQL ya puede pedir esos campos en la misma consulta no consta en esta
+  página: se comprueba al construir.
+
+### 2026-12-22 · Tower (deshacer)
+
+- **Qué es:** el cliente de Git Tower promete «Undo Anything — Just press Cmd+Z»: deshacer la última operación con
+  un atajo.
+- **Fuente:** https://www.git-tower.com/features/undo (consultada el 2026-12-22)
+- **Implica:** en la práctica de git de GraphBranch, quien aprende podría deshacer el último comando (el estado
+  del repo simulado de antes) con un comando o un atajo, sin empezar el ejercicio de nuevo.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -400,9 +501,13 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Resumen de la semana | Salidas | 2×2/1 | 4,0 | GitHub Pulse | ítem 23 |
 | Replay por tramo de fechas y con rótulos propios | Salidas | 2×2/1 | 4,0 | Gource | ítem 27 |
 | Ejercicios de Aprender git compartidos por URL | Público | 2×2/1 | 4,0 | Learn Git Branching | ítem 28 |
+| Avisos a Mattermost | Salidas | 2×2/1 | 4,0 | Mattermost | ítem 250 |
+| Avisos a Google Chat | Salidas | 2×2/1 | 4,0 | Google Chat | ítem 251 |
+| Deshacer el último comando en la práctica de git | Público | 2×2/1 | 4,0 | Tower | ítem 255 |
 | Repos locales en la app de escritorio | Fuentes | 3×3/3 | 3,0 | GitUp | ítem 10 |
 | Choques entre ramas | Análisis | 2×3/2 | 3,0 | GitKraken (Pro), gitk | ítem 14 |
 | Aprender git | Público | 3×3/3 | 3,0 | Learn Git Branching, git-sim | ítem 16 |
+| Tamaño de los PRs abiertos | Análisis | 3×2/2 | 3,0 | API de GitHub | ítem 254 |
 | Avisos a Slack y Discord | Salidas | 2×2/2 | 2,0 | Fork | ítem 15 |
 | Tags y despliegues | Datos | 2×2/2 | 2,0 | DORA | hecho en #68 |
 | Comparar dos ramas | Análisis | 2×2/2 | 2,0 | gitk | ítem 20 |
@@ -411,6 +516,8 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Filtrar el grafo por ruta de archivo | Análisis | 2×2/2 | 2,0 | gitk | hecho en #86 |
 | Los forks en el grafo | Datos | 2×2/2 | 2,0 | Red de ramas de GitHub | ítem 30 |
 | Ensayar un comando sobre el repo real | Público | 2×3/3 | 2,0 | git-sim | ítem 31 |
+| Los archivos que más cambian (puntos calientes) | Análisis | 2×2/2 | 2,0 | CodeScene | ítem 253 |
+| Avisos a una sala de Matrix | Salidas | 1×2/1 | 2,0 | matrix-hookshot | ítem 252 |
 | GitHub Enterprise Server | Fuentes | 1×3/2 | 1,5 | GitKraken (plan Advanced) | ítem 13 |
 | Vista de texto accesible | Público | 1×3/2 | 1,5 | (accesibilidad) | hecho en #69 |
 | Vista de texto, segunda entrega | Público | 1×2/2 | 1,0 | (accesibilidad) | ítem 33 |
@@ -570,7 +677,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Más de dos cuentas de GitHub | Fuentes | 2×2/2 | 2,0 | Replica (GitKraken) | ítem 212 |
 | Cargar más historia de una rama | Escala | 2×2/2 | 2,0 | Replica (GitKraken) | ítem 213 |
 | Constelación de una organización entera | Escala | 2×2/3 | 1,3 | GitKraken, Mapa de alcance | ítem 214 |
-| Galaxias por antigüedad del último cambio (carpetas locales) | Análisis | 1×2/2 | 1,0 | Git Truck | candidata |
+| Galaxias por antigüedad del último cambio (carpetas locales) | Análisis | 1×2/2 | 1,0 | Git Truck | ítem 241 |
+| Hitos de GitHub en la salud del repo | Análisis | 2×2/2 | 2,0 | API de hitos de GitHub | ítem 236 |
+| Avisos de seguridad publicados en la salud del repo | Análisis | 2×2/2 | 2,0 | Avisos de seguridad de GitHub | ítem 237 |
+| Discusiones de GitHub sin respuesta | Datos | 2×2/2 | 2,0 | Discusiones de GitHub | ítem 238 |
+| Tablero de un GitHub Project | Datos | 2×2/3 | 1,3 | GitHub Projects | ítem 239 |
+| Gerrit como fuente (escritorio) | Fuentes | 2×2/3 | 1,3 | Gerrit | ítem 240 |
 | Una tarea de GitHub Classroom: los repos de un prefijo | Público | 2×3/2 | 3,0 | GitHub Classroom | ítem 216 |
 | Salud del repo: el tiempo de ciclo de un PR por etapas | Análisis | 2×2/2 | 2,0 | Swarmia | ítem 217 |
 | Puntaje de OpenSSF Scorecard en la salud | Datos | 2×2/2 | 2,0 | OpenSSF Scorecard | ítem 218 |

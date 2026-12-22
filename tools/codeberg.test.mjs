@@ -45,6 +45,7 @@ function load(cb) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('project.js'), ctx, { filename: 'project.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/codeberg.js'), ctx, { filename: 'sources/codeberg.js' });
   return ctx.GB;
@@ -623,6 +624,37 @@ test('la firma de los commits (ítem 230) es solo de GitHub: el verification de 
   for (const sha of ['m1', 'm2', 'm3']) assert.equal(src.data.commits.get(sha).sig, undefined, `${sha} no dice nada de su firma`);
 });
 
+test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {
+  const cb = repo();
+  const { src } = connect(cb);
+  await src.cycle();
+  assert.equal(await src.syncMilestones(), false);
+  assert.ok(cb.calls.every((c) => !c.includes('milestones')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('milestones')))}`);
+  assert.equal(src.data.milestones ?? null, null, 'la salud no muestra la sección');
+});
+
+test('las discusiones sin respuesta (ítem 238) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
+  for (const opts of [{}, { token: 'de-codeberg' }]) {
+    const cb = repo();
+    const { src } = connect(cb, opts);
+    await src.cycle();
+    assert.equal(await src.syncDiscussions(), false);
+    assert.ok(cb.calls.every((c) => !/graphql|discussions/.test(c)), `consultó ${JSON.stringify(cb.calls.filter((c) => /graphql|discussions/.test(c)))}`);
+    assert.equal(src.data.discussions ?? null, null, 'la salud no muestra la sección');
+  }
+});
+
+test('los avisos de seguridad publicados (ítem 237) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {
+  for (const opts of [{}, { token: 'de-codeberg' }]) {
+    const cb = repo();
+    const { src } = connect(cb, opts);
+    await src.cycle();
+    assert.equal(await src.syncAdvisories(), false);
+    assert.ok(cb.calls.every((c) => !c.includes('security-advisories')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('security-advisories')))}`);
+    assert.equal(src.data.advisories ?? null, null, 'la salud no muestra la sección');
+  }
+});
+
 test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
   for (const opts of [{}, { token: 'de-codeberg' }]) {
     const cb = repo();
@@ -632,5 +664,16 @@ test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forge
     assert.equal(await src.syncDependabot(), false);
     assert.ok(cb.calls.every((c) => !c.includes('dependabot')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('dependabot')))}`);
     assert.equal(src.data.dependabot ?? null, null, 'la salud no muestra la sección');
+  }
+});
+
+test('el tablero de un GitHub Project (ítem 239) es solo de GitHub: Codeberg y Forgejo no lo piden, con token o sin él', async () => {
+  for (const opts of [{}, { token: 'de-codeberg' }]) {
+    const cb = repo();
+    const { src } = connect(cb, opts);
+    await src.cycle();
+    assert.equal(await src.syncProject('acme', 3), false);
+    assert.ok(cb.calls.every((c) => !/graphql/.test(c)), `consultó ${JSON.stringify(cb.calls.filter((c) => /graphql/.test(c)))}`);
+    assert.equal(src.data.project ?? null, null);
   }
 });

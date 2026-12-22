@@ -625,6 +625,22 @@
       return this.gitlabToken ? null : 'editor.noToken';
     }
 
+    /** El CODEOWNERS de la rama por defecto (ítem 245): { path, text, gitlab: true } del primero que existe en la raíz,
+        `docs/` o `.gitlab/` (el orden en que lo busca GitLab), o null si no hay. Una consulta por ubicación, en orden, hasta
+        el primero; `codeOwners` (de la fuente de GitHub) lo pide una vez por repo y recuerda un fallo 5 minutos. */
+    async askCodeOwners() {
+      const ref = this.data.repo.defaultBranch || 'HEAD';
+      for (const path of ['CODEOWNERS', 'docs/CODEOWNERS', '.gitlab/CODEOWNERS']) {
+        const { data, status } = await this.api(`${this.base}/repository/files/${encodeURIComponent(path)}?ref=${encodeURIComponent(ref)}`, { allow: [404] });
+        if (status === 404 || !data) continue;
+        // el primero que existe manda, aunque sea vacío o no se pueda leer
+        if (data.encoding !== 'base64') return { path, text: '', gitlab: true };
+        const { text, binary } = U.b64decode(data.content || '');
+        return { path, text: binary ? '' : text, gitlab: true };
+      }
+      return null;
+    }
+
     /** El archivo como está ahora en la rama; su `sha` es el último commit que lo tocó (GitLab compara con él al escribir). */
     async readFile({ path, ref }) {
       if (!U.safePath(path)) throw GB.GitHubSource.editError('path');

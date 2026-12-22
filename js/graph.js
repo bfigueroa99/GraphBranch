@@ -166,6 +166,9 @@
       const stack = ctx.stacks?.get(branch);
       if (stack) rows.push(`<span class="tip-stack">${i18n.html('tip.stacked', { num: stack.parentNum, parent: stack.parent })}</span>`);
       if (pr) rows.push(`<span>${i18n.html(prKey(pr, pr.draft ? 'tip.prDraft' : 'tip.pr'), { num: pr.number, base: pr.base })}${U.safeUrl(pr.url) ? ` · <a href="${U.esc(U.safeUrl(pr.url))}" target="_blank" rel="noopener">${U.esc(tr(prKey(pr, 'tip.viewPr')))}</a>` : ''}</span>`);
+      // claves de Jira (ítem 244) del nombre de la rama y del título de su PR que el mensaje no trae ya enlazadas
+      const jiraKeys = ctx.jira && GB.jira ? GB.jira.keys(branch, pr?.title).filter((k) => !GB.jira.keys(U.firstLine(c.message)).includes(k)) : [];
+      if (jiraKeys.length) rows.push(`<span class="tip-jira">Jira: ${GB.jira.links(jiraKeys, ctx.jira, (k) => tr('jira.open', { key: k }))}</span>`);
       const queue = queueText(pr?.queue);
       if (queue) rows.push(`<span class="tip-queue">${U.esc(queue)}</span>`);
       if (pr?.reviewers?.length) {
@@ -176,7 +179,7 @@
     }
     return `
       <div class="tip-head">${U.avatarHTML(c.author, 22)}<span class="tip-author">${U.esc(c.author.name || tr('author.unknown'))}</span><span class="tip-time" title="${U.esc(U.fmtDateTime(c.date))}">${U.timeAgo(c.date)}</span></div>
-      <p class="tip-msg">${U.esc(U.firstLine(c.message))}</p>
+      <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, (k) => tr('jira.open', { key: k })) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
       ${pin && (c.url || ctx.canDiff || (branch && (ctx.canPin || ctx.canHide || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
@@ -228,6 +231,16 @@
   const prRef = (pr) => `${pr.mr ? '!' : '#'}${pr.number}`;
   const MR_KEYS = { 'tip.pr': 'tip.mr', 'tip.prDraft': 'tip.mrDraft', 'tip.viewPr': 'tip.viewMr', 'branch.prAria': 'branch.mrAria', 'branch.prDraftAria': 'branch.mrDraftAria' };
   const prKey = (pr, key) => (pr.mr && MR_KEYS[key]) || key;
+
+  /** El comienzo del nombre accesible de una etiqueta de rama: lo que se ve en ella (el nombre, recortado si no
+      cabe, y su «#12»), para que quien la maneja por voz diga lo que ve (WCAG 2.5.3). Si el nombre se recortó, el
+      entero va después. */
+  const headAria = (h, shown, pr) => {
+    const ref = pr ? ` ${prRef(pr)}` : '';
+    const out = [tr(h.isDefault ? 'branch.ariaDefault' : 'branch.aria', { name: shown + ref })];
+    if (shown !== h.name) out.push(h.name);
+    return out;
+  };
 
   /** Abierta con el teclado, la ficha recibe el foco: sus botones quedan a un Tab, y no detrás de
       todas las etiquetas del grafo. Al cerrarse, el foco vuelve a quien la abrió (ver returnFocus). */
@@ -1119,7 +1132,7 @@
       const t = mk('text', { class: 'h-name', x, y: 0, dy: '0.35em' }, g);
       t.textContent = name;
       x += measure(name, LABEL_FONT) + 8;
-      const aria = [tr(h.isDefault ? 'branch.ariaDefault' : 'branch.aria', { name: h.name })];
+      const aria = headAria(h, name, pr);
       if (pinned) {
         const pg = mk('g', { class: 'h-pin', transform: `translate(${x + 4},0)` }, g);
         mk('path', { d: 'M0,-4L4,0L0,4L-4,0Z' }, pg);
@@ -2286,5 +2299,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

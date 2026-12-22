@@ -294,4 +294,33 @@ function watch(id, onChange) {
   };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, files, diff, watch, repos, git };
+/** El CODEOWNERS de HEAD (la rama sacada; ítem 246): { path, text } del primero que existe en `.github/`, la raíz o `docs/`
+    (el orden en que lo busca GitHub), o null si no hay ninguno o el repo no tiene commits. Las rutas son de aquí: la página
+    solo da el id. Una sola consulta al árbol (`ls-tree`) y, como mucho, un `cat-file blob` del objeto, crudo: sin filtros
+    ni textconv de `.gitattributes`. El primero que existe manda, aunque no se pueda usar: un enlace simbólico o un
+    submódulo (no se siguen), uno de más de 3 MB (GitHub tampoco lo usa) o uno binario dan el texto vacío. */
+const OWNERS_PATHS = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS'];
+const OWNERS_MAX = 3 * 1024 * 1024;
+async function codeOwners(id) {
+  const dir = dirOf(id);
+  let out;
+  try {
+    out = await git(dir, ['ls-tree', '-l', '-z', 'HEAD', '--', ...OWNERS_PATHS]);
+  } catch (err) {
+    if (err.kind === 'nogit') throw err;
+    return null; // sin HEAD (un repo sin commits)
+  }
+  const found = new Map();
+  for (const rec of out.split('\0')) {
+    const m = /^(\d{6}) (\w+) ([0-9a-f]{40,64}) +(-|\d+)\t(.+)$/.exec(rec);
+    if (m) found.set(m[5], { mode: m[1], type: m[2], sha: m[3], size: Number(m[4]) });
+  }
+  const path = OWNERS_PATHS.find((p) => found.has(p));
+  if (!path) return null;
+  const e = found.get(path);
+  if (e.type !== 'blob' || (e.mode !== '100644' && e.mode !== '100755') || !(e.size <= OWNERS_MAX)) return { path, text: '' };
+  const text = await git(dir, ['cat-file', 'blob', e.sha]);
+  return { path, text: text.includes('\0') ? '' : text };
+}
+
+module.exports = { init, allow, branches, log, isAncestor, files, diff, codeOwners, watch, repos, git };

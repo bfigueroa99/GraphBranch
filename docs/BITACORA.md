@@ -6137,3 +6137,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1128 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 367, mantenimiento · Errores: pendiente 10 (Práctica de git: el resto de los comandos sigue aceptando banderas que no conoc…)
+
+### 2026-12-22 · Iteración 367 · Mantenimiento · Errores
+
+- **Arreglo: una opción que la práctica de git no conoce ya no se ignora** (pendiente 10). `commit --dry-run -m x` hacía el commit, `git rm -n a.txt` lo borraba, `stash -p` guardaba todo y `merge --squash` fusionaba: quien solo quería ensayar cambiaba el repo. Ahora una tabla (`OPTIONS`, `js/gitsim.js`) dice qué opciones conoce cada comando que las leía sin mirar, y un solo lector corre antes que el comando: niega la desconocida con el error y el `usage:` de git (`rm`, `mv` y `touch` sin `git`, con el de la terminal) y no toca nada. El mismo lector lee las conocidas como git: cortas juntas (`-qam "x"`), el valor pegado (`-mx`), con `=` o aparte (`restore --source HEAD~1 a.txt`), y nada tras `--` es una opción. De paso, `branch --list <patrón>` busca en vez de crear una rama con ese nombre, `branch -r <patrón>` filtra, `branch -f` mueve una rama que no está en uso y `checkout --detach` se queda en el commit.
+- **Pendientes 14 y 15, ya resueltos:** `stash pop` devuelve preparado un archivo nuevo desde #422, y `HEAD` no vale como nombre de rama; se comprobaron con su reproducción y salieron de la lista.
+- **Reproducción:** `touch a.txt`, `add .`, `commit --dry-run -m x` → la rama avanzaba; `git rm -n a.txt` → `a.txt` quedaba borrado.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/gitsim.test.mjs`, «una opción que la práctica no conoce se niega…» (20 líneas que no cambian nada, y tampoco dejan algo que deshacer), «las opciones se leen como en git…» y «opciones: el valor que falta, lo que va tras `--`…».
+- README: Límites (cómo se leen las opciones, y que un enlace de ejercicio propio cuyos comandos de partida llevan una desconocida ya no abre) y Pruebas.
+- QA: Errores: la reproducción del pendiente en cada comando de la tabla; los 16 ejercicios por 6 estados del repo por 117 líneas válidas, antes y después, sin diferencias (11.232 combinaciones, sonda de la revisión); las opciones que nombran las pistas en los 40 idiomas, todas en la tabla. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git cli argument parsing" → descartadas: bfigueroa99/skillsf99@git-workflow y bfigueroa99/skillsf99@git-workflow-and-versioning (cómo trabajar con git, no cómo lee sus opciones), bfigueroa99/skillsf99@cli-anything (envuelve un programa)
+- Guías: ninguna: sigue a `add`, que ya se negaba (iteración 343).
+- OMC: plan=— · revisión=7 hallazgos (7 arreglados), de un revisor en subagente en los dos ejes y contra git real, sin CRITICAL: HIGH, `switch -c -q nueva` dejaba HEAD en una rama `-q` que no existía (ahora el nombre se valida antes); MEDIUM, tras `--` las opciones se seguían leyendo; MEDIUM, `branch -rd <rama>` borraba la local; LOW, `-b` con `--detach`, opciones conocidas que se ignoraban en `branch` y `restore`, `log --decorate=short`, y `constructor --x` lanzaba un `TypeError` · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/367, sin colisión; el commit del reclamo nombra el pendiente 20 y se tomó el 10, que es lo que declaró la 366 y lo que da `--siguiente`
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1131 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 368, expansión: ítem 261 (Qué protege la rama por defecto, Datos)

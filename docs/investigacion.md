@@ -433,6 +433,49 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** una fuente nueva para un público que hoy no llega (proyectos grandes en Gerrit); por el CORS, la
   primera entrega encaja en la app de escritorio, y en la web solo donde el servidor lo permita.
 
+### 2026-12-22 · `mergeable` de un pull request de GitHub
+
+- **Qué es:** un pull request dice en `mergeable` si se puede fusionar (`true`), si no (`false`) o que GitHub todavía lo calcula
+  (`null`, y hay que volver a preguntar).
+- **Fuente:** https://docs.github.com/en/rest/pulls/pulls (consultada el 2026-12-22)
+- **Implica:** el Launchpad puede decir qué PRs chocan con su base. El nombre de sus valores en GraphQL no se pudo leer en la
+  página: se comprueba al construir.
+
+### 2026-12-22 · Enlaces a un commit
+
+- **Qué es:** GitKraken comparte enlaces a un repo, una rama o un commit; en GitHub, un enlace con el ID del commit lleva siempre a esa
+  versión.
+- **Fuente:** https://help.gitkraken.com/gitkraken-desktop/linking/ y
+  https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files (consultadas el 2026-12-22)
+- **Implica:** un enlace de GraphBranch puede abrir el grafo en un commit.
+
+### 2026-12-22 · git merge --squash, git rebase --onto, git log y git commit --fixup
+
+- **Qué es:** `merge --squash` deja el árbol y el índice como tras la fusión, sin commit, sin mover HEAD y sin `MERGE_HEAD`;
+  `rebase --onto <newbase>` recrea los commits sobre otra base; `log` acepta `-<n>` y rangos `A..B`; `commit --fixup=<commit>` hace
+  un commit que `rebase --autosquash` junta con el suyo.
+- **Fuente:** https://git-scm.com/docs/git-merge, https://git-scm.com/docs/git-rebase/2.25.0, https://git-scm.com/docs/git-log y
+  https://git-scm.com/docs/git-commit (consultadas el 2026-12-22)
+- **Implica:** cuatro entregas para la práctica de git, cada una contra la salida de git de verdad.
+
+### 2026-12-22 · Lenguajes y etiqueta «good first issue» de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/languages` da un número por lenguaje (visto con este mismo repo); GitHub los saca de Linguist
+  al empujar a la rama por defecto. La etiqueta `good first issue` ayuda a que la gente encuentre por dónde empezar, y
+  `GET /repos/{owner}/{repo}/issues` filtra por `labels` y mezcla los PRs.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-repository-languages,
+  https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/encouraging-helpful-contributions-to-your-project-with-labels
+  y https://docs.github.com/en/rest/issues/issues (consultadas el 2026-12-22)
+- **Implica:** dos secciones nuevas de la salud, con una consulta cada una al abrirla.
+
+### 2026-12-22 · prefers-contrast y @media print
+
+- **Qué es:** `prefers-contrast` dice si la persona pidió más contraste (`more`), menos (`less`) o colores propios (`custom`); el medio
+  `print` es para el papel y la vista previa de impresión.
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-contrast y
+  https://developer.mozilla.org/en-US/docs/web/css/@media (consultadas el 2026-12-22)
+- **Implica:** la app puede subir su contraste sola y sacar la salud en papel o PDF.
+
 ### 2026-12-22 · Mattermost (webhooks entrantes)
 
 - **Qué es:** un webhook entrante de Mattermost recibe un POST con JSON (`{"text": "…"}`) en una URL con una clave
@@ -805,6 +848,19 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Tamaño de los PRs abiertos en la salud | Análisis | 2×2/1 | 4,0 | Swarmia | ítem 265 |
 | Clonar o abrir el repo en otro programa | Salidas | 2×2/1 | 4,0 | GitLab | ítem 266 |
 | Quién revisa los PRs | Análisis | 2×2/1 | 4,0 | Swarmia | ítem 267 |
+| PRs abiertos con conflicto | Datos | 3×2/1 | 6,0 | API de pull requests de GitHub | ítem 268 |
+| Enlace a un commit | Salidas | 2×2/1 | 4,0 | GitKraken (enlaces) | ítem 269 |
+| Práctica: `merge --squash` | Público | 2×2/1 | 4,0 | git merge | ítem 270 |
+| Lenguajes del repo | Datos | 2×2/1 | 4,0 | Lenguajes de un repo de GitHub | ítem 271 |
+| Issues para empezar a contribuir | Público | 2×2/1 | 4,0 | Etiqueta good first issue | ítem 272 |
+| Práctica: `log -n` y rangos `a..b` | Público | 2×2/1 | 4,0 | git log | ítem 273 |
+| Los commits en CSV | Salidas | 2×1/1 | 2,0 | idea propia | ítem 274 |
+| Imprimir la salud del repo | Salidas | 1×2/1 | 2,0 | @media print (MDN) | ítem 275 |
+| Práctica: `rebase --onto` | Público | 1×2/1 | 2,0 | git rebase | ítem 276 |
+| Cuánto falla el CI | Análisis | 2×2/2 | 2,0 | Swarmia (CI) | ítem 277 |
+| Más contraste | Plataformas | 2×2/2 | 2,0 | prefers-contrast (MDN) | ítem 278 |
+| El grafo 2D en SVG | Salidas | 2×2/2 | 2,0 | idea propia | ítem 279 |
+| Práctica: `commit --fixup` y `rebase --autosquash` | Público | 1×2/2 | 1,0 | git commit | ítem 280 |
 
 ## Públicos
 

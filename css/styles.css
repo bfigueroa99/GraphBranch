@@ -5756,6 +5756,10 @@ a.hl-row:focus-visible {
   color: var(--ink-2);
   font-weight: 600;
 }
+/* los commits por tipo (ítem 256): un tipo y su cifra no se separan al partir la línea */
+#hl-types bdi {
+  white-space: nowrap;
+}
 .hl-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));

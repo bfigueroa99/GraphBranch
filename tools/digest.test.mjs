@@ -795,6 +795,7 @@ test('notas de la versión por secciones (ítem 257): con Conventional Commits, 
   assert.equal(conventional('Nota: algo'), null, 'un tipo que no es de la lista no cuenta');
   assert.equal(conventional('feat:sin espacio'), null);
   assert.equal(conventional('Arregla el tema oscuro'), null);
+  assert.equal(conventional('Revert "feat: modo oscuro"').section, 'changed', 'el título que pone GitHub al revertir');
   // un repo con un tag y cinco PRs aplastados después: cuatro siguen la convención
   const cm = (sha, d, parents, message) => [sha, { sha, date: ago(d), parents, message, author: { login: 'ana', name: 'ana' } }];
   const data = (titles) => ({
@@ -816,6 +817,11 @@ test('notas de la versión por secciones (ítem 257): con Conventional Commits, 
   assert.ok(md.indexOf('### Arreglado') < md.indexOf('### Otros'));
   // sin las etiquetas de las secciones, la lista de siempre
   assert.doesNotMatch(toMarkdownNotes(n, 'o/r', NOTES_T), /###/);
+  // la mitad justa no es la mayoría
+  assert.equal(releaseNotes(data(['feat: una', 'Arregla otra']), []).sections, null);
+  // los que no entran (más de 200) van en su línea aparte, no dentro de la última sección
+  const many = toMarkdownNotes({ ...n, prs: { ...n.prs, total: n.prs.total + 3 } }, 'o/r', T);
+  assert.match(many, /\n\n… \+3\n\n## Quienes contribuyeron/);
   // si la mayoría no sigue la convención, sin secciones
   const plain = releaseNotes(data(['feat: una', 'Arregla otra', 'Mejora una tercera']), []);
   assert.equal(plain.sections, null);

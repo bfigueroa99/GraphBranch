@@ -442,7 +442,9 @@
   /** El tipo de un título que sigue la convención → { section, scope, text }, o null. Un tipo que no es de la lista no
       cuenta (un «Nota: algo» no es un commit convencional). */
   function conventional(title) {
-    const m = CC.exec(String(title || '').trim());
+    const t = String(title || '').trim();
+    if (/^Revert ".+"$/.test(t)) return { section: 'changed', scope: null, text: t }; // el título que pone GitHub al revertir un PR
+    const m = CC.exec(t);
     if (!m) return null;
     const type = m[1].toLowerCase();
     if (!(type in CC_SECTION)) return null;
@@ -453,7 +455,7 @@
   function sections(rows) {
     const parsed = rows.map((r) => ({ r, cc: conventional(r.title) }));
     const hits = parsed.filter((x) => x.cc).length;
-    if (!hits || hits * 2 < rows.length) return null;
+    if (hits * 2 <= rows.length) return null; // la mayoría: más de la mitad
     const by = new Map(CC_ORDER.map((k) => [k, []]));
     for (const { r, cc } of parsed) by.get(cc ? cc.section : 'other').push(cc ? { ...r, title: cc.scope ? `${cc.scope}: ${cc.text}` : cc.text } : r);
     return CC_ORDER.filter((k) => by.get(k).length).map((key) => ({ key, rows: by.get(key) }));
@@ -568,7 +570,8 @@
       });
     } else if (n.prs.rows.length) for (const r of n.prs.rows) out.push(row(r));
     else out.push(none);
-    if (n.prs.total > n.prs.rows.length) out.push(`- … +${n.prs.total - n.prs.rows.length}`);
+    // los que no entran: con secciones, en su línea aparte (dentro de la última parecería de ese tipo)
+    if (n.prs.total > n.prs.rows.length) out.push(...(n.sections && n.sections.every((x) => t[x.key]) ? ['', `… +${n.prs.total - n.prs.rows.length}`] : [`- … +${n.prs.total - n.prs.rows.length}`]));
     out.push('', `## ${t.people} (${n.people.total})`, '');
     if (n.people.rows.length) for (const p of n.people.rows) out.push(`- ${person(p.name, p.at)} (${p.commits})`);
     else out.push(none);

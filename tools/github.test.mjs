@@ -2259,6 +2259,57 @@ test('hitos: un 404 o un 410 es «sin hitos» y no vuelve a preguntar; un fallo 
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).milestones.rows[0].url, 'https://ghe.example.com/o/r/milestone/2');
 });
 
+/* Perfil de comunidad (ítem 262): /community/profile, solo al abrir la salud y solo de un repo público de GitHub. */
+
+test('perfil de comunidad (ítem 262): una consulta al pedirla, qué archivos tiene y cuáles le faltan; privado, de un fork o de otra fuente, nada', async () => {
+  const gh = fakeGitHub();
+  gh.repo = { ...gh.repo, private: false };
+  gh.push('main', 'a1');
+  const file = { url: 'https://api.github.com/x', html_url: 'https://github.com/o/r/blob/main/X' };
+  let reply = { body: { health_percentage: 57, description: 'secreta', files: { readme: file, license: { key: 'mit' }, contributing: null, code_of_conduct: null, code_of_conduct_file: file, issue_template: null } } };
+  gh.override = (path) => (path.includes('/community/') ? reply : null);
+  const asked = () => gh.calls.filter((c) => c.includes('/community/'));
+  const { src, errors, GB } = connect(gh);
+  assert.equal(await src.syncCommunity(), false, 'antes de saber si es público no pregunta');
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  const both = await Promise.all([src.syncCommunity(), src.syncCommunity()]);
+  assert.deepEqual(both, [true, false], 'dos a la vez, una consulta');
+  assert.deepEqual(asked(), ['/repos/o/r/community/profile']);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).community);
+  assert.deepEqual(view(), { state: 'ok', pct: 57, has: ['readme', 'license', 'code_of_conduct'], missing: ['contributing', 'issue_template', 'pull_request_template'], url: 'https://github.com/o/r/community' });
+  assert.ok(!JSON.stringify(src.data.community).includes('secreta'), 'solo queda lo que se muestra');
+  assert.equal(await src.syncCommunity(), false, 'otra apertura antes de 15 minutos no pregunta');
+  const again = (r) => ((reply = r), (src.lastPoll.community = 0), src.syncCommunity());
+  for (const [what, r] of [['un 500', { status: 500, body: {} }], ['sin porcentaje', { body: { files: {} } }], ['fuera de escala', { body: { health_percentage: 400, files: {} } }], ['sin archivos', { body: { health_percentage: 40 } }]]) {
+    assert.equal(await again(r), true, what);
+    assert.deepEqual(view(), { state: 'error' }, what);
+  }
+  assert.equal(errors.length, 0, 'nada de esto es un error del grafo');
+  for (const status of [404, 403]) {
+    src.data.community = null;
+    assert.equal(await again({ status, body: { message: 'x' } }), true);
+    assert.equal(view(), null, `un ${status} (un fork) no muestra nada`);
+    const n = asked().length;
+    src.lastPoll.community = 0;
+    assert.equal(await src.syncCommunity(), false, 'ni se vuelve a preguntar');
+    assert.equal(asked().length, n);
+  }
+  src.data.community = null;
+  const n = asked().length;
+  src.data.repo.private = true;
+  assert.equal(await src.syncCommunity(), false, 'un repo privado no se consulta');
+  src.data.repo.private = false;
+  src.data.repo.fork = true;
+  assert.equal(await src.syncCommunity(), false, 'ni un fork: GitHub no da su perfil');
+  src.data.repo.fork = false;
+  await assert.rejects(again({ status: 403, headers: { 'x-ratelimit-remaining': '0' }, body: { message: 'API rate limit exceeded' } }), (e) => e.kind === 'rate');
+  assert.equal(src.data.community, null, 'la cuota agotada no cambia nada');
+  src.host = 'gitlab';
+  assert.equal(await src.syncCommunity(), false, 'una fuente que hereda de esta tampoco');
+  assert.equal(asked().length, n + 1);
+});
+
 /* Cuánto tarda el CI (ítem 259): /actions/runs de la rama por defecto, solo al abrir la salud. */
 
 const CI_RUNS = '/repos/o/r/actions/runs?branch=main&status=success&exclude_pull_requests=true&per_page=60';

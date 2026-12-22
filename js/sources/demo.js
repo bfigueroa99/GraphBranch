@@ -318,6 +318,8 @@
           { name: 'Lint', runs: mins(0.7, 0.6) },
         ],
       };
+      // el perfil de comunidad, como lo daría la fuente de GitHub (ítem 262)
+      this.data.community = { state: 'ok', pct: 71, has: { readme: true, license: true, contributing: true, code_of_conduct: false, issue_template: true, pull_request_template: false } };
       // los hitos abiertos, como los daría la fuente de GitHub (ítem 236): uno vencido, uno con fecha, uno sin issues y uno
       // sin fecha, en el orden en que la salud los muestra; la demo no es un repo de GitHub, así que no llevan enlace
       this.data.milestones = {

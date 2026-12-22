@@ -196,6 +196,14 @@
     }
     return { state: 'ok', list: [...by.values()] };
   };
+  /** El perfil de comunidad (ítem 262): el porcentaje que calcula GitHub y, de los archivos que recomienda, cuáles encontró,
+      como `{ state: 'ok', pct, has: { readme: true… } }`, o null si la respuesta no es un perfil. */
+  const COMMUNITY_FILES = ['readme', 'license', 'contributing', 'code_of_conduct', 'issue_template', 'pull_request_template'];
+  const communityOf = (body) => {
+    const pct = body?.health_percentage;
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100 || !body.files || typeof body.files !== 'object') return null;
+    return { state: 'ok', pct: Math.round(pct), has: Object.fromEntries(COMMUNITY_FILES.map((k) => [k, !!body.files[k] || (k === 'code_of_conduct' && !!body.files.code_of_conduct_file)])) };
+  };
   /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
       la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
   const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -1113,6 +1121,34 @@
       return true;
     }
 
+    /** El perfil de comunidad del repo (ítem 262, `data.community`): una consulta (`/community/profile`), solo cuando el panel de
+        salud lo pide, no más de una cada 15 minutos y nunca dos a la vez. Solo de un repo que GitHub dice público, con token o sin
+        él: en uno privado nadie de afuera va a contribuir, y el perfil de un fork GitHub no lo da. Un 403 o un 404 quedan como «sin
+        perfil»: la salud no muestra nada y en esta visita no se vuelve a preguntar. Otro fallo se reintenta en la próxima
+        apertura; la cuota agotada lanza su error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
+    syncCommunity() {
+      const prev = this.data.community;
+      if ((this.host && this.host !== 'github') || this.data.repo.private !== false || this.data.repo.fork || prev?.state === 'none') return Promise.resolve(false);
+      if (this.communityAsk) return this.communityAsk.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll.community < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll.community = Date.now();
+      const ask = this.askCommunity().finally(() => (this.communityAsk = null));
+      this.communityAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askCommunity() {
+      let next;
+      try {
+        next = communityOf((await this.api(`${this.base}/community/profile`)).data);
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 403) next = { state: 'none' };
+      }
+      this.data.community = next || { state: 'error', at: Date.now() };
+      return true;
+    }
+
     /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con
         `answered: false` y abiertas, de la más vieja a la más nueva, 100 por página), solo cuando el panel de salud lo pide, no más de
         una cada 15 minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise (las fuentes que heredan de esta no la
@@ -1267,6 +1303,7 @@
         defaultBranch: repo.default_branch,
         url: repo.html_url,
         private: !!repo.private,
+        fork: !!repo.fork,
         description: repo.description || '',
         openItems: Number.isFinite(repo.open_issues_count) ? repo.open_issues_count : null, // issues y PRs abiertos juntos (así lo cuenta GitHub)
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
@@ -3016,6 +3053,7 @@
 
   GitHubSource.endpoints = endpoints;
   GitHubSource.scorecardOf = scorecardOf;
+  GitHubSource.communityOf = communityOf;
   GitHubSource.sigOf = sigOf;
   GitHubSource.queueOf = queueOf;
   GitHubSource.restSig = restSig;

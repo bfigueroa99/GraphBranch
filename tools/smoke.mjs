@@ -2493,6 +2493,8 @@ function fakeGitHub() {
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
+    if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
+    if (rest.startsWith('/compare/')) return { body: { ahead_by: 1, behind_by: 0, commits: [] } }; // y la de otra
     if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
       let s = r.branches.get(q.get('sha')) || q.get('sha');
@@ -5974,6 +5976,17 @@ if (seccion('Fijar una rama con el teclado'))
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   await page.unroute('https://api.github.com/**');
   await page.route('https://api.github.com/**', gh.handle);
+  // las reglas de main (ítem 261), desde antes de la primera ficha: la fuente las recuerda 15 minutos
+  const reglas = [];
+  await page.route('**/repos/o/f/rules/branches/**', (route) => {
+    reglas.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([
+      { type: 'pull_request', parameters: { required_approving_review_count: 2 } },
+      { type: 'required_status_checks', parameters: { required_status_checks: ['<img src=x>', 'lint', 'e2e', 'docs'].map((context) => ({ context })) } },
+      { type: 'non_fast_forward' },
+      { type: 'commit_message_pattern', parameters: { operator: 'starts_with', pattern: 'x' } },
+    ]) });
+  });
   await step(page, 'el botón Fijar de la ficha conserva el foco', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/f`);
     await loaded(page);
@@ -6064,7 +6077,7 @@ if (seccion('Fijar una rama con el teclado'))
   await step(page, 'Enter en una etiqueta lleva el foco a su ficha (2D), y Esc lo devuelve', () => focusRoundTrip('2d', '#graph svg .head[role=button]'));
   if (await page.locator('#graph3d canvas').count()) {
     await step(page, 'Enter en una etiqueta lleva el foco a su ficha (3D), y Esc lo devuelve', () => focusRoundTrip('3d', '#graph3d .g3-head'));
-    await step(page, 'por delante y por detrás (ítem 260): también en la ficha 3D, con lo que cuenta GitHub y sin preguntar dos veces', async () => {
+    await step(page, 'por delante y por detrás (ítem 260) y qué protege la rama por defecto (ítem 261): en la ficha 3D, con lo que dice GitHub y sin preguntar dos veces', async () => {
       const asked = [];
       let falla = false;
       const responder = (route) => {
@@ -6082,6 +6095,15 @@ if (seccion('Fijar una rama con el teclado'))
         await page.waitForSelector('#graph3d .g3-head.default', { state: 'attached', timeout: T(5000) });
         await page.$eval('#graph3d .g3-head.default', (h) => h.click());
         const deMain = await page.evaluate(() => ({ ficha: !!document.querySelector('#graph3d .tip:not([hidden]) .tip-actions'), linea: !!document.querySelector('#graph3d .tip-ahead') }));
+        // qué protege la rama por defecto (ítem 261): en palabras, con los nombres de los checks escapados
+        await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-rules')?.textContent === 'Protegida: pide un PR con aprobaciones: 2 · checks obligatorios: <img src=x>, lint, e2e +1 · sin force-push', null, { timeout: T(3000) }).catch(async () => {
+          throw new Error(`las reglas de main: «${await page.evaluate(() => document.querySelector('#graph3d .tip-rules')?.textContent)}»`);
+        });
+        const antes = reglas.length;
+        await page.keyboard.press('Escape');
+        await page.$eval('#graph3d .g3-head.default', (h) => h.click());
+        await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-rules')?.textContent, null, { timeout: T(3000) });
+        if (reglas.length !== antes || reglas.some((r) => r !== '/repos/o/f/rules/branches/main')) throw new Error(`consultas de las reglas: ${reglas}`);
         if (!deMain.ficha || deMain.linea || asked.length) throw new Error(`la ficha de main: ${JSON.stringify(deMain)}, ${asked.length} consultas`);
         await page.keyboard.press('Escape');
         // un fallo se dice en la ficha y no queda guardado: la siguiente vez se pregunta de nuevo

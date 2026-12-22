@@ -172,6 +172,8 @@
       if (jiraKeys.length) rows.push(`<span class="tip-jira">Jira: ${GB.jira.links(jiraKeys, ctx.jira, (k) => tr('jira.open', { key: k }))}</span>`);
       // ítem 260: con la ficha abierta (no al pasar el puntero), una consulta dice por delante y por detrás; ver fillAhead
       if (pin && ctx.canAhead?.(branch)) rows.push(`<span class="tip-ahead" role="status" data-branch="${U.esc(branch)}">${U.esc(tr('tip.aheadBusy'))}</span>`);
+      // ítem 261: en la de la rama por defecto, qué la protege; escondida hasta saberlo, porque muchas no tienen reglas (ver fillRules)
+      if (pin && ctx.canRules?.(branch)) rows.push(`<span class="tip-rules" role="status" data-branch="${U.esc(branch)}"></span>`);
       const queue = queueText(pr?.queue);
       if (queue) rows.push(`<span class="tip-queue">${U.esc(queue)}</span>`);
       if (pr?.reviewers?.length) {
@@ -321,6 +323,37 @@
         delete b.dataset.busy;
       }
     });
+  }
+
+  /** Una lista de reglas (`branchRules` de la fuente) en palabras, como HTML. De los checks, los tres primeros y cuántos más. */
+  function rulesHTML(list) {
+    const said = list.map(({ rule, n, names }) => {
+      if (rule === 'pr') return U.esc(n ? tr('rule.prReviews', { n: U.fmtNum(n) }) : tr('rule.pr'));
+      if (rule !== 'checks') return U.esc(tr('rule.' + rule));
+      const some = names.slice(0, 3).map((x) => `<code>${U.esc(U.truncate(x, 28))}</code>`).join(', ') + (names.length > 3 ? ` +${U.fmtNum(names.length - 3)}` : '');
+      const [a, b = ''] = tr('rule.checks', { list: '\u0001' }).split('\u0001');
+      return U.esc(a) + some + U.esc(b);
+    });
+    const [a, b = ''] = tr('tip.rules', { list: '\u0001' }).split('\u0001');
+    return U.esc(a) + said.join(' · ') + U.esc(b);
+  }
+
+  /** Llena las reglas de la rama por defecto en su ficha recién abierta (ítem 261). Sin reglas, sin permiso o con un fallo,
+      la línea se va: no saberlo no es que no esté protegida, y no se dice ni una cosa ni la otra. */
+  async function fillRules(view, load) {
+    const row = view.tip.querySelector('.tip-rules');
+    if (!row) return;
+    let list = [];
+    try {
+      list = (await load?.(row.dataset.branch)) || [];
+    } catch (e) {
+      console.warn('No se pudieron leer las reglas de la rama:', e?.message || e);
+    }
+    if (!row.isConnected) return;
+    if (list.length) row.innerHTML = rulesHTML(list);
+    else row.remove();
+    view.tipBox = null;
+    if (!view.tip.hidden) view.placeTip();
   }
 
   /** Llena «por delante y por detrás» de la ficha recién abierta (ítem 260): `load(nombre)` da `{ base, ahead, behind }` o
@@ -2267,7 +2300,10 @@
       this.tipSha = sha;
       if (pin) this.pinned = { sha };
       this.placeTip();
-      if (pin) fillAhead(this, this.opts.onAhead);
+      if (pin) {
+        fillAhead(this, this.opts.onAhead);
+        fillRules(this, this.opts.onRules);
+      }
     }
 
     placeTip() {
@@ -2324,5 +2360,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, fillAhead, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, fillAhead, fillRules, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

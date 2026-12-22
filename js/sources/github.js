@@ -295,6 +295,19 @@
     return err;
   }
 
+  /** Lo que la ficha dice de las reglas de una rama, siempre en el mismo orden (ver branchRules). Las de otros tipos (un
+      patrón para el mensaje o el correo, despliegues, análisis de código…) no se dicen. */
+  function branchRuleList(data) {
+    const of = (type) => (Array.isArray(data) ? data : []).filter((r) => r?.type === type);
+    const out = [];
+    const prs = of('pull_request');
+    if (prs.length) out.push({ rule: 'pr', n: Math.max(0, ...prs.map((r) => Number(r.parameters?.required_approving_review_count) || 0)) });
+    const names = [...new Set(of('required_status_checks').flatMap((r) => r.parameters?.required_status_checks || []).map((c) => c?.context).filter((c) => typeof c === 'string' && c))];
+    if (names.length) out.push({ rule: 'checks', names });
+    for (const [type, rule] of [['non_fast_forward', 'push'], ['deletion', 'delete'], ['required_signatures', 'signed'], ['required_linear_history', 'linear'], ['merge_queue', 'queue']]) if (of(type).length) out.push({ rule });
+    return out;
+  }
+
   class GitHubSource extends U.Emitter {
     constructor({ owner, name, token = '', depth = 40, filter = '', pins = [], apiUrl = '', marks = true }) {
       super();
@@ -1309,6 +1322,33 @@
         if (this.aheads.size > 200) this.aheads.delete(this.aheads.keys().next().value);
       }
       return this.aheads.get(key);
+    }
+
+    /** ¿Se puede preguntar qué reglas protegen esta rama (ítem 261)? Solo la de por defecto y solo en GitHub: ver givesAhead. */
+    givesRules(name) {
+      const { repo, branches } = this.data;
+      return (!this.host || this.host === 'github') && name === repo.defaultBranch && branches.has(name);
+    }
+
+    /** Las reglas activas (rulesets) de una rama, en lo que la ficha dice en palabras: `[{ rule, n? , names? }]`, vacía si
+        no hay ninguna. Una consulta al abrir la ficha de la rama por defecto, que vale 15 minutos; sin permiso (403: en un
+        repo privado de un plan que no las tiene) o sin la API (404 en un GitHub Enterprise viejo) no hay nada que decir y
+        también queda guardado. Los demás fallos no se guardan. Si dos rulesets piden lo mismo, vale lo más exigente. */
+    async branchRules(name) {
+      if (!this.givesRules(name)) return [];
+      if (this.rulesAsk?.name === name && Date.now() - this.rulesAsk.at < 15 * 60000) return this.rulesAsk.list;
+      if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) return [];
+      const ask = { name, at: Date.now() };
+      ask.list = this.api(`${this.base}/rules/branches/${encodeURIComponent(name)}?per_page=100`).then(
+        ({ data }) => branchRuleList(data),
+        (e) => {
+          if (e?.kind !== 'rate' && [403, 404].includes(e?.status)) return [];
+          if (this.rulesAsk === ask) this.rulesAsk = null;
+          throw e;
+        },
+      );
+      this.rulesAsk = ask;
+      return ask.list;
     }
 
     /** La descripción de un PR y sus últimos comentarios (los de la conversación, no los de revisión): hasta dos

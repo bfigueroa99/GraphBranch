@@ -12,7 +12,7 @@ const URLS = {
   // Teams: el webhook de un flujo de Workflows (Power Automate) o el conector heredado de Office 365
   // Mattermost (ítem 250): el servidor es de quien lo usa (un nombre DNS, no una IP; con puerto y bajo una carpeta si hace
   // falta), y la URL de su webhook termina en /hooks/<clave>; sin usuario, consulta ni fragmento
-  mattermost: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::\d{1,5})?(?:\/(?!\.\.?\/)[\w.~-]+){0,6}\/hooks\/[A-Za-z0-9]{16,64}$/,
+  mattermost: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]+){0,6}\/hooks\/[A-Za-z0-9]{16,64}$/,
   teams: /^https:\/\/(?:[\w-]+\.)+(?:logic\.azure\.com(?::443)?\/workflows|environment\.api\.powerplatform\.com(?::443)?\/powerautomate\/automations\/direct\/workflows)\/[\w-]{8,64}\/triggers\/\w{1,40}\/paths\/invoke\?[\w\-.~%=&]{8,600}$|^https:\/\/[\w-]+\.webhook\.office\.com\/webhookb2\/[\w@.-]{8,200}\/IncomingWebhook\/[\w-]{8,100}\/[\w-]{8,100}(?:\/[\w-]{1,60})?$/,
 };
 const TIMEOUT = 10_000;
@@ -46,8 +46,8 @@ const discordText = (s) => s.replace(/([\\`*_~|>[\]()#-])/g, '\\$1'); // Markdow
 
 /* Mattermost: `text` es Markdown, `@usuario`, `@channel` y `@here` notifican, y traduce lo de Slack (`<!channel>`,
    `<userid>`, `<url|texto>`). Un texto ajeno no puede nada de eso: `&`, `<` y `>` van como entidades, los caracteres de
-   Markdown (`` \ ` * _ { } [ ] ( ) # + ! | ~ - = ``: formato, enlaces e imágenes `![](url)`, tablas, `#hashtags`,
-   `~canal`, encabezados con `===`)
+   Markdown (`` \ ` * _ { } [ ] ( ) # + ! | ~ - = $ ``: formato, enlaces e imágenes `![](url)`, tablas, `#hashtags`,
+   `~canal`, encabezados con `===`, el LaTeX en línea con `$`)
    y `:` (los :emoji:) con `\`, y tras cada `@` (una mención o un correo), tras `://` y en `www.` un espacio de ancho cero
    (sin menciones ni enlaces automáticos). Las palabras clave con que cada persona pide que le avisen no se pueden
    neutralizar (README, Límites). */
@@ -58,7 +58,7 @@ const mattermostText = (s) =>
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/([\\`*_{}[\]()#+!|~:=-])/g, '\\$1')
+    .replace(/([\\`*_{}[\]()#+!|~:=$-])/g, '\\$1')
     .replace(/@/g, '@\u200b');
 
 const teamsText = (s) => s.replace(/([\\`*_{}[\]()#+!|<>~&@:-])/g, '\\$1'); // Markdown de la tarjeta, sin @menciones ni enlaces ajenos
@@ -96,7 +96,9 @@ function payload(service, ev, { blocks = true } = {}) {
   }
   if (service === 'mattermost') {
     const head = [e.repo && `**${mattermostText(e.repo)}**`, mattermostText(e.kind)].filter(Boolean).join(' · ');
-    const lines = [head, mattermostText(e.title), e.detail && `> ${mattermostText(e.detail.replace(/\n/g, ' '))}`, e.url && `<${e.url}>`].filter(Boolean);
+    // en una línea cada uno (una lista `1.` o un bloque de código de cuatro espacios no arman nada), y sin espacios al principio
+    const line = (v) => mattermostText(v.replace(/\s*\n\s*/g, ' ').trim());
+    const lines = [head, line(e.title), e.detail && `> ${line(e.detail)}`, e.url && `<${e.url}>`].filter(Boolean);
     return { text: lines.join('\n').slice(0, 4000) };
   }
   const head = [e.repo && `**${discordText(e.repo)}**`, discordText(e.kind)].filter(Boolean).join(' · ');
@@ -111,7 +113,8 @@ const net = require('node:net');
 const dns = require('node:dns');
 const BLOCKED = new net.BlockList();
 for (const [a, p] of [['0.0.0.0', 8], ['127.0.0.0', 8], ['169.254.0.0', 16]]) BLOCKED.addSubnet(a, p, 'ipv4');
-for (const [a, p] of [['::', 128], ['::1', 128], ['fe80::', 10]]) BLOCKED.addSubnet(a, p, 'ipv6');
+// en IPv6 también las que llevan una IPv4 dentro (compatible, SIIT, NAT64, 6to4): se miran enteras, como en Gerrit
+for (const [a, p] of [['::', 96], ['::1', 128], ['::ffff:0:0:0', 96], ['64:ff9b::', 96], ['2002::', 16], ['fe80::', 10]]) BLOCKED.addSubnet(a, p, 'ipv6');
 function local(ip) {
   const s = String(ip);
   const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(s)?.[1]; // una IPv4 dentro de una IPv6
@@ -125,7 +128,13 @@ function local(ip) {
 async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.promises.lookup) {
   if (!valid(service, url, testPrefix)) throw new Error('webhook inválido');
   if (service === 'mattermost' && !(testPrefix && url.startsWith(testPrefix))) {
-    const addrs = await Promise.resolve(lookup(new URL(url).hostname, { all: true, verbatim: true })).catch(() => null);
+    let host;
+    try {
+      host = new URL(url).hostname;
+    } catch {
+      return { ok: false, status: 0 }; // sin el error de URL, que llevaría la URL (un secreto) a la consola
+    }
+    const addrs = await Promise.resolve(lookup(host, { all: true, verbatim: true })).catch(() => null);
     if (!Array.isArray(addrs) || !addrs.length || addrs.some((x) => local(x.address))) return { ok: false, status: 0 };
   }
   const res = await fetchFn(url, {

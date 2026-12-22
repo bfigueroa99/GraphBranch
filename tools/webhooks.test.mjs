@@ -221,13 +221,15 @@ test('Mattermost: solo la URL de un webhook de un servidor con nombre DNS, en ht
     'https://mm.example.com/hooks/abcdefghij0123456789?x=1', // con consulta
     'https://mm.example.com/hooks/abcdefghij0123456789#x', // con fragmento
     'https://mm.example.com/../hooks/abcdefghij0123456789',
+    'https://mm.example.com:99999/hooks/abcdefghij0123456789', // un puerto fuera de rango
+    'https://mm.example.com:0/hooks/abcdefghij0123456789',
     'javascript:alert(1)//mm.example.com/hooks/abcdefghij0123456789',
   ])
     assert.equal(wh.valid('mattermost', u), false, u);
   assert.equal(wh.valid('slack', MM), false, 'y no vale por otro servicio');
 });
 
-test('Mattermost: el cuerpo es solo `text`, y un texto ajeno no menciona, no da formato, no enlaza ni carga imágenes', () => {
+test('Mattermost: el cuerpo es solo `text`, y un texto ajeno no menciona, no da formato, no enlaza ni carga imágenes', async () => {
   // (el título se corta en 200 caracteres: lo hostil cabe entero)
   const hostil = 'https://e.vil www.e.vil & @channel @Here @ALL hola@equipo.io <!channel> <5fb5f7iw8tfrfcwssd1xmx3j7y> <https://e.vil|aquí> [x](y) ![i](https://t.k/p.png) #tag ~town :tada: **b** _i_ `c` | t |';
   const body = wh.payload('mattermost', { repo: 'acme/app', kind: 'Release', title: hostil, detail: 'línea\notra', url: 'https://github.com/acme/app/releases/v1' });
@@ -243,6 +245,10 @@ test('Mattermost: el cuerpo es solo `text`, y un texto ajeno no menciona, no da 
   // cada carácter de formato va escapado con \\ (Markdown lo muestra tal cual)
   for (const c of ['\\[x\\]\\(', '\\!\\[i\\]', '\\#tag', '\\~town', '\\:tada\\:', '\\*\\*b\\*\\*', '\\_i\\_', '\\`c\\`', '\\| t \\|']) assert.ok(titulo.includes(c), `sin escapar: ${c}`);
   assert.ok(wh.payload('mattermost', { title: 'a\n===' }).text.includes('\\=\\=\\='), 'una línea === no hace encabezado');
+  assert.equal(wh.payload('mattermost', { title: 'uno\n1. dos\n    tres' }).text, 'uno 1. dos tres', 'el título en una línea: ni listas ni bloques de código');
+  assert.ok(wh.payload('mattermost', { title: '$x^2$' }).text.includes('\\$x^2\\$'), 'sin LaTeX en línea');
+  // un puerto fuera de rango no llega a armar una URL: no hay error con la URL (un secreto) dentro
+  await assert.doesNotReject(async () => assert.deepEqual(await wh.send('mattermost', 'https://mm.example.com:99999/hooks/abcdefghij0123456789', {}, async () => assert.fail('no sale'), '', async () => []).catch((e) => ({ err: String(e.message) })), { err: 'webhook inválido' }));
   assert.ok(!/https:\/\//.test(titulo) && !/www\.e/.test(titulo), 'sin enlaces automáticos');
   assert.ok(titulo.includes(' &amp; @'), 'el & como entidad');
   assert.ok(titulo.endsWith('\\| t \\|'), 'el título entero, sin cortar');
@@ -254,7 +260,7 @@ test('Mattermost: send no escribe a un servidor que resuelve al propio equipo, a
   const fake = async (url, opts) => (sent.push({ url, body: JSON.parse(opts.body), redirect: opts.redirect }), { status: 200 });
   const ev = { repo: 'acme/app', kind: 'CI', title: 'main falló' };
   const resolves = (...addresses) => async () => addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
-  for (const ip of ['127.0.0.1', '127.8.9.10', '169.254.169.254', '0.0.0.0', '::1', '::ffff:127.0.0.1', 'fe80::1']) {
+  for (const ip of ['127.0.0.1', '127.8.9.10', '169.254.169.254', '0.0.0.0', '::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::7f00:1', '::127.0.0.1', '::ffff:0:127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::', 'fe80::1']) {
     assert.deepEqual(await wh.send('mattermost', MM, ev, fake, '', resolves('93.184.216.34', ip)), { ok: false, status: 0 }, ip);
   }
   assert.deepEqual(await wh.send('mattermost', MM, ev, fake, '', async () => { throw new Error('ENOTFOUND'); }), { ok: false, status: 0 }, 'un nombre que no resuelve');

@@ -374,6 +374,7 @@
     if (agentsOn && !agents) setAgentsView(false, { save }); // 3D o 2D vuelven al grafo
     view = v;
     graph = v === '3d' ? graph3d : graph2d;
+    document.getElementById('graph-skel')?.remove(); // ya hay un grafo que ocupa el escenario
     el.graph3d.hidden = v !== '3d';
     el.graph.hidden = v !== '2d';
     el.graph.parentElement.dataset.view = v; // el Replay acomoda su fecha según la vista

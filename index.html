@@ -391,6 +391,11 @@
         <button type="button" class="link-btn" id="token-banner-btn" data-i18n="banner.add">Add a token</button>
       </p>
       <div class="graph-stage">
+        <!-- esqueleto del grafo: se ve mientras cargan los scripts y arranca WebGL (setView, en js/app.js, lo quita) -->
+        <svg class="graph-skel" id="graph-skel" viewBox="0 0 640 300" aria-hidden="true" focusable="false">
+          <path d="M30 150H610M130 150C165 150 165 80 200 80H430C465 80 465 150 500 150M250 150C285 150 285 220 320 220H590"/>
+          <path class="gk-dots" d="M30 150h0M130 150h0M250 150h0M375 150h0M500 150h0M610 150h0M220 80h0M315 80h0M410 80h0M340 220h0M465 220h0M590 220h0"/>
+        </svg>
         <div class="graph3d-wrap" id="graph3d" hidden></div>
         <div class="graph-wrap" id="graph" hidden></div>
         <div class="overlay" id="overlay" hidden></div>

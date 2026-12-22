@@ -247,5 +247,12 @@ test('log trae los archivos de cada commit aunque tengan espacios, acentos o el 
   assert.deepEqual(by.get(sinMensaje).paths.sort(), ['carpeta con espacio/ñandú.md', 'dos.txt']);
   assert.equal(by.get(sinMensaje).message, '');
   assert.deepEqual(by.get(merge).paths, [], 'un merge sin conflictos no lista archivos con --name-only');
+  // una ruta con comillas, un tabulador o espacios a los lados llega como es (git la escribe entre comillas)
+  writeFileSync(join(dir, 'con "comillas".txt'), 'q\n');
+  writeFileSync(join(dir, 'tab\tab.txt'), 't\n');
+  writeFileSync(join(dir, ' lados .txt'), 's\n');
+  const raro = commit(dir, 'otro.txt', 'o\n', 'rutas raras');
+  const [r] = await local.log(id, raro, null, 1);
+  assert.deepEqual(r.paths.sort(), [' lados .txt', 'con "comillas".txt', 'otro.txt', 'tab\tab.txt'].sort());
   assert.equal(all.length, 4);
 });

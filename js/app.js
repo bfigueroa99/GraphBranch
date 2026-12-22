@@ -5583,6 +5583,7 @@
     el.langSelect.value = i18n.locale;
     const current = i18n.locales.find((l) => l.code === i18n.locale);
     el.langBtn.title = `${t('ctl.language')}: ${current ? current.name : i18n.locale}`;
+    $('#lang-code').textContent = i18n.locale.toUpperCase();
   }
 
   fillLanguages();

@@ -1122,6 +1122,20 @@ if (seccion('Escritorio (1280×800)'))
     if (!(await page.evaluate(() => document.activeElement?.id === 'st-bitacora'))) throw new Error('al cerrar el panel, el foco no vuelve a la tarjeta');
   });
 
+  await step(page, 'selector de idioma: el idioma elegido se ve junto al globo y cambia con él', async () => {
+    const ver = () => page.evaluate(() => ({ code: document.querySelector('#lang-code')?.textContent, visible: !!document.querySelector('#lang-code')?.checkVisibility(), locale: GB.i18n.locale }));
+    let v = await ver();
+    if (!v.visible || v.code !== v.locale.toUpperCase()) throw new Error(`junto al globo se ve «${v.code}» (${v.visible ? 'a la vista' : 'escondido'}) con el idioma ${v.locale}`);
+    const antes = v.locale;
+    const otro = antes === 'de' ? 'fr' : 'de';
+    await page.selectOption('#lang-select', otro);
+    await page.waitForFunction((o) => GB.i18n.locale === o, otro, { timeout: T(5000) });
+    v = await ver();
+    if (v.code !== otro.toUpperCase()) throw new Error(`tras elegir ${otro}, junto al globo dice «${v.code}»`);
+    await page.selectOption('#lang-select', antes);
+    await page.waitForFunction((o) => GB.i18n.locale === o, antes, { timeout: T(5000) });
+  });
+
   await step(page, 'nivel y misión del día: apagados sobre el grafo de entrada, se encienden desde Trofeos y se recuerdan', async () => {
     const franja = () => page.evaluate(() => !!document.querySelector('#game-strip')?.checkVisibility());
     if (await franja()) throw new Error('de entrada, el nivel y la misión se ven sobre el grafo');

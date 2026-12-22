@@ -704,6 +704,66 @@ test('por delante y por detrás de la rama por defecto (ítem 260): una consulta
   assert.equal((await src.aheadBehind('feat')).ahead, 2);
 });
 
+test('qué protege la rama por defecto (ítem 261): las reglas en palabras, una consulta cada 15 minutos, y sin permiso o sin reglas, nada', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('feat', 'b1', 'a1');
+  const asked = [];
+  let answer = { status: 200, body: [] };
+  const fetch = gh.fetch;
+  gh.fetch = async (url, opts) => {
+    const path = String(url).replace(/^https:\/\/[^/]+/, '');
+    if (!path.includes('/rules/')) return fetch(url, opts);
+    asked.push(path);
+    return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { 'content-type': 'application/json' } });
+  };
+  const { src } = connect(gh);
+  await src.cycle();
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const otra = () => (src.rulesAsk.at -= 16 * 60000);
+  assert.equal(asked.length, 0, 'nada antes de abrir la ficha');
+  assert.equal(src.givesRules('feat'), false);
+  assert.deepEqual(plain(await src.branchRules('feat')), []);
+  assert.equal(asked.length, 0, 'solo la rama por defecto');
+  answer.body = [
+    { type: 'merge_queue', parameters: {} },
+    { type: 'deletion' },
+    { type: 'update', parameters: {} },
+    { type: 'non_fast_forward' },
+    { type: 'required_signatures' },
+    { type: 'required_linear_history' },
+    { type: 'pull_request', parameters: { required_approving_review_count: 0 } },
+    { type: 'pull_request', parameters: { required_approving_review_count: 2 } }, // otro ruleset, más exigente
+    { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'test' }, { context: 'lint' }] } },
+    { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'test' }, {}] } },
+    { type: 'code_scanning', parameters: {} }, // no se dice
+    null,
+  ];
+  const all = [{ rule: 'pr', n: 2 }, { rule: 'checks', names: ['test', 'lint'] }, { rule: 'update' }, { rule: 'push' }, { rule: 'delete' }, { rule: 'signed' }, { rule: 'linear' }, { rule: 'queue' }];
+  assert.deepEqual(plain(await src.branchRules('main')), all);
+  assert.deepEqual(plain(await src.branchRules('main')), all);
+  assert.deepEqual(asked, ['/repos/o/r/rules/branches/main?per_page=100'], 'la segunda vez no pregunta');
+  otra();
+  answer = { status: 200, body: [] };
+  assert.deepEqual(plain(await src.branchRules('main')), [], 'sin reglas');
+  otra();
+  answer = { status: 403, body: { message: 'Upgrade to GitHub Pro or make this repository public to enable this feature.' } };
+  assert.deepEqual(plain(await src.branchRules('main')), [], 'sin permiso');
+  await src.branchRules('main');
+  assert.equal(asked.length, 3, 'y no insiste');
+  otra();
+  answer = { status: 422, body: {} };
+  await assert.rejects(src.branchRules('main'));
+  answer = { status: 200, body: [{ type: 'deletion' }] };
+  assert.deepEqual(plain(await src.branchRules('main')), [{ rule: 'delete' }], 'un fallo pasajero no se guarda');
+  otra();
+  asked.length = 0;
+  src.host = 'local'; // las fuentes que heredan de esta no salen a la red
+  assert.equal(src.givesRules('main'), false);
+  assert.deepEqual(plain(await src.branchRules('main')), []);
+  assert.equal(asked.length, 0);
+});
+
 test('por delante y por detrás (ítem 260): solo GitHub lo ofrece; ninguna fuente que hereda de él pregunta', async () => {
   const dir = new URL('../js/sources/', import.meta.url);
   const heirs = readdirSync(dir).filter((f) => /extends GB\.GitHubSource/.test(readFileSync(new URL(f, dir), 'utf8')));

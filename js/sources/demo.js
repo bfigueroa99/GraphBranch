@@ -639,6 +639,15 @@
       return { base: repo.defaultBranch, ahead: [...a].filter((s) => !b.has(s)).length, behind: [...b].filter((s) => !a.has(s)).length };
     }
 
+    /** Las reglas de la rama por defecto de la demo (ítem 261): fijas, como las de un repo de equipo. */
+    givesRules(name) {
+      return name === this.data.repo.defaultBranch && this.data.branches.has(name);
+    }
+
+    async branchRules(name) {
+      return this.givesRules(name) ? [{ rule: 'pr', n: 1 }, { rule: 'checks', names: ['test', 'lint'] }, { rule: 'push' }, { rule: 'delete' }] : [];
+    }
+
     /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
         soltó no vuelve: entonces el botón no se ofrece) */
     hasMore(name) {

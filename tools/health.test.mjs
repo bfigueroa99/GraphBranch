@@ -611,6 +611,7 @@ test('estrellas y forks nuevos: sin actividad cargada de hace dos semanas, la se
   let h = compute(repo(), recent, NOW);
   assert.deepEqual({ ...h.stars }, { week: 3, prev: null });
   assert.deepEqual({ ...h.forkTrend }, { week: 2, prev: null });
+  assert.equal(h.activityWeekComplete, false);
   // con una estrella de hace 10 días la semana anterior sigue a medias (le faltan 4 días): tampoco se mide
   h = compute(repo(), [...recent, star('s4', 10, 'dani')], NOW);
   assert.deepEqual({ ...h.stars }, { week: 3, prev: null });
@@ -618,6 +619,7 @@ test('estrellas y forks nuevos: sin actividad cargada de hace dos semanas, la se
   h = compute(repo(), [...recent, { id: 'c1', kind: 'comment', time: ago(14) }], NOW);
   assert.deepEqual({ ...h.stars }, { week: 3, prev: 0 });
   assert.deepEqual({ ...h.forkTrend }, { week: 2, prev: 0 });
+  assert.equal(h.activityWeekComplete, true);
   // una actividad sin hora o con la hora en el futuro no prueba nada
   h = compute(repo(), [...recent, { id: 'x1', kind: 'push' }, { id: 'x2', kind: 'push', time: ago(-30) }], NOW);
   assert.equal(h.stars.prev, null);

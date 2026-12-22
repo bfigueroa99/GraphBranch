@@ -910,8 +910,9 @@ if (seccion('Escritorio (1280×800)'))
     if (nweeks.split(': ').pop().split(' · ').some((n, i) => Number(n) > Number(aweeks.split(': ').pop().split(' · ')[i]))) throw new Error(`alguna semana tiene más autores nuevos que autores distintos: ${nweeks} frente a ${aweeks}`);
     // el factor de ausencia (ítem 202): una sola cifra, al menos 1 y no más que los autores, sin nombres de la demo
     const absence = await page.$eval('#hl-absence', (p) => p.textContent).catch(() => '');
-    const absN = absence.match(/:\s*(\d+)\D+(\d+)\D+(\d+)/);
-    if (!absN || Number(absN[1]) < 1 || Number(absN[1]) > Number(absN[2]) || Number(absN[2]) > Number(absN[3])) throw new Error(`el factor de ausencia no sale o no cuadra (personas ≤ autores ≤ commits): ${absence}`);
+    const absN = absence.match(/:\s*(\d(?:[\d.,\u00a0\u202f ]*\d)?)\D+(\d(?:[\d.,\u00a0\u202f ]*\d)?)\D+(\d(?:[\d.,\u00a0\u202f ]*\d)?)/)
+      ?.slice(1).map((n) => Number(n.replace(/\D/g, '')));
+    if (!absN || absN[0] < 1 || absN[0] > absN[1] || absN[1] > absN[2]) throw new Error(`el factor de ausencia no sale o no cuadra (personas ≤ autores ≤ commits): ${absence}`);
     // las líneas añadidas y borradas por semana (ítem 206): 8 cifras con el separador del idioma, alguna distinta de cero, y sin «calculando» en la demo
     const lines = {};
     for (const k of ['added', 'deleted']) {
@@ -964,7 +965,8 @@ if (seccion('Escritorio (1280×800)'))
     // la demo trae un fork de hace unos días (y suma otros en vivo): los forks nuevos de la semana frente a la anterior
     const forkTrend = await page.$eval('#hl-forks-trend', (p) => p.textContent).catch(() => '');
     // la semana anterior se compara solo si la actividad cargada llega entera a ella; si no, el panel lo dice
-    const fm = /^Forks nuevos: (\d+) esta semana(?: · (\d+) la anterior \(([+−]\d+|±0)\)| \(la anterior no está cargada entera\))$/.exec(forkTrend);
+    // la demo trae tres días de actividad: ni la semana actual está entera, así que su cifra es un mínimo («≥»)
+    const fm = /^Forks nuevos: ≥ (\d+) esta semana \(la anterior no está cargada entera\)$/.exec(forkTrend);
     if (!fm || Number(fm[1]) < 1) throw new Error(`los forks nuevos de la demo no salen en la salud: «${forkTrend}»`);
     await page.click('#hl-forks-toggle');
     const hidden = await page.$$eval('#hl-forks a.hl-row', (as) => as.length);
@@ -978,7 +980,7 @@ if (seccion('Escritorio (1280×800)'))
     if (/undefined|NaN|health\./.test(info.text)) throw new Error('texto sin resolver en el panel: ' + info.text.slice(0, 120));
     // la demo trae una estrella de hace unos días (y suma otras en vivo): la semana actual frente a la anterior
     const stars = await page.$eval('#hl-stars', (s) => s.querySelector('.hl-line')?.textContent || '');
-    const sm = /^(\d+) esta semana(?: · (\d+) la anterior \(([+−]\d+|±0)\)| \(la anterior no está cargada entera\))$/.exec(stars);
+    const sm = /^≥ (\d+) esta semana \(la anterior no está cargada entera\)$/.exec(stars);
     if (!sm || Number(sm[1]) < 1) throw new Error(`las estrellas nuevas de la demo no salen en la salud: «${stars}»`);
     if (info.overflow > 1) throw new Error(`el panel se desborda ${info.overflow}px`);
     await page.click('#hl-clash-go');
@@ -7285,6 +7287,38 @@ if (seccion('Ramas ocultas o solas desde la URL (?solo=, ?ocultar=)'))
     });
     const after = await page.evaluate(() => location.search);
     if (/solo=|ocultar=/.test(after)) throw new Error('«Ver todas» deja la rama en la URL: ' + after);
+  });
+  await page.context().close();
+}
+
+if (seccion('Esqueleto del grafo mientras carga la página'))
+{
+  // GB-7 del issue #438: con la red lenta, el escenario del grafo quedaba vacío hasta que cargaba el último script
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  let soltar;
+  const suelto = new Promise((ok) => (soltar = ok));
+  await page.route('**/js/app.js', async (route) => {
+    await suelto;
+    await route.continue();
+  });
+  await step(page, 'mientras no llega app.js, el escenario muestra el esqueleto; con el grafo, ya no está', async () => {
+    try {
+      await page.goto(`${base}/index.html?lang=es`, { waitUntil: 'commit' });
+      await page.locator('#graph-skel').waitFor({ state: 'visible', timeout: T(8000) });
+      const skel = await page.evaluate(() => {
+        const s = document.querySelector('#graph-skel');
+        const r = s.getBoundingClientRect();
+        const e = document.querySelector('.graph-stage').getBoundingClientRect();
+        return { w: r.width, h: r.height, dentro: r.left >= e.left - 1 && r.right <= e.right + 1 && r.top >= e.top - 1 && r.bottom <= e.bottom + 1, oculto: s.getAttribute('aria-hidden'), foco: s.getAttribute('focusable'), grafo: !document.querySelector('#graph3d').hidden || !document.querySelector('#graph').hidden };
+      });
+      if (skel.w < 200 || skel.h < 100 || !skel.dentro) throw new Error(`el esqueleto no ocupa el escenario: ${JSON.stringify(skel)}`);
+      if (skel.oculto !== 'true' || skel.foco !== 'false') throw new Error('el esqueleto es un adorno: va con aria-hidden y sin foco');
+      if (skel.grafo) throw new Error('el grafo ya estaba a la vista: el paso no probó la carga');
+    } finally {
+      soltar();
+    }
+    await page.locator('#graph3d, #graph').filter({ visible: true }).first().waitFor({ timeout: T(20000) });
+    if (await page.locator('#graph-skel').count()) throw new Error('el esqueleto sigue en la página con el grafo ya puesto');
   });
   await page.context().close();
 }

@@ -22,6 +22,7 @@
       const who = c.author?.login || c.author?.name;
       if (!who) continue;
       const d = at(c.date);
+      if (!Number.isFinite(d) || d === 0) continue;
       if (d > since && d <= now) people.set(who, (people.get(who) || 0) + 1);
       else if (d <= since) before.add(who);
     }

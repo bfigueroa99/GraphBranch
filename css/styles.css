@@ -970,6 +970,31 @@ kbd {
   overflow: hidden;
   background: var(--surface);
 }
+/* el esqueleto del grafo, hasta que el primer grafo ocupa el escenario */
+.graph-skel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: gk-pulse 1.6s ease-in-out infinite alternate;
+}
+.graph-skel .gk-dots {
+  stroke-width: 18;
+}
+@keyframes gk-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-skel {
+    animation: none;
+  }
+}
 .graph-wrap,
 .graph3d-wrap {
   position: absolute;

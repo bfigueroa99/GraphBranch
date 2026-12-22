@@ -388,7 +388,8 @@ test('cada rama dice si su PR está en la cola de fusión, con su lugar y su est
     [1, { number: 1, head: 'feature', sameRepo: true, queue: { position: 3, state: 'QUEUED', eta: 1 } }],
     [2, { number: 2, head: 'feature', sameRepo: true, queue: { position: 2, state: 'AWAITING_CHECKS' } }], // dos en la cola: el de más adelante
     [3, { number: 3, head: 'main', sameRepo: false, queue: { position: 1, state: 'MERGEABLE' } }], // de un fork: su rama no es de este repo
-    [4, { number: 4, head: 'main', sameRepo: true, queue: { position: 0, state: 'QUEUED' } }], // sin lugar válido
+    [4, { number: 4, head: 'main', sameRepo: true, queue: { position: -1, state: 'QUEUED' } }], // sin lugar válido
+    [5, { number: 5, head: 'main', sameRepo: true, queue: { position: 1.5, state: 'QUEUED' } }], // tampoco
   ]);
   const by = Object.fromEntries(build(d).branches.map((b) => [b.name, b.queue]));
   assert.deepEqual(by, { main: null, feature: { position: 2, state: 'AWAITING_CHECKS' } });
@@ -396,6 +397,9 @@ test('cada rama dice si su PR está en la cola de fusión, con su lugar y su est
   d.pulls = new Map([[1, { number: 1, head: 'feature', sameRepo: true, queue: { position: 1, state: '<b>RARO</b>' } }]]);
   assert.deepEqual(build(d).branches.find((b) => b.name === 'feature').queue, { position: 1, state: '' });
   assert.equal(build(repo()).branches[1].queue, null, 'sin PRs cargados, nada');
+  // el lugar 0 vale, como en la fuente y en la ficha
+  d.pulls = new Map([[1, { number: 1, head: 'feature', sameRepo: true, queue: { position: 0, state: 'QUEUED' } }]]);
+  assert.deepEqual(build(d).branches.find((b) => b.name === 'feature').queue, { position: 0, state: 'QUEUED' });
   // el texto, con los de la ficha (pr.queue y pr.queueState.*) y el número formateado
   const text = (k, p) => (k === 'pr.queue' ? `En la cola de fusión: puesto ${p.pos}` : { 'pr.queueState.AWAITING_CHECKS': 'esperando los checks' }[k] || k);
   const { queueText } = ctx.window.GB.textview;

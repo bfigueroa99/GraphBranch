@@ -6568,6 +6568,12 @@ html.tv .agk-btn {
   color: var(--bad);
   font-weight: 600;
 }
+/* la marca de la cola de fusión (ítem 249) es mucho más larga que las otras: se parte en vez de salirse a 320 px */
+.tv-tag.tv-queue {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .tv-msg {
   min-width: 8em;
   flex: 1;

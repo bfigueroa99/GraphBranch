@@ -92,13 +92,14 @@
     const drafts = new Map();
     const approved = new Map();
     // la cola de fusión (ítem 249): el PR de la rama que está en ella, su lugar y su estado, de lo que ya trae la consulta de
-    // PRs (`queue`, como en la ficha de la rama); con dos en la cola, el de lugar más adelante
+    // PRs (`queue`, como en la ficha de la rama; el lugar puede ser 0, como lo acepta la fuente); con dos en la cola, el de
+    // lugar más adelante
     const queued = new Map();
     for (const p of data.pulls?.values?.() || []) {
       if (!p || !p.sameRepo || !p.head) continue;
       open.set(p.head, (open.get(p.head) || 0) + 1);
       const q = p.queue;
-      if (Number.isInteger(q?.position) && q.position > 0 && !(queued.get(p.head)?.position <= q.position)) queued.set(p.head, { position: q.position, state: QUEUE_STATES.includes(q.state) ? q.state : '' });
+      if (Number.isInteger(q?.position) && q.position >= 0 && !(queued.get(p.head)?.position <= q.position)) queued.set(p.head, { position: q.position, state: QUEUE_STATES.includes(q.state) ? q.state : '' });
       if (p.draft) drafts.set(p.head, (drafts.get(p.head) || 0) + 1);
       else if (p.review === 'approved') approved.set(p.head, (approved.get(p.head) || 0) + 1);
     }

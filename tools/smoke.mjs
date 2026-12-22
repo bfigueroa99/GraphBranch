@@ -8128,6 +8128,22 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     const fuera = await rama('feat/fuera');
     if (fuera.tag !== null || /cola de fusión/.test(fuera.label)) throw new Error(`la rama del PR fuera de la cola dice ${JSON.stringify(fuera)}`);
     await page.keyboard.press('Escape');
+    // a 320 px en árabe la marca, la más larga de una rama, se parte dentro del panel y la página no se desborda
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/q`);
+    await loaded(page);
+    await page.waitForSelector('#status:not([data-state=loading])', { timeout: T(20000) });
+    await page.click('#textview-btn');
+    await page.waitForSelector('#textview[open] .tv-branch[data-branch="feat/cola"] .tv-queue', { timeout: T(10000) });
+    const m = await page.evaluate(() => {
+      const c = document.querySelector('#textview .tv-branch[data-branch="feat/cola"] .tv-queue');
+      const w = document.querySelector('#textview .tr-wrap').getBoundingClientRect();
+      const r = c.getBoundingClientRect();
+      return { inside: r.left >= w.left - 1 && r.right <= w.right + 1, page: document.documentElement.scrollWidth <= document.documentElement.clientWidth, panel: document.querySelector('#textview .tr-wrap').scrollWidth - document.querySelector('#textview .tr-wrap').clientWidth };
+    });
+    if (!m.inside || !m.page || m.panel > 1) throw new Error(`a 320 px en árabe la marca de la cola se sale: ${JSON.stringify(m)}`);
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 800 });
   }, { allow: /404/ });
   await step(page, 'el Launchpad marca el PR en la cola con su lugar y su estado, también en su nombre accesible, y a 320 px en árabe no desborda', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/q,o/a&all=1`);

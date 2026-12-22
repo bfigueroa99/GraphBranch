@@ -5780,14 +5780,13 @@ a.hl-row:focus-visible {
 }
 .hl-pgrid i {
   display: grid;
-  aspect-ratio: 1;
-  min-height: 12px;
+  height: 12px;
   place-items: center;
-  justify-self: center;
 }
 .hl-pgrid i::before {
   width: 2px;
-  height: 2px;
+  max-width: calc(100% - 1px); /* a 320 px la columna mide menos que el punto más grande: no se toca con el de al lado */
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--line-strong);
   content: '';
@@ -5797,23 +5796,18 @@ a.hl-row:focus-visible {
 }
 .hl-pgrid .p1::before {
   width: 4px;
-  height: 4px;
 }
 .hl-pgrid .p2::before {
   width: 5px;
-  height: 5px;
 }
 .hl-pgrid .p3::before {
   width: 7px;
-  height: 7px;
 }
 .hl-pgrid .p4::before {
   width: 9px;
-  height: 9px;
 }
 .hl-pgrid .p5::before {
   width: 11px;
-  height: 11px;
 }
 @media (forced-colors: active) {
   .hl-pgrid i[class]::before {

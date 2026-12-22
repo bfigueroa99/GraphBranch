@@ -2256,6 +2256,7 @@
      commits (el tamaño lo dice sin depender del color), y debajo, la casilla con más (si pasa de uno). Un lector de pantalla no recorre las
      168 casillas: oye cada día que tiene commits con sus horas. Los nombres de días y horas son los del idioma (Intl). */
   const PUNCH_LEVELS = 5;
+  const PUNCH_FULL = 4; // con menos commits que estos en la casilla mayor, ninguna llega al punto más grande: pocos commits se ven pocos
   function punchCard(ch) {
     if (!ch) return '';
     const fmt = (opts) => new Intl.DateTimeFormat(i18n.locale, { ...opts, timeZone: 'UTC' });
@@ -2265,7 +2266,7 @@
     const head = [0, 6, 12, 18].map((h) => `<span class="hl-ph">${U.esc(hourHead.format(when(0, h)))}</span>`).join('');
     const rows = ch.hours
       .map((row, day) => `<span class="hl-pd">${U.esc(short.format(when(day, 0)))}</span>${row
-        .map((n, hour) => (n ? `<i class="p${Math.ceil(PUNCH_LEVELS * Math.sqrt(n / ch.peak.n))}" title="${U.esc(`${both.format(when(day, hour))}: ${U.fmtNum(n)}`)}"></i>` : '<i></i>'))
+        .map((n, hour) => (n ? `<i class="p${Math.ceil(PUNCH_LEVELS * Math.sqrt(n / Math.max(PUNCH_FULL, ch.peak.n)))}" title="${U.esc(`${both.format(when(day, hour))}: ${U.fmtNum(n)}`)}"></i>` : '<i></i>'))
         .join('')}`)
       .join('');
     const said = ch.hours
@@ -2273,7 +2274,7 @@
       .filter(([, list]) => list.length)
       .map(([day, list]) => `<li>${U.esc(`${long.format(when(day, 0))}: ${i18n.fmtList(list)}`)}</li>`)
       .join('');
-    return `<div class="hl-punch" id="hl-hours" role="group" aria-labelledby="hl-hours-head"><p class="hl-line hl-weekly-head" id="hl-hours-head">${U.esc(t('health.commitHours', { n: 8 }))}</p><div class="hl-pgrid" aria-hidden="true"><span></span>${head}${rows}</div><ul class="sr-only">${said}</ul>${ch.peak.n > 1 ? `<p class="hl-line" id="hl-peak">${U.esc(t('health.commitPeak', { when: both.format(when(ch.peak.day, ch.peak.hour)), n: U.fmtNum(ch.peak.n) }))}</p>` : ''}</div>`;
+    return `<div class="hl-punch" id="hl-hours" role="group" aria-labelledby="hl-hours-head"><p class="hl-line hl-weekly-head" id="hl-hours-head">${U.esc(t('health.commitHours'))}</p><div class="hl-pgrid" aria-hidden="true"><span></span>${head}${rows}</div><ul class="sr-only">${said}</ul>${ch.peak.n > 1 ? `<p class="hl-line" id="hl-peak">${U.esc(t('health.commitPeak', { when: both.format(when(ch.peak.day, ch.peak.hour)), n: U.fmtNum(ch.peak.n) }))}</p>` : ''}</div>`;
   }
 
   /* Los commits por tipo (ítem 256, Conventional Commits): el tipo es un dato y va sin traducir; los demás, al final. En otra línea, los que rompen la compatibilidad, si hay. Sin ninguno con tipo, no sale. */

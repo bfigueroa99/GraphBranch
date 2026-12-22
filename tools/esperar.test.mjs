@@ -8,12 +8,12 @@
      node tools/esperar.test.mjs      solo estas */
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { MAX_S, MURIO, SIGUE, USO_MAL, arranqueDelEquipo, carpeta, esperar, lanzar, opciones, vivo } from './esperar.mjs';
+import { MAX_S, MURIO, SIGUE, USO_MAL, arranqueDelEquipo, carpeta, esperable, esperar, lanzar, lista, opciones, vivo } from './esperar.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const script = join(root, 'tools', 'esperar.mjs');
@@ -27,6 +27,17 @@ after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 /** Un comando de Node que imprime, tarda `ms` y sale con `codigo`. */
 const nodo = (codigo, ms = 0, texto = 'hola') => [process.execPath, '-e', `console.log(${JSON.stringify(texto)}); console.error('por stderr'); setTimeout(() => process.exit(${codigo}), ${ms})`];
+/** Las pruebas lanzan comandos de Node de mentira: entran a la lista que se le pasa a `lanzar`; la regla no se afloja. */
+const PRUEBA = { ordenes: [], con_argumentos: [[process.execPath]] };
+/** Una copia de esperar.mjs con su propio tools/esperar.json, para las pruebas por la línea de comandos: la lista es la
+    del repo de la copia, y la de este repo no tiene los comandos de mentira. */
+const copiaConLista = (permitidas) => {
+  const raiz = dirNuevo();
+  mkdirSync(join(raiz, 'tools'));
+  copyFileSync(script, join(raiz, 'tools', 'esperar.mjs'));
+  writeFileSync(join(raiz, 'tools', 'esperar.json'), JSON.stringify(permitidas));
+  return join(raiz, 'tools', 'esperar.mjs');
+};
 const juntar = () => {
   const lineas = [];
   return { print: (l) => lineas.push(l), lineas };
@@ -66,7 +77,7 @@ describe('lanzar y esperar', () => {
   test('el comando corre desprendido, su salida va al log y la espera devuelve su código', async () => {
     const dir = dirNuevo();
     const l = juntar();
-    assert.equal(lanzar({ nombre: 'tres', comando: nodo(3, 200, 'Validado: todo'), dir, print: l.print }), 0);
+    assert.equal(lanzar({ permitidas: PRUEBA, nombre: 'tres', comando: nodo(3, 200, 'Validado: todo'), dir, print: l.print }), 0);
     assert.match(l.lineas.join('\n'), /Lanzado «tres»/);
     const e = juntar();
     assert.equal(await esperar({ nombre: 'tres', dir, max: 20, print: e.print, sondeo: 50 }), 3);
@@ -79,7 +90,7 @@ describe('lanzar y esperar', () => {
 
   test('mientras sigue, la espera sale 124 al llegar a --max sin matarlo; la siguiente llamada lo ve terminar', async () => {
     const dir = dirNuevo();
-    lanzar({ nombre: 'lento', comando: nodo(0, 2500), dir, print: () => {} });
+    lanzar({ permitidas: PRUEBA, nombre: 'lento', comando: nodo(0, 2500), dir, print: () => {} });
     const t0 = Date.now();
     const e = juntar();
     assert.equal(await esperar({ nombre: 'lento', dir, max: 0.5, print: e.print, sondeo: 50 }), SIGUE);
@@ -92,7 +103,7 @@ describe('lanzar y esperar', () => {
 
   test('con el vigilante muerto y sin código, la espera sale 125 (no espera para siempre)', async () => {
     const dir = dirNuevo();
-    lanzar({ nombre: 'huerfano', comando: [process.execPath, '-e', 'console.log(`pid ${process.pid}`); setTimeout(() => {}, 30000)'], dir, print: () => {} });
+    lanzar({ permitidas: PRUEBA, nombre: 'huerfano', comando: [process.execPath, '-e', 'console.log(`pid ${process.pid}`); setTimeout(() => {}, 30000)'], dir, print: () => {} });
     const { pid } = JSON.parse(readFileSync(join(dir, 'huerfano.json'), 'utf8'));
     // el pid del comando, cuando ya escribió: matar al vigilante antes dejaría al comando sin nacer
     let hijo = null;
@@ -123,11 +134,11 @@ describe('lanzar y esperar', () => {
     assert.equal(await esperar({ nombre: 'puerta', dir, max: 1, print: e.print, sondeo: 50, arranque }), MURIO);
     assert.match(e.lineas.join('\n'), /murió sin dejar su código \(pid \d+, lanzado 2026-11-17T07:01:00\.000Z, antes del arranque del equipo/);
     const l = juntar();
-    assert.equal(lanzar({ nombre: 'puerta', comando: nodo(0), dir, print: l.print, arranque }), 0, l.lineas.join('\n'));
+    assert.equal(lanzar({ permitidas: PRUEBA, nombre: 'puerta', comando: nodo(0), dir, print: l.print, arranque }), 0, l.lineas.join('\n'));
     assert.equal(await esperar({ nombre: 'puerta', dir, max: 20, print: () => {}, sondeo: 50, arranque }), 0);
     // lanzado después del arranque, el mismo pid vivo sigue siendo «ya corre»
     writeFileSync(join(dir, 'otra.json'), JSON.stringify({ nombre: 'otra', comando: ['x'], pid: process.pid, inicio: new Date().toISOString(), log: join(dir, 'otra.log') }));
-    assert.equal(lanzar({ nombre: 'otra', comando: nodo(0), dir, print: () => {}, arranque }), 3);
+    assert.equal(lanzar({ permitidas: PRUEBA, nombre: 'otra', comando: nodo(0), dir, print: () => {}, arranque }), 3);
   });
 
   test('el arranque del equipo sale de la línea btime de /proc/stat; sin ella, no se sabe (null) y manda solo el pid', () => {
@@ -141,12 +152,12 @@ describe('lanzar y esperar', () => {
 
   test('no se lanzan dos con el mismo nombre a la vez; terminado el primero, sí', async () => {
     const dir = dirNuevo();
-    lanzar({ nombre: 'puerta', comando: nodo(0, 800), dir, print: () => {} });
+    lanzar({ permitidas: PRUEBA, nombre: 'puerta', comando: nodo(0, 800), dir, print: () => {} });
     const l = juntar();
-    assert.equal(lanzar({ nombre: 'puerta', comando: nodo(1), dir, print: l.print }), 3);
+    assert.equal(lanzar({ permitidas: PRUEBA, nombre: 'puerta', comando: nodo(1), dir, print: l.print }), 3);
     assert.match(l.lineas.join('\n'), /Ya corre «puerta»/);
     assert.equal(await esperar({ nombre: 'puerta', dir, max: 20, print: () => {}, sondeo: 50 }), 0);
-    assert.equal(lanzar({ nombre: 'puerta', comando: nodo(1), dir, print: () => {} }), 0);
+    assert.equal(lanzar({ permitidas: PRUEBA, nombre: 'puerta', comando: nodo(1), dir, print: () => {} }), 0);
     assert.equal(await esperar({ nombre: 'puerta', dir, max: 20, print: () => {}, sondeo: 50 }), 1);
   });
 
@@ -159,15 +170,83 @@ describe('lanzar y esperar', () => {
   test('por la línea de comandos: --lanzar vuelve enseguida y la espera sale con el código del comando', () => {
     const dir = dirNuevo();
     const env = { ...process.env, ESPERAR_DIR: dir };
+    const copia = copiaConLista(PRUEBA);
     const t0 = Date.now();
-    const l = spawnSync(process.execPath, [script, '--lanzar', 'cli', '--', ...nodo(2, 1500)], { encoding: 'utf8', env });
+    const l = spawnSync(process.execPath, [copia, '--lanzar', 'cli', '--', ...nodo(2, 1500)], { encoding: 'utf8', env });
     assert.equal(l.status, 0, l.stderr);
     assert.ok(Date.now() - t0 < 1400, '--lanzar esperó al comando');
-    const e = spawnSync(process.execPath, [script, 'cli', '--max', '20'], { encoding: 'utf8', env });
+    const e = spawnSync(process.execPath, [copia, 'cli', '--max', '20'], { encoding: 'utf8', env });
     assert.equal(e.status, 2, e.stdout + e.stderr);
     assert.match(e.stdout, /terminó con código 2/);
     assert.ok(existsSync(join(dir, 'cli.fin.json')));
-    const u = spawnSync(process.execPath, [script, '--lanzar', 'sin-comando'], { encoding: 'utf8', env });
+    const u = spawnSync(process.execPath, [copia, '--lanzar', 'sin-comando'], { encoding: 'utf8', env });
     assert.equal(u.status, USO_MAL);
+  });
+});
+
+describe('solo lo de la lista', () => {
+  // `Bash(node tools/esperar.mjs *)` está en el `allow` y un `deny` calza con la forma escrita del comando: si --lanzar
+  // corriera cualquier orden, `--lanzar x -- git push --force origin main` correría sin preguntar.
+  const marcar = (marca) => [process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(marca)}, 'x')`];
+
+  test('--lanzar no lanza una orden que no está en la lista, ni deja estado', async () => {
+    const dir = dirNuevo();
+    const marca = join(dir, 'marca');
+    const l = juntar();
+    const permitidas = { ordenes: [['node', 'tools/loop.mjs', 'puerta']], con_argumentos: [] };
+    assert.equal(lanzar({ permitidas, nombre: 'libre', comando: marcar(marca), dir, print: l.print }), USO_MAL);
+    assert.match(l.lineas.join('\n'), /solo lanza/);
+    await new Promise((ok) => setTimeout(ok, 500));
+    assert.ok(!existsSync(marca), 'lanzó la orden');
+    assert.deepEqual(readdirSync(dir).filter((f) => f !== 'marca'), []);
+  });
+
+  test('--correr a mano no corre lo que --lanzar no preparó', async () => {
+    const dir = dirNuevo();
+    const marca = join(dir, 'marca');
+    const env = { ...process.env, ESPERAR_DIR: dir };
+    const c = spawnSync(process.execPath, [script, '--correr', 'a-mano', '--', ...marcar(marca)], { encoding: 'utf8', env });
+    assert.equal(c.status, USO_MAL, c.stdout + c.stderr);
+    writeFileSync(join(dir, 'otra.orden.json'), JSON.stringify(['node', 'tools/loop.mjs', 'puerta']));
+    const d = spawnSync(process.execPath, [script, '--correr', 'otra', '--', ...marcar(marca)], { encoding: 'utf8', env });
+    assert.equal(d.status, USO_MAL, d.stdout + d.stderr);
+    await new Promise((ok) => setTimeout(ok, 300));
+    assert.ok(!existsSync(marca), '--correr corrió una orden que nadie preparó');
+  });
+
+  test('la lista sale de tools/esperar.json: exactas, o un prefijo con cualquier argumento; sin el archivo, nada', () => {
+    const ruta = join(dirNuevo(), 'esperar.json');
+    writeFileSync(ruta, JSON.stringify({ ordenes: [['node', 'tools/loop.mjs', 'puerta'], ['scripts/x.sh']], con_argumentos: [['node', 'tools/audit.mjs']] }));
+    const p = lista(ruta);
+    assert.ok(esperable(['node', 'tools/loop.mjs', 'puerta'], p));
+    assert.ok(esperable(['./scripts/x.sh'], p), 'el ./ del principio no cuenta');
+    assert.ok(esperable(['node', 'tools/audit.mjs', '--repetir', '3'], p));
+    for (const c of [[], ['git', 'push', '--force', 'origin', 'main'], ['node', 'tools/loop.mjs', 'puerta', 'x'], ['node', 'tools/loop.mjs'], ['node', '-e', '1']]) {
+      assert.ok(!esperable(c, p), c.join(' '));
+    }
+    assert.deepEqual(lista(join(dirNuevo(), 'no-existe.json')), { ordenes: [], con_argumentos: [] });
+  });
+
+  test('las órdenes que la skill y docs/ mandan lanzar están en la lista de este repo', () => {
+    const md = [];
+    const recorrer = (d) => {
+      if (!existsSync(d)) return;
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        if (e.isDirectory()) recorrer(join(d, e.name));
+        else if (e.name.endsWith('.md')) md.push(join(d, e.name));
+      }
+    };
+    recorrer(join(root, '.claude', 'skills'));
+    recorrer(join(root, 'docs'));
+    const vistas = [];
+    for (const f of md) {
+      for (const m of readFileSync(f, 'utf8').matchAll(/esperar\.mjs --lanzar [\w.-]+ -- ([^`\n#]+)/g)) {
+        const c = m[1].trim().split(/\s+/);
+        if (c[0].startsWith('<')) continue;
+        vistas.push(c);
+        assert.ok(esperable(c), `${f}: ${c.join(' ')} no está en tools/esperar.json`);
+      }
+    }
+    assert.ok(vistas.length >= 1, 'no vi ninguna orden lanzada en la skill ni en docs/: pasaría en vacío');
   });
 });

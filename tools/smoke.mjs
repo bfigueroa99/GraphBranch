@@ -3779,6 +3779,25 @@ if (seccion('Varios repos a la vez'))
     await lab.press('.pr-input', 'Enter');
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
+  await step(lab, 'log --graph dibuja las ramas en la terminal y status -s resume los archivos', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=1`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    const run = async (cmd) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+    };
+    for (const c of ['checkout -b rama', 'commit -m "en la rama"', 'checkout main', 'commit -m "en main"', 'merge rama', 'touch --new nota.md']) await run(c);
+    await run('log --graph --oneline');
+    await run('status -s');
+    await lab.waitForFunction(() => document.querySelector('.pr-log')?.textContent.includes('?? nota.md'), null, { timeout: T(5000) });
+    const { text, white } = await lab.evaluate(() => {
+      const log = document.querySelector('.pr-log');
+      return { text: log.textContent, white: getComputedStyle(log.lastElementChild).whiteSpace };
+    });
+    // la fusión abre una columna a la derecha y las dos vuelven a la de main
+    if (!/\*   [0-9a-f]{7} \(HEAD -> main\)[\s\S]*\|\\[\s\S]*\| \* [0-9a-f]{7} \(rama\) en la rama[\s\S]*\* \| [0-9a-f]{7} en main[\s\S]*\|\//.test(text)) throw new Error(`log --graph no dibujó la fusión: «${text.slice(-500)}»`);
+    if (!/pre/.test(white)) throw new Error(`la terminal junta los espacios del dibujo (${white})`);
+  });
   await step(lab, 'el ejercicio de stash: con cambios a medias checkout falla, stash los guarda y stash pop los devuelve', async () => {
     await lab.goto(`${base}/index.html?lang=es&practice=7`);
     await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });

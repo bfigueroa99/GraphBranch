@@ -454,6 +454,176 @@ function broken(n, bug) {
   return { r, shas };
 }
 
+test('log --graph dibuja la historia como git, también con cruces y con una fusión de más de dos padres', () => {
+  // cada dibujo es la salida de git 2.43 (log --graph --all) para esa historia; el mensaje de cada commit es su número
+  const cases = [
+    {
+      parents: [[], [0], [0], [], [], [2, 4], [4, 0], [6], [7], [7, 6], [8], [10], [11, 8], [10], [12], [12]],
+      tips: [1, 3, 4, 5, 9, 13, 14, 15],
+      git: [
+        '* c15',
+        '| * c14',
+        '|/',
+        '*   c12',
+        '|\\',
+        '* | c11',
+        '| | * c13',
+        '| |/',
+        '|/|',
+        '* | c10',
+        '|/',
+        '* c8',
+        '| * c9',
+        '|/|',
+        '* | c7',
+        '|/',
+        '*   c6',
+        '|\\',
+        '| | *   c5',
+        '| | |\\',
+        '| |_|/',
+        '|/| |',
+        '* | | c4',
+        ' / /',
+        '| * c2',
+        '|/',
+        '| * c3',
+        '| * c1',
+        '|/',
+        '* c0',
+      ],
+    },
+    {
+      parents: [[], [0], [0], [0], [0, 1], [0, 1], [4], [5, 1, 0], [5], [7, 0], [5], [8, 5, 1, 6], [7], [7], [13, 5, 12], [9]],
+      tips: [2, 3, 7, 10, 11, 14, 15],
+      git: [
+        '* c15',
+        '*   c9',
+        '|\\',
+        '| | *-.   c14',
+        '| | |\\ \\',
+        '| | | | * c12',
+        '| |_|_|/',
+        '|/| | |',
+        '| | * | c13',
+        '| |/ /',
+        '|/| |',
+        '| | |',
+        '|  \\ \\',
+        '*-. | | c7',
+        '|\\ \\| |',
+        '| |_|/',
+        '|/| |',
+        '| | | *---.   c11',
+        '| | | |\\ \\ \\',
+        '| |_|_|/ / /',
+        '|/| | | / /',
+        '| | |_|/ /',
+        '| |/| | |',
+        '| | | | * c6',
+        '| | | | * c4',
+        '| | | |/|',
+        '| | |/|/',
+        '| | |/|',
+        '| |/| |',
+        '| | | * c8',
+        '| |_|/',
+        '|/| |',
+        '| | | * c10',
+        '| |_|/',
+        '|/| |',
+        '* | | c5',
+        '|\\| |',
+        '| |/',
+        '|/|',
+        '| * c1',
+        '|/',
+        '| * c3',
+        '|/',
+        '| * c2',
+        '|/',
+        '* c0',
+      ],
+    },
+  ];
+  for (const { parents, tips, git } of cases) {
+    const r = new Repo({ now: NOW });
+    const shas = [];
+    parents.forEach((ps, i) => shas.push(r.make('c' + i, ps.map((p) => shas[p]))));
+    for (const i of tips) r.branches.set(i === tips[tips.length - 1] ? 'main' : 'b' + i, shas[i]);
+    assert.deepEqual(plain(r.run('log --graph --oneline --all').lines.map((l) => l.replace(/[0-9a-f]{7}( \([^)]*\))? /, ''))), git);
+  }
+  // en el formato largo, las rayas siguen al lado del texto y entre commits
+  const r = start(15, NOW);
+  run(r, 'merge feature', 'add login.js', 'commit');
+  const long = r.run('log --graph').lines;
+  assert.match(long[0], /^\*   commit [0-9a-f]{40} \(HEAD -> main\)$/);
+  assert.match(long[1], /^\|\\  Merge: [0-9a-f]{7} [0-9a-f]{7}$/);
+  assert.match(long[2], /^\| \| Author: /);
+  assert.equal(long[long.length - 1].startsWith('      '), true);
+  // la línea vacía después de una fusión de tres padres ya le hace sitio a la que sigue, como en git 2.43
+  const oct = new Repo({ now: NOW });
+  const c = [];
+  for (const ps of [[], [0], [1], [2, 1, 0], [2, 3, 1]]) c.push(oct.make('c' + c.length, ps.map((k) => c[k])));
+  oct.branches.set('main', c[4]);
+  const cut = (l) => l.replace(/ (commit|Author:|Merge:) .*/, ' $1');
+  assert.deepEqual(plain(oct.run('log --graph').lines.map(cut)).slice(0, 16), [
+    '*-.   commit',
+    '|\\ \\  Merge:',
+    '| | | Author:',
+    '| | |',
+    '| | |     c4',
+    '| |  |',
+    '| * |   commit',
+    '|/|\\ \\  Merge:',
+    '| | |/  Author:',
+    '| |/|',
+    '| | |       c3',
+    '| | |',
+    '* | | commit',
+    '|/ /  Author:',
+    '| |',
+    '| |       c2',
+  ]);
+  // un repo real trae el mensaje entero: --oneline solo muestra el asunto, y el largo lleva las rayas en cada línea
+  const real = new Repo({ now: NOW });
+  const base = real.make('uno', []);
+  const other = real.make('tres', [base]);
+  real.branches.set('b', other);
+  real.branches.set('main', real.make('dos\nsigue\n\nmás\n', [base]));
+  assert.deepEqual(plain(real.run('log --graph --oneline --all').lines.map((l) => l.replace(/[0-9a-f]{7}( \([^)]*\))? /, ''))), ['* dos sigue', '| * tres', '|/', '* uno']);
+  assert.deepEqual(plain(real.run('log --graph').lines).slice(3, 8), ['|     dos', '|     sigue', '|', '|     más', '|']);
+  assert.equal(new Repo({ now: NOW }).run('log --graph').ok, false);
+});
+
+test('status -s: dos letras por archivo como git, por nombre y lo sin seguir al final; con -b, la rama y cuánto se separó', () => {
+  const r = start(13, NOW);
+  const out = (c) => plain(r.run(c).lines);
+  assert.deepEqual(out('status -s'), []);
+  assert.deepEqual(out('status -sb'), ['## main...origin/main [ahead 1]']);
+  run(r, 'touch a.txt b.txt c.txt d.txt e.txt', 'add .', 'commit -m i', 'touch a.txt b.txt', 'add b.txt', 'touch b.txt', 'rm c.txt', 'git rm d.txt', 'git mv e.txt f.txt', 'touch --new nuevo aaa docs/k docs/j', 'add nuevo', 'touch nuevo');
+  const files = [' M a.txt', 'MM b.txt', ' D c.txt', 'D  d.txt', 'R  e.txt -> f.txt', 'AM nuevo', '?? aaa', '?? docs/'];
+  const before = Repo.print(r);
+  for (const c of ['status -s', 'status --short', 'status --porcelain']) assert.deepEqual(out(c), files, c);
+  assert.equal(Repo.print(r), before, 'solo lee');
+  run(r, 'fetch');
+  assert.deepEqual(out('status -s -b'), ['## main...origin/main [ahead 2, behind 1]', ...files]);
+  assert.match(out('status -b')[0], /^On branch main$/);
+  run(r, 'checkout --detach');
+  assert.equal(out('status -sb')[0], '## HEAD (no branch)');
+  assert.deepEqual(plain(new Repo({ now: NOW }).run('status -sb').lines), ['## No commits yet on main']);
+  // un renombrado va por su nombre nuevo; con rutas, solo lo de esas
+  const moved = new Repo({ now: NOW });
+  run(moved, 'touch a b z', 'add .', 'commit -m i', 'git mv a y', 'touch b z', 'add b z', 'touch --new d/k');
+  assert.deepEqual(plain(moved.run('status -s').lines), ['M  b', 'R  a -> y', 'M  z', '?? d/']);
+  assert.deepEqual(plain(moved.run('status -s b d').lines), ['M  b', '?? d/']);
+  assert.deepEqual(plain(moved.run('status -s nada').lines), []);
+  const clash = start(15, NOW);
+  run(clash, 'merge feature');
+  assert.deepEqual(plain(clash.run('status -s').lines), ['UU login.js', 'M  profile.js']);
+  assert.equal(r.run('status -z').ok, false);
+});
+
 test('bisect a medias: volver a empezar, la rama de partida protegida, marcar otro commit y lo que no se puede empezar', () => {
   const r = new Repo({ now: NOW });
   const git = (l) => r.run(l);

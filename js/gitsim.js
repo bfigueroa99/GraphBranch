@@ -206,6 +206,25 @@
       return out;
     }
 
+    /** Lo mismo en el orden de --graph: cada línea de historia seguida, sin mezclarla con las otras. */
+    topoLog(tips) {
+      const set = new Set();
+      for (const tip of tips) for (const s of this.ancestors(tip)) set.add(s);
+      const children = new Map([...set].map((s) => [s, 0]));
+      for (const s of set) for (const p of this.commits.get(s).parents) children.set(p, children.get(p) + 1);
+      const ready = tips.filter((s) => children.get(s) === 0).sort((a, b) => this.commits.get(a).date - this.commits.get(b).date);
+      const out = [];
+      while (ready.length) {
+        const s = ready.pop();
+        out.push(s);
+        for (const p of this.commits.get(s).parents) {
+          children.set(p, children.get(p) - 1);
+          if (children.get(p) === 0) ready.push(p);
+        }
+      }
+      return out;
+    }
+
     /** Dónde apuntan las ramas, las etiquetas y HEAD: «HEAD -> main, tag: v1, feature». */
     decorations(sha) {
       const names = [...this.branches].filter(([, s]) => s === sha).map(([n]) => n);
@@ -507,6 +526,34 @@
       return { work, index, head: [...head].sort() };
     }
 
+    /** `status -s`: dos letras por archivo (lo preparado y lo que falta preparar), por nombre, y al final lo que no se sigue
+        (??). Con `branch`, antes la rama, la que sigue y cuánto se separaron; con `paths`, solo lo de esas rutas. */
+    shortStatus(branch, paths = []) {
+      const here = (f) => !paths.length || paths.some((p) => p === '.' || f === p || f.startsWith(p.replace(/\/?$/, '/')));
+      const { index, work } = this.areas();
+      const rows = new Map();
+      for (const x of index) rows.set(x.file, { name: x.from ? `${x.from} -> ${x.file}` : x.file, xy: x.state === 'C' ? 'UU' : `${x.state} ` });
+      for (const x of work) {
+        if (x.state === 'U') continue;
+        const row = rows.get(x.file) || { name: x.file, xy: '  ' };
+        rows.set(x.file, { ...row, xy: row.xy === 'UU' ? 'UU' : row.xy[0] + x.state });
+      }
+      const loose = [...new Set(this.untracked.map((f) => this.untrackedDir(f) || f))].sort();
+      const lines = [...[...rows].filter(([f]) => here(f)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, r]) => `${r.xy} ${r.name}`), ...loose.filter(here).map((f) => `?? ${f}`)];
+      if (!branch) return lines;
+      const b = this.head.branch;
+      const up = b && this.remote && this.upstream.get(b);
+      let where = !b ? 'HEAD (no branch)' : this.headSha ? b : `No commits yet on ${b}`;
+      if (up) {
+        const theirs = this.tracking.get(up);
+        const ahead = theirs && this.headSha ? this.aheadOf(this.headSha, theirs) : 0;
+        const behind = theirs && this.headSha ? this.aheadOf(theirs, this.headSha) : 0;
+        const apart = !theirs ? ['gone'] : [ahead && `ahead ${ahead}`, behind && `behind ${behind}`].filter(Boolean);
+        where += `...${this.remote.name}/${up}${apart.length ? ` [${apart.join(', ')}]` : ''}`;
+      }
+      return [`## ${where}`, ...lines];
+    }
+
     /** Falla como git si una fusión dejó archivos en conflicto sin resolver (checkout, rebase, stash…). */
     needResolved() {
       if (this.conflicts.length) fail(`${this.conflicts.map((f) => `${f}: needs merge`).join('\n')}\nerror: you need to resolve your current index first`);
@@ -639,6 +686,222 @@
     return first === 'git' || first === 'touch' || first === 'undo' || Object.hasOwn(SHELL, first) ? text : `git ${text}`;
   }
 
+  /* ---------- log --graph ---------- */
+
+  /** El dibujo de `git log --graph` (el `graph.c` de git, sin colores): se le pasa cada commit en orden y va dando las líneas.
+      `columns` son los commits que esperan salir, uno por columna; `mapping`, a qué columna va cada raya de la línea de abajo,
+      dos lugares por columna. Una fusión abre columnas y las rayas vuelven a su sitio de a un paso por línea. */
+  class GraphText {
+    constructor() {
+      this.next = []; // las columnas de debajo del commit
+      this.state = 'padding';
+      this.before = 'padding';
+      this.at = 0; // en qué columna está el commit
+      this.edges = 0;
+      this.mapping = [];
+      this.old = [];
+    }
+
+    go(state) {
+      this.before = this.state;
+      this.state = state;
+    }
+
+    settled() {
+      return this.mapping.every((to, i) => to < 0 || to === i >> 1);
+    }
+
+    /** Un padre del commit (`from`: su columna) o una columna que sigue: qué columna le toca debajo. */
+    insert(commit, from) {
+      let i = this.next.indexOf(commit);
+      if (i < 0) i = this.next.push(commit) - 1;
+      let at = this.width;
+      if (this.parents.length > 1 && from >= 0 && this.layout < 0) {
+        const dist = from - i;
+        const shift = dist > 1 ? 2 * dist - 3 : 1;
+        this.layout = dist > 0 ? 0 : 1;
+        this.edges = this.parents.length + this.layout - 2;
+        at = this.width + (this.layout - 1) * shift;
+        this.width += 2 * this.layout;
+      } else if (this.edges > 0 && i === this.mapping[this.width - 2]) {
+        at = this.width - 2;
+        this.edges = -1; // las dos rayas se juntan enseguida
+      } else this.width += 2;
+      this.mapping[at] = i;
+    }
+
+    /** Pasa al commit que sigue. */
+    commit(sha, parents) {
+      this.sha = sha;
+      this.parents = parents;
+      this.atBefore = this.at;
+      this.edgesBefore = this.edges;
+      this.edges = 0;
+      this.layout = -1;
+      this.width = 0;
+      this.rows = 0;
+      this.columns = this.next;
+      this.above = this.next; // sin la que abre este commit, si no lo esperaba ninguna
+      this.next = [];
+      this.mapping = new Array(2 * (this.columns.length + parents.length + 1)).fill(-1);
+      if (!this.columns.includes(sha)) this.columns = [...this.columns, sha];
+      this.columns.forEach((c, i) => {
+        if (c !== sha) return this.insert(c, -1);
+        this.at = i;
+        for (const p of parents) this.insert(p, i);
+        if (!parents.length) this.width += 2;
+        return null;
+      });
+      while (this.mapping.length > 1 && this.mapping[this.mapping.length - 1] < 0) this.mapping.pop();
+      this.state = this.crowded() ? 'expand' : 'commit'; // sin tocar `before`: todavía no se dibujó nada
+    }
+
+    /** Una fusión de tres o más padres con columnas a su derecha: hay que hacerle sitio antes. */
+    crowded() {
+      return this.parents.length > 2 && this.at < this.columns.length - 1 && this.rows < 2 * (this.parents.length + this.layout - 3);
+    }
+
+    done() {
+      return this.state === 'padding';
+    }
+
+    /** La línea que sigue, sin rellenar. */
+    line() {
+      return { padding: this.padding, expand: this.expand, commit: this.star, merge: this.merge, collapse: this.collapse }[this.state].call(this);
+    }
+
+    padding() {
+      return this.next.map(() => '| ').join('');
+    }
+
+    /** La línea vacía entre dos commits, ya con el que sigue puesto: si le está haciendo sitio, gasta una de esas líneas. */
+    blank() {
+      if (this.state !== 'commit') return this.line();
+      this.before = 'padding';
+      const wide = this.parents.length > 2 ? 2 * (this.parents.length - 2) : 1;
+      return this.above.map((c) => `|${' '.repeat(c === this.sha ? wide : 1)}`).join('');
+    }
+
+    expand() {
+      let seen = false;
+      let out = '';
+      this.columns.forEach((c, i) => {
+        if (c === this.sha) {
+          seen = true;
+          out += `|${' '.repeat(this.rows)}`;
+        } else if (seen && (this.rows > 0 || (this.before === 'merge' && this.atBefore < i))) out += '\\';
+        else out += '|';
+        out += ' ';
+      });
+      this.rows++;
+      if (!this.crowded()) this.go('commit');
+      return out;
+    }
+
+    star() {
+      let seen = false;
+      let out = '';
+      this.columns.forEach((c, i) => {
+        if (c === this.sha) {
+          seen = true;
+          out += '*';
+          const dashes = this.parents.length + this.layout - 3;
+          if (this.parents.length > 2) for (let k = 0; k < dashes; k++) out += k === dashes - 1 ? '-.' : '--';
+        } else if (seen && this.edges > 1) out += '\\';
+        else if (seen && this.edges === 1) out += this.before === 'merge' && this.edgesBefore > 0 && this.atBefore < i ? '\\' : '|';
+        else if (this.before === 'collapse' && this.old[2 * i + 1] === i && this.mapping[2 * i] < i) out += '/';
+        else out += '|';
+        out += ' ';
+      });
+      this.go(this.parents.length > 1 ? 'merge' : this.settled() ? 'padding' : 'collapse');
+      return out;
+    }
+
+    merge() {
+      let seen = false;
+      let parent = false;
+      let out = '';
+      this.columns.forEach((c, i) => {
+        if (c === this.sha) {
+          seen = true;
+          let k = this.layout;
+          this.parents.forEach((_, j) => {
+            out += '/|\\'[k];
+            if (k < 2) k++;
+            else if (this.edges > 0 || j < this.parents.length - 1) out += ' ';
+          });
+          if (this.edges === 0) out += ' ';
+        } else if (seen) out += this.edges > 0 ? '\\ ' : '| ';
+        else {
+          out += '|';
+          if (this.layout !== 0 || i !== this.at - 1) out += parent ? '_' : ' ';
+        }
+        if (c === this.parents[0]) parent = true;
+      });
+      this.go(this.settled() ? 'padding' : 'collapse');
+      return out;
+    }
+
+    collapse() {
+      const from = this.mapping;
+      const to = new Array(from.length).fill(-1);
+      let edge = -1; // la raya que corre en horizontal, una por línea
+      let edgeTo = -1;
+      const run = (i, target, end) => {
+        if (edge >= 0) return;
+        edge = i;
+        edgeTo = target;
+        for (let j = target * 2 + 3; j < end - 2; j += 2) to[j] = target;
+      };
+      from.forEach((target, i) => {
+        if (target < 0) return;
+        if (target * 2 === i) to[i] = target;
+        else if (to[i - 1] < 0) {
+          to[i - 1] = target;
+          run(i, target, i);
+        } else if (to[i - 1] !== target) {
+          to[i - 2] = target;
+          run(i - 1, target, i);
+        }
+      });
+      this.old = to.slice();
+      this.mapping = to;
+      if (to[to.length - 1] < 0) to.pop();
+      let flat = false;
+      let out = '';
+      for (let i = 0; i < to.length; i++) {
+        const target = to[i];
+        if (target < 0) out += ' ';
+        else if (target * 2 === i) out += '|';
+        else if (target === edgeTo && i !== edge - 1) {
+          if (i !== target * 2 + 3) to[i] = -1; // solo el primer tramo sigue en la línea de abajo
+          flat = true;
+          out += '_';
+        } else {
+          if (flat && i < edge) to[i] = -1;
+          out += '/';
+        }
+      }
+      if (this.settled()) this.go('padding');
+      return out;
+    }
+  }
+
+  /** Las líneas de `log --graph`: `textOf` da las de cada commit; `gap`, si va una vacía entre uno y otro. */
+  function graphLog(commits, textOf, gap) {
+    const g = new GraphText();
+    const out = [];
+    const put = (text = '', line = g.line()) => out.push(`${line.padEnd(g.width)}${text}`.trimEnd());
+    commits.forEach(({ sha, parents }, i) => {
+      g.commit(sha, parents);
+      if (i && gap) put('', g.blank());
+      while (g.state !== 'commit') put();
+      for (const text of textOf(sha)) put(text);
+      while (!g.done()) put();
+    });
+    return out;
+  }
+
   /** Lo que se niega con un rebase a medias (git exige terminarlo o cancelarlo antes). */
   const REBASE_BLOCKED = new Set(['checkout', 'switch', 'merge', 'rebase', 'reset', 'cherry-pick', 'revert', 'stash']);
 
@@ -662,8 +925,8 @@
       `rm` y `mv` van dos veces: con git delante son los de git; sin él, los de la terminal. */
   const OPTIONS = {
     commit: ['-a --all -m= --message= --amend --no-edit --allow-empty -q --quiet', 'commit [-a] [--amend] [-m "msg"]'],
-    status: ['', 'status'],
-    log: ['--oneline --all --graph --decorate', 'log [--oneline] [--all] [<commit>...]'],
+    status: ['-s --short -b --branch --porcelain', 'status [-s [-b]]'],
+    log: ['--oneline --all --graph --decorate', 'log [--oneline] [--graph] [--all] [<commit>...]'],
     branch: ['-d -D --delete -m -M --move -c -C --copy -f --force -r --remotes -a --all -l --list -q --quiet', 'branch [-r | -a] [--list | --merged [<commit>] | --no-merged [<commit>]] [<pattern>...]\n   or: branch <name> [<commit>] | (-d | -D) <name>... | (-m | -M | -c | -C) [<old>] <new>'],
     checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
     switch: ['-c= --create= -d --detach -q --quiet', 'switch [-c <new-branch> | --detach] [<branch> | <commit>]'],
@@ -770,7 +1033,7 @@
         'revert --abort             cancel a revert that is waiting for its commit',
         'tag [name] [-d name]        list, create or delete tags on a commit',
         'tag -a <name> -m "msg"      an annotated tag, with its message (tag -n lists the messages, -l "v1*" filters)',
-        'log [--oneline]             the history that leads to HEAD',
+        'log [--oneline] [--graph]   the history that leads to HEAD; --graph draws its lines, --all adds every branch',
         'bisect start [<bad> [<good>...]]  search for the commit that broke something: it goes halfway, you say if it works',
         'bisect good|bad|skip [<commit>]  mark a commit (HEAD without one) and go to the next one to test',
         'bisect log | reset          what has been marked, or finish and go back to where you started',
@@ -778,7 +1041,7 @@
         'undo                        not git: put the practice repo back as it was before the last command that changed it (also Ctrl+Z on an empty line)',
         'show [<commit>]             the sha, message and files of a commit (HEAD without one), moving nothing (--name-status, -s)',
         'diff [--staged] [-- <path>] the changed files not yet prepared (--staged: the prepared ones), moving nothing (--name-status)',
-        'status                      where HEAD is (and how far ahead or behind origin the branch is)',
+        'status [-s [-b]]            where HEAD is (and how far ahead or behind origin the branch is)',
         'push [-u] [-f] [origin [<branch>]]  send the current branch to the remote (-u remembers it as upstream)',
         'push origin --delete <branch>  delete a branch on the remote (and its origin/<branch>)',
         'fetch [origin] [--prune]    bring what the remote has into origin/<branch>, without touching your branches (--prune drops the ones deleted there)',
@@ -838,7 +1101,9 @@
       return [`[${where} ${this.short(sha)}] ${msg}`, ...(n ? [` ${n} file${n > 1 ? 's' : ''} changed`] : [])];
     },
 
-    status() {
+    status(args = []) {
+      const { flags, rest } = parse(args);
+      if (flags['-s'] || flags['--short'] || flags['--porcelain']) return this.shortStatus(!!(flags['-b'] || flags['--branch']), rest);
       const where = this.head.branch ? [`On branch ${this.head.branch}`, ...this.trackingLines()] : [`HEAD detached at ${this.short(this.head.sha)}`];
       if (this.bisecting) {
         const { from } = this.bisecting;
@@ -958,14 +1223,16 @@
         if (!this.headSha) fail('fatal: your current branch does not have any commits yet');
         tips.push(this.headSha);
       } else if (flags['--all'] && this.headSha) tips.push(this.headSha);
-      const shas = this.log([...new Set(tips)]);
-      if (flags['--oneline'] || flags['--oneline'] === true) {
-        return shas.map((s) => `${this.short(s)}${this.decorations(s)} ${this.commits.get(s).message}`);
-      }
-      return shas.flatMap((s) => {
+      const oneline = !!flags['--oneline'];
+      const text = (s) => {
         const c = this.commits.get(s);
-        return [`commit ${s}${this.decorations(s)}`, `Author: ${c.author.name}`, '', `    ${c.message}`, ''];
-      });
+        if (oneline) return [`${this.short(s)}${this.decorations(s)} ${c.message.split(/\n\s*\n/)[0].replace(/\n/g, ' ')}`];
+        const merge = c.parents.length > 1 ? [`Merge: ${c.parents.map((p) => this.short(p)).join(' ')}`] : [];
+        return [`commit ${s}${this.decorations(s)}`, ...merge, `Author: ${c.author.name}`, '', ...c.message.trimEnd().split('\n').map((l) => `    ${l}`)]; // en un ensayo, los commits traen su mensaje entero
+      };
+      const from = [...new Set(tips)];
+      if (flags['--graph']) return graphLog(this.topoLog(from).map((s) => this.commits.get(s)), text, !oneline);
+      return this.log(from).flatMap((s) => [...text(s), ...(oneline ? [] : [''])]);
     },
 
     /**

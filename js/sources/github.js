@@ -2046,8 +2046,9 @@
         orden en que lo busca GitHub), o null si no hay. Se pide una vez por repo y solo cuando el panel de cambios lo
         necesita; un fallo no se recuerda (el próximo panel lo vuelve a pedir). */
     codeOwners() {
-      // las fuentes que heredan de esta (GitLab, Codeberg, Bitbucket, Azure, las carpetas locales) no tienen esta API
-      if (this.constructor !== GitHubSource) return Promise.resolve(null);
+      // las fuentes que heredan de esta (Codeberg, Bitbucket, Azure, las carpetas locales) no tienen esta API; la que
+      // sabe leer el suyo trae su propio askCodeOwners (GitLab, ítem 245) y usa esta misma memoria
+      if (this.constructor !== GitHubSource && this.askCodeOwners === GitHubSource.prototype.askCodeOwners) return Promise.resolve(null);
       // un fallo se recuerda 5 minutos: ni un 403 que no se pasa solo ni la cuota agotada se piden en cada commit
       if (this.ownersAsk && this.ownersFail && Date.now() - this.ownersFail > OWNERS_RETRY_MS) this.ownersAsk = null;
       if (!this.ownersAsk) {

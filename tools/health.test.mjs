@@ -87,7 +87,7 @@ test('ritmo: merges en 7 y 30 días y releases en 30, sin repetir una actividad'
     { id: '6', kind: 'push', time: ago(1) },
   ];
   const pace = compute(repo(), acts, NOW).pace;
-  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, hotspots: null, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
+  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, hotspots: null, commitTypes: null, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
 });
 
 test('DORA: despliegues en 30 días, mediana entre releases y tiempo de entrega', () => {
@@ -949,6 +949,38 @@ test('commits por día de la semana: los cargados de las últimas 8 semanas, de 
   assert.deepEqual(days, [2, 1, 2, 0, 0, 0, 1], 'lunes b y c, martes a, miércoles e y f, domingo d');
   data.commits = new Map();
   assert.deepEqual([...compute(data, [], NOW).pace.commitWeekdays], [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('tipos de commit (ítem 256): cuenta los títulos de Conventional Commits de las últimas 8 semanas, los que rompen y los que no la siguen', () => {
+  const { commitTypes } = ctx.window.GB.health;
+  const NOW = Date.UTC(2026, 11, 22, 12);
+  const day = 864e5;
+  const c = (message, daysAgo = 1, parents = ['p']) => ({ date: NOW - daysAgo * day, parents, message });
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(commitTypes([
+    c('feat: algo'),
+    c('feat(login): con alcance'),
+    c('feat(api)!: rompe con alcance'),
+    c('FIX: en mayúsculas'),
+    c('fix!: rompe sin alcance'),
+    c('refactor: cambia la API\n\nBREAKING CHANGE: se fue el campo x'),
+    c('docs: nombra el pie\n\nEl texto dice breaking change: en minúsculas, y no rompe'),
+    c('Arregla el login'), // sin tipo
+    c('WIP: a medias'), // una palabra con dos puntos no es un tipo
+    c('fix:sin espacio'), // la convención pide un espacio
+    c('feat(): alcance vacío'),
+    c('Quita algo\n\nBREAKING CHANGE: sin tipo no se cuenta como que rompe'),
+    { date: NOW - day, parents: ['p'] }, // sin mensaje
+    c('feat: fusión', 1, ['p', 'q']), // un merge no cuenta
+    c('feat: vieja', 56), // justo fuera de las 8 semanas
+    c('feat: futura', -1),
+  ], NOW)), {
+    types: [{ type: 'feat', n: 3 }, { type: 'fix', n: 2 }, { type: 'refactor', n: 1 }, { type: 'docs', n: 1 }],
+    other: 6,
+    breaking: 3,
+  });
+  assert.equal(commitTypes([c('Arregla el login'), c('Suma algo')], NOW), null, 'sin ninguno con tipo no hay nada que decir');
+  assert.equal(commitTypes([], NOW), null);
 });
 
 test('los archivos que más cambian (ítem 253): los que más commits tocaron en las últimas 8 semanas, sin merges, de más a menos', () => {

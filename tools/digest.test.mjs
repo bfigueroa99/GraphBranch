@@ -783,3 +783,44 @@ test('organización: suma quién cerró más issues entre los repos seguidos (la
   assert.doesNotMatch(imageLinesOrg(sin, 'a', t).map((l) => l.text).join('\n'), /Quién cerró más/);
   assert.doesNotMatch(toMarkdownOrg(o, 'acme', { ...t, closers: '' }), /Quién cerró más/);
 });
+
+test('notas de la versión por secciones (ítem 257): con Conventional Commits, los PRs van a las de Keep a Changelog; si la mayoría no la sigue, como antes', () => {
+  const { conventional } = ctx.window.GB.digest;
+  // el título de cada forma
+  assert.deepEqual(JSON.parse(JSON.stringify(conventional('feat(parser): arrays nuevos'))), { section: 'added', scope: 'parser', text: 'arrays nuevos' });
+  assert.equal(conventional('fix: un error').section, 'fixed');
+  assert.equal(conventional('FIX: en mayúsculas').section, 'fixed');
+  assert.equal(conventional('refactor!: la API').section, 'breaking', 'con ! rompe, sea del tipo que sea');
+  assert.equal(conventional('docs: guía').section, 'other');
+  assert.equal(conventional('Nota: algo'), null, 'un tipo que no es de la lista no cuenta');
+  assert.equal(conventional('feat:sin espacio'), null);
+  assert.equal(conventional('Arregla el tema oscuro'), null);
+  // un repo con un tag y cinco PRs aplastados después: cuatro siguen la convención
+  const cm = (sha, d, parents, message) => [sha, { sha, date: ago(d), parents, message, author: { login: 'ana', name: 'ana' } }];
+  const data = (titles) => ({
+    repo: { defaultBranch: 'main' },
+    commits: new Map([cm('t', 20, [], 'v1'), ...titles.map((title, i) => cm(`c${i}`, 10 - i, [i ? `c${i - 1}` : 't'], `${title} (#${30 + i})`))]),
+    branches: new Map([['main', { name: 'main', sha: `c${titles.length - 1}` }]]),
+    tags: new Map([['t', ['v1.0']]]),
+  });
+  const n = releaseNotes(data(['feat(ui): modo oscuro', 'fix: el login', 'refactor!: la API de fuentes', 'docs: README', 'Arregla una errata']), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(n.sections.map((x) => [x.key, x.rows.map((r) => r.title)]))), [
+    ['breaking', ['la API de fuentes']],
+    ['added', ['ui: modo oscuro']],
+    ['fixed', ['el login']],
+    ['other', ['Arregla una errata', 'README']], // dentro de cada sección, los más nuevos primero, como siempre
+  ]);
+  const T = { ...NOTES_T, breaking: 'Cambios que rompen', added: 'Agregado', changed: 'Cambiado', fixed: 'Arreglado', other: 'Otros' };
+  const md = toMarkdownNotes(n, 'o/r', T);
+  assert.match(md, /## PRs fusionados \(5\)\n\n### Cambios que rompen \(1\)\n\n- #32 la API de fuentes \(@ana\)\n\n### Agregado \(1\)\n\n- #30 ui: modo oscuro/);
+  assert.ok(md.indexOf('### Arreglado') < md.indexOf('### Otros'));
+  // sin las etiquetas de las secciones, la lista de siempre
+  assert.doesNotMatch(toMarkdownNotes(n, 'o/r', NOTES_T), /###/);
+  // si la mayoría no sigue la convención, sin secciones
+  const plain = releaseNotes(data(['feat: una', 'Arregla otra', 'Mejora una tercera']), []);
+  assert.equal(plain.sections, null);
+  assert.doesNotMatch(toMarkdownNotes(plain, 'o/r', T), /###/);
+  // un título hostil con la convención sigue sin mencionar a nadie
+  const hostile = releaseNotes(data(['feat: hola @todos']), []);
+  assert.match(toMarkdownNotes(hostile, 'o/r', T), /hola @\u200btodos/);
+});

@@ -8,13 +8,13 @@
      node tools/loop.test.mjs     solo estas */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { ANCHOS_MIN, MUERTAS_DIAS, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILL_MAX, SUBTIPOS, appReferencia, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, relevoDeAsunto, rotar, sesionDelEntorno, rotarHoja, siguiente, tramos, MARCA_SENTRY } from './loop.mjs';
+import { ANCHOS_MIN, MUERTAS_DIAS, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_CATALOGO, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILLSF99, SKILL_MAX, SUBTIPOS, appReferencia, buscarSkills, catalogoSkills, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, relevoDeAsunto, rotar, sesionDelEntorno, rotarHoja, siguiente, tramos, MARCA_SENTRY } from './loop.mjs';
 import { TIPOS } from './audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -547,6 +547,61 @@ describe('check()', () => {
     assert.equal(nivel(check(fixture({ entradas: [...lista, entrada({ titulo: `${MARCA_PROTOCOLO}, rotación y salud` }), it31(''), marca] }), { log: LOG }), 'R5'), 'ok');
   });
 
+  test('R5: desde la marca del catálogo, «- Skills:» es la búsqueda en skillsf99 («no aplica» solo sin él) y «- Arena:» va solo si corrió', () => {
+    const lista = iteraciones(30);
+    const marcas = [`${MARCA_PROTOCOLO}, rotación y salud`, `${MARCA_ARENA} en el loop`, `${MARCA_SKILLS} en el loop`].map((titulo) => entrada({ titulo }));
+    const catalogo = entrada({ titulo: `${MARCA_CATALOGO}, la arena a mano y la rotación de turnos`, siguiente: 'iteración 31, mantenimiento · QA: auditoría' });
+    const it31 = (cuerpo) => entrada({ n: 31, tipo: 'Mantenimiento', subtipo: 'QA', cuerpo: `\n- **Hallazgos:** 3 nuevos.${cuerpo}`, siguiente: 'iteración 32, expansión: ítem 6 (algo, Fuentes)' });
+    const con = (cuerpo) => check(fixture({ entradas: [...lista, ...marcas, catalogo, it31(cuerpo)] }), { log: LOG });
+    const consulto = con('\n- Skills: "github graphql" → bfigueroa99/skillsf99@github-api, consultada (la paginación por cursor)');
+    assert.equal(nivel(consulto, 'R5'), 'ok', consulto.salida);
+    // sin «- Arena:»: no cuenta como una que la lleva
+    assert.match(texto(consulto, 'R5'), /; 0 con «- Arena:»; 1 con «- Skills:» \(1 con el catálogo de skillsf99\)/);
+    assert.equal(nivel(con('\n- Skills: "csv export" → ninguna en el catálogo de skillsf99 (find-skills: el índice no responde)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: no aplica: sin el catálogo de skillsf99 (no está en SKILLSF99 ni en la caché)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "a11y" → descartadas: bfigueroa99/skillsf99@a11y-web (la cubre accessibility-review)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "pdf" → `bfigueroa99/skillsf99@pdf`, consultada (las fuentes embebidas)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "webgl" → ninguna en el catálogo de skillsf99 (afuera, find-skills: acme/three@perf, consultada: instancias)'), 'R5'), 'ok');
+    // lo que no prueba una búsqueda en el catálogo: sin el porqué, una skill de afuera sola, descartadas sin nombre ni
+    // motivo, y la plantilla que imprime --skills sin llenar
+    assert.match(texto(con('\n- Skills: no aplica: sin el catálogo de skillsf99'), 'R5'), /iteración 31: «- Skills: no aplica» solo vale sin el catálogo y con lo que dijo --skills/);
+    // el motivo es el que imprime --skills, no uno cualquiera entre paréntesis
+    assert.match(texto(con('\n- Skills: no aplica: sin el catálogo de skillsf99 (un arreglo de una línea)'), 'R5'), /solo vale sin el catálogo y con lo que dijo --skills/);
+    assert.equal(nivel(con('\n- Skills: no aplica: sin el catálogo de skillsf99 (elegir.py salió 1: RuntimeError: x)'), 'R5'), 'ok');
+    // un porqué de verdad, varias descartadas juntas, mayúsculas y una etiqueta HTML que no es la plantilla
+    assert.match(texto(con('\n- Skills: "x" → ninguna en el catálogo de skillsf99 (.)'), 'R5'), /sin lo que dio el catálogo de skillsf99/);
+    assert.equal(nivel(con('\n- Skills: "x" → descartadas: bfigueroa99/skillsf99@a-b, bfigueroa99/skillsf99@c-d (no calzan)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "x" → Ninguna en el catálogo de skillsf99 (sin red para find-skills)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "canvas" → bfigueroa99/skillsf99@three, consultada (el `<canvas>` con aria-label)'), 'R5'), 'ok');
+    assert.equal(nivel(con('\n- Skills: "pdf" → descartadas: bfigueroa99/skillsf99@pdf y bfigueroa99/skillsf99@docx (no calzan)'), 'R5'), 'ok');
+    // los huecos de CONSTRUIR.md también son plantilla, y «(...)» no es un porqué
+    assert.match(texto(con('\n- Skills: "pdf" → descartadas: bfigueroa99/skillsf99@pdf (<motivo>)'), 'R5'), /con la plantilla de --skills sin llenar \(«<motivo>»\)/);
+    assert.match(texto(con('\n- Skills: "pdf" → ninguna en el catálogo de skillsf99 (find-skills: <dueño/repo>@x, instalada: <commit7>, <licencia>)'), 'R5'), /con la plantilla de --skills sin llenar \(«<dueño\/repo>»\)/);
+    for (const vacio of ['(...)', '(…)']) assert.match(texto(con(`\n- Skills: "pdf" → bfigueroa99/skillsf99@pdf, consultada ${vacio}`), 'R5'), /sin lo que dio el catálogo de skillsf99/, vacio);
+    for (const malo of ['"webgl" → otro/repo@three, consultada (algo)', '"x" → descartadas:', '"x" → descartadas: a11y-web (no calza)', '"x" → ninguna en el catálogo']) {
+      assert.match(texto(con(`\n- Skills: ${malo}`), 'R5'), /iteración 31: «- Skills:» sin lo que dio el catálogo de skillsf99/, malo);
+    }
+    assert.match(texto(con('\n- Skills: "pdf" → bfigueroa99/skillsf99@<skill>, consultada (<qué se tomó>)'), 'R5'), /iteración 31: «- Skills:» con la plantilla de --skills sin llenar \(«<skill>»\)/);
+    // el «no aplica» de siempre (191 de 195 hasta el 2026-12-21) ya no pasa
+    assert.match(texto(con('\n- Skills: no aplica: un arreglo de una línea en el parser.'), 'R5'), /iteración 31: «- Skills: no aplica» solo vale sin el catálogo/);
+    assert.match(texto(con(''), 'R5'), /iteración 31 sin la viñeta «- Skills:»/);
+    // la arena, si corrió, sigue con su formato
+    const sk = '\n- Skills: "x y" → ninguna en el catálogo de skillsf99 (sin red)';
+    assert.equal(nivel(con(`${sk}\n- Arena: N 4, seed 412977, 2 rondas; ganador A3 (prototipo), 81,5 a 74`), 'R5'), 'ok');
+    assert.match(texto(con(`${sk}\n- Arena: ganó la A3, muy bien.`), 'R5'), /iteración 31: «- Arena:» sin N, seed o rondas/);
+    assert.match(texto(con(`${sk}\n- Arena: no aplica.`), 'R5'), /iteración 31: «- Arena: no aplica» sin el porqué/);
+    // escrita de otra forma no es «no corrió»: antes de la marca era «sin la viñeta», y sigue sin pasar
+    for (const mal of ['- **Arena:** ganó la 3', '- arena: ganó la 3', '- Arena:', '  - Arena: ganó la 3', '* Arena: ganó la 3', '- *Arena:* ganó la 3', '- Arena — ganó la 3', '- Arena (N 4): ganó la 3']) {
+      assert.match(texto(con(`${sk}\n${mal}`), 'R5'), /iteración 31: la viñeta de la arena va como «- Arena: N 4/, mal);
+    }
+    // antes de la marca, lo de antes: la arena se exige y «ninguna en el catálogo» no es una forma válida
+    const antes = check(fixture({ entradas: [...lista, ...marcas, it31(sk), catalogo] }), { log: LOG });
+    assert.match(texto(antes, 'R5'), /iteración 31 sin la viñeta «- Arena:»/);
+    assert.match(texto(antes, 'R5'), /iteración 31: «- Skills:» sin la consulta y lo que se hizo/);
+    // y antes de la marca, el «no aplica» de siempre sigue valiendo
+    assert.equal(nivel(check(fixture({ entradas: [...lista, ...marcas, it31('\n- Skills: no aplica: un arreglo de una línea en el parser.\n- Arena: no aplica: una sola forma obvia.'), catalogo] }), { log: LOG }), 'R5'), 'ok');
+  });
+
   test('R5: las iteraciones después de la marca de las guías llevan «- Guías:» con las skills que leyeron, que existen, o por qué ninguna', () => {
     const lista = iteraciones(30);
     const marca = entrada({ titulo: `${MARCA_GUIAS} en el loop`, siguiente: 'iteración 31, mantenimiento · QA: auditoría' });
@@ -806,6 +861,26 @@ node tools/esperar.mjs puerta
     }
     // la auditoría con --base es corta: suelta, vale
     assert.equal(nivel(r8({ skill: SKILL + '\n```sh\nnode tools/audit.mjs --base\n```\n' }), 'R8'), 'ok');
+  });
+
+  test('cada orden que la documentación lanza con tools/esperar.mjs está en tools/esperar.json, y nada más', async () => {
+    // esperar.mjs (copia común) solo lanza lo de tools/esperar.json: si la skill nombra una orden que no está, el
+    // loop no puede lanzarla; si la lista trae una que nadie nombra, amplía de balde lo que corre desprendido.
+    const { esperable, lista } = await import('./esperar.mjs');
+    const permitidas = lista();
+    const docs = ['.claude/skills/iteracion/SKILL.md', '.claude/skills/iteracion/MANTENIMIENTO.md', 'CLAUDE.md', 'README.md'];
+    const usadas = new Set();
+    for (const d of docs) {
+      for (const m of readFileSync(join(root, d), 'utf8').matchAll(/esperar\.mjs --lanzar [\w.-]+ -- ([^`\n]+)/g)) {
+        const orden = m[1].trim().split(/\s+/);
+        assert.ok(esperable(orden, permitidas), `${d} lanza «${m[1].trim()}», que no está en tools/esperar.json`);
+        usadas.add(JSON.stringify(orden.slice(0, 4)));
+      }
+    }
+    for (const o of [...permitidas.ordenes, ...permitidas.con_argumentos]) {
+      assert.ok([...usadas].some((u) => JSON.parse(u).join(' ').startsWith(o.join(' '))), `tools/esperar.json trae «${o.join(' ')}» y ningún documento la lanza`);
+    }
+    assert.equal(esperable(['git', 'push', '--force', 'origin', 'master'], permitidas), false);
   });
 
   test('la skill del repo espera lo largo con tools/esperar.mjs y lo explica', () => {
@@ -1514,7 +1589,9 @@ describe('diagnostico() de --salud', () => {
 
   test('un reclamo abandonado lo releva el disparo siguiente, no el de después (RECLAMO_H < CRON_H)', () => {
     // loop/128: una sesión la dejó sin fusionar a los 25 min; con 6 h, el disparo de 4 h después la vio «Ocupada»
-    assert.equal(CRON_H, 12, 'desde el 2026-11-17 dispara la rotación cada 12 h: dos veces por día (3 y 15 h de Santiago)');
+    // desde el 2026-12-09 no hay intervalo fijo: la rotación de turnos no abre otra corrida del proyecto hasta dar por
+    // perdida la que no cerró (VIVA_H de su turnos.py, 6 h); antes, la rotación cada 12 h
+    assert.equal(CRON_H, 6, 'con la rotación de turnos, lo que ella tarda en dar por perdida una corrida (VIVA_H)');
     assert.ok(RECLAMO_H < CRON_H, `RECLAMO_H (${RECLAMO_H}) tiene que ser menor que CRON_H (${CRON_H})`);
     const ahora = Date.parse('2026-11-01T00:00:00Z'); // en el tramo de 2 h
     const r = diagnostico({ ...base, ahora, ramas: [{ nombre: 'loop/28', fecha: ahora - (CRON_H - 0.1) * H }] });
@@ -1525,7 +1602,7 @@ describe('diagnostico() de --salud', () => {
   });
 
   test('la cadencia por tramos: cada uno con su intervalo, sin huecos falsos de antes del cambio', () => {
-    assert.deepEqual(CADENCIAS.map((c) => c.horas), [4, 2, 4.8, 6, 12]);
+    assert.deepEqual(CADENCIAS.map((c) => c.horas), [4, 2, 4.8, 6, 12, null]);
     assert.equal(CADENCIAS[0].desde, '2026-10-10T04:32:04Z');
     // la rotación cada 5 h (2026-11-16): sus ventanas de 5 h no son huecos, como sí lo eran con el intervalo de 2 h (con
     // los tramos hasta el suyo: el de 6 h empezó el mismo día)
@@ -1574,6 +1651,37 @@ describe('diagnostico() de --salud', () => {
     // con un solo intervalo de 2 h para todo, la historia de 4 h salía llena de huecos
     const plano = diagnostico({ ...base, merges, cadencias: [{ desde, horas: 2 }] });
     assert.ok(plano.lineas.filter((l) => l.startsWith('Hueco:')).length > 1, plano.lineas.join('\n'));
+  });
+
+  test('la rotación de turnos (2026-12-09): sin disparos esperados ni huecos, y días sin fusionar no son una Acción', () => {
+    const turnos = CADENCIAS.at(-1);
+    assert.deepEqual(turnos, { desde: '2026-12-09T00:00:00Z', horas: null, vivaH: 6 });
+    const rt = Date.parse(turnos.desde);
+    assert.equal(disparosEntre(rt, rt + 72 * H), 0, 'un tramo sin intervalo no suma disparos');
+    assert.equal(disparosEntre(rt - 24 * H, rt + 72 * H), 2, 'el día de antes, con la rotación cada 12 h');
+    // del 2026-12-18 al 21 la rotación no le dio turno a GraphBranch: 84 h sin fusionar
+    const merges = [5, 20, 30, 40].map((h) => ({ fecha: rt + h * H, titulo: 'x (#1)' }));
+    const ahora = rt + 124 * H;
+    const desdeDoce = CADENCIAS[4].desde;
+    // la 28, del mismo 2026-12-09: ya en la rotación
+    const txt = fixture({ entradas: [...iteraciones(27), entrada({ n: 28, tipo: 'Expansión', eje: 'Fuentes' }).replace('### 2026-10-12', '### 2026-12-09')] });
+    const conTurno = { ...base, doc: parse(txt), texto: txt };
+    const r = diagnostico({ ...conTurno, desde: desdeDoce, ahora, merges });
+    assert.ok(r.lineas.includes('Cadencia: 9 iteraciones desde la directiva (2026-11-17); hasta el 2026-12-09, 8 para 42 disparos esperados (19 %); desde entonces, turnos de la rotación según su peso: 1 iteración y 4 fusiones, una cada 10,0 h de mediana; la última fusión fue hace 84,0 h'), r.lineas.join('\n'));
+    assert.ok(r.lineas.some((l) => l.startsWith('Sin fusionar desde hace 84,0 h: con la rotación de turnos el proyecto corre cuando le toca por su peso')), r.lineas.join('\n'));
+    assert.ok(!r.lineas.some((l) => /^Acción: el loop no fusiona nada/.test(l)), r.lineas.join('\n'));
+    assert.ok(!r.lineas.some((l) => /^Hueco: 2026-12-/.test(l)), r.lineas.join('\n'));
+    // sin el tramo de la rotación (como estaba hasta el 2026-12-21), la falsa alarma: Acción y huecos
+    const sinTurnos = diagnostico({ ...conTurno, desde: desdeDoce, ahora, merges, cadencias: CADENCIAS.slice(0, -1) });
+    assert.ok(sinTurnos.lineas.some((l) => /^Acción: el loop no fusiona nada desde hace 84,0 h/.test(l)), sinTurnos.lineas.join('\n'));
+    assert.ok(sinTurnos.lineas.some((l) => /^Hueco: 2026-12-1\d/.test(l)), sinTurnos.lineas.join('\n'));
+    assert.ok(sinTurnos.acciones > r.acciones);
+    // lo que sí es del loop sigue saliendo: una corrida que murió
+    const muerta = diagnostico({ ...base, desde: desdeDoce, ahora, merges, ramas: [{ nombre: 'loop/28', fecha: ahora - 3 * H }] });
+    assert.ok(muerta.lineas.some((l) => l.startsWith('Vencida: loop/28 lleva 3,0 h sin commits')), muerta.lineas.join('\n'));
+    // antes de su fecha, el formato de siempre
+    const antes = diagnostico({ ...base, desde: desdeDoce, ahora: rt - H, merges: [] });
+    assert.ok(antes.lineas.some((l) => /^Cadencia: 8 iteraciones desde la directiva \(2026-11-17\) para \d+ disparos esperados/.test(l)), antes.lineas.join('\n'));
   });
 
   test('en un clon superficial no hay huecos antes del primer merge visible, y se dice', () => {
@@ -1656,15 +1764,18 @@ describe('diagnostico() de --salud', () => {
     return parse(t);
   };
 
-  test(`Cumplimiento: de las últimas ${CUMPLIMIENTO_N}, el verificador, el plan en ítems de esfuerzo 3, Skills y Arena`, () => {
+  test(`Cumplimiento: de las últimas ${CUMPLIMIENTO_N}, el verificador, el plan en ítems de esfuerzo 3 y las Skills buscadas y consultadas`, () => {
     const doc = conUltimas([
+      { n: 24, item: 9, cuerpo: '\n- Skills: "pdf" → descartadas: a/b@c (ya consultada en la 20, no calza)\n- OMC: plan=— · revisión=— · verificación=—' },
       { n: 25, item: 10, cuerpo: '\n- Skills: no aplica: una línea más.\n- Arena: no disponible (sin subagentes)\n- OMC: plan=— · revisión=— · verificación=FAIL' },
-      { n: 26, item: 11, cuerpo: '\n- Skills: "webgl" → a/b@c, consultada (el bucle de cuadros)\n- Arena: N 4, seed 7, 2 rondas; ganador a (b), 9 a 7\n- OMC: plan=APPROVE · revisión=2 hallazgos (2 arreglados) · verificación=PASS' },
-      { n: 27, item: 12, cuerpo: '\n- Skills: no aplica: un arreglo.\n- Arena: no aplica: una sola forma obvia.\n- OMC: plan=— · revisión=— · verificación=—' },
+      { n: 26, item: 11, cuerpo: '\n- Skills: "webgl" → `a/b@c`, consultada (el bucle de cuadros)\n- Arena: N 4, seed 7, 2 rondas; ganador a (b), 9 a 7\n- OMC: plan=APPROVE · revisión=2 hallazgos (2 arreglados) · verificación=PASS' },
+      { n: 27, item: 12, cuerpo: '\n- Skills: "csv export" → ninguna en el catálogo de skillsf99 (find-skills: sin red)\n- Arena: no aplica: una sola forma obvia.\n- OMC: plan=— · revisión=— · verificación=—' },
     ], { 10: { e: 3 }, 11: { e: 3 } });
-    // la 25 y la 26 son de esfuerzo 3 y solo la 26 lleva plan; «no aplica», «no disponible» y «—» no cuentan
-    assert.deepEqual(cumplimiento(doc), [`Cumplimiento (últimas ${CUMPLIMIENTO_N}): verificador 2/${CUMPLIMIENTO_N} · plan 1/2 en ítems de esfuerzo 3 · Skills consultadas 1/${CUMPLIMIENTO_N} · Arena 1/${CUMPLIMIENTO_N}`]);
-    assert.equal(cumplimiento(doc, { n: 1 })[0], 'Cumplimiento (últimas 1): verificador 0/1 · plan 0/0 en ítems de esfuerzo 3 · Skills consultadas 0/1 · Arena 0/1');
+    // la 25 y la 26 son de esfuerzo 3 y solo la 26 lleva plan; «no aplica», «no disponible» y «—» no cuentan; una
+    // búsqueda cuenta aunque no diera nada, pero solo la 26 consultó una skill (la 24 dice «consultada» de otra cosa);
+    // la arena ya no se cuenta: es de uso a mano
+    assert.deepEqual(cumplimiento(doc), [`Cumplimiento (últimas ${CUMPLIMIENTO_N}): verificador 2/${CUMPLIMIENTO_N} · plan 1/2 en ítems de esfuerzo 3 · Skills buscadas 3/${CUMPLIMIENTO_N}, consultadas 1/${CUMPLIMIENTO_N}`]);
+    assert.equal(cumplimiento(doc, { n: 1 })[0], 'Cumplimiento (últimas 1): verificador 0/1 · plan 0/0 en ítems de esfuerzo 3 · Skills buscadas 1/1, consultadas 0/1');
     // va en --salud antes de Mantenimiento y no es una Acción
     const r = diagnostico({ doc, texto: '', desde: '2026-10-10T00:00:00Z', ahora: Date.parse('2026-10-12T00:00:00Z') });
     const i = r.lineas.findIndex((l) => l.startsWith('Cumplimiento'));
@@ -1692,6 +1803,152 @@ describe('diagnostico() de --salud', () => {
     const d = diagnostico({ doc: conUltimas(ultimas, hoja), texto: '', desde: '2026-10-10T00:00:00Z', ahora: Date.parse('2026-10-12T00:00:00Z') });
     assert.ok(d.lineas.some((l) => l.startsWith('Rebanado: 3 de las últimas')));
     assert.equal(d.acciones, 0);
+  });
+});
+
+/* ------------------------------------------------- el catálogo de skillsf99 */
+
+describe('--skills: el catálogo de skillsf99', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'loop-skills-'));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  /** Un catálogo falso: un elegir.py que responde como el de skillsf99 (lista, «Ninguna skill coincide» y sale 1, o
+      un error) y su índice. `control` = false: la consulta de control vuelve vacía (un catálogo que no responde). */
+  const catalogo = (nombre, { control = true, indice = true } = {}) => {
+    const c = join(dir, nombre);
+    mkdirSync(join(c, dirname(SKILLSF99.script)), { recursive: true });
+    writeFileSync(join(c, SKILLSF99.script), `import sys
+a = sys.argv[1:]
+q = a[a.index('buscar') + 1:a.index('-n')]
+proyecto = a[a.index('--proyecto') + 1]
+if q == ['pruebas']:
+    print('1. test-driven-development  (pruebas primero)' if ${control ? 'True' : 'False'} else '')
+elif q == ['zzqxw']:
+    print('Ninguna skill coincide con «zzqxw».')
+    sys.exit(1)
+elif q == ['roto']:
+    sys.stderr.write('Traceback: boom\\n')
+    sys.exit(2)
+elif q == ['crash']:
+    raise RuntimeError('el índice está corrupto')
+elif q == ['lento']:
+    import time
+    time.sleep(5)
+else:
+    print('1. github-api  ' + ' '.join(q) + '  [ya está en el proyecto ' + proyecto + ']')
+    print('aislado=%d repo=%s' % (sys.flags.isolated, a[a.index('--repo') + 1]))
+`);
+    if (indice) {
+      mkdirSync(join(c, dirname(SKILLSF99.indice)), { recursive: true });
+      writeFileSync(join(c, SKILLSF99.indice), '{}');
+    }
+    return c;
+  };
+  const bueno = catalogo('bueno');
+  const mudo = catalogo('mudo', { control: false });
+  const sinIndice = catalogo('sin-indice', { indice: false });
+  const nadie = join(dir, 'nadie');
+  const repo = join(dir, 'ws', 'graphbranch');
+  mkdirSync(repo, { recursive: true });
+  const buscar = (palabras, opciones = {}) => {
+    const lineas = [];
+    const codigo = buscarSkills(palabras, { repo, home: nadie, env: { SKILLSF99: bueno }, print: (l) => lineas.push(...String(l).split('\n')), ...opciones });
+    return { codigo, lineas };
+  };
+
+  test('catalogoSkills: SKILLSF99, después la caché de elegir.py y después un clon hermano; sin el índice no cuenta', () => {
+    const home = join(dir, 'home');
+    cpSync(bueno, join(home, '.cache', ...SKILLSF99.cache), { recursive: true });
+    const xdg = join(dir, 'xdg');
+    cpSync(bueno, join(xdg, ...SKILLSF99.cache), { recursive: true });
+    const hermano = join(dir, 'ws', 'skillsf99');
+    cpSync(bueno, hermano, { recursive: true });
+    assert.equal(catalogoSkills({ env: { SKILLSF99: mudo }, repo, home }), mudo);
+    assert.equal(catalogoSkills({ env: {}, repo, home }), join(home, '.cache', ...SKILLSF99.cache));
+    // como elegir.py: con XDG_CACHE_HOME, la caché está ahí y no en ~/.cache
+    assert.equal(catalogoSkills({ env: { XDG_CACHE_HOME: xdg }, repo, home }), join(xdg, ...SKILLSF99.cache));
+    assert.equal(catalogoSkills({ env: {}, repo, home: nadie }), hermano);
+    assert.equal(catalogoSkills({ env: { SKILLSF99: sinIndice }, repo: join(dir, 'otro', 'repo'), home: nadie }), null);
+    rmSync(hermano, { recursive: true, force: true });
+    assert.equal(catalogoSkills({ env: {}, repo, home: nadie }), null);
+  });
+
+  test('con candidatas sale 0 y deja la línea de la bitácora; le pasa el repo para marcar las que ya tiene', () => {
+    const r = buscar(['github', 'graphql']);
+    assert.equal(r.codigo, 0, r.lineas.join('\n'));
+    assert.match(r.lineas[0], new RegExp(`^Catálogo de skillsf99 \\(${bueno.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\) para «github graphql»:$`));
+    assert.ok(r.lineas.includes(`1. github-api  github graphql  [ya está en el proyecto ${repo}]`), r.lineas.join('\n'));
+    // en modo aislado (-I: solo la biblioteca de Python) y con el catálogo que encontró
+    assert.ok(r.lineas.includes(`aislado=1 repo=${bueno}`), r.lineas.join('\n'));
+    // las comillas no entran en la consulta: van alrededor de ella en la bitácora
+    assert.ok(buscar(['"github"', 'graphql']).lineas.at(-1).startsWith('Bitácora: - Skills: "github graphql" → '));
+    assert.ok(r.lineas.includes(`Leer la que calza, entera: ${join(bueno, 'skills', '<nombre>', 'SKILL.md')} (la marcada «[ya está en el proyecto]», la del repo)`), r.lineas.join('\n'));
+    assert.ok(r.lineas.at(-1).startsWith('Bitácora: - Skills: "github graphql" → bfigueroa99/skillsf99@<skill>, consultada (<qué se tomó>)'), r.lineas.at(-1));
+  });
+
+  test('ninguna con el control en verde sale 1; sin catálogo, con el control vacío o con elegir.py roto sale 5 (sin comprobar)', () => {
+    const ninguna = buscar(['zzqxw']);
+    assert.equal(ninguna.codigo, 1, ninguna.lineas.join('\n'));
+    assert.ok(ninguna.lineas.at(-1).startsWith('Bitácora: - Skills: "zzqxw" → ninguna en el catálogo de skillsf99 ('), ninguna.lineas.at(-1));
+    // una búsqueda vacía no es «no hay»: con el control vacío no se dice «ninguna»
+    const mudoR = buscar(['zzqxw'], { env: { SKILLSF99: mudo } });
+    assert.equal(mudoR.codigo, 5, mudoR.lineas.join('\n'));
+    assert.ok(mudoR.lineas.includes('Sin comprobar: la consulta de control («pruebas») no dio resultados (salió 0)'), mudoR.lineas.join('\n'));
+    assert.ok(!mudoR.lineas.some((l) => l.includes('ninguna en el catálogo')));
+    const roto = buscar(['roto']);
+    assert.equal(roto.codigo, 5);
+    assert.ok(roto.lineas.includes('Sin comprobar: elegir.py salió 2: Traceback: boom'), roto.lineas.join('\n'));
+    // Python sale 1 también con una excepción: sin «Ninguna skill coincide», no es «ninguna»
+    const crash = buscar(['crash']);
+    assert.equal(crash.codigo, 5, crash.lineas.join('\n'));
+    assert.ok(crash.lineas.includes('Sin comprobar: elegir.py salió 1: RuntimeError: el índice está corrupto'), crash.lineas.join('\n'));
+    const lento = buscar(['lento'], { timeoutMs: 1500 });
+    assert.equal(lento.codigo, 5);
+    assert.ok(lento.lineas.includes('Sin comprobar: elegir.py salió ETIMEDOUT'), lento.lineas.join('\n'));
+    // una palabra con «-» delante sería una opción de elegir.py: no se busca
+    assert.throws(() => buscar(['pdf', '-x']), (e) => e instanceof LoopError && e.codigo === 2 && /«-x» no es una palabra/.test(e.message));
+    // sin ninguna palabra que el buscador use, su «Ninguna skill coincide» no diría nada del catálogo
+    for (const q of [['de', 'la'], ['???'], ['c++'], ['a', 'b'], ['日本語'], ['para', 'el', 'que']]) {
+      assert.throws(() => buscar(q), (e) => e instanceof LoopError && e.codigo === 2 && /no hay ninguna palabra que el buscador use/.test(e.message), q.join(' '));
+    }
+    assert.equal(buscar(['ui', 'de', 'la']).codigo, 0, 'dos letras que no son vacías sí se buscan');
+    const sinCat = buscar(['git'], { env: {}, repo: join(dir, 'otro', 'repo') });
+    assert.equal(sinCat.codigo, 5);
+    assert.match(sinCat.lineas.at(-1), /^Bitácora: - Skills: no aplica: sin el catálogo de skillsf99 \(no está en SKILLSF99, \$\{XDG_CACHE_HOME:-~\/\.cache\}\/skillsf99\/skillsf99 ni \.\.\/skillsf99; en la nube, add_repo bfigueroa99\/skillsf99/);
+    const sinPython = buscar(['git'], { python: join(dir, 'no-hay-python') });
+    assert.equal(sinPython.codigo, 5);
+    assert.ok(sinPython.lineas.includes('Sin comprobar: la consulta de control («pruebas») no dio resultados (ENOENT)'), sinPython.lineas.join('\n'));
+    assert.throws(() => buscar([]), (e) => e instanceof LoopError && e.codigo === 2);
+    assert.throws(() => buscar(['  ']), (e) => e instanceof LoopError && e.codigo === 2);
+  });
+
+  test('la línea que deja cada salida, completada, pasa R5 después de la marca del catálogo', () => {
+    const llenar = (l) => l.replace('<skill>', 'github-api').replace(/<[^>]+>/g, 'lo que se tomó');
+    const conCandidatas = buscar(['github', 'graphql']).lineas.at(-1).replace(/^Bitácora: /, '');
+    const [consultada, descartadas] = conCandidatas.replace(/; la que el repo .*$/, '').split(', o ');
+    const sinComprobar = [buscar(['git'], { env: {}, repo: join(dir, 'otro', 'repo') }), buscar(['zzqxw'], { env: { SKILLSF99: mudo } }), buscar(['roto']), buscar(['crash'])].map((r) => r.lineas.at(-1));
+    const lineas = [consultada, `- Skills: ${descartadas}`, buscar(['"zzqxw"']).lineas.at(-1), ...sinComprobar]
+      .map((l) => llenar(l.replace(/^Bitácora: /, '')));
+    assert.equal(lineas[1], '- Skills: "github graphql" → descartadas: bfigueroa99/skillsf99@github-api (lo que se tomó)');
+    const marcas = [`${MARCA_PROTOCOLO}, rotación y salud`, `${MARCA_SKILLS} en el loop`, `${MARCA_CATALOGO}, la arena a mano`].map((titulo) => entrada({ titulo }));
+    for (const l of lineas) {
+      const it31 = entrada({ n: 31, tipo: 'Mantenimiento', subtipo: 'QA', cuerpo: `\n- **Hallazgos:** 3 nuevos.\n${l}`, siguiente: 'iteración 32, expansión: ítem 6 (algo, Fuentes)' });
+      const r = check(fixture({ entradas: [...iteraciones(30), ...marcas, it31] }), { log: LOG });
+      assert.equal(nivel(r, 'R5'), 'ok', `${l}\n${r.salida}`);
+    }
+  });
+
+  test('el CLI: --skills sin palabras o con una opción sale 2; con SKILLSF99, la búsqueda y su código', () => {
+    const env = { ...process.env, SKILLSF99: bueno, HOME: nadie };
+    const sin = spawnSync(process.execPath, [loop, '--skills', '--repo', repo], { encoding: 'utf8', env });
+    assert.equal(sin.status, 2, sin.stdout + sin.stderr);
+    assert.match(sin.stderr, /--skills necesita palabras del ítem o del pendiente/);
+    const opcion = spawnSync(process.execPath, [loop, '--skills', 'pdf', '-h'], { encoding: 'utf8', env });
+    assert.equal(opcion.status, 2, opcion.stdout + opcion.stderr);
+    const r = spawnSync(process.execPath, [loop, '--skills', 'github', 'graphql', '--repo', repo], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /\[ya está en el proyecto .*graphbranch\]/);
+    const n = spawnSync(process.execPath, [loop, '--skills', 'zzqxw'], { encoding: 'utf8', env });
+    assert.equal(n.status, 1, n.stdout + n.stderr);
   });
 });
 

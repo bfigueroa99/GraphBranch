@@ -4,7 +4,7 @@
   "_pruebas": "node --test toma tools/*.test.mjs; las e2e y su servidor viven en e2e/; el smoke es la prueba de humo de la puerta y cada paso es un step(page, '…').",
   "pruebas": ["tools/*.test.mjs", "e2e/**", "tools/smoke.mjs"],
   "definiciones_extra": ["^\\s*(await\\s+)?step\\(\\s*\\w+\\s*,\\s*['\"`]"],
-  "_protegidos": "La puerta (check.mjs, check-i18n.mjs, la config de Playwright, la base de la auditoría), el script check de package.json, loop.mjs (sus reglas son el paso 4 de la puerta y corre esta frontera), esperar.mjs (lleva el código de la puerta a la sesión) y el propio arnés: la frontera, la guardia y donde se registra.",
+  "_protegidos": "La puerta (check.mjs, check-i18n.mjs, la config de Playwright, la base de la auditoría), el script check de package.json, loop.mjs (sus reglas son el paso 4 de la puerta y corre esta frontera), esperar.mjs y su lista esperar.json (lleva el código de la puerta a la sesión y dice qué órdenes lanza) y el propio arnés: la frontera, la guardia y donde se registra.",
   "protegidos": [
     "tools/check.mjs",
     "tools/check-i18n.mjs",
@@ -13,6 +13,7 @@
     "package.json",
     "tools/loop.mjs",
     "tools/esperar.mjs",
+    "tools/esperar.json",
     "tools/frontera.py",
     "tools/frontera.json",
     ".claude/hooks/guardia.py",

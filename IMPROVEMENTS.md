@@ -462,16 +462,17 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     preparado. Negarse con el `error: unknown switch`/`unknown option` de git y su `usage:`, como ya hacen `add`, `tag`,
     `clean`, `push`, `fetch` y `pull`. Reproducción: `node --test` con `touch a.txt`, `add .`, `commit --dry-run -m x` →
     la rama avanza; `rm -n a.txt` → `a.txt` queda borrado. (Iteración 343, con una sonda de `--zzz` en cada comando.)
-11. [Seguridad] `npm audit` da 13 avisos (1 alto, 12 moderados) en dependencias de desarrollo que arman el instalador,
-    ninguna dentro de la app (iteración 331, que bajó de 16 avisos, 1 crítico y 2 altos, con `npm audit fix` y
-    `electron-builder` 26.18.0): el alto es `tar` 7.5.24, que `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo
-    está en la 8.0.2); los moderados, `glob`, `minimatch`, `semver`, `rimraf` y `temp`, por `app-builder-lib`,
-    `@electron/asar`, `@electron/universal` y `electron-winstaller`, y su `npm audit fix --force` bajaría `electron-builder` a 24. Se van
-    cuando `electron-builder` suba sus rangos: mirar en cada auditoría de Seguridad `npm view electron-builder version`,
+11. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
+    ninguna dentro de la app. En la iteración 351 (2026-12-22): `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
+    `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo está en la 8.0.2); `plist` (alto), por `@electron/osx-sign` y
+    `@electron/universal`, lo que firma y junta el instalador de macOS; y `minimatch` y `semver` (moderados), por
+    `app-builder-lib` y sus vecinos. `npm audit fix` no cambia nada, y `npm audit fix --force` bajaría `electron-builder` a la 24.
+    `electron-builder` 26.18.0 sigue siendo la última (`npm view electron-builder version`, 2026-12-22). Se van cuando
+    `electron-builder` suba sus rangos: mirar en cada auditoría de Seguridad `npm view electron-builder version`,
     subirlo fijado exacto con su piso en `PISOS_DESARROLLO` de `tools/electron.test.mjs` y comprobar que
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
     es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
-    `13 vulnerabilities (12 moderate, 1 high)`.
+    `10 vulnerabilities (5 moderate, 5 high)`.
 12. [Errores] Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de armarlo, así que un detalle
     largo se lleva la línea `<enlace>` del final (el aviso queda sin enlace). Recortar título y detalle antes y dejar el
     enlace siempre. Reproducción: `payload('discord', {title: 'x'.repeat(5000), url: 'https://github.com/a/b'})` →
@@ -564,23 +565,17 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 32. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-33. [Seguridad] Electron va en 45.3.2 (el piso de la iteración 299) y `npm view electron version` da 45.8.1: cinco
-    menores de la 45 con sus Chromium más nuevos. Subirlo con `npm install --save-dev --save-exact electron@<última>`,
-    su `PISO` en `tools/electron.test.mjs` tras leer sus notas en releases.electronjs.org (qué Chromium trae y sus
-    arreglos), y la e2e de escritorio en verde. Baja y no Media: la 45.3.2 ya trae el Chromium del Extended Stable del
-    2026-11-11 y la app de escritorio solo abre la página propia (`app://graphbranch/`), sin navegar a otras. (Auditoría de la iteración 331, punto 4 del protocolo de Seguridad.)
-    Reproducción: `npm view electron version` → `45.8.1`, con `package.json` en `45.3.2`.
-34. [Rendimiento] Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi todo el cuadro es el
+33. [Rendimiento] Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi todo el cuadro es el
     dibujo: en un perfil de CPU de 6 s, `(program)` (el rasterizador) se lleva 5,97 s y el JS del cuadro (`frame`,
     `placeLabels`, `setStyle`, three.js) menos de 0,1 s. Medir qué cuesta en el dibujo (llamadas, relleno, los efectos):
     `adapt` (`js/graph3d.js`) solo baja la resolución, y a 1280×800 con densidad 1 ya está en su piso (`dprMin`), así que
     sin GPU no tiene a dónde bajar. Con GPU no se midió.
     Reproducción: un script de Playwright con `Profiler.start` de CDP sobre la demo en 3D, 2 s después de cargar, 6 s
     (iteración 347: `5966.3 ms (program)`, `6.6 ms frame js/graph3d.js`).
-35. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+34. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
     segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
     Reproducción: leer `put` en `tickClock`.
-36. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+35. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
     `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
     sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
     `makeItem`.
@@ -743,3 +738,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1070 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 39 e2e en verde.
 - **Siguiente:** iteración 351, mantenimiento · Seguridad: pendiente 11 (`npm audit` da 13 avisos (1 alto, 12 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-22 · Iteración 351 · Mantenimiento · Seguridad
+
+- **Arreglo: la app de escritorio pasa de Electron 45.3.2 a 45.8.2, con Chromium 156.0.8078.159** (pendiente 33). `--reclamar` dio el pendiente 11 (los avisos de `npm audit` del instalador), que sigue bloqueado arriba: `electron-builder` 26.18.0 es la última, `npm audit fix` no cambia nada y `--force` lo bajaría a la 24; el pendiente se actualizó con la foto de hoy (10 avisos, 5 altos y 5 moderados: `tar`, ahora `plist` por la firma de macOS, `minimatch` y `semver`), y la iteración cerró el otro pendiente de Seguridad, que sí se podía: subir Electron dentro de la 45. 45.8.2 (2026-12-17) trae Chromium 156.0.8078.159 según sus notas en releases.electronjs.org («Updated Chromium to 156.0.8078.159»), contra el 156.0.8078.100 de la 45.3.2; fijada exacta (`npm install --save-dev --save-exact electron@45.8.2`) y con su piso en `tools/electron.test.mjs`. `package.json` es un archivo protegido de la frontera: el cambio va declarado con una línea `Frontera:` en el commit. 45.8.2 es también la última estable de Electron (`npm view electron dist-tags`: `latest` 45.8.2; la 46 está en beta).
+- **Reproducción:** `npm view electron@45 version` → `45.8.2` (la última de la 45), con `package.json` en `45.3.2`; `npm view electron-builder version` → `26.18.0` y `npm audit` → `10 vulnerabilities (5 moderate, 5 high)` (el pendiente 11).
+- **Pruebas que fallan sin el arreglo:** `node --test tools/electron.test.mjs`, «Electron no baja del piso de seguridad (45.8.2)», en rojo con el `package.json` de `dev` (`package.json fija Electron 45.3.2, por debajo del piso 45.8.2`). Y las 29 e2e de escritorio (`xvfb-run npx playwright test e2e/desktop.spec.mjs`) en verde con el binario de 45.8.2.
+- README: sin cambios (no nombra la versión de Electron).
+- QA: Seguridad: punto 4 del protocolo (la versión de Electron frente a la última de su mayor, con sus notas); el pendiente 11, mirado otra vez (`npm audit`, `npm audit fix` sin `--force`, `npm view electron-builder version`, `npm ls tar`); la app de escritorio con las 29 e2e; auditoría: no toca la página.
+- Skills: no aplica: el protocolo de Seguridad y las notas de la versión.
+- Arena: no aplica: una sola forma (la última de la misma mayor).
+- Guías: ninguna: sigue la subida de la iteración 299.
+- OMC: plan=— · revisión=3 hallazgos (2 arreglados, 1 dicho), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes y en seguridad (tomar el 33 con el 11 bloqueado arriba es correcto; `package-lock.json` solo cambia Electron; el piso y la renumeración, coherentes; el pendiente 11, verdadero), sin CRITICAL, HIGH ni MEDIUM: LOW, «una mayor, la 46» sugería una 46 estable que no hay (corregido: 45.8.2 es la última estable); LOW, la bitácora sin completar (completada); LOW, el comentario del piso no cuenta los arreglos de seguridad de la 45.8.2, como el de la 299 (sus notas solo dicen la versión de Chromium: dicho) · verificación=—
+- Reclamo: loop/351, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1070 pruebas (`node --test`), frontera (1 declaración «Frontera:»: `package.json`), smoke, i18n (0 errores) y 39 e2e en verde; auditoría no corrida (no toca la página).
+- **Siguiente:** iteración 352, expansión: ítem 250 (Avisos a Mattermost, Salidas)

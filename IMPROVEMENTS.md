@@ -750,5 +750,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=— (doce líneas que repiten la suma de «quién abrió más» con los cierres de issues ya contados por repo) · verificación=—
 - Reclamo: loop/342, sin colisión
 - Issues: sin pedidos (#438 espera a Benjamin con GB-7)
-- Validado: pendiente
+- Validado: 1048 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 38 e2e en verde.
 - **Siguiente:** iteración 343, mantenimiento · Errores: pendiente 10 (Práctica de git: `add` ignora sin avisar las banderas que no conoce, así que `a…)

@@ -7409,13 +7409,17 @@ if (seccion('Modo TV directo (?tv=1)'))
       };
     });
     await page.waitForFunction(() => window.__g3?.director.rolling && [...document.querySelectorAll('.g3-head')].some((h) => h.style.display !== 'none'), null, { timeout: T(10000) });
-    await page.focus('#graph3d');
-    await page.keyboard.press('Tab');
+    // el director sigue filmando: si justo no había ninguna etiqueta a la vista, se vuelve a entrar
+    for (let i = 0; i < 5 && !(await page.evaluate(() => document.activeElement.matches('.g3-head'))); i++) {
+      if (i) await page.waitForTimeout(500);
+      await page.focus('#graph3d');
+      await page.keyboard.press('Tab');
+    }
     // en la misma tarea que mira el foco: el director sigue filmando y no hay que esperar a que la saque él
-    const at = await page.evaluate(() => {
+    const at = await page.evaluate((tope) => {
       const g = window.__g3;
       const h = document.activeElement;
-      if (!h?.matches('.g3-head')) return { foco: h?.id || h?.tagName };
+      if (!h?.matches('.g3-head') || !g.heads.has(h.__name)) return { foco: h?.id || h?.tagName };
       const cedida = !g.director.rolling;
       const punta = g.heads.get(h.__name).curV;
       const cam = g.camera.position;
@@ -7426,12 +7430,12 @@ if (seccion('Modo TV directo (?tv=1)'))
         const t0 = performance.now();
         const mira = () => {
           if (h.style.display === 'none' || !h.isConnected) requestAnimationFrame(() => ok({ cedida, oculta: true, foco: document.activeElement.id || document.activeElement.tagName }));
-          else if (performance.now() - t0 > 8000) ok({ cedida, oculta: false });
+          else if (performance.now() - t0 > tope) ok({ cedida, oculta: false });
           else requestAnimationFrame(mira);
         };
         mira();
       });
-    });
+    }, T(8000));
     if (!at.cedida || !at.oculta || at.foco !== 'graph3d') throw new Error(JSON.stringify(at));
   });
   await page.context().close();
@@ -7539,6 +7543,13 @@ if (seccion('Salud del repo directa (?health=1)'))
       await p2.waitForSelector('#hl-codepending', { state: 'attached', timeout: T(8000) });
       const [visto, dicho] = await p2.evaluate(() => ['#hl-codepending', '#health-live'].map((q) => document.querySelector(q)?.textContent));
       if (!visto || dicho !== visto) throw new Error(`se ve «${visto}» y se anuncia «${dicho}»`);
+      // al abrirlo otra vez con el aviso ya puesto se lee en su lugar: ni al abrir ni al cambiar otra cosa se anuncia
+      await p2.keyboard.press('Escape');
+      await clickMas(p2, '#health-btn');
+      await p2.waitForSelector('#health[open] #hl-codepending', { state: 'attached', timeout: T(5000) });
+      await p2.click('#hl-forks-toggle');
+      const otra = await p2.$eval('#health-live', (e) => e.textContent);
+      if (otra) throw new Error(`con el aviso ya puesto, marcar los forks vuelve a anunciar «${otra}»`);
     } finally {
       release();
       await p2.unroute(pattern);

@@ -3253,6 +3253,57 @@ if (seccion('Varios repos a la vez'))
     await lab.selectOption('.pr-ex', '3');
     await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('reset'), null, { timeout: T(5000) });
   });
+  await step(lab, 'claves de Jira: con el sitio del repo en Ajustes, las del commit, la rama y el panel son enlaces a su issue', async () => {
+    // ítem 244: la práctica escribe los mensajes y las ramas, así que no depende de la demo viva
+    await lab.goto(`${base}/index.html?lang=es&practice=1`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-input', { timeout: T(15000) });
+    await lab.click('#view-2d');
+    const cmd = async (c) => {
+      await lab.fill('.pr-input', c);
+      await lab.press('.pr-input', 'Enter');
+    };
+    try {
+      // sin sitio no cambia nada
+      await cmd('checkout -b feature/WEB-7-login');
+      await cmd('commit -m "PAY-12 arregla UTF-8 en el login"');
+      await lab.waitForFunction(() => document.querySelectorAll('#feed .act').length >= 2, null, { timeout: T(10000) });
+      if (await lab.locator('a.jira-key').count()) throw new Error('sin sitio de Jira ya hay enlaces a claves');
+      await lab.click('#settings-btn');
+      if (!(await lab.isVisible('#jira-field'))) throw new Error('Ajustes no muestra el sitio de Jira con un repo abierto');
+      if ((await lab.textContent('#jira-repo')) !== 'practice/git') throw new Error(`el campo no dice de qué repo es: «${await lab.textContent('#jira-repo')}»`);
+      await lab.fill('#jira-input', 'equipo.atlassian.net/');
+      await lab.click('#settings-form button[type=submit]');
+      await lab.waitForFunction(() => !document.querySelector('#settings').open, null, { timeout: T(5000) });
+      // el panel de actividad: enlaces fuera del botón del commit, al sitio normalizado
+      const feed = await lab.$$eval('#feed .act .act-jira a', (as) => as.map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel, !!a.closest('button')]));
+      const hrefs = feed.map((x) => x[1]);
+      if (!hrefs.includes('https://equipo.atlassian.net/browse/PAY-12') || !hrefs.includes('https://equipo.atlassian.net/browse/WEB-7')) throw new Error(`el panel no enlaza PAY-12 y WEB-7: ${JSON.stringify(feed)}`);
+      if (feed.some((x) => x[4] || x[2] !== '_blank' || !x[3].includes('noopener'))) throw new Error(`un enlace del panel está dentro de un botón o sin noopener: ${JSON.stringify(feed)}`);
+      if (feed.some((x) => /UTF/.test(x[0]))) throw new Error('UTF-8 se enlazó como una clave');
+      // la ficha de la rama: la clave del mensaje, enlazada en su lugar, y la de la rama aparte
+      await cadaPunta(lab, '#graph svg .head[role=button]:not(.exit)', async (h) => {
+        if (!(await h.evaluate((n) => (n.getAttribute('aria-label') || '').includes('WEB-7')))) return null;
+        await h.focus();
+        await lab.keyboard.press('Enter');
+        return true;
+      });
+      await lab.waitForSelector('#graph .tip:not([hidden]) .tip-msg a.jira-key', { timeout: T(5000) });
+      const tip = await lab.$eval('#graph .tip', (t) => ({ msg: t.querySelector('.tip-msg').textContent, msgLinks: [...t.querySelectorAll('.tip-msg a')].map((a) => a.getAttribute('href')), branch: [...t.querySelectorAll('.tip-jira a')].map((a) => a.getAttribute('href')), title: t.querySelector('.tip-msg a')?.title }));
+      if (tip.msg !== 'PAY-12 arregla UTF-8 en el login') throw new Error(`la ficha cambió el mensaje: «${tip.msg}»`);
+      if (tip.msgLinks.join() !== 'https://equipo.atlassian.net/browse/PAY-12') throw new Error(`la ficha enlaza ${JSON.stringify(tip.msgLinks)} en el mensaje`);
+      if (tip.branch.join() !== 'https://equipo.atlassian.net/browse/WEB-7') throw new Error(`la ficha no enlaza la clave de la rama: ${JSON.stringify(tip.branch)}`);
+      if (tip.title !== 'Abrir PAY-12 en Jira') throw new Error(`el enlace no dice adónde lleva: «${tip.title}»`);
+      await lab.keyboard.press('Escape');
+      // lo guardado vuelve a Ajustes normalizado, y borrarlo quita los enlaces
+      await lab.click('#settings-btn');
+      if ((await lab.inputValue('#jira-input')) !== 'https://equipo.atlassian.net') throw new Error(`Ajustes muestra «${await lab.inputValue('#jira-input')}»`);
+      await lab.fill('#jira-input', '');
+      await lab.click('#settings-form button[type=submit]');
+      await lab.waitForFunction(() => !document.querySelector('#settings').open && !document.querySelector('#feed a.jira-key'), null, { timeout: T(5000) });
+    } finally {
+      await lab.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('graphbranch:jira:')).forEach((k) => localStorage.removeItem(k))).catch(() => {});
+    }
+  });
   await step(lab, 'las cartas de comandos escriben su comando en la línea sin ejecutarlo, y se recorren con el teclado', async () => {
     const cards = lab.locator('.pr-cards[role="toolbar"] .pr-card');
     if ((await cards.count()) < 8) throw new Error(`solo ${await cards.count()} cartas`);

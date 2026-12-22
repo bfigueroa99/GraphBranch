@@ -177,6 +177,9 @@
     bbdcTokenToggle: $('#bbdc-token-toggle'),
     bbdcTokenWhere: $('#bbdc-token-where'),
     forgeTokenField: $('#forge-token-field'),
+    jiraField: $('#jira-field'),
+    jiraInput: $('#jira-input'),
+    jiraRepo: $('#jira-repo'),
     forgeTokenInput: $('#forge-token-input'),
     forgeTokenToggle: $('#forge-token-toggle'),
     forgeTokenWhere: $('#forge-token-where'),
@@ -1729,6 +1732,7 @@
     canHide: tab === active && !allOn, // y ocultarla o dejarla sola, también en la demo
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
+    jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,
   });
@@ -5166,6 +5170,10 @@
     }
     el.depth.value = settings.depth;
     el.marks.checked = settings.marks;
+    // el sitio de Jira es del repo a la vista (ítem 244): sin repo, el campo no se ve
+    el.jiraField.hidden = !active || allOn;
+    el.jiraRepo.textContent = active && !allOn ? nameOf(active) : '';
+    el.jiraInput.value = active && !allOn ? GB.jira.siteFor(active.key) || '' : '';
     errorReports.show();
     for (const f of hookFields) {
       f.input.value = hookUrls[f.service];
@@ -5495,6 +5503,12 @@
       desktop.setToken(hookUrls[f.service], f.service).catch((err) => console.error('No se pudo guardar el webhook:', err));
     }
     if (hookFields.length) U.store.set('hooks', hookPrefs);
+    if (active && !allOn && !el.jiraField.hidden) {
+      // sin consultas: la ficha y el panel de actividad vuelven a armar sus enlaces con el sitio nuevo
+      const jira = GB.jira.setSite(active.key, el.jiraInput.value);
+      for (const g of [graph2d, graph3d]) if (g?.ctx) g.ctx.jira = jira;
+      feed.relocalize();
+    }
     errorReports.save();
     closeSettings();
     renderMineBtn();

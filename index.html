@@ -692,6 +692,11 @@
       <p class="help" data-i18n-html="settings.forgeTokenHelp">For your own Forgejo or Gitea: an access token with the <code>read:repository</code> scope, to see private repositories. Public ones don't need one.</p>
       <p class="help" id="forge-token-where"></p>
     </div>
+    <div class="field" id="jira-field" hidden>
+      <label for="jira-input"><span data-i18n="settings.jira">Jira site for this repository</span> <span class="opt" id="jira-repo"></span></label>
+      <input id="jira-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-team.atlassian.net" aria-describedby="jira-help">
+      <p class="help" id="jira-help" data-i18n="settings.jiraHelp">With the address of this repository's Jira (https://your-team.atlassian.net or your own), Jira keys like ABC-123 in commit messages, pull request titles and branch names link to their issue. Only the link is built: nothing is sent to Jira.</p>
+    </div>
     <fieldset class="field hooks" id="hooks-box" hidden>
       <legend data-i18n="settings.hooks">Notices to Slack, Discord and Teams</legend>
       <p class="help" data-i18n="settings.hooksHelp">Each webhook gets the events you tick: releases, merges to the default branch, CI turning red and force-pushes on it. The URL is a secret: it is stored encrypted on this computer and is sent only to its own service.</p>
@@ -995,6 +1000,7 @@
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="js/util.js"></script>
+<script src="js/jira.js"></script>
 <script src="js/host.js"></script>
 <script src="js/diff.js"></script>
 <script src="js/agents.js"></script>

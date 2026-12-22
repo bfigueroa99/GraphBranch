@@ -806,6 +806,6 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=4 hallazgos (2 arreglados, 2 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (31 ramas quedan bajo `FADE_MAX` (60), así que las que no tienen lugar se atenúan y llevan `.tapada`, sin pasar el tope de etiquetas; el toque se prueba con el puntero grueso de `isMobile`; el paso no puede pasar en vacío; cada rama sale de la punta de `main`; `step()` no rechaza, así que el `.finally` es seguro), sin CRITICAL ni HIGH: MEDIUM-LOW, la limpieza sin `try` podía cortar el smoke entero (ahora no); LOW, dos diagnósticos largos con un campo muerto (quitados: el paso ya dice cuántas etiquetas había); LOW, `.tapada` también cuenta una etiqueta que pisa una esfera chica, no solo otra etiqueta (dicho: como antes); LOW, los errores de la limpieza no se le cargan a nadie (dicho) · verificación=—
 - Reclamo: loop/359, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1116 pruebas (`node --test`), frontera, smoke, i18n (0 errores) en verde; e2e no corridas (no toca la página ni el escritorio).
 - **Siguiente:** iteración 360, expansión: ítem 252 (Avisos a una sala de Matrix, Salidas)
 

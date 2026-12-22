@@ -71,7 +71,11 @@
       super.wake();
       const git = this.git;
       if (!git || this.unfollow) return;
-      const off = git.onChange((id) => id === this.id && this.running && !this.paused && (this.busy ? (this.again = true) : this.loop()));
+      const off = git.onChange((id) => {
+        if (id !== this.id) return;
+        this.ownersAsk = null; // un checkout o un commit pueden cambiar el CODEOWNERS de HEAD: el panel siguiente lo pide de nuevo
+        if (this.running && !this.paused) this.busy ? (this.again = true) : this.loop();
+      });
       git.watch(this.id).catch(() => {});
       this.unfollow = () => {
         off();
@@ -212,6 +216,13 @@
     async commitDiff(sha) {
       const r = await this.call('diff', sha);
       return { files: GB.diff.parseGit(r.text), truncated: !!r.truncated };
+    }
+
+    /** El CODEOWNERS de HEAD, la rama sacada (ítem 246): { path, text } o null, del proceso principal (electron/git.js).
+        `codeOwners` (de la fuente de GitHub) lo pide una vez y lo recuerda hasta que el vigilante avisa de un cambio. */
+    async askCodeOwners() {
+      const r = await this.call('codeOwners');
+      return r && typeof r.path === 'string' ? { path: r.path, text: typeof r.text === 'string' ? r.text : '' } : null;
     }
 
     /** git local no gasta cuota: los commits vecinos se adelantan. */

@@ -462,7 +462,7 @@
    *   canHistory() → ¿se puede filtrar el grafo por una ruta?; onHistory(path): dejar a la vista los commits que tocaron ese archivo
    *   canBlame() → ¿la fuente sabe quién tocó un archivo?; fileLog(path, sha) → Promise de [{ sha, author, date, message }]: los últimos commits que lo cambiaron
    *   fileBlame(path, sha) → Promise de [{ from, to, sha, author, date, message }] por tramo de líneas, o null si la fuente no puede (entonces rige fileLog)
-   *   codeOwners() → Promise de { path, text, gitlab? } (el CODEOWNERS de la rama por defecto; `gitlab`: con sus reglas) o null: los dueños de cada archivo van en su cabecera
+   *   codeOwners() → Promise de { path, text, gitlab? } (el CODEOWNERS de la rama por defecto; en una carpeta local, el de HEAD; `gitlab`: con sus reglas) o null: los dueños de cada archivo van en su cabecera
    * Devuelve { open(sha, { focusGraph }), close(), step(dir), reset(), relocalize(), refresh(), get sha(), get isOpen(), get wide() }.
    */
   function mount(root, opts) {

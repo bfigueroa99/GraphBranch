@@ -744,6 +744,8 @@ GB.i18n.define('bn', {
   'practice.ex15.goal': 'Ana feature-কে origin/main-এ মার্জ করে রিমোট থেকে ব্রাঞ্চটি মুছে দিয়েছে, কিন্তু আপনি এখনও origin/feature দেখছেন। pull দিয়ে তার মার্জ main-এ আনুন, fetch --prune দিয়ে পুরনো origin/feature সরান এবং branch -d দিয়ে feature মুছুন। experiment-ও আর লাগবে না: push origin --delete experiment দিয়ে রিমোট থেকে মুছে দিন।',
   'practice.ex16.title': 'merge-এর কনফ্লিক্ট মেটানো',
   'practice.ex16.goal': 'আলাদা হওয়ার পর থেকে main আর feature দুটোই login.js বদলেছে। merge দিয়ে feature-কে main-এ মেলান: git একটি কনফ্লিক্টে থেমে যাবে। status দেখুন (login.js দেখাবে both modified), add login.js দিয়ে সেটিকে মেটানো হিসেবে চিহ্নিত করুন আর commit দিয়ে মেলানো শেষ করুন। গুলিয়ে গেলে merge --abort সেটি বাতিল করে।',
+  'practice.ex17.title': 'যে commit পরীক্ষা ভেঙেছে সেটি খুঁজে বের করা',
+  'practice.ex17.goal': 'main-এর কোনো একটি commit পরীক্ষা ভেঙে দিয়েছে, আর npm test শুধু বলে আপনি যেখানে আছেন সেখানে পরীক্ষা ব্যর্থ হয় কি না। bisect দিয়ে সেটি খুঁজুন: bisect start, bisect bad (এখানে ব্যর্থ হয়) আর bisect good HEAD~10 (সেখানে পাস করত)। git আপনাকে মাঝখানে নিয়ে যায়: প্রতিটি থামার জায়গায় npm test চালান আর bisect good বা bisect bad দিয়ে চিহ্নিত করুন, যতক্ষণ না git দোষী commit-এর নাম বলে। bisect reset দিয়ে ফিরে আসুন।',
   'practice.share': 'অনুশীলনীর লিংক কপি করুন',
   'practice.link': 'অনুশীলনীর লিংক',
   'practice.copied': 'লিংক কপি হয়েছে।',

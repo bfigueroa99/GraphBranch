@@ -744,6 +744,8 @@ GB.i18n.define('bg', {
   'practice.ex15.goal': 'Ana сля feature в origin/main и изтри клона в отдалеченото хранилище, но ти още виждаш origin/feature. Донеси сливането ѝ в main с pull, махни остарелия origin/feature с fetch --prune и изтрий feature с branch -d. Вече не ти трябва и experiment: изтрий го от отдалеченото хранилище с push origin --delete experiment.',
   'practice.ex16.title': 'Разрешаване на конфликт при merge',
   'practice.ex16.goal': 'main и feature промениха login.js, откакто се разделиха. Слей feature в main с merge: git спира при конфликт. Виж status (login.js се показва като both modified), отбележи го като разрешен с add login.js и завърши сливането с commit. Ако се объркаш, merge --abort го отменя.',
+  'practice.ex17.title': 'Намиране на commit-а, който счупи тестовете',
+  'practice.ex17.goal': 'Някой commit в main счупи тестовете, а npm test казва само дали се провалят там, където си. Намери го с bisect: bisect start, bisect bad (тук се провалят) и bisect good HEAD~10 (там минаваха). Git те отвежда по средата: на всяка спирка пусни npm test и отбележи с bisect good или bisect bad, докато назове виновника. Върни се с bisect reset.',
   'practice.share': 'Копиране на връзката към упражнението',
   'practice.link': 'Връзка към упражнението',
   'practice.copied': 'Връзката е копирана.',

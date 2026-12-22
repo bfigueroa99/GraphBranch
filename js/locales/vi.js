@@ -744,6 +744,8 @@ GB.i18n.define('vi', {
   'practice.ex15.goal': 'Ana đã merge feature vào origin/main và xóa nhánh trên remote, nhưng bạn vẫn thấy origin/feature. Đưa bản merge của cô ấy vào main bằng pull, bỏ origin/feature cũ bằng fetch --prune và xóa feature bằng branch -d. Bạn cũng không cần experiment nữa: xóa nó trên remote bằng push origin --delete experiment.',
   'practice.ex16.title': 'Giải quyết xung đột merge',
   'practice.ex16.goal': 'Cả main lẫn feature đều đã sửa login.js kể từ khi tách ra. Hợp nhất feature vào main bằng merge: git dừng lại ở một xung đột. Xem status (login.js hiện là both modified), đánh dấu đã giải quyết bằng add login.js rồi hoàn tất việc hợp nhất bằng commit. Nếu rối, merge --abort sẽ hủy nó.',
+  'practice.ex17.title': 'Tìm commit làm hỏng các bài kiểm thử',
+  'practice.ex17.goal': 'Một commit nào đó trong main đã làm hỏng các bài kiểm thử, và npm test chỉ cho biết chúng có thất bại ở chỗ bạn đang đứng hay không. Hãy tìm nó bằng bisect: bisect start, bisect bad (ở đây thất bại) và bisect good HEAD~10 (ở đó vẫn đạt). Git đưa bạn đến giữa: ở mỗi điểm dừng, chạy npm test rồi đánh dấu bisect good hoặc bisect bad cho đến khi nó nêu tên thủ phạm. Quay lại bằng bisect reset.',
   'practice.share': 'Sao chép liên kết bài tập',
   'practice.link': 'Liên kết bài tập',
   'practice.copied': 'Đã sao chép liên kết.',

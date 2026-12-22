@@ -744,6 +744,8 @@ GB.i18n.define('ja', {
   'practice.ex15.goal': 'Ana が feature を origin/main にマージし、リモートのブランチを削除しましたが、まだ origin/feature が見えています。pull で彼女のマージを main に取り込み、fetch --prune で古い origin/feature を消し、branch -d で feature を削除してください。experiment ももう不要です: push origin --delete experiment でリモートから削除してください。',
   'practice.ex16.title': 'merge のコンフリクトを解消する',
   'practice.ex16.goal': '分かれてから main と feature の両方が login.js を変更しました。merge で feature を main にマージしてください。git はコンフリクトで止まります。status を見て(login.js は both modified と表示されます)、add login.js で解消済みにし、commit でマージを完了してください。迷ったら merge --abort で取り消せます。',
+  'practice.ex17.title': 'テストを壊したコミットを見つける',
+  'practice.ex17.goal': 'main のどれかのコミットがテストを壊しました。npm test が教えてくれるのは、今いる場所で失敗するかどうかだけです。bisect で見つけましょう。bisect start、bisect bad(ここでは失敗)、bisect good HEAD~10(そこでは成功していた)と入力します。git が中間へ移動するので、止まるたびに npm test を実行し、bisect good か bisect bad で印を付けると、やがて原因のコミットが示されます。bisect reset で元に戻ります。',
   'practice.share': '演習のリンクをコピー',
   'practice.link': '演習のリンク',
   'practice.copied': 'リンクをコピーしました。',

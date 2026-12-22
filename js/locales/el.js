@@ -744,6 +744,8 @@ GB.i18n.define('el', {
   'practice.ex15.goal': 'Η Ana συγχώνευσε το feature στο origin/main και διέγραψε τον κλάδο στο απομακρυσμένο, αλλά εσύ βλέπεις ακόμη το origin/feature. Φέρε τη συγχώνευσή της στο main με pull, αφαίρεσε το παλιό origin/feature με fetch --prune και διάγραψε το feature με branch -d. Ούτε το experiment χρειάζεσαι πια: διάγραψέ το από το απομακρυσμένο με push origin --delete experiment.',
   'practice.ex16.title': 'Επίλυση σύγκρουσης merge',
   'practice.ex16.goal': 'Τα main και feature άλλαξαν και τα δύο το login.js από τότε που χώρισαν. Συγχώνευσε το feature στο main με merge: το git σταματά σε σύγκρουση. Δες το status (το login.js εμφανίζεται ως both modified), σήμανέ το ως επιλυμένο με add login.js και ολοκλήρωσε τη συγχώνευση με commit. Αν μπερδευτείς, το merge --abort την ακυρώνει.',
+  'practice.ex17.title': 'Βρες το commit που χάλασε τα τεστ',
+  'practice.ex17.goal': 'Κάποιο commit του main χάλασε τα τεστ και το npm test λέει μόνο αν αποτυγχάνουν εκεί που βρίσκεσαι. Βρες το με το bisect: bisect start, bisect bad (εδώ αποτυγχάνουν) και bisect good HEAD~10 (εκεί περνούσαν). Το git σε πηγαίνει στη μέση: σε κάθε στάση τρέξε npm test και σημείωσε bisect good ή bisect bad, ώσπου να κατονομάσει τον ένοχο. Γύρνα πίσω με bisect reset.',
   'practice.share': 'Αντιγραφή συνδέσμου άσκησης',
   'practice.link': 'Σύνδεσμος άσκησης',
   'practice.copied': 'Ο σύνδεσμος αντιγράφηκε.',

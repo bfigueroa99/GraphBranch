@@ -744,6 +744,8 @@ GB.i18n.define('hu', {
   'practice.ex15.goal': 'Ana beolvasztotta a feature ágat az origin/main ágba, és törölte az ágat a távoli tárolóban, de te még látod az origin/feature ágat. Hozd át az egyesítését a mainbe a pull paranccsal, távolítsd el az elavult origin/feature ágat a fetch --prune paranccsal, és töröld a feature ágat a branch -d paranccsal. Az experimentre sincs már szükséged: töröld a távoli tárolóból a push origin --delete experiment paranccsal.',
   'practice.ex16.title': 'Merge-ütközés feloldása',
   'practice.ex16.goal': 'A main és a feature is módosította a login.js-t, mióta elváltak. Egyesítsd a feature-t a mainbe a merge paranccsal: a git ütközésnél megáll. Nézd meg a status kimenetét (a login.js both modified állapotú), jelöld feloldottnak az add login.js paranccsal, és zárd le az egyesítést a commit paranccsal. Ha elakadsz, a merge --abort visszavonja.',
+  'practice.ex17.title': 'A teszteket elrontó commit megkeresése',
+  'practice.ex17.goal': 'A main egyik commitja elrontotta a teszteket, az npm test pedig csak azt mondja meg, hogy ott buknak-e, ahol épp vagy. Keresd meg a bisecttel: bisect start, bisect bad (itt elbuknak) és bisect good HEAD~10 (ott még sikeresek voltak). A git középre visz: minden megállónál futtasd az npm test parancsot, és jelöld bisect good vagy bisect bad paranccsal, amíg meg nem nevezi a bűnöst. Vissza a bisect reset visz.',
   'practice.share': 'Feladat linkjének másolása',
   'practice.link': 'A feladat linkje',
   'practice.copied': 'Link másolva.',

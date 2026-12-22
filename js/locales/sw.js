@@ -744,6 +744,8 @@ GB.i18n.define('sw', {
   'practice.ex15.goal': 'Ana ameunganisha feature ndani ya origin/main na kufuta tawi kwenye remote, lakini bado unaona origin/feature. Leta muunganisho wake kwenye main kwa pull, ondoa origin/feature iliyopitwa na wakati kwa fetch --prune na ufute feature kwa branch -d. Huhitaji tena experiment pia: ifute kwenye remote kwa push origin --delete experiment.',
   'practice.ex16.title': 'Tatua mgongano wa merge',
   'practice.ex16.goal': 'main na feature zote zimebadilisha login.js tangu zitengane. Unganisha feature ndani ya main kwa merge: git itasimama kwenye mgongano. Tazama status (login.js inaonekana kama both modified), iweke alama kuwa imetatuliwa kwa add login.js na umalize muungano kwa commit. Ukipotea, merge --abort inaughairi.',
+  'practice.ex17.title': 'Tafuta commit iliyoharibu majaribio',
+  'practice.ex17.goal': 'Kuna commit katika main iliyoharibu majaribio, na npm test inasema tu kama yanashindwa hapo ulipo. Itafute kwa bisect: bisect start, bisect bad (hapa yanashindwa) na bisect good HEAD~10 (kule yalifaulu). Git inakupeleka katikati: kila unaposimama endesha npm test na uweke alama kwa bisect good au bisect bad hadi iitaje commit yenye kosa. Rudi kwa bisect reset.',
   'practice.share': 'Nakili kiungo cha zoezi',
   'practice.link': 'Kiungo cha zoezi',
   'practice.copied': 'Kiungo kimenakiliwa.',

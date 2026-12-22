@@ -745,6 +745,8 @@ GB.i18n.define('fr', {
   'practice.ex15.goal': 'Ana a fusionné feature dans origin/main et supprimé la branche sur le dépôt distant, mais vous voyez encore origin/feature. Récupérez sa fusion dans main avec pull, retirez l’origin/feature périmée avec fetch --prune et supprimez feature avec branch -d. Vous n’avez plus besoin d’experiment non plus : supprimez-la du dépôt distant avec push origin --delete experiment.',
   'practice.ex16.title': 'Résoudre un conflit de merge',
   'practice.ex16.goal': 'main et feature ont toutes deux modifié login.js depuis qu’elles se sont séparées. Fusionnez feature dans main avec merge : git s’arrête sur un conflit. Regardez status (login.js apparaît comme both modified), marquez-le comme résolu avec add login.js et terminez la fusion avec commit. Si vous vous perdez, merge --abort l’annule.',
+  'practice.ex17.title': 'Trouver le commit qui a cassé les tests',
+  'practice.ex17.goal': 'Un commit de main a cassé les tests, et npm test dit seulement s’ils échouent là où vous êtes. Trouvez-le avec bisect : bisect start, bisect bad (ici ils échouent) et bisect good HEAD~10 (là-bas ils passaient). Git vous place au milieu : à chaque arrêt, lancez npm test et marquez bisect good ou bisect bad jusqu’à ce qu’il nomme le coupable. Revenez avec bisect reset.',
   'practice.share': 'Copier le lien de l\'exercice',
   'practice.link': 'Lien de l\'exercice',
   'practice.copied': 'Lien copié.',

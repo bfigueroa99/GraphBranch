@@ -843,6 +843,8 @@ GB.i18n.define('ar', {
   'practice.ex15.goal': 'دمجت Ana الفرع feature في origin/main وحذفت الفرع من المستودع البعيد، لكنك ما زلت ترى origin/feature. اجلب دمجها إلى main باستخدام pull، وأزل origin/feature القديم باستخدام fetch --prune، واحذف feature باستخدام branch -d. ولم تعد بحاجة إلى experiment أيضًا: احذفه من المستودع البعيد باستخدام push origin --delete experiment.',
   'practice.ex16.title': 'حل تعارض الدمج',
   'practice.ex16.goal': 'غيّر كلٌّ من main وfeature الملف login.js منذ أن افترقا. ادمج feature في main باستخدام merge: سيتوقف git عند تعارض. انظر إلى status (يظهر login.js على أنه both modified)، وعلِّمه محلولًا باستخدام add login.js ثم أنهِ الدمج باستخدام commit. إذا تهت، فإن merge --abort يلغيه.',
+  'practice.ex17.title': 'العثور على commit الذي كسر الاختبارات',
+  'practice.ex17.goal': 'أحد commits في main كسر الاختبارات، وnpm test يقول فقط إن كانت تفشل حيث تقف. ابحث عنه باستخدام bisect: نفّذ bisect start ثم bisect bad (هنا تفشل) ثم bisect good HEAD~10 (هناك كانت تنجح). ينقلك git إلى المنتصف: في كل توقف شغّل npm test وعلِّمه بـ bisect good أو bisect bad حتى يسمّي المذنب. ثم عُد باستخدام bisect reset.',
   'practice.share': 'نسخ رابط التمرين',
   'practice.link': 'رابط التمرين',
   'practice.copied': 'تم نسخ الرابط.',

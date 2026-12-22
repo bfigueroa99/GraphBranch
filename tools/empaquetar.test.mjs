@@ -192,7 +192,7 @@ test('minifyJs sobre la app: cada archivo de js/ compila, y la l√≥gica de la pr√
   const code = readFileSync(join(root, 'js', 'gitsim.js'), 'utf8');
   const [A, B] = [load(code), load(minifyJs(code))];
   const NOW = Date.UTC(2026, 9, 13, 12);
-  const lines = ['status', 'checkout -b feature', 'touch a.txt', 'add .', 'commit -m "uno"', 'checkout main', 'merge feature', 'log --oneline', 'rebase feature', 'reset --hard HEAD~1', 'reflog', 'stash', 'tag v1', 'help', 'undo', 'branch -m feature f2', 'cherry-pick f2', 'push', 'fetch', 'pull'];
+  const lines = ['status', 'checkout -b feature', 'touch a.txt', 'add .', 'commit -m "uno"', 'checkout main', 'merge feature', 'log --oneline', 'rebase feature', 'reset --hard HEAD~1', 'reflog', 'stash', 'tag v1', 'help', 'undo', 'branch -m feature f2', 'cherry-pick f2', 'push', 'fetch', 'pull', 'bisect start HEAD HEAD~2', 'npm test', 'bisect bad', 'bisect log', 'bisect reset'];
   for (let i = 0; i < A.EXERCISES.length; i++) {
     const [ra, rb] = [A.start(i, NOW), B.start(i, NOW)];
     for (const l of lines) assert.equal(JSON.stringify(rb.run(l)), JSON.stringify(ra.run(l)), `ejercicio ${i + 1}: ${l}`);

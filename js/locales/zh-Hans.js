@@ -744,6 +744,8 @@ GB.i18n.define('zh-Hans', {
   'practice.ex15.goal': 'Ana 已把 feature 合并进 origin/main,并在远程删除了该分支,但你仍能看到 origin/feature。用 pull 把她的合并带进 main,用 fetch --prune 去掉过时的 origin/feature,再用 branch -d 删除 feature。experiment 你也不再需要了:用 push origin --delete experiment 把它从远程删除。',
   'practice.ex16.title': '解决 merge 冲突',
   'practice.ex16.goal': '自分开以来，main 和 feature 都改了 login.js。用 merge 把 feature 合并进 main：git 会停在一个冲突上。看看 status（login.js 显示为 both modified），用 add login.js 标记为已解决，再用 commit 完成合并。如果弄乱了，merge --abort 可以取消。',
+  'practice.ex17.title': '找出弄坏测试的提交',
+  'practice.ex17.goal': 'main 中的某个提交弄坏了测试,而 npm test 只告诉你在当前位置测试是否失败。用 bisect 找到它:bisect start、bisect bad(这里失败)和 bisect good HEAD~10(那里是通过的)。git 会把你带到中间:每停一次就运行 npm test,并用 bisect good 或 bisect bad 标记,直到它指出罪魁祸首。用 bisect reset 回来。',
   'practice.share': '复制练习链接',
   'practice.link': '练习链接',
   'practice.copied': '链接已复制。',

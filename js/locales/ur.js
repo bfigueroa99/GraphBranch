@@ -787,6 +787,8 @@ GB.i18n.define('ur', {
   'practice.ex15.goal': 'Ana نے feature کو origin/main میں مرج کر کے ریموٹ پر برانچ حذف کر دی، لیکن آپ کو اب بھی origin/feature نظر آتی ہے۔ pull سے اس کا مرج main میں لائیں، fetch --prune سے پرانی origin/feature ہٹائیں اور branch -d سے feature حذف کریں۔ experiment کی بھی اب ضرورت نہیں: push origin --delete experiment سے اسے ریموٹ سے حذف کریں۔',
   'practice.ex16.title': 'merge کا تنازع حل کریں',
   'practice.ex16.goal': 'الگ ہونے کے بعد سے main اور feature دونوں نے login.js بدلی ہے۔ merge سے feature کو main میں ملائیں: git ایک تنازع پر رک جائے گا۔ status دیکھیں (login.js کو both modified دکھایا جائے گا)، add login.js سے اسے حل شدہ نشان زد کریں اور commit سے ملاپ مکمل کریں۔ الجھ جائیں تو merge --abort اسے منسوخ کر دیتا ہے۔',
+  'practice.ex17.title': 'وہ commit ڈھونڈنا جس نے ٹیسٹ توڑے',
+  'practice.ex17.goal': 'main کے کسی commit نے ٹیسٹ توڑ دیے ہیں، اور npm test صرف یہ بتاتا ہے کہ آپ جہاں ہیں وہاں ٹیسٹ ناکام ہیں یا نہیں۔ اسے bisect سے ڈھونڈیں: bisect start، پھر bisect bad (یہاں ناکام ہیں) اور bisect good HEAD~10 (وہاں کامیاب تھے)۔ git آپ کو درمیان میں لے جاتا ہے: ہر پڑاؤ پر npm test چلائیں اور bisect good یا bisect bad سے نشان لگائیں، یہاں تک کہ وہ قصوروار کا نام بتا دے۔ bisect reset سے واپس آئیں۔',
   'practice.share': 'مشق کا لنک کاپی کریں',
   'practice.link': 'مشق کا لنک',
   'practice.copied': 'لنک کاپی ہو گیا۔',

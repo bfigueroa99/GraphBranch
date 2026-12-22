@@ -744,6 +744,8 @@ GB.i18n.define('tr', {
   'practice.ex15.goal': 'Ana, feature dalını origin/main içine birleştirdi ve dalı uzak depoda sildi, ama sen hâlâ origin/feature görüyorsun. Onun birleştirmesini pull ile main dalına getir, eskimiş origin/feature dalını fetch --prune ile kaldır ve feature dalını branch -d ile sil. experiment dalına da artık ihtiyacın yok: push origin --delete experiment ile uzak depodan sil.',
   'practice.ex16.title': 'Bir merge çakışmasını çözmek',
   'practice.ex16.goal': 'main ve feature ayrıldıklarından beri ikisi de login.js dosyasını değiştirdi. feature dalını merge ile main dalına birleştir: git bir çakışmada durur. status çıktısına bak (login.js both modified olarak görünür), add login.js ile çözüldü olarak işaretle ve birleştirmeyi commit ile bitir. Kafan karışırsa merge --abort onu iptal eder.',
+  'practice.ex17.title': 'Testleri bozan commit’i bulma',
+  'practice.ex17.goal': 'main’deki bir commit testleri bozdu ve npm test yalnızca bulunduğunuz yerde başarısız olup olmadıklarını söylüyor. Onu bisect ile bulun: bisect start, bisect bad (burada başarısızlar) ve bisect good HEAD~10 (orada geçiyorlardı). Git sizi ortaya götürür: her durakta npm test çalıştırın ve suçluyu söyleyene kadar bisect good veya bisect bad ile işaretleyin. bisect reset ile geri dönün.',
   'practice.share': 'Alıştırma bağlantısını kopyala',
   'practice.link': 'Alıştırma bağlantısı',
   'practice.copied': 'Bağlantı kopyalandı.',

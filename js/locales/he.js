@@ -801,6 +801,8 @@ GB.i18n.define('he', {
   'practice.ex15.goal': 'Ana מיזגה את feature לתוך origin/main ומחקה את הענף במאגר המרוחק, אבל עדיין רואים את origin/feature. הביאו את המיזוג שלה ל-main עם pull, הסירו את origin/feature הישן עם fetch --prune ומחקו את feature עם branch -d. גם את experiment כבר לא צריך: מחקו אותו מהמאגר המרוחק עם push origin --delete experiment.',
   'practice.ex16.title': 'פתרון התנגשות ב-merge',
   'practice.ex16.goal': 'גם main וגם feature שינו את login.js מאז שנפרדו. מזגו את feature לתוך main עם merge: git ייעצר בהתנגשות. הסתכלו ב-status (login.js מופיע כ-both modified), סמנו אותו כפתור עם add login.js וסיימו את המיזוג עם commit. אם הסתבכתם, merge --abort מבטל אותו.',
+  'practice.ex17.title': 'למצוא את ה־commit ששבר את הבדיקות',
+  'practice.ex17.goal': 'אחד ה־commits ב־main שבר את הבדיקות, ו־npm test אומר רק אם הן נכשלות במקום שבו אתם נמצאים. מצאו אותו עם bisect: הריצו bisect start, אחר כך bisect bad (כאן הן נכשלות) ו־bisect good HEAD~10 (שם הן עברו). git מעביר אתכם לאמצע: בכל עצירה הריצו npm test וסמנו bisect good או bisect bad עד שהאשם ייקרא בשמו. חזרו עם bisect reset.',
   'practice.share': 'העתקת קישור התרגיל',
   'practice.link': 'קישור התרגיל',
   'practice.copied': 'הקישור הועתק.',

@@ -103,7 +103,8 @@ mantenimiento.
 
 ### Lo que no cambia, por mucho alcance que dé
 
-- App estática, sin compilación y sin servidor propio. Lo que el navegador no permite (leer un repo
+- App estática, sin compilación y sin servidor propio (la copia que se publica se puede empaquetar aparte con
+  `tools/empaquetar.mjs`: respuesta de Benjamin en #438, «solo al publicar»). Lo que el navegador no permite (leer un repo
   local, llamar a un webhook sin CORS) va en la app de escritorio.
 - La CSP sigue cerrada: un servidor nuevo se suma a `connect-src` (o a la directiva que toque) solo
   si es la API que la función necesita. Sin CDN y sin telemetría. La única excepción es el reporte de errores
@@ -275,7 +276,9 @@ cada iteración lo repite (`node tools/loop.mjs --salud` lo imprime) y se quita 
    jobs. `node tools/loop.mjs --publicado` lo comprueba en cada iteración. Desde el 2026-10-27 el loop
    fusiona en `dev` y `master` es el release: la web muestra lo nuevo cuando promovés `dev` a `master`
    (un PR `dev` → `master` con commit de merge); la línea `Release:` de `--salud` dice cuántos merges
-   faltan.
+   faltan. Desde el 2026-12-22 (#438), para publicar la copia empaquetada en lugar de los archivos
+   sueltos, `node tools/empaquetar.mjs --salida=<carpeta>` y servir esa carpeta (por ejemplo, desde una rama
+   `gh-pages` con Source: `gh-pages`): de dónde sirve Pages lo decidís vos.
 2. **Ramas viejas** (desde 2026-10-13). Las ramas `claude/*`, `ccr-*` y `permisos-claude` no son del loop:
    `node tools/loop.mjs --salud` dice cuáles ya están fusionadas o contenidas en dev y cuáles tienen
    trabajo sin fusionar (11 y 19 el 2026-10-25). Borrarlas o fusionarlas es tuyo: el loop nunca toca
@@ -761,3 +764,18 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1107 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 39 e2e en verde.
 - **Siguiente:** iteración 357, expansión: ítem 252 (Avisos a una sala de Matrix, Salidas)
+
+### 2026-12-22 · Iteración 357 · Expansión · Plataformas
+
+- **Capacidad nueva: la copia empaquetada para publicar** (pedido bfigueroa99/GraphBranch#438, su GB-7: Benjamin respondió hoy «sí a empaquetar y minificar, solo al publicar»; primer tramo). `node tools/empaquetar.mjs --salida=<carpeta>` arma en otra carpeta la copia que se sube a la web, sin tocar el repo, que sigue estático y sin compilación: los 56 scripts que `index.html` carga en el `<body>` van en uno solo (`js/graphbranch.js`, en el mismo orden y cada uno entero, sin envolverlos: d3 y Three.js dejan sus globales como siempre; un `;` en su línea entre archivo y archivo, y otro arriba para que un `'use strict'` no valga para todos), así que al abrir la página pide 2 scripts en lugar de 57; `js/i18n.js` queda en el `<head>`, porque ubica los idiomas por su propia dirección. `css/styles.css` va minificado con un tokenizador propio (de 199 KB a 144 KB: sin comentarios ni espacios de sobra alrededor de `{ } ; ,`, con las cadenas, `url()` y los espacios que importan intactos). El `sw.js` de la copia guarda el paquete en lugar de los archivos sueltos, que no van; los idiomas, las fuentes, los íconos y `js/sentry.js` (a demanda) quedan igual. Solo copia lo que se publica y git sigue, no pisa una carpeta con algo, no escribe en el repo (tampoco por un enlace simbólico) y no deja una carpeta a medias. Queda, para la entrega siguiente del pedido: minificar el JavaScript (sin dependencias nuevas, con un tokenizador propio); y para Benjamin, de dónde sirve Pages la copia (Para Benjamin, punto 1). La directiva («Lo que no cambia») dice ahora que la copia que se publica se puede empaquetar aparte.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/empaquetar.test.mjs`, 5: qué scripts entran y en qué orden, que juntos corren igual (con un comentario final y un `'use strict'`), el CSS minificado (un caso con cadenas, `url()`, `calc()`, `@media`, `a :hover` y un comentario entre dos selectores; y la hoja de verdad con las mismas llaves y comillas), el `sw.js` con el paquete, y la copia de verdad servida y abierta en Chromium: la demo dibuja su grafo sin errores de consola, la página pide solo el paquete y `js/i18n.js`, y el service worker se instala y guarda el paquete. Sin la herramienta, el archivo de pruebas no carga.
+- README: «Publicar en GitHub Pages» cuenta la copia empaquetada (qué hace, qué no y que servirla lo decide Benjamin), la Estructura y Pruebas.
+- QA: Sin conexión e instalable: el service worker de la copia, instalado en Chromium con su lista (un archivo de la lista que faltara lo haría fallar) y la prueba de que cada archivo de su lista está en la copia; consola limpia y CSP: la demo de la copia, sin errores y con nada que salga de la máquina; la página del repo no cambia (la puerta entera); auditoría: con la puerta (sobre la página del repo).
+- Skills: "bundle minify static site" → descartadas: bfigueroa99/skillsf99@vite-patterns (pide Vite, una dependencia nueva), bfigueroa99/skillsf99@replica-deploy (despliega una réplica, no empaqueta una página estática), bfigueroa99/skillsf99@technical-seo (no es de empaquetar)
+- Guías: ninguna: sigue a `tools/sentry-web.mjs`, la otra herramienta que trabaja sobre la copia que se publica.
+- OMC: plan=— · revisión=8 hallazgos (5 arreglados, 3 dichos), de un revisor en subagente sobre `git diff origin/dev...HEAD` en los dos ejes (la hoja de verdad y la minificada, cargadas en Chromium: 1496 reglas y ninguna distinta; un archivo sintético con cadenas con comillas escapadas, selectores de atributo, `!important`, combinadores, `@supports`, `@container`, `@layer`, `&`, `:is()`, escapes, `1 / 2` y `12px/1.4`, equivalente; solo `js/i18n.js` usa `document.currentScript`; ningún archivo tiene `'use strict'` ni `const`, `let` o `class` arriba de todo; la app de escritorio no cambia), sin CRITICAL ni HIGH: MEDIUM, el `;}` se quitaba también adentro de una cadena (ahora solo fuera, con prueba); LOW, `url("a)b.png")` se cortaba en el primer paréntesis (ahora lee la cadena, con prueba); LOW, se copiaba el árbol de trabajo y no lo que git sigue (ahora `git ls-files`); LOW, un enlace simbólico hacia `js/` pasaba la guarda (ahora se mira la ruta de verdad, con prueba) y un fallo a mitad dejaba la carpeta (ahora se borra, con prueba); LOW, la espera del service worker en la prueba no tenía tope (15 s); MEDIUM, en la web Sentry nombraría el paquete y no cada archivo, y el mismo fallo se agruparía distinto que en escritorio (dicho en el README: va con el mapa de fuentes, en la entrega de minificar el JavaScript); MEDIUM, un script que falla al cargar ya no deja correr los siguientes (dicho en el README; hoy no hay ninguno); LOW, los valores de las variables CSS pierden espacios alrededor de `,` (dicho: siguen valiendo) · verificación=—
+- Reclamo: loop/357, sin colisión
+- Issues: pedido bfigueroa99/GraphBranch#438 (a medias: falta minificar el JavaScript)
+- Validado: 1112 pruebas (`node --test`), frontera, smoke, i18n (0 errores) en verde; e2e no corridas (no toca la página ni el escritorio).
+- **Siguiente:** iteración 358, expansión: ítem 252 (Avisos a una sala de Matrix, Salidas)
+

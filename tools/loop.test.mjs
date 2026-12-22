@@ -2132,6 +2132,17 @@ describe('la guardia y la frontera (el arnés)', () => {
     assert.equal(decide('git push', 'dev'), 2);
   });
 
+  test('la guardia sigue la rama que cambia el mismo comando', () => {
+    // la v3 juzgaba el push contra la rama de antes del comando: parada en loop/234, los cuatro llegaban a master o a dev
+    for (const c of ['git switch master && git push', 'git checkout dev && git push origin HEAD', 'git checkout -B master origin/dev; git push', 'git push origin HEAD:{master,loop/234}']) {
+      assert.equal(decide(c), 2, `la guardia deja pasar «${c}»`);
+    }
+    // y lo que la iteración sí hace después de cambiar de rama sigue pasando
+    for (const c of ['git switch loop/234 && git push', 'git checkout -b loop/235 && git push -u origin loop/235']) {
+      assert.equal(decide(c, 'master'), 0, `la guardia frena «${c}»`);
+    }
+  });
+
   test('npm run check corre la frontera después de node --test y antes de las traducciones', () => {
     const fuente = readFileSync(join(root, 'tools', 'check.mjs'), 'utf8');
     const i = (re) => fuente.search(re);

@@ -94,7 +94,7 @@
         this.emit('update', { activities: res.undone ? [] : this.activities(before), initial: false });
       } else if (res.changed) this.sync();
       // deshacer no resuelve un ejercicio: vuelve a un estado que ya se tuvo, y no se anota como resuelto
-      return { ...res, solved: res.undone ? this.exercise.done(this.git) : this.check() };
+      return { ...res, solved: res.undone ? false : this.check() };
     }
 
     /** Qué pasó con cada rama: nueva, borrada, renombrada, con commits nuevos o reescrita. */

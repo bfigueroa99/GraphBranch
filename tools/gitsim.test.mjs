@@ -2323,7 +2323,7 @@ test('undo deshace un commit: la rama, lo preparado y el reflog vuelven a como e
   assert.deepEqual(plain(r.work), []);
 });
 
-test('undo deshace un merge, también uno que paró en un conflicto', () => {
+test('undo deshace un merge, también uno a medias (--no-commit)', () => {
   const r = start(1, NOW);
   const main = r.branches.get('main');
   assert.ok(r.run('merge feature').ok);

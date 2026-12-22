@@ -165,6 +165,9 @@ export function minifyJs(src, { lines = null } = {}) {
   if (lines) lines.length = 0;
   let gap = ''; // '' nada, ' ' espacio, '\n' salto: lo que había entre la pieza anterior y la que sigue
   let last = ''; // la última pieza significativa, para saber si un / es división o una expresión regular
+  const recent = []; // las últimas piezas (para un ++ o -- de después: i++ / 2)
+  const parens = []; // por cada ( abierta: si es la de un if, while, for o with (tras su ) puede venir una regex)
+  let closedCtrl = false; // la última pieza fue la ) de un if, while, for o with
   const braces = []; // por cada { abierta: 'tpl' si es la ${ de una plantilla, 'code' si no
   const word = (c) => /[\w$\u0080-\uffff]/.test(c);
   const emit = (tok) => {
@@ -175,11 +178,15 @@ export function minifyJs(src, { lines = null } = {}) {
       if (gap === '\n') {
         out.push('\n');
         lines?.push(line);
-      } else if ((word(a) && word(b)) || (a === '+' && b === '+') || (a === '-' && b === '-') || (a === '/' && b === '/') || (/\d/.test(a) && b === '.') || (a === '.' && /\d/.test(b))) out.push(' ');
+      } else if ((word(a) && word(b)) || (a === '+' && b === '+') || (a === '-' && b === '-') || (a === '/' && b === '/') || (a === '<' && b === '!') || (/\d/.test(a) && b === '.') || (a === '.' && /\d/.test(b)) || (prev[0] === '/' && prev.length > 1 && word(b))) out.push(' '); // a<!--b sería un comentario; /a/ in o, unas banderas
     } else if (!out.length) lines?.push(line);
     gap = '';
     out.push(tok);
+    closedCtrl = tok === ')' && parens.pop() === true;
+    if (tok === '(') parens.push(['if', 'while', 'for', 'with'].includes(last));
     last = tok;
+    recent.push(tok);
+    if (recent.length > 3) recent.shift();
     // una plantilla o un comentario /*! de varias líneas: cada línea suya sigue a la del original
     const nl = (tok.match(/\n/g) || []).length;
     for (let k = 1; k <= nl; k++) lines?.push(line + k);
@@ -190,8 +197,14 @@ export function minifyJs(src, { lines = null } = {}) {
     if (last[0] === '"' || last[0] === "'") return false; // una cadena: un valor
     if (last[0] === '`' || (last[0] === '}' && last.length > 1)) return last.endsWith('${'); // una plantilla, o su ${
     if (last[0] === '/' && last.length > 1) return false; // una expresión regular
-    if (/[\w$]$/.test(last)) return /^[A-Za-z_$][\w$]*$/.test(last) && KEYWORDS_BEFORE_EXPR.has(last); // nombre o número
-    return last !== ')' && last !== ']';
+    if (word(last[last.length - 1])) return !/^\d/.test(last) && KEYWORDS_BEFORE_EXPR.has(last); // nombre o número
+    if (last === ')') return closedCtrl; // if (x) /re/.test(y): tras la ) de un if, while, for o with
+    // i++ / 2: un ++ o -- que sigue a un valor termina ese valor
+    if ((last === '+' || last === '-') && recent.length >= 3 && recent[1] === last) {
+      const before = recent[0];
+      if (word(before[before.length - 1]) || before === ')' || before === ']') return false;
+    }
+    return last !== ']';
   };
   /** Lee una plantilla desde `i` (en el ` o justo tras el } de un ${…}) hasta su ` de cierre o el próximo ${. */
   const template = (i) => {
@@ -236,7 +249,7 @@ export function minifyJs(src, { lines = null } = {}) {
       let j = i + 1;
       while (j < src.length && src[j] !== c) {
         if (src[j] === '\n') throw new Error('cadena sin cerrar');
-        j += src[j] === '\\' ? 2 : 1;
+        j += src[j] === '\\' ? (src[j + 1] === '\r' && src[j + 2] === '\n' ? 3 : 2) : 1; // \ al final de una línea CRLF
       }
       emit(src.slice(i, j + 1));
       i = j + 1;

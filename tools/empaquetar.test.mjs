@@ -243,3 +243,22 @@ test('el mapa de fuentes lleva cada línea del paquete a su archivo y su línea'
   assert.equal(out[where.indexOf('a.js:5')], 'var b=2');
   assert.equal(out[where.indexOf('../vendor/v.js:2')], 'var w=2;');
 });
+
+test('minifyJs: los bordes que encontró la revisión corren igual que el original', () => {
+  const cases = [
+    "var y='a b'; var r1; if (y) / b/.test(y) ? r1 = 1 : r1 = 2", // una regex tras la ) de un if
+    'var r2 = /a/ instanceof RegExp', // una palabra tras una regex no se pega a sus banderas
+    "var o={a:1}; var r3 = 'a' in o && /a/ in {'/a/':1}",
+    'var b=5; var r4 = 3 < !--b', // a<!--b sería un comentario
+    'var i=4; var r5 = i++ / 2\nvar r6 = r5 / 2', // una división tras un ++ de después
+    'var añ=6, bb=2; var r7 = añ / bb', // un nombre que termina en una letra no ASCII
+    "var r8 = 'a\\\r\n b'", // una \ al final de una línea CRLF, adentro de una cadena
+    "var r9; for (var k=0;k<1;k++) /x/.test('x') && (r9 = 1)",
+  ];
+  const run = (code) => {
+    const ctx = vm.createContext({});
+    vm.runInContext(code, ctx);
+    return JSON.stringify(Object.fromEntries(Object.entries(ctx).filter(([k]) => /^r\d/.test(k))));
+  };
+  for (const c of cases) assert.equal(run(minifyJs(c)), run(c), c);
+});

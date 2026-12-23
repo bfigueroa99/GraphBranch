@@ -774,6 +774,8 @@ GB.i18n.define('tr', {
   'practice.ex18.goal': 'feature\'da üç küçük commit var ve main\'de yalnızca bir tane istiyorsun. Değişikliklerini merge --squash feature ile getir: HEAD yerinden oynamaz ve her şey hazırlanmış olur. status ile bak, commit -m "Add profile page" ile kaydet. Normal bir merge ile karşılaştır: commit\'in tek bir ebeveyni vardır ve git\'e göre feature hâlâ birleştirilmemiştir (branch -d reddeder).',
   'practice.ex19.title': 'Başka bir daldan çıkan dalı taşı: rebase --onto',
   'practice.ex19.goal': 'fix, henüz hazır olmayan feature dalından çıktı ve iki commit’inin ona ihtiyacı yok. log --oneline main..fix ile ne taşıdığına bak ve rebase --onto main feature fix ile yalnızca kendi commit’lerini main üzerine al: yeni taban, nereden sayılacağı ve dal. log komutunu yinele: yalnızca iki commit’i kalır, feature da olduğu yerdedir.',
+  'practice.ex20.title': 'Önceki bir commit’i düzeltme: --autosquash',
+  'practice.ex20.goal': 'feature dalındaki ikinci commit’in testi, totals.test.js, eksik; dosya klasörde ayrı duruyor. add . ile hazırla ve commit --fixup HEAD~1 ile o commit’e yönelt. Sonra rebase -i --autosquash main onu içine katar: aynı üç commit kalır ve ikincisinin artık testi vardır.',
   'practice.share': 'Alıştırma bağlantısını kopyala',
   'practice.link': 'Alıştırma bağlantısı',
   'practice.copied': 'Bağlantı kopyalandı.',

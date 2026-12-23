@@ -782,6 +782,8 @@ GB.i18n.define('ro', {
   'practice.ex18.goal': 'feature are trei commituri mici și pe main vrei doar unul. Adu-i modificările cu merge --squash feature: HEAD nu se mișcă și totul rămâne pregătit. Verifică cu status și salvează cu commit -m "Add profile page". Compară cu un merge obișnuit: commitul are un singur părinte și, pentru git, feature încă nu este îmbinată (branch -d refuză).',
   'practice.ex19.title': 'Mutarea unei ramuri ieșite din alta: rebase --onto',
   'practice.ex19.goal': 'fix a ieșit din feature, care nu e gata încă, iar cele două commituri ale ei nu au nevoie de ea. Vezi ce conține cu log --oneline main..fix și mută pe main doar pe ale ei cu rebase --onto main feature fix: noua bază, de unde se numără și ramura. Repetă log: rămân doar cele două commituri ale ei, iar feature e unde era.',
+  'practice.ex20.title': 'Repară un commit mai vechi: --autosquash',
+  'practice.ex20.goal': 'Celui de-al doilea commit din feature îi lipsește testul, totals.test.js, care stă liber în dosar. Pregătește-l cu add . și îndreaptă-l spre acel commit cu commit --fixup HEAD~1. Apoi rebase -i --autosquash main îl contopește cu el: rămân aceleași trei commituri, iar al doilea are acum testul.',
   'practice.share': 'Copiază linkul exercițiului',
   'practice.link': 'Linkul exercițiului',
   'practice.copied': 'Link copiat.',

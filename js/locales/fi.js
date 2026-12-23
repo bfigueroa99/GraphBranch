@@ -774,6 +774,8 @@ GB.i18n.define('fi', {
   'practice.ex18.goal': 'feature-haarassa on kolme pientä committia, ja haluat mainiin vain yhden. Tuo sen muutokset komennolla merge --squash feature: HEAD ei liiku ja kaikki jää valmiiksi. Katso tilanne komennolla status ja tallenna se komennolla commit -m "Add profile page". Vertaa tavalliseen mergeen: commitilla on vain yksi vanhempi, ja gitin mielestä featurea ei ole vielä yhdistetty (branch -d kieltäytyy).',
   'practice.ex19.title': 'Siirrä haara, joka lähti toisesta: rebase --onto',
   'practice.ex19.goal': 'fix lähti feature-haarasta, joka ei ole vielä valmis, eivätkä sen kaksi commitia tarvitse sitä. Katso komennolla log --oneline main..fix, mitä siinä on, ja siirrä vain sen omat main-haaran päälle komennolla rebase --onto main feature fix: uusi pohja, mistä lasketaan ja haara. Toista log: jäljellä ovat vain sen kaksi commitia, ja feature on paikallaan.',
+  'practice.ex20.title': 'Korjaa aiempi commit: --autosquash',
+  'practice.ex20.goal': 'Haaran feature toisesta commitista puuttuu sen testi, totals.test.js, joka on irrallaan kansiossa. Valmistele se komennolla add . ja kohdista se tuohon committiin komennolla commit --fixup HEAD~1. Sitten rebase -i --autosquash main yhdistää sen siihen: samat kolme committia jäävät, ja toisella on nyt testinsä.',
   'practice.share': 'Kopioi tehtävän linkki',
   'practice.link': 'Tehtävän linkki',
   'practice.copied': 'Linkki kopioitu.',

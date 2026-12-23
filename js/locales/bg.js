@@ -774,6 +774,8 @@ GB.i18n.define('bg', {
   'practice.ex18.goal': 'feature има три малки commit-а, а в main искаш само един. Вземи промените му с merge --squash feature: HEAD не се мести и всичко остава подготвено. Прегледай го със status и го запази с commit -m "Add profile page". Сравни с обикновено сливане: commit-ът има един родител и за git feature още не е слят (branch -d отказва).',
   'practice.ex19.title': 'Преместване на клон, излязъл от друг: rebase --onto',
   'practice.ex19.goal': 'fix излезе от feature, който още не е готов, а двата му комита не се нуждаят от него. Виж какво носи с log --oneline main..fix и премести върху main само неговите с rebase --onto main feature fix: новата основа, откъде се брои и клонът. Повтори log: остават само двата му комита, а feature си е на мястото.',
+  'practice.ex20.title': 'Поправи по-стар commit: --autosquash',
+  'practice.ex20.goal': 'На втория commit във feature му липсва тестът, totals.test.js, който стои свободно в папката. Подготви го с add . и го насочи към този commit с commit --fixup HEAD~1. После rebase -i --autosquash main го слива с него: остават същите три commit-а, а вторият вече има своя тест.',
   'practice.share': 'Копиране на връзката към упражнението',
   'practice.link': 'Връзка към упражнението',
   'practice.copied': 'Връзката е копирана.',

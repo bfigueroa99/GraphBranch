@@ -3853,6 +3853,24 @@ if (seccion('Varios repos a la vez'))
     if (lleva(await run('log --oneline main..fix')) !== 2) throw new Error('fix no quedó con lo suyo');
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
+  await step(lab, 'el ejercicio de rebase --autosquash: el arreglo entra en el segundo commit y quedan los tres de antes', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=20`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('--autosquash'), null, { timeout: T(5000) });
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('el ejercicio parte resuelto');
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log').textContent.includes(s), sale, { timeout: T(5000) }).catch(() => {
+        throw new Error(`«${cmd}» no dijo «${sale}»`);
+      });
+    };
+    await run('add .', 'add .');
+    await run('commit --fixup HEAD~1', 'fixup! Add cart totals');
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('con el arreglo suelto ya sale resuelto');
+    await run('rebase -i --autosquash main', 'Successfully rebased and updated refs/heads/feature.');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
   await step(lab, 'el ejercicio de merge --squash: lo de la rama queda preparado sin mover el grafo, y un commit de un solo padre lo guarda', async () => {
     await lab.goto(`${base}/index.html?lang=es&practice=18`);
     await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });

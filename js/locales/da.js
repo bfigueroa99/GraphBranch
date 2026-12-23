@@ -774,6 +774,8 @@ GB.i18n.define('da', {
   'practice.ex18.goal': 'feature har tre små commits, og du vil kun have ét på main. Hent dens ændringer med merge --squash feature: HEAD flytter sig ikke, og alt ligger klar. Se på det med status, og gem det med commit -m "Add profile page". Sammenlign med et almindeligt merge: commit\'et har én forælder, og for git er feature stadig ikke flettet (branch -d nægter).',
   'practice.ex19.title': 'Flyt en gren, der udgik fra en anden: rebase --onto',
   'practice.ex19.goal': 'fix udgik fra feature, som ikke er klar endnu, og dens to commits har ikke brug for den. Se, hvad den indeholder, med log --oneline main..fix, og flyt kun dens egne over på main med rebase --onto main feature fix: den nye base, hvorfra der tælles, og grenen. Kør log igen: kun dens to commits er tilbage, og feature er, hvor den var.',
+  'practice.ex20.title': 'Ret et tidligere commit: --autosquash',
+  'practice.ex20.goal': 'Det andet commit på feature mangler sin test, totals.test.js, som ligger løst i mappen. Klargør den med add . og ret den mod det commit med commit --fixup HEAD~1. Derefter smelter rebase -i --autosquash main den ind i det: de samme tre commits er tilbage, og det andet har nu sin test.',
   'practice.share': 'Kopiér opgavens link',
   'practice.link': 'Opgavens link',
   'practice.copied': 'Link kopieret.',

@@ -6424,3 +6424,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1174 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 386, expansión: ítem 273 (Práctica: `log -n` y rangos `a..b`, Público)
+
+### 2026-12-23 · Iteración 386 · Expansión · Público
+
+- **Capacidad nueva: `log -n` y rangos en la práctica de git** (ítem 273 de la hoja de ruta). `log -3`, `-n 3`, `--max-count=3`, `a..b`, `a...b` y `^a`, con y sin `--graph`: «qué tiene mi rama que no tenga main» ya se pregunta como en git.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitsim.test.mjs`, «log -n y los rangos dan lo mismo que git» (la salida de git 2.43 para la misma historia).
+- README: la práctica, Pruebas y Límites (un `-n` que no es un número se niega, donde git lo lee como 0).
+- QA: la prueba contra git; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git learning exercise" → descartadas: bfigueroa99/skillsf99@continuous-learning-v2 (aprende de las sesiones del agente)
+- Guías: ninguna: sigue a los otros comandos de la práctica.
+- OMC: plan=— · revisión=sí, junto con la del ítem 274 (cuenta en la 385), de un revisor en subagente en los dos ejes · verificación=—
+- Reclamo: loop/386, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1175 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (intermitente, en verde al repetir su sección: «avisos en mazo: el más nuevo entero y los anteriores asomando detrás,…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 387, mantenimiento · QA: pendiente 15 (Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/loca…)

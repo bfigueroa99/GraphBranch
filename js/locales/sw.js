@@ -774,6 +774,8 @@ GB.i18n.define('sw', {
   'practice.ex18.goal': 'feature ina commit tatu ndogo na unataka moja tu kwenye main. Lete mabadiliko yake kwa merge --squash feature: HEAD haisogei na kila kitu kiko tayari. Kitazame kwa status na ukihifadhi kwa commit -m "Add profile page". Linganisha na merge ya kawaida: commit ina mzazi mmoja tu na, kwa git, feature bado haijaunganishwa (branch -d inakataa).',
   'practice.ex19.title': 'Hamisha tawi lililotoka kwenye jingine: rebase --onto',
   'practice.ex19.goal': 'fix ilitoka kwenye feature, ambayo bado haiko tayari, na commit zake mbili haziihitaji. Tazama ilicho nacho kwa log --oneline main..fix kisha uhamishie main zake pekee kwa rebase --onto main feature fix: msingi mpya, mahali pa kuanza kuhesabu, na tawi. Rudia log: zimebaki commit zake mbili tu, na feature iko palepale.',
+  'practice.ex20.title': 'Rekebisha commit ya awali: --autosquash',
+  'practice.ex20.goal': 'Commit ya pili ya feature inakosa jaribio lake, totals.test.js, lililo peke yake kwenye folda. Liandae kwa add . na ulielekeze kwenye commit hiyo kwa commit --fixup HEAD~1. Kisha rebase -i --autosquash main huliunganisha humo: zinabaki commit tatu zilezile, na ya pili sasa ina jaribio lake.',
   'practice.share': 'Nakili kiungo cha zoezi',
   'practice.link': 'Kiungo cha zoezi',
   'practice.copied': 'Kiungo kimenakiliwa.',

@@ -785,6 +785,8 @@ GB.i18n.define('pl', {
   'practice.ex18.goal': 'feature ma trzy małe commity, a na main chcesz tylko jeden. Przenieś jej zmiany poleceniem merge --squash feature: HEAD się nie rusza, a wszystko jest przygotowane. Obejrzyj to przez status i zapisz przez commit -m "Add profile page". Porównaj ze zwykłym merge: commit ma jednego rodzica, a dla gita feature nadal nie jest scalona (branch -d odmawia).',
   'practice.ex19.title': 'Przeniesienie gałęzi, która wyszła z innej: rebase --onto',
   'practice.ex19.goal': 'fix wyszła z feature, która nie jest jeszcze gotowa, a jej dwa commity jej nie potrzebują. Zobacz, co zawiera, przez log --oneline main..fix i przenieś na main tylko jej własne przez rebase --onto main feature fix: nowa baza, skąd liczyć i gałąź. Powtórz log: zostały tylko jej dwa commity, a feature jest tam, gdzie była.',
+  'practice.ex20.title': 'Popraw wcześniejszy commit: --autosquash',
+  'practice.ex20.goal': 'Drugiemu commitowi na feature brakuje testu, totals.test.js, który leży luzem w folderze. Przygotuj go przez add . i skieruj do tego commita przez commit --fixup HEAD~1. Potem rebase -i --autosquash main wtapia go w niego: zostają te same trzy commity, a drugi ma już swój test.',
   'practice.share': 'Kopiuj link do ćwiczenia',
   'practice.link': 'Link do ćwiczenia',
   'practice.copied': 'Skopiowano link.',

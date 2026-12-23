@@ -377,6 +377,60 @@ test('rebase: repite los commits propios encima, sin fusiones y sin tocar la otr
   assert.deepEqual(plain(r.run('rebase main').lines), ['Current branch feature is up to date.']);
 });
 
+test('commit --fixup y rebase --autosquash (ítem 280): el arreglo entra en el commit que corrige, sin su mensaje', () => {
+  const r = new Repo({ now: NOW });
+  run(r, 'commit -m m0', 'checkout -b feature');
+  for (const n of [1, 2, 3]) run(r, `touch --new f${n}.js`, 'add .', `commit -m c${n}`);
+  const [c3, , c1] = r.log(r.headSha);
+  // lo mismo que git 2.43: el mensaje nombra al commit por su titular, y -m va debajo
+  run(r, 'touch f2.js', 'touch --new t2.js', 'add .', 'commit --fixup HEAD~1');
+  assert.equal(r.subject(r.headSha), 'fixup! c2');
+  run(r, 'commit --fixup HEAD~1 -m extra');
+  assert.equal(r.commits.get(r.headSha).message, 'fixup! c3\n\nextra');
+  run(r, 'commit --fixup HEAD~1');
+  assert.equal(r.subject(r.headSha), 'fixup! fixup! c2');
+  const tip = r.headSha;
+  assert.ok(r.run('rebase -i --autosquash main').ok);
+  const own = r.log(r.headSha, r.ancestors(r.branches.get('main'))).map((s) => r.commits.get(s));
+  assert.deepEqual(plain(own.map((c) => c.message)), ['c3', 'c2', 'c1']);
+  assert.deepEqual(plain(own.map((c) => c.files)), [['f3.js'], ['f2.js', 't2.js'], ['f1.js']]);
+  assert.deepEqual(plain(own[1].added), ['f2.js', 't2.js'], 'el arreglo de un archivo que ese commit creó no deja de crearlo');
+  assert.equal(own[2].sha, c1, 'lo de antes del commit corregido no se rehace');
+  assert.notEqual(own[0].sha, c3);
+  assert.equal(r.dirty().length, 0);
+  // ORIG: nada se pierde, se vuelve con el reflog
+  assert.ok(r.run('reset --hard HEAD@{1}').ok);
+  assert.equal(r.headSha, tip);
+
+  // sobre otra base, y sin -i (git desde la 2.44); lo que corrige algo de fuera de la lista queda como commit
+  const o = new Repo({ now: NOW });
+  run(o, 'commit -m m0', 'checkout -b feature', 'commit -m a', 'commit --fixup main', 'commit --fixup HEAD~1', 'checkout main', 'commit -m m1', 'checkout feature', 'rebase --autosquash main');
+  assert.deepEqual(plain(o.log(o.headSha).map((s) => o.subject(s))), ['fixup! m0', 'a', 'm1', 'm0']);
+
+  // borrar en el arreglo lo que el commit creó, y reponer lo que borró
+  const b = new Repo({ now: NOW });
+  run(b, 'touch --new x.js y.js', 'add .', 'commit -m m0', 'checkout -b feature', 'touch --new z.js', 'add .', 'git rm x.js', 'commit -m c', 'git rm z.js', 'touch --new x.js', 'add .', 'commit --fixup HEAD', 'rebase -i --autosquash main');
+  assert.equal(b.subject(b.headSha), 'c');
+  assert.deepEqual(plain([b.commits.get(b.headSha).files, b.commits.get(b.headSha).added ?? [], b.commits.get(b.headSha).removed ?? []]), [['x.js'], [], []]);
+
+  // titulares repetidos (el primero), por sha también de otro arreglo, y un renombre: un solo archivo cambiado
+  const m = new Repo({ now: NOW });
+  run(m, 'commit -m m0', 'checkout -b feature', 'touch --new a.js', 'add .', 'commit -m igual', 'commit -m igual', 'touch --new f.js', 'add .', 'commit --fixup HEAD');
+  run(m, `commit -m "fixup! ${m.short(m.headSha)}"`, 'git mv a.js b.js', `commit -m "fixup! ${m.short(m.headSha)}"`, 'checkout main', 'rebase -i --autosquash main feature');
+  assert.equal(m.head.branch, 'feature');
+  const [otro, junto] = m.log(m.headSha).map((s) => m.commits.get(s));
+  assert.deepEqual(plain([otro.message, otro.files ?? [], junto.message, junto.files, junto.removed ?? [], m.changedCount(junto.sha)]), ['igual', [], 'igual', ['f.js', 'b.js'], [], 2]);
+
+  for (const [cmd, says] of [
+    ['commit --fixup nope', "fatal: could not lookup commit 'nope'"],
+    ['commit --fixup', "error: option `fixup' requires a value"],
+  ]) {
+    const bad = b.run(cmd);
+    assert.equal(bad.ok, false, cmd);
+    assert.equal(bad.lines[0], says);
+  }
+});
+
 test('rebase (ítem 276): lo que quedó a medias no cruza a la otra rama, y -i sobre un ancestro también se detiene', () => {
   const r = new Repo({ now: NOW });
   run(r, 'commit -m m0', 'checkout -b feature', 'commit -m f1', 'checkout -b fix', 'commit -m x1', 'commit -m x2', 'checkout main', 'commit -m m1', 'cherry-pick -n feature', 'reset --hard');
@@ -503,6 +557,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['bisect start', 'bisect bad', 'bisect good HEAD~10', 'bisect good', 'bisect bad', 'bisect bad', 'bisect reset'],
     ['merge --squash feature', 'status', 'commit -m "Add profile page"'],
     ['log --oneline main..fix', 'rebase --onto main feature fix', 'log --oneline main..fix'],
+    ['add .', 'commit --fixup HEAD~1', 'log --oneline main..feature', 'rebase -i --autosquash main'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -1389,7 +1444,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('16')), { index: 15 });
   assert.deepEqual(plain(decodeExercise('17')), { index: 16 });
   assert.deepEqual(plain(decodeExercise('19')), { index: 18 });
-  for (const bad of ['0', '20', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('20')), { index: 19 });
+  for (const bad of ['0', '21', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {

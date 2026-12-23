@@ -774,6 +774,8 @@ GB.i18n.define('es', {
   'practice.ex18.goal': 'feature lleva tres commits chicos y quieres uno solo en main. Trae sus cambios con merge --squash feature: HEAD no se mueve y todo queda preparado. Míralo con status y guárdalo con commit -m "Add profile page". Compara con un merge normal: el commit tiene un solo padre y, para git, feature sigue sin fusionar (branch -d se niega).',
   'practice.ex19.title': 'Mover una rama que salió de otra: rebase --onto',
   'practice.ex19.goal': 'fix salió de feature, que todavía no está lista, y sus dos commits no la necesitan. Mira qué lleva con log --oneline main..fix y pasa a main solo los suyos con rebase --onto main feature fix: la base nueva, desde dónde se cuenta y la rama. Repite el log: quedan solo sus dos commits, y feature sigue donde estaba.',
+  'practice.ex20.title': 'Arreglar un commit de más atrás: --autosquash',
+  'practice.ex20.goal': 'Al segundo commit de feature le faltó su prueba, totals.test.js, que está suelta en la carpeta. Prepárala con add . y apúntala a ese commit con commit --fixup HEAD~1. Después, rebase -i --autosquash main la junta con él: quedan los mismos tres commits, y el segundo ya trae su prueba.',
   'practice.share': 'Copiar enlace del ejercicio',
   'practice.link': 'Enlace del ejercicio',
   'practice.copied': 'Enlace copiado.',

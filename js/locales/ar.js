@@ -873,6 +873,8 @@ GB.i18n.define('ar', {
   'practice.ex18.goal': 'في feature ثلاثة commits صغيرة وتريد واحدًا فقط في main. اجلب تغييراته باستخدام merge --squash feature: لا يتحرك HEAD ويبقى كل شيء مجهزًا. راجعه بـ status واحفظه بـ commit -m "Add profile page". قارنه بدمج عادي: لهذا الـ commit أب واحد، وبالنسبة إلى git ما زال feature غير مدموج (يرفض branch -d حذفه).',
   'practice.ex19.title': 'نقل فرع خرج من فرع آخر: rebase --onto',
   'practice.ex19.goal': 'خرج fix من feature التي لم تجهز بعد، ومع ذلك لا يحتاج إيداعاه إليها. شاهد ما يحمله بالأمر log --oneline main..fix، ثم انقل إيداعيه وحدهما فوق main بالأمر rebase --onto main feature fix: القاعدة الجديدة، ثم من أين يبدأ العدّ، ثم الفرع. أعد log: لم يبقَ إلا إيداعاه، وبقي feature في مكانه.',
+  'practice.ex20.title': 'إصلاح commit أقدم: --autosquash',
+  'practice.ex20.goal': 'ينقص الـ commit الثاني في feature اختباره، totals.test.js، وهو متروك في المجلد. جهّزه بالأمر add . ثم وجّهه إلى ذلك الـ commit بالأمر commit --fixup HEAD~1. بعدها يدمجه rebase -i --autosquash main فيه: تبقى الـ commits الثلاثة نفسها، والثاني صار معه اختباره.',
   'practice.share': 'نسخ رابط التمرين',
   'practice.link': 'رابط التمرين',
   'practice.copied': 'تم نسخ الرابط.',

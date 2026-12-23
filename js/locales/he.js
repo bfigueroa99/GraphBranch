@@ -831,6 +831,8 @@ GB.i18n.define('he', {
   'practice.ex18.goal': 'ב-feature יש שלושה commits קטנים, וב-main נחוץ רק אחד. הביאו את השינויים שלו עם merge --squash feature: ‏HEAD לא זז והכול מוכן ל-commit. בדקו עם status ושמרו עם commit -m "Add profile page". השוו למיזוג רגיל: ל-commit יש הורה אחד בלבד, ומבחינת git ‏feature עדיין לא מוזג (branch -d מסרב).',
   'practice.ex19.title': 'העברת ענף שיצא מענף אחר: rebase --onto',
   'practice.ex19.goal': 'fix יצא מ-feature, שעדיין לא מוכן, ושני הקומיטים שלו לא צריכים אותו. ראו מה יש בו עם log --oneline main..fix והעבירו אל main רק את שלו עם rebase --onto main feature fix: הבסיס החדש, מאיפה סופרים, והענף. חזרו על log: נשארו רק שני הקומיטים שלו, ו-feature נשאר במקומו.',
+  'practice.ex20.title': 'תיקון commit קודם: --autosquash',
+  'practice.ex20.goal': 'ל-commit השני ב-feature חסרה הבדיקה שלו, totals.test.js, שמונחת בתיקייה. הכינו אותה עם add . וכוונו אותה ל-commit הזה עם commit --fixup HEAD~1. אחר כך rebase -i --autosquash main ממזג אותה לתוכו: נשארים אותם שלושה commits, ולשני יש עכשיו את הבדיקה שלו.',
   'practice.share': 'העתקת קישור התרגיל',
   'practice.link': 'קישור התרגיל',
   'practice.copied': 'הקישור הועתק.',

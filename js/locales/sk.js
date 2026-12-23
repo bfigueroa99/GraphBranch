@@ -785,6 +785,8 @@ GB.i18n.define('sk', {
   'practice.ex18.goal': 'feature má tri malé commity a na main chceš iba jeden. Prenes jej zmeny cez merge --squash feature: HEAD sa nepohne a všetko ostane pripravené. Pozri si to cez status a ulož cez commit -m "Add profile page". Porovnaj to s bežným merge: commit má jediného rodiča a pre git feature stále nie je zlúčená (branch -d odmietne).',
   'practice.ex19.title': 'Presun vetvy, ktorá vyšla z inej: rebase --onto',
   'practice.ex19.goal': 'fix vyšla z feature, ktorá ešte nie je hotová, a jej dva commity ju nepotrebujú. Pozri sa, čo nesie, príkazom log --oneline main..fix a prenes na main len tie jej príkazom rebase --onto main feature fix: nový základ, odkiaľ sa počíta, a vetva. Zopakuj log: ostali len jej dva commity a feature je tam, kde bola.',
+  'practice.ex20.title': 'Oprava staršieho commitu: --autosquash',
+  'practice.ex20.goal': 'Druhému commitu vo feature chýba jeho test, totals.test.js, ktorý leží voľne v priečinku. Priprav ho cez add . a nasmeruj ho na ten commit cez commit --fixup HEAD~1. Potom ho rebase -i --autosquash main spojí s ním: zostanú tie isté tri commity a druhý už má svoj test.',
   'practice.share': 'Kopírovať odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz skopírovaný.',

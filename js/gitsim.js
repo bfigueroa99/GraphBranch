@@ -268,6 +268,36 @@
       return sha;
     }
 
+    /** La lista de un rebase con --autosquash: cada «fixup! …» detrás del commit anterior que nombra (por su titular, su sha o
+        el principio del titular, en ese orden, como git) → [{ sha, fixups }]. El que no encuentra el suyo queda donde estaba. */
+    autosquash(own) {
+      const out = [];
+      for (const sha of own) {
+        const m = /^(?:fixup! +)+(.+)$/.exec(this.subject(sha));
+        const at = m && [(x) => this.subject(x.sha) === m[1], (x) => /^[0-9a-f]{4,40}$/.test(m[1]) && [x.sha, ...x.fixups].some((s) => s.startsWith(m[1])), (x) => this.subject(x.sha).startsWith(m[1])].map((is) => out.find(is)).find(Boolean);
+        if (at) at.fixups.push(sha);
+        else out.push({ sha, fixups: [] });
+      }
+      return out;
+    }
+
+    /** Junta en el commit `sha` lo que cambiaron `fixups`, sin su mensaje. `sha` tiene que ser una copia nueva. */
+    meld(sha, fixups) {
+      const to = this.commits.get(sha);
+      for (const c of fixups.map((s) => this.commits.get(s))) {
+        const again = to.removed || []; // lo que ese commit borró y el arreglo repone no es nuevo: solo cambió
+        this.staged = [
+          ...(c.files || []).map((file) => ({ file, isNew: (c.added || []).includes(file) && !again.includes(file) })),
+          ...(c.removed || []).map((file) => ({ file, gone: true })),
+        ];
+        this.take(sha, false);
+        // un archivo que el commit creó y el arreglo renombra solo quedó creado; renombrado dos veces, es un cambio de nombre
+        const renames = Math.min((to.renames || 0) + (c.renames || 0), (to.added || []).length, (to.removed || []).length);
+        if (renames) to.renames = renames;
+        else delete to.renames;
+      }
+    }
+
     /** Cómo dejaron los commits de `sha` que `other` no tiene cada archivo que tocaron: 'A' creado, 'D' borrado, 'M' cambiado. */
     sideStates(sha, other) {
       const theirs = this.ancestors(other);
@@ -963,14 +993,14 @@
       llevan valor. Un comando que no está aquí lee y rechaza las suyas (add, clean, diff, show, tag, push, fetch, pull…).
       `rm` y `mv` van dos veces: con git delante son los de git; sin él, los de la terminal. */
   const OPTIONS = {
-    commit: ['-a --all -m= --message= --amend --no-edit --allow-empty -q --quiet', 'commit [-a] [--amend] [-m "msg"]'],
+    commit: ['-a --all -m= --message= --amend --fixup= --no-edit --allow-empty -q --quiet', 'commit [-a] [--amend] [--fixup <commit>] [-m "msg"]'],
     status: ['-s --short -b --branch --porcelain', 'status [-s [-b]]'],
     log: ['--oneline --all --graph --decorate -n= --max-count=', 'log [--oneline] [--graph] [--all] [-<n>] [<commit>...] [<from>..<to>] [^<commit>]'],
     branch: ['-d -D --delete -m -M --move -c -C --copy -f --force -r --remotes -a --all -l --list -q --quiet', 'branch [-r | -a] [--list | --merged [<commit>] | --no-merged [<commit>]] [<pattern>...]\n   or: branch <name> [<commit>] | (-d | -D) <name>... | (-m | -M | -c | -C) [<old>] <new>'],
     checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
     switch: ['-c= --create= -d --detach -q --quiet', 'switch [-c <new-branch> | --detach] [<branch> | <commit>]'],
     merge: ['--no-ff --ff --ff-only --squash --no-commit --no-edit -m= --message= --abort -q --quiet', 'merge [--no-ff | --ff-only] [--squash] [--no-commit] [-m "msg"] <branch> | merge --abort'],
-    rebase: ['-i --interactive --onto= --abort --continue -q --quiet', 'rebase [-i] [--onto <newbase>] <branch> [<branch to move>] | rebase (--continue | --abort)'],
+    rebase: ['-i --interactive --autosquash --onto= --abort --continue -q --quiet', 'rebase [-i] [--autosquash] [--onto <newbase>] <branch> [<branch to move>] | rebase (--continue | --abort)'],
     'cherry-pick': ['-n --no-commit --abort --continue', 'cherry-pick [-n] <commit>... | cherry-pick (--continue | --abort)'],
     revert: ['-n --no-commit --no-edit --abort --continue', 'revert [-n] <commit>... | revert (--continue | --abort)'],
     reset: ['--soft --mixed --hard -q --quiet', 'reset [--soft | --mixed | --hard] [<commit>]'],
@@ -1044,6 +1074,7 @@
       return [
         'commit -m "msg"             save what is prepared (add) on the current branch; -a also takes every changed file',
         'commit --amend [-m "msg"]   redo the last commit (with what is prepared)',
+        'commit --fixup <commit>     a commit that corrects an earlier one: rebase --autosquash melds it into it',
         'branch [name] [-d name]     list, create or delete branches',
         'branch -m [old] <new>       rename a branch (the current one without old; -M replaces an existing one)',
         'branch -c [old] <new>       copy a branch without moving HEAD (the current one without old; -C replaces an existing one)',
@@ -1053,6 +1084,7 @@
         'merge --abort              cancel a merge that is waiting for its commit or stopped on a conflict',
         'rebase [-i] <branch>        replay this branch on top of another (-i stops after the first commit)',
         'rebase --onto <base> <from> [branch]  replay on <base> only what the branch has and <from> does not',
+        'rebase -i --autosquash <branch>  meld each "fixup!" commit into the one it corrects',
         'rebase --abort|--continue  cancel a stopped rebase, or replay the rest of it',
         'reset [--soft|--mixed|--hard] <to>  move the branch back (HEAD~1, a sha, HEAD@{1}); --hard drops changes',
         'reflog                      where HEAD has been (HEAD@{n}): find a commit again after a reset --hard',
@@ -1094,8 +1126,13 @@
 
     commit(args) {
       // -am "msg" es -a -m "msg", como en git
-      const { flags } = parse(args.flatMap((a, i) => (a === '-am' && args[i - 1] !== '-m' && args[i - 1] !== '--message' ? ['-a', '-m'] : [a])), ['-m', '--message']);
-      const msg = flags['-m'] ?? flags['--message'];
+      const { flags } = parse(args.flatMap((a, i) => (a === '-am' && args[i - 1] !== '-m' && args[i - 1] !== '--message' ? ['-a', '-m'] : [a])), ['-m', '--message', '--fixup']);
+      let msg = flags['-m'] ?? flags['--message'];
+      if (flags['--fixup'] !== undefined) {
+        // el mensaje dice a qué commit corrige: con eso lo encuentra rebase --autosquash; -m va debajo
+        const fixed = this.resolve(flags['--fixup']) ?? fail(`fatal: could not lookup commit '${flags['--fixup']}'`);
+        msg = `fixup! ${this.subject(fixed)}${typeof msg === 'string' && msg ? `\n\n${msg}` : ''}`;
+      }
       const all = !!(flags['-a'] || flags['--all']);
       if (flags['--amend']) {
         if (!this.headSha) fail('fatal: You have nothing to amend.');
@@ -1126,7 +1163,7 @@
         this.take(merged, all);
         if (this.merging.clash && !this.merging.clash.length) this.conflictMerges++;
         this.merging = null;
-        return [`[${this.head.branch} ${this.short(merged)}] ${text}`];
+        return [`[${this.head.branch} ${this.short(merged)}] ${this.subject(merged)}`];
       }
       const text = msg ?? this.squash;
       if (!text || text === true) fail('Aborting commit due to empty commit message.\n(use: commit -m "message")');
@@ -1600,14 +1637,24 @@
       const mine = without(upstream);
       const ahead = without(onto);
       const linear = ahead.every((s) => this.commits.get(s).parents.length < 2);
+      const autosquash = flags['--autosquash'];
       const interactive = flags['-i'] || flags['--interactive'];
-      if (linear && this.isAncestor(onto, tip) && mine.length === ahead.length && !(interactive && ahead.length)) return [`Current branch ${branch} is up to date.`];
+      if (linear && this.isAncestor(onto, tip) && mine.length === ahead.length && !((interactive || autosquash) && ahead.length)) return [`Current branch ${branch} is up to date.`];
       // los commits propios (sin las fusiones, que git descarta al rebasar, ni lo que la base ya tiene), del más viejo al más nuevo
       const there = this.ancestors(onto);
       const own = mine.filter((s) => !there.has(s) && this.commits.get(s).parents.length < 2).reverse();
       // un commit que ya está donde tiene que quedar es el mismo, no una copia
       const put = (s, base) => (this.commits.get(s).parents[0] === base ? s : this.copy(s, [base]));
       let base = onto;
+      if (autosquash) {
+        // la lista ya viene ordenada: se sigue de corrido, como quien la acepta tal cual en el editor
+        for (const { sha, fixups } of this.autosquash(own)) {
+          base = fixups.length ? this.copy(sha, [base]) : put(sha, base);
+          this.meld(base, fixups);
+        }
+        this.moveHead(base);
+        return [`Successfully rebased and updated refs/heads/${branch}.`];
+      }
       if (interactive && own.length) {
         // sin editor: el rebase se detiene tras el primer commit, como con «edit», hasta --continue o --abort
         const [first, ...left] = own;
@@ -2963,6 +3010,26 @@
         // fix quedó sobre main con lo suyo y nada más; main y feature, donde estaban
         const own = r.log(fix, r.ancestors(main)).map((s) => r.commits.get(s));
         return r.isAncestor(main, fix) && own.map((c) => c.message).join() === 'Test the search box,Escape the search box' && own.every((c) => c.parents.length === 1) && r.log(main).length === BASE.length + 1 && r.log(feature, r.ancestors(main)).length === 2;
+      },
+    },
+    {
+      id: 'autosquash',
+      setup: (r) => {
+        // al segundo de los tres commits de feature le faltó su prueba, que está suelta en la carpeta
+        r.commands.checkout.call(r, ['-b', 'feature']);
+        for (const [msg, file] of [['Add cart page', 'cart.js'], ['Add cart totals', 'totals.js'], ['Style the cart', 'cart.css']]) {
+          r.commands.touch.call(r, ['--new', file]);
+          r.commands.add.call(r, [file]);
+          r.commands.commit.call(r, ['-m', msg]);
+        }
+        r.commands.touch.call(r, ['--new', 'totals.test.js']);
+      },
+      done: (r) => {
+        const [main, feature] = ['main', 'feature'].map((b) => r.branches.get(b));
+        if (!main || !feature || r.rebasing || r.dirty().length) return false;
+        // los tres commits de antes, con su mensaje, y la prueba dentro del segundo
+        const own = r.log(feature, r.ancestors(main)).map((s) => r.commits.get(s));
+        return own.map((c) => c.message).join() === 'Style the cart,Add cart totals,Add cart page' && own.map((c) => (c.files || []).join('+')).join() === 'cart.css,totals.js+totals.test.js,cart.js' && own.every((c) => !(c.removed || []).length);
       },
     },
   ];

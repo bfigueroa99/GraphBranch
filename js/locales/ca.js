@@ -774,6 +774,8 @@ GB.i18n.define('ca', {
   'practice.ex18.goal': 'feature porta tres commits petits i en vols un de sol a main. Porta\'n els canvis amb merge --squash feature: HEAD no es mou i tot queda preparat. Mira-ho amb status i desa-ho amb commit -m "Add profile page". Compara-ho amb un merge normal: el commit té un sol pare i, per a git, feature continua sense fusionar (branch -d s\'hi nega).',
   'practice.ex19.title': 'Moure una branca que va sortir d’una altra: rebase --onto',
   'practice.ex19.goal': 'fix va sortir de feature, que encara no està a punt, i els seus dos commits no la necessiten. Mira què porta amb log --oneline main..fix i passa a main només els seus amb rebase --onto main feature fix: la base nova, des d’on es compta i la branca. Repeteix el log: només queden els seus dos commits, i feature és on era.',
+  'practice.ex20.title': 'Arreglar un commit de més enrere: --autosquash',
+  'practice.ex20.goal': 'Al segon commit de feature li falta la seva prova, totals.test.js, que és solta a la carpeta. Prepara-la amb add . i apunta-la a aquest commit amb commit --fixup HEAD~1. Després, rebase -i --autosquash main l’hi ajunta: queden els mateixos tres commits, i el segon ja porta la seva prova.',
   'practice.share': 'Copia l\'enllaç de l\'exercici',
   'practice.link': 'Enllaç de l\'exercici',
   'practice.copied': 'Enllaç copiat.',

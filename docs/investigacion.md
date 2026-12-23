@@ -626,6 +626,53 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://help.swarmia.com/features/metrics/code-metrics y https://help.swarmia.com/metrics-and-definitions/batch-size (consultada el 2026-12-22)
 - **Implica:** con lo que la app ya carga alcanza para los tramos de tamaño de los PRs abiertos y para ver quién revisa.
 
+### 2026-12-23 · Releases y descargas en GitHub
+
+- **Qué es:** la lista de releases trae de cada archivo `name`, `size` y `download_count`; en un repo público, sin autenticación.
+- **Fuente:** https://docs.github.com/en/rest/releases/releases (consultada el 2026-12-23)
+- **Implica:** una consulta alcanza para decir qué instalador se baja y cuál no.
+
+### 2026-12-23 · Tráfico de un repo de GitHub
+
+- **Qué es:** `/traffic/views` y `/traffic/clones` dan los últimos 14 días, por día o por semana; `/traffic/popular/paths` y
+  `/traffic/popular/referrers`, los 10 primeros. Pide un token con «Administration» de lectura y acceso de escritura al repo.
+- **Fuente:** https://docs.github.com/en/rest/metrics/traffic (consultada el 2026-12-23)
+- **Implica:** es de quien mantiene el repo: sin permiso, la sección no sale.
+
+### 2026-12-23 · Issues que cierra un PR
+
+- **Qué es:** `closingIssuesReferences` de `PullRequest` en GraphQL: los issues que el PR podría cerrar, paginados.
+- **Fuente:** https://docs.github.com/en/graphql/reference/pulls (consultada el 2026-12-23)
+- **Implica:** con token, la ficha de un PR puede decir para qué es.
+
+### 2026-12-23 · Ventana flotante (Document Picture-in-Picture)
+
+- **Qué es:** `documentPictureInPicture.requestWindow({ width, height })` abre una ventana siempre encima con contenido propio. Pide un
+  gesto de la persona y HTTPS; los estilos se copian a mano y `pagehide` avisa que se cerró. MDN la marca «Limited availability».
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/API/DocumentPictureInPicture/requestWindow y https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API/Using (consultada el 2026-12-23)
+- **Implica:** el modo TV en chico, sobre el editor. Donde no está la API, el botón no sale.
+
+### 2026-12-23 · Número en el ícono (Badging API)
+
+- **Qué es:** `navigator.setAppBadge(n)` pone un número en el ícono de una app instalada y `clearAppBadge()` lo quita. Pide HTTPS; MDN la
+  marca «Limited availability».
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/API/Badging_API (consultada el 2026-12-23)
+- **Implica:** los avisos que llegaron con la ventana oculta pueden verse en la barra.
+
+### 2026-12-23 · ntfy
+
+- **Qué es:** avisos al celular con un POST a un tema, sin registro; título, prioridad, etiquetas y enlace van en cabeceras (`X-Title`,
+  `X-Priority`, `X-Tags`, `X-Click`). El nombre del tema es «essentially a password». ntfy.sh no deja publicar desde páginas web de otros sitios.
+- **Fuente:** https://docs.ntfy.sh/publish/ (consultada el 2026-12-23)
+- **Implica:** va en la app de escritorio, como los otros avisos, y el tema se guarda como un secreto.
+
+### 2026-12-23 · git worktree
+
+- **Qué es:** `add [-b <rama>] <ruta> [<commit>]`, `list`, `remove` y `prune`. `add` se niega si la rama ya está en otro worktree, y `remove`
+  si hay cambios, salvo con `--force`.
+- **Fuente:** https://git-scm.com/docs/git-worktree (consultada el 2026-12-23)
+- **Implica:** lo que falta en la práctica para quien trabaja en dos ramas, o con agentes, a la vez.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -861,6 +908,21 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Más contraste | Plataformas | 2×2/2 | 2,0 | prefers-contrast (MDN) | ítem 278 |
 | El grafo 2D en SVG | Salidas | 2×2/2 | 2,0 | idea propia | ítem 279 |
 | Práctica: `commit --fixup` y `rebase --autosquash` | Público | 1×2/2 | 1,0 | git commit | ítem 280 |
+| Descargas de cada release | Análisis | 2×2/1 | 4,0 | Releases y descargas en GitHub | ítem 281 |
+| El grafo en una ventana flotante | Plataformas | 2×3/2 | 3,0 | Ventana flotante (Document Picture-in-Picture) | ítem 282 |
+| Qué issues cierra cada PR | Datos | 2×2/1 | 4,0 | Issues que cierra un PR | ítem 283 |
+| Lo que falta publicar | Análisis | 2×2/1 | 4,0 | idea propia | ítem 284 |
+| Avisos sin leer en el ícono de la app | Plataformas | 2×1/1 | 2,0 | Número en el ícono (Badging API) | ítem 285 |
+| Avisos a ntfy | Salidas | 2×2/1 | 4,0 | ntfy | ítem 286 |
+| Práctica: `worktree` | Público | 2×2/2 | 2,0 | git worktree | ítem 287 |
+| Visitas y clones del repo | Análisis | 2×2/1 | 4,0 | Tráfico de un repo de GitHub | ítem 288 |
+| Práctica: guardar solo unos archivos con `stash push` | Público | 1×2/1 | 2,0 | idea propia | ítem 289 |
+| Plegar las ramas por su prefijo | Escala | 2×2/2 | 2,0 | idea propia | ítem 290 |
+| Colores para daltonismo | Público | 2×2/2 | 2,0 | idea propia | ítem 291 |
+| Práctica: un `rebase` con conflicto | Público | 2×2/2 | 2,0 | git rebase | ítem 292 |
+| Los hitos en el calendario | Salidas | 1×2/1 | 2,0 | idea propia | ítem 293 |
+| El resumen de más de una semana | Salidas | 2×2/1 | 4,0 | idea propia | ítem 294 |
+| Los lenguajes del repo en GitLab | Datos | 1×2/1 | 2,0 | (ítem 271) | ítem 295 |
 
 ## Públicos
 

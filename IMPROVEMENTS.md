@@ -583,5 +583,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 3 LOW (no decía que había más etiquetas; el enlace juntaba los espacios del nombre y no excluía la barra invertida), corregidos · verificación=—
 - Reclamo: loop/462, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1321 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 463, mantenimiento · Rendimiento: auditoría (sin pendientes de Rendimiento)

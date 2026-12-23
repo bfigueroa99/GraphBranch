@@ -966,6 +966,11 @@ GB.i18n.define('ru', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Итоги недели',
   'digest.help': 'Последние 7 дней по уже загруженным данным. Скопируйте как Markdown или сохраните в файл.',
+  'digest.span': 'Период сводки',
+  'digest.titleAny': 'Сводка активности',
+  'digest.helpAny': 'Выбранный период по уже загруженным данным. Скопируйте как Markdown или сохраните в файл.',
+  'digest.short': 'Того, что было до {date}, может не хватать: оно не загружено.',
+  'digest.headAny': 'Сводка активности · {repo}',
   'digest.copy': 'Копировать Markdown',
   'digest.save': 'Сохранить .md',
   'digest.png': 'Сохранить .png',

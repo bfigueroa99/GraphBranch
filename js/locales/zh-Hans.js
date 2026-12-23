@@ -950,6 +950,11 @@ GB.i18n.define('zh-Hans', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': '本周摘要',
   'digest.help': '基于已加载的数据,最近 7 天的情况。可复制为 Markdown,或保存为文件。',
+  'digest.span': '摘要时段',
+  'digest.titleAny': '活动摘要',
+  'digest.helpAny': '所选时段的内容，来自已加载的数据。可复制为 Markdown 或保存为文件。',
+  'digest.short': '{date} 之前的内容可能缺失：尚未加载。',
+  'digest.headAny': '活动摘要 · {repo}',
   'digest.copy': '复制 Markdown',
   'digest.save': '保存 .md',
   'digest.png': '保存 .png',

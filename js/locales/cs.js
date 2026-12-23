@@ -961,6 +961,11 @@ GB.i18n.define('cs', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Souhrn týdne',
   'digest.help': 'Posledních 7 dní z toho, co je už načteno. Zkopírujte jako Markdown nebo uložte do souboru.',
+  'digest.span': 'Období souhrnu',
+  'digest.titleAny': 'Souhrn aktivity',
+  'digest.helpAny': 'Zvolené období z toho, co je už načtené. Zkopíruj ho jako Markdown nebo ulož jako soubor.',
+  'digest.short': 'Může chybět, co bylo před {date}: nebylo to načtené.',
+  'digest.headAny': 'Souhrn aktivity · {repo}',
   'digest.copy': 'Kopírovat Markdown',
   'digest.save': 'Uložit .md',
   'digest.png': 'Uložit .png',

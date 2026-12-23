@@ -950,6 +950,11 @@ GB.i18n.define('ca', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Resum de la setmana',
   'digest.help': 'Els últims 7 dies, amb el que ja està carregat. Copia\'l com a Markdown o desa\'l com a fitxer.',
+  'digest.span': 'Període del resum',
+  'digest.titleAny': 'Resum de l\'activitat',
+  'digest.helpAny': 'El període triat, amb el que ja s\'ha carregat. Copia\'l com a Markdown o desa\'l com a fitxer.',
+  'digest.short': 'Pot faltar el que és anterior al {date}: no estava carregat.',
+  'digest.headAny': 'Resum de l\'activitat · {repo}',
   'digest.copy': 'Copia el Markdown',
   'digest.save': 'Desa .md',
   'digest.png': 'Desa .png',

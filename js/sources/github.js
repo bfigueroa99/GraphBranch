@@ -2848,6 +2848,7 @@
       const pi = Number(res.headers?.get('X-Poll-Interval'));
       if (pi) this.eventsInterval = pi;
       if (!res.fresh && !initial) return;
+      if (initial) this.data.eventsFrom = U.fullPageFrom(res.data, 50);
       await this.enrichPulls((res.data || []).filter((ev) => !this.seenEvents.has(ev.id) && (initial || !this.coveredLive(ev))));
       for (const ev of res.data || []) {
         if (this.seenEvents.has(ev.id)) continue;

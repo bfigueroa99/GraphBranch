@@ -1007,6 +1007,11 @@ GB.i18n.define('he', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'סיכום השבוע',
   'digest.help': '7 הימים האחרונים, ממה שכבר נטען. העתיקו כ-Markdown או שמרו כקובץ.',
+  'digest.span': 'תקופת הסיכום',
+  'digest.titleAny': 'סיכום הפעילות',
+  'digest.helpAny': 'התקופה שתבחרו, מתוך מה שכבר נטען. אפשר להעתיק כ-Markdown או לשמור כקובץ.',
+  'digest.short': 'ייתכן שחסר מה שלפני {date}: זה לא נטען.',
+  'digest.headAny': 'סיכום הפעילות · {repo}',
   'digest.copy': 'העתקת Markdown',
   'digest.save': 'שמירת .md',
   'digest.png': 'שמירת .png',

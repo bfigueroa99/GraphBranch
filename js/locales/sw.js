@@ -950,6 +950,11 @@ GB.i18n.define('sw', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Muhtasari wa wiki',
   'digest.help': 'Siku 7 zilizopita, kutoka kwa data iliyopakiwa tayari. Nakili kama Markdown au hifadhi kama faili.',
+  'digest.span': 'Kipindi cha muhtasari',
+  'digest.titleAny': 'Muhtasari wa shughuli',
+  'digest.helpAny': 'Kipindi ulichochagua, kutokana na kilichopakiwa tayari. Nakili kama Markdown au hifadhi kama faili.',
+  'digest.short': 'Ya kabla ya {date} huenda hayapo: hayakupakiwa.',
+  'digest.headAny': 'Muhtasari wa shughuli · {repo}',
   'digest.copy': 'Nakili Markdown',
   'digest.save': 'Hifadhi .md',
   'digest.png': 'Hifadhi .png',

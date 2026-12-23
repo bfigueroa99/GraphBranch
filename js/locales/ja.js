@@ -950,6 +950,11 @@ GB.i18n.define('ja', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': '今週のまとめ',
   'digest.help': '読み込み済みのデータから見た直近7日間。Markdownとしてコピーするか、ファイルに保存できます。',
+  'digest.span': 'まとめの期間',
+  'digest.titleAny': 'アクティビティのまとめ',
+  'digest.helpAny': '選んだ期間を、読み込み済みの内容からまとめます。Markdown としてコピーするか、ファイルに保存できます。',
+  'digest.short': '{date} より前は抜けている場合があります（未読み込み）。',
+  'digest.headAny': 'アクティビティのまとめ · {repo}',
   'digest.copy': 'Markdownをコピー',
   'digest.save': '.mdを保存',
   'digest.png': '.pngを保存',

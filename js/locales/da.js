@@ -950,6 +950,11 @@ GB.i18n.define('da', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Ugens oversigt',
   'digest.help': 'De seneste 7 dage ud fra det, der allerede er indlæst. Kopiér som Markdown eller gem som fil.',
+  'digest.span': 'Oversigtens periode',
+  'digest.titleAny': 'Aktivitetsoversigt',
+  'digest.helpAny': 'Den valgte periode, ud fra det der allerede er indlæst. Kopiér den som Markdown, eller gem den som fil.',
+  'digest.short': 'Det før {date} kan mangle: det var ikke indlæst.',
+  'digest.headAny': 'Aktivitetsoversigt · {repo}',
   'digest.copy': 'Kopiér Markdown',
   'digest.save': 'Gem .md',
   'digest.png': 'Gem .png',

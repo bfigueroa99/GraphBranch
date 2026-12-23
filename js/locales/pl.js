@@ -961,6 +961,11 @@ GB.i18n.define('pl', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Podsumowanie tygodnia',
   'digest.help': 'Ostatnie 7 dni, z tego, co już załadowano. Skopiuj jako Markdown lub zapisz jako plik.',
+  'digest.span': 'Okres podsumowania',
+  'digest.titleAny': 'Podsumowanie aktywności',
+  'digest.helpAny': 'Wybrany okres, z tego, co już wczytano. Skopiuj jako Markdown albo zapisz jako plik.',
+  'digest.short': 'Może brakować tego, co było przed {date}: nie wczytano.',
+  'digest.headAny': 'Podsumowanie aktywności · {repo}',
   'digest.copy': 'Kopiuj Markdown',
   'digest.save': 'Zapisz .md',
   'digest.png': 'Zapisz .png',

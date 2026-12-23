@@ -950,6 +950,11 @@ GB.i18n.define('sv', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Veckosammanfattning',
   'digest.help': 'De senaste 7 dagarna, utifrån det som redan är inläst. Kopiera som Markdown eller spara som fil.',
+  'digest.span': 'Sammanfattningens period',
+  'digest.titleAny': 'Sammanfattning av aktiviteten',
+  'digest.helpAny': 'Den valda perioden, utifrån det som redan har lästs in. Kopiera som Markdown eller spara som fil.',
+  'digest.short': 'Det före {date} kan saknas: det var inte inläst.',
+  'digest.headAny': 'Sammanfattning av aktiviteten · {repo}',
   'digest.copy': 'Kopiera Markdown',
   'digest.save': 'Spara .md',
   'digest.png': 'Spara .png',

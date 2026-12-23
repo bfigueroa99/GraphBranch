@@ -950,6 +950,11 @@ GB.i18n.define('bn', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'সপ্তাহের সারসংক্ষেপ',
   'digest.help': 'গত ৭ দিন, ইতিমধ্যে লোড হওয়া তথ্য থেকে। Markdown হিসেবে কপি করুন বা ফাইলে সংরক্ষণ করুন।',
+  'digest.span': 'সারাংশের সময়কাল',
+  'digest.titleAny': 'কার্যকলাপের সারাংশ',
+  'digest.helpAny': 'আপনার বেছে নেওয়া সময়কাল, ইতিমধ্যে লোড হওয়া তথ্য থেকে। Markdown হিসেবে কপি করুন বা ফাইল হিসেবে সংরক্ষণ করুন।',
+  'digest.short': '{date}-এর আগের কিছু বাদ থাকতে পারে: তা লোড হয়নি।',
+  'digest.headAny': 'কার্যকলাপের সারাংশ · {repo}',
   'digest.copy': 'Markdown কপি করুন',
   'digest.save': '.md সংরক্ষণ',
   'digest.png': '.png সংরক্ষণ',

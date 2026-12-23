@@ -950,6 +950,11 @@ GB.i18n.define('tr', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Haftanın özeti',
   'digest.help': 'Son 7 gün, zaten yüklenmiş verilerden. Markdown olarak kopyalayın veya dosya olarak kaydedin.',
+  'digest.span': 'Özetin dönemi',
+  'digest.titleAny': 'Etkinlik özeti',
+  'digest.helpAny': 'Seçtiğin dönem, zaten yüklenmiş olanlardan. Markdown olarak kopyala veya dosya olarak kaydet.',
+  'digest.short': '{date} öncesi eksik olabilir: yüklenmemişti.',
+  'digest.headAny': 'Etkinlik özeti · {repo}',
   'digest.copy': 'Markdown\'ı kopyala',
   'digest.save': '.md kaydet',
   'digest.png': '.png kaydet',

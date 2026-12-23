@@ -950,6 +950,11 @@ GB.i18n.define('nb', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Ukesammendrag',
   'digest.help': 'De siste 7 dagene, ut fra det som allerede er lastet. Kopier som Markdown eller lagre som fil.',
+  'digest.span': 'Perioden for sammendraget',
+  'digest.titleAny': 'Sammendrag av aktiviteten',
+  'digest.helpAny': 'Den valgte perioden, ut fra det som allerede er lastet inn. Kopier som Markdown eller lagre som fil.',
+  'digest.short': 'Det før {date} kan mangle: det var ikke lastet inn.',
+  'digest.headAny': 'Sammendrag av aktiviteten · {repo}',
   'digest.copy': 'Kopier Markdown',
   'digest.save': 'Lagre .md',
   'digest.png': 'Lagre .png',

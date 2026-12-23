@@ -950,6 +950,11 @@ GB.i18n.define('ko', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': '이번 주 요약',
   'digest.help': '이미 불러온 데이터로 본 최근 7일입니다. Markdown으로 복사하거나 파일로 저장하세요.',
+  'digest.span': '요약 기간',
+  'digest.titleAny': '활동 요약',
+  'digest.helpAny': '선택한 기간을 이미 불러온 내용으로 정리합니다. Markdown으로 복사하거나 파일로 저장하세요.',
+  'digest.short': '{date} 이전 내용은 빠졌을 수 있습니다: 불러오지 않았습니다.',
+  'digest.headAny': '활동 요약 · {repo}',
   'digest.copy': 'Markdown 복사',
   'digest.save': '.md 저장',
   'digest.png': '.png 저장',

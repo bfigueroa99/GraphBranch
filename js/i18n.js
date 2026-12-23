@@ -316,6 +316,8 @@ window.GB = window.GB || {};
   /** Dólares, como los cobran los servicios de IA: con centavos hasta 100, sin ellos desde ahí. */
   const fmtUsd = (n) => intl('NumberFormat', { style: 'currency', currency: 'USD', maximumFractionDigits: Math.abs(Number(n)) < 100 ? 2 : 0 }).format(Number(n) || 0);
   const fmtDate = (ms) => intl('DateTimeFormat', { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
+  /** «14 días», con la palabra entera. */
+  const fmtDays = (n) => intl('NumberFormat', { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
   /** Un día que es la medianoche UTC (los de /traffic): la misma fecha en cualquier zona horaria. */
   const fmtDayUTC = (ms) => intl('DateTimeFormat', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(ms);
   const fmtDateTime = (ms) => intl('DateTimeFormat', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
@@ -445,6 +447,7 @@ window.GB = window.GB || {};
     fmtUsd,
     fmtDate,
     fmtDayUTC,
+    fmtDays,
     fmtDayLong,
     fmtDateTime,
     fmtTime,

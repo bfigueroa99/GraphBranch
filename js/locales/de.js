@@ -119,6 +119,8 @@ GB.i18n.define('de', {
   'mermaid.saved': 'Mermaid-Diagramm gespeichert: {file}',
   'mermaid.failed': 'Das Mermaid-Diagramm konnte nicht kopiert werden',
   'snap.failed': 'Das Bild konnte nicht gespeichert werden',
+  'svg.label': 'Graph als SVG speichern',
+  'svg.title': 'Die 2D-Ansicht als Vektorgrafik (SVG) speichern: bleibt beim Vergrößern scharf und lässt sich bearbeiten',
   'rec.label': 'Video aufnehmen',
   'rec.title': 'Den Verlauf von Anfang an als Video aufnehmen',
   'rec.stop': 'Aufnahme beenden und Video speichern',

@@ -119,6 +119,8 @@ GB.i18n.define('nl', {
   'mermaid.saved': 'Mermaid-diagram opgeslagen: {file}',
   'mermaid.failed': 'Het Mermaid-diagram kon niet worden gekopieerd',
   'snap.failed': 'Kan de afbeelding niet opslaan',
+  'svg.label': 'Graaf opslaan als SVG',
+  'svg.title': 'De 2D-weergave opslaan als vectorafbeelding (SVG): blijft scherp bij vergroten en is te bewerken',
   'rec.label': 'Video opnemen',
   'rec.title': 'De geschiedenis vanaf het begin als video opnemen',
   'rec.stop': 'Stoppen en video opslaan',

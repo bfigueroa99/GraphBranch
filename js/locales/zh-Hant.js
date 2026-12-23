@@ -119,6 +119,8 @@ GB.i18n.define('zh-Hant', {
   'mermaid.saved': 'Mermaid 圖已儲存：{file}',
   'mermaid.failed': '無法複製 Mermaid 圖',
   'snap.failed': '無法儲存圖片',
+  'svg.label': '將圖儲存為 SVG',
+  'svg.title': '將 2D 檢視儲存為向量圖（SVG）：放大不模糊，還可以編輯',
   'rec.label': '錄製影片',
   'rec.title': '從頭將歷史錄製為影片',
   'rec.stop': '停止並儲存影片',

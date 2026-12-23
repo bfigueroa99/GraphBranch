@@ -119,6 +119,8 @@ GB.i18n.define('it', {
   'mermaid.saved': 'Diagramma Mermaid salvato: {file}',
   'mermaid.failed': 'Impossibile copiare il diagramma Mermaid',
   'snap.failed': "Impossibile salvare l'immagine",
+  'svg.label': 'Salva il grafo in SVG',
+  'svg.title': 'Salva la vista 2D come immagine vettoriale (SVG): si ingrandisce senza perdere nitidezza e si può modificare',
   'rec.label': 'Registra video',
   'rec.title': "Registra la cronologia in video, dall'inizio",
   'rec.stop': 'Interrompi e salva il video',

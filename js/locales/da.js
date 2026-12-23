@@ -119,6 +119,8 @@ GB.i18n.define('da', {
   'mermaid.saved': 'Mermaid-diagrammet er gemt: {file}',
   'mermaid.failed': 'Mermaid-diagrammet kunne ikke kopieres',
   'snap.failed': 'Billedet kunne ikke gemmes',
+  'svg.label': 'Gem grafen som SVG',
+  'svg.title': 'Gem 2D-visningen som vektorbillede (SVG): kan forstørres uden at blive uskarpt og redigeres',
   'rec.label': 'Optag video',
   'rec.title': 'Optag historikken som video fra begyndelsen',
   'rec.stop': 'Stop og gem videoen',

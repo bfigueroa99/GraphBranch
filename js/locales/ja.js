@@ -119,6 +119,8 @@ GB.i18n.define('ja', {
   'mermaid.saved': 'Mermaid 図を保存しました: {file}',
   'mermaid.failed': 'Mermaid 図をコピーできませんでした',
   'snap.failed': '画像を保存できませんでした',
+  'svg.label': 'グラフを SVG で保存',
+  'svg.title': '2D 表示をベクター画像（SVG）で保存：拡大してもぼやけず、編集もできます',
   'rec.label': '動画を録画',
   'rec.title': '履歴を最初から動画として録画',
   'rec.stop': '停止して動画を保存',

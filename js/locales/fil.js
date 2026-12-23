@@ -119,6 +119,8 @@ GB.i18n.define('fil', {
   'mermaid.saved': 'Na-save ang Mermaid diagram: {file}',
   'mermaid.failed': 'Hindi nakopya ang Mermaid diagram',
   'snap.failed': 'Hindi ma-save ang larawan',
+  'svg.label': 'I-save ang graph bilang SVG',
+  'svg.title': 'I-save ang 2D view bilang vector na larawan (SVG): lumalaki nang hindi lumalabo at puwedeng i-edit',
   'rec.label': 'Mag-record ng video',
   'rec.title': 'I-record ang kasaysayan bilang video mula sa simula',
   'rec.stop': 'Ihinto at i-save ang video',

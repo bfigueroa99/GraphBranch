@@ -123,6 +123,8 @@ GB.i18n.define('ro', {
   'mermaid.saved': 'Diagrama Mermaid a fost salvată: {file}',
   'mermaid.failed': 'Diagrama Mermaid nu a putut fi copiată',
   'snap.failed': 'Imaginea nu a putut fi salvată',
+  'svg.label': 'Salvează graful ca SVG',
+  'svg.title': 'Salvează vederea 2D ca imagine vectorială (SVG): se mărește fără să se încețoșeze și poate fi editată',
   'rec.label': 'Înregistrează video',
   'rec.title': 'Înregistrează istoricul ca video, de la început',
   'rec.stop': 'Oprește și salvează videoclipul',

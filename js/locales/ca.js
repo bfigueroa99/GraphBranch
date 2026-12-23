@@ -119,6 +119,8 @@ GB.i18n.define('ca', {
   'mermaid.saved': 'Diagrama Mermaid desat: {file}',
   'mermaid.failed': "No s'ha pogut copiar el diagrama Mermaid",
   'snap.failed': "No s'ha pogut desar la imatge",
+  'svg.label': 'Desa el graf com a SVG',
+  'svg.title': 'Desa la vista 2D com a imatge vectorial (SVG): s’amplia sense perdre nitidesa i es pot editar',
   'rec.label': 'Enregistra un vídeo',
   'rec.title': "Enregistra l'historial en vídeo, des del principi",
   'rec.stop': 'Atura i desa el vídeo',

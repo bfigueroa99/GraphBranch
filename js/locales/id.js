@@ -119,6 +119,8 @@ GB.i18n.define('id', {
   'mermaid.saved': 'Diagram Mermaid disimpan: {file}',
   'mermaid.failed': 'Diagram Mermaid tidak dapat disalin',
   'snap.failed': 'Gambar tidak dapat disimpan',
+  'svg.label': 'Simpan graf sebagai SVG',
+  'svg.title': 'Simpan tampilan 2D sebagai gambar vektor (SVG): bisa diperbesar tanpa buram dan bisa disunting',
   'rec.label': 'Rekam video',
   'rec.title': 'Rekam riwayat sebagai video dari awal',
   'rec.stop': 'Hentikan dan simpan video',

@@ -119,6 +119,8 @@ GB.i18n.define('sv', {
   'mermaid.saved': 'Mermaid-diagrammet har sparats: {file}',
   'mermaid.failed': 'Det gick inte att kopiera Mermaid-diagrammet',
   'snap.failed': 'Det gick inte att spara bilden',
+  'svg.label': 'Spara grafen som SVG',
+  'svg.title': 'Spara 2D-vyn som vektorbild (SVG): kan förstoras utan att bli suddig och går att redigera',
   'rec.label': 'Spela in video',
   'rec.title': 'Spela in historiken som video från början',
   'rec.stop': 'Stoppa och spara videon',

@@ -559,6 +559,65 @@ if (seccion('Escritorio (1280×800)'))
     }
   });
 
+  await step(page, 'guarda el grafo 2D en SVG: abierto solo, fuera de la app, tiene cada commit en su lugar y de su color, sin nada de afuera', async () => {
+    await page.click('#pause-btn');
+    await page.waitForTimeout(1200);
+    const fuera = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(15000) }), page.click('#svg-btn')]);
+      const name = dl.suggestedFilename();
+      if (!/^graphbranch-demo-\d{4}-\d\d-\d\d-\d{4}\.svg$/.test(name)) throw new Error(`nombre inesperado: ${name}`);
+      if (!(await page.textContent('#snap-note')).includes(name)) throw new Error('no avisa que lo guardó');
+      const text = readFileSync(await dl.path(), 'utf8');
+      const raro = text.match(/<(?:script|image|use|style|a|foreignObject)\b|\s(?:href|class|style|on\w+)="|url\(|var\(/);
+      if (raro) throw new Error(`el archivo trae «${raro[0]}»`);
+      const color = [...text.matchAll(/\s(?:fill|stroke)="([^"]*)"/g)].find((m) => !/^(none|#[0-9a-f]{6})$/.test(m[1]));
+      if (color) throw new Error(`el archivo trae un color sin resolver: ${color[1]}`);
+      const dots = await page.evaluate(() => {
+        const r = document.querySelector('#graph svg.graph-svg').getBoundingClientRect();
+        return [...document.querySelectorAll('#graph .node:not(.merge) .dot')]
+          .map((d) => ({ b: d.getBoundingClientRect(), fill: getComputedStyle(d).fill }))
+          .map(({ b, fill }) => ({ x: b.left + b.width / 2 - r.left, y: b.top + b.height / 2 - r.top, fill }))
+          .filter((d) => d.x > r.width * 0.3 && d.x < r.width - 10 && d.y > 30 && d.y < r.height - 10);
+      });
+      if (dots.length < 5) throw new Error(`solo ${dots.length} commits a la vista para comparar`);
+      const p = await fuera.newPage();
+      const pedidos = [];
+      p.on('request', (r) => r.url().startsWith('data:') || pedidos.push(r.url()));
+      await p.goto('data:image/svg+xml;base64,' + Buffer.from(text).toString('base64'));
+      const mal = await p.evaluate((list) => list.filter((d) => !document.elementsFromPoint(d.x, d.y).some((e) => e.localName === 'circle' && getComputedStyle(e).fill === d.fill)), dots);
+      if (mal.length) throw new Error(`${mal.length} de ${dots.length} commits no están en su lugar o con su color: ${JSON.stringify(mal[0])}`);
+      if (pedidos.length) throw new Error(`el archivo pide ${pedidos[0]}`);
+      // un mensaje con HTML y caracteres de control sale como texto, y el archivo sigue siendo XML
+      const sucio = await page.evaluate(() => {
+        const svg = document.querySelector('#graph svg.graph-svg');
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('y', '20');
+        t.textContent = '<script>x</script>&\u0001"';
+        svg.append(t);
+        const doc = new DOMParser().parseFromString(GB.snapshot.toSvg(svg, { caption: '<b>\u0002' }), 'image/svg+xml');
+        t.remove();
+        // a media animación el navegador da los colores en oklab(), y una línea que se dibuja lleva un guion sobre su largo
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', 'M0 0H50');
+        p.setAttribute('pathLength', '1');
+        p.setAttribute('style', 'stroke:oklab(0.945072 -0.00591829 -0.014662);stroke-dasharray:1;stroke-dashoffset:0.4;stroke-width:3px;opacity:1');
+        svg.append(p);
+        const medio = GB.snapshot.toSvg(svg).match(/<path[^>]*d="M0 0H50"[^>]*>/)?.[0] ?? '';
+        p.remove();
+        return { medio, error: !!doc.querySelector('parsererror'), script: !!doc.querySelector('script, b'), texto: [...doc.querySelectorAll('text')].some((e) => e.textContent === '<script>x</script>&"') };
+      });
+      if (sucio.error || sucio.script || !sucio.texto) throw new Error(`un texto con HTML: ${JSON.stringify(sucio)}`);
+      if (!/stroke="#e5eef7"/.test(sucio.medio) || /dash/.test(sucio.medio)) throw new Error(`una línea a media animación: ${sucio.medio}`);
+    } finally {
+      await fuera.close();
+      await page.click('#pause-btn');
+    }
+    await page.click('#view-3d');
+    if (await page.isVisible('#svg-btn')) throw new Error('el botón del SVG sale también en 3D');
+    await page.click('#view-2d');
+  });
+
   if (has3d) {
     await step(page, 'vuelve a 3D', async () => {
       await page.click('#view-3d');
@@ -9364,7 +9423,19 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
     await page.click('#view-agents');
     await page.waitForSelector('#agents:not([hidden])', { timeout: T(3000) });
     await page.click('#agents-only');
+    // el grafo no se ve: la paleta no ofrece guardarlo; al volver a él, sí
+    const guardar = async () => {
+      await page.keyboard.press('Control+k');
+      await page.waitForSelector('#cmdk[open]', { timeout: T(3000) });
+      await page.fill('#cmdk-input', 'SVG');
+      const n = await page.evaluate(() => [...document.querySelectorAll('#cmdk .ck-opt')].filter((o) => /SVG/.test(o.textContent)).length);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#cmdk:not([open])', { state: 'attached', timeout: T(3000) });
+      return n;
+    };
+    if (await guardar()) throw new Error('con los agentes a la vista, la paleta ofrece guardar el grafo');
     await page.click('#view-2d');
+    if (!(await guardar())) throw new Error('de vuelta en el grafo, la paleta no ofrece guardarlo en SVG');
     const only = await page.evaluate(() => [...document.querySelectorAll('#graph .ag-arc title, #graph .ag-pin title')].map((x) => x.textContent.replace(/[⁨⁩]/g, '')));
     const both = /^(Claude Code|GitHub Copilot|Dependabot)\b.* (continuó|fusionó|revisó|comentó) .*(Claude Code|GitHub Copilot|Dependabot)/;
     if (!only.length || only.some((x) => !both.test(x))) throw new Error('solo entre agentes, en el grafo: ' + only.join(' | '));

@@ -123,6 +123,8 @@ GB.i18n.define('hr', {
   'mermaid.saved': 'Mermaid dijagram je spremljen: {file}',
   'mermaid.failed': 'Mermaid dijagram nije moguće kopirati',
   'snap.failed': 'Slika se nije mogla spremiti',
+  'svg.label': 'Spremi graf kao SVG',
+  'svg.title': 'Spremi 2D prikaz kao vektorsku sliku (SVG): povećava se bez gubitka oštrine i može se uređivati',
   'rec.label': 'Snimi videozapis',
   'rec.title': 'Snimi povijest kao videozapis od početka',
   'rec.stop': 'Zaustavi i spremi videozapis',

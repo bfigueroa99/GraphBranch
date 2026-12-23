@@ -119,6 +119,8 @@ GB.i18n.define('zh-Hans', {
   'mermaid.saved': 'Mermaid 图已保存：{file}',
   'mermaid.failed': '无法复制 Mermaid 图',
   'snap.failed': '无法保存图片',
+  'svg.label': '将图保存为 SVG',
+  'svg.title': '将 2D 视图保存为矢量图（SVG）：放大不模糊，还可以编辑',
   'rec.label': '录制视频',
   'rec.title': '从头将历史录制为视频',
   'rec.stop': '停止并保存视频',

@@ -42,6 +42,7 @@
     fullscreenBtn: $('#fullscreen-btn'),
     replayBtn: $('#replay-btn'),
     snapBtn: $('#snap-btn'),
+    svgBtn: $('#svg-btn'),
     mermaidBtn: $('#mermaid-btn'),
     snapNote: $('#snap-note'),
     flyBtn: $('#fly-btn'),
@@ -400,6 +401,7 @@
     setPressed(el.view3d, !agentsOn && v === '3d');
     setPressed(el.view2d, !agentsOn && v === '2d');
     el.spinBtn.hidden = v !== '3d';
+    el.svgBtn.hidden = v !== '2d';
     el.flyBtn.hidden = v !== '3d' || !graph3d?.flight;
     el.galaxyBtn.hidden = v !== '3d' || !graph3d?.gx;
     el.directorBtn.hidden = v !== '3d' || !director;
@@ -1953,16 +1955,30 @@
     }, 3500);
   }
 
+  /** Lo que dice la franja de abajo: el repo, si es la demo, la fecha (en el Replay, la del momento que se ve) y el nombre de la app. */
+  function snapCaption() {
+    const now = replay.active ? replay.dateAt(replay.u) : Date.now();
+    return [nameOf(active), active.demo ? el.repoBadge.textContent : '', `${i18n.fmtDate(now)} ${i18n.fmtTime(now)}`, 'GraphBranch'].filter(Boolean).join(' · ');
+  }
+
+  /** El grafo 2D como .svg (ítem 279): lo que se ve, para ampliarlo o editarlo en otro programa. */
+  function saveSvg() {
+    if (!active || graph !== graph2d) return;
+    try {
+      snapNote(t('snap.done', { file: GB.snapshot.saveSvg(graph2d.svg, { repo: active.demo ? 'demo' : nameOf(active), caption: snapCaption(), height: graph2d.viewH }) }));
+    } catch (err) {
+      console.error(err);
+      snapNote(t('snap.failed'));
+    }
+  }
+
   async function saveImage() {
     if (snapping || !active) return;
     snapping = true;
     el.snapBtn.setAttribute('aria-busy', 'true');
     try {
-      const now = Date.now();
       const repo = nameOf(active);
-      const caption = [repo, active.demo ? el.repoBadge.textContent : '', `${i18n.fmtDate(now)} ${i18n.fmtTime(now)}`, 'GraphBranch']
-        .filter(Boolean)
-        .join(' · ');
+      const caption = snapCaption();
       const wrap = graph === graph3d ? el.graph3d : el.graph;
       const file = await GB.snapshot.save(wrap, graph, { repo: active.demo ? 'demo' : repo, caption });
       // un destello, como el de una cámara (sin él si se pidió menos movimiento)
@@ -4629,6 +4645,8 @@
           if (a.id === 'feedFold' && !matchMedia('(min-width: 861px)').matches) return false;
           // los commits en .csv son de un repo: no en la vista de todos, ni antes de que cargue
           if (a.id === 'csv') return !allOn && !!source?.data.commits.size;
+          // guardar la imagen o el SVG, solo con el grafo a la vista (no en la de todos ni en la de agentes)
+          if ((a.id === 'snap' || a.id === 'svg') && (allOn || agentsOn)) return false;
           return !!b && !b.disabled && !b.closest('[hidden]');
         },
         run: (a) => cmdBtn(a)?.click(),
@@ -5131,6 +5149,7 @@
   el.fullscreenBtn.addEventListener('click', toggleFullscreen);
   el.replayBtn.addEventListener('click', toggleReplay);
   el.snapBtn.addEventListener('click', saveImage);
+  el.svgBtn.addEventListener('click', saveSvg);
   el.mermaidBtn.addEventListener('click', copyMermaid);
   el.flyBtn.addEventListener('click', () => graph3d?.flight?.toggle());
   setPressed(el.galaxyBtn, !!graph3d?.galaxy);

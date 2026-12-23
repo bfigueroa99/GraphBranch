@@ -360,6 +360,149 @@
     return name;
   }
 
+  /* ---------- el grafo 2D en SVG (ítem 279) ----------
+     Un .svg que se ve igual fuera de la app: se escribe de cero, solo con figuras y textos y con sus colores ya resueltos en
+     atributos (los programas de dibujo no leen las variables ni los transform del CSS). Sin clases, enlaces ni archivos de fuera. */
+
+  const SHAPES = {
+    path: ['d'],
+    circle: ['cx', 'cy', 'r'],
+    ellipse: ['cx', 'cy', 'rx', 'ry'],
+    rect: ['x', 'y', 'width', 'height', 'rx', 'ry'],
+    line: ['x1', 'y1', 'x2', 'y2'],
+    polyline: ['points'],
+    polygon: ['points'],
+    text: ['x', 'y', 'dx', 'dy'],
+  };
+
+  // un mensaje de commit puede traer caracteres de control, que en XML no se pueden escribir ni escapados
+  const xml = (s) =>
+    String(s ?? '')
+      .replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '')
+      .replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const num = (v) => String(Math.round(v * 1000) / 1000);
+  const attrs = (o) => Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => ` ${k}="${xml(v)}"`).join('');
+
+  /** Cualquier color del CSS como `rgba()`: a media animación el navegador lo da en `oklab()`, y ahí se pinta un punto y se lee. */
+  let dot = null;
+  function rgba(css) {
+    const c = canvasColor(css);
+    if (/^rgba?\(/.test(c)) return c;
+    dot ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    dot.clearRect(0, 0, 1, 1);
+    dot.fillStyle = '#000';
+    dot.fillStyle = c;
+    dot.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = dot.getImageData(0, 0, 1, 1).data;
+    return `rgba(${r}, ${g}, ${b}, ${num(a / 255)})`;
+  }
+
+  /** Un color del CSS como color y opacidad por separado: `rgba()` en un atributo no lo entienden todos los programas. */
+  function svgPaint(css, alpha = 1) {
+    if (invisible(css)) return { color: 'none', alpha: null };
+    const m = /^rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)(?:[,/ ]+([\d.]+))?\)$/.exec(rgba(css));
+    const a = alpha * +(m[4] ?? 1);
+    return { color: '#' + [m[1], m[2], m[3]].map((v) => (+v).toString(16).padStart(2, '0')).join(''), alpha: a < 1 ? num(a) : null };
+  }
+
+  /** Un elemento del grafo y lo que tiene adentro, como texto SVG; '' si no se ve. */
+  function svgNode(el) {
+    if (el.localName === 'title') return `<title>${xml(el.textContent)}</title>`;
+    const shape = SHAPES[el.localName];
+    if (!shape && el.localName !== 'g') return '';
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || !(+cs.opacity > 0.01)) return '';
+    const out = {};
+    // el lugar de verdad, con lo que diga el CSS (transform-origin y transform-box incluidos): el suyo respecto del de su padre
+    const [own, up] = [el.getScreenCTM(), el.parentNode.getScreenCTM()];
+    if (own && up) {
+      const m = up.inverse().multiply(own);
+      const v = [m.a, m.b, m.c, m.d, m.e, m.f].map(num);
+      if (v.join() === '1,0,0,1,0,0');
+      else if (v.slice(0, 4).join() === '1,0,0,1') out.transform = `translate(${v[4]} ${v[5]})`;
+      else out.transform = `matrix(${v.join(' ')})`;
+    }
+    if (+cs.opacity < 1) out.opacity = num(+cs.opacity);
+    if (!shape) {
+      const kids = [...el.children].map(svgNode).join('');
+      return /<(?!\/?(title|g)\b)/.test(kids) ? `<g${attrs(out)}>${kids}</g>` : '';
+    }
+    if (cs.visibility !== 'visible') return '';
+    // la geometría puede venir del CSS (el radio de un commit crece al pasar el puntero): se lee de ahí si está
+    // (en un texto no: ahí el CSS dice 0 aunque el atributo diga otra cosa)
+    for (const k of shape) out[k] = el.localName !== 'text' && /^\d+(\.\d+)?px$/.test(cs.getPropertyValue(k)) ? num(parseFloat(cs.getPropertyValue(k))) : el.getAttribute(k);
+    const fill = svgPaint(cs.fill, +cs.fillOpacity);
+    const stroke = parseFloat(cs.strokeWidth) > 0 ? svgPaint(cs.stroke, +cs.strokeOpacity) : { color: 'none' };
+    if (fill.color === 'none' && stroke.color === 'none') return '';
+    Object.assign(out, { fill: fill.color, 'fill-opacity': fill.alpha });
+    if (stroke.color !== 'none') {
+      const plain = (v, d) => (v === d ? null : v);
+      const drawing = el.hasAttribute('pathLength'); // una línea a medio dibujar (el guion mide en su largo): entera
+      Object.assign(out, {
+        stroke: stroke.color,
+        'stroke-opacity': stroke.alpha,
+        'stroke-width': num(parseFloat(cs.strokeWidth)),
+        'stroke-dasharray': drawing || cs.strokeDasharray === 'none' ? null : cs.strokeDasharray.replace(/px/g, ''),
+        'stroke-dashoffset': !drawing && parseFloat(cs.strokeDashoffset) ? num(parseFloat(cs.strokeDashoffset)) : null,
+        'stroke-linecap': plain(cs.strokeLinecap, 'butt'),
+        'stroke-linejoin': plain(cs.strokeLinejoin, 'miter'),
+        'vector-effect': plain(cs.vectorEffect, 'none'),
+        'paint-order': plain(cs.paintOrder, 'normal'),
+      });
+    }
+    const titles = [...el.children].filter((k) => k.localName === 'title').map(svgNode).join('');
+    if (el.localName !== 'text') return `<${el.localName}${attrs(out)}${titles ? `>${titles}</${el.localName}>` : '/>'}`;
+    const text = caseOf([...el.childNodes].filter((n) => n.localName !== 'title').map((n) => n.textContent).join(''), cs);
+    if (!text.trim()) return '';
+    Object.assign(out, {
+      'font-family': cs.fontFamily.replace(/"/g, "'"),
+      'font-size': num(parseFloat(cs.fontSize)),
+      'font-weight': cs.fontWeight,
+      'font-style': cs.fontStyle === 'normal' ? null : cs.fontStyle,
+      'letter-spacing': cs.letterSpacing === 'normal' ? null : num(parseFloat(cs.letterSpacing)),
+      'text-anchor': cs.textAnchor === 'start' ? null : cs.textAnchor,
+      'dominant-baseline': cs.dominantBaseline === 'auto' ? null : cs.dominantBaseline,
+      direction: cs.direction === 'rtl' ? 'rtl' : null,
+      // sin las fuentes de la página, el texto ocupa lo mismo y no se sale de su etiqueta
+      textLength: num(el.getComputedTextLength()),
+      lengthAdjust: 'spacingAndGlyphs',
+    });
+    return `<text${attrs(out)}>${titles}${xml(text)}</text>`;
+  }
+
+  /** El grafo 2D a la vista (`svg`, el de Graph) como el texto de un .svg, con la franja del repo y la fecha abajo.
+      `height`: hasta dónde llega el grafo (más abajo la app pone el minimapa, que no va en el archivo). */
+  function toSvg(svg, { caption = '', height = Infinity } = {}) {
+    const r = svg.getBoundingClientRect();
+    const [W, H] = [Math.round(r.width), Math.round(Math.min(r.height, height))];
+    if (!W || !H) throw new Error('la vista no está a la vista');
+    const root = getComputedStyle(document.documentElement);
+    const css = (v, d) => svgPaint(canvasColor(root.getPropertyValue(v).trim()) || d).color;
+    const all = H + (caption ? CAPTION : 0);
+    const rtl = GB.i18n?.dir === 'rtl';
+    const font = root.getPropertyValue('--font-ui').trim() || 'sans-serif';
+    const pen = document.createElement('canvas').getContext('2d');
+    pen.font = `500 12px ${font}`;
+    const tight = pen.measureText(caption).width > W - 24 ? { textLength: W - 24, lengthAdjust: 'spacingAndGlyphs' } : null; // en una vista angosta, apretada como en el PNG
+    const strip = !caption
+      ? ''
+      : `<rect${attrs({ x: 0, y: H, width: W, height: CAPTION, fill: css('--surface', '#111816') })}/><rect${attrs({ x: 0, y: H, width: W, height: 1, fill: css('--line', '#e0e5e2') })}/>` +
+        `<text${attrs({ x: rtl ? W - 12 : 12, y: H + CAPTION / 2 + 4.5, fill: css('--ink-2', '#48534f'), 'font-family': font.replace(/"/g, "'"), 'font-size': 12, 'font-weight': 500, direction: rtl ? 'rtl' : null, ...tight })}>${xml(caption)}</text>`;
+    // lo que se sale de la vista no se ve en la app: tampoco en el archivo (el <svg> de adentro lo corta, sin un clip-path que apunte a otro sitio)
+    return (
+      `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${all}" viewBox="0 0 ${W} ${all}">` +
+      `<title>${xml(caption || 'GraphBranch')}</title><rect${attrs({ width: W, height: H, fill: svgPaint(backdrop(svg)).color })}/>` +
+      `<svg${attrs({ width: W, height: H })}>${[...svg.children].map(svgNode).join('')}</svg>${strip}</svg>\n`
+    );
+  }
+
+  /** Arma el .svg del grafo 2D y lo descarga. Devuelve el nombre del archivo. */
+  function saveSvg(svg, { repo, caption, height } = {}) {
+    const name = fileName(repo, { ext: 'svg' });
+    download(new Blob([toSvg(svg, { caption, height })], { type: 'image/svg+xml' }), name);
+    return name;
+  }
+
   /* ---------- el video ---------- */
 
   /** El formato de video que este navegador sabe grabar desde un canvas: WebM (Chromium, Firefox) o
@@ -539,5 +682,5 @@
     };
   }
 
-  GB.snapshot = { capture, save, fileName, download, videoFormat, record, webmDuration, CAPTION };
+  GB.snapshot = { capture, save, toSvg, saveSvg, fileName, download, videoFormat, record, webmDuration, CAPTION };
 })(window.GB);

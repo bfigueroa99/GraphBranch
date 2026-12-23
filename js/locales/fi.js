@@ -119,6 +119,8 @@ GB.i18n.define('fi', {
   'mermaid.saved': 'Mermaid-kaavio tallennettu: {file}',
   'mermaid.failed': 'Mermaid-kaaviota ei voitu kopioida',
   'snap.failed': 'Kuvaa ei voitu tallentaa',
+  'svg.label': 'Tallenna graafi SVG:nä',
+  'svg.title': 'Tallenna 2D-näkymä vektorikuvana (SVG): suurenee terävyyttä menettämättä ja on muokattavissa',
   'rec.label': 'Nauhoita video',
   'rec.title': 'Nauhoita historia videoksi alusta alkaen',
   'rec.stop': 'Lopeta ja tallenna video',

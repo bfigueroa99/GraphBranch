@@ -119,6 +119,8 @@ GB.i18n.define('es', {
   'mermaid.saved': 'Diagrama Mermaid guardado: {file}',
   'mermaid.failed': 'No se pudo copiar el diagrama Mermaid',
   'snap.failed': 'No se pudo guardar la imagen',
+  'svg.label': 'Guardar el grafo en SVG',
+  'svg.title': 'Guardar la vista 2D como imagen vectorial (SVG): se amplía sin perder nitidez y se puede editar',
   'rec.label': 'Grabar video',
   'rec.title': 'Grabar la historia en video, desde el principio',
   'rec.stop': 'Detener y guardar el video',

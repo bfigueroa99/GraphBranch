@@ -7483,3 +7483,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1306 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 456, expansión: ítem 331 (Abrir el pull request de una rama, Salidas)
+
+### 2026-12-23 · Iteración 456 · Expansión · Salidas
+
+- **Capacidad nueva: abrir el pull request de una rama** (ítem 331 de la hoja de ruta). La ficha de una rama con commits propios y sin PR abierto enlaza a la página de GitHub que lo crea, con las dos ramas ya elegidas. Es solo un enlace, sin consultas nuevas; no sale si no se sabe si la rama ya tiene un PR. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/clone.test.mjs` y una comprobación en «Fijar una rama con el teclado» del smoke.
+- README: la función, Pruebas y Límites.
+- QA: el enlace no se abrió en GitHub de verdad. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "create pull request branch" → descartada: bfigueroa99/skillsf99@finishing-a-development-branch (cierra una rama desde la terminal; aquí es un enlace en la ficha)
+- Guías: ninguna: reusa `pullsComplete` de `js/textview.js`; de turno, de skillsf99, `accessibility` (el enlace es un `<a>` con su texto y su ayuda, y se llega con el teclado; sin hallazgos)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 457: 0 CRITICAL, 0 HIGH, 2 MEDIUM (se ofrecía en una rama fusionada antes de lo cargado: ahora la cuenta de GitHub lo quita; en un fork, dicho en los Límites) y 3 LOW, arreglados salvo el repo archivado (dicho en los Límites) · verificación=—
+- Reclamo: loop/456, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1307 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 457, expansión: ítem 325 (Compartir el repo con otra app, Público)

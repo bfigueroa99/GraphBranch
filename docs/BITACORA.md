@@ -6879,3 +6879,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1230 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 416, expansión: ítem 291 (Colores para daltonismo, Público)
+
+### 2026-12-23 · Iteración 416 · Expansión · Público
+
+- **Capacidad nueva: colores para daltonismo, en Ajustes** (ítem 291 de la hoja de ruta). Las ocho primeras ramas y los tres estados se distinguen con protanopia, deuteranopia y tritanopia, en claro, en oscuro y con más contraste. Con los de siempre, el verde y el rojo quedan a 2,5 de distancia (OKLab × 100) con deuteranopia; con estos, a 20 o más.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/palette.test.mjs`, que simula los tres tipos, y la sección «Colores para daltonismo» del smoke.
+- README: la función, Pruebas y Límites.
+- QA: capturas en 2D y en 3D; contraste del texto medido con los colores puestos; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "color blind palette accessibility contrast" → descartadas: bfigueroa99/skillsf99@accessibility (guía general de WCAG) y bfigueroa99/skillsf99@accessibility-engineering (lo mismo)
+- Guías: ninguna: los colores salen de una búsqueda numérica sobre las matrices de Machado.
+- OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: guardar solo la casilla reconectaba todos los repos, sin almacenamiento no hacía nada, la salud impresa seguía en verde y rojo, y la ayuda no decía que de la novena rama en adelante hay que mirar el nombre. · verificación=—
+- Reclamo: loop/416, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1231 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 417, expansión: ítem 293 (Los hitos en el calendario, Salidas)

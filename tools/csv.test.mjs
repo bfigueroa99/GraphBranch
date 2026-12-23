@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Pruebas de los commits en CSV (js/csv.js, ítem 274): las celdas que una hoja de cálculo leería como fórmula, las
+/* Pruebas de los commits y los PRs abiertos en CSV (js/csv.js, ítems 274 y 299): las celdas que una hoja de cálculo leería como fórmula, las
    comillas y los saltos, de qué rama es cada commit y el filtro por ruta.
 
      node --test               todas las pruebas (archivos *.test.mjs)
@@ -7,8 +7,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
-const { cell, commits } = createRequire(import.meta.url)('../js/csv.js');
+const { cell, commits, pulls } = createRequire(import.meta.url)('../js/csv.js');
+// js/health.js es de la página: aquí corre con una ventana vacía
+const pagina = vm.createContext({ window: { GB: {} } });
+vm.runInContext(readFileSync(new URL('../js/health.js', import.meta.url), 'utf8'), pagina);
+const { prState, prChecks } = pagina.window.GB.health;
 const D = Date.UTC(2026, 11, 1);
 const c = (n, parents, message, name = 'Ana') => [n, { sha: n, parents, message, date: D + parseInt(n, 16) * 1000, author: { name } }];
 const repo = () => ({
@@ -57,4 +63,24 @@ test('con el filtro por ruta, solo sus commits; sin nada cargado, solo la cabece
   assert.deepEqual(commits({ repo: {}, commits: new Map(), branches: new Map() }), { text: '\ufeffsha,date,author,branch,parents,title\r\n', count: 0 });
   const raro = { repo: {}, commits: new Map([['x', { message: null, date: 'no', author: null }]]), branches: new Map([['x', { name: 'x', sha: 'x' }]]) };
   assert.equal(commits(raro).text.split('\r\n')[1], 'x,,,x,,');
+});
+
+test('los PRs abiertos: una fila por PR, del más viejo al más nuevo, con su estado, y lo que falta queda vacío', () => {
+  const data = {
+    ci: new Map([['fix', 'failure']]),
+    pulls: new Map([
+      [9, { number: 9, title: '=HYPERLINK("http://x")', head: 'fix', base: 'main', sameRepo: true, user: { login: 'ana' }, requested: ['beto', 'cata'], assignees: ['ana'], createdAt: D + 5000, size: { add: 12, del: 0, files: 2 }, url: 'https://github.com/o/r/pull/9' }],
+      [7, { number: 7, title: 'uno, dos', head: '-x', base: 'main', sameRepo: false, user: { login: '@equipo' }, review: 'approved', ci: 'success', createdAt: D, url: null }],
+      [8, { number: 8, title: 'a medias', head: 'wip', base: 'main', sameRepo: true, draft: true, user: null, createdAt: D + 1000 }],
+    ]),
+  };
+  const { text, count } = pulls(data, { state: prState, checks: prChecks });
+  assert.equal(count, 3);
+  assert.deepEqual(text.split('\r\n'), [
+    '\ufeffnumber,title,author,state,review,checks,created,branch,base,reviewers,assignees,additions,deletions,files,url',
+    `7,"uno, dos",'@equipo,approved,approved,success,2026-12-01T00:00:00.000Z,'-x,main,,,,,,`,
+    '8,a medias,,draft,,,2026-12-01T00:00:01.000Z,wip,main,,,,,,',
+    `9,"'=HYPERLINK(""http://x"")",ana,failing,,failure,2026-12-01T00:00:05.000Z,fix,main,beto cata,ana,12,0,2,https://github.com/o/r/pull/9`,
+    '',
+  ]);
 });

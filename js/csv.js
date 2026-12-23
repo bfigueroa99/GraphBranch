@@ -1,8 +1,8 @@
-/* GraphBranch — los commits en CSV: una fila por commit de los que ya están cargados, para abrirlos en una hoja de
-   cálculo. Sin consultas. El archivo sigue el RFC 4180 (comas, comillas dobles y CRLF) y empieza con la marca de UTF-8,
+/* GraphBranch — los commits y los PRs abiertos en CSV: una fila por cada uno de los que ya están cargados, para abrirlos
+   en una hoja de cálculo. Sin consultas. El archivo sigue el RFC 4180 (comas, comillas dobles y CRLF) y empieza con la marca de UTF-8,
    que Excel necesita para leer los acentos.
 
-   Un título de commit lo escribe cualquiera, y una hoja de cálculo ejecuta como fórmula la celda que empieza con =, +, -
+   Un título de commit o de PR lo escribe cualquiera, y una hoja de cálculo ejecuta como fórmula la celda que empieza con =, +, -
    o @: esas celdas llevan delante un apóstrofo, que las deja como texto (la defensa que recomienda OWASP).
 
    Sirve en el navegador (window.GB.csv) y en Node (require: lo usa tools/csv.test.mjs). */
@@ -26,6 +26,8 @@
     s = s.replace(/([;\t][\s"]*)(?=[=+\-@＝＋－＠])/g, "$1'");
     return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
+
+  const file = (head, rows) => '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',') + '\r\n').join('');
 
   const dateOf = (c) => {
     const t = typeof c?.date === 'number' ? c.date : Date.parse(c?.date);
@@ -75,8 +77,36 @@
         (c.parents || []).join(' '),
         String(c.message || '').split(/\r?\n/)[0],
       ]);
-    return { text: '\ufeff' + [HEAD, ...rows].map((r) => r.map(cell).join(',') + '\r\n').join(''), count: rows.length };
+    return { text: file(HEAD, rows), count: rows.length };
   }
 
-  return { cell, commits, owners };
+  const PULLS = ['number', 'title', 'author', 'state', 'review', 'checks', 'created', 'branch', 'base', 'reviewers', 'assignees', 'additions', 'deletions', 'files', 'url'];
+
+  /** El CSV de los PRs abiertos de `data`, del más viejo al más nuevo, como en la salud. `state` y `checks` son las
+      funciones de js/health.js que dicen en qué está cada uno (prState) y cómo van sus checks (prChecks). Lo que la forja
+      no dio queda vacío, no en cero. Devuelve { text, count }. */
+  function pulls(data, { state, checks }) {
+    const rows = [...data.pulls.values()]
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.number - b.number)
+      .map((p) => [
+        p.number,
+        p.title,
+        p.user?.login || p.user?.name,
+        state(p, data),
+        p.review,
+        checks(p, data),
+        p.createdAt ? new Date(p.createdAt).toISOString() : '',
+        p.head,
+        p.base,
+        (p.requested || []).join(' '),
+        (p.assignees || []).join(' '),
+        p.size?.add,
+        p.size?.del,
+        p.size?.files,
+        p.url,
+      ]);
+    return { text: file(PULLS, rows), count: rows.length };
+  }
+
+  return { cell, commits, pulls, owners };
 });

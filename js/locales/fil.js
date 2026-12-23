@@ -677,6 +677,7 @@ GB.i18n.define('fil', {
   'health.languagesRest': 'Iba pa',
   'health.panelError': 'Hindi nakuha ang datos na ito. Susubukan ulit sa susunod na buksan mo ang panel na ito.',
   'health.starters': 'Mga issue para magsimulang mag-ambag',
+  'health.wanted': 'Ang pinakahinihiling ng mga tao',
   'health.startersAll': 'Tingnan lahat sa GitHub',
   'health.parents': 'Mga issue na may sub-issue',
   'health.subClosed': 'sarado',

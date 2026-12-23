@@ -677,6 +677,7 @@ GB.i18n.define('de', {
   'health.languagesRest': 'Andere',
   'health.panelError': 'Diese Daten konnten nicht abgerufen werden. Beim nächsten Öffnen dieses Panels wird es erneut versucht.',
   'health.starters': 'Issues für den ersten Beitrag',
+  'health.wanted': 'Was sich die Leute am meisten wünschen',
   'health.startersAll': 'Alle auf GitHub ansehen',
   'health.parents': 'Issues mit Unter-Issues',
   'health.subClosed': 'geschlossen',

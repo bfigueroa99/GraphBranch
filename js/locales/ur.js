@@ -719,6 +719,7 @@ GB.i18n.define('ur', {
   'health.languagesRest': 'دیگر',
   'health.panelError': 'یہ ڈیٹا حاصل نہیں ہو سکا۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',
   'health.starters': 'حصہ ڈالنا شروع کرنے کے لیے issues',
+  'health.wanted': 'لوگ سب سے زیادہ کیا مانگتے ہیں',
   'health.startersAll': 'سب GitHub پر دیکھیں',
   'health.parents': 'ذیلی ایشوز والے ایشوز',
   'health.subClosed': 'بند',

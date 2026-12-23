@@ -684,6 +684,7 @@ GB.i18n.define('ro', {
   'health.languagesRest': 'Altele',
   'health.panelError': 'Aceste date nu au putut fi obținute. Se va încerca din nou data viitoare când deschizi acest panou.',
   'health.starters': 'Issue-uri pentru a începe să contribui',
+  'health.wanted': 'Ce cer oamenii cel mai mult',
   'health.startersAll': 'Vezi-le pe toate pe GitHub',
   'health.parents': 'Issue-uri cu sub-issue-uri',
   'health.subClosed': 'închis',

@@ -2761,6 +2761,41 @@ test('visitas y clones (ítem 288): sin token no se piden; sin permiso (403), un
   assert.equal(asked().length, 1);
 });
 
+test('lo que más pide la gente (ítem 315): los issues con más 👍, y sin cuota de búsqueda no se corta lo demás', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const issue = (number, up, extra = {}) => ({ number, title: ` Pedido  ${number} `, created_at: '2026-01-01T00:00:00Z', reactions: { '+1': up }, html_url: 'https://evil.example/x', ...extra });
+  let reply = { body: { total_count: 9, items: [issue(3, 2), issue(4, 40), issue(5, 0), issue(6, 7, { pull_request: {} }), issue('x', 9), issue(7, 1, { reactions: undefined }), null] } };
+  gh.override = (path) => (path.startsWith('/search/issues') ? reply : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(await Promise.all([src.syncWanted(), src.syncWanted()]), [true, false]);
+  const asked = gh.calls.filter((c) => c.includes('/search/'));
+  assert.equal(asked.length, 1);
+  assert.equal(decodeURIComponent(asked[0]), '/search/issues?q=repo:o/r is:issue is:open&sort=reactions-+1&order=desc&per_page=5');
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).wanted);
+  assert.deepEqual(view().rows.map((r) => [r.number, r.title, r.up, r.url]), [[4, 'Pedido 4', 40, 'https://github.com/o/r/issues/4'], [3, 'Pedido 3', 2, 'https://github.com/o/r/issues/3']]);
+  const again = (r) => ((reply = r), (src.lastPoll.wanted = 0), src.syncWanted());
+  const core = src.rate;
+  const sinCuota = { status: 403, headers: { 'x-ratelimit-limit': '10', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.ceil(Date.now() / 1000) + 60), 'x-ratelimit-resource': 'search' }, body: { message: 'API rate limit exceeded' } };
+  assert.equal(await again(sinCuota), false);
+  assert.equal(view().rows.length, 2, 'la lista de antes sigue');
+  src.data.wanted = null;
+  await again(sinCuota);
+  assert.deepEqual(view(), { state: 'error' });
+  assert.deepEqual(src.rate, core, 'la cuota de búsqueda no se confunde con la del grafo');
+  await again({ body: { items: [issue(5, 0)] } });
+  assert.equal(view(), null, 'ninguno con 👍: la sección no sale');
+  // la búsqueda no sigue los renombres: se pregunta por el nombre vigente. Un 422 (el token no puede buscar ahí) esconde la sección
+  src.data.repo = { ...src.data.repo, owner: 'nuevo', name: 'otro' };
+  await again({ status: 422, body: { message: 'Validation Failed' } });
+  assert.match(decodeURIComponent(gh.calls.at(-1)), /q=repo:nuevo\/otro is:issue/);
+  assert.equal(src.data.wanted.state, 'none');
+  src.host = 'codeberg';
+  src.data.wanted = null;
+  assert.equal(await src.syncWanted(), false);
+});
+
 /* El avance de los issues con sub-issues (ítem 314): una consulta al abrir la salud, y otra al abrir cada fila. */
 test('issues con sub-issues (ítem 314): cuántos lleva cerrados cada uno, y sus sub-issues solo al pedirlos', async () => {
   const gh = fakeGitHub();

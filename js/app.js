@@ -2733,19 +2733,20 @@
     return `<section class="hl-sec" id="hl-parents">${head(U.fmtNum(p.total) + (p.more ? '+' : ''))}<ul class="hl-list" data-list="parents">${rows.join('')}</ul></section>`;
   }
 
-  /** Los issues para empezar a contribuir (ítem 272): los más nuevos con la etiqueta «good first issue», cada uno a su página
+  /** Dos listas de issues con la misma forma. Los que más pide la gente (`wanted`, ítem 315), con sus 👍; y los de para empezar a
+      contribuir (ítem 272): los más nuevos con la etiqueta «good first issue», cada uno a su página
       salvo en la demo, y si hay más, el enlace a todos. Con un fallo, lo dice; sin ninguno, no sale. El título lo escribió
       alguien: va como texto. */
-  function startersHtml(s) {
+  function startersHtml(s, id = 'starters') {
     if (!s) return '';
-    const head = (n) => `<h3>${U.esc(t('health.starters'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
-    if (s.state !== 'ok') return `<section class="hl-sec" id="hl-starters">${head('')}<p class="hl-none" id="hl-starters-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const head = (n) => `<h3>${U.esc(t(id === 'wanted' ? 'health.wanted' : 'health.starters'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (s.state !== 'ok') return `<section class="hl-sec" id="hl-${id}">${head('')}<p class="hl-none" id="hl-${id}-error">${U.esc(t('health.panelError'))}</p></section>`;
     const now = Date.now();
-    const row = (key, url, body, id = '') =>
-      `<li>${U.safeUrl(url) ? `<a class="hl-row"${id} data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
-    const rows = s.rows.map((r) => row(r.number, r.url, `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${U.esc([`#${r.number}`, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · '))}</span>`)).join('');
+    const row = (key, url, body, own = '') =>
+      `<li>${U.safeUrl(url) ? `<a class="hl-row"${own} data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
+    const rows = s.rows.map((r) => row(r.number, r.url, `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${r.up ? `<span aria-hidden="true">👍 </span><span class="sr-only">+1: </span>${U.esc(U.fmtNum(r.up))} · ` : ''}${U.esc([`#${r.number}`, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · '))}</span>`)).join('');
     const all = (s.more || s.total > s.rows.length) && s.url ? row('all', s.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`, ' id="hl-starters-all"') : '';
-    return `<section class="hl-sec" id="hl-starters">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="starters">${rows}${all}</ul></section>`;
+    return `<section class="hl-sec" id="hl-${id}">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="${id}">${rows}${all}</ul></section>`;
   }
 
   /** Las ramas ya fusionadas (ítem 302) y el comando que las borra: GraphBranch lo escribe y no lo corre. Nada sin ramas así. */
@@ -2960,6 +2961,7 @@
       downloadsHtml(h.downloads) +
       trafficHtml(h.traffic) +
       parentsHtml(h.parents) +
+      startersHtml(h.wanted, 'wanted') +
       startersHtml(h.starters) +
       communityHtml(h.community) +
       discussionsHtml(h.discussions) +
@@ -3396,6 +3398,7 @@
     if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
     if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
+    if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
     if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // hitos abiertos: solo con el panel abierto y de GitHub

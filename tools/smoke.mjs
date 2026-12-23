@@ -2634,6 +2634,10 @@ function fakeGitHub() {
     }
     const evs = path.match(/^\/orgs\/([^/]+)\/events$/);
     if (evs && orgs.has(evs[1])) return { body: orgEvents };
+    if (path === '/search/issues') {
+      // al abrir la salud: los issues con más 👍 (ítem 315); los enlaces y el título los escribe cualquiera
+      return { body: { total_count: 1, items: (q.get('q') || '').includes('repo:o/m ') ? [{ number: 50, title: '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', created_at: '2026-01-01T00:00:00Z', reactions: { '+1': 1500 } }] : [] } };
+    }
     const m = path.match(/^\/repos\/([^/]+\/[^/]+)(\/.*)?$/);
     if (!m || !repos.has(m[1])) return { status: 404, body: { message: 'Not Found' } };
     const r = repos.get(m[1]);
@@ -5155,6 +5159,7 @@ function fakeGitLab() {
       return { body: { commit: commits.get(to), commits: [...reach(to)].filter((s) => !old.has(s)).map((s) => commits.get(s)), diffs: [], compare_timeout: false } };
     }
     if (rest === '/repository/merge_base') return { body: { id: resolve(q.getAll('refs[]')[0]) } };
+    if (rest === '/issues') return { body: [{ iid: 9, title: 'Modo oscuro', upvotes: 12, created_at: '2026-01-01T00:00:00Z' }] }; // al abrir la salud: los issues con más 👍 (ítem 315)
     if (rest === '/languages') return { body: { TypeScript: 74.9, Vue: 15.09 } }; // porcentajes de los que más pesan: el resto no lo nombra
     if (rest === '/events') {
       const author = { username: 'ana', name: 'Ana', avatar_url: 'https://secure.gravatar.com/avatar/x' };
@@ -5292,6 +5297,9 @@ if (seccion('GitLab'))
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
     if (langs.join(' | ') !== 'TypeScript 74,9 % | Vue 15,1 % | Otros 10 %') throw new Error(`los lenguajes de un proyecto de GitLab: «${langs.join(' | ')}»`);
     if (pedidas() !== 1) throw new Error(`${pedidas()} consultas`);
+    await page.waitForSelector('#hl-wanted a.hl-row', { timeout: T(8000) }); // ítem 315
+    const pedido = await page.$eval('#hl-wanted a.hl-row', (e) => `${e.textContent} ${e.getAttribute('href')}`);
+    if (!/^Modo oscuro👍 \+1: 12 · #9 · .*\/g\/sub\/p\/-\/issues\/9$/.test(pedido)) throw new Error(`lo que más pide la gente, en GitLab: «${pedido}»`);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('#health').open, null, { timeout: T(5000) });
   });
@@ -9202,6 +9210,8 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.click('#hl-parents [data-subs]');
     const hijos = await page.evaluate(() => [document.activeElement?.dataset.subs, document.activeElement?.getAttribute('aria-expanded'), ...[...document.querySelectorAll('#hl-parents .hl-subs .hl-row')].map((e) => e.innerText.replace(/\s+/g, ' ').trim())]);
     if (!/^Offline mode #921 · 3 de 4 cerrados \(75 %\)$/.test(padre[0]) || padre[1] !== 'false' || padre[2] || hijos.length !== 6 || hijos[0] !== '921' || hijos[1] !== 'true' || hijos[2] !== 'Sync when the network is back #922' || hijos[3] !== 'Cache the last graph #923 · cerrado') throw new Error(`los sub-issues (ítem 314) de la demo: ${JSON.stringify([padre, hijos])}`);
+    const pedidos = await page.$$eval('#hl-wanted .hl-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())); // ítem 315
+    if (pedidos.length !== 3 || !/^Offline mode 👍 \+1: 128 · #921 · \S/.test(pedidos[0])) throw new Error(`lo que más pide la gente (ítem 315), en la demo: «${pedidos.join(' | ')}»`);
     await page.click('#hl-parents [data-subs]');
     if (await page.$('#hl-parents .hl-subs')) throw new Error('la fila de los sub-issues no se cierra');
     const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
@@ -9237,6 +9247,9 @@ if (seccion('Hitos de GitHub en la salud'))
     if (!/^Hitos guardados \(2\): /.test(await page.$eval('#hl-milestones-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, '')))) throw new Error('no dice qué guardó');
     const starters = await page.$$eval('#hl-starters a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href')]));
     if (starters.length !== 9 || starters[0][1] !== 'https://github.com/o/m/issues/30' || !starters[0][0].startsWith('<img') || starters[8][1] !== 'https://github.com/o/m/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22') throw new Error(`los issues para empezar (ítem 272): ${JSON.stringify(starters)}`);
+    await page.waitForSelector('#hl-wanted a.hl-row', { timeout: T(5000) });
+    const pedido = await page.$eval('#hl-wanted a.hl-row', (e) => `${e.textContent.replace(/[\u2068\u2069]/g, '')} ${e.getAttribute('href')}`);
+    if (!/^<img src=x .*👍 \+1: 1[.\s]?500 · #50 · .* https:\/\/github\.com\/o\/m\/issues\/50$/.test(pedido)) throw new Error(`lo que más pide la gente (ítem 315): «${pedido}»`);
     await page.waitForSelector('#hl-parents [data-subs="42"]', { timeout: T(5000) });
     await page.click('#hl-parents [data-subs="42"]');
     await page.waitForSelector('#hl-parents .hl-subs a.hl-row', { timeout: T(5000) });

@@ -677,6 +677,7 @@ GB.i18n.define('pt', {
   'health.languagesRest': 'Outras',
   'health.panelError': 'Não foi possível obter esses dados. Será tentado de novo na próxima vez que você abrir este painel.',
   'health.starters': 'Issues para começar a contribuir',
+  'health.wanted': 'O que as pessoas mais pedem',
   'health.startersAll': 'Ver todas no GitHub',
   'health.parents': 'Issues com sub-issues',
   'health.subClosed': 'fechada',

@@ -676,6 +676,7 @@ GB.i18n.define('tr', {
   'health.languagesRest': 'Diğer',
   'health.panelError': 'Bu veriler alınamadı. Bu paneli bir sonraki açışınızda yeniden denenecek.',
   'health.starters': 'Katkıya başlamak için issue\'lar',
+  'health.wanted': 'İnsanların en çok istedikleri',
   'health.startersAll': 'Hepsini GitHub\'da gör',
   'health.parents': 'Alt issue\'ları olan issue\'lar',
   'health.subClosed': 'kapalı',

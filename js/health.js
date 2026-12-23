@@ -160,6 +160,14 @@
     return { state: 'ok', rows, total: d.list.length, more: d.more, url };
   }
 
+  /** Los issues abiertos con más 👍 (`data.wanted`, ítem 315), como los de arriba; null si ninguno tiene. */
+  function wantedView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length) return null;
+    return { state: 'ok', rows: d.list.map((i) => ({ ...i, url: repoUrl ? `${repoUrl}/${d.path}/${i.number}` : null })) };
+  }
+
   /** El avance de los issues con sub-issues (`data.parents`, ítem 314): null sin consulta o sin ninguno; `{ state: 'error' }` con un
       fallo; y si no, los PARENTS_SHOWN movidos hace menos, cada uno con cuántos lleva cerrados y, si ya se pidieron, sus sub-issues
       (`subs`, como `data['subs:n']`). Los enlaces se arman con la dirección del servicio. */
@@ -976,6 +984,7 @@
       downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
       traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
+      wanted: wantedView(data.wanted, data.repo?.url), // los issues con más 👍: null sin consulta o sin ninguno
       starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas

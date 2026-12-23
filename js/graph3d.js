@@ -749,7 +749,10 @@
       });
       GB.graphShared.wireMoreButton(this.tip, this.opts.onMore);
       GB.graphShared.wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
-      GB.graphShared.wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
+      GB.graphShared.wirePrButton(this.tip, (n) => this.opts.onPrView?.(n), () => {
+        this.tipBox = null;
+        if (!this.tip.hidden) this.placeTip();
+      });
       GB.graphShared.wireCopyButtons(this.tip, (sha) => this.ctx.linkTo(sha), () => (this.tipBox = null));
       GB.graphShared.wireTranslate(this.tip, () => (this.tipBox = null));
 
@@ -1947,6 +1950,7 @@
           b.textContent = mark();
         });
       this.tip.hidden = false;
+      if (this.tipSha !== sha) this.tip.scrollTop = 0; // la de otro commit empieza por arriba
       this.tipBox = null;
       this.tip.classList.toggle('pinned', !!pin);
       this.tipSha = sha;
@@ -1967,6 +1971,7 @@
       this.tip.innerHTML = this.gx.tipHTML(file, pin);
       this.tip.setAttribute('aria-label', tr('file.aria'));
       this.tip.hidden = false;
+      if (this.tipFile !== file) this.tip.scrollTop = 0;
       this.tipBox = null;
       this.tip.classList.toggle('pinned', !!pin);
       this.tipSha = null;
@@ -1983,8 +1988,9 @@
       if (!v) return this.hideTip();
       const p = this.project(v);
       if (!p) return;
-      // el tamaño se mide una vez por contenido y ancho: leerlo por cuadro fuerza la maquetación
-      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
+      // el tamaño se mide una vez por contenido y tamaño del grafo (el alto le pone tope): leerlo por cuadro fuerza la maquetación
+      if (this.tipBox?.H !== this.H) this.tipBox = null; // con otro alto, la ficha puede medir menos
+      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, H: this.H, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
       const { w, h } = this.tipBox;
       let left = p.x + 16;
       let top = p.y - h - 14;

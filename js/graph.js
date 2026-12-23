@@ -364,8 +364,8 @@
   }
 
   /** Conecta el botón de la vista del PR de la ficha de una rama: `load(número)` da {body, comments}; una consulta,
-      solo al pulsarlo, y pulsarlo otra vez esconde la vista. */
-  function wirePrButton(tip, load) {
+      solo al pulsarlo, y pulsarlo otra vez esconde la vista. `moved`: la ficha cambió de alto y hay que volver a ubicarla. */
+  function wirePrButton(tip, load, moved) {
     tip.addEventListener('click', async (ev) => {
       const b = ev.target.closest('.tip-prview');
       if (!b || !load || b.dataset.busy) return;
@@ -373,6 +373,7 @@
       if (box && b.getAttribute('aria-expanded') === 'true') {
         box.hidden = true;
         b.setAttribute('aria-expanded', 'false');
+        moved?.();
         return;
       }
       if (!box) {
@@ -385,10 +386,14 @@
       }
       box.hidden = false;
       b.setAttribute('aria-expanded', 'true');
-      if (box.dataset.pr === b.dataset.pr && box.dataset.ok) return;
+      if (box.dataset.pr === b.dataset.pr && box.dataset.ok) {
+        moved?.();
+        return;
+      }
       box.dataset.pr = b.dataset.pr;
       delete box.dataset.ok;
       box.textContent = tr('prview.busy');
+      moved?.();
       b.dataset.busy = '1';
       try {
         const d = await load(Number(b.dataset.pr));
@@ -399,6 +404,7 @@
         box.textContent = tr('prview.fail');
       } finally {
         delete b.dataset.busy;
+        moved?.();
       }
     });
   }
@@ -670,7 +676,10 @@
         }
       });
       wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
-      wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
+      wirePrButton(this.tip, (n) => this.opts.onPrView?.(n), () => {
+        this.tipBox = null;
+        if (!this.tip.hidden) this.placeTip();
+      });
       wireCopyButtons(this.tip, (sha) => this.ctx.linkTo(sha), () => (this.tipBox = null));
       wireTranslate(this.tip, () => (this.tipBox = null));
       this.bindGroups();
@@ -2406,6 +2415,7 @@
       if (!it) return;
       this.tip.innerHTML = tipHTML(it.data, this.ctx || {}, { pin, branchName, ghostNames: this.ghostNames, notes: this.ag?.notes?.get(sha) });
       this.tip.hidden = false;
+      if (this.tipSha !== sha) this.tip.scrollTop = 0; // la de otro commit empieza por arriba
       this.tipBox = null;
       this.tip.classList.toggle('pinned', !!pin);
       this.tipSha = sha;
@@ -2421,8 +2431,9 @@
     placeTip() {
       const it = this.nodes.get(this.tipSha);
       if (!it) return this.hideTip();
-      // el tamaño se mide una vez por contenido y ancho: leerlo por cuadro fuerza la maquetación
-      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
+      // el tamaño se mide una vez por contenido y tamaño del grafo (el alto le pone tope): leerlo por cuadro fuerza la maquetación
+      if (this.tipBox?.H !== this.H) this.tipBox = null; // con otro alto, la ficha puede medir menos
+      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, H: this.H, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
       const { w, h } = this.tipBox;
       let left = it.px + 16;
       let top = it.py - h - 12;

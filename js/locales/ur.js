@@ -677,6 +677,8 @@ GB.i18n.define('ur', {
   'health.panelError': 'یہ ڈیٹا حاصل نہیں ہو سکا۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',
   'health.starters': 'حصہ ڈالنا شروع کرنے کے لیے issues',
   'health.startersAll': 'سب GitHub پر دیکھیں',
+  'health.downloads': 'تازہ ترین ریلیزز کے ڈاؤن لوڈ',
+  'health.downloadsRow': 'ڈاؤن لوڈ: {n} · فائلیں: {files}',
   'health.fileLicense': 'لائسنس',
   'health.fileContributing': 'تعاون کی گائیڈ',
   'health.fileConduct': 'ضابطۂ اخلاق',

@@ -246,6 +246,19 @@
       .map((i) => ({ number: i.number, title: short(i.title.replace(/\s+/g, ' ').trim()), created: Date.parse(i.created_at) || null }));
     return { state: 'ok', list, more: body.length >= STARTERS_PAGE };
   };
+  /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files }] }`,
+      solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente. */
+  const DOWNLOADS_PAGE = 10; // cada release trae todos sus archivos: una página de 100 puede pesar varios MB
+  const downloadsOf = (body) => {
+    if (!Array.isArray(body)) return null;
+    const count = (a) => (Number.isFinite(a?.download_count) && a.download_count > 0 ? a.download_count : 0);
+    const list = body
+      .filter((r) => r && !r.draft && typeof r.tag_name === 'string' && r.tag_name && Array.isArray(r.assets) && r.assets.length)
+      .slice(0, DOWNLOADS_PAGE)
+      .map((r) => ({ tag: r.tag_name, time: Date.parse(r.published_at) || null, downloads: r.assets.reduce((sum, a) => sum + count(a), 0), files: r.assets.length }))
+      .sort((a, b) => (b.time || 0) - (a.time || 0)); // GitHub ordena por la fecha del commit, no por la de publicación
+    return { state: 'ok', list };
+  };
   /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
       la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
   const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -1239,6 +1252,12 @@
     syncStarters() {
       if ((this.host && this.host !== 'github') || this.data.repo.private !== false) return Promise.resolve(false);
       return this.askForHealth('starters', `/issues?labels=${encodeURIComponent('good first issue')}&state=open&sort=created&direction=desc&per_page=${STARTERS_PAGE}`, startersOf);
+    }
+
+    /** Las descargas de los últimos releases (ítem 281, `data.downloads`), al abrir la salud. Solo de GitHub. */
+    syncDownloads() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('downloads', `/releases?per_page=${DOWNLOADS_PAGE}`, downloadsOf);
     }
 
     /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con

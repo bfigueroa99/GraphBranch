@@ -634,6 +634,8 @@ GB.i18n.define('ta', {
   'health.panelError': 'இந்தத் தரவைப் பெற முடியவில்லை. அடுத்த முறை இந்தப் பலகத்தைத் திறக்கும்போது மீண்டும் முயலப்படும்.',
   'health.starters': 'பங்களிக்கத் தொடங்க issue-கள்',
   'health.startersAll': 'அனைத்தையும் GitHub-இல் காண்க',
+  'health.downloads': 'சமீபத்திய வெளியீடுகளின் பதிவிறக்கங்கள்',
+  'health.downloadsRow': 'பதிவிறக்கங்கள்: {n} · கோப்புகள்: {files}',
   'health.fileLicense': 'உரிமம்',
   'health.fileContributing': 'பங்களிப்பு வழிகாட்டி',
   'health.fileConduct': 'நடத்தை விதிகள்',

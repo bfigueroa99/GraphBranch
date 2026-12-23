@@ -2626,6 +2626,7 @@ function fakeGitHub() {
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
+    if (rest === '/releases') return { body: [{ tag_name: '<img src=x>', published_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/r', assets: [{ download_count: 7 }, { download_count: 5 }] }] }; // las descargas de los releases
     if (rest === '/languages') return { body: { JavaScript: 900, '<b>CSS</b>': 100 } }; // al abrir la salud: de qué está hecho el repo
     if (rest === '/issues' && q.get('labels') === 'good first issue') {
       // al abrir la salud: los issues para empezar; la API mezcla los PRs, y el título lo escribe cualquiera
@@ -8410,6 +8411,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (ci !== 'Cuánto tarda el CI en main (mediana de las últimas corridas con éxito) | CI 12 min · antes 8 min | Deploy 3 min · antes 3 min | Lint 39 s') throw new Error(`cuánto tarda el CI (ítem 259) dice «${ci}»`);
     const falla = (await page.$$eval('#hl-cifails h3, #hl-cifails .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (falla !== 'Cuánto falla el CI en main (últimas corridas) | CI fallidas: 3 de 11 (27 %) · pasaron al repetirse: 2') throw new Error(`cuánto falla el CI (ítem 277) dice «${falla}»`);
+    const downs = (await page.$$eval('#hl-downloads h3, #hl-downloads .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()}`))).join(' | ');
+    if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 /.test(downs)) throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
     const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
     if (starters.length !== 3 || !/^SPAN Document the new filters #940 · hace 3 /.test(starters[0])) throw new Error(`los issues para empezar (ítem 272) de la demo: «${starters.join(' | ')}»`);
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));
@@ -8433,6 +8436,9 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForSelector('#hl-starters .hl-row', { timeout: T(5000) });
     const starters = await page.$$eval('#hl-starters a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href')]));
     if (starters.length !== 9 || starters[0][1] !== 'https://github.com/o/m/issues/30' || !starters[0][0].startsWith('<img') || starters[8][1] !== 'https://github.com/o/m/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22') throw new Error(`los issues para empezar (ítem 272): ${JSON.stringify(starters)}`);
+    await page.waitForSelector('#hl-downloads .hl-row', { timeout: T(5000) });
+    const down = await page.$eval('#hl-downloads a.hl-row', (e) => `${e.querySelector('.hl-main').textContent} ${e.getAttribute('href')} ${e.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, '')}`);
+    if (!down.startsWith('<img src=x> https://github.com/o/m/releases/tag/%3Cimg%20src%3Dx%3E descargas: 12 · archivos: 2 · ')) throw new Error(`las descargas de un repo de GitHub: «${down}»`);
     await page.waitForSelector('#hl-languages .hl-lang', { timeout: T(5000) });
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
     if (langs.join(' | ') !== 'JavaScript 90 % | <b>CSS</b> 10 %') throw new Error(`los lenguajes de un repo de GitHub: «${langs.join(' | ')}»`);

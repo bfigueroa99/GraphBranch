@@ -642,6 +642,8 @@ GB.i18n.define('hr', {
   'health.panelError': 'Ti se podaci nisu mogli dohvatiti. Pokušat će se ponovno kad sljedeći put otvorite ovu ploču.',
   'health.starters': 'Issuei za prvi doprinos',
   'health.startersAll': 'Prikaži sve na GitHubu',
+  'health.downloads': 'Preuzimanja najnovijih izdanja',
+  'health.downloadsRow': 'preuzimanja: {n} · datoteke: {files}',
   'health.fileLicense': 'licenca',
   'health.fileContributing': 'vodič za doprinose',
   'health.fileConduct': 'kodeks ponašanja',

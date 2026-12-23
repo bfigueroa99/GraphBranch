@@ -677,6 +677,8 @@ GB.i18n.define('fa', {
   'health.panelError': 'این داده‌ها دریافت نشد. دفعهٔ بعد که این پنل را باز کنید دوباره تلاش می‌شود.',
   'health.starters': 'issueهایی برای شروع مشارکت',
   'health.startersAll': 'دیدن همه در GitHub',
+  'health.downloads': 'بارگیری‌های آخرین انتشارها',
+  'health.downloadsRow': 'بارگیری: {n} · پرونده: {files}',
   'health.fileLicense': 'مجوز',
   'health.fileContributing': 'راهنمای مشارکت',
   'health.fileConduct': 'آیین‌نامهٔ رفتاری',

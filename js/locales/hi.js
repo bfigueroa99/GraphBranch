@@ -634,6 +634,8 @@ GB.i18n.define('hi', {
   'health.panelError': 'यह डेटा नहीं मिल सका। अगली बार यह पैनल खोलने पर फिर कोशिश होगी।',
   'health.starters': 'योगदान शुरू करने के लिए issue',
   'health.startersAll': 'सभी GitHub पर देखें',
+  'health.downloads': 'नवीनतम रिलीज़ के डाउनलोड',
+  'health.downloadsRow': 'डाउनलोड: {n} · फ़ाइलें: {files}',
   'health.fileLicense': 'लाइसेंस',
   'health.fileContributing': 'योगदान मार्गदर्शिका',
   'health.fileConduct': 'आचार संहिता',

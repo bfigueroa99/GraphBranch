@@ -2789,6 +2789,62 @@ test('corridas que esperan permiso para desplegar (ítem 321): la que más lleva
   assert.equal(await src.syncWaiting(), false);
 });
 
+test('primera respuesta a un issue (ítem 322): cuenta el primer comentario de otra persona, solo en el tramo que se tiene entero', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const H = 36e5;
+  const now = Date.now();
+  const iso = (hours) => new Date(now - hours * H).toISOString();
+  const issue = (number, hours, extra = {}) => ({ number, created_at: iso(hours), user: { login: 'zoe', type: 'User' }, author_association: 'NONE', ...extra });
+  const comment = (n, hours, login, type = 'User') => ({ issue_url: `https://api.github.com/repos/o/r/issues/${n}`, created_at: iso(hours), user: login && { login, type } });
+  let issues = [issue(1, 100), issue(2, 90), issue(3, 80), issue(4, 70, { author_association: 'MEMBER' }), issue(5, 60, { pull_request: {} }), issue(6, 50, { user: { login: 'dependabot[bot]', type: 'Bot' } }), issue(7, 40), issue(8, 24 * 100), null];
+  let comments = [comment(1, 60, 'ana'), comment(1, 90, 'beto'), comment(1, 99, 'zoe'), comment(2, 89, 'stale[bot]', 'Bot'), comment(2, 60, 'ana'), comment(3, 70, 'zoe'), comment(3, 60, null), comment(4, 69, 'ana'), comment(8, 5, 'ana'), null];
+  gh.override = (path) => (path.startsWith('/repos/o/r/issues/comments?') ? { body: comments } : path.startsWith('/repos/o/r/issues?state=all&sort=created') ? { body: issues, ...(more && { headers: { link: '<https://api.github.com/x?page=2>; rel="next"' } }) } : null);
+  let more = false;
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const asked = () => gh.calls.filter((c) => /issues(\/comments)?\?.*sort=created/.test(c)).length;
+  const token = src.token;
+  src.token = '';
+  assert.equal(await src.syncReplies(), false, 'sin token no gasta la cuota');
+  assert.equal(asked(), 0);
+  src.token = token || 'ghp_x';
+  assert.deepEqual(await Promise.all([src.syncReplies(), src.syncReplies()]), [true, false]);
+  assert.equal(asked(), 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(src.data.replies.rows)).map((r) => [r.number, r.wait && Math.round(r.wait / H)]), [[1, 10], [2, 30], [3, null], [7, null]]);
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], now).replies));
+  const v = view();
+  assert.deepEqual([v.total, v.open, Math.round(v.median / H)], [4, 2, 30], 'la mitad de todos, no la mediana de los contestados');
+  assert.ok(Math.abs(v.from - (now - 90 * 24 * H)) < 6e4, 'como mucho, 90 días');
+  // con la página de comentarios llena, solo los issues abiertos después del comentario más viejo que se tiene
+  const again = () => ((src.lastPoll.replies = 0), src.syncReplies());
+  comments = Array.from({ length: 100 }, (_, i) => comment(7, 39 - i * 0.01, 'ana'));
+  comments[99] = comment(2, 85, 'ana');
+  await again();
+  assert.deepEqual(JSON.parse(JSON.stringify(src.data.replies.rows)).map((r) => r.number), [3, 7]);
+  // lo mismo con la de issues, aunque llegue con menos de 100: lo dice Link. Más de la mitad sin respuesta: no hay mediana
+  issues = [issue(1, 100), issue(2, 90), issue(3, 80), issue(7, 40)];
+  comments = [comment(1, 60, 'ana')];
+  more = true;
+  await again();
+  assert.deepEqual([Math.round((now - view().from) / H), view().total, view().open, view().median], [100, 4, 3, null]);
+  more = false;
+  // la cuenta de un bot, aunque su nombre no lo diga
+  issues = [issue(1, 100)];
+  comments = [comment(1, 90, 'robot', 'Bot')];
+  await again();
+  assert.equal(view().open, 1);
+  issues = [issue(4, 1, { author_association: 'OWNER' })];
+  await again();
+  assert.equal(view(), null, 'sin issues de gente de afuera, la sección no sale');
+  issues = { message: 'x' };
+  await again();
+  assert.deepEqual(view(), { state: 'error' });
+  src.data.replies = null;
+  src.host = 'gitlab';
+  assert.equal(await src.syncReplies(), false);
+});
+
 test('un fork frente a su original (ítem 318): cuánto va por delante y por detrás, y el enlace a lo que le falta', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

@@ -178,6 +178,16 @@
     return { state: 'ok', total: d.total, rows: d.list.slice(0, WAITING_SHOWN).map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/actions/runs/${r.id}` : null })), url: d.total > WAITING_SHOWN && repoUrl ? `${repoUrl}/actions` : null };
   }
 
+  /** Cuánto espera quien abre un issue (`data.replies`, ítem 322): `{ from, total, open, median }`, con `open` los que nadie contestó. La
+      mediana es de todos: en cuánto tuvo respuesta la mitad, o null si más de la mitad sigue sin ella (la de los contestados saldría corta); `{ state: 'error' }` con un fallo; null sin consulta o sin issues. */
+  function repliesView(d) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    const waits = d.rows.map((r) => r.wait ?? Infinity).sort((a, b) => a - b);
+    const half = waits[Math.ceil(waits.length / 2) - 1];
+    return d.rows.length ? { state: 'ok', from: d.from, total: d.rows.length, open: waits.filter((w) => w === Infinity).length, median: half < Infinity ? half : null } : null;
+  }
+
   /** Un fork frente a su original (`data.origin`, ítem 318): `{ base, ahead, behind, missing }`, con `missing` el enlace a los commits
       que le faltan (null si no le falta ninguno); `{ state: 'error' }` con un fallo; null sin consulta o si no es un fork. */
   function originView({ origin: d, repo }) {
@@ -1017,6 +1027,7 @@
       traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
       waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna
+      replies: repliesView(data.replies), // cuánto espera quien abre un issue: null sin consulta, sin token o sin issues de gente de afuera
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork
       wanted: wantedView(data.wanted, data.repo?.url), // los issues con más 👍: null sin consulta o sin ninguno
       starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos

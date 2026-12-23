@@ -340,6 +340,32 @@
       .sort((a, b) => (a.since || 0) - (b.since || 0));
     return { state: 'ok', list, total: Math.max(list.length, Number(body.total_count) || 0) };
   };
+  /** Cuánto tardó en llegar la primera respuesta a cada issue de alguien de afuera (ítem 322): `{ rows: [{ number, wait }], from }`,
+      con `wait` en ms o null sin respuesta. Cuenta el primer comentario de otra persona, no de un bot. Las dos páginas traen lo más
+      nuevo: solo entran los issues abiertos desde `from`, el momento desde el que se tienen todos los issues y todos los comentarios. Lo que
+      abre alguien del repo no espera respuesta de nadie y no cuenta. */
+  const REPLY_PAGE = 100;
+  const REPLY_DAYS = 90;
+  const INSIDERS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+  const firstReplies = (issues, comments, more = {}, now = Date.now()) => {
+    if (!Array.isArray(issues) || !Array.isArray(comments)) return null;
+    const bot = (u) => u?.type === 'Bot' || /\[bot\]$/i.test(u?.login || '');
+    const when = (x) => Date.parse(x?.created_at) || 0;
+    const since = (list, headers) => (list.length >= REPLY_PAGE || /\brel="next"/.test(headers?.get?.('Link') || '') ? Math.min(...list.map(when).filter(Boolean)) : 0);
+    const from = Math.max(now - REPLY_DAYS * 864e5, since(issues, more.issues), since(comments, more.comments));
+    const first = new Map(); // número -> [quién, cuándo] de sus comentarios
+    for (const c of comments) {
+      const n = Number(/\/issues\/(\d+)$/.exec(c?.issue_url || '')?.[1]);
+      if (n && c.user?.login && !bot(c.user) && when(c)) (first.get(n) || first.set(n, []).get(n)).push([c.user.login, when(c)]);
+    }
+    const rows = issues
+      .filter((i) => Number.isInteger(i?.number) && !i.pull_request && when(i) >= from && !bot(i.user) && !INSIDERS.includes(i.author_association))
+      .map((i) => {
+        const at = Math.min(...(first.get(i.number) || []).filter(([who]) => who !== i.user?.login).map(([, t]) => t));
+        return { number: i.number, wait: Number.isFinite(at) ? Math.max(0, at - when(i)) : null };
+      });
+    return { state: 'ok', rows, from };
+  };
   /** Los issues abiertos que tienen sub-issues (ítem 314), en el orden en que llegan: `{ list: [{ number, title, total, closed }], more }`.
       `more`: la página vino llena y puede haber otros más atrás. */
   const PARENTS_PAGE = 100;
@@ -1437,7 +1463,8 @@
       const ask = (async () => {
         let next;
         try {
-          next = read((await this.api(`${base}${path}`)).data);
+          const { data, headers } = await this.api(`${base}${path}`);
+          next = await read(data, headers);
         } catch (err) {
           if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
           if (err?.kind === 'notfound' || [403, 404, 410, 422].includes(err?.status)) next = { state: 'none' };
@@ -1500,6 +1527,17 @@
     syncWaiting() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
       return this.askForHealth('waiting', `/actions/runs?status=waiting&per_page=${WAITING_PAGE}`, waitingOf);
+    }
+
+    /** Cuánto espera quien abre un issue (ítem 322, `data.replies`), al abrir la salud: los 100 últimos issues y los 100 últimos comentarios
+        del repo, dos consultas. Solo de GitHub y con token: sin él son dos de las 60 de la hora. */
+    syncReplies() {
+      if ((this.host && this.host !== 'github') || !this.token) return Promise.resolve(false);
+      const last = `sort=created&direction=desc&per_page=${REPLY_PAGE}`;
+      return this.askForHealth('replies', `/issues/comments?${last}`, async (comments, headers) => {
+        const got = await this.api(`${this.base}/issues?state=all&${last}`);
+        return firstReplies(got.data, comments, { issues: got.headers, comments: headers });
+      });
     }
 
     /** Los issues abiertos con sub-issues (ítem 314, `data.parents`), al abrir la salud: de los 100 movidos hace menos, que ya

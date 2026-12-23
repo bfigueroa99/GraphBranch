@@ -124,6 +124,8 @@ GB.i18n.define('sk', {
   'mermaid.saved': 'Diagram Mermaid bol uložený: {file}',
   'mermaid.failed': 'Diagram Mermaid sa nepodarilo skopírovať',
   'snap.failed': 'Obrázok sa nepodarilo uložiť',
+  'svg.label': 'Uložiť graf ako SVG',
+  'svg.title': 'Uložiť 2D zobrazenie ako vektorový obrázok (SVG): zväčšuje sa bez straty ostrosti a dá sa upravovať',
   'rec.label': 'Nahrať video',
   'rec.title': 'Nahrať históriu ako video od začiatku',
   'rec.stop': 'Zastaviť a uložiť video',

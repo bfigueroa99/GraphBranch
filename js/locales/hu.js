@@ -119,6 +119,8 @@ GB.i18n.define('hu', {
   'mermaid.saved': 'Mermaid-diagram mentve: {file}',
   'mermaid.failed': 'A Mermaid-diagramot nem sikerült másolni',
   'snap.failed': 'Nem sikerült menteni a képet',
+  'svg.label': 'Gráf mentése SVG-ként',
+  'svg.title': 'A 2D nézet mentése vektorképként (SVG): élesen nagyítható és szerkeszthető',
   'rec.label': 'Videó rögzítése',
   'rec.title': 'Az előzmények rögzítése videóként az elejétől',
   'rec.stop': 'Leállítás és a videó mentése',

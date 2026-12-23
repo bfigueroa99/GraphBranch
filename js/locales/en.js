@@ -124,6 +124,8 @@ GB.i18n.define('en', {
   'mermaid.saved': 'Mermaid diagram saved: {file}',
   'mermaid.failed': "Couldn't copy the Mermaid diagram",
   'snap.failed': "Couldn't save the image",
+  'svg.label': 'Save the graph as SVG',
+  'svg.title': 'Save the 2D view as a vector image (SVG): it scales without blurring and can be edited',
   'rec.label': 'Record video',
   'rec.title': 'Record the history as a video, from the beginning',
   'rec.stop': 'Stop and save the video',

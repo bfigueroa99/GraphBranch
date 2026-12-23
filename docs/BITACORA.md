@@ -6409,3 +6409,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1170 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 385, expansión: ítem 274 (Los commits en CSV, Salidas)
+
+### 2026-12-23 · Iteración 385 · Expansión · Salidas
+
+- **Capacidad nueva: los commits en CSV** (ítem 274 de la hoja de ruta). «Guardar los commits (.csv)», al final de la vista de texto y en la paleta de comandos, guarda los commits cargados que dejan los filtros: sha, fecha, autor, rama, padres y título. Una celda que la hoja de cálculo leería como fórmula sale como texto, también tras un «;» o un tabulador. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/csv.test.mjs`; un paso del smoke que guarda el archivo desde la vista de texto y desde la paleta, con y sin una rama sola; y la e2e de escritorio, que lo encuentra en las descargas.
+- README: la función, Pruebas, Estructura, Límites y Seguridad.
+- Hoja: quedan menos de 10 ítems; se repone al cerrar la 394, porque los que quedan ya están construidos y revisados.
+- QA: el archivo abierto y comparado con los commits de la demo; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "export csv spreadsheet" → descartadas: bfigueroa99/skillsf99@cost-export (costos de agentes) y bfigueroa99/skillsf99@invoice-organizer (facturas)
+- Guías: ninguna: texto que se arma con lo ya cargado, como el diagrama Mermaid.
+- OMC: plan=— · revisión=sí, junto con la del ítem 273, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH, 3 MEDIUM y 5 LOW, arreglados; la de seguridad de la 383 sumó las fórmulas tras «;» · verificación=—
+- Reclamo: loop/385, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1174 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 386, expansión: ítem 273 (Práctica: `log -n` y rangos `a..b`, Público)

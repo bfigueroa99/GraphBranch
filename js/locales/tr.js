@@ -119,6 +119,8 @@ GB.i18n.define('tr', {
   'mermaid.saved': 'Mermaid diyagramı kaydedildi: {file}',
   'mermaid.failed': 'Mermaid diyagramı kopyalanamadı',
   'snap.failed': 'Görüntü kaydedilemedi',
+  'svg.label': 'Grafiği SVG olarak kaydet',
+  'svg.title': '2D görünümü vektör görsel (SVG) olarak kaydet: bulanıklaşmadan büyür ve düzenlenebilir',
   'rec.label': 'Video kaydet',
   'rec.title': 'Geçmişi baştan video olarak kaydet',
   'rec.stop': 'Durdur ve videoyu kaydet',

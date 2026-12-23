@@ -51,6 +51,10 @@ test('Guardar imagen deja un PNG en la carpeta de descargas, sin pisar el anteri
     expect(png.toString('latin1', 1, 4)).toBe('PNG');
     expect(png.readUInt32BE(16)).toBeGreaterThan(300); // ancho
   }
+  // el grafo 2D en .svg también (ítem 279)
+  await page.click('#view-2d');
+  await page.click('#svg-btn');
+  await expect.poll(() => readdirSync(dir).filter((f) => /^graphbranch-demo-[\d-]+\.svg$/.test(f)), { timeout: 10_000 }).toHaveLength(1);
   // los commits en .csv también se guardan
   await page.click('#textview-btn');
   await page.click('#textview-csv');

@@ -119,6 +119,8 @@ GB.i18n.define('vi', {
   'mermaid.saved': 'Đã lưu sơ đồ Mermaid: {file}',
   'mermaid.failed': 'Không thể sao chép sơ đồ Mermaid',
   'snap.failed': 'Không thể lưu ảnh',
+  'svg.label': 'Lưu đồ thị dạng SVG',
+  'svg.title': 'Lưu khung nhìn 2D thành ảnh vectơ (SVG): phóng to không bị mờ và chỉnh sửa được',
   'rec.label': 'Quay video',
   'rec.title': 'Quay lịch sử thành video từ đầu',
   'rec.stop': 'Dừng và lưu video',

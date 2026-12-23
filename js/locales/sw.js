@@ -119,6 +119,8 @@ GB.i18n.define('sw', {
   'mermaid.saved': 'Mchoro wa Mermaid umehifadhiwa: {file}',
   'mermaid.failed': 'Imeshindwa kunakili mchoro wa Mermaid',
   'snap.failed': 'Imeshindwa kuhifadhi picha',
+  'svg.label': 'Hifadhi grafu kama SVG',
+  'svg.title': 'Hifadhi mwonekano wa 2D kama picha ya vekta (SVG): hukuzwa bila kufifia na inaweza kuhaririwa',
   'rec.label': 'Rekodi video',
   'rec.title': 'Rekodi historia kama video tangu mwanzo',
   'rec.stop': 'Simamisha na uhifadhi video',

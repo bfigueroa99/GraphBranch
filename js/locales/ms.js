@@ -119,6 +119,8 @@ GB.i18n.define('ms', {
   'mermaid.saved': 'Rajah Mermaid disimpan: {file}',
   'mermaid.failed': 'Rajah Mermaid tidak dapat disalin',
   'snap.failed': 'Imej tidak dapat disimpan',
+  'svg.label': 'Simpan graf sebagai SVG',
+  'svg.title': 'Simpan paparan 2D sebagai imej vektor (SVG): boleh dibesarkan tanpa kabur dan boleh disunting',
   'rec.label': 'Rakam video',
   'rec.title': 'Rakam sejarah sebagai video dari awal',
   'rec.stop': 'Hentikan dan simpan video',

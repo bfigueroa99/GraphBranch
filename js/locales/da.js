@@ -838,6 +838,8 @@ GB.i18n.define('da', {
   'practice.ex22.goal': 'main og feature har begge ændret login.js, siden de skiltes, og du er på feature. Flyt den oven på main med rebase main: git stopper ved det commit, der er i konflikt. Markér det som løst med add login.js, og fortsæt med rebase --continue. Farer du vild, sætter rebase --abort alt tilbage.',
   'practice.ex23.title': 'Hvilken version er dette commit? describe',
   'practice.ex23.goal': 'Der er meldt en fejl i version v1.0-2: to commits efter tagget v1.0. Se med describe, hvilken version du står på, og find den anden med describe HEAD~1 og describe HEAD~2. Opret grenen fix der uden at flytte main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ignorer en fil, der allerede er gemt: .gitignore',
+  'practice.ex24.goal': 'Filen .env med nøglerne kom med i et commit, og node_modules/ bør aldrig komme med. Tilføj en linje for hver i .gitignore med echo ".env" >> .gitignore, få git til at holde op med at følge .env uden at slette den (git rm --cached .env), og gem det hele i ét commit.',
   'practice.share': 'Kopiér opgavens link',
   'practice.link': 'Opgavens link',
   'practice.copied': 'Link kopieret.',

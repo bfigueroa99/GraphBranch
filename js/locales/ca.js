@@ -838,6 +838,8 @@ GB.i18n.define('ca', {
   'practice.ex22.goal': 'main i feature han canviat login.js des que es van separar, i ets a feature. Passa-la damunt de main amb rebase main: git s’atura al commit que xoca. Marca’l resolt amb add login.js i continua amb rebase --continue. Si t’emboliques, rebase --abort ho deixa tot com estava.',
   'practice.ex23.title': 'Quina versió és aquest commit? describe',
   'practice.ex23.goal': 'Han avisat d’un error a la versió v1.0-2: dos commits després de l’etiqueta v1.0. Mira amb describe en quina versió ets, i amb describe HEAD~1 i describe HEAD~2 troba aquella. Crea-hi la branca fix sense moure main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ignorar un fitxer ja desat: .gitignore',
+  'practice.ex24.goal': 'El fitxer .env amb les claus va entrar en un commit, i node_modules/ no hi hauria d\'entrar mai. Afegeix una línia per a cadascun a .gitignore amb echo ".env" >> .gitignore, fes que git deixi de seguir .env sense esborrar-lo (git rm --cached .env) i desa-ho tot en un commit.',
   'practice.share': 'Copia l\'enllaç de l\'exercici',
   'practice.link': 'Enllaç de l\'exercici',
   'practice.copied': 'Enllaç copiat.',

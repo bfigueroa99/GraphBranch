@@ -839,6 +839,8 @@ GB.i18n.define('pt', {
   'practice.ex22.goal': 'main e feature mudaram login.js desde que se separaram, e você está em feature. Passe-a para cima de main com rebase main: o git para no commit em conflito. Marque-o como resolvido com add login.js e siga com rebase --continue. Se você se perder, rebase --abort deixa tudo como estava.',
   'practice.ex23.title': 'Que versão é este commit? describe',
   'practice.ex23.goal': 'Avisaram de um erro na versão v1.0-2: dois commits depois da tag v1.0. Veja com describe em que versão você está e, com describe HEAD~1 e describe HEAD~2, encontre aquela. Crie ali o branch fix sem mover main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ignorar um arquivo que já foi salvo: .gitignore',
+  'practice.ex24.goal': 'O arquivo .env, com as chaves, entrou em um commit, e node_modules/ não deveria entrar nunca. Adicione uma linha para cada um no .gitignore com echo ".env" >> .gitignore, faça o git parar de seguir o .env sem apagá-lo (git rm --cached .env) e salve tudo em um commit.',
   'practice.share': 'Copiar link do exercício',
   'practice.link': 'Link do exercício',
   'practice.copied': 'Link copiado.',

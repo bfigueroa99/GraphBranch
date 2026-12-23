@@ -838,6 +838,8 @@ GB.i18n.define('id', {
   'practice.ex22.goal': 'main dan feature sama-sama mengubah login.js sejak berpisah, dan Anda berada di feature. Pindahkan ke atas main dengan rebase main: git berhenti di commit yang konflik. Tandai selesai dengan add login.js dan lanjutkan dengan rebase --continue. Jika tersesat, rebase --abort mengembalikan semuanya.',
   'practice.ex23.title': 'Commit ini versi berapa? describe',
   'practice.ex23.goal': 'Ada laporan bug di versi v1.0-2: dua commit setelah tag v1.0. Lihat dengan describe kamu berada di versi mana, lalu temukan versi itu dengan describe HEAD~1 dan describe HEAD~2. Buat branch fix di sana tanpa memindahkan main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Mengabaikan berkas yang sudah tersimpan: .gitignore',
+  'practice.ex24.goal': 'Berkas .env yang berisi kunci masuk ke sebuah commit, dan node_modules/ tidak boleh masuk sama sekali. Tambahkan satu baris untuk masing-masing di .gitignore dengan echo ".env" >> .gitignore, buat git berhenti melacak .env tanpa menghapusnya (git rm --cached .env), lalu simpan semuanya dalam satu commit.',
   'practice.share': 'Salin tautan latihan',
   'practice.link': 'Tautan latihan',
   'practice.copied': 'Tautan disalin.',

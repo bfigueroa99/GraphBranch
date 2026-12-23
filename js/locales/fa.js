@@ -881,6 +881,8 @@ GB.i18n.define('fa', {
   'practice.ex22.goal': 'main و feature از زمان جدا شدن هر دو login.js را تغییر داده‌اند و شما روی feature هستید. با rebase main آن را روی main ببرید: git در کامیتی که تعارض دارد می‌ایستد. با add login.js آن را حل‌شده علامت بزنید و با rebase --continue ادامه دهید. اگر سردرگم شدید، rebase --abort همه‌چیز را برمی‌گرداند.',
   'practice.ex23.title': 'این commit کدام نسخه است؟ describe',
   'practice.ex23.goal': 'خطایی در نسخهٔ v1.0-2 گزارش شده است: دو کامیت پس از برچسب v1.0. با describe ببین در کدام نسخه هستی و با describe HEAD~1 و describe HEAD~2 آن یکی را پیدا کن. شاخهٔ fix را همان‌جا بساز، بی‌آنکه main جابه‌جا شود: branch fix HEAD~2.',
+  'practice.ex24.title': 'نادیده گرفتن فایلی که قبلاً ذخیره شده: .gitignore',
+  'practice.ex24.goal': 'فایل ‎.env با کلیدها وارد یک commit شده و node_modules/ هرگز نباید وارد شود. برای هرکدام یک خط به ‎.gitignore اضافه کن با echo ".env" >> .gitignore، کاری کن git دیگر ‎.env را دنبال نکند بدون آنکه پاکش کند (git rm --cached .env) و همه را در یک commit ذخیره کن.',
   'practice.share': 'کپی پیوند تمرین',
   'practice.link': 'پیوند تمرین',
   'practice.copied': 'پیوند کپی شد.',

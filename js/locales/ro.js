@@ -846,6 +846,8 @@ GB.i18n.define('ro', {
   'practice.ex22.goal': 'main și feature au schimbat amândouă login.js de când s-au despărțit, iar tu ești pe feature. Mut-o peste main cu rebase main: git se oprește la commitul în conflict. Marchează-l rezolvat cu add login.js și continuă cu rebase --continue. Dacă te încurci, rebase --abort pune totul la loc.',
   'practice.ex23.title': 'Ce versiune este acest commit? describe',
   'practice.ex23.goal': 'S-a raportat o eroare în versiunea v1.0-2: două commituri după eticheta v1.0. Vezi cu describe la ce versiune ești, iar cu describe HEAD~1 și describe HEAD~2 găsește-o pe aceea. Creează acolo ramura fix fără să muți main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ignorarea unui fișier deja salvat: .gitignore',
+  'practice.ex24.goal': 'Fișierul .env, cu cheile, a intrat într-un commit, iar node_modules/ nu ar trebui să intre niciodată. Adaugă câte un rând pentru fiecare în .gitignore cu echo ".env" >> .gitignore, fă ca git să nu mai urmărească .env fără să-l șteargă (git rm --cached .env) și salvează totul într-un commit.',
   'practice.share': 'Copiază linkul exercițiului',
   'practice.link': 'Linkul exercițiului',
   'practice.copied': 'Link copiat.',

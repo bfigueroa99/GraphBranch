@@ -838,6 +838,8 @@ GB.i18n.define('tr', {
   'practice.ex22.goal': 'main ve feature ayrıldıklarından beri ikisi de login.js dosyasını değiştirdi ve sen feature üzerindesin. rebase main ile onu main’in üstüne taşı: git çakışan commit’te durur. add login.js ile çözüldü olarak işaretle ve rebase --continue ile devam et. Kaybolursan rebase --abort her şeyi eski hâline getirir.',
   'practice.ex23.title': 'Bu commit hangi sürüm? describe',
   'practice.ex23.goal': 'v1.0-2 sürümünde bir hata bildirildi: v1.0 etiketinden iki commit sonrası. describe ile hangi sürümde olduğuna bak, describe HEAD~1 ve describe HEAD~2 ile o sürümü bul. main dalını oynatmadan orada fix dalını oluştur: branch fix HEAD~2.',
+  'practice.ex24.title': 'Zaten kaydedilmiş bir dosyayı yok saymak: .gitignore',
+  'practice.ex24.goal': 'Anahtarların olduğu .env dosyası bir commit\'e girdi, node_modules/ ise hiç girmemeli. echo ".env" >> .gitignore ile .gitignore dosyasına her biri için bir satır ekle, git\'in .env dosyasını silmeden izlemeyi bırakmasını sağla (git rm --cached .env) ve hepsini tek commit\'te kaydet.',
   'practice.share': 'Alıştırma bağlantısını kopyala',
   'practice.link': 'Alıştırma bağlantısı',
   'practice.copied': 'Bağlantı kopyalandı.',

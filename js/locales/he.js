@@ -895,6 +895,8 @@ GB.i18n.define('he', {
   'practice.ex22.goal': 'גם main וגם feature שינו את login.js מאז שנפרדו, ואתם על feature. העבירו אותו מעל main עם rebase main: ‏git נעצר בקומיט שמתנגש. סמנו אותו כפתור עם add login.js והמשיכו עם rebase --continue. אם הסתבכתם, rebase --abort מחזיר הכול לקדמותו.',
   'practice.ex23.title': 'איזו גרסה היא ה-commit הזה? describe',
   'practice.ex23.goal': 'דווח על באג בגרסה v1.0-2: שני קומיטים אחרי התג v1.0. בדקו עם describe באיזו גרסה אתם, ומצאו את הגרסה ההיא עם describe HEAD~1 ו-describe HEAD~2. צרו שם את הענף fix בלי להזיז את main: branch fix HEAD~2.',
+  'practice.ex24.title': 'להתעלם מקובץ שכבר נשמר: .gitignore',
+  'practice.ex24.goal': 'הקובץ ‎.env עם המפתחות נכנס ל‑commit, ו‑node_modules/ לא אמור להיכנס לעולם. הוסיפו שורה לכל אחד מהם ב‑‎.gitignore עם echo ".env" >> .gitignore, גרמו ל‑git להפסיק לעקוב אחרי ‎.env בלי למחוק אותו (git rm --cached .env), ושמרו הכול ב‑commit אחד.',
   'practice.share': 'העתקת קישור התרגיל',
   'practice.link': 'קישור התרגיל',
   'practice.copied': 'הקישור הועתק.',

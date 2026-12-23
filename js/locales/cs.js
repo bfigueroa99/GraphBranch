@@ -849,6 +849,8 @@ GB.i18n.define('cs', {
   'practice.ex22.goal': 'main i feature od rozdělení změnily login.js a vy jste na feature. Přesuňte ji na main příkazem rebase main: git se zastaví u commitu, který koliduje. Označte ho za vyřešený pomocí add login.js a pokračujte rebase --continue. Když se zamotáte, rebase --abort vrátí vše zpět.',
   'practice.ex23.title': 'Která verze je tento commit? describe',
   'practice.ex23.goal': 'Ve verzi v1.0-2 byla nahlášena chyba: dva commity po značce v1.0. Příkazem describe zjisti, na které verzi jsi, a pomocí describe HEAD~1 a describe HEAD~2 najdi tu hledanou. Vytvoř na ní větev fix, aniž pohneš main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ignorovat už uložený soubor: .gitignore',
+  'practice.ex24.goal': 'Soubor .env s klíči se dostal do commitu a node_modules/ by se tam nemělo dostat nikdy. Přidej do .gitignore řádek pro každý z nich pomocí echo ".env" >> .gitignore, ať git přestane sledovat .env, aniž by ho smazal (git rm --cached .env), a vše ulož do jednoho commitu.',
   'practice.share': 'Zkopírovat odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz zkopírován.',

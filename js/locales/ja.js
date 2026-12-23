@@ -838,6 +838,8 @@ GB.i18n.define('ja', {
   'practice.ex22.goal': 'main と feature は分かれてからどちらも login.js を変更していて、いまは feature にいます。rebase main で main の上に移すと、git は競合するコミットで止まります。add login.js で解決済みにし、rebase --continue で続けます。迷ったら rebase --abort ですべて元に戻ります。',
   'practice.ex23.title': 'この commit はどのバージョン？ describe',
   'practice.ex23.goal': 'バージョン v1.0-2（タグ v1.0 から 2 コミット後）で不具合が報告されました。describe で今いる場所のバージョンを確かめ、describe HEAD~1 と describe HEAD~2 で該当するコミットを探します。main を動かさずに、そこへ fix ブランチを作成してください: branch fix HEAD~2',
+  'practice.ex24.title': 'すでに保存したファイルを無視する: .gitignore',
+  'practice.ex24.goal': '鍵の入った .env がコミットに入ってしまいました。node_modules/ も決して入れるべきではありません。echo ".env" >> .gitignore でそれぞれの行を .gitignore に追加し、.env を削除せずに git の追跡から外して（git rm --cached .env）、すべてを 1 つのコミットに保存しましょう。',
   'practice.share': '演習のリンクをコピー',
   'practice.link': '演習のリンク',
   'practice.copied': 'リンクをコピーしました。',

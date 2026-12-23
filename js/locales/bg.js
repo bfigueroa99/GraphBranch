@@ -838,6 +838,8 @@ GB.i18n.define('bg', {
   'practice.ex22.goal': 'main и feature промениха login.js, откакто се разделиха, а вие сте на feature. Преместете го върху main с rebase main: git спира на къмита с конфликт. Отбележете го като решен с add login.js и продължете с rebase --continue. Ако се объркате, rebase --abort връща всичко както беше.',
   'practice.ex23.title': 'Коя версия е този комит? describe',
   'practice.ex23.goal': 'Съобщена е грешка във версия v1.0-2: два комита след етикета v1.0. Виж с describe в коя версия си, а с describe HEAD~1 и describe HEAD~2 намери онази. Създай там клона fix, без да местиш main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Игнориране на вече записан файл: .gitignore',
+  'practice.ex24.goal': 'Файлът .env с ключовете е влязъл в commit, а node_modules/ никога не бива да влиза. Добави ред за всеки в .gitignore с echo ".env" >> .gitignore, накарай git да спре да следи .env, без да го изтрива (git rm --cached .env), и запиши всичко в един commit.',
   'practice.share': 'Копиране на връзката към упражнението',
   'practice.link': 'Връзка към упражнението',
   'practice.copied': 'Връзката е копирана.',

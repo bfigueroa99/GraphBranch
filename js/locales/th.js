@@ -839,6 +839,8 @@ GB.i18n.define('th', {
   'practice.ex22.goal': 'main และ feature ต่างแก้ login.js ตั้งแต่แยกกัน และคุณอยู่ที่ feature ย้ายไปไว้บน main ด้วย rebase main: git จะหยุดที่คอมมิตที่ขัดแย้ง ทำเครื่องหมายว่าแก้แล้วด้วย add login.js แล้วไปต่อด้วย rebase --continue ถ้าหลงทาง rebase --abort จะคืนทุกอย่างให้เหมือนเดิม',
   'practice.ex23.title': 'commit นี้คือเวอร์ชันไหน? describe',
   'practice.ex23.goal': 'มีคนแจ้งบั๊กในเวอร์ชัน v1.0-2 คือสองคอมมิตหลังแท็ก v1.0 ใช้ describe ดูว่าคุณอยู่ที่เวอร์ชันไหน แล้วหาเวอร์ชันนั้นด้วย describe HEAD~1 และ describe HEAD~2 จากนั้นสร้างแบรนช์ fix ตรงนั้นโดยไม่ย้าย main: branch fix HEAD~2',
+  'practice.ex24.title': 'ละเว้นไฟล์ที่บันทึกไปแล้ว: .gitignore',
+  'practice.ex24.goal': 'ไฟล์ .env ที่มีคีย์หลุดเข้าไปใน commit และ node_modules/ ไม่ควรเข้าไปเลย เพิ่มบรรทัดสำหรับแต่ละรายการใน .gitignore ด้วย echo ".env" >> .gitignore ทำให้ git เลิกติดตาม .env โดยไม่ลบไฟล์ (git rm --cached .env) แล้วบันทึกทั้งหมดใน commit เดียว',
   'practice.share': 'คัดลอกลิงก์แบบฝึกหัด',
   'practice.link': 'ลิงก์แบบฝึกหัด',
   'practice.copied': 'คัดลอกลิงก์แล้ว',

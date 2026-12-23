@@ -838,6 +838,8 @@ GB.i18n.define('zh-Hant', {
   'practice.ex22.goal': 'main 和 feature 分開後都改過 login.js，而你在 feature 上。用 rebase main 把它移到 main 之上：git 會停在有衝突的提交。用 add login.js 標記為已解決，再用 rebase --continue 繼續。如果弄亂了，rebase --abort 會讓一切恢復原樣。',
   'practice.ex23.title': '這個 commit 是哪個版本？describe',
   'practice.ex23.goal': '有人回報 v1.0-2 版本有一個錯誤：也就是標籤 v1.0 之後的第二個提交。用 describe 查看你所在的版本，再用 describe HEAD~1 和 describe HEAD~2 找到那個版本。在那裡建立 fix 分支，不要移動 main：branch fix HEAD~2。',
+  'practice.ex24.title': '忽略已經儲存過的檔案：.gitignore',
+  'practice.ex24.goal': '存有金鑰的 .env 檔案進入了某個提交，而 node_modules/ 絕不應該進入。用 echo ".env" >> .gitignore 在 .gitignore 中為它們各加一行，讓 git 停止追蹤 .env 但不刪除它（git rm --cached .env），然後把這些儲存在一個提交裡。',
   'practice.share': '複製練習連結',
   'practice.link': '練習連結',
   'practice.copied': '連結已複製。',

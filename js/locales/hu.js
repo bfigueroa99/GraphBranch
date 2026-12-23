@@ -838,6 +838,8 @@ GB.i18n.define('hu', {
   'practice.ex22.goal': 'A main és a feature is módosította a login.js fájlt a szétválásuk óta, és te a feature ágon vagy. Vidd a main tetejére a rebase main paranccsal: a git megáll az ütköző commitnál. Jelöld megoldottnak az add login.js paranccsal, és folytasd a rebase --continue paranccsal. Ha elakadsz, a rebase --abort mindent visszaállít.',
   'practice.ex23.title': 'Melyik verzió ez a commit? describe',
   'practice.ex23.goal': 'Hibát jelentettek a v1.0-2 verzióban: két commit a v1.0 címke után. A describe megmutatja, melyik verzión állsz; a describe HEAD~1 és a describe HEAD~2 segítségével keresd meg azt a másikat. Hozd létre ott a fix ágat a main mozgatása nélkül: branch fix HEAD~2.',
+  'practice.ex24.title': 'Már mentett fájl figyelmen kívül hagyása: .gitignore',
+  'practice.ex24.goal': 'A kulcsokat tartalmazó .env fájl bekerült egy commitba, a node_modules/ pedig soha nem kerülhet be. Adj mindkettőhöz egy sort a .gitignore fájlhoz: echo ".env" >> .gitignore, érd el, hogy a git ne kövesse a .env fájlt, de ne is törölje (git rm --cached .env), és ments mindent egy commitba.',
   'practice.share': 'Feladat linkjének másolása',
   'practice.link': 'A feladat linkje',
   'practice.copied': 'Link másolva.',

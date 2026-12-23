@@ -838,6 +838,8 @@ GB.i18n.define('sw', {
   'practice.ex22.goal': 'main na feature zote zilibadilisha login.js tangu zitengane, nawe uko kwenye feature. Iweke juu ya main kwa rebase main: git husimama kwenye commit yenye mgongano. Iweke alama ya kutatuliwa kwa add login.js kisha endelea kwa rebase --continue. Ukichanganyikiwa, rebase --abort hurudisha kila kitu.',
   'practice.ex23.title': 'Commit hii ni toleo gani? describe',
   'practice.ex23.goal': 'Hitilafu imeripotiwa katika toleo v1.0-2: commit mbili baada ya lebo v1.0. Tazama kwa describe uko kwenye toleo gani, kisha utafute toleo hilo kwa describe HEAD~1 na describe HEAD~2. Unda tawi fix hapo bila kusogeza main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Kupuuza faili ambalo tayari limehifadhiwa: .gitignore',
+  'practice.ex24.goal': 'Faili .env lenye funguo liliingia kwenye commit, na node_modules/ haipaswi kuingia kamwe. Ongeza mstari mmoja kwa kila moja kwenye .gitignore kwa echo ".env" >> .gitignore, fanya git iache kufuatilia .env bila kulifuta (git rm --cached .env), kisha hifadhi vyote katika commit moja.',
   'practice.share': 'Nakili kiungo cha zoezi',
   'practice.link': 'Kiungo cha zoezi',
   'practice.copied': 'Kiungo kimenakiliwa.',

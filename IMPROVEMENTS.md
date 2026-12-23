@@ -579,5 +579,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 451: 1 MEDIUM (el comando fallaba la segunda vez si el PR avanzaba) y 7 LOW, arreglados salvo que la ayuda no explica qué es `origin`, que está en Límites · verificación=—
 - Reclamo: loop/452, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1302 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «con las notificaciones encendidas y la ventana oculta, el ícono lleva…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 453, expansión: ítem 316 (Los releases de los repos seguidos en un lector de noticias, Salidas)

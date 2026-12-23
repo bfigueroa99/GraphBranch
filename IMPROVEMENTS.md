@@ -589,5 +589,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 3 MEDIUM (una fila sin cuota se cerraba en silencio; el error prometía un reintento que no llegaba; una fila abierta quedaba vieja) y 6 LOW, arreglados · verificación=—
 - Reclamo: loop/436, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1269 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 437, expansión: ítem 313 (Quién sostuvo el proyecto en toda su historia, Análisis)

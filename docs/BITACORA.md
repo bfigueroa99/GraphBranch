@@ -8028,3 +8028,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1375 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 492, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 492 · Expansión · Datos
+
+- **Capacidad nueva: los tags de un repo de Codeberg** (ítem 349 de la hoja de ruta). También en un Forgejo propio: los 50 más nuevos, cada uno sobre su commit, con una consulta cada 15 minutos.
+- **Pruebas que fallan sin la capacidad:** una de `tools/codeberg.test.mjs` y un paso del smoke.
+- README: la función y Límites.
+- QA: con la API simulada. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "forgejo gitea api" → descartada: bfigueroa99/skillsf99@api-connector-builder (arma un conector nuevo; este ya existe)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `accessibility-engineering` (el banderín lleva el nombre del tag como texto, y la vista de texto lo dice también); se saltó `design-critique` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 349, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/492, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1376 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 493, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

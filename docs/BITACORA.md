@@ -6967,3 +6967,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1246 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 422, expansión: ítem 297 (Secretos expuestos: cuántas alertas hay abiertas, Datos)
+
+### 2026-12-23 · Iteración 422 · Expansión · Datos
+
+- **Capacidad nueva: alertas de secretos expuestos en la salud** (ítem 297 de la hoja de ruta). Cuántas hay abiertas, cuántas siguen funcionando según GitHub y de qué clase, con el enlace a su página. La consulta lleva siempre `hide_secret=true`; si un GitHub Enterprise viejo mandara el secreto igual, no se copia. Los secretos genéricos (contraseñas, claves privadas) no vienen en esa consulta, y la sección lo dice. También dice si la función está apagada o si el token no puede leerlas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs` y la sección «Alertas de Dependabot en la salud» del smoke.
+- README: la función, el permiso del token, Pruebas y Seguridad.
+- QA: la forma de la respuesta, contra la descripción de la API que publica GitHub; con un repo de verdad no se probó, porque pide un token que lo administre; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "secret scanning" → descartada: bfigueroa99/skillsf99@harness-mcp-scan (revisa servidores MCP, no alertas de GitHub)
+- Guías: ninguna: sigue el patrón de las alertas de code scanning.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 423: 1 HIGH (GitHub no manda los secretos genéricos en esa consulta y un cero podía ser falso; ahora la sección lo dice siempre) y 2 LOW, arreglados; 1 MEDIUM descartado (con un token sin permiso explica qué falta, como las otras dos secciones de alertas) y 1 LOW anotado aquí (no cuenta las que GitHub no pudo comprobar) · verificación=—
+- Reclamo: loop/422, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1247 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 423, mantenimiento · QA: auditoría (sin pendientes de QA)

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Pruebas de los commits y los PRs abiertos en CSV (js/csv.js, ítems 274 y 299): las celdas que una hoja de cálculo leería como fórmula, las
+/* Pruebas de los commits, los PRs y los issues abiertos en CSV (js/csv.js, ítems 274, 299 y 330): las celdas que una hoja de cálculo leería como fórmula, las
    comillas y los saltos, de qué rama es cada commit y el filtro por ruta.
 
      node --test               todas las pruebas (archivos *.test.mjs)
@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const { cell, commits, pulls, repos } = createRequire(import.meta.url)('../js/csv.js');
+const { cell, commits, pulls, issues, repos } = createRequire(import.meta.url)('../js/csv.js');
 // js/health.js es de la página: aquí corre con una ventana vacía
 const pagina = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(new URL('../js/health.js', import.meta.url), 'utf8'), pagina);
@@ -90,6 +90,20 @@ test('los repos de la constelación (ítem 306): una fila por repo en el orden q
     '',
   ]);
   assert.match(repos(items).text, /curso\/tarea-ana,.*,\r\n/, 'sin plazo no dice ni sí ni no');
+});
+
+test('los issues abiertos (ítem 330): una fila por issue, y lo que falta queda vacío', () => {
+  const { text, count } = issues([
+    { number: 9, title: '=1+1', author: 'ana', labels: ['bug', 'área: ui'], assignees: ['beto', 'cata'], milestone: 'v2', comments: 0, up: 12, created: D, updated: D + 1000, url: 'https://github.com/o/r/issues/9' },
+    { number: 8, title: 'a medias', created: NaN },
+  ]);
+  assert.equal(count, 2);
+  assert.deepEqual(text.split('\r\n'), [
+    '\ufeffnumber,title,author,labels,assignees,milestone,comments,thumbs_up,created,updated,url',
+    `9,'=1+1,ana,"bug, área: ui",beto cata,v2,0,12,2026-12-01T00:00:00.000Z,2026-12-01T00:00:01.000Z,https://github.com/o/r/issues/9`,
+    '8,a medias,,,,,,,,,',
+    '',
+  ]);
 });
 
 test('los PRs abiertos: una fila por PR, del más viejo al más nuevo, con su estado, y lo que falta queda vacío', () => {

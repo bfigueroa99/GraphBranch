@@ -1509,6 +1509,52 @@
       return this.askForHealth('parents', `/issues?state=open&sort=updated&direction=desc&per_page=${PARENTS_PAGE}`, parentsOf);
     }
 
+    /** ¿Se puede traer la lista de issues abiertos (ítem 330)? De GitHub y de GitLab. */
+    givesIssueList() {
+      return !this.host || this.host === 'github' || this.host === 'gitlab';
+    }
+
+    /** Los issues abiertos, los movidos hace menos primero, para guardarlos en un archivo: `{ list, more }`. Hasta 5 páginas de 100
+        (2 en GitHub sin token, que son dos de las 60 consultas de la hora). GitHub mete los PRs en la misma lista: no cuentan. `more`: quedaron
+        otros sin pedir. Si la primera página falla, lanza su error; si falla otra, vuelve lo que ya llegó. */
+    async openIssueList() {
+      const lab = this.host === 'gitlab';
+      const pages = this.token || lab ? 5 : 2;
+      const query = lab ? 'state=opened&order_by=updated_at&sort=desc' : 'state=open&sort=updated&direction=desc';
+      const list = new Map(); // por número: si uno se mueve entre dos páginas, llega dos veces
+      let more = true;
+      for (let page = 1; more && page <= pages; page++) {
+        const { data, headers } = await this.api(`${this.base}/issues?${query}&per_page=100&page=${page}`).catch((err) => {
+          if (err?.status === 410) return { data: [] }; // el repo no usa los issues
+          if (page === 1) throw err;
+          return { data: null };
+        });
+        if (!data && page > 1) break; // `more` sigue en true: el archivo dice que faltan
+        if (!Array.isArray(data)) throw new Error('la lista de issues no se entiende');
+        const link = headers?.get?.('Link');
+        more = link ? /\brel="next"/.test(link) : data.length >= 100;
+        const who = (u) => u?.login || u?.username || '';
+        for (const i of data) {
+          const n = lab ? i?.iid : i?.number;
+          if (!Number.isInteger(n) || i.pull_request || list.has(n)) continue;
+          list.set(n, {
+            number: n,
+            title: String(i.title || ''),
+            author: who(i.user || i.author),
+            labels: (Array.isArray(i.labels) ? i.labels : []).map((l) => String(l?.name ?? l ?? '')).filter(Boolean),
+            assignees: (Array.isArray(i.assignees) ? i.assignees : []).map(who).filter(Boolean),
+            milestone: i.milestone?.title,
+            comments: lab ? i.user_notes_count : i.comments,
+            up: lab ? i.upvotes : i.reactions?.['+1'],
+            created: Date.parse(i.created_at),
+            updated: Date.parse(i.updated_at),
+            url: `${this.data.repo.url}/${lab ? '-/' : ''}issues/${n}`,
+          });
+        }
+      }
+      return { list: [...list.values()], more };
+    }
+
     /** Los sub-issues del issue `n` (`data['subs:n']`), cuando alguien abre su fila. */
     syncSubs(n) {
       if ((this.host && this.host !== 'github') || !Number.isInteger(n) || n < 1) return Promise.resolve(false);

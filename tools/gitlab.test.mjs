@@ -996,6 +996,20 @@ test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, si
   assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
 });
 
+test('los issues abiertos (ítem 330) de un proyecto de GitLab, con sus nombres de campo', async () => {
+  const gl = fakeGitLab();
+  gl.push('main', 'a1');
+  gl.override = (path) => (path.includes('/issues?state=opened&order_by=updated_at') ? { body: [{ iid: 8, id: 99, title: 'Modo oscuro', author: { username: 'ana' }, labels: ['ui'], assignees: [{ username: 'beto' }], milestone: null, user_notes_count: 4, upvotes: 31, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z', web_url: 'https://evil.example/x' }] } : null);
+  const { src } = connect(gl);
+  await src.cycle();
+  assert.equal(src.givesIssueList(), true);
+  const { list, more } = await src.openIssueList();
+  assert.equal(more, false);
+  const [i] = JSON.parse(JSON.stringify(list));
+  assert.deepEqual([i.number, i.author, i.labels, i.assignees, i.milestone, i.comments, i.up], [8, 'ana', ['ui'], ['beto'], undefined, 4, 31]);
+  assert.match(i.url, /\/-\/issues\/8$/);
+});
+
 test('lo que más pide la gente (ítem 315): los issues con más 👍 de un proyecto de GitLab', async () => {
   const gl = fakeGitLab();
   gl.push('main', 'a1');

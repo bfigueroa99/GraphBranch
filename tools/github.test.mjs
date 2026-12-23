@@ -2865,6 +2865,49 @@ test('lo que más pide la gente (ítem 315): los issues con más 👍, y sin cuo
   assert.equal(await src.syncWanted(), false);
 });
 
+/* Los issues abiertos para una hoja de cálculo (ítem 330): se piden al pulsar, por páginas y sin los PRs. */
+test('los issues abiertos (ítem 330): dos páginas sin token, cinco con token, sin PRs ni repetidos, y dice si quedaron más', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let last = 9;
+  const issue = (number, extra = {}) => ({ number, title: `Issue ${number}`, user: { login: 'ana' }, labels: [{ name: 'bug' }, 'suelta'], assignees: [{ login: 'beto' }], milestone: { title: 'v2' }, comments: 3, reactions: { '+1': 5 }, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/x', ...extra });
+  gh.override = (path) => {
+    const m = /^\/repos\/o\/r\/issues\?state=open&sort=updated&direction=desc&per_page=100&page=(\d)$/.exec(path);
+    if (!m) return null;
+    const p = +m[1];
+    return { body: p === last ? [issue(1), issue(1000, { pull_request: {} })] : Array.from({ length: 100 }, (_, i) => issue(p * 100 + i - (p > 1 ? 1 : 0))) }; // el último de una página vuelve en la siguiente
+  };
+  const { src } = connect(gh);
+  await src.cycle();
+  const asked = () => gh.calls.filter((c) => c.includes('/issues?')).length;
+  const before = asked();
+  let got = await src.openIssueList();
+  assert.deepEqual([asked() - before, got.list.length, got.more], [2, 199, true]);
+  assert.deepEqual(plain(got.list[0]), { number: 100, title: 'Issue 100', author: 'ana', labels: ['bug', 'suelta'], assignees: ['beto'], milestone: 'v2', comments: 3, up: 5, created: Date.UTC(2026, 0, 1), updated: Date.UTC(2026, 0, 2), url: 'https://github.com/o/r/issues/100' });
+  last = 1;
+  got = await src.openIssueList();
+  assert.deepEqual([got.list.map((i) => i.number).join(), got.more], ['1', false], 'el PR no cuenta y no hay otra página');
+  src.token = 'ghp_x';
+  last = 9;
+  const antes = asked();
+  got = await src.openIssueList();
+  assert.deepEqual([asked() - antes, got.list.length, got.more], [5, 499, true]);
+  gh.override = (path) => (path.includes('/issues?') ? { status: 500, body: {} } : null);
+  await assert.rejects(src.openIssueList());
+  // si falla la segunda página queda lo de la primera; una página llena que es la última lo dice en Link; sin issues en el repo, ninguno
+  const llena = Array.from({ length: 100 }, (_, i) => issue(i + 1));
+  gh.override = (path) => (!path.includes('/issues?') ? null : path.endsWith('page=1') ? { body: llena } : { status: 500, body: {} });
+  got = await src.openIssueList();
+  assert.deepEqual([got.list.length, got.more], [100, true]);
+  gh.override = (path) => (path.includes('/issues?') ? { body: llena, headers: { link: '<https://api.github.com/x?page=1>; rel="first"' } } : null);
+  got = await src.openIssueList();
+  assert.deepEqual([got.list.length, got.more], [100, false]);
+  gh.override = (path) => (path.includes('/issues?') ? { status: 410, body: { message: 'Issues are disabled for this repo' } } : null);
+  assert.deepEqual(plain(await src.openIssueList()), { list: [], more: false });
+  src.host = 'codeberg';
+  assert.equal(src.givesIssueList(), false);
+});
+
 /* El avance de los issues con sub-issues (ítem 314): una consulta al abrir la salud, y otra al abrir cada fila. */
 test('issues con sub-issues (ítem 314): cuántos lleva cerrados cada uno, y sus sub-issues solo al pedirlos', async () => {
   const gh = fakeGitHub();

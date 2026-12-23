@@ -68,6 +68,15 @@
     return { ...v, total: v.total + other, other, tools: Array.isArray(d.tools) ? d.tools : [], url: repoUrl ? `${repoUrl}/security/code-scanning` : null };
   }
 
+  /** Las de secretos expuestos (`data.secrets`, ítem 297): cuántas hay, cuántas siguen funcionando y de qué clase. Sin token la
+      sección no sale, como la del análisis del código. */
+  function secretsView(d, repoUrl) {
+    if (!d || d.state === 'notoken') return null;
+    if (d.state === 'denied' || d.state === 'none') return { state: d.state };
+    if (d.state !== 'ok') return { state: 'error' };
+    return { state: 'ok', total: count(d.total), active: count(d.active), types: Array.isArray(d.types) ? d.types : [], more: !!d.more, url: repoUrl ? `${repoUrl}/security/secret-scanning` : null };
+  }
+
   /** Los hitos abiertos que trajo la fuente al abrir el panel (`data.milestones`, ítem 236) listos para mostrar: null sin
       consulta (otra fuente, un repo local), sin hitos o con un repo que no los tiene (la sección no sale); `{ state:
       'error' }` con un fallo (también un estado que no se conoce); y con la respuesta, cada hito con su avance (cerrados
@@ -886,6 +895,7 @@
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
       codeScanning: codeScanningView(data.codeScanning, data.repo?.url), // las del análisis del código, por gravedad y con sus herramientas: null sin consulta o sin token
+      secrets: secretsView(data.secrets, data.repo?.url), // las de secretos expuestos: cuántas, cuántas siguen funcionando y de qué clase
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)
       pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), commitHours: commitHours(data.commits.values(), now), hotspots: hotspots(data.commits.values(), now), commitTypes: commitTypes(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual

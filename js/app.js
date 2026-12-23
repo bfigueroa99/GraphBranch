@@ -2544,11 +2544,24 @@
   /** Las del análisis del código (ítem 296): además, las que no llevan gravedad de seguridad y con qué se encontraron. */
   const codeScanningHtml = (d) =>
     alertsHtml(d, 'codeScanning', () => {
+      if (!d.total) return '';
       const list = U.esc(i18n.fmtList(d.tools.map((x) => `\u2068${x.name}\u2069 (${U.fmtNum(x.count)})`)));
       return (d.other ? `<p class="hl-line" id="hl-codeScanning-other">${U.esc(t('health.codeScanningOther', { n: U.fmtNum(d.other) }))}</p>` : '') + (list ? `<p class="hl-line" id="hl-codeScanning-tools">${t('health.codeScanningTools', { list })}</p>` : '');
     });
 
-  function alertsHtml(d, kind, extra = () => '') {
+  /** Las de secretos expuestos (ítem 297): cuántas, las que siguen funcionando (son las urgentes) y de qué clase. */
+  const secretsHtml = (d) =>
+    alertsHtml(d, 'secrets', () => {
+      // GitHub no manda los genéricos en esa consulta: se dice siempre, para que un cero no pase por «no hay ninguno»
+      const generic = `<p class="hl-none" id="hl-secrets-generic">${U.esc(t('health.secretsGeneric'))}</p>`;
+      if (!d.total) return generic;
+      const list = U.esc(i18n.fmtList(d.types.map((x) => `\u2068${x.name}\u2069 (${U.fmtNum(x.count)})`)));
+      return (d.active ? `<p class="hl-line" id="hl-secrets-active">${U.esc(t('health.secretsActive', { n: U.fmtNum(d.active) }))}</p>` : '') + (list ? `<p class="hl-line" id="hl-secrets-types">${t('health.secretsTypes', { list })}</p>` : '') + generic;
+    }, () => t('health.secretsCount', { n: U.fmtNum(d.total) }));
+
+  const bySeverity = (d) => t('health.dependabotCount', { n: U.fmtNum(d.total), critical: U.fmtNum(d.critical), high: U.fmtNum(d.high), medium: U.fmtNum(d.medium), low: U.fmtNum(d.low) });
+
+  function alertsHtml(d, kind, extra = () => '', count = () => bySeverity(d)) {
     if (!d) return '';
     const note = (id, key, p) => `<p class="hl-none" id="hl-${kind}-${id}">${U.esc(t(key, p))}</p>`;
     const body =
@@ -2559,8 +2572,9 @@
           : d.state !== 'ok'
             ? note('error', `health.${kind}Error`)
             : (d.total
-                ? `<p class="hl-line" id="hl-${kind}-count">${U.esc(t('health.dependabotCount', { n: U.fmtNum(d.total), critical: U.fmtNum(d.critical), high: U.fmtNum(d.high), medium: U.fmtNum(d.medium), low: U.fmtNum(d.low) }))}</p>` + extra()
+                ? `<p class="hl-line" id="hl-${kind}-count">${U.esc(count())}</p>`
                 : `<p class="hl-line" id="hl-${kind}-zero">${U.esc(t('health.dependabotZero'))}</p>`) +
+              extra() +
               (d.more ? note('more', 'health.dependabotMore', { n: U.fmtNum(d.total) }) : '') +
               (U.safeUrl(d.url)
                 ? `<ul class="hl-list"><li><a class="hl-row" id="hl-${kind}-link" href="${U.esc(U.safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.dependabotOpen'))}</span></a></li></ul>`
@@ -2881,6 +2895,7 @@
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
       codeScanningHtml(h.codeScanning) +
+      secretsHtml(h.secrets) +
       advisoriesHtml(h.advisories) +
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
@@ -3228,6 +3243,7 @@
     if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
     if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas del análisis del código: igual
+    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de secretos expuestos: igual
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
     if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // lenguajes: solo con el panel abierto y de GitHub

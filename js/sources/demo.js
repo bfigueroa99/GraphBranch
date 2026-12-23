@@ -311,6 +311,7 @@
       // gravedad por lo menos, para que se vean todas; la demo no es un repo de GitHub, así que la salud no lleva enlace
       this.data.dependabot = { state: 'ok', critical: 1, high: 2, medium: 4, low: 3, more: false };
       this.data.codeScanning = { state: 'ok', critical: 0, high: 1, medium: 2, low: 0, other: 3, tools: [{ name: 'CodeQL', count: 5 }, { name: 'zizmor', count: 1 }], more: false }; // y las del análisis del código (ítem 296)
+      this.data.secrets = { state: 'ok', total: 2, active: 1, types: [{ name: 'Slack API Token', count: 1 }, { name: 'Stripe API Key', count: 1 }], more: false }; // y las de secretos expuestos (ítem 297)
       // cuánto tardaron las últimas corridas del CI en main, como las daría la fuente de GitHub (ítem 259): uno que se volvió
       // más lento y a veces falla (ítem 277), uno estable y uno con pocas corridas, que no se compara
       const mins = (...list) => list.map((m) => m * 6e4);

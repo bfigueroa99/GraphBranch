@@ -665,7 +665,8 @@ test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forge
     assert.ok(cb.calls.every((c) => !c.includes('dependabot')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('dependabot')))}`);
     assert.equal(src.data.dependabot ?? null, null, 'la salud no muestra la sección');
     assert.equal(await src.syncCodeScanning(), false); // y las del análisis del código (ítem 296)
-    assert.ok(cb.calls.every((c) => !c.includes('code-scanning')));
+    assert.equal(await src.syncSecrets(), false); // ni las de secretos expuestos (ítem 297)
+    assert.ok(cb.calls.every((c) => !/(code|secret)-scanning/.test(c)));
     assert.equal(src.data.codeScanning ?? null, null);
   }
 });

@@ -2290,6 +2290,54 @@ test('alertas del análisis del código (ítem 296): una consulta con token al p
   assert.equal(sin.GB.health.compute(sin.src.data, [], Date.now()).codeScanning, null, 'y la sección no sale: la de Dependabot ya dice que hace falta uno');
 });
 
+test('alertas de secretos expuestos (ítem 297): siempre con hide_secret, solo cuántas, cuántas siguen funcionando y de qué clase; el secreto no queda en la página', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const asked = () => gh.calls.filter((c) => c.includes('/secret-scanning/'));
+  const alerta = (n, name, extra = {}) => ({
+    number: n,
+    state: 'open',
+    html_url: `https://github.com/o/r/security/secret-scanning/${n}`,
+    secret: 'el-secreto-entero', // como lo mandaría un GitHub Enterprise que no conoce hide_secret
+    secret_type: 'tipo_interno',
+    secret_type_display_name: name,
+    validity: 'unknown',
+    first_location_detected: { path: 'src/archivo-del-secreto.env' },
+    ...extra,
+  });
+  let reply = {
+    headers: { Link: '<https://api.github.com/x?page=2>; rel="next"' },
+    body: [alerta(1, 'Slack API Token', { validity: 'active' }), alerta(2, 'Slack API Token', { validity: 'inactive' }), alerta(3, 'Stripe\n\u2069API  Key'), alerta(4, null), alerta(5, 'A'), alerta(6, 'B'), alerta(7, 'C'), alerta(8, 'Slack API Token', { state: 'resolved', validity: 'active' }), { state: 'open', secret_type: { x: 1 } }, null],
+  };
+  gh.override = (path) => (path.includes('/secret-scanning/') ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  assert.deepEqual(await Promise.all([src.syncSecrets(), src.syncSecrets()]), [true, false], 'una a la vez');
+  assert.deepEqual(asked(), ['/repos/o/r/secret-scanning/alerts?state=open&hide_secret=true&per_page=100']);
+  const want = { state: 'ok', total: 8, active: 1, types: [{ name: 'Slack API Token', count: 2 }, { name: 'Stripe API Key', count: 1 }, { name: 'tipo_interno', count: 1 }, { name: 'A', count: 1 }, { name: 'B', count: 1 }], more: true };
+  assert.deepEqual(plain(src.data.secrets), want);
+  assert.ok(!/secreto/.test(JSON.stringify([plain(src.data), plain([...src.etags.values()])])), 'ni el secreto ni el archivo quedan en la página');
+  assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).secrets), { ...want, url: 'https://github.com/o/r/security/secret-scanning' });
+  for (const [status, message, state] of [
+    [404, 'Secret scanning is disabled on this repository.', 'none'],
+    [404, 'Not Found', 'denied'],
+    [403, 'Resource not accessible by personal access token', 'denied'],
+    [502, '', 'error'],
+  ]) {
+    src.data.secrets = { state: 'error' };
+    reply = { status, body: { message } };
+    assert.equal(await src.syncSecrets(), true);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).secrets), { state }, `${status} ${message}`);
+  }
+  const n = asked().length;
+  const sin = connect(gh);
+  await sin.src.cycle();
+  await sin.src.syncSecrets();
+  assert.equal(asked().length, n, 'sin token no pregunta');
+  assert.equal(sin.GB.health.compute(sin.src.data, [], Date.now()).secrets, null);
+});
+
 test('alertas de Dependabot: la cuota agotada no es «sin permiso», un fallo se reintenta en la próxima apertura, y en GitHub Enterprise va a su host', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

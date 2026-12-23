@@ -472,7 +472,8 @@
   function aheadHTML(r) {
     if (r.none) return U.esc(tr('tip.upstreamNone'));
     const base = U.truncate(r.base, 28);
-    return r.gone ? i18n.html('tip.upstreamGone', { base }) : i18n.html('tip.ahead', { base, ahead: U.fmtNum(r.ahead), behind: U.fmtNum(r.behind) });
+    const count = (n) => U.fmtNum(n) + (n >= r.cap ? '+' : ''); // `cap`: hasta dónde contó el servicio (ítem 343)
+    return r.gone ? i18n.html('tip.upstreamGone', { base }) : i18n.html('tip.ahead', { base, ahead: count(r.ahead), behind: count(r.behind) });
   }
 
   async function fillAhead(view, load) {

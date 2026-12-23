@@ -374,6 +374,19 @@
       return !!data;
     }
 
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 343): los commits de `from..to` y los
+        de `to..from`, hasta cien de cada lado, en dos consultas. Sin token va por `/compare`, que pesa más (trae el diff):
+        el listado de commits, gitlab.com se lo niega a un navegador anónimo. */
+    async askAhead(from, to) {
+      const count = async (a, b) => {
+        const { data } = await this.api(this.gitlabToken ? `${this.base}/repository/commits?ref_name=${encodeURIComponent(`${a}..${b}`)}&per_page=100` : `${this.base}/repository/compare?from=${a}&to=${b}&straight=false`);
+        const list = Array.isArray(data) ? data : data?.commits;
+        return Math.min(100, list?.length || 0);
+      };
+      const [ahead, behind] = await Promise.all([count(from, to), count(to, from)]);
+      return { ahead, behind, cap: 100 };
+    }
+
     /** Suma los commits de una comparación (con el de la cabeza); null si alguno de los dos no existe. */
     async compare(from, to, straight) {
       const q = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&straight=${straight}`;

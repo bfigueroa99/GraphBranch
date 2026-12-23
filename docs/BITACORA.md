@@ -7785,3 +7785,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1359 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 476, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 476 · Expansión · Datos
+
+- **Capacidad nueva: por delante y por detrás en una carpeta local** (ítem 365 de la hoja de ruta). La ficha de una rama dice cuántos commits tiene de más y de menos que la principal. Los cuenta git, una vez por par de puntas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+- README: la función.
+- QA: en la app de escritorio, con las e2e; tras la puerta solo cambió el número del ítem en los comentarios y en el nombre de la prueba. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "git branch comparison" → descartada: bfigueroa99/skillsf99@git-workflow (es de estrategias de ramas)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `testing-strategy` (la cuenta se prueba con un git real y el camino entero en la app de escritorio); se saltó `security-and-hardening` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 365, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/476, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1360 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 477, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

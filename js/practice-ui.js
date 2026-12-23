@@ -29,10 +29,10 @@
         </div>
         <p class="pr-goal"></p>
         <p class="pr-hint-text" role="status" hidden></p>
-        <input class="pr-link" type="text" readonly hidden>
+        <input class="pr-link" type="text" dir="ltr" readonly hidden>
         <div class="pr-log" role="log" aria-live="polite" tabindex="0"></div>
         <p class="pr-status" role="status"></p>
-        <div class="pr-line">
+        <div class="pr-line" dir="ltr">
           <span class="pr-prompt" aria-hidden="true"><span class="pr-where"></span>$ git</span>
           <input class="pr-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off">
         </div>
@@ -47,10 +47,10 @@
           <summary></summary>
           <label><span class="pr-l-title"></span><input class="pr-m-title" type="text" maxlength="60"></label>
           <label><span class="pr-l-goal"></span><textarea class="pr-m-goal" rows="2" maxlength="280"></textarea></label>
-          <label><span class="pr-l-setup"></span><textarea class="pr-m-setup" rows="3" spellcheck="false" placeholder="checkout -b feature&#10;commit -m &quot;one&quot;"></textarea></label>
+          <label><span class="pr-l-setup"></span><textarea class="pr-m-setup" dir="ltr" rows="3" spellcheck="false" placeholder="checkout -b feature&#10;commit -m &quot;one&quot;"></textarea></label>
           <label><span class="pr-l-hints"></span><textarea class="pr-m-hints" rows="2" maxlength="500"></textarea></label>
-          <label><span class="pr-l-solution"></span><textarea class="pr-m-solution" rows="2" spellcheck="false" placeholder="merge feature"></textarea></label>
-          <label><span class="pr-l-checks"></span><textarea class="pr-m-checks" rows="2" spellcheck="false" placeholder="exists:feature&#10;merged:feature>main"></textarea></label>
+          <label><span class="pr-l-solution"></span><textarea class="pr-m-solution" dir="ltr" rows="2" spellcheck="false" placeholder="merge feature"></textarea></label>
+          <label><span class="pr-l-checks"></span><textarea class="pr-m-checks" dir="ltr" rows="2" spellcheck="false" placeholder="exists:feature&#10;merged:feature>main"></textarea></label>
           <p class="pr-m-help"></p>
           <p class="pr-m-err" role="alert"></p>
           <button type="button" class="btn pr-m-go"></button>
@@ -325,6 +325,9 @@
     print(text, cls = '') {
       const line = document.createElement('div');
       line.className = `pr-row ${cls}`.trim();
+      // lo que escribe git se lee de izquierda a derecha también en árabe o hebreo, aunque el mensaje del commit esté en ese
+      // idioma; un aviso de la página, que va traducido, sigue el sentido del suyo
+      line.dir = cls === 'pr-note' ? 'auto' : 'ltr';
       line.textContent = text;
       this.log.append(line);
       while (this.log.childElementCount > MAX_LINES) this.log.firstElementChild.remove();

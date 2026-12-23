@@ -432,14 +432,10 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 ### Baja
 
-1. [Deuda] `CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan en `(#N)`) y
-    versión en `package.json` en cada iteración de mantenimiento; el tag y el Release con instaladores
-    los hace Benjamin (sin credencial para crearlo ni instaladores en este entorno). Sin regla
-    bloqueante en `--check`.
-2. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
+1. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
     entrada con `node --test` y `npx playwright test --list --grep-invert @lento`, como aviso y con un
     flag `--sin-suites` que pasen `loop.test.mjs` y `npm run check` (evita la recursión).
-3. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
+2. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
     ninguna dentro de la app. Igual en la 351 (2026-12-22) y en la 383 (2026-12-23), y `npm audit --omit=dev` da 0: `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
     `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo está en la 8.0.2); `plist` (alto), por `@electron/osx-sign` y
     `@electron/universal`, lo que firma y junta el instalador de macOS; y `minimatch` y `semver` (moderados), por
@@ -450,7 +446,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
     es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
     `10 vulnerabilities (5 moderate, 5 high)`.
-4. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
+3. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
     como `&`, `<` y `>` dentro de un bloque `plain_text` (si no, un título con `&` se vería escapado), ni si un flujo de
     Workflow Builder da formato `mrkdwn` a la variable `text` (le llega sin bloques; un `*` de un título se notaría). Probarlo
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
@@ -459,33 +455,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-5. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
+4. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
-6. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
+5. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
     que ya tiene su prueba. Reproducción: `wc -l js/sources/github.js`.
-7. [Errores] La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese momento: las ramas y commits que llegan
+6. [Errores] La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese momento: las ramas y commits que llegan
     después no la ponen al día hasta que otra consulta la redibuja, y puede quedar sin «Ramas ya fusionadas» o sin puntas para
     comparar. Con la máquina cargada, dos pasos del smoke fallaron así en la iteración 409. Reproducción: `openHealth` en `js/app.js`.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 439 · Mantenimiento · Errores
-
-- **Arreglo: las etiquetas de las ramas ya no se pisan en el 3D a 320 px** (pendiente 5). El sitio que se le reserva a cada una se suma sin medir la página, y a la cuenta le faltaba la marca del CI (✓, ✗ o ●): unos 13 px por etiqueta. También se reservaban 22 px de alto en vez de los 24 que ocupa, y una etiqueta armada antes de que llegara la fuente quedaba medida con otra.
-- **Hallazgos:** la causa, leyendo en el navegador el ancho reservado y el real de dos etiquetas pisadas. `node tools/audit.mjs --escenario celular-320-3d` las daba en una de cada tres o cuatro corridas; con el arreglo, ninguna en seis.
-- **Pruebas que fallan sin el arreglo:** una de `node --test tools/grafo3d.test.mjs` y un paso de «Galaxias: cortar un salto hiperespacial» del smoke, que compara lo reservado con lo real.
-- QA: la demo a 320 px y a 1280 px. Auditoría: el escenario de arriba y, completa, con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "overlapping labels root cause" → bfigueroa99/skillsf99@systematic-debugging, consultada (medir antes de tocar)
-- Guías: `systematic-debugging` (reproducir, y medir lo reservado contra lo real).
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (una fuente que llega más tarde no volvía a medir) y 4 LOW, arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/439, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1272 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 440, expansión: ítem 315 (Lo que más pide la gente, Análisis)
 
 ### 2026-12-23 · Iteración 440 · Expansión · Análisis
 
@@ -591,3 +572,18 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1292 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 447, mantenimiento · Deuda: pendiente 1 (`CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan…)
+
+### 2026-12-23 · Iteración 447 · Mantenimiento · Deuda
+
+- **`CHANGELOG.md`, que faltaba:** lo escribe `node tools/changelog.mjs` con los PR fusionados en `dev`, por la promoción a `master` en que salieron; los que no salieron, arriba. `--verificar` dice si quedó atrás. Se corre en cada mantenimiento (`MANTENIMIENTO.md`). La versión de `package.json`, el tag y el Release siguen siendo de Benjamin.
+- **Pruebas que fallan sin el arreglo:** cuatro de `node --test tools/changelog.test.mjs`, una sobre un repo de verdad en una carpeta temporal.
+- **Hallazgos:** 1: el pendiente de Baja, cerrado.
+- QA: el archivo con los 497 PR del repo, 70 sin publicar. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "changelog from git history" → descartada: bfigueroa99/skillsf99@changelog-generator (redacta a mano para clientes; aquí hacía falta un comando que se repita)
+- Guías: ninguna: una herramienta con la forma de las que hay.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (faltaban los PR fusionados con el título de GitHub; las fechas anteriores al #180) y 2 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/447, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 448, expansión: ítem 324 (En qué versión salió un commit, Datos)

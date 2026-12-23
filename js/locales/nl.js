@@ -763,6 +763,8 @@ GB.i18n.define('nl', {
   'health.addedWeeks': 'Toegevoegde regels per week: {list}',
   'health.deletedWeeks': 'Verwijderde regels per week: {list}',
   'health.codePending': 'GitHub berekent de toegevoegde en verwijderde regels per week nog: open het paneel zo meteen opnieuw.',
+  'health.tight': 'Resterende GitHub-verzoeken dit uur, zonder token: {n}. Om ze voor de grafiek te bewaren, heeft dit paneel sommige onderdelen niet opgevraagd: mijlpalen, talen, downloads en andere.',
+  'health.tightGo': 'Laad de rest',
   'health.deploys': 'Deployments per omgeving',
   'health.deployCurrent': 'bij met {branch}',
   'health.deployBehind': 'nieuwe commits op {branch}: {n}',

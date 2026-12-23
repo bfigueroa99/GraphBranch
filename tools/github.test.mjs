@@ -1424,6 +1424,20 @@ test('líneas por semana: una consulta al pedirlas (con ETag), el 202 queda «ca
   }
 });
 
+test('las líneas por semana que cortó la cuota se piden otra vez sin esperar los 15 minutos (iteración 431)', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let cut = true;
+  gh.override = (path) => (path !== '/repos/o/r/stats/code_frequency' ? null : cut ? { status: 403, body: { message: 'API rate limit exceeded' }, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 60) } } : { status: 200, body: [[1767225600, 5, -2]] });
+  const { src } = connect(gh);
+  await src.cycle();
+  await assert.rejects(src.syncCodeFrequency(), (e) => e.kind === 'rate');
+  cut = false;
+  if (src.rate) src.rate.reset = 0; // la hora se renovó
+  assert.equal(await src.syncCodeFrequency(), true);
+  assert.equal(src.data.codeFreq.weeks.length, 1);
+});
+
 /* Tiempo de entrega desde el primer commit: una consulta de /pulls/:n/commits por PR, solo al pedirla. */
 
 test('primer commit de cada PR fusionado: una consulta por PR, una sola vez, y un PR que falla no corta a los demás', async () => {
@@ -3677,4 +3691,29 @@ test('sin red, un fallo de conexión dice que no hay internet, y no que revises 
   await src.cycle();
   assert.equal(src.status.message.key, 'err.offline');
   assert.equal(src.status.offline, true);
+});
+
+test('healthTight: sin token y con menos de 30 consultas, la salud avisa antes de gastarlas (iteración 431)', () => {
+  const now = Date.now();
+  const { src } = connect(fakeGitHub());
+  const rate = (remaining, reset = now / 1000 + 600) => (src.rate = { limit: 60, remaining, reset });
+  assert.equal(src.healthTight(now), null, 'sin saber la cuota, no');
+  rate(30);
+  assert.equal(src.healthTight(now), null);
+  rate(29);
+  assert.equal(src.healthTight(now), 29);
+  rate(0);
+  assert.equal(src.healthTight(now), 0);
+  rate(5, now / 1000 - 1);
+  assert.equal(src.healthTight(now), null, 'la hora ya se renovó');
+  rate(5); // se renueva en 10 minutos: la hora de esta cuota empezó hace 50
+  src.healthAt = now - 40 * 60000;
+  assert.equal(src.healthTight(now), null, 'lo de la salud ya se pidió en esta hora: no falta nada');
+  assert.equal(src.healthLow(now), 5, 'pero sigue siendo poca: no se repite');
+  src.healthAt = now - 50 * 60000 - 20000;
+  assert.equal(src.healthTight(now), null, 'lo que abrió la hora nueva se anotó un poco antes de que empezara');
+  src.healthAt = now - 52 * 60000;
+  assert.equal(src.healthTight(now), 5);
+  src.token = 'x';
+  assert.equal(src.healthTight(now), null, 'con token alcanza');
 });

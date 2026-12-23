@@ -762,6 +762,8 @@ GB.i18n.define('vi', {
   'health.addedWeeks': 'Số dòng thêm mỗi tuần: {list}',
   'health.deletedWeeks': 'Số dòng xóa mỗi tuần: {list}',
   'health.codePending': 'GitHub vẫn đang tính số dòng thêm và xóa mỗi tuần: hãy mở lại bảng sau giây lát.',
+  'health.tight': 'Số yêu cầu tới GitHub còn lại trong giờ này, không có token: {n}. Để dành cho đồ thị, bảng này không yêu cầu một số phần: cột mốc, ngôn ngữ, lượt tải và các phần khác.',
+  'health.tightGo': 'Tải phần còn lại',
   'health.deploys': 'Triển khai theo môi trường',
   'health.deployCurrent': 'khớp với {branch}',
   'health.deployBehind': 'commit mới trên {branch}: {n}',

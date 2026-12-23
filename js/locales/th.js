@@ -763,6 +763,8 @@ GB.i18n.define('th', {
   'health.addedWeeks': 'บรรทัดที่เพิ่มต่อสัปดาห์: {list}',
   'health.deletedWeeks': 'บรรทัดที่ลบต่อสัปดาห์: {list}',
   'health.codePending': 'GitHub ยังคำนวณบรรทัดที่เพิ่มและลบต่อสัปดาห์อยู่: เปิดแผงอีกครั้งในอีกสักครู่',
+  'health.tight': 'คำขอไปยัง GitHub ที่เหลือในชั่วโมงนี้ โดยไม่มีโทเค็น: {n} เพื่อเก็บไว้ให้กราฟ แผงนี้จึงไม่ได้ขอบางส่วน เช่น ไมล์สโตน ภาษา ยอดดาวน์โหลด และอื่น ๆ',
+  'health.tightGo': 'โหลดส่วนที่เหลือ',
   'health.deploys': 'การดีพลอยตามสภาพแวดล้อม',
   'health.deployCurrent': 'ตรงกับ {branch}',
   'health.deployBehind': 'คอมมิตใหม่บน {branch}: {n}',

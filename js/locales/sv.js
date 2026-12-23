@@ -762,6 +762,8 @@ GB.i18n.define('sv', {
   'health.addedWeeks': 'Tillagda rader per vecka: {list}',
   'health.deletedWeeks': 'Borttagna rader per vecka: {list}',
   'health.codePending': 'GitHub beräknar fortfarande tillagda och borttagna rader per vecka: öppna panelen igen om en stund.',
+  'health.tight': 'Förfrågningar till GitHub kvar den här timmen, utan token: {n}. För att spara dem åt grafen har panelen inte hämtat vissa avsnitt: milstolpar, språk, nedladdningar och andra.',
+  'health.tightGo': 'Hämta resten',
   'health.deploys': 'Driftsättningar per miljö',
   'health.deployCurrent': 'i fas med {branch}',
   'health.deployBehind': 'nya commits på {branch}: {n}',

@@ -762,6 +762,8 @@ GB.i18n.define('ms', {
   'health.addedWeeks': 'Baris ditambah setiap minggu: {list}',
   'health.deletedWeeks': 'Baris dipadam setiap minggu: {list}',
   'health.codePending': 'GitHub masih mengira baris yang ditambah dan dipadam setiap minggu: buka semula panel sebentar lagi.',
+  'health.tight': 'Baki permintaan ke GitHub jam ini, tanpa token: {n}. Untuk menyimpannya bagi graf, panel ini tidak meminta beberapa bahagian: pencapaian, bahasa, muat turun dan lain-lain.',
+  'health.tightGo': 'Muatkan selebihnya',
   'health.deploys': 'Pelaksanaan mengikut persekitaran',
   'health.deployCurrent': 'terkini dengan {branch}',
   'health.deployBehind': 'komit baharu pada {branch}: {n}',

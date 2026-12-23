@@ -762,6 +762,8 @@ GB.i18n.define('es', {
   'health.addedWeeks': 'Líneas añadidas por semana: {list}',
   'health.deletedWeeks': 'Líneas borradas por semana: {list}',
   'health.codePending': 'GitHub todavía está calculando las líneas añadidas y borradas por semana: vuelve a abrir el panel en un momento.',
+  'health.tight': 'Consultas a GitHub que quedan esta hora, sin token: {n}. Para dejarlas al grafo, este panel no pidió algunas secciones: hitos, lenguajes, descargas y otras.',
+  'health.tightGo': 'Pedir lo que falta',
   'health.deploys': 'Despliegues por entorno',
   'health.deployCurrent': 'al día con {branch}',
   'health.deployBehind': 'commits nuevos en {branch}: {n}',

@@ -805,6 +805,8 @@ GB.i18n.define('ur', {
   'health.addedWeeks': 'ہر ہفتے شامل کی گئی سطریں: {list}',
   'health.deletedWeeks': 'ہر ہفتے حذف کی گئی سطریں: {list}',
   'health.codePending': 'GitHub ابھی ہر ہفتے شامل اور حذف کی گئی سطروں کا حساب لگا رہا ہے: تھوڑی دیر میں پینل دوبارہ کھولیں۔',
+  'health.tight': 'ٹوکن کے بغیر اس گھنٹے GitHub کی باقی درخواستیں: {n}۔ انہیں گراف کے لیے بچانے کو اس پینل نے کچھ حصے نہیں منگوائے: سنگِ میل، زبانیں، ڈاؤن لوڈ اور دیگر۔',
+  'health.tightGo': 'باقی لوڈ کریں',
   'health.deploys': 'ماحول کے لحاظ سے ڈیپلائمنٹ',
   'health.deployCurrent': '{branch} کے ساتھ تازہ',
   'health.deployBehind': '{branch} پر نئی کمٹس: {n}',

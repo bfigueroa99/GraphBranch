@@ -305,6 +305,7 @@
   };
   /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files }] }`,
       solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente. */
+  const HEALTH_RESERVE = 30; // sin token hay 60 por hora: con menos que esto, la salud pregunta antes de gastar
   const DOWNLOADS_PAGE = 10; // cada release trae todos sus archivos: una página de 100 puede pesar varios MB
   const downloadsOf = (body) => {
     if (!Array.isArray(body)) return null;
@@ -1048,7 +1049,7 @@
         pide y no más de una cada 15 minutos (con ETag). GitHub responde 202 mientras la calcula: queda «calculando» y
         se vuelve a preguntar en la próxima apertura; un 204 (repo vacío), un 422 (más de 10 000 commits) o sin permisos,
         sin semanas. Mientras GitHub calcula, una apertura vuelve a preguntar pasado un minuto; nunca dos consultas a la vez.
-        La cuota agotada o la red caída cortan la consulta (lanza, como `syncForks`) y se vuelve a pedir pasado el tope.
+        La cuota agotada o la red caída cortan la consulta (lanza, como `syncForks`) y se vuelve a pedir la próxima vez.
         Devuelve si preguntó. */
     syncCodeFrequency() {
       if (this.host && this.host !== 'github') return Promise.resolve(false); // las demás no la tienen, y una carpeta local no sale del equipo
@@ -1068,7 +1069,10 @@
         if (status === 202) this.data.codeFreq = { state: 'pending', weeks: prev?.weeks || [] };
         else this.data.codeFreq = { state: 'ok', weeks: codeWeeks(data) };
       } catch (err) {
-        if (!SOFT.has(err.kind)) throw err;
+        if (!SOFT.has(err.kind)) {
+          this.lastPoll.codeFreq = 0; // no llegó a responder: se puede pedir otra vez sin esperar el tope
+          throw err;
+        }
         this.data.codeFreq = { state: 'none', weeks: [] };
       }
       return true;
@@ -1808,6 +1812,20 @@
     restBudget() {
       const left = (this.rate?.remaining ?? 60) - (this.token ? 100 : 12);
       return Math.max(0, Math.floor(Math.min(this.token ? 60 : 12, left) / Math.max(1, this.share || 1)));
+    }
+
+    /** Si, sin token, queda tan poca cuota de esta hora que abrir la salud (hasta unas 25 consultas) dejaría al grafo sin las
+        suyas: cuántas quedan, o null si alcanza. */
+    healthLow(now = Date.now()) {
+      if (this.token || (this.host && this.host !== 'github') || !this.rate) return null;
+      return this.rate.remaining < HEALTH_RESERVE && this.rate.reset * 1000 > now ? this.rate.remaining : null;
+    }
+
+    /** Lo mismo, si además lo de la salud (`healthAt`) no se pidió todavía en esta hora: falta algo y hay que decirlo. */
+    healthTight(now = Date.now()) {
+      const left = this.healthLow(now);
+      // un minuto de margen: si lo pedido abrió la hora nueva, `healthAt` es de un poco antes de que empezara
+      return left === null || (this.healthAt || 0) >= this.rate.reset * 1000 - 3660000 ? null : left;
     }
 
     canLoad() {

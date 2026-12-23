@@ -773,6 +773,8 @@ GB.i18n.define('pl', {
   'health.addedWeeks': 'Dodane wiersze tygodniowo: {list}',
   'health.deletedWeeks': 'Usunięte wiersze tygodniowo: {list}',
   'health.codePending': 'GitHub wciąż oblicza dodane i usunięte wiersze tygodniowo: otwórz panel ponownie za chwilę.',
+  'health.tight': 'Pozostałe zapytania do GitHuba w tej godzinie, bez tokenu: {n}. Aby starczyło ich dla grafu, ten panel nie pobrał niektórych sekcji: kamieni milowych, języków, pobrań i innych.',
+  'health.tightGo': 'Wczytaj resztę',
   'health.deploys': 'Wdrożenia według środowiska',
   'health.deployCurrent': 'aktualne z {branch}',
   'health.deployBehind': 'nowe commity w {branch}: {n}',

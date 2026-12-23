@@ -762,6 +762,8 @@ GB.i18n.define('zh-Hant', {
   'health.addedWeeks': '每週新增行數：{list}',
   'health.deletedWeeks': '每週刪除行數：{list}',
   'health.codePending': 'GitHub 仍在計算每週新增和刪除的行數：請稍後重新開啟面板。',
+  'health.tight': '不使用權杖時，本小時剩餘的 GitHub 請求：{n}。為了留給圖表，此面板沒有請求部分內容：里程碑、語言、下載量等。',
+  'health.tightGo': '載入其餘內容',
   'health.deploys': '各環境的部署',
   'health.deployCurrent': '與 {branch} 一致',
   'health.deployBehind': '{branch} 上的新提交：{n}',

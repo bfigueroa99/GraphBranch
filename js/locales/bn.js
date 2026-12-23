@@ -762,6 +762,8 @@ GB.i18n.define('bn', {
   'health.addedWeeks': 'প্রতি সপ্তাহে যোগ করা লাইন: {list}',
   'health.deletedWeeks': 'প্রতি সপ্তাহে মোছা লাইন: {list}',
   'health.codePending': 'GitHub এখনও প্রতি সপ্তাহে যোগ করা ও মোছা লাইন হিসাব করছে: একটু পরে প্যানেলটি আবার খুলুন।',
+  'health.tight': 'টোকেন ছাড়া এই ঘণ্টায় GitHub-এর অবশিষ্ট অনুরোধ: {n}। গ্রাফের জন্য সেগুলো রাখতে এই প্যানেল কিছু অংশ আনেনি: মাইলস্টোন, ভাষা, ডাউনলোড ও অন্যান্য।',
+  'health.tightGo': 'বাকিটা আনুন',
   'health.deploys': 'পরিবেশ অনুযায়ী ডিপ্লয়মেন্ট',
   'health.deployCurrent': '{branch}-এর সাথে হালনাগাদ',
   'health.deployBehind': '{branch}-এ নতুন কমিট: {n}',

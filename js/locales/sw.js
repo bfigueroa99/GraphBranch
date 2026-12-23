@@ -762,6 +762,8 @@ GB.i18n.define('sw', {
   'health.addedWeeks': 'Mistari iliyoongezwa kwa wiki: {list}',
   'health.deletedWeeks': 'Mistari iliyofutwa kwa wiki: {list}',
   'health.codePending': 'GitHub bado inahesabu mistari iliyoongezwa na kufutwa kwa wiki: fungua paneli tena baada ya muda mfupi.',
+  'health.tight': 'Maombi ya GitHub yaliyobaki saa hii, bila tokeni: {n}. Ili yatoshe kwa grafu, paneli hii haikuomba baadhi ya sehemu: hatua muhimu, lugha, upakuaji na nyingine.',
+  'health.tightGo': 'Pakia zilizobaki',
   'health.deploys': 'Usambazaji kwa mazingira',
   'health.deployCurrent': 'imesasishwa na {branch}',
   'health.deployBehind': 'commit mpya kwenye {branch}: {n}',

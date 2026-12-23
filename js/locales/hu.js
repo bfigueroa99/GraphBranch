@@ -762,6 +762,8 @@ GB.i18n.define('hu', {
   'health.addedWeeks': 'Hozzáadott sorok hetente: {list}',
   'health.deletedWeeks': 'Törölt sorok hetente: {list}',
   'health.codePending': 'A GitHub még számolja a hetente hozzáadott és törölt sorokat: nyisd meg újra a panelt egy pillanat múlva.',
+  'health.tight': 'Ebben az órában hátralévő GitHub-kérések, token nélkül: {n}. Hogy a gráfnak maradjanak, ez a panel néhány részt nem kért le: mérföldkövek, nyelvek, letöltések és mások.',
+  'health.tightGo': 'A többi betöltése',
   'health.deploys': 'Telepítések környezetenként',
   'health.deployCurrent': 'naprakész ezzel: {branch}',
   'health.deployBehind': 'új commitok itt: {branch}: {n}',

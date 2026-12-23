@@ -762,6 +762,8 @@ GB.i18n.define('fi', {
   'health.addedWeeks': 'Lisätyt rivit viikossa: {list}',
   'health.deletedWeeks': 'Poistetut rivit viikossa: {list}',
   'health.codePending': 'GitHub laskee vielä viikoittain lisättyjä ja poistettuja rivejä: avaa paneeli uudelleen hetken päästä.',
+  'health.tight': 'GitHub-pyyntöjä jäljellä tällä tunnilla ilman tunnistetta: {n}. Jotta ne riittävät kaavioon, tämä paneeli jätti joitakin osioita hakematta: virstanpylväät, kielet, lataukset ja muita.',
+  'health.tightGo': 'Lataa loput',
   'health.deploys': 'Julkaisut ympäristöittäin',
   'health.deployCurrent': 'ajan tasalla haaran {branch} kanssa',
   'health.deployBehind': 'uusia committeja haarassa {branch}: {n}',

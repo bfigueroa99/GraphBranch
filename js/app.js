@@ -1945,6 +1945,7 @@
     if (el.bitacora.open) scheduleBitacora();
     if (initialBitacora && L.nodes.length) openBitacora();
     if (initialHealth && tab === active && L.nodes.length) openHealth();
+    if (tab === active && el.health.open && $('#hl-tight') && source.healthTight?.() == null) renderHealth(); // la cuota se renovó: lo que faltaba se pide solo
     if (agentsOn) scheduleAgents();
     if (initialAgents && tab === active && L.nodes.length) setAgentsView(true, { save: false });
     if (initialReplay && L.nodes.length) startUrlReplay();
@@ -2826,6 +2827,7 @@
 
   let codeWaiting = false; // el último dibujo del panel ya decía que GitHub calcula las líneas por semana
   let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel
+  let tightTimer = 0; // hasta que se renueve la cuota, con el aviso a la vista
   function renderHealth() {
     const had = healthFocusKey();
     // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
@@ -2852,7 +2854,12 @@
     const forkTrend = showForks && (h.forkTrend.week || h.forkTrend.prev) ? `<p class="hl-line" id="hl-forks-trend">${U.esc(trend(h.forkTrend, 'health.forksNew', 'health.forksNewOnly'))}</p>` : '';
     const givesForks = isGitHub({ source });
     const forksBody = !showForks ? '' : !givesForks ? forkTrend : forkTrend + (forkRows ? `<ul class="hl-list" data-list="forks">${forkRows}</ul>` : h.forks.failed ? `<p class="hl-none" id="hl-forks-error">${U.esc(t('health.panelError'))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
+    clearTimeout(tightTimer);
+    const tight = source.healthTight?.() ?? null; // sin token y con poca cuota: lo que falta se pide con un botón
+    if (tight === null && $('#hl-tight') && el.health.open) queueMicrotask(() => askHealthRest(source)); // lo pidieron, o la cuota se renovó con el panel abierto
+    if (tight !== null) tightTimer = setTimeout(() => el.health.open && renderHealth(), Math.min(source.rate.reset * 1000 - Date.now() + 5000, 3700000)); // al renovarse, con margen por si el reloj va adelantado
     el.healthBody.innerHTML =
+      (tight === null ? '' : `<section class="hl-sec" id="hl-tight"><p class="hl-line">${U.esc(t('health.tight', { n: U.fmtNum(tight) }))}</p>${tight ? `<button type="button" class="btn btn-ghost" id="hl-tight-go">${U.esc(t('health.tightGo'))}</button>` : ''}</section>`) +
       // en otro servicio no hay lista que pedir: la sección sale solo si la actividad trajo forks nuevos
       (!givesForks && !forkTrend ? '' : `<section class="hl-sec" id="hl-forks"><h3>${U.esc(t('health.forks'))}${showForks && givesForks && !h.forks.failed ? ` <span class="hl-n">${U.fmtNum(h.forks.total)}</span>` : ''}</h3><label class="hl-switch"><input type="checkbox" id="hl-forks-toggle"${showForks ? ' checked' : ''}> ${U.esc(t('health.forksShow'))}</label>${showForks && givesForks ? `<label class="hl-switch"><input type="checkbox" id="hl-forks-stars"${forksByStars ? ' checked' : ''}> ${U.esc(t('health.forksByStars'))}</label>` : ''}${forksBody}</section>`) +
       `<section class="hl-sec" id="hl-stars"><h3>${U.esc(t('health.stars'))}</h3>${
@@ -2908,6 +2915,11 @@
       `<section class="hl-sec" id="hl-notes"><h3>${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
       orgDigestHtml() +
       `<div class="hl-stats">${stat(t('health.merges7'), h.pace.merges7)}${stat(t('health.merges30'), h.pace.merges30)}${stat(t('health.releases30'), h.pace.releases30)}</div>`;
+    $('#hl-tight-go')?.addEventListener('click', () => {
+      source.healthAt = Date.now(); // ya no hay aviso que mostrar, y al quitarlo se pide lo que faltaba
+      renderHealth();
+      el.healthLive.textContent = t('spend.loading'); // el botón se fue: que se oiga que algo pasa
+    });
     $('#hl-forks-toggle')?.addEventListener('change', (e) => {
       showForks = e.target.checked;
       setUrlParam('forks', showForks ? null : '0');
@@ -3236,14 +3248,21 @@
     if (showForks && asked.syncForks) asked.syncForks().then((ran) => ran && again(), again);
   }
   let initialHealth = false; // ?health=1: el panel de salud se abre solo en cuanto el repo a la vista tiene grafo
-  function openHealth() {
-    initialHealth = false;
-    if (el.health.open) return;
-    renderHealth();
-    const asked = source;
-    syncHealthForks();
-    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // líneas añadidas y borradas: solo con el panel abierto
-    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
+  /** Lo demás que la salud le pide a la fuente, al abrirla. Sin token y con poca cuota espera a que alguien lo pida (`#hl-tight-go`). */
+  function askHealthRest(asked) {
+    asked.healthAt = Date.now();
+    // si la cuota se acaba a medias, vuelve el aviso con las que quedan (cero) en vez de un panel incompleto que no lo dice
+    const cut = (err) => {
+      if (err?.kind !== 'rate' || asked.token || !asked.healthAt) return;
+      asked.healthAt = 0;
+      if (source !== asked || !el.health.open) return;
+      renderHealth();
+      const left = asked.healthTight?.() ?? null;
+      if (left !== null) el.healthLive.textContent = t('health.tight', { n: U.fmtNum(left) });
+    };
+    if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
+    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
+    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
     // los despliegues fallaron al cargar el repo: se piden otra vez al abrir el panel, de a una vez, y con ellos cómo terminaron
     if (asked.data.deploysFailed) {
       asked.marksAsk ||= asked.syncMarks().then(
@@ -3255,28 +3274,36 @@
         () => {}
       ).finally(() => (asked.marksAsk = null));
     } else deployStatuses();
-    if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
-    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
-    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas del análisis del código: igual
-    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de secretos expuestos: igual
-    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
-    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
-    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // lenguajes: solo con el panel abierto y de GitHub
-    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // visitas y clones: solo con el panel abierto, de GitHub y con token
-    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // descargas de los releases: solo con el panel abierto y de GitHub
-    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
-    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
+    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
+    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas del análisis del código: igual
+    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de secretos expuestos: igual
+    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
+    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // cuánto tarda el CI: solo con el panel abierto y de GitHub
+    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // lenguajes: solo con el panel abierto y de GitHub
+    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // visitas y clones: solo con el panel abierto, de GitHub y con token
+    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
+    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
+    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
+    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // hitos abiertos: solo con el panel abierto y de GitHub
+    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
     if (asked.syncFirstCommits) {
       const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
-      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
+      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
     }
     if (asked.syncPrReviews) {
       // tiempo de ciclo (ítem 223): las revisiones de los fusionados abiertos antes de la actividad cargada, que el feed no trajo
       const early = GB.health.earlyMerges(feed.items.filter((a) => a.repo === active?.key), Date.now());
-      if (early.length) asked.syncPrReviews(early).then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
+      if (early.length) asked.syncPrReviews(early).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
     }
+  }
+  function openHealth() {
+    initialHealth = false;
+    if (el.health.open) return;
+    renderHealth();
+    const asked = source;
+    syncHealthForks();
+    if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
+    if (asked.healthLow?.() == null) askHealthRest(asked); // con poca cuota y todo ya pedido en esta hora, tampoco se repite
     if (typeof el.health.showModal === 'function') el.health.showModal();
     else el.health.setAttribute('open', '');
   }

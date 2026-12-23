@@ -770,6 +770,8 @@ GB.i18n.define('ro', {
   'health.addedWeeks': 'Linii adăugate pe săptămână: {list}',
   'health.deletedWeeks': 'Linii șterse pe săptămână: {list}',
   'health.codePending': 'GitHub încă calculează liniile adăugate și șterse pe săptămână: redeschide panoul peste câteva momente.',
+  'health.tight': 'Cereri către GitHub rămase în această oră, fără token: {n}. Ca să ajungă pentru graf, acest panou nu a cerut unele secțiuni: etape, limbaje, descărcări și altele.',
+  'health.tightGo': 'Încarcă restul',
   'health.deploys': 'Implementări pe mediu',
   'health.deployCurrent': 'la zi cu {branch}',
   'health.deployBehind': 'commituri noi pe {branch}: {n}',

@@ -819,6 +819,8 @@ GB.i18n.define('he', {
   'health.addedWeeks': 'שורות שנוספו בשבוע: {list}',
   'health.deletedWeeks': 'שורות שנמחקו בשבוע: {list}',
   'health.codePending': 'GitHub עדיין מחשב את השורות שנוספו ונמחקו בכל שבוע: פתחו את החלונית שוב בעוד רגע.',
+  'health.tight': 'בקשות ל‑GitHub שנותרו בשעה הזו, ללא אסימון: {n}. כדי לשמור אותן לגרף, הלוח הזה לא ביקש חלק מהמקטעים: אבני דרך, שפות, הורדות ועוד.',
+  'health.tightGo': 'טעינת השאר',
   'health.deploys': 'פריסות לפי סביבה',
   'health.deployCurrent': 'מעודכן מול {branch}',
   'health.deployBehind': 'קומיטים חדשים ב-{branch}: {n}',

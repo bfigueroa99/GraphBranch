@@ -623,6 +623,8 @@ GB.i18n.define('hu', {
   'health.languages': 'Nyelvek',
   'health.languagesOthers': 'Egyéb ({n})',
   'health.panelError': 'Ezeket az adatokat nem sikerült lekérni. A panel következő megnyitásakor újra próbálkozik.',
+  'health.starters': 'Issue-k az első közreműködéshez',
+  'health.startersAll': 'Mind megtekintése a GitHubon',
   'health.fileLicense': 'licenc',
   'health.fileContributing': 'közreműködési útmutató',
   'health.fileConduct': 'magatartási kódex',

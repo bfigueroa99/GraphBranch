@@ -623,6 +623,8 @@ GB.i18n.define('tr', {
   'health.languages': 'Diller',
   'health.languagesOthers': 'Diğer ({n})',
   'health.panelError': 'Bu veriler alınamadı. Bu paneli bir sonraki açışınızda yeniden denenecek.',
+  'health.starters': 'Katkıya başlamak için issue\'lar',
+  'health.startersAll': 'Hepsini GitHub\'da gör',
   'health.fileLicense': 'lisans',
   'health.fileContributing': 'katkı rehberi',
   'health.fileConduct': 'davranış kuralları',

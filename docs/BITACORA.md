@@ -6275,3 +6275,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1150 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 376, expansión: ítem 268 (PRs abiertos con conflicto, Datos)
+
+### 2026-12-22 · Iteración 376 · Expansión · Público
+
+- **Capacidad nueva: `log --graph` y `status -s` en la práctica de git** (ítem 264 de la hoja de ruta). `log --graph` dibuja la historia con los mismos trazos que git, con `--oneline`, `--all` y una rama o un commit de partida, también con cruces y con fusiones de más de dos padres; `status -s` (`--short`, `--porcelain`) da las dos letras de cada archivo y `-b` suma la rama y cuánto se separó de la remota. Antes la práctica negaba una y pasaba por alto la otra. De paso, `log --oneline` muestra solo el asunto de un commit con cuerpo, y el largo sangra cada línea, como git.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitsim.test.mjs`, «log --graph dibuja la historia como git…» y «status -s: dos letras por archivo como git…», y un paso del smoke en el panel de práctica.
+- README: la función, Pruebas y Límites.
+- QA: el dibujo, comparado con git 2.43 en cientos de historias al azar, en los dos formatos; el panel, en la demo; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git log graph practice simulator" → descartadas: bfigueroa99/skillsf99@git-workflow (cómo trabajar con ramas, no qué contesta git)
+- Guías: ninguna: sigue al intérprete de `js/gitsim.js` y a git mismo.
+- OMC: plan=— · revisión=5 hallazgos (5 arreglados): 0 CRITICAL, 1 HIGH (un mensaje de varias líneas rompía el dibujo de un repo real), 2 MEDIUM y 2 LOW, de un revisor en subagente en los dos ejes · verificación=—
+- Reclamo: loop/376, sin colisión. El reclamo daba el ítem 268, que ya está construido y sale en la 378
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1152 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 377, expansión: ítem 268 (PRs abiertos con conflicto, Datos)

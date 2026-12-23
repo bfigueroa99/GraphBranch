@@ -216,6 +216,23 @@
       .slice(0, LANGUAGES_MAX);
     return { state: 'ok', list };
   };
+  /** Los issues abiertos con la etiqueta `good first issue` (ítem 272), los más nuevos primero: `{ state: 'ok', list: [{ number,
+      title, created }], more }`, sin los PRs que la API mezcla, o null si la respuesta no es una lista.
+      `more` dice que la página vino llena: puede haber más. */
+  const STARTERS_PAGE = 50;
+  const STARTER_TITLE = 120;
+  const startersOf = (body) => {
+    const short = (s) => {
+      const letters = [...s]; // por caracteres: cortar por el medio de un emoji deja un «�»
+      return letters.length > STARTER_TITLE ? `${letters.slice(0, STARTER_TITLE - 1).join('')}…` : s;
+    };
+    if (!Array.isArray(body)) return null;
+    const list = body
+      .filter((i) => i && !i.pull_request && Number.isInteger(i.number) && i.number > 0 && typeof i.title === 'string' && i.title.trim())
+      .slice(0, STARTERS_PAGE)
+      .map((i) => ({ number: i.number, title: short(i.title.replace(/\s+/g, ' ').trim()), created: Date.parse(i.created_at) || null }));
+    return { state: 'ok', list, more: body.length >= STARTERS_PAGE };
+  };
   /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
       la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
   const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -1193,6 +1210,13 @@
     syncLanguages() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
       return this.askForHealth('languages', '/languages', languagesOf);
+    }
+
+    /** Los issues para empezar a contribuir (ítem 272, `data.starters`), al abrir la salud. Solo de un repo que GitHub dice
+        público: en uno privado nadie de afuera va a contribuir. */
+    syncStarters() {
+      if ((this.host && this.host !== 'github') || this.data.repo.private !== false) return Promise.resolve(false);
+      return this.askForHealth('starters', `/issues?labels=${encodeURIComponent('good first issue')}&state=open&sort=created&direction=desc&per_page=${STARTERS_PAGE}`, startersOf);
     }
 
     /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con

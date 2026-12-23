@@ -5684,6 +5684,7 @@ a.hl-row:focus-visible {
 #hl-reviewers .hl-row,
 #hl-citimes .hl-row,
 #hl-milestones .hl-row,
+#hl-starters .hl-row,
 #hl-discussions .hl-row {
   flex-wrap: wrap;
   row-gap: 0;
@@ -5692,6 +5693,7 @@ a.hl-row:focus-visible {
 #hl-reviewers .hl-main,
 #hl-citimes .hl-main,
 #hl-milestones .hl-main,
+#hl-starters .hl-main,
 #hl-discussions .hl-main {
   flex: 1 1 14em;
 }
@@ -5699,6 +5701,7 @@ a.hl-row:focus-visible {
 #hl-reviewers .hl-aside,
 #hl-citimes .hl-aside,
 #hl-milestones .hl-aside,
+#hl-starters .hl-aside,
 #hl-discussions .hl-aside {
   flex: 0 1 auto;
   min-width: 0;
@@ -5721,6 +5724,10 @@ a.hl-row:focus-visible {
   min-width: 2px;
   border-radius: 2px;
   background: var(--s1);
+}
+#hl-starters .hl-main {
+  white-space: normal; /* un título largo se lee entero, también donde no hay enlace que abrir */
+  overflow-wrap: anywhere;
 }
 .hl-overdue {
   font-weight: 700;

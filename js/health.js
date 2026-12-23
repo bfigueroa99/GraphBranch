@@ -109,6 +109,19 @@
     return { state: 'ok', rows, others: rest.length, othersShare: rest.reduce((sum, l) => sum + l.bytes, 0) / total };
   }
 
+  /** Los issues para empezar a contribuir (`data.starters`, ítem 272): null sin consulta o sin ninguno; `{ state: 'error' }` con un
+      fallo; y si no, los STARTERS_SHOWN más nuevos, cuántos son (`more`: hay más de esos) y la página que los lista. Los enlaces se
+      arman con la dirección del repo; en la demo no hay. */
+  const STARTERS_SHOWN = 8;
+  function startersView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length && !(d.more && repoUrl)) return null; // ninguno; con una página llena de PRs puede haberlos más atrás: queda el enlace
+    const rows = d.list.slice(0, STARTERS_SHOWN).map((i) => ({ ...i, url: repoUrl ? `${repoUrl}/issues/${i.number}` : null }));
+    const url = repoUrl ? `${repoUrl}/issues?q=${encodeURIComponent('is:issue is:open label:"good first issue"')}` : null;
+    return { state: 'ok', rows, total: d.list.length, more: d.more, url };
+  }
+
   /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);
       `{ state: 'error' }` con un fallo; y si no, el porcentaje de GitHub, los archivos recomendados que encontró, los que no, y
       la página donde GitHub los explica (null en la demo). */
@@ -741,6 +754,7 @@
       ciTimes: ciTimesView(data.ciTimes), // cuánto tarda el CI de la rama por defecto, por workflow: null sin consulta o sin corridas
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
       languages: languagesView(data.languages), // de qué está hecho el repo: null sin consulta o sin código; un fallo, o cada lenguaje con su parte
+      starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras

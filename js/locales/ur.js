@@ -666,6 +666,8 @@ GB.i18n.define('ur', {
   'health.languages': 'زبانیں',
   'health.languagesOthers': 'دیگر ({n})',
   'health.panelError': 'یہ ڈیٹا حاصل نہیں ہو سکا۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',
+  'health.starters': 'حصہ ڈالنا شروع کرنے کے لیے issues',
+  'health.startersAll': 'سب GitHub پر دیکھیں',
   'health.fileLicense': 'لائسنس',
   'health.fileContributing': 'تعاون کی گائیڈ',
   'health.fileConduct': 'ضابطۂ اخلاق',

@@ -623,6 +623,8 @@ GB.i18n.define('sv', {
   'health.languages': 'Språk',
   'health.languagesOthers': 'Övriga ({n})',
   'health.panelError': 'Uppgifterna kunde inte hämtas. Det försöks igen nästa gång du öppnar den här panelen.',
+  'health.starters': 'Issues för att börja bidra',
+  'health.startersAll': 'Visa alla på GitHub',
   'health.fileLicense': 'licens',
   'health.fileContributing': 'guide för bidrag',
   'health.fileConduct': 'uppförandekod',

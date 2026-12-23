@@ -2351,6 +2351,57 @@ test('lenguajes del repo (ítem 271): una consulta al pedirlos, cada uno con su 
   assert.equal(await src.syncLanguages(), false, 'una fuente que hereda de esta no lo pide');
 });
 
+/* Issues para empezar a contribuir (ítem 272): los de la etiqueta «good first issue», al abrir la salud de un repo público. */
+test('issues para empezar (ítem 272): los más nuevos con la etiqueta, sin los PRs que mezcla la API y con el enlace armado con el repo', async () => {
+  const gh = fakeGitHub();
+  gh.repo = { ...gh.repo, private: false };
+  gh.push('main', 'a1');
+  const issue = (number, extra = {}) => ({ number, title: `Issue  ${number}\n`, created_at: '2026-01-01T00:00:00Z', html_url: 'https://evil.example/x', body: 'secreta', ...extra });
+  let reply = { body: [issue(30, { pull_request: {} }), ...Array.from({ length: 10 }, (_, i) => issue(29 - i)), issue('x'), issue(3, { title: ' ' }), null] };
+  gh.override = (path) => (path.includes('/issues?labels=') ? reply : null);
+  const asked = () => gh.calls.filter((c) => c.includes('/issues?labels='));
+  const { src, errors, GB } = connect(gh);
+  assert.equal(await src.syncStarters(), false, 'antes de saber si es público no pregunta');
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  assert.deepEqual(await Promise.all([src.syncStarters(), src.syncStarters()]), [true, false]);
+  assert.deepEqual(asked(), ['/repos/o/r/issues?labels=good%20first%20issue&state=open&sort=created&direction=desc&per_page=50']);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).starters);
+  const v = view();
+  assert.deepEqual([v.rows.length, v.total, v.more], [8, 10, false]);
+  assert.deepEqual(v.rows[0], { number: 29, title: 'Issue 29', created: Date.parse('2026-01-01T00:00:00Z'), url: 'https://github.com/o/r/issues/29' });
+  assert.equal(v.url, 'https://github.com/o/r/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22');
+  assert.ok(!/secreta|evil/.test(JSON.stringify(src.data.starters)), 'solo queda lo que se muestra');
+  const again = (r) => ((reply = r), (src.lastPoll.starters = 0), src.syncStarters());
+  await again({ body: Array.from({ length: 50 }, (_, i) => issue(100 - i)) });
+  assert.equal(view().more, true, 'una página llena: puede haber más');
+  await again({ body: { message: 'x' } });
+  assert.deepEqual(view(), { state: 'error' });
+  assert.equal(errors.length, 0);
+  // un título largo se corta con «…» y sin partir un emoji
+  await again({ body: [issue(5, { title: '🌱'.repeat(200) })] });
+  assert.equal(view().rows[0].title, '🌱'.repeat(119) + '…');
+  // una página llena de PRs: no se sabe si hay, y queda el enlace a todos
+  await again({ body: Array.from({ length: 50 }, (_, i) => issue(100 - i, { pull_request: {} })) });
+  assert.deepEqual([view().rows.length, view().total, view().more], [0, 0, true]);
+  // con los issues desactivados (410) no muestra nada ni vuelve a preguntar
+  await again({ status: 410, body: { message: 'Issues are disabled for this repo' } });
+  assert.equal(view(), null);
+  src.lastPoll.starters = 0;
+  assert.equal(await src.syncStarters(), false);
+  src.data.starters = null;
+  // ninguno, o solo PRs: no muestra nada
+  await again({ body: [issue(30, { pull_request: {} })] });
+  assert.equal(view(), null);
+  src.data.starters = null;
+  src.lastPoll.starters = 0;
+  src.data.repo.private = true;
+  assert.equal(await src.syncStarters(), false, 'un repo privado no se consulta');
+  src.data.repo.private = false;
+  src.host = 'gitea';
+  assert.equal(await src.syncStarters(), false, 'ni una fuente que hereda de esta');
+});
+
 /* Perfil de comunidad (ítem 262): /community/profile, solo al abrir la salud y solo de un repo público de GitHub. */
 
 test('perfil de comunidad (ítem 262): una consulta al pedirla, qué archivos tiene y cuáles le faltan; privado, de un fork o de otra fuente, nada', async () => {

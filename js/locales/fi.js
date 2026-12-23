@@ -623,6 +623,8 @@ GB.i18n.define('fi', {
   'health.languages': 'Kielet',
   'health.languagesOthers': 'Muut ({n})',
   'health.panelError': 'Näitä tietoja ei saatu. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',
+  'health.starters': 'Issuet ensimmäiseen osallistumiseen',
+  'health.startersAll': 'Näytä kaikki GitHubissa',
   'health.fileLicense': 'lisenssi',
   'health.fileContributing': 'osallistumisohje',
   'health.fileConduct': 'käytännesäännöt',

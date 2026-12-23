@@ -634,6 +634,8 @@ GB.i18n.define('pl', {
   'health.languages': 'Języki',
   'health.languagesOthers': 'Inne ({n})',
   'health.panelError': 'Nie udało się pobrać tych danych. Ponowna próba nastąpi przy następnym otwarciu tego panelu.',
+  'health.starters': 'Issues na pierwszy wkład',
+  'health.startersAll': 'Zobacz wszystkie na GitHubie',
   'health.fileLicense': 'licencja',
   'health.fileContributing': 'przewodnik dla współtwórców',
   'health.fileConduct': 'kodeks postępowania',

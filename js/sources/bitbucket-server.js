@@ -361,6 +361,16 @@
 
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
 
+    /** Los últimos commits que cambiaron una ruta (ítem 341): «Quién lo tocó» y el filtro por ruta. */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/commits?until=${enc(sha)}&path=${enc(path)}&limit=${Math.min(PAGE, n)}`, { allow: [404] });
+      return (data?.values || []).map((c) => ({ sha: c.id, author: c.author?.displayName || c.author?.name || '', date: Number(c.committerTimestamp || c.authorTimestamp) || 0, message: U.firstLine(c.message || '') }));
+    }
+
+    async fileBlame() {
+      return null;
+    }
+
     /** Los cambios de un commit frente a su primer padre: el JSON de `commits/{sha}/diff`, pasado a diff en texto. */
     async commitDiff(sha) {
       const { data } = await this.api(`${this.base}/commits/${enc(sha)}/diff?contextLines=3`);

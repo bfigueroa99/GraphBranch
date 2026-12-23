@@ -7739,3 +7739,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1346 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 473, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 473 · Expansión · Salidas
+
+- **Capacidad nueva: informes de errores de la extensión de navegador** (ítem 227 de la hoja de ruta). `tools/sentry-extension.mjs` arma, con un DSN, una copia de la extensión que manda sus fallos limpios, sin la página ni el repo. Viene apagada y suma solo el permiso `storage`. La del repo queda igual, byte por byte.
+- **Pruebas que fallan sin la capacidad:** las once de `tools/sentry-extension.test.mjs`, una con la copia cargada en Chromium.
+- README: la función, Arquitectura, Límites y Seguridad.
+- QA: en Chromium con un envío falso; en Firefox, solo su forma de pila y de permisos. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "error reporting extension" → descartada: bfigueroa99/skillsf99@chrome-extensions (ya está en el repo: se siguió su parte de permisos mínimos)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `idempotency-and-side-effects` (qué pasa si corre dos veces: cada error sale una vez aunque el navegador apague el fondo, y solo se repite lo que no llegó); se saltó `latency-critical-systems` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=sí · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 227, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/473, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1357 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 474, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- El token de Hugging Face, para los repos privados y los restringidos (ítem 235) ([#584](https://github.com/bfigueroa99/GraphBranch/pull/584))
+- Galaxias de una carpeta local por antigüedad (ítem 241) ([#583](https://github.com/bfigueroa99/GraphBranch/pull/583))
+- Constelación: organizaciones de más de 100 repos (ítem 221) ([#582](https://github.com/bfigueroa99/GraphBranch/pull/582))
+- Salud: abierta, se pone al día cuando llega un push o se mueve una rama ([#581](https://github.com/bfigueroa99/GraphBranch/pull/581))
 - El CI de las ramas de Codeberg y de un Forgejo propio (ítem 233) ([#580](https://github.com/bfigueroa99/GraphBranch/pull/580))
 - El puesto de una MR en su merge train de GitLab (ítem 248) ([#579](https://github.com/bfigueroa99/GraphBranch/pull/579))
 - La firma de los commits, también en Codeberg y Forgejo (ítem 247) ([#578](https://github.com/bfigueroa99/GraphBranch/pull/578))

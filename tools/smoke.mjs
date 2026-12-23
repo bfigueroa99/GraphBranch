@@ -8373,6 +8373,42 @@ if (seccion('Esqueleto del grafo mientras carga la página'))
   await page.context().close();
 }
 
+if (seccion('Accesos directos del ícono de la app'))
+{
+  const gh = fakeGitHub();
+  for (const r of ['o/a', 'o/b']) gh.repo(r);
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', gh.handle);
+  await page.goto(`${base}/index.html?lang=es&repo=o/a&repo=o/b`);
+  await loaded(page);
+  const { shortcuts } = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  const abre = async (donde) => {
+    const s = shortcuts.find((x) => x.url === donde);
+    if (!s) throw new Error(`el manifiesto no trae ${donde}`);
+    await page.goto(new URL(s.url, `${base}/`).href);
+    await loaded(page);
+  };
+  await step(page, 'cada acceso directo del manifiesto abre lo que dice, con los repos que ya se siguen', async () => {
+    await abre('./?all=1');
+    await page.waitForFunction(() => document.querySelector('#all-tab').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('#repo-tabs .rt').length === 2, null, { timeout: T(15000) });
+    // con la vista conjunta recordada, que taparía el tablero
+    await page.evaluate(() => localStorage.setItem('graphbranch:all', 'true'));
+    await abre('./?agents=all');
+    await page.waitForFunction(() => document.querySelector('#agents-btn').getAttribute('aria-pressed') === 'true' && document.querySelector('#agents-all').checked && document.querySelector('#agents').checkVisibility(), null, { timeout: T(15000) });
+    // la práctica abre el primer ejercicio sin resolver, como su botón
+    const ids = await page.evaluate(() => GB.gitsim.EXERCISES.map((e) => e.id));
+    await page.evaluate((hechos) => localStorage.setItem('graphbranch:practice', JSON.stringify(hechos)), ids.slice(0, 3));
+    await abre('./?practice=next');
+    await page.waitForSelector('#practice:not([hidden]) .pr-input', { timeout: T(15000) });
+    const ex = await page.$eval('.pr-ex', (e) => e.value);
+    if (ex !== '3') throw new Error(`abrió el ejercicio ${ex}, y el primero sin resolver es el 3 (desde 0)`);
+    const saved = await page.evaluate(() => localStorage.getItem('graphbranch:repos'));
+    if (saved !== '["o/a","o/b"]') throw new Error(`los repos seguidos cambiaron: ${saved}`);
+  });
+  await page.context().close();
+}
+
 if (seccion('Título de la pestaña'))
 {
   // lo que indexa un buscador después de ejecutar la página, y lo que ve quien tiene la pestaña entre otras veinte

@@ -1276,6 +1276,7 @@
   /** La práctica de git: una pestaña como la demo, pero que solo cambia con los comandos que se escriben.
       Sin ejercicio dado, empieza por el primero que falta. */
   function startPractice(index, custom = null, solution = false) {
+    wantAll = false; // un ?all=1 que esperaba otro repo no se abre encima de la práctica
     setAll(false, { save: false }); // se mira un repo solo
     const old = tabs.find((x) => x.demo);
     if (old) removeTab(old, { replace: false });
@@ -1299,6 +1300,7 @@
       como la de la práctica. Lo que se escribe solo cambia la copia: no hay escritura ni consulta a la API.
       `data`: los datos de la fuente real (por defecto, la de la pestaña a la vista). */
   function startRehearsal(data = source?.data) {
+    wantAll = false;
     setAll(false, { save: false }); // se mira un repo solo
     if (!data || data.repo.demo || !data.loaded) return;
     const git = GB.gitsim.fromData(data);
@@ -6257,7 +6259,7 @@
   let urlRepos = [];
   let initialTV = false;
   let initialReplay = null; // ?replay=2026-09-01..2026-09-14&title=…: arranca el Replay con ese tramo en cuanto hay historia
-  let initialPractice = null; // ?practice=3 o ?practice=<código>: un ejercicio de Aprender git, de la lista o de quien enseña
+  let initialPractice = null; // ?practice=3, ?practice=next o ?practice=<código>: un ejercicio de Aprender git, de la lista, el próximo o de quien enseña
   let initialAll = null; // ?all=1 o ?all=0: la vista conjunta al abrir (sin decirlo, la que se recuerda)
   try {
     const q0 = new URLSearchParams(location.search);
@@ -6289,7 +6291,9 @@
         /* algunos visores no permiten cambiar la URL */
       }
     }
-    initialPractice = !EMBED && q.has('practice') ? GB.gitsim.decodeExercise(q.get('practice').trim()) : null;
+    // ?practice=next: el primer ejercicio sin resolver, como el botón (el acceso directo del ícono de la app instalada)
+    const exercise = EMBED ? '' : (q.get('practice') || '').trim();
+    initialPractice = exercise === 'next' ? {} : exercise ? GB.gitsim.decodeExercise(exercise) : null;
     if (initialPractice) initialPractice.solution = q.get('solution') === '1'; // ?solution=1: muestra la solución propuesta, si el ejercicio la trae
     initialReplay = GB.Replay.paramsOf(q);
     initialPath = EMBED ? '' : GB.search.pathParam(q);
@@ -6315,7 +6319,7 @@
   /** Sigue los repos guardados y los de la URL; muestra el de la URL, el último que se miraba o el primero. */
   function start() {
     renderMineBtn();
-    wantAll = !EMBED && !HOST && !initialCommit && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
+    wantAll = !EMBED && !HOST && !initialCommit && (initialAll ?? (!initialTV && !initialAgents && U.store.get('all', false) === true)); // con ?tv=1 o ?agents=, que la vista conjunta taparía, solo si la URL lo pide
     // en el anfitrión, solo los de ?repo=: nada de lo guardado en este navegador
     const saved = HOST ? null : U.store.get('repos', null);
     const shown = HOST ? null : U.store.get('repo', null);

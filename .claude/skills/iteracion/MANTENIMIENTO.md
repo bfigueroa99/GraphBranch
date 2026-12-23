@@ -5,6 +5,12 @@ imprime el subtipo de la iteración de mantenimiento: se lee aquí la sección d
 tocar nada. Lo común a todos (primero la reproducción, después el arreglo, y la prueba que falla sin él queda en
 la suite) está en la skill.
 
+## El registro de cambios
+
+En cada iteración de mantenimiento, antes de registrar: `git fetch origin dev master` y `node tools/changelog.mjs`, que reescribe
+`CHANGELOG.md` con los PR fusionados hasta ahí (el de la propia iteración entra en la siguiente). No se edita a mano. La versión de
+`package.json`, el tag y el Release son de Benjamin.
+
 ## Sentry: los errores reales primero
 
 Pedido de Benjamin (2026-11-14). En Errores y en QA, antes de buscar a mano, lo que Sentry vio en las últimas 24 horas

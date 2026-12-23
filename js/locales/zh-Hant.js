@@ -1102,6 +1102,8 @@ GB.i18n.define('zh-Hant', {
   'constellation.dueCount': '截止日期後推送：{m} 個中的 {n} 個',
   'constellation.csv': '儲存儲存庫清單 (.csv)',
   'constellation.csvDone': '已儲存的儲存庫 ({n})：{file}',
+  'constellation.opml': '供新聞閱讀器使用的發行版本 (.opml)',
+  'constellation.opmlLeft': '未包含 {n} 個：私人、尚未載入，或所在服務沒有此訂閱來源。',
   'all.tab': '全部',
   'all.tabTitle': '不必切換分頁，同時查看所有已關注的儲存庫',
   'all.tabLabel': '全部儲存庫（{n}）',

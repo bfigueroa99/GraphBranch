@@ -1102,6 +1102,8 @@ GB.i18n.define('hi', {
   'constellation.dueCount': 'अंतिम तिथि के बाद पुश: {m} में से {n}',
   'constellation.csv': 'रिपॉज़िटरी सहेजें (.csv)',
   'constellation.csvDone': 'सहेजी गई रिपॉज़िटरी ({n}): {file}',
+  'constellation.opml': 'न्यूज़ रीडर के लिए रिलीज़ (.opml)',
+  'constellation.opmlLeft': '{n} छूट गए: निजी, लोड नहीं हुए, या ऐसी सेवा के जिसमें यह फ़ीड नहीं है।',
   'all.tab': 'सभी',
   'all.tabTitle': 'टैब बदले बिना सभी फ़ॉलो की गई रिपॉज़िटरी एक साथ देखें',
   'all.tabLabel': 'सभी रिपॉज़िटरी ({n})',

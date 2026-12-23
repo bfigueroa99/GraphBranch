@@ -1145,6 +1145,8 @@ GB.i18n.define('fa', {
   'constellation.dueCount': 'پوش پس از مهلت: {n} از {m}',
   'constellation.csv': 'ذخیرهٔ مخزن‌ها (⁦.csv⁩)',
   'constellation.csvDone': 'مخزن‌های ذخیره‌شده ({n}): {file}',
+  'constellation.opml': 'انتشارها برای خبرخوان (⁦.opml⁩)',
+  'constellation.opmlLeft': '{n} مورد کنار ماند: خصوصی، بارنشده یا از سرویسی بدون این خوراک.',
   'all.tab': 'همه',
   'all.tabTitle': 'دیدن همهٔ مخزن‌های دنبال‌شده با هم، بدون عوض کردن زبانه',
   'all.tabLabel': 'همهٔ مخزن‌ها ({n})',

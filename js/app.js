@@ -5128,6 +5128,7 @@
         .map(asSub),
     );
     $('#constellation-csv').disabled = !constellation.rows().items.length;
+    $('#constellation-opml').disabled = !realTabs().length;
     $('#constellation-csv-out').textContent = '';
     if (typeof el.constellation.showModal === 'function') el.constellation.showModal();
     else el.constellation.setAttribute('open', '');
@@ -5140,6 +5141,14 @@
     const file = GB.snapshot.fileName('repos', { ext: 'csv' });
     GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
     $('#constellation-csv-out').textContent = t('constellation.csvDone', { n: U.fmtNum(count), file });
+  });
+  // los releases de los repos seguidos, para un lector de noticias (js/opml.js, ítem 316): sin consultas
+  $('#constellation-opml').addEventListener('click', () => {
+    const list = realTabs().map((x) => ({ name: savedName(x), url: x.source.data?.repo?.url, host: x.source.host, private: x.source.data?.repo?.private }));
+    const { text, count, left } = GB.opml.releases(list, 'GraphBranch: releases');
+    const file = GB.snapshot.fileName('releases', { ext: 'opml' });
+    if (count) GB.snapshot.download(new Blob([text], { type: 'text/x-opml;charset=utf-8' }), file);
+    $('#constellation-csv-out').textContent = [count ? t('constellation.csvDone', { n: U.fmtNum(count), file }) : '', left ? t('constellation.opmlLeft', { n: U.fmtNum(left) }) : ''].filter(Boolean).join(' ');
   });
   $('#constellation-close').addEventListener('click', () => el.constellation.close?.() ?? el.constellation.removeAttribute('open'));
 

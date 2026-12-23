@@ -1102,6 +1102,8 @@ GB.i18n.define('tr', {
   'constellation.dueCount': 'Son teslim tarihinden sonra push: {m} içinden {n}',
   'constellation.csv': 'Depoları kaydet (.csv)',
   'constellation.csvDone': 'Kaydedilen depolar ({n}): {file}',
+  'constellation.opml': 'Haber okuyucu için sürümler (.opml)',
+  'constellation.opmlLeft': 'Dışarıda kalan {n}: özel, yüklenmemiş ya da bu akışı vermeyen bir hizmetten.',
   'all.tab': 'Tümü',
   'all.tabTitle': 'Takip edilen tüm depoları sekme değiştirmeden birlikte görün',
   'all.tabLabel': 'Tümü: depolar ({n})',

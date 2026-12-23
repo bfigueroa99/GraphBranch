@@ -1102,6 +1102,8 @@ GB.i18n.define('sv', {
   'constellation.dueCount': 'Push efter sista inlämningsdagen: {n} av {m}',
   'constellation.csv': 'Spara arkiven (.csv)',
   'constellation.csvDone': 'Sparade arkiv ({n}): {file}',
+  'constellation.opml': 'Versionerna till en nyhetsläsare (.opml)',
+  'constellation.opmlLeft': 'Utelämnade {n}: privata, inte inlästa eller från en tjänst utan det här flödet.',
   'all.tab': 'Alla',
   'all.tabTitle': 'Se alla repon du följer på en gång, utan att byta flik',
   'all.tabLabel': 'Alla repon ({n})',

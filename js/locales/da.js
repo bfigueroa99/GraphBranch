@@ -1102,6 +1102,8 @@ GB.i18n.define('da', {
   'constellation.dueCount': 'Push efter fristen: {n} af {m}',
   'constellation.csv': 'Gem repositorierne (.csv)',
   'constellation.csvDone': 'Gemte repositorier ({n}): {file}',
+  'constellation.opml': 'Udgivelser til en nyhedslæser (.opml)',
+  'constellation.opmlLeft': 'Udeladt {n}: private, ikke indlæst eller fra en tjeneste uden dette feed.',
   'all.tab': 'Alle',
   'all.tabTitle': 'Se alle repositories, du følger, på én gang uden at skifte faneblad',
   'all.tabLabel': 'Alle repositories ({n})',

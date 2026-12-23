@@ -1102,6 +1102,8 @@ GB.i18n.define('nb', {
   'constellation.dueCount': 'Push etter fristen: {n} av {m}',
   'constellation.csv': 'Lagre repositoriene (.csv)',
   'constellation.csvDone': 'Lagrede repositorier ({n}): {file}',
+  'constellation.opml': 'Utgivelser til en nyhetsleser (.opml)',
+  'constellation.opmlLeft': 'Utelatt {n}: private, ikke lastet eller fra en tjeneste uten denne strømmen.',
   'all.tab': 'Alle',
   'all.tabTitle': 'Se alle repoer du følger samtidig, uten å bytte fane',
   'all.tabLabel': 'Alle repoer ({n})',

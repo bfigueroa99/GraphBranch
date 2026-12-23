@@ -1103,6 +1103,8 @@ GB.i18n.define('fil', {
   'constellation.dueCount': 'May push pagkalipas ng takdang petsa: {n} sa {m}',
   'constellation.csv': 'I-save ang mga repository (.csv)',
   'constellation.csvDone': 'Mga na-save na repository ({n}): {file}',
+  'constellation.opml': 'Mga release para sa news reader (.opml)',
+  'constellation.opmlLeft': 'Hindi naisama ang {n}: pribado, hindi na-load, o mula sa serbisyong walang ganitong feed.',
   'all.tab': 'Lahat',
   'all.tabTitle': 'Tingnan nang sabay ang lahat ng sinusundang repository, nang hindi nagpapalit ng tab',
   'all.tabLabel': 'Lahat ng repository ({n})',

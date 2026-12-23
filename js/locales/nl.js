@@ -1103,6 +1103,8 @@ GB.i18n.define('nl', {
   'constellation.dueCount': 'Push na de inleverdatum: {n} van {m}',
   'constellation.csv': 'Repository\'s opslaan (.csv)',
   'constellation.csvDone': 'Opgeslagen repository\'s ({n}): {file}',
+  'constellation.opml': 'Releases voor een nieuwslezer (.opml)',
+  'constellation.opmlLeft': 'Niet opgenomen: {n}, omdat ze privé zijn, niet geladen of van een dienst zonder deze feed.',
   'all.tab': 'Alle',
   'all.tabTitle': 'Bekijk alle gevolgde repository’s tegelijk, zonder van tabblad te wisselen',
   'all.tabLabel': 'Alle repository’s ({n})',

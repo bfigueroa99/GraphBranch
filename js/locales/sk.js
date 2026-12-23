@@ -1113,6 +1113,8 @@ GB.i18n.define('sk', {
   'constellation.dueCount': 'Push po termíne: {n} z {m}',
   'constellation.csv': 'Uložiť repozitáre (.csv)',
   'constellation.csvDone': 'Uložené repozitáre ({n}): {file}',
+  'constellation.opml': 'Vydania pre čítačku noviniek (.opml)',
+  'constellation.opmlLeft': 'Vynechané {n}: súkromné, nenačítané alebo zo služby bez tohto kanála.',
   'all.tab': 'Všetky',
   'all.tabTitle': 'Zobraziť všetky sledované repozitáre naraz, bez prepínania kariet',
   'all.tabLabel': 'Všetky repozitáre ({n})',

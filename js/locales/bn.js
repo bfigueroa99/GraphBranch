@@ -1102,6 +1102,8 @@ GB.i18n.define('bn', {
   'constellation.dueCount': 'শেষ তারিখের পরে পুশ: {m}-এর মধ্যে {n}',
   'constellation.csv': 'রিপোজিটরিগুলো সংরক্ষণ করুন (.csv)',
   'constellation.csvDone': 'সংরক্ষিত রিপোজিটরি ({n}): {file}',
+  'constellation.opml': 'নিউজ রিডারের জন্য রিলিজ (.opml)',
+  'constellation.opmlLeft': '{n}টি বাদ পড়েছে: ব্যক্তিগত, লোড হয়নি, বা যে সেবায় এই ফিড নেই।',
   'all.tab': 'সব',
   'all.tabTitle': 'ট্যাব না বদলে সব অনুসরণ করা রিপোজিটরি একসাথে দেখুন',
   'all.tabLabel': 'সব রিপোজিটরি ({n})',

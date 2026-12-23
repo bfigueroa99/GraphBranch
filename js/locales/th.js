@@ -1103,6 +1103,8 @@ GB.i18n.define('th', {
   'constellation.dueCount': 'พุชหลังกำหนดส่ง: {n} จาก {m}',
   'constellation.csv': 'บันทึกที่เก็บ (.csv)',
   'constellation.csvDone': 'ที่เก็บที่บันทึกแล้ว ({n}): {file}',
+  'constellation.opml': 'รีลีสสำหรับโปรแกรมอ่านข่าว (.opml)',
+  'constellation.opmlLeft': 'ไม่ได้รวม {n} รายการ: เป็นส่วนตัว ยังไม่โหลด หรือมาจากบริการที่ไม่มีฟีดนี้',
   'all.tab': 'ทั้งหมด',
   'all.tabTitle': 'ดู repository ที่ติดตามทั้งหมดพร้อมกัน โดยไม่ต้องสลับแท็บ',
   'all.tabLabel': 'ทั้งหมด: repository ที่ติดตาม ({n})',

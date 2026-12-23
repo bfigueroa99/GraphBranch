@@ -1102,6 +1102,8 @@ GB.i18n.define('el', {
   'constellation.dueCount': 'Push μετά την προθεσμία: {n} από {m}',
   'constellation.csv': 'Αποθήκευση των αποθετηρίων (.csv)',
   'constellation.csvDone': 'Αποθηκευμένα αποθετήρια ({n}): {file}',
+  'constellation.opml': 'Οι εκδόσεις για αναγνώστη ειδήσεων (.opml)',
+  'constellation.opmlLeft': 'Έμειναν εκτός {n}: ιδιωτικά, μη φορτωμένα ή από υπηρεσία χωρίς αυτή τη ροή.',
   'all.tab': 'Όλα',
   'all.tabTitle': 'Δείτε όλα τα αποθετήρια που ακολουθείτε μαζί, χωρίς αλλαγή καρτέλας',
   'all.tabLabel': 'Όλα τα αποθετήρια ({n})',

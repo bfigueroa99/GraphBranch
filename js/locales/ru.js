@@ -1118,6 +1118,8 @@ GB.i18n.define('ru', {
   'constellation.dueCount': 'Push после срока: {n} из {m}',
   'constellation.csv': 'Сохранить репозитории (.csv)',
   'constellation.csvDone': 'Сохранённые репозитории ({n}): {file}',
+  'constellation.opml': 'Релизы для программы чтения новостей (.opml)',
+  'constellation.opmlLeft': 'Не вошли {n}: закрытые, незагруженные или с сервиса без такой ленты.',
   'all.tab': 'Все',
   'all.tabTitle': 'Все отслеживаемые репозитории сразу, без переключения вкладок',
   'all.tabLabel': 'Все репозитории ({n})',

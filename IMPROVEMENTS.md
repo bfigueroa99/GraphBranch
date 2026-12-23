@@ -586,5 +586,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 2 LOW (con varios commits se perdía lo ya resuelto; `--abbrev 4` tomaba el 4), arreglados; él mismo comparó 4.392 casos más con git, sin diferencias · verificación=—
 - Reclamo: loop/428, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1251 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 429, expansión: ítem 306 (Los repos de la constelación en CSV, Escala)

@@ -810,6 +810,8 @@ GB.i18n.define('ms', {
   'practice.ex19.goal': 'fix keluar daripada feature, yang belum siap, dan dua commit-nya tidak memerlukannya. Lihat kandungannya dengan log --oneline main..fix dan pindahkan ke main hanya miliknya dengan rebase --onto main feature fix: asas baharu, dari mana dikira, dan cawangan itu. Ulang log: hanya dua commit miliknya tinggal, dan feature kekal di tempatnya.',
   'practice.ex20.title': 'Baiki commit yang lebih awal: --autosquash',
   'practice.ex20.goal': 'Commit kedua di feature tiada ujiannya, totals.test.js, yang terbiar dalam folder. Sediakannya dengan add . dan tujukannya kepada commit itu dengan commit --fixup HEAD~1. Kemudian rebase -i --autosquash main menggabungkannya ke situ: tiga commit yang sama kekal, dan yang kedua kini ada ujiannya.',
+  'practice.ex21.title': 'Dua cabang serentak: worktree',
+  'practice.ex21.goal': 'Anda di pertengahan kerja pada feature, dengan satu perubahan tanpa commit dan satu fail baharu, dan main perlu dibaiki sekarang. Biarkan semuanya seperti sedia ada: buka main dalam folder lain dengan worktree add ../fix main, pergi ke sana dengan cd ../fix dan simpan pembaikan dengan commit -m "Fix login redirect". Kembali dengan cd ../app dan padam folder itu dengan worktree remove ../fix: commit kekal pada main dan kerja anda sama seperti ditinggalkan.',
   'practice.share': 'Salin pautan latihan',
   'practice.link': 'Pautan latihan',
   'practice.copied': 'Pautan disalin.',

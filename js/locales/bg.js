@@ -810,6 +810,8 @@ GB.i18n.define('bg', {
   'practice.ex19.goal': 'fix излезе от feature, който още не е готов, а двата му комита не се нуждаят от него. Виж какво носи с log --oneline main..fix и премести върху main само неговите с rebase --onto main feature fix: новата основа, откъде се брои и клонът. Повтори log: остават само двата му комита, а feature си е на мястото.',
   'practice.ex20.title': 'Поправи по-стар commit: --autosquash',
   'practice.ex20.goal': 'На втория commit във feature му липсва тестът, totals.test.js, който стои свободно в папката. Подготви го с add . и го насочи към този commit с commit --fixup HEAD~1. После rebase -i --autosquash main го слива с него: остават същите три commit-а, а вторият вече има своя тест.',
+  'practice.ex21.title': 'Два клона едновременно: worktree',
+  'practice.ex21.goal': 'По средата си на feature, с промяна без commit и нов файл, а main трябва да се поправи веднага. Остави всичко както е: извади main в друга папка с worktree add ../fix main, отиди там с cd ../fix и запази поправката с commit -m "Fix login redirect". Върни се с cd ../app и изтрий папката с worktree remove ../fix: commit-ът остава в main, а работата ти е такава, каквато я остави.',
   'practice.share': 'Копиране на връзката към упражнението',
   'practice.link': 'Връзка към упражнението',
   'practice.copied': 'Връзката е копирана.',

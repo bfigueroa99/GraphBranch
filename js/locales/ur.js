@@ -853,6 +853,8 @@ GB.i18n.define('ur', {
   'practice.ex19.goal': 'fix نکلی ہے feature سے، جو ابھی تیار نہیں، اور اس کی دو کمٹس کو اس کی ضرورت نہیں۔ log --oneline main..fix سے دیکھیں کہ اس میں کیا ہے اور rebase --onto main feature fix سے صرف اس کی اپنی کمٹس main پر لے جائیں: نئی بنیاد، کہاں سے گننا ہے، اور برانچ۔ log دہرائیں: صرف اس کی دو کمٹس رہ جاتی ہیں اور feature وہیں ہے جہاں تھی۔',
   'practice.ex20.title': 'پہلے کے commit کی اصلاح: --autosquash',
   'practice.ex20.goal': 'feature کے دوسرے commit میں اس کا ٹیسٹ totals.test.js نہیں ہے، جو فولڈر میں الگ پڑا ہے۔ اسے add . سے تیار کریں اور commit --fixup HEAD~1 سے اسی commit کی طرف لگائیں۔ پھر rebase -i --autosquash main اسے اس میں ملا دیتا ہے: وہی تین commits رہتے ہیں، اور دوسرے میں اب اس کا ٹیسٹ ہے۔',
+  'practice.ex21.title': 'ایک ساتھ دو شاخیں: worktree',
+  'practice.ex21.goal': 'آپ feature کے کام کے بیچ میں ہیں، ایک تبدیلی بغیر commit کے ہے اور ایک نئی فائل ہے، اور main کو ابھی ٹھیک کرنا ہے۔ سب کچھ ویسا ہی رہنے دیں: worktree add ../fix main سے main کو دوسرے فولڈر میں کھولیں، cd ../fix سے وہاں جائیں اور commit -m "Fix login redirect" سے درستی محفوظ کریں۔ cd ../app سے واپس آئیں اور worktree remove ../fix سے وہ فولڈر مٹا دیں: commit main میں رہتا ہے اور آپ کا کام ویسا ہی ہے جیسا آپ نے چھوڑا تھا۔',
   'practice.share': 'مشق کا لنک کاپی کریں',
   'practice.link': 'مشق کا لنک',
   'practice.copied': 'لنک کاپی ہو گیا۔',

@@ -909,6 +909,8 @@ GB.i18n.define('ar', {
   'practice.ex19.goal': 'خرج fix من feature التي لم تجهز بعد، ومع ذلك لا يحتاج إيداعاه إليها. شاهد ما يحمله بالأمر log --oneline main..fix، ثم انقل إيداعيه وحدهما فوق main بالأمر rebase --onto main feature fix: القاعدة الجديدة، ثم من أين يبدأ العدّ، ثم الفرع. أعد log: لم يبقَ إلا إيداعاه، وبقي feature في مكانه.',
   'practice.ex20.title': 'إصلاح commit أقدم: --autosquash',
   'practice.ex20.goal': 'ينقص الـ commit الثاني في feature اختباره، totals.test.js، وهو متروك في المجلد. جهّزه بالأمر add . ثم وجّهه إلى ذلك الـ commit بالأمر commit --fixup HEAD~1. بعدها يدمجه rebase -i --autosquash main فيه: تبقى الـ commits الثلاثة نفسها، والثاني صار معه اختباره.',
+  'practice.ex21.title': 'فرعان في الوقت نفسه: worktree',
+  'practice.ex21.goal': 'أنت في منتصف العمل على feature، ولديك تغيير دون commit وملف جديد، وmain يحتاج إلى إصلاح الآن. اترك كل شيء كما هو: افتح main في مجلد آخر بالأمر worktree add ../fix main، وانتقل إليه بالأمر cd ../fix، واحفظ الإصلاح بالأمر commit -m "Fix login redirect". ثم عُد بالأمر cd ../app واحذف ذلك المجلد بالأمر worktree remove ../fix: يبقى الـ commit في main ويبقى عملك كما تركته.',
   'practice.share': 'نسخ رابط التمرين',
   'practice.link': 'رابط التمرين',
   'practice.copied': 'تم نسخ الرابط.',

@@ -818,6 +818,8 @@ GB.i18n.define('hr', {
   'practice.ex19.goal': 'fix je izašla iz feature, koja još nije gotova, a njezina dva commita je ne trebaju. Pogledaj što nosi s log --oneline main..fix i prebaci na main samo njezine s rebase --onto main feature fix: nova baza, odakle se broji i grana. Ponovi log: ostala su samo njezina dva commita, a feature je gdje je bila.',
   'practice.ex20.title': 'Popravi raniji commit: --autosquash',
   'practice.ex20.goal': 'Drugom commitu na feature nedostaje njegov test, totals.test.js, koji stoji sam u mapi. Pripremi ga s add . i usmjeri ga na taj commit s commit --fixup HEAD~1. Zatim ga rebase -i --autosquash main spaja s njim: ostaju ista tri commita, a drugi sada ima svoj test.',
+  'practice.ex21.title': 'Dvije grane odjednom: worktree',
+  'practice.ex21.goal': 'Usred posla si na feature, s promjenom bez commita i novom datotekom, a main treba popravak odmah. Ostavi sve kako jest: otvori main u drugoj mapi s worktree add ../fix main, prijeđi u nju s cd ../fix i spremi popravak s commit -m "Fix login redirect". Vrati se s cd ../app i izbriši tu mapu s worktree remove ../fix: commit ostaje na main, a tvoj je rad onakav kakvim si ga ostavio.',
   'practice.share': 'Kopiraj poveznicu vježbe',
   'practice.link': 'Poveznica vježbe',
   'practice.copied': 'Poveznica kopirana.',

@@ -1239,7 +1239,14 @@ kbd {
   outline-offset: 1px;
 }
 .pr-prompt {
+  display: flex;
+  max-width: 55%;
+  white-space: pre;
   color: var(--ink-3);
+}
+.pr-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pr-input {
   flex: 1;

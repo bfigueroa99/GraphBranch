@@ -810,6 +810,8 @@ GB.i18n.define('nb', {
   'practice.ex19.goal': 'fix gikk ut fra feature, som ikke er klar ennå, og de to commitene trenger den ikke. Se hva den inneholder med log --oneline main..fix, og flytt bare dens egne over på main med rebase --onto main feature fix: den nye basen, hvor det telles fra, og grenen. Kjør log igjen: bare de to commitene er igjen, og feature er der den var.',
   'practice.ex20.title': 'Rett en tidligere commit: --autosquash',
   'practice.ex20.goal': 'Den andre committen på feature mangler testen sin, totals.test.js, som ligger løst i mappen. Klargjør den med add . og rett den mot den committen med commit --fixup HEAD~1. Deretter smelter rebase -i --autosquash main den inn: de samme tre committene er igjen, og den andre har nå testen sin.',
+  'practice.ex21.title': 'To grener samtidig: worktree',
+  'practice.ex21.goal': 'Du er midt i feature, med en endring uten commit og en ny fil, og main må rettes nå. La alt være som det er: hent main frem i en annen mappe med worktree add ../fix main, gå dit med cd ../fix og lagre rettelsen med commit -m "Fix login redirect". Gå tilbake med cd ../app og slett mappen med worktree remove ../fix: committen blir på main, og arbeidet ditt er slik du forlot det.',
   'practice.share': 'Kopier lenken til oppgaven',
   'practice.link': 'Oppgavelenke',
   'practice.copied': 'Lenken er kopiert.',

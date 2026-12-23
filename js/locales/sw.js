@@ -810,6 +810,8 @@ GB.i18n.define('sw', {
   'practice.ex19.goal': 'fix ilitoka kwenye feature, ambayo bado haiko tayari, na commit zake mbili haziihitaji. Tazama ilicho nacho kwa log --oneline main..fix kisha uhamishie main zake pekee kwa rebase --onto main feature fix: msingi mpya, mahali pa kuanza kuhesabu, na tawi. Rudia log: zimebaki commit zake mbili tu, na feature iko palepale.',
   'practice.ex20.title': 'Rekebisha commit ya awali: --autosquash',
   'practice.ex20.goal': 'Commit ya pili ya feature inakosa jaribio lake, totals.test.js, lililo peke yake kwenye folda. Liandae kwa add . na ulielekeze kwenye commit hiyo kwa commit --fixup HEAD~1. Kisha rebase -i --autosquash main huliunganisha humo: zinabaki commit tatu zilezile, na ya pili sasa ina jaribio lake.',
+  'practice.ex21.title': 'Matawi mawili kwa pamoja: worktree',
+  'practice.ex21.goal': 'Uko katikati ya kazi kwenye feature, una badiliko lisilo na commit na faili jipya, na main inahitaji kurekebishwa sasa hivi. Acha kila kitu kilivyo: fungua main katika folda nyingine kwa worktree add ../fix main, nenda huko kwa cd ../fix na uhifadhi rekebisho kwa commit -m "Fix login redirect". Rudi kwa cd ../app na ufute folda hiyo kwa worktree remove ../fix: commit inabaki kwenye main na kazi yako iko kama ulivyoiacha.',
   'practice.share': 'Nakili kiungo cha zoezi',
   'practice.link': 'Kiungo cha zoezi',
   'practice.copied': 'Kiungo kimenakiliwa.',

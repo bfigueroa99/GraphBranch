@@ -3426,7 +3426,7 @@ if (seccion('Varios repos a la vez'))
     if ((await lab.evaluate(() => document.activeElement?.className)) !== 'pr-input') throw new Error('el foco no quedó en la línea de comandos');
     const nodes = () => lab.locator('#graph svg .node').count();
     const before = await nodes();
-    for (const c of ['checkout -b feature', 'commit -m uno', 'git commit -m "dos <img src=x onerror=alert(1)>"', 'worktree list']) {
+    for (const c of ['checkout -b feature', 'commit -m uno', 'git commit -m "dos <img src=x onerror=alert(1)>"', 'submodule status']) {
       await lab.fill('.pr-input', c);
       await lab.press('.pr-input', 'Enter');
     }
@@ -3887,6 +3887,34 @@ if (seccion('Varios repos a la vez'))
     await run('commit --fixup HEAD~1', 'fixup! Add cart totals');
     if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('con el arreglo suelto ya sale resuelto');
     await run('rebase -i --autosquash main', 'Successfully rebased and updated refs/heads/feature.');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
+  await step(lab, 'el ejercicio de git worktree: main sale en otra carpeta, la línea dice en cuál se está y lo que estaba a medias no se toca', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=21`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('worktree add'), null, { timeout: T(5000) });
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('el ejercicio parte resuelto');
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log').textContent.includes(s), sale, { timeout: T(5000) }).catch(() => {
+        throw new Error(`«${cmd}» no dijo «${sale}»`);
+      });
+    };
+    const linea = () => lab.textContent('.pr-prompt');
+    const arbol = () => lab.textContent('.pr-area[data-area="work"] ul');
+    const antes = await arbol();
+    if (!antes.includes('profile.js') || !antes.includes('avatar.js')) throw new Error('no parte con lo que estaba a medias');
+    await run('worktree add ../fix main', "Preparing worktree (checking out 'main')");
+    await run('cd ../fix', '$ cd ../fix');
+    if ((await linea()) !== 'fix $ git') throw new Error(`la línea no dice en qué carpeta se está: «${await linea()}»`);
+    if ((await arbol()).includes('profile.js')) throw new Error('el árbol nuevo muestra los cambios del otro');
+    await run('commit -m "Fix login redirect"', 'fix $ git commit');
+    await run('cd ../app', 'fix $ cd ../app');
+    if ((await linea()) !== '$ git') throw new Error('de vuelta, la línea sigue con la otra carpeta');
+    if ((await arbol()) !== antes) throw new Error('lo que estaba a medias cambió');
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('sale resuelto antes de quitar la carpeta');
+    await run('worktree remove ../fix', '$ git worktree remove ../fix');
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
   await step(lab, 'el ejercicio de merge --squash: lo de la rama queda preparado sin mover el grafo, y un commit de un solo padre lo guarda', async () => {

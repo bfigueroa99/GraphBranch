@@ -810,6 +810,8 @@ GB.i18n.define('hu', {
   'practice.ex19.goal': 'A fix a feature ágból indult, amely még nincs kész, és a két commitjának nincs is rá szüksége. Nézd meg, mi van benne: log --oneline main..fix, majd csak a sajátjait vidd át a main tetejére: rebase --onto main feature fix, vagyis az új alap, honnan számolunk, és az ág. Ismételd meg a log parancsot: csak a két commitja marad, a feature pedig ott van, ahol volt.',
   'practice.ex20.title': 'Korábbi commit javítása: --autosquash',
   'practice.ex20.goal': 'A feature második commitjából hiányzik a tesztje, a totals.test.js, amely külön hever a mappában. Készítsd elő az add . paranccsal, és irányítsd arra a commitra a commit --fixup HEAD~1 paranccsal. Ezután a rebase -i --autosquash main beleolvasztja: ugyanaz a három commit marad, és a másodikban már benne van a tesztje.',
+  'practice.ex21.title': 'Két ág egyszerre: worktree',
+  'practice.ex21.goal': 'A feature közepén tartasz, egy commit nélküli módosítással és egy új fájllal, a main pedig azonnali javításra szorul. Hagyj mindent úgy, ahogy van: vedd elő a maint egy másik mappában ezzel: worktree add ../fix main, menj oda ezzel: cd ../fix, és mentsd a javítást ezzel: commit -m "Fix login redirect". Térj vissza ezzel: cd ../app, és töröld a mappát ezzel: worktree remove ../fix. A commit a mainen marad, a munkád pedig olyan, ahogy hagytad.',
   'practice.share': 'Feladat linkjének másolása',
   'practice.link': 'A feladat linkje',
   'practice.copied': 'Link másolva.',

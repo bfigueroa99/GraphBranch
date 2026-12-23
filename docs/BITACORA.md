@@ -6672,3 +6672,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1199 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 402, expansión: ítem 294 (El resumen de más de una semana, Salidas)
+
+### 2026-12-23 · Iteración 402 · Expansión · Salidas
+
+- **Capacidad nueva: el resumen de más de una semana** (ítem 294 de la hoja de ruta). En la salud, el resumen de un repo cubre 7, 14 o 30 días; la elección se recuerda y vale para el Markdown y la imagen. Si la historia o la actividad cargadas empiezan después, el resumen dice desde qué día cuenta. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/digest.test.mjs`, «el resumen de 14 o 30 días», y un paso del smoke en escritorio.
+- README: la función, Cómo se usa, Pruebas y Límites (no pide más de lo ya cargado; el de una organización sigue siendo semanal).
+- QA: la sección en la demo; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "weekly report summary" → descartada: bfigueroa99/skillsf99@competitive-report-structure (informes de competencia)
+- Guías: ninguna: amplía el resumen que ya había.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 4 MEDIUM (cuándo y cómo avisa que faltan días, y la imagen que cortaba el aviso y los días) y 1 LOW, arreglados · verificación=—
+- Reclamo: loop/402, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1201 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 403, mantenimiento · Rendimiento: pendiente 9 (El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTi…)

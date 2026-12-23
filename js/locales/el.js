@@ -810,6 +810,8 @@ GB.i18n.define('el', {
   'practice.ex19.goal': 'Το fix βγήκε από το feature, που δεν είναι ακόμη έτοιμο, και τα δύο commit του δεν το χρειάζονται. Δες τι περιέχει με log --oneline main..fix και μετέφερε πάνω στο main μόνο τα δικά του με rebase --onto main feature fix: η νέα βάση, από πού μετράμε και ο κλάδος. Επανάλαβε το log: μένουν μόνο τα δύο commit του και το feature είναι εκεί που ήταν.',
   'practice.ex20.title': 'Διόρθωση παλιότερου commit: --autosquash',
   'practice.ex20.goal': 'Από το δεύτερο commit του feature λείπει η δοκιμή του, το totals.test.js, που βρίσκεται σκόρπιο στον φάκελο. Ετοίμασέ το με add . και στόχευσε εκείνο το commit με commit --fixup HEAD~1. Μετά το rebase -i --autosquash main το ενώνει μαζί του: μένουν τα ίδια τρία commits και το δεύτερο έχει πια τη δοκιμή του.',
+  'practice.ex21.title': 'Δύο κλάδοι ταυτόχρονα: worktree',
+  'practice.ex21.goal': 'Είσαι στη μέση του feature, με μια αλλαγή χωρίς commit και ένα νέο αρχείο, και το main θέλει διόρθωση τώρα. Άφησέ τα όλα όπως είναι: άνοιξε το main σε άλλον φάκελο με worktree add ../fix main, πήγαινε εκεί με cd ../fix και αποθήκευσε τη διόρθωση με commit -m "Fix login redirect". Γύρνα με cd ../app και διάγραψε τον φάκελο με worktree remove ../fix: το commit μένει στο main και η δουλειά σου είναι όπως την άφησες.',
   'practice.share': 'Αντιγραφή συνδέσμου άσκησης',
   'practice.link': 'Σύνδεσμος άσκησης',
   'practice.copied': 'Ο σύνδεσμος αντιγράφηκε.',

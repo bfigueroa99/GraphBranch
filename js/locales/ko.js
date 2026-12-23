@@ -810,6 +810,8 @@ GB.i18n.define('ko', {
   'practice.ex19.goal': 'fix는 아직 준비되지 않은 feature에서 갈라졌지만 두 커밋은 feature가 필요 없습니다. log --oneline main..fix로 무엇이 있는지 보고 rebase --onto main feature fix로 fix의 커밋만 main 위로 옮기세요. 순서대로 새 기준, 어디부터 셀지, 브랜치입니다. log를 다시 실행하면 두 커밋만 남고 feature는 그대로입니다.',
   'practice.ex20.title': '이전 커밋 고치기: --autosquash',
   'practice.ex20.goal': 'feature의 두 번째 커밋에 테스트인 totals.test.js가 빠져 폴더에 따로 남아 있습니다. add .로 준비하고 commit --fixup HEAD~1로 그 커밋을 가리키게 하세요. 그런 다음 rebase -i --autosquash main이 그 커밋에 합칩니다. 똑같은 커밋 세 개가 남고, 두 번째에 이제 테스트가 들어 있습니다.',
+  'practice.ex21.title': '두 브랜치를 동시에: worktree',
+  'practice.ex21.goal': 'feature 작업 중이라 커밋하지 않은 변경과 새 파일이 있는데, main을 지금 바로 고쳐야 합니다. 모두 그대로 두세요. worktree add ../fix main(으)로 main을 다른 폴더에 꺼내고, cd ../fix(으)로 이동해 commit -m "Fix login redirect"(으)로 수정을 저장합니다. cd ../app(으)로 돌아와 worktree remove ../fix(으)로 그 폴더를 지웁니다. 커밋은 main에 남고 작업은 두고 간 그대로입니다.',
   'practice.share': '연습 링크 복사',
   'practice.link': '연습 링크',
   'practice.copied': '링크를 복사했습니다.',

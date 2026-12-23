@@ -220,10 +220,18 @@
       const def = this.data.branches.get(this.data.repo.defaultBranch);
       if (isDefault || !def) {
         const r = await this.call('files', sha, null);
-        return { kind: 'tree', files: r.files.map((f) => ({ path: f.path, size: f.size, url: null })), truncated: !!r.truncated };
+        return { kind: 'tree', files: r.files.map((f) => ({ ...f, url: null })), truncated: !!r.truncated };
       }
       const r = await this.call('files', sha, def.sha);
       return { kind: 'diff', base: def.name, files: r.files.map((f) => ({ ...f, url: null })), truncated: !!r.truncated };
+    }
+
+    /** Cuándo cambió por última vez cada archivo (ítem 241): { at: Map(ruta -> ms), before } o null. Va aparte de `files`
+        porque leer la historia puede tardar: los planetas salen antes, y toman su edad al llegar. */
+    async fileAges({ sha, isDefault }) {
+      const def = this.data.branches.get(this.data.repo.defaultBranch);
+      const r = await this.call('ages', sha, isDefault || !def ? null : def.sha);
+      return r && { at: new Map(r.at), before: r.before };
     }
 
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */

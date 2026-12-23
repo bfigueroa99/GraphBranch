@@ -415,6 +415,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('git:log', guard((id, sha, exclude, n) => local.log(id, sha, exclude, n)));
     ipcMain.handle('git:ancestor', guard((id, a, b) => local.isAncestor(id, a, b)));
     ipcMain.handle('git:files', guard((id, sha, base) => local.files(id, sha, base)));
+    ipcMain.handle('git:ages', guard((id, sha, base) => local.ages(id, sha, base))); // cuándo cambió cada archivo (ítem 241)
     ipcMain.handle('git:diff', guard((id, sha) => local.diff(id, sha)));
     ipcMain.handle('git:codeowners', guard((id) => local.codeOwners(id))); // el CODEOWNERS de HEAD (ítem 246): solo el id
     ipcMain.handle('git:watch', guard((id) => watchRepo(id)));

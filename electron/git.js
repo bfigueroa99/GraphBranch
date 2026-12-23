@@ -230,6 +230,43 @@ async function isAncestor(id, a, b) {
   }
 }
 
+const AGES_MAX = 3000; // los commits que se miran para saber cuándo cambió cada archivo
+
+/** Cuándo cambió por última vez cada archivo, visto desde `sha` (ítem 241): { at: [[ruta, ms]…], before }. `before` es una
+    fecha desde la que se sabe que lo que no está en `at` no cambió, cuando la historia sigue más allá de lo que se miró
+    (AGES_MAX, o un clon superficial); null si se vio entera. Con `base`, solo los commits de la rama. Un solo `git log`
+    sin renombres (moverlo es cambiarlo) y sin los merges, que solo juntan cambios de otros commits. Si no termina a
+    tiempo o su salida pasa del tope, null: los planetas quedan sin su edad. */
+async function ages(id, sha, base) {
+  const dir = dirOf(id);
+  if (!SHA.test(sha) || (base != null && !SHA.test(base))) throw new Error('commit inválido');
+  const range = base ? [sha, `^${base}`] : [sha];
+  const [out, shallow] = await Promise.all([
+    git(dir, ['log', `--max-count=${AGES_MAX}`, '--no-merges', '--name-only', '--no-renames', `--format=${RS}%ct %P`, ...range]).catch(() => null),
+    git(dir, ['rev-parse', '--is-shallow-repository']).then((x) => x.trim() === 'true', () => false),
+  ]);
+  if (out === null) return null;
+  const at = new Map();
+  let oldest = Infinity;
+  let edge = null; // en un clon superficial, el commit más nuevo de los que perdieron a sus padres
+  const recs = out.split(RS).slice(1);
+  for (const rec of recs) {
+    const [head, ...names] = rec.split('\n');
+    const [time, parent] = head.split(' ');
+    const ms = Number(time) * 1000;
+    if (!(ms > 0)) continue;
+    if (ms < oldest) oldest = ms;
+    // sin su padre, el commit parece traer todos los archivos: solo se sabe que no cambiaron después
+    if (shallow && !parent) {
+      if (!(edge >= ms)) edge = ms;
+      continue;
+    }
+    for (const line of names) if (line && !(at.get(unquote(line)) >= ms)) at.set(unquote(line), ms);
+  }
+  const cut = !base && recs.length >= AGES_MAX && oldest < Infinity ? oldest : null;
+  return { at: [...at], before: cut || edge ? Math.max(cut || 0, edge || 0) : null };
+}
+
 /** Los archivos de una cabeza (su árbol, con tamaños) o, con `base`, lo que cambió desde donde se separó de esa otra cabeza. */
 async function files(id, sha, base) {
   const dir = dirOf(id);
@@ -360,4 +397,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, files, diff, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, files, ages, diff, codeOwners, watch, repos, git };

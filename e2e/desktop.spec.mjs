@@ -809,6 +809,40 @@ test('la bitácora en vivo de un repo de esta máquina: se cierra en la app de e
   await app.close();
 });
 
+test('en una carpeta de este equipo los planetas se pueden colorear por la antigüedad de su último cambio (ítem 241)', async ({}, testInfo) => {
+  const repo = localRepo(testInfo);
+  const when = String(Math.floor(Date.now() / 1000) - 200 * 86400) + ' +0000';
+  writeFileSync(join(repo.dir, 'viejo.md'), 'de hace 200 días');
+  repo.git('add', '-A');
+  execFileSync('git', ['commit', '-q', '-m', 'viejo'], { cwd: repo.dir, env: { ...process.env, GIT_AUTHOR_NAME: 'Ana', GIT_AUTHOR_EMAIL: 'ana@example.com', GIT_COMMITTER_NAME: 'Ana', GIT_COMMITTER_EMAIL: 'ana@example.com', GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when } });
+  repo.commit('nuevo.js', 'recién hecho');
+  const { app, page } = await launch(testInfo, { args: ['--lang=es', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--local=${repo.dir}`] });
+  await loaded(page);
+  await expect(page.locator('#st-commits')).toHaveText('3');
+  await expect(page.locator('#graph3d canvas').first()).toBeVisible();
+  await page.click('#galaxy-btn');
+  const head = page.locator('.gx-head');
+  // se acerca con la rueda hasta entrar en la única galaxia
+  await page.locator('#graph3d canvas').first().hover();
+  await expect(async () => {
+    await page.mouse.wheel(0, -400);
+    await expect(head).toContainText('main', { timeout: 500 });
+  }).toPass({ timeout: 25_000 });
+  await expect(head).toContainText('3 archivos', { timeout: 15_000 });
+  // el panel se abre y se cierra solo un rato al llegar: si no está abierto, se abre a mano
+  const btn = page.locator('.gx-age-btn');
+  await expect(async () => {
+    if (!(await btn.isVisible())) await head.click();
+    await btn.click({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(page.locator('.gx-age-btn')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.gx-age-key li')).toHaveCount(5);
+  const color = (name) => page.locator('.gx-world', { hasText: name }).evaluate((e) => e.style.getPropertyValue('--c'));
+  expect(await color('nuevo.js')).toBe('#ffe08a');
+  expect(await color('viejo.md')).toBe('#8a5cc2');
+  await app.close();
+});
+
 test('el botón Abrir carpeta está en la app de escritorio y un --local que no es un repo se salta sin romper la demo', async ({}, testInfo) => {
   const { app, page } = await launch(testInfo, { args: ['--lang=es'] });
   await expect(page.locator('#folder-btn')).toBeVisible();
@@ -849,7 +883,7 @@ test('la página no puede pedir carpetas que el usuario no eligió', async ({}, 
   expect(bad).toContain('unknown'); // el id se comprueba antes que lo demás
   const diff = await page.evaluate(() => window.GBDesktop.git.diff('0123456789ab', '--output=/tmp/x').then(() => null, (e) => e.message));
   expect(diff).toContain('unknown');
-  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['branches', 'codeOwners', 'diff', 'files', 'isAncestor', 'log', 'onChange', 'pick', 'unwatch', 'watch']); // codeOwners: el CODEOWNERS de HEAD (ítem 246), solo con el id
+  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['ages', 'branches', 'codeOwners', 'diff', 'files', 'isAncestor', 'log', 'onChange', 'pick', 'unwatch', 'watch']); // codeOwners: el CODEOWNERS de HEAD (ítem 246), solo con el id
   await app.close();
 });
 

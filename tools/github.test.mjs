@@ -2263,6 +2263,53 @@ test('hitos: un 404 o un 410 es «sin hitos» y no vuelve a preguntar; un fallo 
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).milestones.rows[0].url, 'https://ghe.example.com/o/r/milestone/2');
 });
 
+/* Lenguajes del repo (ítem 271): /languages, solo al abrir la salud y solo de GitHub. */
+test('lenguajes del repo (ítem 271): una consulta al pedirlos, cada uno con su parte del total y los que sobran juntos', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let reply = { body: { CSS: 200, JavaScript: 700, ' Go\n ': 40, Shell: 25, Lua: 15, C: 10, Perl: 6, Roff: 4, Vacío: 0, Raro: 'x' } };
+  gh.override = (path) => (path.endsWith('/languages') ? reply : null);
+  const asked = () => gh.calls.filter((c) => c.endsWith('/languages'));
+  const { src, errors, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  assert.deepEqual(await Promise.all([src.syncLanguages(), src.syncLanguages()]), [true, false], 'dos a la vez, una consulta');
+  assert.deepEqual(asked(), ['/repos/o/r/languages']);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).languages);
+  const v = view();
+  assert.deepEqual(v.rows, [{ name: 'JavaScript', share: 0.7 }, { name: 'CSS', share: 0.2 }, { name: 'Go', share: 0.04 }, { name: 'Shell', share: 0.025 }, { name: 'Lua', share: 0.015 }, { name: 'C', share: 0.01 }]);
+  assert.deepEqual([v.others, v.othersShare], [2, 0.01]);
+  assert.equal(await src.syncLanguages(), false, 'otra apertura antes de 15 minutos no pregunta');
+  const again = (r) => ((reply = r), (src.lastPoll.languages = 0), src.syncLanguages());
+  // con uno solo de más, va con su nombre
+  await again({ body: { A: 7, B: 6, C: 5, D: 4, E: 3, F: 2, G: 1 } });
+  assert.deepEqual([view().rows.length, view().others], [7, 0]);
+  for (const [what, r] of [['un 500', { status: 500, body: {} }], ['una lista', { body: ['JavaScript'] }]]) {
+    assert.equal(await again(r), true, what);
+    assert.deepEqual(view(), { state: 'error' }, what);
+  }
+  assert.equal(errors.length, 0, 'nada de esto es un error del grafo');
+  await assert.rejects(again({ status: 403, headers: { 'x-ratelimit-remaining': '0' }, body: { message: 'API rate limit exceeded' } }), (e) => e.kind === 'rate');
+  assert.deepEqual(view(), { state: 'error' }, 'la cuota agotada no cambia nada');
+  // un repo sin código no muestra nada, y uno que no se deja ver, además, no se vuelve a preguntar
+  assert.equal(await again({ body: {} }), true);
+  assert.equal(view(), null, 'sin código');
+  src.lastPoll.languages = 0;
+  assert.equal(await src.syncLanguages(), true, 'pero puede llegar a tenerlo: se vuelve a mirar a los 15 minutos');
+  for (const r of [{ status: 404, body: { message: 'x' } }, { status: 410, body: { message: 'x' } }]) {
+    src.data.languages = null;
+    assert.equal(await again(r), true);
+    assert.equal(view(), null);
+    const n = asked().length;
+    src.lastPoll.languages = 0;
+    assert.equal(await src.syncLanguages(), false);
+    assert.equal(asked().length, n);
+  }
+  src.data.languages = null;
+  src.host = 'gitlab';
+  assert.equal(await src.syncLanguages(), false, 'una fuente que hereda de esta no lo pide');
+});
+
 /* Perfil de comunidad (ítem 262): /community/profile, solo al abrir la salud y solo de un repo público de GitHub. */
 
 test('perfil de comunidad (ítem 262): una consulta al pedirla, qué archivos tiene y cuáles le faltan; privado, de un fork o de otra fuente, nada', async () => {

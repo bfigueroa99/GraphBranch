@@ -2550,6 +2550,7 @@ function fakeGitHub() {
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
+    if (rest === '/languages') return { body: { JavaScript: 900, '<b>CSS</b>': 100 } }; // al abrir la salud: de qué está hecho el repo
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
@@ -8132,6 +8133,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
     const ci = (await page.$$eval('#hl-citimes h3, #hl-citimes .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (ci !== 'Cuánto tarda el CI en main (mediana de las últimas corridas con éxito) | CI 12 min · antes 8 min | Deploy 3 min · antes 3 min | Lint 39 s') throw new Error(`cuánto tarda el CI (ítem 259) dice «${ci}»`);
+    const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));
+    if (langs.join(' | ') !== 'TypeScript 71,5 % 71.5% | CSS 15,3 % 15.3% | Python 8 % 8% | HTML 3,8 % 3.8% | Shell 1,1 % 1.1% | Dockerfile 0,2 % 0.2% | Otros (2) 0,2 % 0.2%') throw new Error(`los lenguajes (ítem 271) dicen «${langs.join(' | ')}»`);
     const com = (await page.$$eval('#hl-community .hl-line', (els) => els.map((e) => e.textContent))).join(' | ');
     if (com !== 'GitHub lo da por completo al 71 %. | Tiene: README, licencia, guía para contribuir, plantilla de issue | GitHub no encontró: código de conducta y plantilla de pull request' || (await page.$('#hl-community-link'))) throw new Error(`el perfil de comunidad (ítem 262) dice «${com}»`);
     if (asked.length) throw new Error(`la demo consultó los hitos: ${JSON.stringify(asked)}`);
@@ -8148,6 +8151,9 @@ if (seccion('Hitos de GitHub en la salud'))
     const got = await rows();
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
     if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);
+    await page.waitForSelector('#hl-languages .hl-lang', { timeout: T(5000) });
+    const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+    if (langs.join(' | ') !== 'JavaScript 90 % | <b>CSS</b> 10 %') throw new Error(`los lenguajes de un repo de GitHub: «${langs.join(' | ')}»`);
     await page.waitForSelector('#hl-community .hl-line', { timeout: T(5000) }); // el perfil de comunidad (ítem 262)
     const com = await page.$eval('#hl-community', (e) => ({ texto: [...e.querySelectorAll('.hl-line')].map((x) => x.textContent).join(' | '), href: e.querySelector('a')?.getAttribute('href') }));
     if (!/28 %\. \| Tiene: README \| GitHub no encontró: licencia, /.test(com.texto) || com.href !== 'https://github.com/o/m/community') throw new Error(`el perfil de comunidad: ${JSON.stringify(com)}`);

@@ -2487,6 +2487,22 @@
     return `<section class="hl-sec" id="hl-citimes">${title}<ul class="hl-list" data-list="citimes">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}</section>`;
   }
 
+  /** Los lenguajes del repo (ítem 271): cada uno con su parte del total y su barra, el que más pesa primero, y los demás
+      juntos al final. Con un fallo, lo dice; sin consulta o sin código, no sale. */
+  function languagesHtml(l) {
+    if (!l) return '';
+    const title = `<h3>${U.esc(t('health.languages'))}</h3>`;
+    if (l.state !== 'ok') return `<section class="hl-sec" id="hl-languages">${title}<p class="hl-none" id="hl-languages-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const pct = (x) => {
+      const fmt = new Intl.NumberFormat(i18n.locale, { style: 'percent', maximumFractionDigits: 1 });
+      return x < 0.001 ? `<${fmt.format(0.001)}` : fmt.format(x);
+    };
+    const row = (key, name, share) => // aislado: en árabe, «C++» saldría como «++C»
+      `<li class="hl-lang" data-key="${U.esc(key)}"><span class="hl-row"><span class="hl-main"><bdi>${U.esc(name)}</bdi></span><span class="hl-aside">${U.esc(pct(share))}</span></span><span class="hl-lang-bar" aria-hidden="true"><span style="width:${(share * 100).toFixed(1)}%"></span></span></li>`;
+    const rows = l.rows.map((r) => row(r.name, r.name, r.share)).join('') + (l.others ? row('', t('health.languagesOthers', { n: U.fmtNum(l.others) }), l.othersShare) : '');
+    return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
+  }
+
   /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y
       el enlace a la página donde GitHub los explica. Con un fallo, lo dice; sin consulta, privado o de un fork, no sale. */
   const COMMUNITY = { readme: 'README', license: 'health.fileLicense', contributing: 'health.fileContributing', code_of_conduct: 'health.fileConduct', issue_template: 'health.fileIssue', pull_request_template: 'health.filePr' };
@@ -2613,6 +2629,7 @@
       ciTimesHtml(h.ciTimes) +
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
+      languagesHtml(h.languages) +
       communityHtml(h.community) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
@@ -2905,6 +2922,7 @@
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
+    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // lenguajes: solo con el panel abierto y de GitHub
     if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
     if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token

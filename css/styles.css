@@ -5706,6 +5706,22 @@ a.hl-row:focus-visible {
   text-align: end;
   overflow-wrap: anywhere;
 }
+/* los lenguajes (ítem 271): la barra va bajo su fila, del mismo color en todos; el nombre y el porcentaje dicen cuál es */
+.hl-lang-bar {
+  display: block;
+  height: 4px;
+  margin: 0 8px 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.hl-lang-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--s1);
+}
 .hl-overdue {
   font-weight: 700;
   color: var(--ink);

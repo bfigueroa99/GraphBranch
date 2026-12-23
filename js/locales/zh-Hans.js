@@ -539,6 +539,8 @@ GB.i18n.define('zh-Hans', {
   'settings.depth': '每个分支的提交数',
   'settings.marks': '显示标签和部署环境',
   'settings.marksHelp': '在带标签的提交上显示旗帜，在各环境（生产、预发布）运行的提交上显示铭牌。打开仓库时多 2 次请求，之后每 15 分钟 2 次。',
+  'settings.cvd': '色盲友好配色',
+  'settings.cvdHelp': '分支和状态采用在红色盲、绿色盲和蓝色盲下都能区分的颜色：正常状态为蓝色而不是绿色。从第九个分支起，请按名称区分。',
   'settings.voice': '朗读提醒',
   'settings.voiceHelp': '用此设备上安装的语音，以应用的语言朗读每条提醒。文字不会离开设备。',
   'settings.voiceNone': '此设备没有安装应用语言的语音。可以在系统设置中添加。',

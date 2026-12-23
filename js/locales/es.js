@@ -539,6 +539,8 @@ GB.i18n.define('es', {
   'settings.depth': 'Commits por rama',
   'settings.marks': 'Mostrar tags y entornos de despliegue',
   'settings.marksHelp': 'Banderines en los commits con tag y una placa en el commit que corre cada entorno (producción, staging). Dos consultas más al abrir un repositorio y dos cada 15 minutos.',
+  'settings.cvd': 'Colores para daltonismo',
+  'settings.cvdHelp': 'Ramas y estados con colores que se distinguen con protanopia, deuteranopia y tritanopia: lo que está bien es azul en vez de verde. De la novena rama en adelante se distinguen por el nombre.',
   'settings.voice': 'Leer los avisos en voz alta',
   'settings.voiceHelp': 'Dice cada aviso con una voz instalada en este equipo, en el idioma de la app. El texto no sale del equipo.',
   'settings.voiceNone': 'Este equipo no tiene una voz instalada en el idioma de la app. Se agrega en los ajustes del sistema.',

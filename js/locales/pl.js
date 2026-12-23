@@ -550,6 +550,8 @@ GB.i18n.define('pl', {
   'settings.depth': 'Commity na gałąź',
   'settings.marks': 'Pokaż tagi i środowiska wdrożeniowe',
   'settings.marksHelp': 'Flagi na commitach z tagiem i tabliczka na commicie, który uruchamia każde środowisko (produkcja, staging). Dwa dodatkowe żądania przy otwarciu repozytorium, potem dwa co 15 minut.',
+  'settings.cvd': 'Kolory dla daltonistów',
+  'settings.cvdHelp': 'Gałęzie i stany w kolorach, które można odróżnić przy protanopii, deuteranopii i tritanopii: to, co w porządku, jest niebieskie zamiast zielonego. Od dziewiątej gałęzi rozróżnia je nazwa.',
   'settings.voice': 'Czytaj powiadomienia na głos',
   'settings.voiceHelp': 'Wypowiada każde powiadomienie głosem zainstalowanym na tym urządzeniu, w języku aplikacji. Tekst nie opuszcza urządzenia.',
   'settings.voiceNone': 'Na tym urządzeniu nie ma zainstalowanego głosu w języku aplikacji. Można go dodać w ustawieniach systemu.',

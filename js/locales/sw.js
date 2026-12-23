@@ -539,6 +539,8 @@ GB.i18n.define('sw', {
   'settings.depth': 'Commit kwa kila tawi',
   'settings.marks': 'Onyesha lebo na mazingira ya usambazaji',
   'settings.marksHelp': 'Bendera kwenye commit zenye lebo na ubao kwenye commit ambayo kila mazingira (uzalishaji, staging) inaendesha. Maombi mawili zaidi hazina inapofunguliwa, kisha mawili kila dakika 15.',
+  'settings.cvd': 'Rangi zinazofaa upofu wa rangi',
+  'settings.cvdHelp': 'Matawi na hali kwa rangi zinazotofautishwa hata kwa protanopia, deuteranopia na tritanopia: hali nzuri ni bluu badala ya kijani. Kuanzia tawi la tisa, yatofautishe kwa jina.',
   'settings.voice': 'Soma arifa kwa sauti',
   'settings.voiceHelp': 'Husema kila arifa kwa sauti iliyosakinishwa kwenye kifaa hiki, kwa lugha ya programu. Maandishi hayatoki kwenye kifaa.',
   'settings.voiceNone': 'Kifaa hiki hakina sauti iliyosakinishwa kwa lugha ya programu. Unaweza kuiongeza kwenye mipangilio ya mfumo.',

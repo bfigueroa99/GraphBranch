@@ -539,6 +539,8 @@ GB.i18n.define('vi', {
   'settings.depth': 'Số commit mỗi nhánh',
   'settings.marks': 'Hiện thẻ và môi trường triển khai',
   'settings.marksHelp': 'Cờ trên các commit có thẻ và một tấm biển trên commit mà mỗi môi trường (production, staging) đang chạy. Thêm hai yêu cầu khi mở kho và sau đó hai yêu cầu mỗi 15 phút.',
+  'settings.cvd': 'Màu cho người mù màu',
+  'settings.cvdHelp': 'Nhánh và trạng thái dùng màu phân biệt được khi mù màu đỏ, lục hoặc lam: trạng thái tốt là màu xanh dương thay vì xanh lá. Từ nhánh thứ chín trở đi, hãy phân biệt bằng tên.',
   'settings.voice': 'Đọc to thông báo',
   'settings.voiceHelp': 'Đọc từng thông báo bằng giọng nói đã cài trên thiết bị này, theo ngôn ngữ của ứng dụng. Văn bản không rời khỏi thiết bị.',
   'settings.voiceNone': 'Thiết bị này chưa cài giọng nói theo ngôn ngữ của ứng dụng. Có thể thêm trong cài đặt hệ thống.',

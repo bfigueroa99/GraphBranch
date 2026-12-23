@@ -6761,3 +6761,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1209 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 408, expansión: ítem 302 (Borrar las ramas ya fusionadas, Análisis)
+
+### 2026-12-23 · Iteración 408 · Expansión · Análisis
+
+- **Capacidad nueva: limpiar las ramas ya fusionadas** (ítem 302 de la hoja de ruta). La salud lista las que entraron en la rama por defecto con un merge y siguen en el remoto, y da el comando de git que las borra, para copiar. La app no borra nada, y con `--force-with-lease` cada rama se borra solo si sigue en el commit que se vio. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/health.test.mjs` y la sección «Ramas ya fusionadas en la salud» del smoke, dos pasos.
+- README: la función, Pruebas y Límites (squash, ramas protegidas, 20 por comando).
+- QA: el comando se corrió contra un repo de git de verdad: borra las que siguen igual y rechaza la que avanzó; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "delete merged git branches cleanup" → descartada: bfigueroa99/skillsf99@git-workflow (estrategias de ramas y convenciones; el borrado con `--force-with-lease` se probó contra git)
+- Guías: ninguna: es una lista y un comando, con lo ya cargado.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 2 HIGH (el ensayo de la práctica daba un comando que borraba ramas reales sin fusionar; las protegidas no se conocen con token), 4 MEDIUM y 5 LOW, arreglados o dichos en la sección y en Límites · verificación=—
+- Reclamo: loop/408, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1210 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 409, expansión: ítem 305 (Horas sin avisos, Plataformas)

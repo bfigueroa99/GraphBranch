@@ -547,6 +547,8 @@ GB.i18n.define('ro', {
   'settings.depth': 'Commit-uri per ramură',
   'settings.marks': 'Afișează etichetele și mediile de implementare',
   'settings.marksHelp': 'Steaguri pe commit-urile cu etichetă și o placă pe commit-ul rulat de fiecare mediu (producție, staging). Două cereri în plus la deschiderea unui depozit, apoi două la fiecare 15 minute.',
+  'settings.cvd': 'Culori pentru daltonism',
+  'settings.cvdHelp': 'Ramurile și stările au culori care se disting în protanopie, deuteranopie și tritanopie: ce este în regulă e albastru în loc de verde. De la a noua ramură încolo se disting după nume.',
   'settings.voice': 'Citește alertele cu voce tare',
   'settings.voiceHelp': 'Spune fiecare alertă cu o voce instalată pe acest dispozitiv, în limba aplicației. Textul nu părăsește dispozitivul.',
   'settings.voiceNone': 'Acest dispozitiv nu are o voce instalată în limba aplicației. Se adaugă din setările sistemului.',

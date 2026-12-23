@@ -199,6 +199,7 @@
     voiceField: $('#voice-field'),
     voiceHelp: $('#voice-help'),
     quietFrom: $('#quiet-from'),
+    cvd: $('#cvd'),
     quietTo: $('#quiet-to'),
     settingsCancel: $('#settings-cancel'),
   };
@@ -272,8 +273,19 @@
     // donde se guardaba la segunda cuenta de antes, que pasa a ser la primera de la lista)
     accounts: desktop || HOST ? [] : GB.GitHubSource.unpackAccounts(U.secret.get('account2', '')),
     depth: U.store.get('depth', 40),
+    cvd: U.store.get('cvd', false) === true, // colores para daltonismo (ítem 291)
     marks: U.store.get('marks', true) !== false, // tags y entornos de despliegue (2 consultas más por repo de GitHub)
   };
+  /* colores para daltonismo: una clase en <html>, que cambia las variables del CSS; el grafo se entera por
+     U.onThemeChange. Se elige en Ajustes y vale para todas las ventanas de este navegador; donde no se puede guardar (el
+     modo anfitrión), para esta visita */
+  const showCvd = () => document.documentElement.classList.toggle('cvd', settings.cvd);
+  showCvd();
+  addEventListener('storage', (ev) => {
+    if (ev.key !== null && !ev.key.endsWith(':cvd')) return; // null: se borró todo
+    settings.cvd = U.store.get('cvd', false) === true;
+    showCvd();
+  });
   U.store.set('maxBranches', null); // ya no hay tope: se muestran todas las ramas
 
   /* repos seguidos: cada uno en su pestaña, con su fuente, que sigue consultando GitHub aunque no
@@ -5731,6 +5743,7 @@
     }
     el.depth.value = settings.depth;
     el.marks.checked = settings.marks;
+    el.cvd.checked = settings.cvd;
     el.voice.checked = voiceOn;
     showVoice();
     el.quietFrom.value = quietHours?.from || '';
@@ -6074,6 +6087,9 @@
     }
     U.store.set('depth', settings.depth);
     U.store.set('marks', settings.marks ? null : false);
+    settings.cvd = el.cvd.checked;
+    U.store.set('cvd', settings.cvd ? true : null);
+    showCvd();
     for (const f of hookFields) {
       hookUrls[f.service] = f.input.value.trim();
       hookPrefs[f.service] = f.boxes.filter((b) => b.checked).map((b) => b.dataset.event);
@@ -6093,9 +6109,10 @@
     // nada, todo, como dice el botón
     const changed = (tab) =>
       settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
-    // encender la voz o elegir las horas no pide nada
-    if ((voiceChanged || quietChanged) && !realTabs().some(changed) && settings.token === before.token) return;
-    if (realTabs().length && (realTabs().some(changed) || !(voiceChanged || quietChanged))) reconnectAll(realTabs().some(changed) ? changed : undefined);
+    // encender la voz, elegir las horas o los colores no pide nada
+    const quietly = voiceChanged || quietChanged || settings.cvd !== before.cvd;
+    if (quietly && !realTabs().some(changed) && settings.token === before.token) return;
+    if (realTabs().length && (realTabs().some(changed) || !quietly)) reconnectAll(realTabs().some(changed) ? changed : undefined);
     else if (!realTabs().length) el.tokenBanner.hidden = true;
     // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida
     if (!settings.token) U.store.set('mine', null);

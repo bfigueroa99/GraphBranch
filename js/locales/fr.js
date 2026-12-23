@@ -540,6 +540,8 @@ GB.i18n.define('fr', {
   'settings.depth': 'Commits par branche',
   'settings.marks': 'Afficher les tags et les environnements de déploiement',
   'settings.marksHelp': 'Des fanions sur les commits taggés et une plaque sur le commit que fait tourner chaque environnement (production, staging). Deux requêtes de plus à l\'ouverture d\'un dépôt, puis deux toutes les 15 minutes.',
+  'settings.cvd': 'Couleurs pour le daltonisme',
+  'settings.cvdHelp': 'Branches et états dans des couleurs que l’on distingue avec une protanopie, une deutéranopie ou une tritanopie : ce qui va bien est bleu au lieu de vert. À partir de la neuvième branche, c’est le nom qui les distingue.',
   'settings.voice': 'Lire les alertes à voix haute',
   'settings.voiceHelp': 'Dit chaque alerte avec une voix installée sur cet appareil, dans la langue de l’appli. Le texte ne quitte pas l’appareil.',
   'settings.voiceNone': 'Aucune voix n’est installée sur cet appareil dans la langue de l’appli. Elle s’ajoute dans les réglages du système.',

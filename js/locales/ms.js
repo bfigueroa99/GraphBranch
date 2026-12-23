@@ -539,6 +539,8 @@ GB.i18n.define('ms', {
   'settings.depth': 'Commit bagi setiap branch',
   'settings.marks': 'Papar tag dan persekitaran penempatan',
   'settings.marksHelp': 'Bendera pada commit bertag dan papan pada commit yang dijalankan setiap persekitaran (pengeluaran, staging). Dua permintaan tambahan apabila repositori dibuka, kemudian dua setiap 15 minit.',
+  'settings.cvd': 'Warna mesra buta warna',
+  'settings.cvdHelp': 'Cawangan dan status menggunakan warna yang boleh dibezakan dengan protanopia, deuteranopia dan tritanopia: yang baik berwarna biru, bukan hijau. Mulai cawangan kesembilan, bezakan melalui namanya.',
   'settings.voice': 'Baca pemberitahuan dengan kuat',
   'settings.voiceHelp': 'Menyebut setiap pemberitahuan dengan suara yang dipasang pada peranti ini, dalam bahasa apl. Teks tidak keluar daripada peranti.',
   'settings.voiceNone': 'Peranti ini tiada suara dipasang dalam bahasa apl. Ia boleh ditambah dalam tetapan sistem.',

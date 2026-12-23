@@ -550,6 +550,8 @@ GB.i18n.define('cs', {
   'settings.depth': 'Commitů na větev',
   'settings.marks': 'Zobrazit tagy a prostředí nasazení',
   'settings.marksHelp': 'Praporky u commitů s tagem a štítek u commitu, který běží v každém prostředí (produkce, staging). Dva další požadavky při otevření repozitáře, pak dva každých 15 minut.',
+  'settings.cvd': 'Barvy pro barvoslepé',
+  'settings.cvdHelp': 'Větve a stavy v barvách, které lze rozlišit při protanopii, deuteranopii i tritanopii: v pořádku je modrá místo zelené. Od deváté větve je rozliší jméno.',
   'settings.voice': 'Číst upozornění nahlas',
   'settings.voiceHelp': 'Každé upozornění řekne hlasem nainstalovaným v tomto zařízení v jazyce aplikace. Text zařízení neopustí.',
   'settings.voiceNone': 'V tomto zařízení není nainstalovaný hlas v jazyce aplikace. Přidáte ho v nastavení systému.',

@@ -539,6 +539,8 @@ GB.i18n.define('id', {
   'settings.depth': 'Commit per branch',
   'settings.marks': 'Tampilkan tag dan lingkungan deployment',
   'settings.marksHelp': 'Bendera pada commit yang bertag dan papan pada commit yang dijalankan tiap lingkungan (produksi, staging). Dua permintaan tambahan saat repositori dibuka, lalu dua setiap 15 menit.',
+  'settings.cvd': 'Warna untuk buta warna',
+  'settings.cvdHelp': 'Branch dan status memakai warna yang bisa dibedakan dengan protanopia, deuteranopia, dan tritanopia: yang baik berwarna biru, bukan hijau. Mulai branch kesembilan, bedakan dari namanya.',
   'settings.voice': 'Bacakan notifikasi',
   'settings.voiceHelp': 'Mengucapkan setiap notifikasi dengan suara yang terpasang di perangkat ini, dalam bahasa aplikasi. Teksnya tidak keluar dari perangkat.',
   'settings.voiceNone': 'Perangkat ini tidak punya suara terpasang dalam bahasa aplikasi. Suara bisa ditambahkan di pengaturan sistem.',

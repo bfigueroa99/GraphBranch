@@ -539,6 +539,8 @@ GB.i18n.define('ca', {
   'settings.depth': 'Commits per branca',
   'settings.marks': 'Mostra etiquetes i entorns de desplegament',
   'settings.marksHelp': 'Banderins als commits amb etiqueta i una placa al commit que executa cada entorn (producció, staging). Dues consultes més en obrir un repositori i dues cada 15 minuts.',
+  'settings.cvd': 'Colors per a daltonisme',
+  'settings.cvdHelp': 'Branques i estats amb colors que es distingeixen amb protanopia, deuteranopia i tritanopia: el que està bé és blau en lloc de verd. A partir de la novena branca es distingeixen pel nom.',
   'settings.voice': 'Llegir els avisos en veu alta',
   'settings.voiceHelp': 'Diu cada avís amb una veu instal·lada en aquest equip, en l’idioma de l’app. El text no surt de l’equip.',
   'settings.voiceNone': 'Aquest equip no té cap veu instal·lada en l’idioma de l’app. S’afegeix a la configuració del sistema.',

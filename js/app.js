@@ -43,6 +43,7 @@
     replayBtn: $('#replay-btn'),
     snapBtn: $('#snap-btn'),
     svgBtn: $('#svg-btn'),
+    pipBtn: $('#pip-btn'),
     mermaidBtn: $('#mermaid-btn'),
     snapNote: $('#snap-note'),
     flyBtn: $('#fly-btn'),
@@ -247,6 +248,8 @@
   // ?host=1 dentro de un marco (ver i18n.js y host.js): la red, la cuenta y el repo son del anfitrión. Quedan todas las
   // vistas; se apaga lo que es suyo o no aplica ahí (repos, tokens, pestañas, TV, notificaciones, gasto, Sentry, editar)
   const HOST = !!GB.host?.active;
+  const pipOK = GB.pip.supported() && !desktop && !EMBED && !HOST; // el grafo en una ventana flotante (js/pip.js)
+  const away = () => document.hidden && !GB.pip.isOpen(); // con la ventana flotante abierta la pestaña tapada se sigue mirando
   const embedBranch = EMBED ? GB.embedOptions(location.search)?.branch || '' : ''; // &branch=nombre: solo esa rama y la por defecto
   const embedPr = EMBED ? !!GB.embedOptions(location.search)?.pr : false; // &pr=1: solo las ramas con un PR abierto
   const embedMax = EMBED ? GB.embedOptions(location.search)?.max || 0 : 0; // &max=N: tope de ramas de la capa
@@ -402,6 +405,8 @@
     setPressed(el.view2d, !agentsOn && v === '2d');
     el.spinBtn.hidden = v !== '3d';
     el.svgBtn.hidden = v !== '2d';
+    el.pipBtn.hidden = v !== '2d' || !pipOK;
+    if (v !== '2d') GB.pip.close();
     el.flyBtn.hidden = v !== '3d' || !graph3d?.flight;
     el.galaxyBtn.hidden = v !== '3d' || !graph3d?.gx;
     el.directorBtn.hidden = v !== '3d' || !director;
@@ -1133,7 +1138,7 @@
 
   /** Vuelve a mirar la lista de cada organización seguida: los repos nuevos se suman solos. */
   function refreshOwners() {
-    if (paused || document.hidden) return;
+    if (paused || away()) return;
     Object.keys(followedOwners).forEach((key, i) => setTimeout(() => connectOwner(U.parseOwner('@' + key), { refresh: true }), i * STAGGER));
     if (settings.token && mineSeen()) connectAccount({ onlyNew: true }); // y las cuentas nuevas del token
   }
@@ -1155,7 +1160,7 @@
   const ORG_EVENTS_EVERY = 5 * 60 * 1000;
   const orgFeeds = new Map(); // organización (en minúsculas) -> { token, feed }
   async function pollOrgEvents() {
-    if (paused || document.hidden || EMBED) return;
+    if (paused || away() || EMBED) return;
     for (const [low, follows] of ownerFollows()) {
       const owner = follows[0].owner;
       let entry = orgFeeds.get(low);
@@ -1975,6 +1980,29 @@
     } catch (err) {
       console.error(err);
       snapNote(t('snap.failed'));
+    }
+  }
+
+  /** El grafo 2D en una ventana chica siempre encima (js/pip.js, ítem 282), o la cierra si ya está. Abajo lleva lo último que pasó. */
+  async function togglePip() {
+    if (!active || graph !== graph2d) return;
+    try {
+      await GB.pip.toggle({
+        svg: graph2d.svg,
+        height: () => graph2d.viewH,
+        title: () => (active ? `${nameOf(active)} · GraphBranch` : 'GraphBranch'),
+        alt: () => t('pip.alt', { repo: active ? nameOf(active) : '' }),
+        note: () => {
+          if (!active) return '';
+          if (replay.active) return snapCaption();
+          const a = feed.itemsOf(active.key)[0];
+          return [a ? `${i18n.text(a.title)} (${i18n.timeAgo(a.time)})` : nameOf(active), a && i18n.text(a.detail)].filter(Boolean).join(' · ');
+        },
+        onChange: (on) => setPressed(el.pipBtn, on),
+      });
+    } catch (err) {
+      console.error(err);
+      snapNote(t('pip.failed'));
     }
   }
 
@@ -4713,7 +4741,7 @@
           // los commits en .csv son de un repo: no en la vista de todos, ni antes de que cargue
           if (a.id === 'csv') return !allOn && !!source?.data.commits.size;
           // guardar la imagen o el SVG, solo con el grafo a la vista (no en la de todos ni en la de agentes)
-          if ((a.id === 'snap' || a.id === 'svg') && (allOn || agentsOn)) return false;
+          if ((a.id === 'snap' || a.id === 'svg' || a.id === 'pip') && (allOn || agentsOn)) return false;
           return !!b && !b.disabled && !b.closest('[hidden]');
         },
         run: (a) => cmdBtn(a)?.click(),
@@ -5217,6 +5245,7 @@
   el.replayBtn.addEventListener('click', toggleReplay);
   el.snapBtn.addEventListener('click', saveImage);
   el.svgBtn.addEventListener('click', saveSvg);
+  el.pipBtn.addEventListener('click', togglePip);
   el.mermaidBtn.addEventListener('click', copyMermaid);
   el.flyBtn.addEventListener('click', () => graph3d?.flight?.toggle());
   setPressed(el.galaxyBtn, !!graph3d?.galaxy);

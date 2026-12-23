@@ -6978,6 +6978,115 @@ if (seccion('Efectos 3D con la vista 2D'))
   await page.context().close();
 }
 
+if (seccion('El grafo en una ventana flotante'))
+{
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  // lo que muestra la ventana flotante: su dibujo, la línea de abajo y el título
+  const flotante = () =>
+    page.evaluate(() => {
+      const w = window.documentPictureInPicture.window;
+      const img = w?.document.querySelector('img');
+      return w && { title: w.document.title, lang: w.document.documentElement.lang, nota: w.document.querySelector('p')?.textContent, alt: img?.alt, ancho: img?.naturalWidth || 0, src: img?.src || '', scripts: w.document.querySelectorAll('script').length };
+    });
+  const dibujada = (antes = '') =>
+    page.waitForFunction((src) => {
+      const img = window.documentPictureInPicture.window?.document.querySelector('img');
+      return img?.complete && img.naturalWidth && img.src !== src;
+    }, antes, { timeout: T(40000) });
+  await step(page, 'la ventana lleva el grafo 2D, el repo y lo último que pasó, y el botón queda apretado', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.click('#view-3d');
+    if (await page.isVisible('#pip-btn')) throw new Error('el botón sale en 3D');
+    await page.click('#view-2d');
+    await page.click('#pip-btn');
+    await dibujada();
+    const v = await flotante();
+    if (!/ · GraphBranch$/.test(v.title) || v.lang !== 'es' || !/^Vista 2D de .+/.test(v.alt) || !v.nota || v.ancho < 300 || v.scripts) throw new Error(JSON.stringify({ ...v, src: '' }));
+    const dibujo = decodeURIComponent(v.src.slice(v.src.indexOf(',') + 1));
+    const puntos = (dibujo.match(/<circle/g) || []).length;
+    if (puntos < 10) throw new Error(`el dibujo solo tiene ${puntos} puntos`);
+    if ((await page.getAttribute('#pip-btn', 'aria-pressed')) !== 'true') throw new Error('el botón no quedó apretado');
+  });
+  await step(page, 'con la pestaña tapada (sin cuadros de dibujo) el grafo se sigue poniendo al día, y el tema llega a la ventana', async () => {
+    // una pestaña tapada no recibe cuadros del navegador
+    await page.evaluate(() => {
+      window.__raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+    });
+    try {
+      const nodos = () => page.evaluate(() => document.querySelectorAll('#graph .node').length + ' ' + document.querySelector('#graph svg').innerHTML.length);
+      const antes = [await nodos(), (await flotante()).src];
+      await page.waitForFunction(([n]) => document.querySelectorAll('#graph .node').length + ' ' + document.querySelector('#graph svg').innerHTML.length !== n, antes, { timeout: T(30000) });
+      await dibujada(antes[1]);
+      const claro = await page.evaluate(() => window.documentPictureInPicture.window.document.body.style.background);
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'));
+      await page.waitForFunction((c) => window.documentPictureInPicture.window.document.body.style.background !== c, claro, { timeout: T(10000) });
+    } finally {
+      await page.evaluate(() => {
+        window.requestAnimationFrame = window.__raf;
+        document.documentElement.removeAttribute('data-theme');
+      });
+    }
+  });
+  await step(page, 'se cierra con el mismo botón, al pasar a 3D o a los agentes y desde la propia ventana, y se puede volver a abrir', async () => {
+    const cerrada = async (como) => {
+      await page.waitForFunction(() => !window.documentPictureInPicture.window, null, { timeout: T(5000) }).catch(() => Promise.reject(new Error(`sigue abierta: ${como}`)));
+      if ((await page.getAttribute('#pip-btn', 'aria-pressed')) !== 'false') throw new Error(`el botón sigue apretado: ${como}`);
+    };
+    const abrir = async () => {
+      await page.click('#pip-btn');
+      await dibujada();
+    };
+    await page.click('#pip-btn');
+    await cerrada('con el botón');
+    await abrir();
+    await page.click('#view-3d');
+    await cerrada('al pasar a 3D');
+    await page.click('#view-2d');
+    await abrir();
+    await page.click('#view-agents');
+    await cerrada('al pasar a los agentes');
+    await page.click('#view-2d');
+    await abrir();
+    await page.evaluate(() => window.documentPictureInPicture.window.close());
+    await cerrada('desde la ventana');
+  });
+  await step(page, 'al pasar a otro repo la ventana muestra el nuevo, y con todos a la vez se cierra', async () => {
+    const gh = fakeGitHub();
+    for (const r of ['o/a', 'o/b']) gh.repo(r);
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', gh.handle);
+    await page.goto(`${base}/index.html?lang=es&repo=o/a&repo=o/b`);
+    await loaded(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('#repo-tabs .rt')].filter((t) => t.dataset.state === 'live').length === 2, null, { timeout: T(15000) });
+    await page.click('#view-2d');
+    const titulo = (de) => page.waitForFunction((r) => window.documentPictureInPicture.window?.document.title === `${r} · GraphBranch`, de, { timeout: T(15000) });
+    await page.click('#repo-tabs .rt:nth-of-type(1) .rt-main');
+    await page.click('#pip-btn');
+    await dibujada();
+    await titulo('o/a');
+    await page.click('#repo-tabs .rt:nth-of-type(2) .rt-main');
+    await titulo('o/b');
+    await page.click('#all-tab');
+    await page.waitForFunction(() => !window.documentPictureInPicture.window, null, { timeout: T(10000) });
+    await page.click('#all-tab');
+  });
+  await step(page, 'si el navegador no la abre lo dice, y sin esa función el botón no sale', async () => {
+    await page.evaluate(() => (window.documentPictureInPicture.requestWindow = () => Promise.reject(new DOMException('no', 'NotAllowedError'))));
+    page.errors.length = 0;
+    await page.click('#pip-btn');
+    await page.waitForFunction(() => document.querySelector('#snap-note').textContent === 'El navegador no abrió la ventana flotante.', null, { timeout: T(5000) });
+    page.errors.length = 0; // el rechazo se anota en la consola a propósito
+    await page.addInitScript(() => delete window.documentPictureInPicture);
+    await page.reload();
+    await loaded(page);
+    await page.click('#view-2d');
+    if (!(await page.isVisible('#svg-btn')) || (await page.isVisible('#pip-btn'))) throw new Error('el botón sale sin la función del navegador');
+  });
+  await page.context().close();
+}
+
 if (seccion('Zumbido del espacio'))
 {
   const page = await openPage({ viewport: { width: 1280, height: 800 } });

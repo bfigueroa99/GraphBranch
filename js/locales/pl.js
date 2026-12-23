@@ -565,6 +565,7 @@ GB.i18n.define('pl', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Kondycja repozytorium',
   'health.help': 'Liczona tylko z danych już załadowanych, bez dodatkowych zapytań. Opisuje repozytorium, nigdy ludzi.',
+  'health.print': 'Drukuj lub zapisz jako PDF',
   'health.forks': 'Forki z niedawną aktywnością, najnowszy push pierwszy',
   'health.forksShow': 'Pokaż forki',
   'health.forksByStars': 'Sortuj forki według gwiazdek',

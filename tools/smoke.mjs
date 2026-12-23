@@ -7859,6 +7859,47 @@ if (seccion('Salud del repo directa (?health=1)'))
     if (await page.evaluate(() => document.querySelector('#health').open)) throw new Error('el panel no se cierra');
     if ((await page.evaluate(() => location.search)).includes('health=')) throw new Error('cerrar el panel deja health= en la URL');
   });
+  await step(page, 'imprimir con la salud abierta saca solo ese panel, entero, en claro y sin botones; cerrada, la página de siempre', async () => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open]', { timeout: T(5000) });
+    // con dos ramas comparadas, su resultado sale en el papel y «Quitar el resaltado» no
+    await page.evaluate(() => document.querySelector('#cmp-go').click());
+    await page.waitForSelector('#cmp-out .hl-ctl', { timeout: T(5000) });
+    // el botón del panel pide imprimir, y el papel dice de qué repo es
+    const [sello, veces] = await page.evaluate(() => {
+      let n = 0;
+      window.print = () => n++;
+      document.querySelector('#health-print-go').click();
+      return [document.querySelector('#health-print').textContent, n];
+    });
+    if (veces !== 1 || !/ · .*\b20\d\d, \d/.test(sello)) throw new Error(`el botón de imprimir: ${JSON.stringify([sello, veces])}`);
+    await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+    const r = await page.evaluate(() => {
+      const visto = (e) => !!e && e.checkVisibility();
+      const salud = document.querySelector('#health');
+      const wrap = salud.querySelector('.tr-wrap');
+      const luz = getComputedStyle(salud).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+      return {
+        ajenos: [...document.body.children].filter((e) => e !== salud && visto(e)).map((e) => e.id || e.className || e.tagName),
+        controles: [...salud.querySelectorAll('.btn, .icon-btn, .hl-ctl, select, input')].filter(visto).length,
+        comparadas: [...salud.querySelectorAll('#cmp-out .hl-row')].filter(visto).length,
+        cortado: wrap.scrollHeight - wrap.clientHeight,
+        filas: [...salud.querySelectorAll('.hl-main')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).whiteSpace === 'nowrap').length,
+        claro: Math.min(...luz) > 240,
+        sello: visto(document.querySelector('#health-print')),
+        vacias: ['#hl-clash'].filter((q) => visto(document.querySelector(q))),
+      };
+    });
+    if (r.ajenos.length || r.controles || r.cortado > 1 || r.filas || !r.claro || !r.sello || r.comparadas < 2 || r.vacias.length) throw new Error(`el papel de la salud: ${JSON.stringify(r)}`);
+    const hojas = (pdf) => (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
+    const n = hojas(await page.pdf({ format: 'A4' }));
+    if (n < 2) throw new Error(`el PDF de la salud tiene ${n} hojas: el panel sale cortado`);
+    await page.evaluate(() => document.querySelector('#health').close());
+    if (!(await page.evaluate(() => document.querySelector('.main').checkVisibility()))) throw new Error('con la salud cerrada, imprimir no saca la página');
+    await page.emulateMedia({ media: null, colorScheme: null });
+  });
   await step(page, 'a 320 px el panel de salud no se desborda hacia el lado (en español y en tamil)', async () => {
     await page.setViewportSize({ width: 320, height: 640 });
     for (const lang of ['es', 'ta']) {

@@ -554,6 +554,7 @@ GB.i18n.define('tr', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Depo sağlığı',
   'health.help': 'Yalnızca zaten yüklenmiş verilerden hesaplanır, ek istek yapılmaz. Depoyu anlatır, asla kişileri değil.',
+  'health.print': 'Yazdır veya PDF olarak kaydet',
   'health.forks': 'Yakın zamanda etkinliği olan fork\'lar, en yeni push önce',
   'health.forksShow': "Fork'ları göster",
   'health.forksByStars': 'Fork\'ları yıldıza göre sırala',

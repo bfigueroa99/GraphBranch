@@ -611,6 +611,7 @@ GB.i18n.define('he', {
   /* ---------- salud del repo ---------- */
   'health.title': 'בריאות המאגר',
   'health.help': 'מחושב רק ממה שכבר נטען, בלי בקשות נוספות. מתאר את המאגר, לעולם לא אנשים.',
+  'health.print': 'הדפסה או שמירה כ-PDF',
   'health.forks': 'פורקים עם פעילות לאחרונה, ה-push החדש ביותר ראשון',
   'health.forksShow': 'הצגת פורקים',
   'health.forksByStars': 'מיון הפורקים לפי כוכבים',

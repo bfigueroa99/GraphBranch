@@ -554,6 +554,7 @@ GB.i18n.define('id', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Kesehatan repo',
   'health.help': 'Dihitung hanya dari data yang sudah dimuat, tanpa permintaan tambahan. Ini menggambarkan repositori, bukan orang.',
+  'health.print': 'Cetak atau simpan sebagai PDF',
   'health.forks': 'Fork dengan aktivitas terbaru, push terbaru lebih dulu',
   'health.forksShow': 'Tampilkan fork',
   'health.forksByStars': 'Urutkan fork menurut bintang',

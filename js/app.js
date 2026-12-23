@@ -2765,7 +2765,9 @@
         row(t('cmp.ahead', { name: a, n: U.fmtNum(r.a.ahead) }), '', () => shownGraph().focusBranch(a)),
         row(t('cmp.ahead', { name: b, n: U.fmtNum(r.b.ahead) }), '', () => shownGraph().focusBranch(b)),
       );
-      ul.append(row(t('cmp.clear'), '', () => clearMarks(), true));
+      const clear = row(t('cmp.clear'), '', () => clearMarks(), true);
+      clear.classList.add('hl-ctl'); // un botón más: en el papel no sale
+      ul.append(clear);
       if (r.base) ul.append(row(t('cmp.base', { sha: r.base.sha.slice(0, 7), age: r.base.date ? GB.i18n.fmtSpan(Date.now() - r.base.date) : '' }), r.base.message, () => shownGraph().focusSha?.(r.base.sha)));
       out.append(ul);
       if (!r.base) out.append(note(t('cmp.nobase')));
@@ -2922,6 +2924,13 @@
       GB.digest.toCanvasOrg(document, d, o.owner, digestLabels(), GB.i18n.fmtDate, t('health.none'), DIGEST_COLORS, getComputedStyle(document.documentElement).direction === 'rtl'));
   }
 
+  // en el papel, de qué repo es y de cuándo: la página impresa no tiene la barra de arriba
+  const healthStamp = () => ($('#health-print').textContent = active ? `${active.demo ? el.repoBadge.textContent : nameOf(active)} · ${GB.i18n.fmtDayLong(Date.now())}, ${GB.i18n.fmtTime(Date.now())}` : ''); // con el año: el PDF se guarda
+  window.addEventListener('beforeprint', healthStamp);
+  $('#health-print-go').addEventListener('click', () => {
+    healthStamp();
+    window.print();
+  });
   function closeHealth() {
     if (typeof el.health.close === 'function') el.health.close();
     else el.health.removeAttribute('open');

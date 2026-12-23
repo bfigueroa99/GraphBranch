@@ -554,6 +554,7 @@ GB.i18n.define('zh-Hant', {
   /* ---------- salud del repo ---------- */
   'health.title': '儲存庫健康度',
   'health.help': '僅根據已載入的資料計算，不會額外發出請求。它描述的是儲存庫，而不是個人。',
+  'health.print': '列印或另存為 PDF',
   'health.forks': '近期有動靜的 fork,最新推送在前',
   'health.forksShow': '顯示分叉',
   'health.forksByStars': '依星號數排序分叉',

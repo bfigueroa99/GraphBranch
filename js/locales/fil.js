@@ -555,6 +555,7 @@ GB.i18n.define('fil', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Kalusugan ng repo',
   'health.help': 'Kinukuwenta lang mula sa mga na-load na, nang walang dagdag na request. Inilalarawan nito ang repository, hindi ang mga tao.',
+  'health.print': 'I-print o i-save bilang PDF',
   'health.forks': 'Mga fork na may kamakailang aktibidad, pinakabagong push muna',
   'health.forksShow': 'Ipakita ang mga fork',
   'health.forksByStars': 'Ayusin ang mga fork ayon sa bituin',

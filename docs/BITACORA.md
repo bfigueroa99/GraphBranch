@@ -6334,3 +6334,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1161 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 380, expansión: ítem 269 (Enlace a un commit, Salidas)
+
+### 2026-12-22 · Iteración 380 · Expansión · Salidas
+
+- **Capacidad nueva: el enlace a un commit** (ítem 269 de la hoja de ruta). `?commit=<sha>` abre el repo con ese commit a la vista y su ficha abierta, y la ficha copia ese enlace; si el commit no está cargado, lo dice. El enlace lleva solo el repo, el commit y, si hace falta, el servidor propio del repo: nunca la clave del servidor local de VS Code. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/search.test.mjs`, «el enlace a un commit (ítem 269)…», y un paso del smoke que abre el enlace copiado y uno que no existe.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: el enlace copiado, abierto en 2D y con el teclado; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "deep link permalink" → descartadas: bfigueroa99/skillsf99@internal-linking y bfigueroa99/skillsf99@broken-links (enlaces de un sitio para buscadores)
+- Guías: ninguna: sigue al enlace para compartir una rama.
+- OMC: plan=— · revisión=9 hallazgos (9 arreglados): 0 CRITICAL, 3 HIGH (en VS Code el enlace llevaba la clave del servidor local; en el escritorio perdía el servidor propio; la vista conjunta se cerraba en cada ciclo), 3 MEDIUM y 3 LOW, de un revisor en subagente en los dos ejes · verificación=—
+- Reclamo: loop/380, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1162 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 381, expansión: ítem 270 (Práctica: `merge --squash`, Público)

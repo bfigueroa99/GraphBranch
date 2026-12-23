@@ -565,6 +565,7 @@ GB.i18n.define('sk', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Zdravie repozitára',
   'health.help': 'Počíta sa len z už načítaných údajov, bez ďalších dopytov. Opisuje repozitár, nikdy ľudí.',
+  'health.print': 'Vytlačiť alebo uložiť ako PDF',
   'health.forks': 'Forky s nedávnou aktivitou, najnovší push prvý',
   'health.forksShow': 'Zobraziť forky',
   'health.forksByStars': 'Zoradiť forky podľa hviezdičiek',

@@ -560,6 +560,7 @@ GB.i18n.define('en', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Repo health',
   'health.help': 'Calculated only from what is already loaded, with no extra requests. It describes the repository, never people.',
+  'health.print': 'Print or save as PDF',
   'health.forks': 'Forks with recent activity, latest push first',
   'health.forksShow': 'Show forks',
   'health.forksByStars': 'Sort forks by stars',

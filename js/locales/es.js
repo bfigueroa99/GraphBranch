@@ -554,6 +554,7 @@ GB.i18n.define('es', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Salud del repo',
   'health.help': 'Se calcula solo con lo que ya está cargado, sin consultas nuevas. Describe el repositorio, nunca a personas.',
+  'health.print': 'Imprimir o guardar en PDF',
   'health.forks': 'Forks con actividad reciente, el push más nuevo primero',
   'health.forksShow': 'Mostrar forks',
   'health.forksByStars': 'Ordenar los forks por estrellas',

@@ -22,6 +22,7 @@ const { pathToFileURL } = require('node:url');
 const local = require('./git');
 const token = require('./token');
 const webhooks = require('./webhooks');
+const pinned = require('./pinned'); // a un servidor elegido por otro, por la IP que se comprobó y no por la que diga el DNS después
 const { isCloneLink } = require('./clone-link'); // los de «Clonar o abrir» (ítem 266)
 const gerrit = require('./gerrit'); // un servidor Gerrit (ítem 240): lo consulta este proceso, sin credenciales ni red interna
 const sentry = require('./sentry'); // el reporte de errores opcional: sin DSN, y mientras no se prenda, no hace nada
@@ -326,16 +327,18 @@ if (!app.requestSingleInstanceLock()) {
     });
     // avisos a Slack, Discord y Teams (electron/webhooks.js): la URL no sale del proceso principal
     const testPrefix = app.isPackaged ? '' : process.env.GB_WEBHOOK_TEST_PREFIX || '';
+    const pinnedFor = (ses, fetch) => pinned.create({ fetch, resolveProxy: (url) => ses.resolveProxy(url) });
+    const webhookFetch = pinnedFor(session.defaultSession, net.fetch);
     ipcMain.handle('webhook:send', async (ev, service, event) => {
       fromApp(ev, service);
       if (!webhooks.SERVICES.includes(service)) throw new Error('servicio desconocido');
-      return webhooks.send(service, await token.read(service), event, net.fetch, testPrefix);
+      return webhooks.send(service, await token.read(service), event, webhookFetch, testPrefix);
     });
     // un servidor Gerrit (electron/gerrit.js): el host es libre, así que este proceso valida el host y la ruta, mira que
     // el host no sea de la red interna y consulta desde una sesión aparte, en memoria (sin cookies ni caché de la ventana)
     const gerritSession = session.fromPartition('gerrit-anon', { cache: false });
     const gerritBase = app.isPackaged ? '' : process.env.GB_GERRIT_TEST_PREFIX || ''; // un Gerrit de prueba, solo sin empaquetar
-    const gerritGet = gerrit.create({ fetch: (url, opts) => gerritSession.fetch(url, opts), base: gerritBase });
+    const gerritGet = gerrit.create({ fetch: pinnedFor(gerritSession, (url, opts) => gerritSession.fetch(url, opts)), base: gerritBase });
     ipcMain.handle('gerrit:get', async (ev, host, apiPath) => {
       if (!isApp(ev.senderFrame?.url)) throw new Error('origen no permitido');
       return gerritGet(String(host), String(apiPath));

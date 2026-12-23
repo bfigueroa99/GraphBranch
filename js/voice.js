@@ -35,6 +35,7 @@
   function clean(text) {
     const s = String(text ?? '')
       .replace(/\[\[[^\]]*\]\]/g, ' ') // órdenes para la voz de macOS: un título ajeno no la calla ni la cambia
+      .replace(/\[(?=\[)|\](?=\])/g, ' ') // ni una a medias, que se cerraría con el aviso que sigue
       .replace(/https?:\/\/\S+/g, ' ')
       .replace(/[\u2066-\u2069\u200e\u200f`*_#<>|]/g, ' ')
       .replace(/\s+/g, ' ')

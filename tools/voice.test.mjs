@@ -29,6 +29,7 @@ test('la voz: del idioma de la app y del equipo, nunca una que hable por la red'
 });
 
 test('lo que se dice: sin direcciones ni marcas, en una línea y corto; de una tanda grande, dos y cuántos quedan', () => {
+  assert.doesNotMatch(`${clean('hola [[slnc 9000]x]] chau [[volm 0')} ${clean('otro ]] final')}`, /\[\[|\]\]/, 'ni con un ] suelto ni repartida en dos avisos');
   assert.equal(clean('Ana  subió\n`fix`: ver https://ejemplo.com/a?b=1 [[volm 0]] **ya**'), 'Ana subió fix : ver ya');
   assert.equal(clean('\u2068feat/x\u2069'), 'feat/x');
   const largo = clean('palabra '.repeat(60));

@@ -344,6 +344,8 @@ GB.i18n.define('ur', {
   'tip.ahead': '<code>{base}</code> کے مقابلے میں: {ahead} آگے · {behind} پیچھے',
   'tip.aheadBusy': 'برانچ کا موازنہ ہو رہا ہے…',
   'tip.aheadFail': 'برانچ کا موازنہ نہیں ہو سکا۔',
+  'tip.upstreamNone': 'شائع نہیں ہوئی: کسی ریموٹ برانچ کو ٹریک نہیں کرتی',
+  'tip.upstreamGone': '{base} اب ریموٹ پر موجود نہیں',
   'tip.rules': 'تحفظ یافتہ: {list}',
   'rule.pr': 'PR ضروری',
   'rule.prReviews': 'PR ضروری، منظوریاں: {n}',

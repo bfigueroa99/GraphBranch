@@ -324,6 +324,8 @@ GB.i18n.define('ru', {
   'tip.ahead': 'Относительно <code>{base}</code>: впереди {ahead} · позади {behind}',
   'tip.aheadBusy': 'Сравнение ветки…',
   'tip.aheadFail': 'Не удалось сравнить ветку.',
+  'tip.upstreamNone': 'Не опубликована: не отслеживает удалённую ветку',
+  'tip.upstreamGone': '{base} больше нет в удалённом репозитории',
   'tip.rules': 'Защищена: {list}',
   'rule.pr': 'нужен PR',
   'rule.prReviews': 'нужен PR с одобрениями: {n}',

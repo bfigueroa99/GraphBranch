@@ -314,6 +314,8 @@ GB.i18n.define('de', {
   'tip.ahead': 'Gegenüber <code>{base}</code>: voraus {ahead} · zurück {behind}',
   'tip.aheadBusy': 'Branch wird verglichen…',
   'tip.aheadFail': 'Der Branch konnte nicht verglichen werden.',
+  'tip.upstreamNone': 'Nicht veröffentlicht: folgt keinem Remote-Branch',
+  'tip.upstreamGone': '{base} existiert auf dem Remote nicht mehr',
   'tip.rules': 'Geschützt: {list}',
   'rule.pr': 'verlangt einen PR',
   'rule.prReviews': 'verlangt einen PR mit Genehmigungen: {n}',

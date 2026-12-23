@@ -314,6 +314,8 @@ GB.i18n.define('sw', {
   'tip.ahead': 'Ikilinganishwa na <code>{base}</code>: mbele {ahead} · nyuma {behind}',
   'tip.aheadBusy': 'Inalinganisha tawi…',
   'tip.aheadFail': 'Imeshindwa kulinganisha tawi.',
+  'tip.upstreamNone': 'Haijachapishwa: haifuatilii tawi lolote la mbali',
+  'tip.upstreamGone': '{base} haipo tena kwenye hazina ya mbali',
   'tip.rules': 'Limelindwa: {list}',
   'rule.pr': 'linahitaji PR',
   'rule.prReviews': 'linahitaji PR yenye idhini: {n}',

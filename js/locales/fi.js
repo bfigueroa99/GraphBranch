@@ -314,6 +314,8 @@ GB.i18n.define('fi', {
   'tip.ahead': 'Verrattuna haaraan <code>{base}</code>: edellä {ahead} · jäljessä {behind}',
   'tip.aheadBusy': 'Verrataan haaraa…',
   'tip.aheadFail': 'Haaraa ei voitu verrata.',
+  'tip.upstreamNone': 'Julkaisematta: ei seuraa mitään etähaaraa',
+  'tip.upstreamGone': '{base} ei ole enää etätietovarastossa',
   'tip.rules': 'Suojattu: {list}',
   'rule.pr': 'vaatii PR:n',
   'rule.prReviews': 'vaatii PR:n, hyväksyntöjä: {n}',

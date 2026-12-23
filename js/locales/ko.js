@@ -314,6 +314,8 @@ GB.i18n.define('ko', {
   'tip.ahead': '<code>{base}</code> 대비: {ahead}개 앞섬 · {behind}개 뒤처짐',
   'tip.aheadBusy': '브랜치 비교 중…',
   'tip.aheadFail': '브랜치를 비교하지 못했습니다.',
+  'tip.upstreamNone': '게시되지 않음: 추적하는 원격 브랜치가 없습니다',
+  'tip.upstreamGone': '{base}은(는) 더 이상 원격에 없습니다',
   'tip.rules': '보호됨: {list}',
   'rule.pr': 'PR 필요',
   'rule.prReviews': 'PR 필요(승인: {n})',

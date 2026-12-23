@@ -344,6 +344,8 @@ GB.i18n.define('fa', {
   'tip.ahead': 'نسبت به <code>{base}</code>: {ahead} جلوتر · {behind} عقب‌تر',
   'tip.aheadBusy': 'در حال مقایسهٔ شاخه…',
   'tip.aheadFail': 'مقایسهٔ شاخه ممکن نشد.',
+  'tip.upstreamNone': 'منتشرنشده: هیچ شاخهٔ راه‌دوری را دنبال نمی‌کند',
+  'tip.upstreamGone': '{base} دیگر در مخزن راه‌دور وجود ندارد',
   'tip.rules': 'محافظت‌شده: {list}',
   'rule.pr': 'نیازمند PR',
   'rule.prReviews': 'نیازمند PR با تأیید: {n}',

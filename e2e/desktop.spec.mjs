@@ -883,7 +883,7 @@ test('la página no puede pedir carpetas que el usuario no eligió', async ({}, 
   expect(bad).toContain('unknown'); // el id se comprueba antes que lo demás
   const diff = await page.evaluate(() => window.GBDesktop.git.diff('0123456789ab', '--output=/tmp/x').then(() => null, (e) => e.message));
   expect(diff).toContain('unknown');
-  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['ages', 'ahead', 'branches', 'codeOwners', 'diff', 'files', 'isAncestor', 'log', 'onChange', 'pick', 'unwatch', 'watch']); // codeOwners: el CODEOWNERS de HEAD (ítem 246), solo con el id
+  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['ages', 'ahead', 'branches', 'codeOwners', 'diff', 'files', 'isAncestor', 'log', 'onChange', 'pick', 'unwatch', 'upstream', 'watch']); // codeOwners: el CODEOWNERS de HEAD (ítem 246), solo con el id
   await app.close();
 });
 

@@ -314,6 +314,8 @@ GB.i18n.define('ja', {
   'tip.ahead': '<code>{base}</code> と比べて: 先行 {ahead} · 遅れ {behind}',
   'tip.aheadBusy': 'ブランチを比較しています…',
   'tip.aheadFail': 'ブランチを比較できませんでした。',
+  'tip.upstreamNone': '未公開: 追跡しているリモートブランチはありません',
+  'tip.upstreamGone': '{base} はもうリモートにありません',
   'tip.rules': '保護: {list}',
   'rule.pr': 'PR が必要',
   'rule.prReviews': 'PR が必要（承認: {n}）',

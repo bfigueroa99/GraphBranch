@@ -314,6 +314,8 @@ GB.i18n.define('nb', {
   'tip.ahead': 'Sammenlignet med <code>{base}</code>: {ahead} foran · {behind} bak',
   'tip.aheadBusy': 'Sammenligner grenen…',
   'tip.aheadFail': 'Kunne ikke sammenligne grenen.',
+  'tip.upstreamNone': 'Ikke publisert: følger ingen ekstern gren',
+  'tip.upstreamGone': '{base} finnes ikke lenger på det eksterne lageret',
   'tip.rules': 'Beskyttet: {list}',
   'rule.pr': 'krever en PR',
   'rule.prReviews': 'krever en PR med godkjenninger: {n}',

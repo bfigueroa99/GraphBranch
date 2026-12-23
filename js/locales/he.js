@@ -354,6 +354,8 @@ GB.i18n.define('he', {
   'tip.ahead': 'לעומת <code>{base}</code>: {ahead} לפני · {behind} מאחור',
   'tip.aheadBusy': 'משווה את הענף…',
   'tip.aheadFail': 'לא ניתן היה להשוות את הענף.',
+  'tip.upstreamNone': 'לא פורסם: לא עוקב אחרי אף ענף מרוחק',
+  'tip.upstreamGone': '{base} כבר לא קיים במאגר המרוחק',
   'tip.rules': 'מוגן: {list}',
   'rule.pr': 'דורש PR',
   'rule.prReviews': 'דורש PR עם אישורים: {n}',

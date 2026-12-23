@@ -7679,3 +7679,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1331 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 469, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 469 · Expansión · Análisis
+
+- **Capacidad nueva: las galaxias de una carpeta local por antigüedad** (ítem 241 de la hoja de ruta). «Color por antigüedad» pinta cada planeta según hace cuánto cambió su archivo, en cinco tramos con su leyenda, y la lista dice la fecha. Sale de un solo `git log`; también en la demo.
+- **Pruebas que fallan sin la capacidad:** dos de `tools/local-git.test.mjs`, una de `tools/local.test.mjs`, un paso del smoke y una e2e de escritorio.
+- README: la función, Pruebas y Límites.
+- QA: con repos de fechas conocidas y con un clon superficial. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "heatmap color scale" → descartada: bfigueroa99/skillsf99@replica-design (reproduce el diseño de otra app; ya está en el repo)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `design-critique` (el color no va solo: la leyenda nombra los tramos y la lista dice cuándo cambió cada archivo); se saltó `security-review` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 241, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/469, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1333 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 470, expansión: ítem 366 (La rama remota que sigue cada rama local, Datos)

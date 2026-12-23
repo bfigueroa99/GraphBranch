@@ -314,6 +314,8 @@ GB.i18n.define('bn', {
   'tip.ahead': '<code>{base}</code>-এর তুলনায়: এগিয়ে {ahead} · পিছিয়ে {behind}',
   'tip.aheadBusy': 'ব্রাঞ্চ তুলনা করা হচ্ছে…',
   'tip.aheadFail': 'ব্রাঞ্চটি তুলনা করা যায়নি।',
+  'tip.upstreamNone': 'প্রকাশিত নয়: কোনো রিমোট ব্রাঞ্চ অনুসরণ করে না',
+  'tip.upstreamGone': '{base} আর রিমোটে নেই',
   'tip.rules': 'সুরক্ষিত: {list}',
   'rule.pr': 'PR লাগবে',
   'rule.prReviews': 'PR লাগবে, অনুমোদন: {n}',

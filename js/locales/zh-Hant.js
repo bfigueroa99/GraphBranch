@@ -314,6 +314,8 @@ GB.i18n.define('zh-Hant', {
   'tip.ahead': '與 <code>{base}</code> 相比：領先 {ahead} · 落後 {behind}',
   'tip.aheadBusy': '正在比較分支…',
   'tip.aheadFail': '無法比較該分支。',
+  'tip.upstreamNone': '未發布：沒有追蹤任何遠端分支',
+  'tip.upstreamGone': '遠端儲存庫中已沒有 {base}',
   'tip.rules': '受保護：{list}',
   'rule.pr': '需要 PR',
   'rule.prReviews': '需要 PR，核准數：{n}',

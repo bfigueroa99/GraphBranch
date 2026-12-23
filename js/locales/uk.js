@@ -324,6 +324,8 @@ GB.i18n.define('uk', {
   'tip.ahead': 'Відносно <code>{base}</code>: попереду {ahead} · позаду {behind}',
   'tip.aheadBusy': 'Порівняння гілки…',
   'tip.aheadFail': 'Не вдалося порівняти гілку.',
+  'tip.upstreamNone': 'Не опублікована: не відстежує віддалену гілку',
+  'tip.upstreamGone': '{base} більше немає у віддаленому репозиторії',
   'tip.rules': 'Захищена: {list}',
   'rule.pr': 'потрібен PR',
   'rule.prReviews': 'потрібен PR зі схваленнями: {n}',

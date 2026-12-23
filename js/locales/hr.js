@@ -318,6 +318,8 @@ GB.i18n.define('hr', {
   'tip.ahead': 'U odnosu na <code>{base}</code>: ispred {ahead} · iza {behind}',
   'tip.aheadBusy': 'Uspoređivanje grane…',
   'tip.aheadFail': 'Granu nije moguće usporediti.',
+  'tip.upstreamNone': 'Nije objavljena: ne prati nijednu udaljenu granu',
+  'tip.upstreamGone': '{base} više ne postoji na udaljenom repozitoriju',
   'tip.rules': 'Zaštićena: {list}',
   'rule.pr': 'traži PR',
   'rule.prReviews': 'traži PR s odobrenjima: {n}',

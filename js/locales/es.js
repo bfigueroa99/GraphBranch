@@ -314,6 +314,8 @@ GB.i18n.define('es', {
   'tip.ahead': 'Frente a <code>{base}</code>: {ahead} por delante · {behind} por detrás',
   'tip.aheadBusy': 'Comparando la rama…',
   'tip.aheadFail': 'No se pudo comparar la rama.',
+  'tip.upstreamNone': 'Sin publicar: no sigue a ninguna rama remota',
+  'tip.upstreamGone': '{base} ya no existe en el remoto',
   'tip.rules': 'Protegida: {list}',
   'rule.pr': 'pide un PR',
   'rule.prReviews': 'pide un PR con aprobaciones: {n}',

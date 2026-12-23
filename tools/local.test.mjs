@@ -62,6 +62,7 @@ function load() {
       log: (id, sha, exclude, count) => gitMain.log(id, sha, exclude, count),
       isAncestor: (id, a, b) => gitMain.isAncestor(id, a, b),
       ahead: (id, from, to) => (calls.ahead++, gitMain.ahead(id, from, to)),
+      upstream: (id, name) => gitMain.upstream(id, name),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -115,7 +116,7 @@ test('carga las ramas locales con su historia, sin red y sin enlaces a la web', 
   assert.equal(d.repo.local, true);
   assert.equal(src.givesReviews(), false, 'una carpeta local no tiene PRs ni revisiones');
   // lo cuenta git y no el /compare de GitHub (ítem 260): con red sería un rechazo, el `fetch` de aquí falla
-  assert.equal((await src.aheadBehind('feature/x')).base, 'main');
+  assert.equal((await src.aheadBehind('feature/x'))[0].base, 'main');
   assert.deepEqual([...d.branches.keys()].sort(), ['feature/x', 'main']);
   assert.equal(d.branches.get('main').isDefault, true);
   assert.equal(d.branches.get('feature/x').sha, c3);
@@ -207,13 +208,35 @@ test('por delante y por detrás de la rama por defecto (ítem 365): lo cuenta gi
   commit(dir, 'c.txt', 'c\n', 'cuatro');
   const { src, calls } = await open(dir);
   await settle(src, true);
-  assert.equal(src.givesAhead('main'), false);
   assert.equal(src.givesAhead('no-está'), false);
-  const r = await src.aheadBehind('rama');
+  const [r] = await src.aheadBehind('rama');
   assert.deepEqual({ ...r }, { base: 'main', ahead: 2, behind: 1 });
   await src.aheadBehind('rama');
   assert.equal(calls.ahead, 1);
   await assert.rejects(gitMain.ahead(src.id, '--all', r.base), /commit inválido/);
+});
+
+test('la remota que sigue una rama (ítem 366): cuánto falta publicar, si ya no existe o si nunca se publicó', async () => {
+  const origen = makeRepo();
+  commit(origen, 'README.md', 'hola\n', 'uno');
+  git(origen, 'branch', 'vieja');
+  const dir = `${origen}-clon`;
+  execFileSync('git', ['clone', '-q', origen, dir]);
+  git(dir, 'config', 'user.name', 'Ana');
+  git(dir, 'config', 'user.email', 'ana@example.com');
+  git(dir, 'checkout', '-q', 'vieja');
+  git(dir, 'checkout', '-q', '-b', 'mia', '--no-track', 'main');
+  git(dir, 'checkout', '-q', 'main');
+  commit(dir, 'a.txt', 'a\n', 'dos');
+  git(origen, 'branch', '-D', 'vieja');
+  git(dir, 'fetch', '-q', '--prune');
+  const { src } = await open(dir);
+  await settle(src, true);
+  const de = async (name) => JSON.parse(JSON.stringify(await src.aheadBehind(name)));
+  assert.deepEqual(await de('main'), [null, { base: 'origin/main', ahead: 1, behind: 0 }]);
+  assert.deepEqual(await de('vieja'), [{ base: 'main', ahead: 0, behind: 1 }, { base: 'origin/vieja', gone: true }]);
+  assert.deepEqual(await de('mia'), [{ base: 'main', ahead: 0, behind: 1 }, { none: true }]);
+  assert.equal(await gitMain.upstream(src.id, 'no-está'), null);
 });
 
 test('files: el árbol de la rama por defecto y lo que cambió en las demás, sin enlaces', async () => {

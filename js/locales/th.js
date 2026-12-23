@@ -314,6 +314,8 @@ GB.i18n.define('th', {
   'tip.ahead': 'เทียบกับ <code>{base}</code>: นำหน้า {ahead} · ตามหลัง {behind}',
   'tip.aheadBusy': 'กำลังเปรียบเทียบบรานช์…',
   'tip.aheadFail': 'เปรียบเทียบบรานช์ไม่ได้',
+  'tip.upstreamNone': 'ยังไม่เผยแพร่: ไม่ได้ติดตามสาขาระยะไกลใด',
+  'tip.upstreamGone': '{base} ไม่มีอยู่ในรีโมตแล้ว',
   'tip.rules': 'มีการป้องกัน: {list}',
   'rule.pr': 'ต้องมี PR',
   'rule.prReviews': 'ต้องมี PR พร้อมการอนุมัติ: {n}',

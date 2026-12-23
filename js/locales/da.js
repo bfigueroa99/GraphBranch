@@ -314,6 +314,8 @@ GB.i18n.define('da', {
   'tip.ahead': 'I forhold til <code>{base}</code>: foran {ahead} · bagud {behind}',
   'tip.aheadBusy': 'Sammenligner branchen…',
   'tip.aheadFail': 'Branchen kunne ikke sammenlignes.',
+  'tip.upstreamNone': 'Ikke udgivet: følger ingen fjerngren',
+  'tip.upstreamGone': '{base} findes ikke længere på fjernlageret',
   'tip.rules': 'Beskyttet: {list}',
   'rule.pr': 'kræver en PR',
   'rule.prReviews': 'kræver en PR med godkendelser: {n}',

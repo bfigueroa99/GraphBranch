@@ -314,6 +314,8 @@ GB.i18n.define('vi', {
   'tip.ahead': 'So với <code>{base}</code>: trước {ahead} · sau {behind}',
   'tip.aheadBusy': 'Đang so sánh nhánh…',
   'tip.aheadFail': 'Không thể so sánh nhánh.',
+  'tip.upstreamNone': 'Chưa xuất bản: không theo dõi nhánh từ xa nào',
+  'tip.upstreamGone': '{base} không còn trên kho từ xa',
   'tip.rules': 'Được bảo vệ: {list}',
   'rule.pr': 'cần PR',
   'rule.prReviews': 'cần PR với số phê duyệt: {n}',

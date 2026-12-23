@@ -318,6 +318,8 @@ GB.i18n.define('ro', {
   'tip.ahead': 'Față de <code>{base}</code>: {ahead} înainte · {behind} în urmă',
   'tip.aheadBusy': 'Se compară ramura…',
   'tip.aheadFail': 'Ramura nu a putut fi comparată.',
+  'tip.upstreamNone': 'Nepublicată: nu urmărește nicio ramură la distanță',
+  'tip.upstreamGone': '{base} nu mai există pe depozitul la distanță',
   'tip.rules': 'Protejată: {list}',
   'rule.pr': 'cere un PR',
   'rule.prReviews': 'cere un PR cu aprobări: {n}',

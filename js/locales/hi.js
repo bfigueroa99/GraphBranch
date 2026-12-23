@@ -314,6 +314,8 @@ GB.i18n.define('hi', {
   'tip.ahead': '<code>{base}</code> की तुलना में: {ahead} आगे · {behind} पीछे',
   'tip.aheadBusy': 'ब्रांच की तुलना हो रही है…',
   'tip.aheadFail': 'ब्रांच की तुलना नहीं हो सकी।',
+  'tip.upstreamNone': 'प्रकाशित नहीं: किसी रिमोट ब्रांच को ट्रैक नहीं करती',
+  'tip.upstreamGone': '{base} अब रिमोट पर मौजूद नहीं है',
   'tip.rules': 'सुरक्षित: {list}',
   'rule.pr': 'PR ज़रूरी',
   'rule.prReviews': 'PR ज़रूरी, स्वीकृतियाँ: {n}',

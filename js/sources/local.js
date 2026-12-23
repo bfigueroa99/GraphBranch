@@ -214,10 +214,19 @@
       return this.activity('push', { ...base, title: M('act.pushNew', { n: count || 1, name }) });
     }
 
-    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 365): aquí lo cuenta git. */
+    /** Por delante y por detrás, en la ficha de una rama: de la rama por defecto (ítem 365) y de la remota que sigue, o si
+        falta publicarla (ítem 366). Aquí lo cuenta git. La de una remota cambia con cada fetch: no se guarda. */
     givesAhead(name) {
+      return typeof this.git?.ahead === 'function' && this.data.branches.has(name);
+    }
+
+    async aheadBehind(name) {
+      if (!this.givesAhead(name)) return null;
       const { repo, branches } = this.data;
-      return typeof this.git?.ahead === 'function' && name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
+      // si una de las dos falla, la otra se dice igual
+      const lines = await Promise.allSettled([name !== repo.defaultBranch && branches.has(repo.defaultBranch) ? super.aheadBehind(name) : null, this.call('upstream', name)]);
+      if (lines.every((l) => l.status === 'rejected')) throw lines[1].reason;
+      return lines.map((l) => l.value ?? null);
     }
 
     askAhead(from, to) {

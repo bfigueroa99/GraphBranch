@@ -53,9 +53,17 @@ test('labelFade: lejos se atenúa, pero el nombre de una rama y la fecha de un d
   assert.match(css, /\.g3-day \{[^}]*color: var\(--ink-2\)/, 'la fecha, con una tinta que aguanta atenuarse');
 });
 
+test('headWidth: el ancho de una etiqueta cuenta todo lo que muestra, también el estado del CI', () => {
+  ctx.window.GB.graphShared = { measure: (s) => s.length * 7, LABEL_FONT: '', SMALL_FONT: '', CI_MARK: { success: '✓' } };
+  assert.equal(G.headWidth({ name: 'main' }), 61);
+  assert.equal(G.headWidth({ name: 'main', pr: '#36', ci: 'success', pinned: true }), 61 + 27 + 13 + 13);
+  const alto = /\.g3-head \{[^}]*?height: (\d+)px/.exec(readFileSync(join(root, 'css', 'styles.css'), 'utf8'))[1];
+  assert.match(src('graph3d.js'), new RegExp(`const HEAD_H = ${alto};`), 'el alto, el del CSS');
+});
+
 test('labelOffset: la etiqueta queda fuera de su propia esfera en cualquier dirección, por grande que se vea', () => {
   const w = 84;
-  const h = 22;
+  const h = 24;
   for (const rr of [2, 10, 39, 80]) {
     for (let a = 0; a < 360; a += 7.5) {
       const dx = Math.cos((a * Math.PI) / 180);

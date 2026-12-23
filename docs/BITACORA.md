@@ -6532,3 +6532,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1188 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 393, expansión: ítem 279 (El grafo 2D en SVG, Salidas)
+
+### 2026-12-23 · Iteración 393 · Expansión · Salidas
+
+- **Capacidad nueva: el grafo 2D en SVG** (ítem 279 de la hoja de ruta). Un botón junto a la cámara, y la paleta de comandos, guardan lo que se ve en 2D como imagen vectorial, para ampliarla o editarla. El archivo se escribe de cero, con los colores resueltos y sin scripts, enlaces ni estilos. Los textos, en los 40 idiomas.
+- **De paso:** la paleta ya no ofrece guardar la imagen cuando el grafo no se ve (la vista de agentes y la de todos los repos), donde fallaba en silencio; y en el Replay la franja lleva la fecha del momento que se ve, también en el PNG.
+- **Pruebas que fallan sin la capacidad:** el paso del smoke que abre el archivo solo y compara cada commit con la app, un color a media animación y un texto con HTML; el de la paleta con los agentes a la vista; y la e2e de escritorio.
+- README: la función, los controles, Pruebas, Límites, Seguridad y Estructura.
+- QA: el archivo en claro, en oscuro y en árabe, igual que la app; auditoría: con la puerta. Sin probar: Firefox, y el panel de VS Code. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "svg export vector" → descartadas: bfigueroa99/skillsf99@cost-export (costos) y bfigueroa99/skillsf99@vector-search (búsqueda por vectores)
+- Guías: ninguna: sigue a Guardar imagen.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (colores `oklab()` sin resolver a media animación), 1 MEDIUM y 5 LOW (6 arreglados; Firefox queda sin probar) · verificación=—
+- Reclamo: loop/393, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1188 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 394, expansión: ítem 215 (Perfiles de cuentas de GitHub, Fuentes)

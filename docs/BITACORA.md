@@ -7800,3 +7800,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1360 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 477, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 477 · Expansión · Datos
+
+- **Capacidad nueva: la rama remota que sigue cada rama local** (ítem 366 de la hoja de ruta). Otra línea de la ficha dice cuánto falta publicar y cuánto traer, si la remota ya no existe o si la rama nunca se publicó. Es lo que se sabía en el último `git fetch`. Los textos están en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+- README: la función.
+- QA: en la app de escritorio, con las e2e; tras la puerta solo cambió el número del ítem en los comentarios y en el nombre de la prueba. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "git upstream tracking" → descartada: bfigueroa99/skillsf99@git-workflow-and-versioning (es de cómo ordenar commits y versiones)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `ux-copy` («Sin publicar: no sigue a ninguna rama remota» dice qué pasa y por qué, sin jerga de `upstream`); se saltó `journey-mapping` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: el nombre de una rama podía leerse como patrón y un fallo de una cuenta tapaba la otra, arreglados · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 366, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/477, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1361 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 478, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

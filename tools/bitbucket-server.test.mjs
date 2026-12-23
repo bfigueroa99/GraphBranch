@@ -429,3 +429,12 @@ test('quién tocó un archivo y el filtro por ruta (ítem 341): los commits que 
   assert.deepEqual([...(await src.commitsByPath('src'))], [head]);
   assert.equal(await src.fileBlame('a.js', head), null);
 });
+
+test('por delante y por detrás en un Bitbucket propio (ítem 344): los commits de cada lado', async () => {
+  const bb = repo();
+  const { src } = connect(bb);
+  await src.cycle();
+  const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
+  bb.override = (path) => (path.includes(`until=${f}&since=${m}`) ? { body: { values: [{}, {}] } } : path.includes(`until=${m}&since=${f}`) ? { body: { values: [] } } : null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 2, behind: 0, cap: 100 });
+});

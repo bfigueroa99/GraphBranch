@@ -342,6 +342,13 @@
       return data ? Number(data.total_commits) || (data.commits || []).length : null;
     }
 
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 344). El servidor los cuenta todos. */
+    async askAhead(from, to) {
+      const [ahead, behind] = await Promise.all([this.ahead(from, to), this.ahead(to, from)]);
+      if (ahead === null || behind === null) throw this.notFound();
+      return { ahead, behind };
+    }
+
     async branchMoved(name, from, to) {
       const { commits } = this.data;
       const head = commits.get(to);

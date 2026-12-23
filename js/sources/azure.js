@@ -293,6 +293,15 @@
       return data ? (data.value || []).length : null;
     }
 
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 344): Azure los cuenta en una consulta. */
+    async askAhead(from, to) {
+      const name = [...this.data.branches].find(([, b]) => b.sha === to)?.[0];
+      const { data } = await this.api(`${this.base}/stats/branches?name=${enc(name || '')}&baseVersionDescriptor.versionType=commit&baseVersionDescriptor.version=${enc(from)}`);
+      if (!Number.isInteger(data?.aheadCount) || !Number.isInteger(data?.behindCount)) throw new Error('/stats/branches sin aheadCount ni behindCount');
+      if (data.commit?.commitId && data.commit.commitId !== to) throw new Error('la rama se movió: la cifra es de otra punta'); // no se guarda: se pide otra vez al abrir la ficha
+      return { ahead: data.aheadCount, behind: data.behindCount };
+    }
+
     async branchMoved(name, from, to) {
       const { commits } = this.data;
       const head = commits.get(to);

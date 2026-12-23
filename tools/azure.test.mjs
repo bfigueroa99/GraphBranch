@@ -506,3 +506,14 @@ test('quién tocó un archivo y el filtro por ruta (ítem 342): los commits que 
   assert.deepEqual([...(await src.commitsByPath('src'))], [head]);
   assert.equal(await src.fileBlame('a.js', head), null);
 });
+
+test('por delante y por detrás en Azure DevOps (ítem 344): los cuenta el servidor, en una consulta', async () => {
+  const az = repo();
+  const { src } = connect(az);
+  await src.cycle();
+  const m = src.data.branches.get('main').sha;
+  az.override = (path) => (path.includes('/stats/branches?name=feature&') && path.includes(`.version=${m}`) ? { body: { name: 'feature', aheadCount: 7, behindCount: 2 } } : null);
+  const antes = az.calls.length;
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 7, behind: 2 });
+  assert.equal(az.calls.length - antes, 1);
+});

@@ -198,6 +198,8 @@
     voice: $('#voice'),
     voiceField: $('#voice-field'),
     voiceHelp: $('#voice-help'),
+    quietFrom: $('#quiet-from'),
+    quietTo: $('#quiet-to'),
     settingsCancel: $('#settings-cancel'),
   };
 
@@ -357,7 +359,7 @@
       onGalaxyChange: (on) => setPressed(el.galaxyBtn, on),
       onScan: () => feed.sound && feed.synth.discover('scan', null, 0),
       // el espacio tiene su zumbido de fondo, en la nota de la galaxia en la que se está
-      onAmbience: (level, name) => feed.synth.drone(feed.sound ? level : 0, name),
+      onAmbience: (level, name) => feed.synth.drone(feed.sound && !isQuiet() ? level : 0, name),
       // el hiperimpulsor: la carga que sube y el golpe del salto
       onJump: (kind, name) => feed.sound && feed.synth.hyper(kind, name),
     });
@@ -454,7 +456,7 @@
   // los avisos en voz alta (js/voice.js, ítem 300): apagados, y solo con una voz instalada en el equipo
   const voice =
     !EMBED && !HOST && window.speechSynthesis && window.SpeechSynthesisUtterance
-      ? GB.voice.speaker({ synth: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance, lang: () => i18n.locale, region: () => navigator.language, more: (n) => t('toast.more', { n }) })
+      ? GB.voice.speaker({ synth: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance, lang: () => i18n.locale, region: () => navigator.language, more: (n) => t('toast.more', { n }), quiet: () => isQuiet() })
       : null;
   let voiceOn = !!voice && U.store.get('voice', false) === true;
   function showVoice() {
@@ -469,7 +471,19 @@
   voice?.ready(); // el navegador arma la lista de voces recién al pedirla la primera vez
   if (voice) window.speechSynthesis.addEventListener?.('voiceschanged', () => $('#settings').open && showVoice());
 
+  // las horas sin avisos (ítem 305), por el reloj de este equipo: { from, to } en «HH:MM», o null sin ellas
+  let quietHours = U.store.get('quiet', null);
+  window.addEventListener('storage', () => (quietHours = U.store.get('quiet', null))); // elegidas en otra pestaña, valen también aquí
+  const isQuiet = () => U.inHours(quietHours?.from, quietHours?.to);
+  // con una sola de las dos no hay horario: al guardar, el navegador pide la que falta
+  const pairQuiet = () => {
+    el.quietFrom.required = !!el.quietTo.value;
+    el.quietTo.required = !!el.quietFrom.value;
+  };
+  for (const input of [el.quietFrom, el.quietTo]) input.addEventListener('input', pairQuiet);
+
   const feed = new GB.Feed({
+    quiet: isQuiet,
     // en modo TV la oye toda la sala: habla solo si ahí se encendió el sonido
     onAlert: (acts) => voiceOn && (!tv.on || feed.sound) && voice.say(acts.map((a) => ({ text: [feed.repoOf(a), i18n.text(a.title), i18n.text(a.detail)].filter(Boolean).join('. '), rank: GB.Feed.rank(a) }))),
     list: $('#feed'),
@@ -1956,7 +1970,7 @@
       graph.update(L, gctx); // solo la vista a la vista: la otra se pone al día al cambiar
       if (!acts.length) return;
       graph.celebrate(acts);
-      if (feed.sound) feed.synth.play(acts, feed.panOf);
+      if (feed.sound && !(tv.attract && isQuiet())) feed.synth.play(acts, feed.panOf); // el de ambiente del modo TV lo lanza la app, no una persona
     },
     onExit: () => {
       tv.attract = false;
@@ -2230,7 +2244,7 @@
     if (now - lastParty < 6000) return;
     lastParty = now;
     if (graph === graph3d && graph3d.motion && !replay.active) graph3d.fireworks();
-    if (feed.sound) feed.synth.play([{ kind: 'release', time: now }]);
+    if (feed.sound && !isQuiet()) feed.synth.play([{ kind: 'release', time: now }]);
   }
 
   function flashClass(node, cls) {
@@ -5685,6 +5699,9 @@
     el.marks.checked = settings.marks;
     el.voice.checked = voiceOn;
     showVoice();
+    el.quietFrom.value = quietHours?.from || '';
+    el.quietTo.value = quietHours?.to || '';
+    pairQuiet();
     // el sitio de Jira es del repo a la vista (ítem 244): sin repo, el campo no se ve
     el.jiraField.hidden = !active || allOn;
     el.jiraRepo.textContent = active && !allOn ? nameOf(active) : '';
@@ -5997,6 +6014,10 @@
       if (voiceOn) voice.say([{ text: t('settings.voiceSample') }]);
       else voice.stop();
     }
+    const quietBefore = JSON.stringify(quietHours);
+    quietHours = el.quietFrom.value && el.quietTo.value ? { from: el.quietFrom.value, to: el.quietTo.value } : null;
+    const quietChanged = JSON.stringify(quietHours) !== quietBefore;
+    if (quietChanged) U.store.set('quiet', quietHours);
     if (desktop) {
       const failed = (err) => console.error('No se pudo guardar el token:', err);
       desktop.setToken(settings.token).then(showTokenWhere, failed);
@@ -6038,9 +6059,10 @@
     // nada, todo, como dice el botón
     const changed = (tab) =>
       settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
-    if (voiceChanged && !realTabs().some(changed)) return; // encender la voz no pide nada
-    if (realTabs().length) reconnectAll(realTabs().some(changed) ? changed : undefined);
-    else el.tokenBanner.hidden = true;
+    // encender la voz o elegir las horas no pide nada
+    if ((voiceChanged || quietChanged) && !realTabs().some(changed) && settings.token === before.token) return;
+    if (realTabs().length && (realTabs().some(changed) || !(voiceChanged || quietChanged))) reconnectAll(realTabs().some(changed) ? changed : undefined);
+    else if (!realTabs().length) el.tokenBanner.hidden = true;
     // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida
     if (!settings.token) U.store.set('mine', null);
     else if (settings.token !== before.token) connectAccount({ auto: true });

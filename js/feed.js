@@ -65,7 +65,7 @@
   const detailOf = (a) => i18n.text(a.detail);
 
   class Feed {
-    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive, onAlert }) {
+    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive, onAlert, quiet = () => false }) {
       this.list = list;
       this.empty = empty;
       this.chipsEl = chips;
@@ -73,6 +73,7 @@
       this.countEl = count;
       this.onSelect = onSelect;
       this.onAlert = onAlert; // los avisos que pasan los filtros, los más graves primero (la voz: js/voice.js)
+      this.quiet = quiet; // en las horas sin avisos (ítem 305): ni sonido, ni voz, ni notificaciones del sistema; el panel, el globo en la página y la cuenta del título siguen
       this.onLive = onLive; // llegó actividad en vivo (cuántas): el panel plegado la cuenta
       this.items = [];
       this.els = new Map();
@@ -281,12 +282,13 @@
       const shown = loud.length > 3 ? loud.slice(0, 2) : loud;
       for (const a of [...shown].reverse()) this.toast(a);
       if (loud.length > 3) this.summaryToast(loud.length - 2);
-      if (loud.length) this.onAlert?.(loud);
-      if (this.sound && loud.length) this.synth.play(loud, this.panOf);
+      const quiet = this.quiet();
+      if (loud.length && !quiet) this.onAlert?.(loud);
+      if (this.sound && loud.length && !quiet) this.synth.play(loud, this.panOf);
       if (document.hidden) {
         this.unread += acts.length;
         this.updateTitle();
-        if (this.notify) this.systemNotify(ranked);
+        if (this.notify && !quiet) this.systemNotify(ranked);
       }
     }
 

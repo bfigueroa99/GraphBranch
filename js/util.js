@@ -292,6 +292,19 @@ window.GB = window.GB || {};
     STATUS_KEYS[s?.state] ||
     null;
 
+  /** Si `now` cae en las horas [from, to) del reloj de este equipo, cada una «HH:MM» (ítem 305: horas sin avisos). Cruza la
+      medianoche cuando `to` es menor. Las dos iguales son el día entero. Sin las dos o con una que no se entiende, no. */
+  U.inHours = (from, to, now = new Date()) => {
+    const min = (s) => {
+      const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(s ?? ''));
+      return m ? m[1] * 60 + +m[2] : NaN;
+    };
+    const [a, b] = [min(from), min(to)];
+    const n = now.getHours() * 60 + now.getMinutes();
+    if (Number.isNaN(a) || Number.isNaN(b)) return false;
+    return a < b ? n >= a && n < b : n >= a || n < b;
+  };
+
   /** localStorage envuelto: puede no existir o lanzar (modo privado, sandbox). Un valor guardado que no es
       del tipo del `fallback` (lista, texto, número, booleano) está corrupto: se devuelve el `fallback`. */
   U.store = {

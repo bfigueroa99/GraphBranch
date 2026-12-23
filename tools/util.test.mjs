@@ -176,3 +176,17 @@ test('U.prSize y U.prSizeText (ítem 254): solo tres enteros de 0 en adelante, y
   // en árabe o en hebreo los signos sin número delante se irían al otro lado: van entre U+2066 y U+2069
   assert.equal(text, '\u2066+120 −8\u2069 · 4 files');
 });
+
+test('U.inHours: un horario del reloj del equipo, también si cruza la medianoche (ítem 305)', () => {
+  const U = load({});
+  const a = (h, m = 0) => new Date(2026, 11, 23, h, m);
+  const dentro = (from, to) => [0, 6, 8, 12, 21, 22, 23].filter((h) => U.inHours(from, to, a(h)));
+  assert.deepEqual(dentro('22:00', '08:00'), [0, 6, 22, 23], 'de noche, y a las 8 en punto ya avisa');
+  assert.deepEqual(dentro('08:00', '21:30'), [8, 12, 21]);
+  assert.equal(U.inHours('08:00', '21:30', a(21, 29)), true);
+  assert.equal(U.inHours('08:00', '21:30', a(21, 30)), false);
+  assert.deepEqual(dentro('00:00', '06:00'), [0]);
+  assert.deepEqual(dentro('22:00', '00:00'), [22, 23]);
+  assert.equal(dentro('22:00', '22:00').length, 7, 'de una hora a la misma, el día entero');
+  for (const [f, t] of [['', ''], [undefined, undefined], ['22:00', ''], ['25:00', '08:00'], ['9:00', '10:00'], [22, 8]]) assert.deepEqual(dentro(f, t), [], `${f}-${t}`);
+});

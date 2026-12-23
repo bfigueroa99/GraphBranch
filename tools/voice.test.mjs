@@ -50,7 +50,8 @@ test('habla de a una vez: lo que llega mientras tanto se junta, y si algo se tra
     }
   }
   const a = (text, rank = 0) => ({ text, rank });
-  const quien = speaker({ synth, Utterance, lang: () => 'es', region: () => '', more: (n) => `${n} más` });
+  let callada = false;
+  const quien = speaker({ synth, Utterance, lang: () => 'es', region: () => '', more: (n) => `${n} más`, quiet: () => callada });
   assert.equal(quien.ready(), true);
   quien.say([a('uno')]);
   quien.say([a('dos'), a('tres')]);
@@ -83,6 +84,12 @@ test('habla de a una vez: lo que llega mientras tanto se junta, y si algo se tra
   quien.say([a('b'), a('c'), a('d'), a('falló', 3)]);
   dichas[3].onend();
   assert.equal(dichas[4].text, 'falló. b. 2 más', 'lo grave primero, aunque llegue al final');
+  quien.say([a('tarde')]);
+  callada = true;
+  dichas[4].onend();
+  assert.equal(dichas.length, 5, 'lo que esperaba turno al empezar las horas sin avisos ya no se dice');
+  callada = false;
+  quien.say([a('otra')]);
   synth.speaking = true; // un navegador que dice que habla para siempre
   for (let i = 0; i < 6; i++) t.mock.timers.tick(30_000);
   assert.equal(cortes, 3, 'tampoco lo traba');

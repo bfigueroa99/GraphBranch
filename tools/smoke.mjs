@@ -7142,6 +7142,31 @@ if (seccion('Avisos en voz alta'))
     await page.waitForFunction((n) => window.__dicho.length > n, antes, { timeout: T(40000) });
     await page.keyboard.press('Escape');
   });
+  await step(page, 'en las horas sin avisos (ítem 305) no habla ni notifica, y lo que llega queda en el panel; vacías, vuelve', async () => {
+    const hora = (min) => page.evaluate((m) => new Date(Date.now() + m * 60000).toTimeString().slice(0, 5), min);
+    await clickMas(page, '#settings-btn');
+    await page.fill('#quiet-from', await hora(-60));
+    await page.click('#settings-form [type=submit]');
+    if (!(await page.$('#settings[open]')) || !(await page.$('#quiet-to:invalid'))) throw new Error('con una sola hora, guarda igual');
+    await page.fill('#quiet-to', await hora(60));
+    await page.click('#settings-form [type=submit]');
+    const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('graphbranch:quiet')));
+    if (!/^\d\d:\d\d$/.test(guardado?.from) || !/^\d\d:\d\d$/.test(guardado?.to)) throw new Error(`guardó ${JSON.stringify(guardado)}`);
+    await page.waitForTimeout(500); // lo que ya estaba dicho
+    const antes = (await dicho()).length;
+    const primero = () => page.$eval('#feed .act', (e) => e.textContent);
+    const panel = await primero();
+    await page.waitForFunction((t) => document.querySelector('#feed .act').textContent !== t, panel, { timeout: T(40000) });
+    await page.waitForTimeout(300);
+    if ((await dicho()).length !== antes) throw new Error(`habló en las horas sin avisos: ${JSON.stringify((await dicho()).slice(antes))}`);
+    await clickMas(page, '#settings-btn');
+    if ((await page.inputValue('#quiet-from')) !== guardado.from) throw new Error('Ajustes no recuerda la hora');
+    await page.fill('#quiet-from', '');
+    await page.fill('#quiet-to', '');
+    await page.click('#settings-form [type=submit]');
+    if (await page.evaluate(() => localStorage.getItem('graphbranch:quiet'))) throw new Error('vacías, no se olvidan');
+    await page.waitForFunction((n) => window.__dicho.length > n, antes, { timeout: T(40000) });
+  });
   await step(page, 'se recuerda al recargar, y sin una voz del equipo en el idioma de la app no habla y Ajustes lo dice', async () => {
     await page.goto(`${base}/index.html?lang=es`);
     await loaded(page);

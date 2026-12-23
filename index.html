@@ -731,6 +731,14 @@
       <label class="marks-toggle"><input type="checkbox" id="voice" aria-describedby="voice-help"> <span data-i18n="settings.voice">Read alerts aloud</span></label>
       <p class="help" id="voice-help" role="status"></p>
     </div>
+    <fieldset class="field hooks" id="quiet-field" aria-describedby="quiet-help">
+      <legend data-i18n="settings.quiet">Quiet hours</legend>
+      <div class="grid2">
+        <label><span data-i18n="settings.quietFrom">From</span><input type="time" id="quiet-from"></label>
+        <label><span data-i18n="settings.quietTo">To</span><input type="time" id="quiet-to"></label>
+      </div>
+      <p class="help" id="quiet-help" data-i18n="settings.quietHelp">Between these times nothing makes a sound, the voice stays silent and no system notifications arrive; whatever happens stays in the activity panel. Uses this computer’s clock. Leave both empty to always be alerted.</p>
+    </fieldset>
     <label class="marks-toggle"><input type="checkbox" id="marks"> <span data-i18n="settings.marks">Show tags and deployment environments</span></label>
     <p class="help" data-i18n="settings.marksHelp">Flags on tagged commits and a plate on the commit each environment (production, staging) runs. Two more requests when a repository opens, then two every 15 minutes.</p>
     <p class="help" data-i18n-html="settings.branchesHelp">GraphBranch shows every branch of the repo, the most active ones closest to the default branch. On large repos they appear gradually, most active first. Pinned branches (click a branch → <strong>Pin</strong>) go right below the default branch, even with a filter. Use the graph filter to focus on a prefix, for example <code>release/</code>.</p>

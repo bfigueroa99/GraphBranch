@@ -40,3 +40,16 @@ test('el panel lee el sitio de Jira de cada repo una vez por dibujado, no una po
   feed.render();
   assert.equal(leidos.length, 4, 'otro dibujado los vuelve a leer: el sitio pudo cambiar');
 });
+
+test('en las horas sin avisos (ítem 305) no suena, no habla ni notifica; el globo y la cuenta del título siguen', () => {
+  const GB = { U: { store: { get: () => null } }, i18n: { t: (k) => k, text: (x) => x } };
+  vm.runInNewContext(readFileSync(new URL('../js/feed.js', import.meta.url), 'utf8'), { window: { GB }, document: { hidden: true } });
+  const corre = (quiet) => {
+    const hecho = [];
+    const feed = Object.assign(Object.create(GB.Feed.prototype), { filters: { has: () => true }, sound: true, notify: true, unread: 0, quiet: () => quiet, onAlert: () => hecho.push('voz'), synth: { play: () => hecho.push('sonido') }, systemNotify: () => hecho.push('notificación'), toast: () => hecho.push('globo'), updateTitle: () => hecho.push('título') });
+    feed.alert([{ id: '1', kind: 'push', title: 'x', time: 1 }]);
+    return [hecho.sort(), feed.unread];
+  };
+  assert.deepEqual(corre(false), [['globo', 'notificación', 'sonido', 'título', 'voz'], 1]);
+  assert.deepEqual(corre(true), [['globo', 'título'], 1]);
+});

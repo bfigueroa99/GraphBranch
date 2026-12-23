@@ -6658,3 +6658,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1197 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 401, expansión: ítem 288 (Visitas y clones del repo, Análisis)
+
+### 2026-12-23 · Iteración 401 · Expansión · Análisis
+
+- **Capacidad nueva: visitas y clones del repo** (ítem 288 de la hoja de ruta). Al abrir la salud con un token que puede leerlo: cuántas visitas y clones en los últimos 14 días, cuántos únicos, cada día y los 5 sitios de los que más llegan. Sin ese permiso, una sola consulta y la sección no sale. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, «visitas y clones», con la API simulada (también el 403), y dos pasos del smoke.
+- README: la función, el permiso del token, Pruebas y Límites (GitHub guarda solo 14 días y GraphBranch no los acumula).
+- QA: la sección en la demo y en un repo simulado; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "github traffic analytics" → descartada: bfigueroa99/skillsf99@github-ops (opera un repositorio con gh)
+- Guías: ninguna: usa el mismo camino que los lenguajes y las descargas.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 2 LOW (la prueba a medianoche UTC y la fecha en UTC+13), arreglados · verificación=—
+- Reclamo: loop/401, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1199 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 402, expansión: ítem 294 (El resumen de más de una semana, Salidas)

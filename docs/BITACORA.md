@@ -6214,3 +6214,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1139 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 372, expansión: ítem 262 (Perfil de comunidad del repo, Análisis)
+
+### 2026-12-22 · Iteración 372 · Expansión · Análisis
+
+- **Capacidad nueva: el perfil de comunidad del repo** (ítem 262 de la hoja de ruta). Al abrir la salud de un repo público de GitHub, una sección dice qué archivos recomendados para contribuir encontró GitHub (README, licencia, guía, código de conducta, plantillas de issue y de PR), cuáles no, y el porcentaje que calcula; si falta algo, enlaza la página donde GitHub los explica. Es una consulta a `/community/profile`, con token o sin él, no más de una cada 15 minutos. En un fork, un repo privado u otra fuente no se pide. Un fallo lo dice. La demo trae el suyo. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, «comunidad (ítem 262)…» (lo que hay y lo que falta, dos aperturas, un fallo que se reintenta, 403 y 404, privado, fork, la cuota), `tools/health.test.mjs`, y el paso de los hitos del smoke, en la demo y con GitHub simulado.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: la API de verdad con este mismo repo (42 %: README, licencia y descripción); auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "github community profile health files" → descartadas: bfigueroa99/skillsf99@github-ops (gestiona un repo con la CLI gh), bfigueroa99/skillsf99@documentation-and-adrs (escribe documentación, no mide la que hay)
+- Guías: ninguna: sigue a los hitos (ítem 236) y al CI (ítem 259) en la salud.
+- OMC: plan=— · revisión=7 hallazgos (5 arreglados, 2 dichos), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: MEDIUM, el enlace salía aunque no faltara nada; LOW, Gerrit y Hugging Face heredaban la consulta, un fork la gastaba, la cuota sin prueba, dos traducciones y «falta» por «GitHub no encontró»; dichos: un fallo se muestra, como en los hitos, y la consulta va sin ETag · verificación=—
+- Reclamo: loop/372, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1140 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 373, expansión: ítem 263 (`bisect` en la práctica de git, Público)

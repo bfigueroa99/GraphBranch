@@ -589,5 +589,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: con la vista conjunta recordada, el acceso de los agentes abría el tablero tapado; y un `?all=1` con un solo repo ya no se abre encima de la práctica. · verificación=—
 - Reclamo: loop/421, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1246 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 422, expansión: ítem 297 (Secretos expuestos: cuántas alertas hay abiertas, Datos)

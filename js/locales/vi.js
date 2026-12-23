@@ -768,6 +768,7 @@ GB.i18n.define('vi', {
   'health.milestoneNoDue': 'không có hạn',
   'health.milestonesMore': 'GitHub có {n} cột mốc đang mở: đây là {shown} cột mốc có hạn gần nhất.',
   'health.milestonesMany': 'GitHub có hơn {n} cột mốc đang mở: đây là {shown} cột mốc có hạn gần nhất.',
+  'health.milestonesHere': '{shown} trong {n} cột mốc đang mở, hạn gần nhất trước.',
   'health.milestonesError': 'Không đọc được các cột mốc. Sẽ thử lại vào lần tới bạn mở bảng này.',
   'health.milestonesIcs': 'Lưu ngày vào lịch (.ics)',
   'health.milestonesIcsDone': 'Cột mốc đã lưu ({n}): {file}',

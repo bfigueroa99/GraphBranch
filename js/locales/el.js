@@ -768,6 +768,7 @@ GB.i18n.define('el', {
   'health.milestoneNoDue': 'χωρίς ημερομηνία',
   'health.milestonesMore': 'Στο GitHub υπάρχουν {n} ανοιχτά: εδώ τα {shown} με την πιο κοντινή ημερομηνία.',
   'health.milestonesMany': 'Στο GitHub υπάρχουν πάνω από {n} ανοιχτά: εδώ τα {shown} με την πιο κοντινή ημερομηνία.',
+  'health.milestonesHere': '{shown} από {n} ανοιχτά, πρώτα όσα έχουν την πιο κοντινή ημερομηνία.',
   'health.milestonesError': 'Δεν ήταν δυνατή η ανάγνωση των ορόσημων. Θα ξαναδοκιμαστεί την επόμενη φορά που θα ανοίξετε αυτόν τον πίνακα.',
   'health.milestonesIcs': 'Αποθήκευση των ημερομηνιών σε ημερολόγιο (.ics)',
   'health.milestonesIcsDone': 'Αποθηκευμένα ορόσημα ({n}): {file}',

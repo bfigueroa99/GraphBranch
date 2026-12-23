@@ -768,6 +768,7 @@ GB.i18n.define('ja', {
   'health.milestoneNoDue': '期限なし',
   'health.milestonesMore': 'GitHub には未完了が {n} 件あります。ここには期限が近い {shown} 件を表示しています。',
   'health.milestonesMany': 'GitHub には未完了が {n} 件以上あります。ここには期限が近い {shown} 件を表示しています。',
+  'health.milestonesHere': '未完了 {n} 件のうち {shown} 件を期限の近い順に表示しています。',
   'health.milestonesError': 'マイルストーンを読み込めませんでした。次にこのパネルを開いたときに再試行します。',
   'health.milestonesIcs': '期日をカレンダーに保存 (.ics)',
   'health.milestonesIcsDone': '保存したマイルストーン ({n}): {file}',

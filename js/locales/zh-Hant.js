@@ -768,6 +768,7 @@ GB.i18n.define('zh-Hant', {
   'health.milestoneNoDue': '無截止日期',
   'health.milestonesMore': 'GitHub 上有 {n} 個未完成：這裡是截止日期最近的 {shown} 個。',
   'health.milestonesMany': 'GitHub 上有超過 {n} 個未完成：這裡是截止日期最近的 {shown} 個。',
+  'health.milestonesHere': '{n} 個未完成里程碑中的 {shown} 個，截止日期最近的在前。',
   'health.milestonesError': '無法讀取里程碑。下次開啟此面板時會再試一次。',
   'health.milestonesIcs': '將日期儲存到行事曆 (.ics)',
   'health.milestonesIcsDone': '已儲存的里程碑 ({n})：{file}',

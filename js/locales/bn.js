@@ -768,6 +768,7 @@ GB.i18n.define('bn', {
   'health.milestoneNoDue': 'কোনো শেষ তারিখ নেই',
   'health.milestonesMore': 'GitHub-এ {n}টি খোলা: এখানে সবচেয়ে কাছের তারিখের {shown}টি।',
   'health.milestonesMany': 'GitHub-এ {n}টির বেশি খোলা: এখানে সবচেয়ে কাছের তারিখের {shown}টি।',
+  'health.milestonesHere': 'খোলা {n}টির মধ্যে {shown}টি, সবচেয়ে কাছের তারিখ আগে।',
   'health.milestonesError': 'মাইলস্টোন পড়া যায়নি। পরের বার এই প্যানেল খুললে আবার চেষ্টা করা হবে।',
   'health.milestonesIcs': 'ক্যালেন্ডারে তারিখগুলো সংরক্ষণ করুন (.ics)',
   'health.milestonesIcsDone': 'সংরক্ষিত মাইলস্টোন ({n}): {file}',

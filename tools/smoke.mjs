@@ -5563,6 +5563,7 @@ function fakeCodeberg() {
       if (p.startsWith('/repos/ana/api/compare/')) return route.fulfill(json({ total_commits: 2, commits: [] }));
       if (p === '/repos/ana/api/languages') return route.fulfill(json({ Shell: 100, Go: 300 }));
       if (p === '/repos/ana/api/releases') return route.fulfill(json([{ tag_name: 'v1.0', draft: false, published_at: '2026-01-02T00:00:00Z', assets: [{ download_count: 21 }] }]));
+      if (p === '/repos/ana/api/milestones') return route.fulfill(json(Array.from({ length: 12 }, (_, i) => ({ id: 70 + i, title: `Hito ${i}`, state: 'open', open_issues: 1, closed_issues: 3, due_on: null }))));
       return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"not found"}' });
     },
   };
@@ -5628,6 +5629,11 @@ if (seccion('Codeberg'))
     await page.waitForSelector('#health[open] #hl-downloads', { timeout: T(5000) });
     const got = await page.evaluate(() => [document.querySelector('#hl-languages')?.textContent || '', document.querySelector('#hl-downloads a')?.href]);
     if (!/Go.*75/.test(got[0]) || got[1] !== 'https://codeberg.org/ana/api/releases/tag/v1.0') throw new Error(JSON.stringify(got));
+  }, { allow: /404/ });
+  await step(page, 'la salud de un repo de Codeberg trae sus hitos, cada uno a su página, sin nombrar a GitHub (ítem 346)', async () => {
+    await page.waitForSelector('#hl-milestones a', { timeout: T(5000) });
+    const got = await page.evaluate(() => [document.querySelector('#hl-milestones a').href, document.querySelector('#hl-milestones-more')?.textContent]);
+    if (got[0] !== 'https://codeberg.org/ana/api/milestone/70' || got[1] !== '10 de 12 abiertos, primero los de fecha más cercana.') throw new Error(JSON.stringify(got));
     await page.click('#health-close');
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   }, { allow: /404/ });

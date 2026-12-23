@@ -768,6 +768,7 @@ GB.i18n.define('nb', {
   'health.milestoneNoDue': 'ingen frist',
   'health.milestonesMore': 'GitHub har {n} åpne: her er de {shown} med nærmeste frist.',
   'health.milestonesMany': 'GitHub har mer enn {n} åpne: her er de {shown} med nærmeste frist.',
+  'health.milestonesHere': '{shown} av {n} åpne, nærmeste frist først.',
   'health.milestonesError': 'Milepælene kunne ikke hentes. Det prøves igjen neste gang du åpner panelet.',
   'health.milestonesIcs': 'Lagre datoene i en kalender (.ics)',
   'health.milestonesIcsDone': 'Lagrede milepæler ({n}): {file}',

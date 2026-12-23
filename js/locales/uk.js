@@ -784,6 +784,7 @@ GB.i18n.define('uk', {
   'health.milestoneNoDue': 'без терміну',
   'health.milestonesMore': 'На GitHub відкритих віх: {n}; тут {shown} з найближчим терміном.',
   'health.milestonesMany': 'На GitHub відкритих віх більше {n}; тут {shown} з найближчим терміном.',
+  'health.milestonesHere': '{shown} із {n} відкритих, спершу з найближчим терміном.',
   'health.milestonesError': 'Не вдалося отримати віхи. Спробуємо знову, коли ви наступного разу відкриєте цю панель.',
   'health.milestonesIcs': 'Зберегти дати в календар (.ics)',
   'health.milestonesIcsDone': 'Збережені віхи ({n}): {file}',

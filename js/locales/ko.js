@@ -768,6 +768,7 @@ GB.i18n.define('ko', {
   'health.milestoneNoDue': '마감일 없음',
   'health.milestonesMore': 'GitHub에 열린 마일스톤이 {n}개 있습니다. 마감일이 가장 가까운 {shown}개를 표시합니다.',
   'health.milestonesMany': 'GitHub에 열린 마일스톤이 {n}개 넘게 있습니다. 마감일이 가장 가까운 {shown}개를 표시합니다.',
+  'health.milestonesHere': '열린 {n}개 중 {shown}개, 마감일이 가까운 순서입니다.',
   'health.milestonesError': '마일스톤을 읽지 못했습니다. 다음에 이 패널을 열 때 다시 시도합니다.',
   'health.milestonesIcs': '날짜를 캘린더로 저장(.ics)',
   'health.milestonesIcsDone': '저장한 마일스톤({n}): {file}',

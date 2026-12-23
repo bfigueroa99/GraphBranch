@@ -769,6 +769,7 @@ GB.i18n.define('th', {
   'health.milestoneNoDue': 'ไม่มีวันครบกำหนด',
   'health.milestonesMore': 'GitHub มี {n} รายการที่เปิดอยู่: นี่คือ {shown} รายการที่ใกล้กำหนดที่สุด',
   'health.milestonesMany': 'GitHub มีมากกว่า {n} รายการที่เปิดอยู่: นี่คือ {shown} รายการที่ใกล้กำหนดที่สุด',
+  'health.milestonesHere': '{shown} จาก {n} รายการที่เปิดอยู่ เรียงจากใกล้กำหนดที่สุด',
   'health.milestonesError': 'อ่านไมล์สโตนไม่ได้ จะลองใหม่เมื่อคุณเปิดแผงนี้ครั้งถัดไป',
   'health.milestonesIcs': 'บันทึกวันที่ลงปฏิทิน (.ics)',
   'health.milestonesIcsDone': 'ไมล์สโตนที่บันทึกแล้ว ({n}): {file}',

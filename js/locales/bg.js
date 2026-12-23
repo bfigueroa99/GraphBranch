@@ -768,6 +768,7 @@ GB.i18n.define('bg', {
   'health.milestoneNoDue': 'без краен срок',
   'health.milestonesMore': 'В GitHub има {n} отворени: това са {shown} с най-близък срок.',
   'health.milestonesMany': 'В GitHub има над {n} отворени: това са {shown} с най-близък срок.',
+  'health.milestonesHere': '{shown} от {n} отворени, първо тези с най-близък срок.',
   'health.milestonesError': 'Етапите не можаха да се прочетат. Ще се опита отново следващия път, когато отворите този панел.',
   'health.milestonesIcs': 'Запазване на датите в календар (.ics)',
   'health.milestonesIcsDone': 'Запазени етапи ({n}): {file}',

@@ -768,6 +768,7 @@ GB.i18n.define('fi', {
   'health.milestoneNoDue': 'ei eräpäivää',
   'health.milestonesMore': 'GitHubissa on {n} avointa: tässä {shown}, joiden eräpäivä on lähimpänä.',
   'health.milestonesMany': 'GitHubissa on yli {n} avointa: tässä {shown}, joiden eräpäivä on lähimpänä.',
+  'health.milestonesHere': '{shown}/{n} avointa, lähin eräpäivä ensin.',
   'health.milestonesError': 'Virstanpylväitä ei voitu hakea. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',
   'health.milestonesIcs': 'Tallenna päivämäärät kalenteriin (.ics)',
   'health.milestonesIcsDone': 'Tallennetut virstanpylväät ({n}): {file}',

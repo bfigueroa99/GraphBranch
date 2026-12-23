@@ -769,6 +769,7 @@ GB.i18n.define('it', {
   'health.milestoneNoDue': 'senza scadenza',
   'health.milestonesMore': 'Su GitHub ce ne sono {n} aperte: ecco le {shown} con la scadenza più vicina.',
   'health.milestonesMany': 'Su GitHub ce ne sono più di {n} aperte: ecco le {shown} con la scadenza più vicina.',
+  'health.milestonesHere': '{shown} di {n} aperti, prima quelli con la scadenza più vicina.',
   'health.milestonesError': 'Impossibile leggere le milestone. Si riprova la prossima volta che apri questo pannello.',
   'health.milestonesIcs': 'Salva le date in un calendario (.ics)',
   'health.milestonesIcsDone': 'Milestone salvate ({n}): {file}',

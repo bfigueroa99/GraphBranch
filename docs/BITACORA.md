@@ -7227,3 +7227,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1271 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 439, mantenimiento · Errores: pendiente 5 (Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama níti…)
+
+### 2026-12-23 · Iteración 439 · Mantenimiento · Errores
+
+- **Arreglo: las etiquetas de las ramas ya no se pisan en el 3D a 320 px** (pendiente 5). El sitio que se le reserva a cada una se suma sin medir la página, y a la cuenta le faltaba la marca del CI (✓, ✗ o ●): unos 13 px por etiqueta. También se reservaban 22 px de alto en vez de los 24 que ocupa, y una etiqueta armada antes de que llegara la fuente quedaba medida con otra.
+- **Hallazgos:** la causa, leyendo en el navegador el ancho reservado y el real de dos etiquetas pisadas. `node tools/audit.mjs --escenario celular-320-3d` las daba en una de cada tres o cuatro corridas; con el arreglo, ninguna en seis.
+- **Pruebas que fallan sin el arreglo:** una de `node --test tools/grafo3d.test.mjs` y un paso de «Galaxias: cortar un salto hiperespacial» del smoke, que compara lo reservado con lo real.
+- QA: la demo a 320 px y a 1280 px. Auditoría: el escenario de arriba y, completa, con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "overlapping labels root cause" → bfigueroa99/skillsf99@systematic-debugging, consultada (medir antes de tocar)
+- Guías: `systematic-debugging` (reproducir, y medir lo reservado contra lo real).
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (una fuente que llega más tarde no volvía a medir) y 4 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/439, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1272 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 440, expansión: ítem 315 (Lo que más pide la gente, Análisis)

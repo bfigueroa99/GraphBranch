@@ -623,6 +623,8 @@ GB.i18n.define('hu', {
   'health.forksNewOnly': 'Új forkok: {week} ezen a héten (az előző hét nincs teljesen betöltve)',
   'health.stale': '30 napnál régebben inaktív, pull request nélküli ágak',
   'health.stashes': 'git stash-sel félretett módosítások',
+  'health.worktrees': 'Munkamappák (git worktree)',
+  'health.worktreeGone': 'a mappa már nem létezik',
   'health.mergedBranches': 'A(z) {branch} ágba már beolvasztott, de a távoli tárolóban még meglévő ágak',
   'health.mergedHelp': 'Ez a parancs törli őket az „origin” távoli tárolóból, mindegyiket csak akkor, ha senki nem adott hozzá commitot, mióta a GraphBranch beolvasta. A GraphBranch semmit sem töröl: nézd át, és futtasd te.',
   'health.mergedCheck': 'Futtatás előtt nézd át a listát: az „origin” ez a tároló legyen, ne a saját forkod, és lehetnek védett ágak vagy nyitott pull requestek, amelyeket a GraphBranch nem töltött be.',

@@ -722,6 +722,8 @@ GB.i18n.define('ar', {
   'health.forksNewOnly': 'فروع جديدة: {week} هذا الأسبوع (الأسبوع الماضي غير محمَّل بالكامل)',
   'health.stale': 'فروع بلا نشاط منذ أكثر من 30 يومًا وبلا طلب سحب',
   'health.stashes': 'تغييرات محفوظة بـ git stash',
+  'health.worktrees': 'مجلدات العمل (git worktree)',
+  'health.worktreeGone': 'المجلد غير موجود',
   'health.mergedBranches': 'فروع مدموجة بالفعل في {branch} وما زالت في المستودع البعيد',
   'health.mergedHelp': 'يحذفها هذا الأمر من المستودع البعيد «origin»، وكل فرع فقط إذا لم يضف إليه أحد إيداعات منذ أن قرأه GraphBranch. لا يحذف GraphBranch شيئًا: راجع الأمر وشغّله بنفسك.',
   'health.mergedCheck': 'راجع القائمة قبل تشغيله: يجب أن يكون «origin» هو هذا المستودع لا نسختك المتفرعة، وقد توجد فروع محمية أو طلبات سحب مفتوحة لم يحمّلها GraphBranch.',

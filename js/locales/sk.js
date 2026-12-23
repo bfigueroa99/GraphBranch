@@ -634,6 +634,8 @@ GB.i18n.define('sk', {
   'health.forksNewOnly': 'Nové forky: {week} tento týždeň (minulý týždeň nie je načítaný celý)',
   'health.stale': 'Vetvy bez aktivity viac ako 30 dní a bez pull requestu',
   'health.stashes': 'Zmeny odložené cez git stash',
+  'health.worktrees': 'Pracovné priečinky (git worktree)',
+  'health.worktreeGone': 'priečinok už neexistuje',
   'health.mergedBranches': 'Vetvy už zlúčené do {branch}, ktoré na vzdialenom repozitári zostali',
   'health.mergedHelp': 'Tento príkaz ich zmaže zo vzdialeného repozitára „origin“, každú len vtedy, keď do nej od načítania v GraphBranch nikto nepridal commity. GraphBranch nič nemaže: skontrolujte ho a spustite sami.',
   'health.mergedCheck': 'Pred spustením skontrolujte zoznam: „origin“ musí byť tento repozitár, nie váš fork, a môžu existovať chránené vetvy alebo otvorené pull requesty, ktoré GraphBranch nenačítal.',

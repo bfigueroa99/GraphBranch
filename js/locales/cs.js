@@ -634,6 +634,8 @@ GB.i18n.define('cs', {
   'health.forksNewOnly': 'Nové forky: {week} tento týden (minulý týden není načten celý)',
   'health.stale': 'Větve bez aktivity přes 30 dní a bez pull requestu',
   'health.stashes': 'Změny odložené přes git stash',
+  'health.worktrees': 'Pracovní složky (git worktree)',
+  'health.worktreeGone': 'složka už neexistuje',
   'health.mergedBranches': 'Větve už sloučené do {branch}, které na vzdáleném repozitáři zůstaly',
   'health.mergedHelp': 'Tento příkaz je smaže ze vzdáleného repozitáře „origin“, každou jen tehdy, když do ní od načtení v GraphBranch nikdo nepřidal commity. GraphBranch nic nemaže: zkontrolujte ho a spusťte sami.',
   'health.mergedCheck': 'Než ho spustíte, zkontrolujte seznam: „origin“ musí být tento repozitář, ne váš fork, a mohou existovat chráněné větve nebo otevřené pull requesty, které GraphBranch nenačetl.',

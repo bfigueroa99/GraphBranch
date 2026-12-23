@@ -623,6 +623,8 @@ GB.i18n.define('tr', {
   'health.forksNewOnly': 'Yeni fork\'lar: bu hafta {week} (geçen hafta tamamen yüklenmedi)',
   'health.stale': '30 günden uzun süredir hareketsiz ve pull request’i olmayan dallar',
   'health.stashes': 'git stash ile kenara konan değişiklikler',
+  'health.worktrees': 'Çalışma klasörleri (git worktree)',
+  'health.worktreeGone': 'klasör artık yok',
   'health.mergedBranches': '{branch} dalına zaten birleştirilmiş ama uzak depoda duran dallar',
   'health.mergedHelp': 'Bu komut onları “origin” uzak deposundan siler; her birini yalnızca GraphBranch okuduğundan beri kimse commit eklemediyse. GraphBranch hiçbir şey silmez: gözden geçirip kendiniz çalıştırın.',
   'health.mergedCheck': 'Çalıştırmadan önce listeyi gözden geçirin: “origin” sizin fork’unuz değil bu depo olmalı ve GraphBranch’in yüklemediği korumalı dallar ya da açık pull request’ler olabilir.',

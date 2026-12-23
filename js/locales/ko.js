@@ -623,6 +623,8 @@ GB.i18n.define('ko', {
   'health.forksNewOnly': '새 포크: 이번 주 {week} (지난주는 전부 불러오지 않음)',
   'health.stale': '30일 넘게 활동이 없고 풀 리퀘스트도 없는 브랜치',
   'health.stashes': 'git stash로 보관한 변경 사항',
+  'health.worktrees': '작업 폴더 (git worktree)',
+  'health.worktreeGone': '폴더가 더 이상 없음',
   'health.mergedBranches': '{branch}에 이미 병합되었지만 원격에 남아 있는 브랜치',
   'health.mergedHelp': '이 명령은 원격 “origin”에서 해당 브랜치를 삭제합니다. GraphBranch가 읽은 뒤 아무도 커밋을 추가하지 않은 브랜치만 삭제됩니다. GraphBranch는 아무것도 삭제하지 않으니 확인한 뒤 직접 실행하세요.',
   'health.mergedCheck': '실행하기 전에 목록을 확인하세요. “origin”은 내 포크가 아니라 이 저장소여야 하며, GraphBranch가 불러오지 않은 보호된 브랜치나 열린 풀 리퀘스트가 있을 수 있습니다.',

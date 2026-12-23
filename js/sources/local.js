@@ -314,6 +314,11 @@
       return this.fromGit('stashes', async () => ({ list: await this.call('stashes') }));
     }
 
+    /** Las otras carpetas de trabajo del repo (ítem 362). */
+    syncWorktrees() {
+      return this.fromGit('worktrees', async () => ({ list: await this.call('worktrees') }));
+    }
+
     /* ---------- archivos (los planetas del modo galaxias) ---------- */
 
     async files({ sha, isDefault }) {

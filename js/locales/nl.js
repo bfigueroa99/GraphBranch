@@ -624,6 +624,8 @@ GB.i18n.define('nl', {
   'health.forksNewOnly': 'Nieuwe forks: {week} deze week (vorige week niet volledig geladen)',
   'health.stale': 'Branches zonder activiteit gedurende meer dan 30 dagen en zonder pull request',
   'health.stashes': 'Met git stash opzijgezette wijzigingen',
+  'health.worktrees': 'Werkmappen (git worktree)',
+  'health.worktreeGone': 'de map bestaat niet meer',
   'health.mergedBranches': 'Branches die al in {branch} zijn gemerged en nog op de remote staan',
   'health.mergedHelp': 'Deze opdracht verwijdert ze van de remote ‘origin’, elk alleen als niemand commits heeft toegevoegd sinds GraphBranch de branch las. GraphBranch verwijdert niets: controleer de opdracht en voer die zelf uit.',
   'health.mergedCheck': 'Controleer de lijst voordat je de opdracht uitvoert: ‘origin’ moet deze repository zijn en niet je fork, en er kunnen beschermde branches of open pull requests zijn die GraphBranch niet heeft geladen.',

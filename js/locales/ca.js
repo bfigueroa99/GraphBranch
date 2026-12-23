@@ -623,6 +623,8 @@ GB.i18n.define('ca', {
   'health.forksNewOnly': 'Forks nous: {week} aquesta setmana (la setmana anterior no està carregada sencera)',
   'health.stale': 'Branques sense activitat fa més de 30 dies i sense pull request',
   'health.stashes': 'Canvis desats amb git stash',
+  'health.worktrees': 'Carpetes de treball (git worktree)',
+  'health.worktreeGone': 'la carpeta ja no hi és',
   'health.mergedBranches': 'Branques ja fusionades a {branch} que encara són al remot',
   'health.mergedHelp': 'Aquesta ordre les esborra del remot «origin», cadascuna només si ningú no hi ha afegit commits des que GraphBranch la va llegir. GraphBranch no esborra res: revisa-la i executa-la tu.',
   'health.mergedCheck': 'Abans d’executar-la, revisa la llista: «origin» ha de ser aquest repositori i no el teu fork, i hi pot haver branques protegides o pull requests oberts que GraphBranch no ha carregat.',

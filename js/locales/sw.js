@@ -623,6 +623,8 @@ GB.i18n.define('sw', {
   'health.forksNewOnly': 'Fork mpya: {week} wiki hii (wiki iliyopita haijapakiwa yote)',
   'health.stale': 'Matawi yasiyo na shughuli kwa zaidi ya siku 30 na yasiyo na pull request',
   'health.stashes': 'Mabadiliko yaliyowekwa kando kwa git stash',
+  'health.worktrees': 'Folda za kazi (git worktree)',
+  'health.worktreeGone': 'folda haipo tena',
   'health.mergedBranches': 'Matawi yaliyokwisha unganishwa kwenye {branch} ambayo bado yako kwenye hazina ya mbali',
   'health.mergedHelp': 'Amri hii huyafuta kwenye hazina ya mbali “origin”, kila moja ikiwa tu hakuna aliyeongeza commit tangu GraphBranch ilisome. GraphBranch haifuti chochote: ikague kisha uiendeshe mwenyewe.',
   'health.mergedCheck': 'Kagua orodha kabla ya kuiendesha: “origin” lazima iwe hazina hii, si fork yako, na huenda kuna matawi yaliyolindwa au pull request zilizo wazi ambazo GraphBranch haijapakia.',

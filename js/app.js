@@ -3120,6 +3120,7 @@
       }</section>` +
       healthList('stale', t('health.stale'), h.stale, (r) => [r.name, span(r.idle)]) +
       (h.stashes ? healthList('stashes', t('health.stashes'), h.stashes, (r) => [r.message, asideOf([r.number, span(r.age)])]) : '') +
+      (h.worktrees ? healthList('worktrees', t('health.worktrees'), h.worktrees, (r) => [r.folder, asideOf([r.on, r.gone && t('health.worktreeGone')])]) : '') +
       mergedBranchesHtml(h.mergedBranches, span) +
       healthList('prs', t('health.prs'), h.prs, (r) => [`#${r.number} ${r.title}`, span(r.age)]) +
       forkPrsHtml(h.forkPrs, span) +
@@ -3628,6 +3629,7 @@
     if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
     if (asked.syncHistory) asked.syncHistory().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // quién hizo commits en toda la historia: solo con el panel abierto y en GitHub
     if (asked.syncStashes) asked.syncStashes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
+    if (asked.syncWorktrees) asked.syncWorktrees().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
     if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
     if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
     const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);

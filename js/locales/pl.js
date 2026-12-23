@@ -634,6 +634,8 @@ GB.i18n.define('pl', {
   'health.forksNewOnly': 'Nowe forki: {week} w tym tygodniu (poprzedni nie jest wczytany w całości)',
   'health.stale': 'Gałęzie bez aktywności od ponad 30 dni i bez pull requesta',
   'health.stashes': 'Zmiany odłożone przez git stash',
+  'health.worktrees': 'Foldery robocze (git worktree)',
+  'health.worktreeGone': 'folder już nie istnieje',
   'health.mergedBranches': 'Gałęzie już scalone z {branch}, które nadal są w zdalnym repozytorium',
   'health.mergedHelp': 'To polecenie usuwa je ze zdalnego repozytorium „origin”, każdą tylko wtedy, gdy nikt nie dodał do niej commitów, odkąd odczytał ją GraphBranch. GraphBranch niczego nie usuwa: sprawdź je i uruchom samodzielnie.',
   'health.mergedCheck': 'Przed uruchomieniem sprawdź listę: „origin” musi być tym repozytorium, a nie twoim forkiem, i mogą istnieć chronione gałęzie lub otwarte pull requesty, których GraphBranch nie wczytał.',

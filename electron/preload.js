@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     year: (id, sha) => ipcRenderer.invoke('git:year', String(id), String(sha)),
     lines: (id, sha) => ipcRenderer.invoke('git:lines', String(id), String(sha)),
     stashes: (id) => ipcRenderer.invoke('git:stashes', String(id)),
+    worktrees: (id) => ipcRenderer.invoke('git:worktrees', String(id)),
     sizes: (id, sha) => ipcRenderer.invoke('git:sizes', String(id), String(sha)),
     diff: (id, sha) => ipcRenderer.invoke('git:diff', String(id), String(sha)),
     codeOwners: (id) => ipcRenderer.invoke('git:codeowners', String(id)),

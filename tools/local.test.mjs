@@ -70,6 +70,7 @@ function load() {
       lines: (id, sha) => gitMain.lines(id, sha),
       sizes: (id, sha) => gitMain.sizes(id, sha),
       stashes: (id) => gitMain.stashes(id),
+      worktrees: (id) => gitMain.worktrees(id),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -471,4 +472,31 @@ test('lo guardado con git stash (ítem 361): lo más nuevo primero, con su mensa
   assert.equal(s.total, 2);
   assert.deepEqual(s.rows.map((r) => [r.number, r.message]), [['stash@{0}', 'On main: a medias: tres'], ['stash@{1}', 'On main: a medias: dos']]);
   assert.ok(s.rows.every((r) => r.age >= 0));
+});
+
+test('las otras carpetas de trabajo (ítem 362): su rama o su commit, la que ya no está en el disco, y nunca la ruta', async () => {
+  const dir = makeRepo();
+  commit(dir, 'a.txt', 'uno', 'uno');
+  const { src, GB } = await open(dir, { depth: 5 });
+  await settle(src, true);
+  await src.syncWorktrees();
+  assert.equal(healthOf(GB, src).worktrees, null, 'con una sola carpeta no hay nada que decir');
+  const at = (name) => join(dir, '..', `${basename(dir)}-${name}`);
+  git(dir, 'worktree', 'add', '-q', '-b', 'arreglo', at('arreglo con espacio'));
+  git(dir, 'worktree', 'add', '-q', '--detach', at('suelta'));
+  rmSync(at('suelta'), { recursive: true });
+  await settle(src);
+  src.lastPoll.worktrees = 0;
+  assert.equal(await src.syncWorktrees(), true);
+  assert.ok(!JSON.stringify(src.data.worktrees).includes('/'), 'la ruta no llega a la página');
+  const { total, rows } = JSON.parse(JSON.stringify(healthOf(GB, src).worktrees));
+  assert.equal(total, 2);
+  const [a, b] = rows.sort((x, y) => (x.folder < y.folder ? -1 : 1));
+  assert.deepEqual([a.folder, a.head, a.on, a.gone], [`${basename(dir)}-arreglo con espacio`, 'arreglo', 'arreglo', false]);
+  assert.deepEqual([b.head, b.gone], ['', true]);
+  assert.match(b.on, /^[0-9a-f]{7}$/);
+  // abierta desde una de ellas, se listan las demás, la principal también, y no ella misma
+  const linked = await open(at('arreglo con espacio'), { depth: 5 });
+  assert.deepEqual(JSON.parse(JSON.stringify(await gitMain.worktrees(linked.src.id))).map((w) => w.folder).sort(), [basename(dir), `${basename(dir)}-suelta`]);
+  rmSync(at('arreglo con espacio'), { recursive: true, force: true });
 });

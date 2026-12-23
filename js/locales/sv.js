@@ -623,6 +623,8 @@ GB.i18n.define('sv', {
   'health.forksNewOnly': 'Nya forkar: {week} den här veckan (förra veckan är inte helt inläst)',
   'health.stale': 'Grenar utan aktivitet på över 30 dagar och utan pull request',
   'health.stashes': 'Ändringar undanlagda med git stash',
+  'health.worktrees': 'Arbetsmappar (git worktree)',
+  'health.worktreeGone': 'mappen finns inte längre',
   'health.mergedBranches': 'Grenar som redan är sammanslagna i {branch} men finns kvar på fjärrförrådet',
   'health.mergedHelp': 'Det här kommandot tar bort dem från fjärrförrådet ”origin”, var och en bara om ingen har lagt till commits sedan GraphBranch läste den. GraphBranch tar inte bort något: granska det och kör det själv.',
   'health.mergedCheck': 'Granska listan innan du kör det: ”origin” måste vara det här förrådet och inte din fork, och det kan finnas skyddade grenar eller öppna pull requests som GraphBranch inte har läst in.',

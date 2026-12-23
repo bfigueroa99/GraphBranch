@@ -7285,3 +7285,21 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1276 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «elegir a alguien en la red centra las listas en él; Enter lo suelta y…», «elegir a alguien en la corteza (o en una pestaña del hilo) lo elige e…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 443, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 443 · Mantenimiento · QA
+
+- **El pie de la salud no decía la verdad:** «sin consultas nuevas» y «nunca a personas», cuando el panel hace más de veinte consultas al abrirse y otras al pulsar y nombra a quienes revisan y sostienen el proyecto. Ahora dice las dos cosas como son, en los 40 idiomas.
+- **En árabe, persa, hebreo y urdu, los títulos en otro idioma salían desordenados** (el «¿» al otro lado) y el día de una fecha se pegaba al código de al lado («CVE-… · 4» y el mes aparte). Los títulos de la salud van aislados con `<bdi>` y los datos de los avisos y las discusiones, cada uno por su cuenta.
+- **Subtítulos y botones pegados al texto de arriba** en visitas, OpenSSF Scorecard, choques y notas: ahora con 8 px.
+- **Pruebas que fallan sin el arreglo:** un paso nuevo en «Discusiones sin respuesta en la salud» del smoke.
+- **Hallazgos:** 3: los tres de arriba, arreglados.
+- Sentry: sin acceso
+- QA: con la demo, la salud entera (37 secciones) en español oscuro y japonés claro a 1280, alemán claro a 390, tamil oscuro y árabe claro a 320, sin desbordes, textos sin resolver, ids repetidos, controles de menos de 24 px ni errores de consola. El smoke entero corrió una vez en la puerta, no las tres del protocolo; las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "bidirectional text rtl" → descartada: bfigueroa99/skillsf99@regex-vs-llm-structured-text (parsea texto, no ordena escrituras)
+- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (el pie todavía exageraba; el mismo patrón en choques, despliegues, proyecto y CI) y 2 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/443, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1276 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 444, expansión: ítem 320 (Los mensajes de los commits en tu idioma, Público)

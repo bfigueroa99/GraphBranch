@@ -623,6 +623,8 @@ GB.i18n.define('da', {
   'health.forksNewOnly': 'Nye forks: {week} denne uge (ugen før er ikke indlæst helt)',
   'health.stale': 'Grene uden aktivitet i over 30 dage og uden pull request',
   'health.stashes': 'Ændringer gemt med git stash',
+  'health.worktrees': 'Arbejdsmapper (git worktree)',
+  'health.worktreeGone': 'mappen findes ikke længere',
   'health.mergedBranches': 'Grene, der allerede er flettet ind i {branch}, men stadig findes på fjernlageret',
   'health.mergedHelp': 'Denne kommando sletter dem fra fjernlageret “origin”, hver kun hvis ingen har tilføjet commits, siden GraphBranch læste den. GraphBranch sletter intet: gennemgå den, og kør den selv.',
   'health.mergedCheck': 'Gennemgå listen, før du kører den: “origin” skal være dette repository og ikke din fork, og der kan være beskyttede grene eller åbne pull requests, som GraphBranch ikke har indlæst.',

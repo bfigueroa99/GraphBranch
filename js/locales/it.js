@@ -624,6 +624,8 @@ GB.i18n.define('it', {
   'health.forksNewOnly': 'Nuovi fork: {week} questa settimana (la settimana scorsa non è caricata per intero)',
   'health.stale': 'Branch senza attività da oltre 30 giorni e senza pull request',
   'health.stashes': 'Modifiche messe da parte con git stash',
+  'health.worktrees': 'Cartelle di lavoro (git worktree)',
+  'health.worktreeGone': 'la cartella non c’è più',
   'health.mergedBranches': 'Branch già uniti in {branch} che sono ancora sul remoto',
   'health.mergedHelp': 'Questo comando li elimina dal remoto «origin», ciascuno solo se nessuno ha aggiunto commit da quando GraphBranch lo ha letto. GraphBranch non elimina nulla: controllalo ed eseguilo tu.',
   'health.mergedCheck': 'Prima di eseguirlo, controlla l’elenco: «origin» deve essere questo repository e non il tuo fork, e possono esserci branch protetti o pull request aperte che GraphBranch non ha caricato.',

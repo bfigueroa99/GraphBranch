@@ -666,6 +666,8 @@ GB.i18n.define('fa', {
   'health.forksNewOnly': 'فورک‌های تازه: {week} این هفته (هفتهٔ قبل کامل بارگیری نشده)',
   'health.stale': 'شاخه‌های بدون فعالیت بیش از ۳۰ روز و بدون pull request',
   'health.stashes': 'تغییرات کنارگذاشته با git stash',
+  'health.worktrees': 'پوشه‌های کاری (git worktree)',
+  'health.worktreeGone': 'پوشه دیگر وجود ندارد',
   'health.mergedBranches': 'شاخه‌هایی که در {branch} ادغام شده‌اند و هنوز در مخزن راه دور هستند',
   'health.mergedHelp': 'این فرمان آن‌ها را از مخزن راه دور «origin» حذف می‌کند، هرکدام را فقط اگر از وقتی GraphBranch آن را خوانده کسی کامیتی به آن نیفزوده باشد. GraphBranch چیزی حذف نمی‌کند: فرمان را بررسی کنید و خودتان اجرا کنید.',
   'health.mergedCheck': 'پیش از اجرا فهرست را بررسی کنید: «origin» باید همین مخزن باشد نه فورک شما، و ممکن است شاخه‌های محافظت‌شده یا pull requestهای بازی باشد که GraphBranch بارگذاری نکرده است.',

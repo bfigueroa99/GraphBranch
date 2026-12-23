@@ -631,6 +631,8 @@ GB.i18n.define('ro', {
   'health.forksNewOnly': 'Fork-uri noi: {week} săptămâna aceasta (săptămâna trecută nu e încărcată complet)',
   'health.stale': 'Ramuri fără activitate de peste 30 de zile și fără pull request',
   'health.stashes': 'Modificări puse deoparte cu git stash',
+  'health.worktrees': 'Dosare de lucru (git worktree)',
+  'health.worktreeGone': 'dosarul nu mai există',
   'health.mergedBranches': 'Ramuri deja îmbinate în {branch} care sunt încă în depozitul la distanță',
   'health.mergedHelp': 'Această comandă le șterge din depozitul la distanță „origin”, pe fiecare doar dacă nimeni nu a adăugat commituri de când a fost citită de GraphBranch. GraphBranch nu șterge nimic: verific-o și ruleaz-o tu.',
   'health.mergedCheck': 'Verifică lista înainte s-o rulezi: „origin” trebuie să fie acest depozit, nu fork-ul tău, și pot exista ramuri protejate sau pull requesturi deschise pe care GraphBranch nu le-a încărcat.',

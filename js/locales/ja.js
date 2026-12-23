@@ -623,6 +623,8 @@ GB.i18n.define('ja', {
   'health.forksNewOnly': '新しいフォーク: 今週 {week}（先週分は全部読み込まれていません）',
   'health.stale': '30日以上動きがなく、プルリクエストもないブランチ',
   'health.stashes': 'git stash で退避した変更',
+  'health.worktrees': '作業フォルダー (git worktree)',
+  'health.worktreeGone': 'フォルダーがありません',
   'health.mergedBranches': '{branch} にマージ済みで、まだリモートに残っているブランチ',
   'health.mergedHelp': 'このコマンドはリモート「origin」からこれらを削除します。GraphBranch が読み込んだ後に誰もコミットを追加していないブランチだけが対象です。GraphBranch は何も削除しません。内容を確認して自分で実行してください。',
   'health.mergedCheck': '実行する前に一覧を確認してください。「origin」は自分のフォークではなくこのリポジトリである必要があります。GraphBranch が読み込んでいない保護ブランチやオープンなプルリクエストがあるかもしれません。',

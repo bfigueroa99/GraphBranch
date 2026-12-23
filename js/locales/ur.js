@@ -666,6 +666,8 @@ GB.i18n.define('ur', {
   'health.forksNewOnly': 'نئے فورکس: اس ہفتے {week} (پچھلا ہفتہ پورا لوڈ نہیں ہوا)',
   'health.stale': '30 دن سے زیادہ غیر فعال اور بغیر pull request والی برانچیں',
   'health.stashes': 'git stash سے الگ رکھی تبدیلیاں',
+  'health.worktrees': 'کام کے فولڈر (git worktree)',
+  'health.worktreeGone': 'فولڈر اب موجود نہیں',
   'health.mergedBranches': '{branch} میں پہلے سے ضم شدہ شاخیں جو اب بھی ریموٹ پر ہیں',
   'health.mergedHelp': 'یہ کمانڈ انہیں ریموٹ “origin” سے حذف کرتی ہے، ہر ایک کو صرف اس صورت میں کہ GraphBranch کے پڑھنے کے بعد کسی نے اس میں کمٹ شامل نہ کیا ہو۔ GraphBranch کچھ حذف نہیں کرتا: اسے دیکھیں اور خود چلائیں۔',
   'health.mergedCheck': 'چلانے سے پہلے فہرست دیکھ لیں: “origin” آپ کا fork نہیں بلکہ یہی ریپازٹری ہونی چاہیے، اور ایسی محفوظ شاخیں یا کھلی pull requests ہو سکتی ہیں جو GraphBranch نے لوڈ نہیں کیں۔',

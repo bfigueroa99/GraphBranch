@@ -623,6 +623,8 @@ GB.i18n.define('id', {
   'health.forksNewOnly': 'Fork baru: {week} minggu ini (minggu lalu belum dimuat penuh)',
   'health.stale': 'Cabang tanpa aktivitas lebih dari 30 hari dan tanpa pull request',
   'health.stashes': 'Perubahan yang disisihkan dengan git stash',
+  'health.worktrees': 'Folder kerja (git worktree)',
+  'health.worktreeGone': 'foldernya sudah tidak ada',
   'health.mergedBranches': 'Cabang yang sudah digabung ke {branch} tetapi masih ada di remote',
   'health.mergedHelp': 'Perintah ini menghapusnya dari remote “origin”, masing-masing hanya jika tidak ada yang menambahkan commit sejak GraphBranch membacanya. GraphBranch tidak menghapus apa pun: periksa lalu jalankan sendiri.',
   'health.mergedCheck': 'Periksa daftarnya sebelum menjalankan: “origin” harus repositori ini, bukan fork Anda, dan mungkin ada cabang terlindungi atau pull request terbuka yang belum dimuat GraphBranch.',

@@ -624,6 +624,8 @@ GB.i18n.define('th', {
   'health.forksNewOnly': 'ฟอร์กใหม่: สัปดาห์นี้ {week} (สัปดาห์ก่อนโหลดมาไม่ครบ)',
   'health.stale': 'บรานช์ที่ไม่มีความเคลื่อนไหวเกิน 30 วันและไม่มี pull request',
   'health.stashes': 'การเปลี่ยนแปลงที่พักไว้ด้วย git stash',
+  'health.worktrees': 'โฟลเดอร์ทำงาน (git worktree)',
+  'health.worktreeGone': 'ไม่มีโฟลเดอร์นี้แล้ว',
   'health.mergedBranches': 'แบรนช์ที่รวมเข้า {branch} แล้วแต่ยังอยู่บนรีโมต',
   'health.mergedHelp': 'คำสั่งนี้ลบแบรนช์เหล่านี้ออกจากรีโมต “origin” โดยลบแต่ละแบรนช์เฉพาะเมื่อไม่มีใครเพิ่มคอมมิตหลังจากที่ GraphBranch อ่านไว้ GraphBranch ไม่ได้ลบอะไร โปรดตรวจสอบแล้วรันเอง',
   'health.mergedCheck': 'ตรวจรายการก่อนรัน: “origin” ต้องเป็นรีโพซิทอรีนี้ ไม่ใช่ fork ของคุณ และอาจมีแบรนช์ที่ได้รับการป้องกันหรือ pull request ที่เปิดอยู่ซึ่ง GraphBranch ยังไม่ได้โหลด',

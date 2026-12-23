@@ -680,6 +680,8 @@ GB.i18n.define('he', {
   'health.forksNewOnly': 'פורקים חדשים: {week} השבוע (השבוע שעבר לא נטען במלואו)',
   'health.stale': 'ענפים בלי פעילות מעל 30 יום ובלי pull request',
   'health.stashes': 'שינויים שנשמרו בצד עם git stash',
+  'health.worktrees': 'תיקיות עבודה (git worktree)',
+  'health.worktreeGone': 'התיקייה כבר לא קיימת',
   'health.mergedBranches': 'ענפים שכבר מוזגו אל {branch} ועדיין נמצאים במאגר המרוחק',
   'health.mergedHelp': 'הפקודה הזו מוחקת אותם מהמאגר המרוחק ‎“origin”‎, כל אחד רק אם אף אחד לא הוסיף לו קומיטים מאז ש‑GraphBranch קרא אותו. GraphBranch לא מוחק דבר: בדקו את הפקודה והריצו אותה בעצמכם.',
   'health.mergedCheck': 'בדקו את הרשימה לפני ההרצה: ‎“origin”‎ חייב להיות המאגר הזה ולא ה‑fork שלכם, וייתכן שיש ענפים מוגנים או pull requests פתוחים ש‑GraphBranch לא טען.',

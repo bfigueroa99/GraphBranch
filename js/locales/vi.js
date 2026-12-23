@@ -623,6 +623,8 @@ GB.i18n.define('vi', {
   'health.forksNewOnly': 'Fork mới: {week} tuần này (tuần trước chưa tải đủ)',
   'health.stale': 'Nhánh không hoạt động hơn 30 ngày và không có pull request',
   'health.stashes': 'Thay đổi cất tạm bằng git stash',
+  'health.worktrees': 'Thư mục làm việc (git worktree)',
+  'health.worktreeGone': 'thư mục không còn nữa',
   'health.mergedBranches': 'Các nhánh đã gộp vào {branch} nhưng vẫn còn trên kho từ xa',
   'health.mergedHelp': 'Lệnh này xóa chúng khỏi kho từ xa “origin”, mỗi nhánh chỉ bị xóa nếu không ai thêm commit kể từ khi GraphBranch đọc nó. GraphBranch không xóa gì cả: hãy kiểm tra rồi tự chạy.',
   'health.mergedCheck': 'Kiểm tra danh sách trước khi chạy: “origin” phải là kho này chứ không phải bản fork của bạn, và có thể có nhánh được bảo vệ hoặc pull request đang mở mà GraphBranch chưa tải.',

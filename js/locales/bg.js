@@ -623,6 +623,8 @@ GB.i18n.define('bg', {
   'health.forksNewOnly': 'Нови форкове: {week} тази седмица (миналата седмица не е заредена изцяло)',
   'health.stale': 'Клонове без активност над 30 дни и без pull request',
   'health.stashes': 'Промени, отложени с git stash',
+  'health.worktrees': 'Работни папки (git worktree)',
+  'health.worktreeGone': 'папката липсва',
   'health.mergedBranches': 'Клонове, вече слети в {branch}, които още са в отдалеченото хранилище',
   'health.mergedHelp': 'Тази команда ги изтрива от отдалеченото хранилище „origin“, всеки само ако никой не е добавил къмити, откакто GraphBranch го е прочел. GraphBranch не изтрива нищо: прегледайте я и я изпълнете сами.',
   'health.mergedCheck': 'Прегледайте списъка, преди да я изпълните: „origin“ трябва да е това хранилище, а не вашият fork, и може да има защитени клонове или отворени pull request-и, които GraphBranch не е заредил.',

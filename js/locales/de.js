@@ -624,6 +624,8 @@ GB.i18n.define('de', {
   'health.forksNewOnly': 'Neue Forks: {week} diese Woche (letzte Woche nicht vollständig geladen)',
   'health.stale': 'Branches ohne Aktivität seit über 30 Tagen und ohne Pull Request',
   'health.stashes': 'Mit git stash beiseitegelegte Änderungen',
+  'health.worktrees': 'Arbeitsordner (git worktree)',
+  'health.worktreeGone': 'Ordner nicht mehr vorhanden',
   'health.mergedBranches': 'Bereits in {branch} gemergte Branches, die noch im Remote liegen',
   'health.mergedHelp': 'Dieser Befehl löscht sie aus dem Remote „origin“, jeden nur, wenn niemand Commits hinzugefügt hat, seit GraphBranch ihn gelesen hat. GraphBranch löscht nichts: Prüfe den Befehl und führe ihn selbst aus.',
   'health.mergedCheck': 'Prüfe die Liste, bevor du ihn ausführst: „origin“ muss dieses Repository sein und nicht dein Fork, und es kann geschützte Branches oder offene Pull Requests geben, die GraphBranch nicht geladen hat.',

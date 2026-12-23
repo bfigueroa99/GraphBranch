@@ -623,6 +623,8 @@ GB.i18n.define('fi', {
   'health.forksNewOnly': 'Uudet forkit: {week} tällä viikolla (edellistä viikkoa ei ole ladattu kokonaan)',
   'health.stale': 'Haarat, joissa ei ole ollut toimintaa yli 30 päivään ja joilla ei ole pull requestia',
   'health.stashes': 'git stashilla talteen pannut muutokset',
+  'health.worktrees': 'Työkansiot (git worktree)',
+  'health.worktreeGone': 'kansiota ei enää ole',
   'health.mergedBranches': 'Haarat, jotka on jo yhdistetty haaraan {branch} mutta ovat yhä etävarastossa',
   'health.mergedHelp': 'Tämä komento poistaa ne etävarastosta ”origin”, kunkin vain, jos kukaan ei ole lisännyt siihen committeja sen jälkeen, kun GraphBranch luki sen. GraphBranch ei poista mitään: tarkista komento ja suorita se itse.',
   'health.mergedCheck': 'Tarkista luettelo ennen suorittamista: ”origin” on oltava tämä repositorio eikä oma forkkisi, ja voi olla suojattuja haaroja tai avoimia pull requesteja, joita GraphBranch ei ole ladannut.',

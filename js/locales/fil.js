@@ -763,6 +763,8 @@ GB.i18n.define('fil', {
   'health.addedWeeks': 'Mga linyang idinagdag bawat linggo: {list}',
   'health.deletedWeeks': 'Mga linyang binura bawat linggo: {list}',
   'health.codePending': 'Kinakalkula pa ng GitHub ang mga linyang idinagdag at binura bawat linggo: buksan muli ang panel maya-maya.',
+  'health.tight': 'Mga natitirang request sa GitHub ngayong oras, walang token: {n}. Para mailaan ang mga ito sa graph, hindi hiningi ng panel na ito ang ilang seksyon: mga milestone, wika, download at iba pa.',
+  'health.tightGo': 'I-load ang natitira',
   'health.deploys': 'Mga deployment ayon sa environment',
   'health.deployCurrent': 'updated sa {branch}',
   'health.deployBehind': 'mga bagong commit sa {branch}: {n}',

@@ -773,6 +773,8 @@ GB.i18n.define('cs', {
   'health.addedWeeks': 'Přidané řádky za týden: {list}',
   'health.deletedWeeks': 'Smazané řádky za týden: {list}',
   'health.codePending': 'GitHub ještě počítá přidané a smazané řádky za týden: za chvíli panel otevřete znovu.',
+  'health.tight': 'Zbývající požadavky na GitHub v této hodině, bez tokenu: {n}. Aby zůstaly pro graf, tento panel si některé části nevyžádal: milníky, jazyky, stažení a další.',
+  'health.tightGo': 'Načíst zbytek',
   'health.deploys': 'Nasazení podle prostředí',
   'health.deployCurrent': 'aktuální s {branch}',
   'health.deployBehind': 'nové commity v {branch}: {n}',

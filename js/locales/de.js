@@ -763,6 +763,8 @@ GB.i18n.define('de', {
   'health.addedWeeks': 'Hinzugefügte Zeilen pro Woche: {list}',
   'health.deletedWeeks': 'Gelöschte Zeilen pro Woche: {list}',
   'health.codePending': 'GitHub berechnet die hinzugefügten und gelöschten Zeilen pro Woche noch: Öffne das Panel gleich noch einmal.',
+  'health.tight': 'Verbleibende GitHub-Anfragen in dieser Stunde, ohne Token: {n}. Damit sie für den Graphen reichen, hat dieses Panel einige Abschnitte nicht abgefragt: Meilensteine, Sprachen, Downloads und andere.',
+  'health.tightGo': 'Rest laden',
   'health.deploys': 'Deployments nach Umgebung',
   'health.deployCurrent': 'aktuell mit {branch}',
   'health.deployBehind': 'neue Commits auf {branch}: {n}',

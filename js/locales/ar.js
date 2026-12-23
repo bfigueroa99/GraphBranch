@@ -861,6 +861,8 @@ GB.i18n.define('ar', {
   'health.addedWeeks': 'الأسطر المضافة أسبوعيًا: {list}',
   'health.deletedWeeks': 'الأسطر المحذوفة أسبوعيًا: {list}',
   'health.codePending': 'لا يزال GitHub يحسب الأسطر المضافة والمحذوفة أسبوعيًا: أعد فتح اللوحة بعد قليل.',
+  'health.tight': 'طلبات GitHub المتبقية هذه الساعة بدون رمز: {n}. لإبقائها للرسم البياني، لم يطلب هذا اللوح بعض الأقسام: المعالم واللغات والتنزيلات وغيرها.',
+  'health.tightGo': 'تحميل الباقي',
   'health.deploys': 'عمليات النشر حسب البيئة',
   'health.deployCurrent': 'محدّث مع {branch}',
   'health.deployBehind': 'إيداعات جديدة في {branch}: {n}',

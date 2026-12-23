@@ -762,6 +762,8 @@ GB.i18n.define('ca', {
   'health.addedWeeks': 'Línies afegides per setmana: {list}',
   'health.deletedWeeks': 'Línies esborrades per setmana: {list}',
   'health.codePending': 'GitHub encara està calculant les línies afegides i esborrades per setmana: torna a obrir el tauler d’aquí a un moment.',
+  'health.tight': 'Consultes a GitHub que queden aquesta hora, sense token: {n}. Per deixar-les al graf, aquest tauler no ha demanat algunes seccions: fites, llenguatges, baixades i d\'altres.',
+  'health.tightGo': 'Demana el que falta',
   'health.deploys': 'Desplegaments per entorn',
   'health.deployCurrent': 'al dia amb {branch}',
   'health.deployBehind': 'commits nous a {branch}: {n}',

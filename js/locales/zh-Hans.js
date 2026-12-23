@@ -762,6 +762,8 @@ GB.i18n.define('zh-Hans', {
   'health.addedWeeks': '每周新增行数：{list}',
   'health.deletedWeeks': '每周删除行数：{list}',
   'health.codePending': 'GitHub 仍在计算每周新增和删除的行数：请稍后重新打开面板。',
+  'health.tight': '不使用令牌时，本小时剩余的 GitHub 请求：{n}。为了留给图表，此面板没有请求部分内容：里程碑、语言、下载量等。',
+  'health.tightGo': '加载其余内容',
   'health.deploys': '各环境的部署',
   'health.deployCurrent': '与 {branch} 一致',
   'health.deployBehind': '{branch} 上的新提交：{n}',

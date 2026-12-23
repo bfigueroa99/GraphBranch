@@ -770,6 +770,8 @@ GB.i18n.define('hr', {
   'health.addedWeeks': 'Dodani redci po tjednu: {list}',
   'health.deletedWeeks': 'Obrisani redci po tjednu: {list}',
   'health.codePending': 'GitHub još računa dodane i obrisane retke po tjednu: ponovno otvorite ploču za trenutak.',
+  'health.tight': 'Preostali zahtjevi prema GitHubu ovaj sat, bez tokena: {n}. Da ostanu za graf, ova ploča nije zatražila neke odjeljke: prekretnice, jezike, preuzimanja i druge.',
+  'health.tightGo': 'Učitaj ostatak',
   'health.deploys': 'Implementacije po okruženju',
   'health.deployCurrent': 'ažurno s {branch}',
   'health.deployBehind': 'novi commitovi na {branch}: {n}',

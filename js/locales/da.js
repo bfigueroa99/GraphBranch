@@ -762,6 +762,8 @@ GB.i18n.define('da', {
   'health.addedWeeks': 'Tilføjede linjer pr. uge: {list}',
   'health.deletedWeeks': 'Slettede linjer pr. uge: {list}',
   'health.codePending': 'GitHub er stadig ved at beregne tilføjede og slettede linjer pr. uge: åbn panelet igen om et øjeblik.',
+  'health.tight': 'Forespørgsler til GitHub tilbage i denne time, uden token: {n}. For at gemme dem til grafen har dette panel ikke hentet nogle afsnit: milepæle, sprog, downloads og andre.',
+  'health.tightGo': 'Hent resten',
   'health.deploys': 'Udrulninger pr. miljø',
   'health.deployCurrent': 'opdateret med {branch}',
   'health.deployBehind': 'nye commits på {branch}: {n}',

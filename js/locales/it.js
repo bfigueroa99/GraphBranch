@@ -763,6 +763,8 @@ GB.i18n.define('it', {
   'health.addedWeeks': 'Righe aggiunte a settimana: {list}',
   'health.deletedWeeks': 'Righe eliminate a settimana: {list}',
   'health.codePending': 'GitHub sta ancora calcolando le righe aggiunte ed eliminate a settimana: riapri il pannello tra un momento.',
+  'health.tight': 'Richieste a GitHub rimaste per quest\'ora, senza token: {n}. Per lasciarle al grafo, questo pannello non ha chiesto alcune sezioni: milestone, linguaggi, download e altre.',
+  'health.tightGo': 'Carica il resto',
   'health.deploys': 'Rilasci per ambiente',
   'health.deployCurrent': 'aggiornato con {branch}',
   'health.deployBehind': 'nuovi commit su {branch}: {n}',

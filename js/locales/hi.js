@@ -762,6 +762,8 @@ GB.i18n.define('hi', {
   'health.addedWeeks': 'प्रति सप्ताह जोड़ी गई पंक्तियाँ: {list}',
   'health.deletedWeeks': 'प्रति सप्ताह हटाई गई पंक्तियाँ: {list}',
   'health.codePending': 'GitHub अभी भी प्रति सप्ताह जोड़ी और हटाई गई पंक्तियों की गणना कर रहा है: थोड़ी देर में पैनल फिर से खोलें।',
+  'health.tight': 'बिना टोकन इस घंटे GitHub के बचे हुए अनुरोध: {n}। इन्हें ग्राफ़ के लिए बचाने को इस पैनल ने कुछ हिस्से नहीं माँगे: माइलस्टोन, भाषाएँ, डाउनलोड और अन्य।',
+  'health.tightGo': 'बाकी लोड करें',
   'health.deploys': 'परिवेश के अनुसार डिप्लॉयमेंट',
   'health.deployCurrent': '{branch} के साथ अद्यतन',
   'health.deployBehind': '{branch} पर नए कमिट: {n}',

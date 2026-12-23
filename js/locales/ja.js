@@ -762,6 +762,8 @@ GB.i18n.define('ja', {
   'health.addedWeeks': '週ごとの追加行数: {list}',
   'health.deletedWeeks': '週ごとの削除行数: {list}',
   'health.codePending': 'GitHub は週ごとの追加・削除行数をまだ計算中です。少ししてからパネルを開き直してください。',
+  'health.tight': 'トークンなしでこの 1 時間に残っている GitHub へのリクエスト: {n}。グラフ用に残すため、このパネルは一部のセクション（マイルストーン、言語、ダウンロード数など）を取得していません。',
+  'health.tightGo': '残りを読み込む',
   'health.deploys': '環境ごとのデプロイ',
   'health.deployCurrent': '{branch} と同じ',
   'health.deployBehind': '{branch} の新しいコミット: {n}',

@@ -805,6 +805,8 @@ GB.i18n.define('fa', {
   'health.addedWeeks': 'خط‌های افزوده‌شده در هفته: {list}',
   'health.deletedWeeks': 'خط‌های حذف‌شده در هفته: {list}',
   'health.codePending': 'GitHub هنوز خط‌های افزوده و حذف‌شده در هفته را محاسبه می‌کند: کمی بعد پنل را دوباره باز کنید.',
+  'health.tight': 'درخواست‌های باقی‌مانده به GitHub در این ساعت، بدون توکن: {n}. برای اینکه به گراف برسد، این پنل بعضی بخش‌ها را نخواست: نقاط عطف، زبان‌ها، بارگیری‌ها و بخش‌های دیگر.',
+  'health.tightGo': 'بارگیری بقیه',
   'health.deploys': 'استقرارها بر اساس محیط',
   'health.deployCurrent': 'به‌روز با {branch}',
   'health.deployBehind': 'کامیت‌های تازه در {branch}: {n}',

@@ -6981,3 +6981,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1247 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 423, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 423 · Mantenimiento · QA
+
+- **La práctica de git se lee al derecho en árabe, persa, hebreo y urdu:** la salida de git y la línea de comandos salían al revés (el `*` del `log` a la derecha, `git $` en vez de `$ git`). Ahora van de izquierda a derecha aunque el mensaje del commit esté en árabe, y los avisos traducidos siguen el sentido de su idioma.
+- **Los selectores de la salud (comparar ramas y el período del resumen) medían 19 px de alto:** ahora 32, con el mismo borde que los demás; también los de la búsqueda. La casilla de los forks se marca con toda su fila, de 24 px o más.
+- **Las extensiones de los botones (`.ics`, `.csv`, `.md`, `.png`) llevaban el punto al otro lado** en esos cuatro idiomas.
+- **Pruebas que fallan sin el arreglo:** un paso nuevo en «Varios repos a la vez» y otro en «Hitos de GitHub en la salud» del smoke.
+- **Hallazgos:** 3: los tres de arriba, arreglados.
+- QA: con la demo, la salud entera (33 secciones), los ajustes y el ejercicio 22 de la práctica, en español a 1280, alemán a 390, tamil a 320 y árabe oscuro a 320, sin desbordes, textos sin resolver ni errores de consola. Los fallos de red de las secciones nuevas quedaron en sus pasos del smoke. El smoke entero corrió una vez en la puerta, no las tres del protocolo; las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "touch target size accessibility" → descartada: bfigueroa99/skillsf99@accessibility-engineering (pide axe y pa11y por npx; el smoke ya mide los tamaños)
+- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 422: 1 MEDIUM (con un mensaje de commit en árabe la línea seguía al revés) y 1 LOW (`.md` y `.png`), arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/423, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1247 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 424, expansión: ítem 299 (Los PRs abiertos en CSV, Salidas)

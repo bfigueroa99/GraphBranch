@@ -762,6 +762,8 @@ GB.i18n.define('id', {
   'health.addedWeeks': 'Baris yang ditambahkan per minggu: {list}',
   'health.deletedWeeks': 'Baris yang dihapus per minggu: {list}',
   'health.codePending': 'GitHub masih menghitung baris yang ditambahkan dan dihapus per minggu: buka lagi panelnya sebentar lagi.',
+  'health.tight': 'Sisa permintaan ke GitHub jam ini, tanpa token: {n}. Agar cukup untuk graf, panel ini tidak meminta beberapa bagian: milestone, bahasa, unduhan, dan lainnya.',
+  'health.tightGo': 'Muat sisanya',
   'health.deploys': 'Deployment per lingkungan',
   'health.deployCurrent': 'mutakhir dengan {branch}',
   'health.deployBehind': 'commit baru di {branch}: {n}',

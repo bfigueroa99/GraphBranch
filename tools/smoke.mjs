@@ -2574,6 +2574,8 @@ function fakeGitHub() {
   const orgs = new Set(); // los dueños que son organizaciones (los demás, usuarios)
   let viewer = null; // el usuario del token (/user), para «Mis repos»: sin él, /user responde 401
   const t0 = Date.now(); // la fecha de los pushes en las listas: la misma en cada consulta, así dos listas se comparan («Mis repos»)
+  let quedan = 4900;
+  let renueva = Math.floor(Date.now() / 1000) + 3600; // la hora de cuota es fija, como en GitHub
   const calls = [];
   // las escrituras aparte: `calls` anota también los GET del sondeo en vivo, y una lectura en la ventana de un
   // paso parecía una escritura (falló así «editar sin token» en la 172 y el 2026-11-01, a carga 7 a 12 en 4 CPU)
@@ -2699,12 +2701,17 @@ function fakeGitHub() {
           'access-control-allow-origin': '*',
           'access-control-expose-headers': 'ETag, Link, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Resource',
           'x-ratelimit-limit': '5000',
-          'x-ratelimit-remaining': '4900',
-          'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600),
+          'x-ratelimit-remaining': String(quedan),
+          'x-ratelimit-reset': String(renueva),
           'x-ratelimit-resource': 'core',
         },
         body: JSON.stringify(body),
       });
+    },
+    /** Cuántas consultas dice la API que quedan, y en cuántos segundos se renuevan. */
+    left: (n, seconds = 3600) => {
+      quedan = n;
+      renueva = Math.floor(Date.now() / 1000) + seconds;
     },
   };
 }
@@ -9186,6 +9193,38 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForTimeout(800);
     if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
   }, { allow: /410/ });
+  await step(page, 'sin token y con poca cuota, la salud no la gasta: dice cuántas consultas quedan y pide lo que falta con un botón (iteración 431)', async () => {
+    const before = asked.length;
+    gh.left(24);
+    try {
+      await page.goto(`${base}/index.html?lang=es&repo=o/m&health=1`);
+      await loaded(page);
+      await page.waitForSelector('#health[open] #hl-tight', { timeout: T(10000) }).catch(() => {
+        throw new Error('la salud no dice que queda poca cuota');
+      });
+      await page.waitForTimeout(800);
+      if (asked.length !== before || (await page.$('#hl-milestones'))) throw new Error(`pidió los hitos con poca cuota: ${JSON.stringify(asked.slice(before))}`);
+      const dice = (await page.textContent('#hl-tight p')).replace(/[\u2068\u2069]/g, '');
+      if (!dice.startsWith('Consultas a GitHub que quedan esta hora, sin token: 24.')) throw new Error('dice ' + dice);
+      await page.click('#hl-tight-go');
+      await page.waitForSelector('#hl-milestones .hl-row', { timeout: T(5000) }).catch(() => {
+        throw new Error('el botón no trajo los hitos');
+      });
+      if ((await page.$('#hl-tight')) || asked.length !== before + 1) throw new Error(`después del botón: ${asked.length - before} consultas de hitos, y el aviso ${(await page.$('#hl-tight')) ? 'sigue' : 'se fue'}`);
+      if (!(await page.evaluate(() => document.querySelector('#health').contains(document.activeElement)))) throw new Error('el foco salió del panel');
+      // sin pulsar nada, cuando la cuota se renueva se pide solo
+      gh.left(24, 15);
+      await page.goto(`${base}/index.html?lang=es&repo=o/m&health=1`);
+      await loaded(page);
+      await page.waitForSelector('#health[open] #hl-tight', { timeout: T(10000) });
+      await page.waitForSelector('#hl-milestones .hl-row', { timeout: T(30000) }).catch(() => {
+        throw new Error('con la cuota renovada y el panel abierto, no pidió lo que faltaba');
+      });
+      if (await page.$('#hl-tight')) throw new Error('la cuota se renovó y el aviso sigue');
+    } finally {
+      gh.left(4900);
+    }
+  });
   await page.context().close();
 }
 

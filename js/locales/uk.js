@@ -778,6 +778,8 @@ GB.i18n.define('uk', {
   'health.addedWeeks': 'Додані рядки за тиждень: {list}',
   'health.deletedWeeks': 'Видалені рядки за тиждень: {list}',
   'health.codePending': 'GitHub ще підраховує додані й видалені рядки за тиждень: відкрийте панель знову за мить.',
+  'health.tight': 'Залишилося запитів до GitHub цієї години, без токена: {n}. Щоб їх вистачило графу, ця панель не запитала деякі розділи: віхи, мови, завантаження та інші.',
+  'health.tightGo': 'Завантажити решту',
   'health.deploys': 'Розгортання за середовищами',
   'health.deployCurrent': 'актуально з {branch}',
   'health.deployBehind': 'нових комітів у {branch}: {n}',

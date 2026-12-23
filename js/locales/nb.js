@@ -762,6 +762,8 @@ GB.i18n.define('nb', {
   'health.addedWeeks': 'Linjer lagt til per uke: {list}',
   'health.deletedWeeks': 'Linjer slettet per uke: {list}',
   'health.codePending': 'GitHub beregner fortsatt linjer lagt til og slettet per uke: åpne panelet igjen om et øyeblikk.',
+  'health.tight': 'Forespørsler til GitHub igjen denne timen, uten token: {n}. For å spare dem til grafen har dette panelet ikke hentet noen deler: milepæler, språk, nedlastinger og andre.',
+  'health.tightGo': 'Hent resten',
   'health.deploys': 'Utrullinger per miljø',
   'health.deployCurrent': 'oppdatert med {branch}',
   'health.deployBehind': 'nye commits på {branch}: {n}',

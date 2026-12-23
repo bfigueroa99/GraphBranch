@@ -762,6 +762,8 @@ GB.i18n.define('tr', {
   'health.addedWeeks': 'Haftalık eklenen satırlar: {list}',
   'health.deletedWeeks': 'Haftalık silinen satırlar: {list}',
   'health.codePending': 'GitHub haftalık eklenen ve silinen satırları hâlâ hesaplıyor: paneli birazdan yeniden açın.',
+  'health.tight': 'Bu saat için kalan GitHub istekleri, belirteç olmadan: {n}. Grafiğe kalsın diye bu panel bazı bölümleri istemedi: kilometre taşları, diller, indirmeler ve diğerleri.',
+  'health.tightGo': 'Kalanını yükle',
   'health.deploys': 'Ortama göre dağıtımlar',
   'health.deployCurrent': '{branch} ile güncel',
   'health.deployBehind': '{branch} üzerinde yeni commit: {n}',

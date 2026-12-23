@@ -762,6 +762,8 @@ GB.i18n.define('ko', {
   'health.addedWeeks': '주별 추가된 줄: {list}',
   'health.deletedWeeks': '주별 삭제된 줄: {list}',
   'health.codePending': 'GitHub가 아직 주별 추가·삭제된 줄을 계산하고 있습니다. 잠시 후 패널을 다시 여세요.',
+  'health.tight': '토큰 없이 이번 시간에 남은 GitHub 요청: {n}. 그래프에 쓰도록 남겨 두려고 이 패널은 마일스톤, 언어, 다운로드 등 일부 섹션을 요청하지 않았습니다.',
+  'health.tightGo': '나머지 불러오기',
   'health.deploys': '환경별 배포',
   'health.deployCurrent': '{branch}와 최신 상태',
   'health.deployBehind': '{branch}의 새 커밋: {n}',

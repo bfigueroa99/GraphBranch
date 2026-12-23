@@ -8119,3 +8119,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1382 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 498, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
+
+### 2026-12-23 · Iteración 498 · Expansión · Análisis
+
+- **Capacidad nueva: las líneas añadidas y borradas por semana en una carpeta local** (ítem 354 de la hoja de ruta). Las cuenta git, sin los merges y sin correr un programa de diff que diga el repo.
+- **Pruebas que fallan sin la capacidad:** una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+- README: la función y Límites.
+- QA: en la app de escritorio, con las e2e. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "code churn statistics" → descartada: bfigueroa99/skillsf99@codebase-onboarding (es para conocer un repo nuevo)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `security-and-hardening` (la configuración de un repo ajeno es entrada hostil: git corre sin su diff externo, con prueba); se saltó `accessibility` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos); se toma el ítem 354, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/498, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1383 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 499, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

@@ -2767,9 +2767,11 @@
     const weekText = (n) => `${h.activityWeekComplete ? '' : '≥ '}${U.fmtNum(n)}`;
     const trend = (x, full, only) => (x.prev == null ? t(only, { week: weekText(x.week) }) : t(full, { week: weekText(x.week), prev: U.fmtNum(x.prev), delta: delta(x.week, x.prev) }));
     const forkTrend = showForks && (h.forkTrend.week || h.forkTrend.prev) ? `<p class="hl-line" id="hl-forks-trend">${U.esc(trend(h.forkTrend, 'health.forksNew', 'health.forksNewOnly'))}</p>` : '';
-    const forksBody = !showForks ? '' : forkTrend + (forkRows ? `<ul class="hl-list" data-list="forks">${forkRows}</ul>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
+    const givesForks = isGitHub({ source });
+    const forksBody = !showForks ? '' : !givesForks ? forkTrend : forkTrend + (forkRows ? `<ul class="hl-list" data-list="forks">${forkRows}</ul>` : h.forks.failed ? `<p class="hl-none" id="hl-forks-error">${U.esc(t('health.panelError'))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
     el.healthBody.innerHTML =
-      `<section class="hl-sec" id="hl-forks"><h3>${U.esc(t('health.forks'))}${showForks ? ` <span class="hl-n">${U.fmtNum(h.forks.total)}</span>` : ''}</h3><label class="hl-switch"><input type="checkbox" id="hl-forks-toggle"${showForks ? ' checked' : ''}> ${U.esc(t('health.forksShow'))}</label>${showForks ? `<label class="hl-switch"><input type="checkbox" id="hl-forks-stars"${forksByStars ? ' checked' : ''}> ${U.esc(t('health.forksByStars'))}</label>` : ''}${forksBody}</section>` +
+      // en otro servicio no hay lista que pedir: la sección sale solo si la actividad trajo forks nuevos
+      (!givesForks && !forkTrend ? '' : `<section class="hl-sec" id="hl-forks"><h3>${U.esc(t('health.forks'))}${showForks && givesForks && !h.forks.failed ? ` <span class="hl-n">${U.fmtNum(h.forks.total)}</span>` : ''}</h3><label class="hl-switch"><input type="checkbox" id="hl-forks-toggle"${showForks ? ' checked' : ''}> ${U.esc(t('health.forksShow'))}</label>${showForks && givesForks ? `<label class="hl-switch"><input type="checkbox" id="hl-forks-stars"${forksByStars ? ' checked' : ''}> ${U.esc(t('health.forksByStars'))}</label>` : ''}${forksBody}</section>`) +
       `<section class="hl-sec" id="hl-stars"><h3>${U.esc(t('health.stars'))}</h3>${
         h.stars.week || h.stars.prev
           ? `<p class="hl-line">${U.esc(trend(h.stars, 'health.starsWeek', 'health.starsWeekOnly'))}</p>`
@@ -2821,7 +2823,7 @@
       `<section class="hl-sec" id="hl-notes"><h3>${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
       orgDigestHtml() +
       `<div class="hl-stats">${stat(t('health.merges7'), h.pace.merges7)}${stat(t('health.merges30'), h.pace.merges30)}${stat(t('health.releases30'), h.pace.releases30)}</div>`;
-    $('#hl-forks-toggle').addEventListener('change', (e) => {
+    $('#hl-forks-toggle')?.addEventListener('change', (e) => {
       showForks = e.target.checked;
       setUrlParam('forks', showForks ? null : '0');
       renderHealth();
@@ -3125,7 +3127,8 @@
   let showForks = true; // ?forks=0: el panel de salud no muestra los forks ni los pide (cuota)
   function syncHealthForks() {
     const asked = source;
-    if (showForks && asked.syncForks) asked.syncForks().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
+    const again = () => source === asked && el.health.open && renderHealth(); // también si la red o la cuota la cortaron: la sección lo dice
+    if (showForks && asked.syncForks) asked.syncForks().then((ran) => ran && again(), again);
   }
   let initialHealth = false; // ?health=1: el panel de salud se abre solo en cuanto el repo a la vista tiene grafo
   function openHealth() {

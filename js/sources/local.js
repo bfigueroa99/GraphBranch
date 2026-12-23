@@ -41,6 +41,11 @@
       return TERMS[key] || key;
     }
 
+    /** Una carpeta de este equipo no pregunta nada por la red: lo que se herede y lo intente falla acá, sin mandar su nombre. */
+    request() {
+      return Promise.reject(this.toError({ kind: 'unknown' }));
+    }
+
     get git() {
       return window.GBDesktop?.git || null;
     }

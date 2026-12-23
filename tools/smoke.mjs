@@ -8633,9 +8633,10 @@ if (seccion('Hitos de GitHub en la salud'))
   await page.unroute('https://api.github.com/**');
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
+    const headers = { 'access-control-allow-origin': '*' };
+    if (u.pathname === '/repos/o/m/forks') return r.fulfill({ contentType: 'application/json', headers, body: '{"message":"no es una lista"}' }); // iteración 407: una respuesta que no sirve (un 5xx ensucia la consola)
     if (!u.pathname.endsWith('/milestones')) return gh.handle(r);
     asked.push(u.pathname + u.search);
-    const headers = { 'access-control-allow-origin': '*' };
     if (u.pathname === '/repos/o/m/milestones') return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify([hito(1, 'Sin fecha', 1, 1, null), hito(2, '<img src=x onerror="document.body.dataset.pwned=1">', 1, 3, now - 2 * 864e5), hito(3, 'Próximo', 4, 0, now + 9 * 864e5)]) });
     return r.fulfill({ status: 410, contentType: 'application/json', headers, body: JSON.stringify({ message: 'Issues are disabled for this repo' }) });
   });
@@ -8680,6 +8681,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (asked.length) throw new Error(`se consultaron los hitos sin abrir la salud: ${JSON.stringify(asked)}`);
     await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(8000) });
+    const forks = await page.waitForSelector('#hl-forks-error', { timeout: T(5000) }).then((e) => e.textContent(), () => 'nada');
+    if (!/^No se pudieron traer estos datos/.test(forks) || (await page.$('#hl-forks .hl-n'))) throw new Error(`con la consulta de los forks caída la sección dice «${forks}» en vez de avisarlo`);
     const got = await rows();
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
     if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);

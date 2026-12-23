@@ -8578,9 +8578,9 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
       if (query.includes('page: refs(')) repository.page = { totalCount: R.branches.size, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [...R.branches].map(([name, s]) => ({ name, target: target(s) })) };
     }
     for (const m of query.matchAll(/(t\d+): ref\(qualifiedName: "refs\/heads\/([^"]+)"\)/g)) repository[m[1]] = R.branches.has(m[2]) ? { target: target(R.branches.get(m[2])) } : null;
-    for (const m of query.matchAll(/(h\d+): object\(oid: "([0-9a-f]+)"\) \{ \.\.\. on Commit \{ history\(first: (\d+)\)/g)) {
+    for (const m of query.matchAll(/(h\d+): object\(oid: \$(o\d+)\) \{ \.\.\. on Commit \{ history\(first: (\d+)\)/g)) {
       const nodes = [];
-      for (let s = m[2]; s && R.commits.has(s) && nodes.length < Number(m[3]); s = R.commits.get(s).parents[0]?.sha) {
+      for (let s = variables[m[2]]; s && R.commits.has(s) && nodes.length < Number(m[3]); s = R.commits.get(s).parents[0]?.sha) {
         const c = R.commits.get(s);
         nodes.push({ oid: s, url: c.html_url, committedDate: c.commit.committer.date, messageHeadline: c.commit.message, messageBody: '', author: { name: 'Ana', email: '', user: null }, parents: { nodes: c.parents.map((p) => ({ oid: p.sha })) }, signature: null });
       }

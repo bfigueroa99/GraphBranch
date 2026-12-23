@@ -2026,6 +2026,23 @@ describe('el CLI', () => {
     assert.match(otra.stdout, /^Nada que rotar/);
   });
 
+  test('--siguiente --ref lee la bitácora vieja aunque pese más de 1 MiB', () => {
+    const repo = join(dir, 'pesada');
+    mkdirSync(repo);
+    writeFileSync(join(repo, 'IMPROVEMENTS.md'), fixture({ iteraciones: 27 }));
+    assert.equal(cli('--rotar', '--repo', repo).status, 0);
+    const vieja = join(repo, ARCHIVO_BITACORA);
+    writeFileSync(vieja, `${readFileSync(vieja, 'utf8')}\n${`- ${'relleno '.repeat(20)}\n`.repeat(8000)}`);
+    assert.ok(readFileSync(vieja).length > 1024 * 1024);
+    const g = (...a) => assert.equal(spawnSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@x', '-c', 'core.hooksPath=/dev/null', ...a], { cwd: repo, encoding: 'utf8' }).status, 0, a.join(' '));
+    g('init', '-q');
+    g('add', '-A');
+    g('commit', '-qm', 'base');
+    const deArchivo = JSON.parse(cli('--siguiente', '--json', '--archivo', join(repo, 'IMPROVEMENTS.md')).stdout);
+    const deRef = JSON.parse(cli('--siguiente', '--json', '--ref', 'HEAD', '--repo', repo).stdout);
+    assert.deepEqual(deRef, deArchivo);
+  });
+
   test('--help sale 0 y nombra todos los flags; una opción desconocida sale 1', () => {
     const r = cli('--help');
     assert.equal(r.status, 0);

@@ -538,7 +538,8 @@ export function textoSiguiente(s) {
 /* ------------------------------------------------------------------- check */
 
 function git(dir, args, env) {
-  const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: env ? { ...process.env, ...env } : process.env });
+  // por defecto spawnSync corta en 1 MiB y lo da por fallido: docs/BITACORA.md ya pesa más, y --reclamar elegía sin la bitácora vieja
+  const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: env ? { ...process.env, ...env } : process.env });
   return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? (r.error ? r.error.message : '') };
 }
 const primera = (s) => (s || '').split('\n').find((l) => l.trim()) || 'sin detalle';
@@ -2321,7 +2322,7 @@ function opciones(argv) {
 function textoDe(o) {
   if (o.archivo) return { texto: readFileSync(o.archivo, 'utf8'), archivo: leer(join(dirname(o.archivo), ARCHIVO_BITACORA)), hoja: leer(join(dirname(o.archivo), ARCHIVO_HOJA)) };
   if (o.ref) {
-    const r = deRef(root, o.ref);
+    const r = deRef(o.repo, o.ref);
     if (r.status !== 0) throw new LoopError(`no se pudo leer ${o.ref}:IMPROVEMENTS.md (${primera(r.stderr)})`, 1);
     return { texto: r.texto, archivo: r.archivo, hoja: r.hoja };
   }

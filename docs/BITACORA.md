@@ -7754,3 +7754,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1357 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 474, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 474 · Expansión · Fuentes
+
+- **Capacidad nueva: las claves de Linear, YouTrack y otros rastreadores** (ítem 131 de la hoja de ruta). Se pega la dirección de cualquier issue del rastreador y las claves tipo `ENG-12` de commits y PR enlazan a la suya. Las de Jira ya lo hacían. La ayuda está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/jira.test.mjs` y un paso del smoke.
+- README: la función y Límites.
+- QA: las direcciones, con las formas públicas de cada servicio; no se abrieron con una cuenta. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "issue tracker links" → descartada: bfigueroa99/skillsf99@broken-links (busca enlaces rotos de un sitio)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `plain-language` (la ayuda pide una cosa, pegar la dirección de una issue, en vez de explicar plantillas); se saltó `accessibility-engineering` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 131, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/474, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1358 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 475, mantenimiento · QA: auditoría (sin pendientes de QA)

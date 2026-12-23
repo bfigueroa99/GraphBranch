@@ -102,3 +102,22 @@ test('cielo: las estrellas detrás de los cerros y el degradado oscuro sin banda
   assert.match(sky, /col = mix\( col, uHaloCol, clamp\( uSunGlow/);
   assert.doesNotMatch(sky, /col \+= uSunCol \* uSunGlow/);
 });
+
+test('brújula: la marca con el foco del teclado no se quita al girar, y las demás que salen de vista sí', () => {
+  const document = { activeElement: null };
+  const w = vm.createContext({ document, window: { GB: { U: {}, i18n: { t: (k) => k } } }, GB: { U: {}, i18n: { t: (k) => k } }, THREE: {} });
+  vm.runInContext(src('world.js'), w, { filename: 'world.js' });
+  const World = w.window.GB.World || w.GB.World;
+  const mark = (name) => ({ el: { style: {}, dataset: { name } } });
+  const a = mark('a');
+  const b = mark('b');
+  const at = { a: { x: 0, y: 0, z: 10 }, b: { x: 1, y: 0, z: 10 } }; // las dos, a la espalda
+  const yo = { g: { heads: new Map([['a', 'a'], ['b', 'b']]) }, waypoint: null, marks: new Map([['a', a], ['b', b]]), pool: [], headAt: (h) => at[h], paintMark() {} };
+  document.activeElement = a.el;
+  World.prototype.pickMarks.call(yo, { x: 0, y: 0, z: 0 }, 0, 1);
+  assert.deepEqual([...yo.marks.keys()], ['a']);
+  assert.equal(b.el.style.display, 'none');
+  yo.g.heads.delete('a'); // la rama se borró: ahí sí se va
+  World.prototype.pickMarks.call(yo, { x: 0, y: 0, z: 0 }, 0, 1);
+  assert.equal(yo.marks.size, 0);
+});

@@ -8017,6 +8017,25 @@ if (seccion('Modo TV de un repo sin actividad (GitHub simulado)'))
 if (seccion('Salud del repo directa (?health=1)'))
 {
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await step(page, 'a 390 px y con más espacio entre letras y palabras, la salud y el tablero de agentes no cortan ningún nombre con «…»', async () => {
+    const chico = await openPage({ viewport: { width: 390, height: 844 } });
+    try {
+      for (const [url, filas] of [['?lang=de&health=1', '#health .hl-main'], ['?lang=es&agents=1', '#agents .hl-main, .sw-bar-name > span:last-child, .sw-log-who, .sw-msg-head b, .sw-insp dd']]) {
+        await chico.goto(`${base}/index.html${url}`);
+        await loaded(chico);
+        await chico.waitForFunction((q) => document.querySelectorAll(q).length > 3, filas, { timeout: T(10000) });
+        // lo que pide WCAG 1.4.12: quien agranda el espacio del texto no pierde nada
+        await chico.evaluate(() => document.querySelectorAll('.hl-main, .hl-aside, .sw-bar-name, .sw-log-who, .sw-msg-head, .sw-insp dd').forEach((e) => (e.style.cssText += 'line-height:1.5;letter-spacing:.12em;word-spacing:.16em')));
+        const mal = await chico.evaluate(
+          (q) => [...document.querySelectorAll(q)].filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis' || (e.closest('.hl-row')?.scrollWidth ?? 0) > (e.closest('.hl-row')?.clientWidth ?? 0) + 1)).map((e) => e.textContent.slice(0, 40)),
+          filas
+        );
+        if (mal.length) throw new Error(`${url}: se corta «${mal.join('», «')}»`);
+      }
+    } finally {
+      await chico.context().close();
+    }
+  });
   await step(page, 'abre la demo con el panel de salud ya desplegado y con sus secciones', async () => {
     await page.goto(`${base}/index.html?lang=es&health=1`);
     await loaded(page);
@@ -8943,6 +8962,8 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     });
     if (!/^في قائمة انتظار الدمج: الموضع ٢ · بانتظار الفحوصات$/.test(m.text.replace(/[⁨⁩]/g, '')) && !/^في قائمة انتظار الدمج: الموضع 2 · بانتظار الفحوصات$/.test(m.text)) throw new Error(`en árabe la marca dice ${m.text}`);
     if (m.dir !== 'rtl' || !m.inside || !m.page) throw new Error(`a 320 px en árabe: ${JSON.stringify(m)}`);
+    const cortado = await page.$$eval('#all-prs .ap-t, #all-prs .ap-m', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis').map((e) => e.textContent));
+    if (cortado.length) throw new Error(`a 320 px el Launchpad corta «${cortado.join('», «')}»`);
     await page.setViewportSize({ width: 1280, height: 800 });
   }, { allow: /404/ });
   await page.context().close();

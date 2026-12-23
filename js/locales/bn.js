@@ -601,6 +601,8 @@ GB.i18n.define('bn', {
   'health.mergedCheck': 'চালানোর আগে তালিকাটি দেখে নিন: “origin” এই রিপোজিটরিই হতে হবে, আপনার ফর্ক নয়; আর এমন সুরক্ষিত শাখা বা খোলা pull request থাকতে পারে যা GraphBranch লোড করেনি।',
   'health.mergedLeft': 'নামের কারণে বা জায়গা না থাকায় কমান্ডের বাইরে: {n}',
   'health.prs': 'খোলা pull request, পুরনোগুলো আগে',
+  'health.forkPrs': 'ফর্ক থেকে আসা পুল রিকোয়েস্ট',
+  'health.forkPrsHelp': 'আপনার ক্লোনে আনার কমান্ড কপি করতে একটি বেছে নিন।',
   'health.prSizes': 'আকার অনুযায়ী খোলা পুল রিকোয়েস্ট',
   'health.prSizesLine': 'ছোট ({small} লাইনের কম): {s} · মাঝারি ({large} লাইনের কম): {m} · বড়: {l}',
   'health.prSizesUnknown': 'আকার জানা নেই: {n}',

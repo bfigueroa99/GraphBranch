@@ -601,6 +601,8 @@ GB.i18n.define('ca', {
   'health.mergedCheck': 'Abans d’executar-la, revisa la llista: «origin» ha de ser aquest repositori i no el teu fork, i hi pot haver branques protegides o pull requests oberts que GraphBranch no ha carregat.',
   'health.mergedLeft': 'Fora de l’ordre, pel nom o perquè no hi caben: {n}',
   'health.prs': 'Pull requests oberts, els més vells primer',
+  'health.forkPrs': 'Pull requests des d\'un fork',
+  'health.forkPrsHelp': 'Tria\'n un per copiar l\'ordre que el porta al teu clon.',
   'health.prSizes': 'Pull requests oberts per mida',
   'health.prSizesLine': 'Petits (menys de {small} línies): {s} · mitjans (menys de {large}): {m} · grans: {l}',
   'health.prSizesUnknown': 'Sense mida coneguda: {n}',

@@ -601,6 +601,8 @@ GB.i18n.define('zh-Hans', {
   'health.mergedCheck': '运行前请检查列表：“origin”必须是此仓库，而不是你的复刻；可能还有 GraphBranch 未加载的受保护分支或未关闭的拉取请求。',
   'health.mergedLeft': '因名称或长度限制未包含在命令中：{n}',
   'health.prs': '未关闭的拉取请求（最旧的在前）',
+  'health.forkPrs': '来自 fork 的拉取请求',
+  'health.forkPrsHelp': '选一个，复制把它拉到本地克隆的命令。',
   'health.prSizes': '按大小划分的开放拉取请求',
   'health.prSizesLine': '小(少于 {small} 行):{s} · 中(少于 {large} 行):{m} · 大:{l}',
   'health.prSizesUnknown': '大小未知:{n}',

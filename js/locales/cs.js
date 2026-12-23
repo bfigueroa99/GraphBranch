@@ -612,6 +612,8 @@ GB.i18n.define('cs', {
   'health.mergedCheck': 'Než ho spustíte, zkontrolujte seznam: „origin“ musí být tento repozitář, ne váš fork, a mohou existovat chráněné větve nebo otevřené pull requesty, které GraphBranch nenačetl.',
   'health.mergedLeft': 'Mimo příkaz kvůli názvu nebo nedostatku místa: {n}',
   'health.prs': 'Otevřené pull requesty, nejstarší první',
+  'health.forkPrs': 'Pull requesty z forků',
+  'health.forkPrsHelp': 'Vyber jeden a zkopíruj příkaz, který ho stáhne do tvého klonu.',
   'health.prSizes': 'Otevřené pull requesty podle velikosti',
   'health.prSizesLine': 'Malé (méně než {small} řádků): {s} · střední (méně než {large}): {m} · velké: {l}',
   'health.prSizesUnknown': 'Neznámá velikost: {n}',

@@ -609,6 +609,8 @@ GB.i18n.define('ro', {
   'health.mergedCheck': 'Verifică lista înainte s-o rulezi: „origin” trebuie să fie acest depozit, nu fork-ul tău, și pot exista ramuri protejate sau pull requesturi deschise pe care GraphBranch nu le-a încărcat.',
   'health.mergedLeft': 'În afara comenzii, din cauza numelui sau a lipsei de loc: {n}',
   'health.prs': 'Pull request-uri deschise, cele mai vechi primele',
+  'health.forkPrs': 'Pull requesturi din fork-uri',
+  'health.forkPrsHelp': 'Alege unul ca să copiezi comanda care îl aduce în clona ta.',
   'health.prSizes': 'Pull request-uri deschise după dimensiune',
   'health.prSizesLine': 'Mici (sub {small} de linii): {s} · medii (sub {large}): {m} · mari: {l}',
   'health.prSizesUnknown': 'Dimensiune necunoscută: {n}',

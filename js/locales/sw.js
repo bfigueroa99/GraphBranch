@@ -601,6 +601,8 @@ GB.i18n.define('sw', {
   'health.mergedCheck': 'Kagua orodha kabla ya kuiendesha: “origin” lazima iwe hazina hii, si fork yako, na huenda kuna matawi yaliyolindwa au pull request zilizo wazi ambazo GraphBranch haijapakia.',
   'health.mergedLeft': 'Nje ya amri, kwa sababu ya jina au nafasi: {n}',
   'health.prs': 'Pull request zilizo wazi, za zamani kwanza',
+  'health.forkPrs': 'Pull request kutoka kwa fork',
+  'health.forkPrsHelp': 'Chagua moja kunakili amri inayoileta kwenye nakala yako.',
   'health.prSizes': 'Pull request zilizo wazi kwa ukubwa',
   'health.prSizesLine': 'Ndogo (chini ya mistari {small}): {s} · za wastani (chini ya {large}): {m} · kubwa: {l}',
   'health.prSizesUnknown': 'Ukubwa haujulikani: {n}',

@@ -601,6 +601,8 @@ GB.i18n.define('hu', {
   'health.mergedCheck': 'Futtatás előtt nézd át a listát: az „origin” ez a tároló legyen, ne a saját forkod, és lehetnek védett ágak vagy nyitott pull requestek, amelyeket a GraphBranch nem töltött be.',
   'health.mergedLeft': 'A parancsból kimaradt a neve miatt vagy helyhiány miatt: {n}',
   'health.prs': 'Nyitott pull requestek, a legrégebbiek elöl',
+  'health.forkPrs': 'Forkokból jövő pull requestek',
+  'health.forkPrsHelp': 'Válassz egyet, és másold a parancsot, amely a klónodba hozza.',
   'health.prSizes': 'Nyitott pull requestek méret szerint',
   'health.prSizesLine': 'Kicsi ({small} sornál kevesebb): {s} · közepes ({large} sornál kevesebb): {m} · nagy: {l}',
   'health.prSizesUnknown': 'Ismeretlen méretű: {n}',

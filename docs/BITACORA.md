@@ -7303,3 +7303,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1276 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 444, expansión: ítem 320 (Los mensajes de los commits en tu idioma, Público)
+
+### 2026-12-23 · Iteración 444 · Expansión · Público
+
+- **Capacidad nueva: el mensaje de un commit en tu idioma** (ítem 320 de la hoja de ruta). Donde el navegador trae las API Translator y LanguageDetector, la ficha de un commit tiene «Traducir»: el título pasa al idioma de la página, en el equipo y sin mandar el texto a ningún servidor. El tipo del commit no se traduce. Dice cuándo ya está en tu idioma y cuándo no se puede. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/translate.test.mjs` (8) y un paso del smoke.
+- README: la función, Pruebas, Límites, Seguridad y Estructura.
+- QA: solo con un traductor simulado; el Chromium de la sesión no trae el de verdad. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "translate text in the browser" → descartada: bfigueroa99/skillsf99@browser-qa (prueba páginas, no traduce)
+- Guías: ninguna: un botón más de la ficha, como los que copian.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (en la app de escritorio el botón salía y nunca servía, visto en su Electron), 2 MEDIUM (sin tope de espera; metida en otra página) y 4 LOW, arreglados · verificación=—
+- Reclamo: loop/444, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1284 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 445, expansión: ítem 321 (Despliegues que esperan aprobación, Datos)

@@ -601,6 +601,8 @@ GB.i18n.define('ja', {
   'health.mergedCheck': '実行する前に一覧を確認してください。「origin」は自分のフォークではなくこのリポジトリである必要があります。GraphBranch が読み込んでいない保護ブランチやオープンなプルリクエストがあるかもしれません。',
   'health.mergedLeft': '名前または長さの都合でコマンドに含まれないもの: {n}',
   'health.prs': 'オープン中のプルリクエスト（古い順）',
+  'health.forkPrs': 'フォークからのプルリクエスト',
+  'health.forkPrsHelp': '選ぶと、手元のクローンに取り込むコマンドをコピーします。',
   'health.prSizes': 'オープン中のプルリクエスト（サイズ別）',
   'health.prSizesLine': '小({small} 行未満): {s} · 中({large} 行未満): {m} · 大: {l}',
   'health.prSizesUnknown': 'サイズ不明: {n}',

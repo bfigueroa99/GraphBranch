@@ -617,6 +617,8 @@ GB.i18n.define('uk', {
   'health.mergedCheck': 'Перед запуском перевірте список: «origin» має бути цим репозиторієм, а не вашим форком, і можуть бути захищені гілки або відкриті pull request, які GraphBranch не завантажив.',
   'health.mergedLeft': 'Поза командою через назву або брак місця: {n}',
   'health.prs': 'Відкриті pull request, спочатку найстарші',
+  'health.forkPrs': 'Pull request’и з форків',
+  'health.forkPrsHelp': 'Виберіть один, щоб скопіювати команду, яка завантажить його у ваш клон.',
   'health.prSizes': 'Відкриті pull request’и за розміром',
   'health.prSizesLine': 'Малі (менше {small} рядків): {s} · середні (менше {large}): {m} · великі: {l}',
   'health.prSizesUnknown': 'Розмір невідомий: {n}',

@@ -334,6 +334,13 @@ test('PRs sin revisión hace días: más de 7 días abiertos, sin borradores ni 
   assert.deepEqual(Array.from(u.rows, (x) => x.number), [1, 6, 10, 8]);
   assert.equal(u.total, 4);
   assert.equal(u.rows[0].head, 'h1', 'cada fila lleva a su rama');
+  // los de un fork (ítem 312), los más nuevos primero; sin saber de dónde viene uno, no se da por hecho
+  add(20, 9, { sameRepo: false, user: { login: 'zoe', name: 'Zoe' } });
+  add(21, 2, { sameRepo: false });
+  add(22, 1, { sameRepo: undefined });
+  const f = compute(r, acts, NOW).forkPrs;
+  assert.deepEqual([f.total, ...Array.from(f.rows, (x) => `${x.number} ${x.author}`)], [2, '21 ', '20 Zoe']);
+  for (const n of [20, 21, 22]) r.pulls.delete(n);
   assert.equal(u.rows[0].age, 20 * DAY);
   // una fuente que no dice si se revisó (Codeberg, Bitbucket) no da la lista: cada PR viejo saldría como sin revisar
   assert.equal(compute(r, acts, NOW, 'recent', { reviews: false }).unreviewed, null);

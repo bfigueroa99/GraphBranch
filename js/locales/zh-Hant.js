@@ -601,6 +601,8 @@ GB.i18n.define('zh-Hant', {
   'health.mergedCheck': '執行前請檢查清單：「origin」必須是此儲存庫，而不是你的分叉；可能還有 GraphBranch 未載入的受保護分支或未關閉的拉取請求。',
   'health.mergedLeft': '因名稱或長度限制未包含在指令中：{n}',
   'health.prs': '未關閉的拉取請求（最舊的在前）',
+  'health.forkPrs': '來自 fork 的拉取請求',
+  'health.forkPrsHelp': '選一個，複製把它拉到本機複本的指令。',
   'health.prSizes': '依大小分類的開放拉取請求',
   'health.prSizesLine': '小(少於 {small} 行):{s} · 中(少於 {large} 行):{m} · 大:{l}',
   'health.prSizesUnknown': '大小未知:{n}',

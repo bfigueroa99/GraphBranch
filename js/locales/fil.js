@@ -602,6 +602,8 @@ GB.i18n.define('fil', {
   'health.mergedCheck': 'Suriin ang listahan bago ito patakbuhin: dapat ang “origin” ay ang repository na ito at hindi ang fork mo, at maaaring may mga protektadong branch o bukas na pull request na hindi na-load ng GraphBranch.',
   'health.mergedLeft': 'Wala sa command dahil sa pangalan o kulang sa espasyo: {n}',
   'health.prs': 'Mga bukas na pull request, pinakaluma muna',
+  'health.forkPrs': 'Mga pull request mula sa fork',
+  'health.forkPrsHelp': 'Pumili ng isa para kopyahin ang command na magdadala nito sa clone mo.',
   'health.prSizes': 'Mga bukas na pull request ayon sa laki',
   'health.prSizesLine': 'Maliit (wala pang {small} linya): {s} · katamtaman (wala pang {large}): {m} · malaki: {l}',
   'health.prSizesUnknown': 'Hindi alam ang laki: {n}',

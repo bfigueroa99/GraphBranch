@@ -617,6 +617,8 @@ GB.i18n.define('ru', {
   'health.mergedCheck': 'Перед запуском проверьте список: «origin» должен быть этим репозиторием, а не вашим форком, и могут быть защищённые ветки или открытые pull request, которые GraphBranch не загрузил.',
   'health.mergedLeft': 'Не вошли в команду из-за имени или нехватки места: {n}',
   'health.prs': 'Открытые pull request, сначала самые старые',
+  'health.forkPrs': 'Pull request’ы из форков',
+  'health.forkPrsHelp': 'Выберите один, чтобы скопировать команду, которая загрузит его в ваш клон.',
   'health.prSizes': 'Открытые pull request’ы по размеру',
   'health.prSizesLine': 'Маленькие (меньше {small} строк): {s} · средние (меньше {large}): {m} · большие: {l}',
   'health.prSizesUnknown': 'Размер неизвестен: {n}',

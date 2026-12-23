@@ -601,6 +601,8 @@ GB.i18n.define('bg', {
   'health.mergedCheck': 'Прегледайте списъка, преди да я изпълните: „origin“ трябва да е това хранилище, а не вашият fork, и може да има защитени клонове или отворени pull request-и, които GraphBranch не е заредил.',
   'health.mergedLeft': 'Извън командата заради името или защото не се побират: {n}',
   'health.prs': 'Отворени pull request-и, най-старите първо',
+  'health.forkPrs': 'Pull request-и от fork-ове',
+  'health.forkPrsHelp': 'Избери един, за да копираш командата, която го сваля в твоя клонинг.',
   'health.prSizes': 'Отворени pull заявки по размер',
   'health.prSizesLine': 'Малки (под {small} реда): {s} · средни (под {large}): {m} · големи: {l}',
   'health.prSizesUnknown': 'Без известен размер: {n}',

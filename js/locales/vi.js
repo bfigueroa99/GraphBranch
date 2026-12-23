@@ -601,6 +601,8 @@ GB.i18n.define('vi', {
   'health.mergedCheck': 'Kiểm tra danh sách trước khi chạy: “origin” phải là kho này chứ không phải bản fork của bạn, và có thể có nhánh được bảo vệ hoặc pull request đang mở mà GraphBranch chưa tải.',
   'health.mergedLeft': 'Không nằm trong lệnh vì tên hoặc vì không đủ chỗ: {n}',
   'health.prs': 'Pull request đang mở, cũ nhất trước',
+  'health.forkPrs': 'Pull request từ fork',
+  'health.forkPrsHelp': 'Chọn một mục để sao chép lệnh đưa nó về bản clone của bạn.',
   'health.prSizes': 'Pull request đang mở theo kích thước',
   'health.prSizesLine': 'Nhỏ (dưới {small} dòng): {s} · vừa (dưới {large} dòng): {m} · lớn: {l}',
   'health.prSizesUnknown': 'Không rõ kích thước: {n}',

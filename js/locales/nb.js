@@ -601,6 +601,8 @@ GB.i18n.define('nb', {
   'health.mergedCheck': 'Se over listen før du kjører den: «origin» må være dette repositoriet og ikke forken din, og det kan finnes beskyttede greiner eller åpne pull requests som GraphBranch ikke har lastet inn.',
   'health.mergedLeft': 'Ikke med i kommandoen på grunn av navnet eller plassen: {n}',
   'health.prs': 'Åpne pull requests, eldste først',
+  'health.forkPrs': 'Pull requests fra forker',
+  'health.forkPrsHelp': 'Velg en for å kopiere kommandoen som henter den til klonen din.',
   'health.prSizes': 'Åpne pull requests etter størrelse',
   'health.prSizesLine': 'Små (under {small} linjer): {s} · middels (under {large}): {m} · store: {l}',
   'health.prSizesUnknown': 'Ukjent størrelse: {n}',

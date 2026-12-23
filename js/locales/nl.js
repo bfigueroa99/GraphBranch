@@ -602,6 +602,8 @@ GB.i18n.define('nl', {
   'health.mergedCheck': 'Controleer de lijst voordat je de opdracht uitvoert: ‘origin’ moet deze repository zijn en niet je fork, en er kunnen beschermde branches of open pull requests zijn die GraphBranch niet heeft geladen.',
   'health.mergedLeft': 'Niet in de opdracht, vanwege de naam of omdat ze niet passen: {n}',
   'health.prs': 'Open pull requests, oudste eerst',
+  'health.forkPrs': 'Pull requests uit forks',
+  'health.forkPrsHelp': 'Kies er een om het commando te kopiëren dat hem naar je kloon haalt.',
   'health.prSizes': 'Open pull requests op grootte',
   'health.prSizesLine': 'Klein (minder dan {small} regels): {s} · middelgroot (minder dan {large}): {m} · groot: {l}',
   'health.prSizesUnknown': 'Grootte onbekend: {n}',

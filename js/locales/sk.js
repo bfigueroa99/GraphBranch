@@ -612,6 +612,8 @@ GB.i18n.define('sk', {
   'health.mergedCheck': 'Pred spustením skontrolujte zoznam: „origin“ musí byť tento repozitár, nie váš fork, a môžu existovať chránené vetvy alebo otvorené pull requesty, ktoré GraphBranch nenačítal.',
   'health.mergedLeft': 'Mimo príkazu pre názov alebo nedostatok miesta: {n}',
   'health.prs': 'Otvorené pull requesty, najstaršie prvé',
+  'health.forkPrs': 'Pull requesty z forkov',
+  'health.forkPrsHelp': 'Vyber jeden a skopíruj príkaz, ktorý ho stiahne do tvojho klonu.',
   'health.prSizes': 'Otvorené pull requesty podľa veľkosti',
   'health.prSizesLine': 'Malé (menej ako {small} riadkov): {s} · stredné (menej ako {large}): {m} · veľké: {l}',
   'health.prSizesUnknown': 'Neznáma veľkosť: {n}',

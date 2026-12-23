@@ -601,6 +601,8 @@ GB.i18n.define('tr', {
   'health.mergedCheck': 'Çalıştırmadan önce listeyi gözden geçirin: “origin” sizin fork’unuz değil bu depo olmalı ve GraphBranch’in yüklemediği korumalı dallar ya da açık pull request’ler olabilir.',
   'health.mergedLeft': 'Adı nedeniyle veya sığmadığı için komutun dışında kalan: {n}',
   'health.prs': 'Açık pull request’ler, en eskisi önce',
+  'health.forkPrs': 'Fork\'lardan gelen pull request\'ler',
+  'health.forkPrsHelp': 'Onu klonuna getiren komutu kopyalamak için birini seç.',
   'health.prSizes': 'Boyuta göre açık pull request’ler',
   'health.prSizesLine': 'Küçük ({small} satırdan az): {s} · orta ({large} satırdan az): {m} · büyük: {l}',
   'health.prSizesUnknown': 'Boyutu bilinmeyen: {n}',

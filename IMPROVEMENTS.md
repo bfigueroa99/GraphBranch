@@ -620,5 +620,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, junto con la del ítem 277 (cuenta en la 390): el HIGH, los trofeos ilegibles, arreglado; queda dicho el contraste de los avatares · verificación=—
 - Reclamo: loop/392, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1188 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 393, expansión: ítem 279 (El grafo 2D en SVG, Salidas)

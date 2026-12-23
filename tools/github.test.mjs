@@ -116,6 +116,64 @@ test('modo events: un push que falla a medias no se pierde', async () => {
   assert.deepEqual([...src.data.branches.keys()].sort(), ['feat-a', 'feat-b', 'main']);
 });
 
+test('un push notado en un ciclo que se corta después sale una vez, con el ciclo que termina', async () => {
+  const gh = fakeGitHub();
+  gh.commit('a1');
+  gh.branches.set('main', 'a1');
+  const { src, updates, errors } = connect(gh);
+  await src.cycle();
+  assert.equal(src.mode, 'list');
+  gh.commit('a2', 'a1');
+  gh.branches.set('main', 'a2');
+  src.lastPoll.marks = 0; // toca pedir los tags, y ahí se corta: la rama ya quedó en a2
+  gh.failOnce = (path) => path.includes('/tags');
+  await src.cycle();
+  assert.equal(errors.length, 1);
+  assert.equal(updates.length, 1, 'el ciclo cortado no emite nada');
+  await src.cycle();
+  assert.deepEqual(plain(updates[1].activities.filter((a) => a.kind === 'push').map((a) => a.sha)), ['a2']);
+  await src.cycle();
+  assert.equal(updates[2].activities.length, 0, 'y no se repite');
+});
+
+test('un push forzado o una rama nueva que se ven justo cuando el ciclo se corta salen con el siguiente', async () => {
+  const gh = fakeGitHub();
+  gh.commit('a1');
+  gh.branches.set('main', 'a1');
+  const { src, updates } = connect(gh);
+  await src.cycle();
+  gh.commit('z1'); // sin pasado común: se compara con una consulta, y ahí se corta
+  gh.branches.set('main', 'z1');
+  gh.failOnce = (path) => path.includes('/compare/');
+  await src.cycle();
+  assert.equal(updates.length, 1);
+  await src.cycle();
+  assert.deepEqual(plain(updates[1].activities.map((a) => [a.kind, a.sha])), [['force', 'z1']]);
+  gh.commit('b1', 'z1');
+  gh.branches.set('nueva', 'b1');
+  gh.failOnce = (path) => path.includes('sha=b1') || path.includes('sha=nueva'); // su historia
+  await src.cycle();
+  assert.equal(updates.length, 2);
+  await src.cycle();
+  assert.deepEqual(plain(updates[2].activities.map((a) => [a.kind, a.branch])), [['branch-create', 'nueva']]);
+  await src.cycle();
+  assert.equal(updates[3].activities.length, 0, 'y no se repiten');
+});
+
+test('un PR que se abre no se nota dos veces si la consulta de los que se cerraron corta el ciclo', async () => {
+  const { src } = connect(fakeGitHub());
+  await src.cycle();
+  const pr = (number) => ({ number, title: 't', head: `h${number}`, base: 'main', sameRepo: true, url: 'u', user: null, createdAt: Date.now() });
+  src.data.pulls = new Map([[7, pr(7)]]);
+  src.pullStates = async () => Promise.reject(new Error('red'));
+  const acts = [];
+  await assert.rejects(src.applyPulls(acts, false, [pr(8)], null));
+  assert.equal(acts.length, 0, 'lo que ya se notó se guarda para el próximo ciclo, que lo volvería a ver');
+  src.pullStates = async () => new Map([[7, { state: 'closed', merged: true, by: null }]]);
+  await src.applyPulls(acts, false, [pr(8)], null);
+  assert.deepEqual(plain(acts.map((a) => [a.kind, a.number])), [['pr-open', 8], ['pr-merge', 7]]);
+});
+
 test('un ciclo normal no repite eventos ya mostrados', async () => {
   const gh = fakeGitHub();
   gh.manyBranches = true;

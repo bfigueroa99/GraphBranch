@@ -194,7 +194,7 @@
       this.cost = 0;
       this.bulkCost = 0;
       this.calm = false;
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);

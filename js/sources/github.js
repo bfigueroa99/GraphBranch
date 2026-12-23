@@ -207,6 +207,8 @@
       this.refLatest = new Map(); // último tipo de evento por rama (para el modo events)
       this.recentRefs = [];
       this.seenEvents = new Set();
+      this.acts = []; // actividades del ciclo en curso
+      this.held = []; // las de ciclos que se cortaron: salen con el próximo que termine
       this.prInfo = new Map(); // número -> { title, draft } de PRs que solo conocemos por eventos (o null)
       this.prHeads = new Set();
       this.kept = new Set(); // commits traídos con «Cargar más»: gc() no los recorta por viejos (solo si ninguna rama los alcanza)
@@ -363,7 +365,8 @@
         const initial = !this.data.loaded;
         if (initial) this.emitStatus('loading', M('status.loadingBranches'));
         else this.emitStatus(this.throttled ? 'limited' : 'live', null, null, null, { syncing: true });
-        const activities = await this.poll(initial);
+        const activities = [...this.held, ...(await this.poll(initial))];
+        this.held = [];
         this.data.loaded = true;
         this.failures = 0;
         this.offline = false;
@@ -381,6 +384,10 @@
         if (!this.running) return;
         // el ciclo se cortó: el feed se vuelve a pedir entero, así sus eventos aún no vistos no se pierden tras un 304
         this.etags.delete('events');
+        // lo demás que ese ciclo ya había notado (un push, una rama nueva) no se vuelve a notar: se guarda para el próximo
+        const again = new Set((this.seenNow || []).map((id) => `ev:${id}`));
+        this.held = [...this.held, ...this.acts.filter((a) => !again.has(a.id))].slice(-500);
+        this.acts = [];
         if (err.kind === 'aborted') delay = 0; // stop() cortó el ciclo y refreshNow() revivió la fuente: se empieza de nuevo
         else {
           const offline = navigator.onLine === false;
@@ -621,7 +628,7 @@
       this.bulkCost = 0;
       this.calm = false;
       this.seenNow = []; // eventos leídos en este ciclo: se dan por vistos solo si el ciclo termina bien
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -1979,7 +1986,10 @@
         b.sha = e.sha;
         if (quiet) continue;
         b.movedAt = now;
-        const a = await this.branchMoved(name, from, e.sha);
+        const a = await this.branchMoved(name, from, e.sha).catch((err) => {
+          b.sha = from; // el ciclo se corta aquí: el próximo la vuelve a ver moverse
+          throw err;
+        });
         if (a) acts.push(a);
       }
       for (const name of arrived) {
@@ -2227,23 +2237,36 @@
         if (!quiet && prev.size && (!before || before.sha !== e.sha)) changed.push([name, before?.sha || null]);
       }
       if (!changed.length) return;
-      await this.ensureHistory(changed.map(([name]) => known.get(name).sha));
-      for (const [name, from] of changed) {
-        const e = known.get(name);
-        if (!commits.has(e.sha)) {
-          e.miss = e.sha;
-          continue;
+      const waiting = new Map(changed);
+      try {
+        await this.ensureHistory(changed.map(([name]) => known.get(name).sha));
+        for (const [name, from] of changed) {
+          const e = known.get(name);
+          if (!commits.has(e.sha)) {
+            e.miss = e.sha;
+            waiting.delete(name);
+            continue;
+          }
+          let b = tracked.get(name);
+          if (b) b.sha = e.sha;
+          else b = this.admit(name, e);
+          if (!quiet) {
+            b.movedAt = Date.now();
+            const a = from ? await this.branchMoved(name, from, e.sha) : this.branchCreated(name, e.sha);
+            if (a) acts.push(a);
+          }
+          waiting.delete(name);
         }
-        let b = tracked.get(name);
-        if (b) b.sha = e.sha;
-        else b = this.admit(name, e);
-        if (quiet) continue;
-        b.movedAt = Date.now();
-        if (!from) acts.push(this.branchCreated(name, e.sha));
-        else {
-          const a = await this.branchMoved(name, from, e.sha);
-          if (a) acts.push(a);
+      } catch (err) {
+        // el ciclo se corta aquí: las que no alcanzaron a notarse quedan como estaban, y el próximo las vuelve a ver
+        for (const [name, from] of waiting) {
+          const b = tracked.get(name);
+          if (b && from && commits.has(from)) b.sha = from;
+          else if (b) tracked.delete(name);
+          if (from) remote.set(name, { ...remote.get(name), sha: from });
+          else remote.delete(name);
         }
+        throw err;
       }
     }
 
@@ -2761,6 +2784,9 @@
       const next = new Map(list.map((p) => [p.number, p]));
       this.data.totalPulls = total ?? next.size;
       if (!quiet) {
+        // antes de notar nada: si esta consulta corta el ciclo, el próximo vuelve a ver los mismos PRs y saldrían dos veces
+        const gone = [...this.data.pulls.values()].filter((p) => !next.has(p.number)).slice(0, 20);
+        const states = gone.length ? await this.pullStates(gone.map((p) => p.number)) : new Map();
         const since = (this.lastOk || Date.now()) - 180000;
         for (const [n, pr] of next) {
           if (this.data.pulls.has(n) || pr.createdAt < since) continue; // solo entró a la página, no es nuevo
@@ -2776,8 +2802,6 @@
             }),
           );
         }
-        const gone = [...this.data.pulls.values()].filter((p) => !next.has(p.number)).slice(0, 20);
-        const states = gone.length ? await this.pullStates(gone.map((p) => p.number)) : new Map();
         for (const pr of gone) {
           const s = states.get(pr.number);
           if (!s || s.state === 'open') continue; // sigue abierto, solo salió de la página

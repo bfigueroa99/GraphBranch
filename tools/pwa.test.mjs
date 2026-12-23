@@ -197,6 +197,32 @@ test('el manifiesto, sus íconos y el CSP dejan instalar la página', () => {
   );
 });
 
+/* Accesos directos del ícono (ítem 298): `shortcuts`, con `*_localized` de la especificación (w3c/manifest). */
+test('accesos directos: cada uno abre dentro de la app, con su ícono y con el nombre que la página usa en los 40 idiomas', () => {
+  const { shortcuts, scope } = JSON.parse(read('manifest.webmanifest'));
+  assert.deepEqual(shortcuts.map((s) => s.url), ['./?all=1', './?practice=next', './?agents=all'], 'en este orden: Android muestra los tres primeros');
+  const langs = readdirSync(join(root, 'js/locales')).map((f) => f.replace(/\.js$/, ''));
+  const RTL = ['ar', 'fa', 'he', 'ur'];
+  const text = (lang, key) => {
+    const line = new RegExp(`^\\s*'${key.replace('.', '\\.')}':\\s*(.+),\\s*$`, 'm').exec(read(`js/locales/${lang}.js`).toString());
+    return vm.runInNewContext(line[1]);
+  };
+  for (const [i, key] of ['all.title', 'practice.btn', 'agents.title'].entries()) {
+    const s = shortcuts[i];
+    assert.ok(new URL(s.url, SITE).href.startsWith(new URL(scope, SITE).href), `${s.url} queda fuera de la app`);
+    assert.equal(s.name, text('en', key), `el nombre de ${s.url} es el de ${key}`);
+    assert.deepEqual(Object.keys(s.name_localized).sort(), langs.filter((l) => l !== 'en').sort(), `${s.url}: un nombre por idioma`);
+    for (const [lang, v] of Object.entries(s.name_localized)) {
+      // en los que se leen de derecha a izquierda va la dirección: sin ella rige la del manifiesto (ltr)
+      assert.deepEqual(v, RTL.includes(lang) ? { value: text(lang, key), dir: 'rtl' } : text(lang, key), `${s.url} en ${lang}: el texto de ${key} en js/locales/${lang}.js`);
+    }
+    for (const icon of s.icons) {
+      const png = read(icon.src);
+      assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes, icon.src);
+    }
+  }
+});
+
 test('compartir hacia la PWA: el manifiesto declara share_target y el enlace compartido se reconoce', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
   const share = manifest.share_target;

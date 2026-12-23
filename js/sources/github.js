@@ -145,8 +145,8 @@
   };
   /** Alertas de Dependabot (ítem 232): una página de `/dependabot/alerts?state=open`, la primera (las más recientes).
       Una gravedad de GitHub es una de estas cuatro; la salud las cuenta de la más grave a la más leve. */
-  const DEPENDABOT_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
-  const DEPENDABOT_SEVERITIES = ['critical', 'high', 'medium', 'low'];
+  const ALERTS_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
+  const ALERT_SEVERITIES = ['critical', 'high', 'medium', 'low'];
   /** Una página de alertas de Dependabot como `{ state: 'ok', critical, high, medium, low, more }`, o null si no es una
       lista: solo las cifras, nunca el paquete, el aviso ni su enlace (ni siquiera se copian). Cuenta las abiertas, cada
       una por la gravedad del aviso o, si esa no es una de las cuatro, la de la vulnerabilidad; sin ninguna conocida, no
@@ -154,12 +154,30 @@
   const dependabotOf = (body, headers) => {
     if (!Array.isArray(body)) return null;
     const n = { critical: 0, high: 0, medium: 0, low: 0 };
-    for (const a of body.slice(0, DEPENDABOT_PAGE)) {
+    for (const a of body.slice(0, ALERTS_PAGE)) {
       if (a?.state !== 'open') continue;
-      const sev = [a.security_advisory?.severity, a.security_vulnerability?.severity].find((s) => DEPENDABOT_SEVERITIES.includes(s));
+      const sev = [a.security_advisory?.severity, a.security_vulnerability?.severity].find((s) => ALERT_SEVERITIES.includes(s));
       if (sev) n[sev]++;
     }
     return { state: 'ok', ...n, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
+  };
+  /** Alertas de code scanning (ítem 296): una página de `/code-scanning/alerts?state=open`, como la de Dependabot. Cuenta
+      las abiertas por la gravedad de seguridad de su regla; las que no tienen (las de calidad), aparte (`other`). `tools`:
+      hasta tres herramientas, la de más alertas primero. Ni la regla, ni el archivo, ni el mensaje se copian. */
+  const TOOLS_SHOWN = 3;
+  const codeScanningOf = (body, headers) => {
+    if (!Array.isArray(body)) return null;
+    const n = { critical: 0, high: 0, medium: 0, low: 0, other: 0 };
+    const tools = new Map();
+    for (const a of body.slice(0, ALERTS_PAGE)) {
+      if (a?.state !== 'open') continue;
+      const sev = a.rule?.security_severity_level;
+      n[ALERT_SEVERITIES.includes(sev) ? sev : 'other']++;
+      const tool = oneLine(typeof a.tool?.name === 'string' ? a.tool.name.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '') : '', 40);
+      if (tool) tools.set(tool, (tools.get(tool) || 0) + 1);
+    }
+    const top = [...tools].sort((x, y) => y[1] - x[1]).slice(0, TOOLS_SHOWN).map(([name, count]) => ({ name, count }));
+    return { state: 'ok', ...n, tools: top, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
   /** Hitos de GitHub (ítem 236): una página de `/milestones?state=open`, ordenada por fecha de vencimiento. La salud muestra
       hasta MILESTONES_SHOWN, el de fecha más cercana primero. */
@@ -850,13 +868,14 @@
         const resetAt = retryAfter ? Date.now() + retryAfter * 1000 : !secondary && reset ? reset * 1000 : Date.now() + 60000;
         return new ApiError(M(this.token ? 'err.rate' : 'err.rateAnon'), { status: res.status, kind: 'rate', resetAt });
       }
-      if (res.status === 404) return this.notFound();
+      if (res.status === 404) return Object.assign(this.notFound(), { said: msg }); // `said`: lo que dijo GitHub, para distinguir casos; no se muestra
       // GitHub responde 409 «Git Repository is empty» a las ramas y los commits de un repo sin ningún commit
       if (res.status === 409 && /repository is empty/i.test(msg)) return this.empty();
-      return new ApiError(msg ? M('err.http', { status: res.status, message: msg }) : M('err.httpNoMessage', { status: res.status }), {
+      const err = new ApiError(msg ? M('err.http', { status: res.status, message: msg }) : M('err.httpNoMessage', { status: res.status }), {
         status: res.status,
         kind: 'http',
       });
+      return Object.assign(err, { said: msg });
     }
 
     /* ---------- sondeo ---------- */
@@ -1075,37 +1094,50 @@
         apertura, como Scorecard; la cuota agotada lanza su error (como `syncCodeFrequency`) y no cambia nada. Nada de esto
         corta el ciclo del grafo. Devuelve si cambió lo que muestra la salud. */
     syncDependabot() {
+      return this.syncAlerts('dependabot', `/dependabot/alerts?state=open&per_page=${ALERTS_PAGE}`, dependabotOf);
+    }
+
+    /** Las alertas abiertas del análisis del código (CodeQL y otros), por gravedad y con sus herramientas (ítem 296,
+        `data.codeScanning`): igual que las de Dependabot, con el permiso «Code scanning alerts» (o `security_events`). Un
+        repo sin análisis responde 404 «no analysis found» (o 403, si no tiene la función): queda como `none`. */
+    syncCodeScanning() {
+      return this.syncAlerts('codeScanning', `/code-scanning/alerts?state=open&per_page=${ALERTS_PAGE}`, codeScanningOf, /no analysis found|must be enabled|not enabled/i);
+    }
+
+    /** Lo común de las alertas de seguridad: `key`, dónde quedan en `data`; `of`, de una página a sus cifras; `off`, lo que
+        dice GitHub cuando el repo no tiene la función (para no culpar al token). */
+    syncAlerts(key, path, of, off) {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
-      const prev = this.data.dependabot;
+      const prev = this.data[key];
       if (!this.token) {
         if (prev?.state === 'notoken') return Promise.resolve(false);
-        this.data.dependabot = { state: 'notoken' };
+        this.data[key] = { state: 'notoken' };
         return Promise.resolve(true);
       }
-      if (prev?.state === 'denied') return Promise.resolve(false);
-      if (this.dependabotAsk) return this.dependabotAsk.then(() => false);
-      if (prev?.state === 'ok' && Date.now() - this.lastPoll.dependabot < 15 * 60000) return Promise.resolve(false);
-      this.lastPoll.dependabot = Date.now();
-      const ask = this.askDependabot().finally(() => (this.dependabotAsk = null));
-      this.dependabotAsk = ask.catch(() => {});
+      if (prev?.state === 'denied' || prev?.state === 'none') return Promise.resolve(false);
+      if (this.alertAsks?.[key]) return this.alertAsks[key].then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll[key] < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll[key] = Date.now();
+      const ask = this.askAlerts(key, path, of, off).finally(() => (this.alertAsks[key] = null));
+      (this.alertAsks ||= {})[key] = ask.catch(() => {});
       return ask;
     }
 
-    async askDependabot() {
+    async askAlerts(key, path, of, off) {
       let next;
       try {
-        const { data, fresh, headers } = await this.api(`${this.base}/dependabot/alerts?state=open&per_page=${DEPENDABOT_PAGE}`, { cacheKey: 'dependabot' });
+        const { data, fresh, headers } = await this.api(this.base + path, { cacheKey: key });
         // con un 304, lo de la vez anterior: junto a su ETag se guardan solo las cifras, no la página entera (hasta 100
         // alertas con su aviso), que no tiene por qué quedarse en memoria
-        next = fresh ? dependabotOf(data, headers) : data?.state === 'ok' ? { ...data } : null;
-        const kept = this.etags.get('dependabot');
+        next = fresh ? of(data, headers) : data?.state === 'ok' ? { ...data } : null;
+        const kept = this.etags.get(key);
         if (kept && next && (!fresh || kept.etag === headers?.get?.('ETag'))) kept.data = { ...next };
-        else this.etags.delete('dependabot'); // sin ETag nuevo (o sin cifras) no queda nada que validar con un 304
+        else this.etags.delete(key); // sin ETag nuevo (o sin cifras) no queda nada que validar con un 304
       } catch (err) {
         if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
-        if (err?.kind === 'notfound' || err?.kind === 'auth' || err?.status === 403) next = { state: 'denied' };
+        if (err?.kind === 'notfound' || err?.kind === 'auth' || err?.status === 403) next = { state: off?.test(err.said || '') ? 'none' : 'denied' };
       }
-      this.data.dependabot = next || { state: 'error', at: Date.now() };
+      this.data[key] = next || { state: 'error', at: Date.now() };
       return true;
     }
 

@@ -2129,6 +2129,60 @@ test('alertas de Dependabot: sin permiso (403, 404 o el token rechazado) lo dice
   assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).dependabot), { state: 'notoken' });
 });
 
+test('alertas del análisis del código (ítem 296): una consulta con token al pedirla, por gravedad, las que no llevan gravedad aparte y las herramientas; sin permiso no insiste', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const csAsked = () => gh.calls.filter((c) => c.includes('/code-scanning/'));
+  const alerta = (n, level, tool = 'CodeQL', extra = {}) => ({
+    number: n,
+    state: 'open',
+    html_url: `https://github.com/o/r/security/code-scanning/${n}`,
+    rule: { id: 'js/regla-secreta', severity: 'error', security_severity_level: level, description: 'la regla entera' },
+    tool: { name: tool, version: '2.0' },
+    most_recent_instance: { location: { path: 'src/archivo-secreto.js' }, message: { text: 'el mensaje' } },
+    ...extra,
+  });
+  let reply = { body: [alerta(1, 'critical'), alerta(2, 'high'), alerta(3, 'medium', 'zizmor'), alerta(4, null), alerta(5, '__proto__', 'a\n\u2069b'), alerta(6, 'low', 'zizmor'), alerta(7, 'high', 'Cuarta'), alerta(8, 'high', 'CodeQL', { state: 'fixed' }), { state: 'open', tool: { name: { x: 1 } } }, null] };
+  gh.override = (path) => (path.includes('/code-scanning/') ? reply : null);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.deepEqual(csAsked(), [], 'sin abrir la salud no se consulta');
+  const both = await Promise.all([src.syncCodeScanning(), src.syncCodeScanning()]);
+  assert.deepEqual(both, [true, false], 'una a la vez');
+  assert.deepEqual(csAsked(), ['/repos/o/r/code-scanning/alerts?state=open&per_page=100']);
+  const want = { state: 'ok', critical: 1, high: 2, medium: 1, low: 1, other: 3, tools: [{ name: 'CodeQL', count: 3 }, { name: 'zizmor', count: 2 }, { name: 'a b', count: 1 }], more: false };
+  assert.deepEqual(plain(src.data.codeScanning), want);
+  assert.ok(!/secret|regla|mensaje/.test(JSON.stringify([plain(src.data.codeScanning), plain([...src.etags.values()])])), 'ni la regla, ni el archivo, ni el mensaje quedan en la página');
+  const { state, ...rest } = want;
+  assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).codeScanning), { state, total: 8, ...rest, url: 'https://github.com/o/r/security/code-scanning' });
+  assert.equal(await src.syncCodeScanning(), false, 'otra apertura antes de 15 minutos no vuelve a preguntar');
+  src.lastPoll.codeScanning = Date.now() - 16 * 60000;
+  reply = { status: 502, body: {} };
+  assert.equal(await src.syncCodeScanning(), true);
+  assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).codeScanning), { state: 'error' });
+  let n;
+  for (const [status, message, state] of [
+    [404, 'no analysis found', 'none'],
+    [403, 'Advanced Security must be enabled for this repository to use code scanning.', 'none'],
+    [403, 'Resource not accessible by personal access token', 'denied'],
+    [404, 'Not Found', 'denied'],
+    [401, 'Bad credentials', 'denied'],
+  ]) {
+    src.data.codeScanning = { state: 'error' }; // tras un fallo, la próxima apertura vuelve a preguntar
+    reply = { status, body: { message } };
+    assert.equal(await src.syncCodeScanning(), true);
+    assert.deepEqual(plain(GB.health.compute(src.data, [], Date.now()).codeScanning), { state }, `${status} ${message}`);
+    n = csAsked().length;
+    assert.equal(await src.syncCodeScanning(), false);
+    assert.equal(csAsked().length, n, 'sin análisis o sin permiso no insiste en esa visita');
+  }
+  const sin = connect(gh);
+  await sin.src.cycle();
+  await sin.src.syncCodeScanning();
+  assert.equal(csAsked().length, n, 'sin token no pregunta');
+  assert.equal(sin.GB.health.compute(sin.src.data, [], Date.now()).codeScanning, null, 'y la sección no sale: la de Dependabot ya dice que hace falta uno');
+});
+
 test('alertas de Dependabot: la cuota agotada no es «sin permiso», un fallo se reintenta en la próxima apertura, y en GitHub Enterprise va a su host', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

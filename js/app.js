@@ -2465,24 +2465,33 @@
   /** Las alertas de Dependabot abiertas (ítem 232): cuántas de cada gravedad, de la más grave a la más leve, y el enlace a
       la pestaña de seguridad del repo, donde están el paquete y el aviso, que la página no trae. Sin token, sin permiso
       para leerlas o con un fallo, lo dice; sin consulta (otra fuente, un repo local), no sale. */
-  function dependabotHtml(d) {
+  const dependabotHtml = (d) => alertsHtml(d, 'dependabot');
+
+  /** Las del análisis del código (ítem 296): además, las que no llevan gravedad de seguridad y con qué se encontraron. */
+  const codeScanningHtml = (d) =>
+    alertsHtml(d, 'codeScanning', () => {
+      const list = U.esc(i18n.fmtList(d.tools.map((x) => `\u2068${x.name}\u2069 (${U.fmtNum(x.count)})`)));
+      return (d.other ? `<p class="hl-line" id="hl-codeScanning-other">${U.esc(t('health.codeScanningOther', { n: U.fmtNum(d.other) }))}</p>` : '') + (list ? `<p class="hl-line" id="hl-codeScanning-tools">${t('health.codeScanningTools', { list })}</p>` : '');
+    });
+
+  function alertsHtml(d, kind, extra = () => '') {
     if (!d) return '';
-    const note = (id, key, p) => `<p class="hl-none" id="hl-dependabot-${id}">${U.esc(t(key, p))}</p>`;
+    const note = (id, key, p) => `<p class="hl-none" id="hl-${kind}-${id}">${U.esc(t(key, p))}</p>`;
     const body =
       d.state === 'notoken'
-        ? note('notoken', 'health.dependabotNoToken')
-        : d.state === 'denied'
-          ? note('denied', 'health.dependabotDenied')
+        ? note('notoken', `health.${kind}NoToken`)
+        : d.state === 'denied' || d.state === 'none'
+          ? note(d.state, `health.${kind}${d.state === 'none' ? 'None' : 'Denied'}`)
           : d.state !== 'ok'
-            ? note('error', 'health.dependabotError')
+            ? note('error', `health.${kind}Error`)
             : (d.total
-                ? `<p class="hl-line" id="hl-dependabot-count">${U.esc(t('health.dependabotCount', { n: U.fmtNum(d.total), critical: U.fmtNum(d.critical), high: U.fmtNum(d.high), medium: U.fmtNum(d.medium), low: U.fmtNum(d.low) }))}</p>`
-                : `<p class="hl-line" id="hl-dependabot-zero">${U.esc(t('health.dependabotZero'))}</p>`) +
+                ? `<p class="hl-line" id="hl-${kind}-count">${U.esc(t('health.dependabotCount', { n: U.fmtNum(d.total), critical: U.fmtNum(d.critical), high: U.fmtNum(d.high), medium: U.fmtNum(d.medium), low: U.fmtNum(d.low) }))}</p>` + extra()
+                : `<p class="hl-line" id="hl-${kind}-zero">${U.esc(t('health.dependabotZero'))}</p>`) +
               (d.more ? note('more', 'health.dependabotMore', { n: U.fmtNum(d.total) }) : '') +
               (U.safeUrl(d.url)
-                ? `<ul class="hl-list"><li><a class="hl-row" id="hl-dependabot-link" href="${U.esc(U.safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.dependabotOpen'))}</span></a></li></ul>`
+                ? `<ul class="hl-list"><li><a class="hl-row" id="hl-${kind}-link" href="${U.esc(U.safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.dependabotOpen'))}</span></a></li></ul>`
                 : '');
-    return `<section class="hl-sec" id="hl-dependabot"><h3>${U.esc(t('health.dependabot'))}</h3>${body}</section>`;
+    return `<section class="hl-sec" id="hl-${kind}"><h3>${U.esc(t(`health.${kind}`))}</h3>${body}</section>`;
   }
 
   /** Los avisos de seguridad publicados del repo (ítem 237): cuántos hay por gravedad (o una línea que dice que no hay
@@ -2780,6 +2789,7 @@
       communityHtml(h.community) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
+      codeScanningHtml(h.codeScanning) +
       advisoriesHtml(h.advisories) +
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
@@ -3105,6 +3115,7 @@
     if (asked.syncDeployStatuses && asked.data.deploys?.size) asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
     if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
+    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas del análisis del código: igual
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
     if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // lenguajes: solo con el panel abierto y de GitHub

@@ -42,6 +42,8 @@
     return { state: 'ok', score: sc.score, date: sc.date || null, lowest: lowest.map((c) => ({ name: c.name, score: c.score, reason: c.reason || '' })), checks: rated.length };
   }
 
+  const count = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0); // una cifra rara cuenta 0
+
   /** Las alertas de Dependabot abiertas que trajo la fuente al abrir el panel (`data.dependabot`, ítem 232) listas para
       mostrar: null sin consulta (otra fuente, un repo local: la sección no sale); `{ state }` sin token (`notoken`), sin
       permiso para leerlas (`denied`) o con un fallo (`error`, también un estado que no se conoce); y con la respuesta, la
@@ -51,9 +53,19 @@
     if (!d) return null;
     if (d.state === 'notoken' || d.state === 'denied') return { state: d.state };
     if (d.state !== 'ok') return { state: 'error' };
-    const count = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
     const n = { critical: count(d.critical), high: count(d.high), medium: count(d.medium), low: count(d.low) };
     return { state: 'ok', total: n.critical + n.high + n.medium + n.low, ...n, more: !!d.more, url: repoUrl ? `${repoUrl}/security/dependabot` : null };
+  }
+
+  /** Las del análisis del código (`data.codeScanning`, ítem 296): como las de Dependabot, más las que no llevan gravedad de
+      seguridad (`other`, dentro del total) y las herramientas que las encontraron. Sin token la sección no sale: el aviso
+      de Dependabot ya dice que hace falta uno. */
+  function codeScanningView(d, repoUrl) {
+    if (d?.state === 'none') return { state: 'none' }; // el repo no tiene el análisis
+    const v = d?.state === 'notoken' ? null : dependabotView(d, null);
+    if (v?.state !== 'ok') return v;
+    const other = count(d.other);
+    return { ...v, total: v.total + other, other, tools: Array.isArray(d.tools) ? d.tools : [], url: repoUrl ? `${repoUrl}/security/code-scanning` : null };
   }
 
   /** Los hitos abiertos que trajo la fuente al abrir el panel (`data.milestones`, ítem 236) listos para mostrar: null sin
@@ -64,7 +76,6 @@
   function milestonesView(d, repoUrl, now) {
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
-    const count = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
     const rows = (Array.isArray(d.list) ? d.list : [])
       .filter((m) => m && Number.isInteger(m.number) && m.number > 0 && typeof m.title === 'string' && m.title)
       .map((m) => {
@@ -201,7 +212,6 @@
   function advisoriesView(d, repoUrl) {
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
-    const count = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
     const c = d.counts || {};
     const counts = { critical: count(c.critical), high: count(c.high), medium: count(c.medium), low: count(c.low), unknown: count(c.unknown) };
     const rows = (Array.isArray(d.list) ? d.list : [])
@@ -804,6 +814,7 @@
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras
+      codeScanning: codeScanningView(data.codeScanning, data.repo?.url), // las del análisis del código, por gravedad y con sus herramientas: null sin consulta o sin token
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)
       pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), commitHours: commitHours(data.commits.values(), now), hotspots: hotspots(data.commits.values(), now), commitTypes: commitTypes(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual

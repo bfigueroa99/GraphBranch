@@ -578,5 +578,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 5 LOW (faltaban pruebas del aviso y de Forgejo; Límites no decía de un servidor que exige entrar ni que entran todos los seguidos), arreglados salvo el nombre del botón · verificación=—
 - Reclamo: loop/453, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1305 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 454, expansión: ítem 322 (Cuánto tarda la primera respuesta a un issue, Análisis)

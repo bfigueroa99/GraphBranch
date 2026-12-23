@@ -13,6 +13,7 @@
   const PLASTIC = 1.2207440846057596; // raíz real de x³ = x + 1: constante de la secuencia R3 en 3D
   const STEP = [1 / PLASTIC, 1 / PLASTIC ** 2, 1 / PLASTIC ** 3];
   const LIGHTNESS = { light: [0.5, 0.74], dark: [0.6, 0.8] };
+  const STRONG = [0.36, 0.545]; // el claro con más contraste (ítem 278): 4:1 o más sobre el fondo; en oscuro ya llegan
   const CHROMA = [0.1, 0.19];
   // los 8 de base (mismos valores que --s1..--s8 del CSS): puntos de partida del reparto
   const BASE_COLORS = {
@@ -119,7 +120,7 @@
     }
   }
 
-  const cache = { light: new Map(), dark: new Map() };
+  const cache = { light: new Map(), dark: new Map(), strong: new Map() };
   let made = BASE; // clases CSS ya generadas (1..8 están en styles.css)
   let styleEl = null;
 
@@ -129,15 +130,15 @@
     /** Cuántos colores distintos hay (pasado ese número se repiten desde el primero generado). */
     size: BASE + POOL,
 
-    /** Color n (>= 9) en hex para el tema claro u oscuro. Es siempre el mismo para el mismo n. */
-    hex(n, dark = false) {
-      const theme = dark ? 'dark' : 'light';
+    /** Color n (>= 9) en hex para el tema claro u oscuro, o para el claro con más contraste (`strong`). Es siempre el mismo para el mismo n. */
+    hex(n, dark = false, strong = false) {
+      const theme = dark ? 'dark' : strong ? 'strong' : 'light';
       let hex = cache[theme].get(n);
       if (!hex) {
         const k = (n - BASE - 1) % POOL;
         deliver(k + 1);
         const [tH, tL, tC] = pool.t.subarray(order[k] * 3, order[k] * 3 + 3);
-        const [l0, l1] = LIGHTNESS[theme];
+        const [l0, l1] = LIGHTNESS[theme] || STRONG;
         hex = hexOf(l0 + (l1 - l0) * tL, CHROMA[0] + (CHROMA[1] - CHROMA[0]) * tC, tH * 2 * Math.PI);
         cache[theme].set(n, hex);
       }
@@ -150,6 +151,7 @@
       let css = '';
       for (let k = made + 1; k <= n; k++) {
         css += `.c${k}{--c:${P.hex(k)}}`;
+        css += `@media (prefers-contrast:more) and (forced-colors:none){.c${k}{--c:${P.hex(k, false, true)}}}`;
         css += `@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .c${k}{--c:${P.hex(k, true)}}}`;
         css += `:root[data-theme="dark"] .c${k},.space .c${k}{--c:${P.hex(k, true)}}`;
       }

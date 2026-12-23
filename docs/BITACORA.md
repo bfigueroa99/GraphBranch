@@ -7936,3 +7936,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1371 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 486, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 486 · Expansión · Análisis
+
+- **Capacidad nueva: los lenguajes y las descargas de un repo de Codeberg** (ítem 345 de la hoja de ruta). La salud muestra sus lenguajes por bytes y las descargas de cada release, con una consulta cada una y solo con el panel abierto. También en un Forgejo propio.
+- **Pruebas que fallan sin la capacidad:** una de `tools/codeberg.test.mjs` y un paso del smoke.
+- README: la función y Límites.
+- QA: con la API simulada. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "repository language statistics" → descartada: bfigueroa99/skillsf99@multi-language-app (es de traducir una app)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `code-simplification` (reusa las secciones de GitHub: solo cambia quién pide el dato); se saltó `idempotency-and-side-effects` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 345, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/486, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1372 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 487, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

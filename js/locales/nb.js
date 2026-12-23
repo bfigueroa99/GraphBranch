@@ -1349,6 +1349,7 @@ GB.i18n.define('nb', {
   'qr.url': 'Adresse',
   'qr.share': 'Del…',
   'qr.shareFail': 'Kunne ikke dele. Kopier adressen i stedet.',
+  'qr.badge': 'Merke til README',
   'loopPrompt.title': 'Prompt for den autonome loopen',
   'loopPrompt.btnTitle': 'Kopier en prompt som får Claude Code til å utvikle dette prosjektet på egen hånd',
   'loopPrompt.help': 'Lim den inn i en Routine i Claude Code (én iterasjon per kjøring, med noen timers mellomrom) eller i en økt. Den første kjøringen setter opp loopen i repoet (LOOP.md), og de neste følger den og forbedrer den, slik som loopen i Brunell_Node. Det fungerer for alle prosjekter.',

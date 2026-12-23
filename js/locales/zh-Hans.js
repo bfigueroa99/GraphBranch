@@ -1349,6 +1349,7 @@ GB.i18n.define('zh-Hans', {
   'qr.url': '地址',
   'qr.share': '分享…',
   'qr.shareFail': '无法分享。请改为复制地址。',
+  'qr.badge': 'README 徽章',
   'loopPrompt.title': '自主循环提示词',
   'loopPrompt.btnTitle': '复制一段提示词，让 Claude Code 自主开发这个项目',
   'loopPrompt.help': '把它粘贴到 Claude Code 的 Routine（每次运行一轮迭代，每隔几小时一次）或某个会话中。首次运行会在仓库中搭建循环（LOOP.md），之后的每次运行都会遵循并改进它，就像 Brunell_Node 的循环那样。适用于任何项目。',

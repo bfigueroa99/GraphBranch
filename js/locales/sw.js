@@ -1349,6 +1349,7 @@ GB.i18n.define('sw', {
   'qr.url': 'Anwani',
   'qr.share': 'Shiriki…',
   'qr.shareFail': 'Imeshindikana kushiriki. Nakili anwani badala yake.',
+  'qr.badge': 'Beji ya README',
   'loopPrompt.title': 'Prompt ya mzunguko unaojiendesha',
   'loopPrompt.btnTitle': 'Nakili prompt inayoiwezesha Claude Code kuendeleza mradi huu yenyewe',
   'loopPrompt.help': 'Ibandike kwenye Routine ya Claude Code (awamu moja kwa kila uendeshaji, kila baada ya saa chache) au kwenye kipindi. Uendeshaji wa kwanza huandaa mzunguko kwenye hazina (LOOP.md), na uendeshaji unaofuata huufuata na kuuboresha, kama mzunguko wa Brunell_Node. Inafaa kwa mradi wowote.',

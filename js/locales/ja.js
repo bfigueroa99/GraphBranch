@@ -1349,6 +1349,7 @@ GB.i18n.define('ja', {
   'qr.url': 'アドレス',
   'qr.share': '共有…',
   'qr.shareFail': '共有できませんでした。代わりにアドレスをコピーしてください。',
+  'qr.badge': 'README 用バッジ',
   'loopPrompt.title': '自律ループのプロンプト',
   'loopPrompt.btnTitle': 'Claude Code がこのプロジェクトを自力で開発するためのプロンプトをコピー',
   'loopPrompt.help': 'Claude Code の Routine（1 回の実行につき 1 イテレーション、数時間ごと）またはセッションに貼り付けてください。最初の実行でリポジトリにループ（LOOP.md）を用意し、以降の実行はそれに従いながら改善していきます。Brunell_Node のループと同じ仕組みで、どんなプロジェクトにも使えます。',

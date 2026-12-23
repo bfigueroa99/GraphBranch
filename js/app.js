@@ -5208,6 +5208,7 @@
     $('#qr-code').setAttribute('viewBox', `0 0 ${size} ${size}`);
     $('#qr-code path').setAttribute('d', GB.qr.path(m));
     $('#qr-url').value = url;
+    $('#qr-badge').value = GB.qr.badge(url);
     $('#qr-name').textContent = nameOf(active); // en la vista conjunta no se ve cuál está activo
     $('#qr-out').textContent = '';
     $('#qr-share').hidden = !canShare(shareData());

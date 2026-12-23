@@ -1360,6 +1360,7 @@ GB.i18n.define('sk', {
   'qr.url': 'Adresa',
   'qr.share': 'Zdieľať…',
   'qr.shareFail': 'Zdieľanie sa nepodarilo. Skopírujte namiesto toho adresu.',
+  'qr.badge': 'Odznak do README',
   'loopPrompt.title': 'Prompt autonómnej slučky',
   'loopPrompt.btnTitle': 'Skopírovať prompt, s ktorým bude Claude Code tento projekt vyvíjať sám',
   'loopPrompt.help': 'Vložte ho do Routine v Claude Code (jedna iterácia na spustenie, každých pár hodín) alebo do relácie. Prvé spustenie založí v repozitári slučku (LOOP.md) a ďalšie sa ňou riadia a vylepšujú ju, ako slučka Brunell_Node. Funguje pre akýkoľvek projekt.',

@@ -1360,6 +1360,7 @@ GB.i18n.define('cs', {
   'qr.url': 'Adresa',
   'qr.share': 'Sdílet…',
   'qr.shareFail': 'Sdílení se nezdařilo. Zkopírujte místo toho adresu.',
+  'qr.badge': 'Odznak do README',
   'loopPrompt.title': 'Prompt autonomní smyčky',
   'loopPrompt.btnTitle': 'Zkopírovat prompt, se kterým bude Claude Code tento projekt vyvíjet sám',
   'loopPrompt.help': 'Vložte ho do Routine v Claude Code (jedna iterace na spuštění, každých pár hodin) nebo do relace. První spuštění založí v repozitáři smyčku (LOOP.md) a další se jí řídí a vylepšují ji, jako smyčka Brunell_Node. Funguje pro jakýkoli projekt.',

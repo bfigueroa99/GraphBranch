@@ -1349,6 +1349,7 @@ GB.i18n.define('ko', {
   'qr.url': '주소',
   'qr.share': '공유…',
   'qr.shareFail': '공유하지 못했습니다. 대신 주소를 복사하세요.',
+  'qr.badge': 'README용 배지',
   'loopPrompt.title': '자율 루프 프롬프트',
   'loopPrompt.btnTitle': 'Claude Code가 이 프로젝트를 스스로 개발하게 하는 프롬프트 복사',
   'loopPrompt.help': 'Claude Code의 Routine(실행마다 이터레이션 1회, 몇 시간 간격) 또는 세션에 붙여 넣으세요. 첫 실행에서 저장소에 루프(LOOP.md)를 마련하고, 이후 실행은 그 루프를 따르며 개선합니다. Brunell_Node의 루프와 같은 방식이며 어떤 프로젝트에도 쓸 수 있습니다.',

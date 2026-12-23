@@ -7068,6 +7068,11 @@ if (seccion('Fijar una rama con el teclado'))
     await clickMas(page, '#qr-btn');
     await page.waitForSelector('#qr[open]', { timeout: T(3000) });
     try {
+      // ítem 364: la insignia para el README lleva a la misma dirección, y su botón la copia
+      const chapa = await page.evaluate(() => [document.querySelector('#qr-badge').value, GB.qr.badge(document.querySelector('#qr-url').value)]);
+      if (chapa[0] !== chapa[1] || !chapa[0].startsWith('[![')) throw new Error('la insignia para el README: ' + chapa.join(' · '));
+      await page.click('#qr-badge-copy');
+      if ((await page.evaluate(() => window.__copiado.at(-1))) !== chapa[0]) throw new Error('el botón no copió la insignia');
       await page.click('#qr-url-copy');
       await page.waitForFunction(() => document.querySelector('#qr-out').textContent === GB.i18n.t('digest.copied'), null, { timeout: T(3000) });
       const ver = () => page.evaluate(() => {

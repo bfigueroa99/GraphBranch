@@ -168,11 +168,9 @@
       if (pr) rows.push(`<span>${i18n.html(prKey(pr, pr.draft ? 'tip.prDraft' : 'tip.pr'), { num: pr.number, base: pr.base })}${U.safeUrl(pr.url) ? ` · <a href="${U.esc(U.safeUrl(pr.url))}" target="_blank" rel="noopener">${U.esc(tr(prKey(pr, 'tip.viewPr')))}</a>` : ''}</span>`);
       if (pr?.conflict) rows.push(`<span class="tip-conflict">${i18n.html('tip.conflict', { base: U.truncate(pr.base, 28) })}</span>`); // ítem 268
       const closes = U.prCloses(pr?.closes); // ítem 283
-      if (closes) {
-        const each = closes.list.map((i) => `${U.safeUrl(i.url) ? `<a href="${U.esc(U.safeUrl(i.url))}" target="_blank" rel="noopener noreferrer"><bdi>${U.esc(i.ref)}</bdi></a>` : `<bdi>${U.esc(i.ref)}</bdi>`} <bdi>${U.esc(U.truncate(i.title, 60))}</bdi>`);
-        if (closes.more) each.push(`+${U.esc(U.fmtNum(closes.more))}`);
-        rows.push(`<span class="tip-closes">${U.esc(tr('pr.closes', { list: '\u0000' })).replace('\u0000', () => each.join(' · '))}</span>`);
-      }
+      if (closes) rows.push(`<span class="tip-closes">${closesHTML(closes)}</span>`);
+      // ítem 301: en GitLab no vienen con la lista de MRs, se piden con la ficha abierta; escondida hasta saberlo (ver fillCloses)
+      else if (pin && pr && ctx.canCloses?.(pr)) rows.push(`<span class="tip-closes" role="status" data-pr="${Number(pr.number)}"></span>`);
       if (pr?.size) rows.push(`<span class="tip-prsize">${U.esc(tr('pr.size', { size: U.prSizeText(pr.size) }))}</span>`); // ítem 254
       // claves de Jira (ítem 244) del nombre de la rama y del título de su PR que el mensaje no trae ya enlazadas
       const jiraKeys = ctx.jira && GB.jira ? GB.jira.keys(branch, pr?.title).filter((k) => !GB.jira.keys(U.firstLine(c.message)).includes(k)) : [];
@@ -395,6 +393,31 @@
     }
     if (!row.isConnected) return;
     if (list.length) row.innerHTML = rulesHTML(list);
+    else row.remove();
+    view.tipBox = null;
+    if (!view.tip.hidden) view.placeTip();
+  }
+
+  /** «Cierra: #12 Su título · otro/repo#3 …», cada uno con su enlace, desde lo que da `U.prCloses`. */
+  function closesHTML(closes) {
+    const each = closes.list.map((i) => `${U.safeUrl(i.url) ? `<a href="${U.esc(U.safeUrl(i.url))}" target="_blank" rel="noopener noreferrer"><bdi>${U.esc(i.ref)}</bdi></a>` : `<bdi>${U.esc(i.ref)}</bdi>`} <bdi>${U.esc(U.truncate(i.title, 60))}</bdi>`);
+    if (closes.more) each.push(`+${U.esc(U.fmtNum(closes.more))}`);
+    return U.esc(tr('pr.closes', { list: '\u0000' })).replace('\u0000', () => each.join(' · '));
+  }
+
+  /** Llena los issues que cierra la MR de la ficha recién abierta (ítem 301): `load(número)` da `{ list, total }` o null. Sin
+      ninguno, o si la consulta falla, la línea se va: es un dato de más y la ficha no avisa que faltó. */
+  async function fillCloses(view, load) {
+    const row = view.tip.querySelector('.tip-closes[data-pr]');
+    if (!row) return;
+    let closes = null;
+    try {
+      closes = U.prCloses(await load?.(Number(row.dataset.pr)));
+    } catch (e) {
+      console.warn('No se pudo leer qué issues cierra la MR:', e?.message || e);
+    }
+    if (!row.isConnected) return;
+    if (closes) row.innerHTML = closesHTML(closes);
     else row.remove();
     view.tipBox = null;
     if (!view.tip.hidden) view.placeTip();
@@ -2354,6 +2377,7 @@
       if (pin) {
         fillAhead(this, this.opts.onAhead);
         fillRules(this, this.opts.onRules);
+        fillCloses(this, this.opts.onCloses);
       }
     }
 
@@ -2411,5 +2435,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, fillAhead, fillRules, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

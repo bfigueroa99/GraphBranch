@@ -318,6 +318,7 @@
     onPrView: (n) => active.source.prDetail(n),
     onAhead: (name) => active.source.aheadBehind(name),
     onRules: (name) => active.source.branchRules(name),
+    onCloses: (n) => active.source.closesIssues(n),
     diffing: () => diffView.isOpen,
   });
   /* El nivel de calidad del 3D (ver quality.js): el que pidió el anfitrión (&quality=), el último que terminó de cargar
@@ -352,6 +353,7 @@
       onPrView: (n) => active.source.prDetail(n),
       onAhead: (name) => active.source.aheadBehind(name),
       onRules: (name) => active.source.branchRules(name),
+      onCloses: (n) => active.source.closesIssues(n),
       diffing: () => diffView.isOpen,
       onFlightChange: (on) => setPressed(el.flyBtn, on),
       // zumbido del motor mientras se vuela (solo con el sonido activado)
@@ -1856,6 +1858,8 @@
     canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     // las reglas que protegen la rama por defecto (ítem 261): una consulta al abrir su ficha
     canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
+    // los issues que cierra una MR de GitLab (ítem 301): una consulta al abrir la ficha de su rama
+    canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
     canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
     // copiar el enlace que abre el repo con ese commit a la vista (ítem 269): de un repo que otra persona puede abrir en la web

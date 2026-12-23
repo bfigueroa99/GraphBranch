@@ -1930,6 +1930,7 @@
       if (pin) {
         GB.graphShared.fillAhead(this, this.opts.onAhead);
         GB.graphShared.fillRules(this, this.opts.onRules);
+        GB.graphShared.fillCloses(this, this.opts.onCloses);
       }
     }
 

@@ -108,6 +108,9 @@ código de salida:
 
 ## 2. Construir
 
+**Skill de turno.** Cada iteración suma una del catálogo, la que hace más que no se usa: `CONSTRUIR.md`,
+«Skill de turno», dice cómo se pide, para qué se usa y dónde queda.
+
 Una capacidad o un arreglo por PR, nunca dos mezclados. Se commitea y se empuja seguido
 (`git push origin loop/N`): cada push renueva el reclamo (la edad se mide en origin), y más de `RECLAMO_H`
 horas sin un push (una arena, un plan por consenso o una pasada de Replica larga) dejan que el disparo

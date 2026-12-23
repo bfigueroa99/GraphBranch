@@ -31,6 +31,7 @@
     { id: 'pip', btn: '#pip-btn', key: 'pip.label' }, // solo donde el navegador la tiene (js/pip.js)
     { id: 'mermaid', btn: '#mermaid-btn', key: 'mermaid.label' },
     { id: 'csv', btn: '#textview-csv', key: 'textview.csv' },
+    { id: 'dot', btn: '#textview-dot', key: 'textview.dot' },
     { id: 'pause', btn: '#pause-btn', key: 'ctl.pause' },
     { id: 'refresh', btn: '#refresh-btn', key: 'ctl.refresh' },
     { id: 'sound', btn: '#sound-btn', key: 'ctl.sound' },

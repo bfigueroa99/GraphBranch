@@ -1001,6 +1001,8 @@ GB.i18n.define('sw', {
   'textview.hideHelp': 'Kwenye tawi, H huficha tawi hilo na S huonyesha hilo pekee.',
   'textview.csv': 'Hifadhi commit (.csv)',
   'textview.csvDone': 'Commit zimehifadhiwa ({n}): {file}',
+  'textview.dot': 'Hifadhi kama Graphviz (.gv)',
+  'health.saved': 'Imehifadhiwa: {file}',
   'search.title': 'Tafuta commit',
   'search.help': 'Tafuta kwa ujumbe, SHA au mwandishi (@jina). Mshale wa chini huenda kwenye matokeo, Enter huruka hadi kwenye commit.',
   'search.placeholder': 'Ujumbe, SHA au @mwandishi…',

@@ -167,8 +167,47 @@
     return { text: out.join('\n'), commits: order.length, branches: drawn.length, cut };
   }
 
+  /** Todo lo que se alcanza desde las ramas de `data`, en el lenguaje DOT de Graphviz (ítem 358), que lo dibuja `dot -Tsvg`: un
+      nodo por commit, una flecha a cada padre y una caja por rama y por tag. Un padre que no está cargado va punteado: la
+      historia sigue más atrás. Los textos se escapan, así un nombre no cierra las comillas ni abre otra orden.
+      → { text, commits, branches } */
+  function dot(data) {
+    const commits = isMap(data?.commits) ? data.commits : new Map();
+    const branches = (isMap(data?.branches) ? [...data.branches.values()] : []).filter((b) => b && typeof b.name === 'string' && commits.has(b.sha));
+    const seen = new Set();
+    const stack = branches.map((b) => b.sha);
+    while (stack.length) {
+      const sha = stack.pop();
+      if (seen.has(sha) || !commits.has(sha)) continue;
+      seen.add(sha);
+      stack.push(...(commits.get(sha).parents || []));
+    }
+    const order = [...seen].sort((a, b) => dateOf(commits.get(b)) - dateOf(commits.get(a)) || (a < b ? -1 : 1));
+    const str = (s, max = 100) => quote(s, max).replace(/[\ud800-\udbff]"$/, '"'); // sin medio emoji al cortar
+    const out = ['digraph GraphBranch {', '  rankdir=BT;', '  node [shape=box, style=rounded, fontname="monospace"];'];
+    const missing = new Set();
+    for (const sha of order) {
+      const c = commits.get(sha);
+      const title = str(String(c.message || '').split(/\r?\n/)[0], 60).slice(1, -1);
+      out.push(`  ${str(sha)} [label="${str(sha, 7).slice(1, -1)}${title ? `\\n${title}` : ''}"];`);
+      for (const p of c.parents || []) {
+        if (!seen.has(p)) missing.add(p);
+        out.push(`  ${str(sha)} -> ${str(p)};`);
+      }
+    }
+    for (const p of missing) out.push(`  ${str(p)} [label="…", style=dotted];`);
+    const flag = (kind, name, sha, look) => {
+      const id = str(`${kind}:${name}`, 300);
+      out.push(`  ${id} [label=${str(name)}, ${look}];`, `  ${id} -> ${str(sha)} [style=dashed, arrowhead=none];`);
+    };
+    for (const b of branches) flag('branch', b.name, b.sha, 'style=filled, fillcolor="#cfe8ff"');
+    if (isMap(data?.tags)) for (const [sha, names] of data.tags) if (seen.has(sha) && Array.isArray(names)) for (const n of names) flag('tag', n, sha, 'style=filled, fillcolor="#ffe9a8"');
+    out.push('}');
+    return { text: out.join('\n') + '\n', commits: order.length, branches: branches.length };
+  }
+
   /** El diagrama en un bloque de Markdown, listo para pegar en un README. */
   const markdown = (graph) => '```mermaid\n' + graph.text + '\n```\n';
 
-  return { gitGraph, markdown, quote, MAX_BRANCHES, PER_BRANCH, PER_DEFAULT };
+  return { gitGraph, dot, markdown, quote, MAX_BRANCHES, PER_BRANCH, PER_DEFAULT };
 });

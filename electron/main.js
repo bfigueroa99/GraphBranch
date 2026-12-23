@@ -199,7 +199,7 @@ function openOutside(url) {
     en un navegador, y sin pisar otro con el mismo nombre. Cualquier otra descarga se cancela: la página no tiene por qué bajar nada más. */
 function saveDownload(ev, item) {
   const name = item.getFilename();
-  if (!item.getURL().startsWith(`blob:${ORIGIN}/`) || !/^[\w.-]+\.(png|svg|webm|mp4|csv|ics|md|json|patch|opml)$/.test(name)) return item.cancel();
+  if (!item.getURL().startsWith(`blob:${ORIGIN}/`) || !/^[\w.-]+\.(png|svg|webm|mp4|csv|gv|ics|md|json|patch|opml)$/.test(name)) return item.cancel();
   const dir = app.getPath('downloads');
   const ext = path.extname(name);
   let file = path.join(dir, name);

@@ -4983,7 +4983,7 @@
   function showTextview() {
     openTextview();
     $('#textview-csv-note').textContent = '';
-    $('#textview-csv').disabled = !source.data.commits.size;
+    $('#textview-csv').disabled = $('#textview-dot').disabled = !source.data.commits.size;
     if (typeof el.textview.showModal === 'function') el.textview.showModal();
     else el.textview.setAttribute('open', '');
     el.textviewBody.querySelector('[tabindex="0"]')?.focus();
@@ -4998,6 +4998,16 @@
     const note = t('textview.csvDone', { n: U.fmtNum(count), file });
     if (el.textview.open) $('#textview-csv-note').textContent = note;
     else snapNote(note); // desde la paleta de comandos, sin la vista abierta
+  });
+  /** Lo mismo como grafo de Graphviz (js/mermaid.js, ítem 358), para dibujarlo o analizarlo fuera de aquí. */
+  $('#textview-dot').addEventListener('click', () => {
+    if (!active || !source) return;
+    const { text } = GB.mermaid.dot(viewOf(source.view ? source.view() : source.data).data);
+    const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'gv', kind: 'graphviz' });
+    GB.snapshot.download(new Blob([text], { type: 'text/vnd.graphviz;charset=utf-8' }), file);
+    const note = t('health.saved', { file });
+    if (el.textview.open) $('#textview-csv-note').textContent = note;
+    else snapNote(note);
   });
   let initialCommit = ''; // ?commit=<sha>: ese commit a la vista y con su ficha abierta, una vez
   let commitTab = ''; // la pestaña del repo de ese enlace: en otra no se busca

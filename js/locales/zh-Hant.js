@@ -1001,6 +1001,8 @@ GB.i18n.define('zh-Hant', {
   'textview.hideHelp': '在分支上，H 隱藏它，S 只顯示它。',
   'textview.csv': '儲存提交 (.csv)',
   'textview.csvDone': '已儲存提交 ({n})：{file}',
+  'textview.dot': '另存為 Graphviz (.gv)',
+  'health.saved': '已儲存：{file}',
   'search.title': '搜尋提交',
   'search.help': '依提交訊息、SHA 或作者（@名稱）搜尋。向下鍵進入結果，Enter 飛到該提交。',
   'search.placeholder': '訊息、SHA 或 @作者…',

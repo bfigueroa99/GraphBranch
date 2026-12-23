@@ -1100,6 +1100,8 @@ GB.i18n.define('ar', {
   'textview.hideHelp': 'على فرع، H يخفيه وS يعرضه وحده.',
   'textview.csv': 'حفظ الإيداعات (\u2066.csv\u2069)',
   'textview.csvDone': 'حُفظت الإيداعات ({n}): {file}',
+  'textview.dot': 'حفظ بصيغة Graphviz ‏(.gv)',
+  'health.saved': 'تم الحفظ: {file}',
   'search.title': 'البحث في الـ commits',
   'search.help': 'ابحث بالرسالة أو SHA أو المؤلف (@الاسم). السهم لأسفل ينتقل إلى النتائج وEnter يطير إلى الـ commit.',
   'search.placeholder': 'رسالة أو SHA أو ‎@مؤلف…',

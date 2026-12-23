@@ -6562,3 +6562,21 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1189 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 395, mantenimiento · Accesibilidad: pendiente 14 (Con más contraste pedido en el sistema y el tema oscuro, los avatares generados…)
+
+### 2026-12-23 · Iteración 395 · Mantenimiento · Accesibilidad
+
+- **Arreglo: ningún nombre se corta con «…» en la salud, el Launchpad ni la vista de agentes.** En un celular no había cómo leer el resto, y con el espaciado de texto de WCAG 1.4.12 se cortaba también en pantallas grandes. Ahora la fila se parte en líneas; la ficha de un agente muestra su tarea entera.
+- **Arreglo: los avatares sin foto se leen** (pendiente 14). Sus iniciales van en blanco, a 5,5:1 o más (en oscuro quedaban cerca de 3:1), y con más contraste pedido en el sistema cada avatar lleva un borde de 3:1 o más.
+- La hoja de estilos queda más corta: las reglas que cada sección repetía para partir su fila son una sola.
+- **Hallazgos:** 2: los cortes y las iniciales, arreglados.
+- **Pruebas que fallan sin el arreglo:** el paso del smoke que abre la salud en alemán y los agentes a 390 px con ese espaciado, el del Launchpad a 320 px en árabe, y `node --test tools/palette.test.mjs`.
+- README: Teclado y Contraste alto, y Pruebas.
+- QA: la salud a 390 px en alemán y a 1280 px en oscuro con más contraste, y la vista de agentes; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "text truncation accessibility" → bfigueroa99/skillsf99@accessibility-review, consultada (la lista de WCAG); descartada: bfigueroa99/skillsf99@accessibility-engineering (pide un framework de componentes)
+- Guías: accessibility-review (para el espaciado de texto, 1.4.12, y los mínimos de contraste)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (el Launchpad seguía cortando), 2 MEDIUM y 3 LOW, arreglados salvo uno (una fila con nombre corto y dato largo ocupa dos líneas en una pantalla angosta) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/395, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1190 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 396, expansión: ítem 281 (Descargas de cada release, Análisis)

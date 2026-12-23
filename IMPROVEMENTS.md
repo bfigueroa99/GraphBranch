@@ -475,39 +475,17 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 8. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-9. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
-    segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
-    Reproducción: leer `put` en `tickClock`.
-10. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
-    `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
-    sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
-    `makeItem`.
-11. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
+9. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
     vuelven a mirarla si el nombre cambia de IP entre la comprobación y el envío. Hace falta un dominio de quien ataca puesto
     a mano como webhook, así que el riesgo es bajo. Arreglo posible: conectar a la IP ya comprobada (`lookup` propio en la
     petición) con el nombre en `Host` y en SNI. Reproducción: leer el camino del envío; sin servidor DNS propio no se probó.
+10. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
+    gastan. Las secciones que casi nadie mira podrían pedirse al llegar a ellas (`IntersectionObserver`). Leído en el código
+    (iteración 403), sin contarlas con la API de verdad. Reproducción: las líneas `asked.sync…` de `js/app.js`.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 395 · Mantenimiento · Accesibilidad
-
-- **Arreglo: ningún nombre se corta con «…» en la salud, el Launchpad ni la vista de agentes.** En un celular no había cómo leer el resto, y con el espaciado de texto de WCAG 1.4.12 se cortaba también en pantallas grandes. Ahora la fila se parte en líneas; la ficha de un agente muestra su tarea entera.
-- **Arreglo: los avatares sin foto se leen** (pendiente 14). Sus iniciales van en blanco, a 5,5:1 o más (en oscuro quedaban cerca de 3:1), y con más contraste pedido en el sistema cada avatar lleva un borde de 3:1 o más.
-- La hoja de estilos queda más corta: las reglas que cada sección repetía para partir su fila son una sola.
-- **Hallazgos:** 2: los cortes y las iniciales, arreglados.
-- **Pruebas que fallan sin el arreglo:** el paso del smoke que abre la salud en alemán y los agentes a 390 px con ese espaciado, el del Launchpad a 320 px en árabe, y `node --test tools/palette.test.mjs`.
-- README: Teclado y Contraste alto, y Pruebas.
-- QA: la salud a 390 px en alemán y a 1280 px en oscuro con más contraste, y la vista de agentes; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "text truncation accessibility" → bfigueroa99/skillsf99@accessibility-review, consultada (la lista de WCAG); descartada: bfigueroa99/skillsf99@accessibility-engineering (pide un framework de componentes)
-- Guías: accessibility-review (para el espaciado de texto, 1.4.12, y los mínimos de contraste)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (el Launchpad seguía cortando), 2 MEDIUM y 3 LOW, arreglados salvo uno (una fila con nombre corto y dato largo ocupa dos líneas en una pantalla angosta) · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/395, sin colisión
-- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: 1190 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 396, expansión: ítem 281 (Descargas de cada release, Análisis)
 
 ### 2026-12-23 · Iteración 396 · Expansión · Análisis
 
@@ -614,3 +592,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1201 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 403, mantenimiento · Rendimiento: pendiente 9 (El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTi…)
+
+### 2026-12-23 · Iteración 403 · Mantenimiento · Rendimiento
+
+- **El reloj del tablero de agentes** armaba dos `Intl.DateTimeFormat` por segundo, y cada fila del log, otro. Los formatos salen ahora de la reserva de `js/i18n.js`, que los guarda por idioma. Medido con la demo y el tablero abierto: de 26 formatos nuevos cada 10 s a 0; uno nuevo cuesta unos 55 µs y uno guardado, 0,5.
+- **El panel de actividad** leía el sitio de Jira una vez por elemento. Con 1000 elementos, de 1000 lecturas de `localStorage` por dibujado a 1. El tiempo del dibujado no cambia de forma medible (44,8 contra 44,4 ms): la ganancia es menos trabajo, no una espera menor.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/i18n.test.mjs tools/feed.test.mjs`.
+- **Hallazgos:** 2 pendientes cerrados y 1 nuevo (cuántas consultas hace abrir la salud).
+- QA: medido con un script de Playwright, la página de antes y la de después dos veces cada una, con otras dos puertas corriendo en la máquina; por eso no se usó la medida base de `tools/audit.mjs --repetir 3`; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "date format cache performance" → descartada: bfigueroa99/skillsf99@react-performance (reglas de React y Next.js)
+- Guías: ninguna: los dos pendientes decían qué cambiar.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 404: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 1 LOW (la zona horaria queda en el formato guardado, como ya pasaba con los demás) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/403, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1203 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 404, expansión: ítem 282 (El grafo en una ventana flotante, Plataformas)

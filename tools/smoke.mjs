@@ -9469,6 +9469,8 @@ if (seccion('Hitos de GitHub en la salud'))
   const now = Date.now();
   const hito = (n, title, open, closed, due) => ({ number: n, state: 'open', title, open_issues: open, closed_issues: closed, due_on: due ? new Date(due).toISOString() : null, description: 'descripcion-secreta', html_url: `https://evil.example/${n}` });
   await page.unroute('https://api.github.com/**');
+  const citas = [];
+  let cita = { body: 'esto no es JSON' }; // una respuesta que no se entiende
   let despliegues = { body: '{"message":"no es una lista"}' }; // un 5xx dejaría su error en la consola
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
@@ -9476,6 +9478,10 @@ if (seccion('Hitos de GitHub en la salud'))
     if (u.pathname === '/repos/o/m/pulls') { // ítem 312: uno de un fork y uno del repo
       const pr = (n, title, full) => ({ number: n, title, state: 'open', html_url: `https://github.com/o/m/pull/${n}`, head: { ref: 'main', repo: { full_name: full } }, base: { ref: 'main', repo: { full_name: 'o/m' } }, user: { login: 'zoe' }, created_at: new Date(now - 3 * 864e5).toISOString(), updated_at: new Date(now).toISOString() });
       return r.fulfill({ body: JSON.stringify([pr(41, '<img src=x onerror="document.body.dataset.pwned=1">', 'zoe/m'), pr(42, 'del repo', 'o/m')]), contentType: 'application/json', headers });
+    }
+    if (u.pathname.endsWith('/contents/CITATION.cff')) { // ítem 326
+      citas.push(u.pathname + u.search);
+      return r.fulfill({ ...cita, contentType: 'application/json', headers });
     }
     if (u.pathname === '/repos/o/m/deployments') return r.fulfill({ ...despliegues, contentType: 'application/json', headers }); // iteración 415
     if (u.pathname === '/repos/o/m/deployments/1/statuses') return r.fulfill({ contentType: 'application/json', headers, body: '[{"state":"failure"}]' });
@@ -9532,6 +9538,7 @@ if (seccion('Hitos de GitHub en la salud'))
     if (langs.join(' | ') !== 'TypeScript 71,5 % 71.5% | CSS 15,3 % 15.3% | Python 8 % 8% | HTML 3,8 % 3.8% | Shell 1,1 % 1.1% | Dockerfile 0,2 % 0.2% | Otros (2) 0,2 % 0.2%') throw new Error(`los lenguajes (ítem 271) dicen «${langs.join(' | ')}»`);
     const com = (await page.$$eval('#hl-community .hl-line', (els) => els.map((e) => e.textContent))).join(' | ');
     if (com !== 'GitHub lo da por completo al 71 %. | Tiene: README, licencia, guía para contribuir, plantilla de issue | GitHub no encontró: código de conducta y plantilla de pull request' || (await page.$('#hl-community-link'))) throw new Error(`el perfil de comunidad (ítem 262) dice «${com}»`);
+    if (await page.$('#hl-cite')) throw new Error('la demo, que no es un repo publicado, ofrece citarlo (ítem 326)');
     if (asked.length) throw new Error(`la demo consultó los hitos: ${JSON.stringify(asked)}`);
     await page.keyboard.press('Escape');
   });
@@ -9623,6 +9630,44 @@ if (seccion('Hitos de GitHub en la salud'))
     const chicos = await page.$$eval('#health .sr-row select, #health .hl-switch', (els) => els.map((e) => [e.id || e.textContent.trim(), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h > 0 && h < 24));
     if (chicos.length) throw new Error(`controles de la salud chicos para el dedo: ${JSON.stringify(chicos)}`);
     if (m.row[0] < 24 || m.row[1] < 24) throw new Error(`la fila es chica para pulsarla: ${m.row.join('×')} px`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'cómo citar el repo: lee su CITATION.cff solo al pedirlo, y sin él la cita sale del nombre y la dirección (ítem 326)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/m&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-cite-go', { timeout: T(5000) });
+    await page.waitForSelector('#hl-milestones .hl-row', { timeout: T(5000) });
+    if (citas.length) throw new Error('pidió el archivo sin que nadie lo pidiera');
+    await page.focus('#hl-cite-go');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#hl-cite-out')?.textContent.trim() && !/…$/.test(document.querySelector('#hl-cite-out').textContent), null, { timeout: T(5000) }).catch(() => {
+      throw new Error('un CITATION.cff que no se puede pedir no dice por qué');
+    });
+    if ((await page.evaluate(() => document.activeElement?.id)) !== 'hl-cite-go') throw new Error('tras el fallo el foco no vuelve al botón');
+    cita = { body: JSON.stringify({ type: 'file', encoding: 'base64', size: 90, sha: 'a', content: Buffer.from('cff-version: 1.2.0\ntitle: "<img src=x onerror=1> Ñandú"\nauthors:\n  - family-names: Pérez\n    given-names: Ana\ndate-released: 2025-03-02\n').toString('base64') }) };
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#cite-md', { timeout: T(5000) });
+    const propia = await page.evaluate(() => [document.activeElement?.id, document.querySelector('#hl-cite-from').textContent, document.querySelector('#cite-md').textContent]);
+    if (propia[0] !== 'cite-md' || propia[1] !== 'Sale del CITATION.cff del repositorio.' || !/^@software\{Perez_img_srcx_onerror1_2025,\n {2}author = \{Pérez, Ana\},\n {2}title = \{\{<img src=x onerror=1> Ñandú\}\},/.test(propia[2])) throw new Error(`la cita del archivo: ${JSON.stringify(propia)}`);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => (window.copiado = x) } }));
+    await page.click('#cite-copy');
+    await page.waitForFunction(() => document.querySelector('#cite-out').textContent.trim() && window.copiado === document.querySelector('#cite-md').textContent, null, { timeout: T(5000) });
+    if (citas.length !== 2 || citas[1] !== '/repos/o/m/contents/CITATION.cff?ref=main') throw new Error(`las consultas de la cita: ${JSON.stringify(citas)}`);
+    // sin archivo, en árabe y a 320 px: la cita genérica, de izquierda a derecha y sin ensanchar el panel
+    cita = { body: '[]' }; // una carpeta con ese nombre: como si no estuviera (un 404 ensucia la consola)
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/m&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-cite-go', { timeout: T(5000) });
+    await page.click('#hl-cite-go');
+    await page.waitForSelector('#cite-md', { timeout: T(5000) });
+    const generica = await page.evaluate(() => {
+      const w = document.querySelector('#health .tr-wrap');
+      const pre = document.querySelector('#cite-md');
+      return [pre.textContent, getComputedStyle(pre).direction, w.scrollWidth <= w.clientWidth];
+    });
+    if (!/^@software\{o_m,\n {2}author = \{\{o\}\},\n {2}title = \{\{m\}\},\n {2}url = \{https:\/\/github\.com\/o\/m\},\n {2}urldate = \{\d{4}-\d\d-\d\d\}\n\}\n$/.test(generica[0]) || generica[1] !== 'ltr' || !generica[2]) throw new Error(`la cita sin archivo: ${JSON.stringify(generica)}`);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.keyboard.press('Escape');
   });

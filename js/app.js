@@ -2887,6 +2887,49 @@
     return `<section class="hl-sec" id="hl-community"><h3>${U.esc(t('health.community'))}</h3>${body}</section>`;
   }
 
+  /** Cómo citar el repo (ítem 326): un botón que lee su CITATION.cff (una consulta) y, con eso, la cita en BibTeX para copiar.
+      La guarda la fuente (`source.cite`): sigue ahí cuando la salud se rehace. */
+  const canCite = (s) => ['github', 'gitlab', 'codeberg', 'forgejo'].includes(s.host || 'github') && typeof s.readFile === 'function' && !!GB.clone.urlOf(s);
+  function citeHtml(s) {
+    if (!canCite(s)) return '';
+    const c = s.cite;
+    const title = t('health.cite');
+    const body = c?.bib
+      ? `<p class="hl-none" id="hl-cite-from">${U.esc(t(c.own ? 'health.citeOwn' : 'health.citeNone'))}</p><pre class="hl-digest" id="cite-md" dir="ltr" tabindex="0" aria-label="${U.esc(title)}" aria-describedby="hl-cite-from"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="cite-copy" aria-label="${U.esc(`${t('clone.copy')}: ${title}`)}">${U.esc(t('clone.copy'))}</button></div><div id="cite-out" role="status" aria-live="polite"></div>`
+      : `<p class="hl-none">${U.esc(t('health.citeHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-cite-go">${U.esc(t('health.citeGo'))}</button><div id="hl-cite-out" role="status" aria-live="polite">${U.esc(c?.busy ? t('spend.loading') : c?.error ? i18n.text(c.error) : '')}</div>`;
+    return `<section class="hl-sec" id="hl-cite"><h3>${U.esc(title)}</h3>${body}</section>`;
+  }
+  async function askCite() {
+    const asked = source;
+    if (asked.cite?.busy) return;
+    const paint = () => {
+      if (source !== asked || !el.health.open) return;
+      const had = document.activeElement?.id === 'hl-cite-go';
+      renderHealth();
+      if (had) ($('#cite-md') || $('#hl-cite-go'))?.focus();
+    };
+    const repoToCite = ({ data: { repo } }) => ({ owner: repo.owner, name: repo.name, url: repo.url });
+    const today = () => {
+      const d = new Date();
+      return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    };
+    asked.cite = { busy: true };
+    $('#hl-cite-out').textContent = t('spend.loading');
+    try {
+      const file = await asked.readFile({ path: 'CITATION.cff', ref: asked.data.repo.defaultBranch || 'HEAD' });
+      asked.cite = GB.citation.cite(file.binary ? null : file.text, repoToCite(asked), today());
+    } catch (err) {
+      if (err?.editKind === 'dir') asked.cite = GB.citation.cite(null, repoToCite(asked), today()); // una carpeta con ese nombre: como si no estuviera
+      else {
+        asked.cite = { error: err?.msg || err?.message || String(err) };
+        const out = source === asked && $('#hl-cite-out');
+        if (out) out.textContent = i18n.text(asked.cite.error); // en el mismo sitio, sin rehacer el panel: así se anuncia
+        return;
+      }
+    }
+    paint();
+  }
+
   /** Lo que se cerró de un hito, sobre el total. */
   const milestoneProgress = (r) => (r.total ? t('health.milestoneProgress', { closed: U.fmtNum(r.closed), total: U.fmtNum(r.total), pct: U.fmtNum(r.pct) }) : t('health.milestoneEmpty'));
 
@@ -3032,6 +3075,7 @@
       startersHtml(h.wanted, 'wanted') +
       startersHtml(h.starters) +
       communityHtml(h.community) +
+      citeHtml(source) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
       codeScanningHtml(h.codeScanning) +
@@ -3146,6 +3190,8 @@
       renderHealth();
       $('#hl-forks-stars').focus();
     });
+    $('#hl-cite-go')?.addEventListener('click', askCite);
+    if ($('#cite-md')) wireDigest('cite', source.cite.bib);
     if ($('#cleanup-md')) wireDigest('cleanup', h.mergedBranches.command);
     const clashBtn = $('#hl-clash-go');
     if (!source.files) clashBtn.hidden = true;

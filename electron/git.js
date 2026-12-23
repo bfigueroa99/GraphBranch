@@ -148,34 +148,49 @@ async function tags(dir) {
   return list;
 }
 
+/** Lo de una carpeta que no cambia mientras la app está abierta: se pregunta una vez, no en cada sondeo (cada 4 segundos). */
+const fixedOnes = new Map();
+async function fixedOf(id, dir) {
+  if (!fixedOnes.has(id)) {
+    const [dirs, init] = await Promise.all([git(dir, ['rev-parse', '--absolute-git-dir', '--git-common-dir']), git(dir, ['config', '--get', 'init.defaultBranch']).catch(() => '')]);
+    const [gitDir, common] = dirs.trim().split(/\r?\n/);
+    fixedOnes.set(id, { gitDir, common: path.resolve(dir, common), init: init.trim() });
+  }
+  return fixedOnes.get(id);
+}
+
 /** Las ramas con su cabeza, los tags, la rama por defecto y el nombre de la carpeta. Las locales (refs/heads), también las que nunca
     se publicaron, y las remotas (refs/remotes: `origin/x`, lo último que trajo un fetch) que no tienen una local con su
     nombre: la que alguien publicó y aquí no está. Una remota con local (`origin/main` y `main`) no se dibuja aparte: manda
     la local. Sin `origin/HEAD` ni ninguna otra referencia simbólica. */
 async function branches(id, marks = true) {
   const dir = dirOf(id);
-  const [refs, head, init, abs] = await Promise.all([
-    git(dir, ['for-each-ref', '--format=%(refname)%09%(objectname)%09%(committerdate:unix)%09%(symref)', 'refs/heads', 'refs/remotes']),
-    git(dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']).catch(() => ''),
-    git(dir, ['config', '--get', 'init.defaultBranch']).catch(() => ''),
-    git(dir, ['rev-parse', '--absolute-git-dir']),
+  const [refs, fixed, tagList] = await Promise.all([
+    git(dir, ['for-each-ref', '--format=%(refname)%09%(objectname)%09%(committerdate:unix)%09%(symref)%09%(HEAD)', 'refs/heads', 'refs/remotes']),
+    fixedOf(id, dir),
+    marks ? tags(dir) : [],
   ]);
+  let head = ''; // la rama en la que está la carpeta, y la que el remoto da por defecto: salen de la misma lista
+  let origin = '';
   const locals = [];
   const remotes = [];
   for (const line of refs.split('\n')) {
-    const [ref, sha, date, symref] = line.split('\t');
+    const [ref, sha, date, symref, here] = line.split('\t');
+    if (here === '*') head = ref.slice('refs/heads/'.length);
+    if (ref === 'refs/remotes/origin/HEAD') origin = symref.replace(/^refs\/remotes\/origin\//, '');
     if (!ref || symref) continue;
     const b = { name: '', sha, date: Number(date) * 1000 || 0 };
     if (ref.startsWith('refs/heads/')) locals.push({ ...b, name: ref.slice('refs/heads/'.length) });
     else if (ref.startsWith('refs/remotes/')) remotes.push({ ...b, name: ref.slice('refs/remotes/'.length) });
   }
+  // si la rama a la que apunta ya no está (el remoto le cambió el nombre), la lista no lo trae: se lee de su archivo
+  if (!origin) origin = /^ref: refs\/remotes\/origin\/(.+)/.exec(await fs.promises.readFile(path.join(fixed.common, 'refs', 'remotes', 'origin', 'HEAD'), 'utf8').catch(() => ''))?.[1].trim() || '';
   const names = new Set(locals.map((b) => b.name));
   // `origin/feature/x` es la remota de `feature/x`: el nombre del remoto es lo que va antes de la primera barra
   const list = [...locals, ...remotes.filter((b) => b.name.includes('/') && !names.has(b.name.slice(b.name.indexOf('/') + 1)))];
   // la rama por defecto: a la que apunta origin/HEAD, si no la que tiene HEAD, si no main o master (siempre una local)
-  const origin = (await git(dir, ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD']).catch(() => '')).trim().replace(/^origin\//, '');
-  const defaultBranch = [origin, head.trim(), init.trim(), 'main', 'master'].find((n) => n && names.has(n)) || list[0]?.name || null;
-  return { name: path.basename(dir), gitDir: abs.trim(), defaultBranch, branches: list, tags: marks ? await tags(dir) : [] };
+  const defaultBranch = [origin, head, fixed.init, 'main', 'master'].find((n) => n && names.has(n)) || list[0]?.name || null;
+  return { name: path.basename(dir), gitDir: fixed.gitDir, defaultBranch, branches: list, tags: tagList };
 }
 
 const PATHS_MAX = 200; // los archivos de un commit que se anotan (uno enorme, como un vendorizado, no pesa de más)

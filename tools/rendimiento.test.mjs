@@ -156,3 +156,39 @@ test('las listas de archivos de las galaxias se sueltan por cuántos archivos tr
   assert.equal(muchas.size, 300);
   assert.ok(muchas.has('r0') && !muchas.has('r5') && muchas.has('r6'));
 });
+
+test('mirar una carpeta local lanza dos procesos de git por sondeo (uno sin tags), y la rama por defecto sale igual', async () => {
+  const { default: cp } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { createRequire } = await import('node:module');
+  const { tmpdir } = await import('node:os');
+  const real = cp.execFile;
+  let ran = 0;
+  cp.execFile = (...a) => (ran++, real(...a)); // git.js lo toma al cargarse
+  const dir = mkdtempSync(`${tmpdir()}/gb-sondeo-`);
+  try {
+    const local = createRequire(import.meta.url)('../electron/git.js');
+    const git = (...a) => cp.execFileSync('git', ['-c', 'user.name=Ana', '-c', 'user.email=ana@example.com', ...a], { cwd: dir, stdio: 'pipe' });
+    git('init', '-q', '-b', 'trabajo');
+    git('commit', '-q', '--allow-empty', '-m', 'uno');
+    git('branch', 'principal');
+    const { id } = await local.allow(dir);
+    assert.equal((await local.branches(id)).defaultBranch, 'trabajo', 'sin remoto, la que tiene la carpeta');
+    git('update-ref', 'refs/remotes/origin/principal', 'HEAD');
+    git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/principal');
+    ran = 0;
+    const info = await local.branches(id);
+    assert.equal(ran, 2);
+    assert.equal(info.defaultBranch, 'principal', 'con remoto, la suya');
+    assert.match(info.gitDir, /\.git$/);
+    ran = 0;
+    await local.branches(id, false);
+    assert.equal(ran, 1);
+    // el remoto renombró la suya y aquí queda la local: git calla una referencia que apunta a nada, y sigue siendo la misma
+    git('update-ref', '-d', 'refs/remotes/origin/principal');
+    assert.equal((await local.branches(id, false)).defaultBranch, 'principal');
+  } finally {
+    cp.execFile = real;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

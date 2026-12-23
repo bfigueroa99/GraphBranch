@@ -9908,6 +9908,20 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForSelector('#hl-parents .hl-subs a.hl-row', { timeout: T(5000) });
     const partes = await page.$$eval('#hl-parents [data-subs], #hl-parents .hl-subs a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href'), document.activeElement === e]));
     if (partes.length !== 4 || !partes[0][0].startsWith('<img') || !partes[0][2] || partes[1][1] !== 'https://github.com/o/b/issues/7' || partes[2][0] !== 'Parte <b>lista</b>' || partes[2][1] !== 'https://github.com/o/m/issues/44' || partes[3][1] !== 'https://github.com/o/m/issues/42') throw new Error(`los sub-issues de un repo de GitHub (ítem 314): ${JSON.stringify(partes)}`);
+    // abrir esa fila rehízo el panel entero: lo que dijo el botón del calendario sigue ahí, y también lo que diga un resumen
+    if (!/^Hitos guardados/.test(await page.textContent('#hl-milestones-out'))) throw new Error('al rehacerse el panel se perdió qué archivo se guardó');
+    await page.click('#notes-copy'); // sin portapapeles, como quedó arriba: no se calla
+    await page.waitForFunction(() => /^No se pudo copiar/.test(document.querySelector('#notes-out').textContent), null, { timeout: T(3000) });
+    const [md] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#notes-save')]);
+    if (!(await page.textContent('#notes-out')).endsWith(md.suggestedFilename())) throw new Error('guardar las notas no dice con qué nombre');
+    // y con el panel rehecho, el botón nuevo escribe en la línea que se ve
+    await page.click('#hl-parents [data-subs="42"]');
+    if (!(await page.textContent('#notes-out')).endsWith(md.suggestedFilename())) throw new Error('al rehacerse el panel se perdió con qué nombre se guardaron las notas');
+    await page.click('#notes-copy');
+    await page.waitForFunction(() => /^No se pudo copiar/.test(document.querySelector('#notes-out').textContent), null, { timeout: T(3000) }).catch(() => {
+      throw new Error('tras rehacerse el panel, copiar las notas no dice nada');
+    });
+    await page.click('#hl-parents [data-subs="42"]');
     await page.waitForSelector('#hl-downloads .hl-row', { timeout: T(5000) });
     const down = await page.$eval('#hl-downloads a.hl-row', (e) => `${e.querySelector('.hl-main').textContent} ${e.getAttribute('href')} ${e.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, '')}`);
     if (!down.startsWith('<img src=x> https://github.com/o/m/releases/tag/%3Cimg%20src%3Dx%3E descargas: 12 · archivos: 2 · ')) throw new Error(`las descargas de un repo de GitHub: «${down}»`);

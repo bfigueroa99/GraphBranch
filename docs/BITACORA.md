@@ -6686,3 +6686,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1201 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 403, mantenimiento · Rendimiento: pendiente 9 (El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTi…)
+
+### 2026-12-23 · Iteración 403 · Mantenimiento · Rendimiento
+
+- **El reloj del tablero de agentes** armaba dos `Intl.DateTimeFormat` por segundo, y cada fila del log, otro. Los formatos salen ahora de la reserva de `js/i18n.js`, que los guarda por idioma. Medido con la demo y el tablero abierto: de 26 formatos nuevos cada 10 s a 0; uno nuevo cuesta unos 55 µs y uno guardado, 0,5.
+- **El panel de actividad** leía el sitio de Jira una vez por elemento. Con 1000 elementos, de 1000 lecturas de `localStorage` por dibujado a 1. El tiempo del dibujado no cambia de forma medible (44,8 contra 44,4 ms): la ganancia es menos trabajo, no una espera menor.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/i18n.test.mjs tools/feed.test.mjs`.
+- **Hallazgos:** 2 pendientes cerrados y 1 nuevo (cuántas consultas hace abrir la salud).
+- QA: medido con un script de Playwright, la página de antes y la de después dos veces cada una, con otras dos puertas corriendo en la máquina; por eso no se usó la medida base de `tools/audit.mjs --repetir 3`; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "date format cache performance" → descartada: bfigueroa99/skillsf99@react-performance (reglas de React y Next.js)
+- Guías: ninguna: los dos pendientes decían qué cambiar.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 404: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 1 LOW (la zona horaria queda en el formato guardado, como ya pasaba con los demás) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/403, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1203 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 404, expansión: ítem 282 (El grafo en una ventana flotante, Plataformas)

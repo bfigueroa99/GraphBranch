@@ -480,38 +480,21 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 8. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-9. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
-    vuelven a mirarla si el nombre cambia de IP entre la comprobación y el envío. Hace falta un dominio de quien ataca puesto
-    a mano como webhook, así que el riesgo es bajo. Arreglo posible: conectar a la IP ya comprobada (`lookup` propio en la
-    petición) con el nombre en `Host` y en SNI. Reproducción: leer el camino del envío; sin servidor DNS propio no se probó.
-10. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
+9. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
     gastan. Las secciones que casi nadie mira podrían pedirse al llegar a ellas (`IntersectionObserver`). Leído en el código
     (iteración 403), sin contarlas con la API de verdad. Reproducción: las líneas `asked.sync…` de `js/app.js`.
-11. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
+10. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
     más o menos una de cada dos veces. Reproducción: `node tools/audit.mjs --escenario celular-320-3d`, tres o cuatro veces.
-12. [Errores] La salud dice «Nada que mostrar» en «Entrega (DORA)» cuando la consulta de los despliegues falló (un 5xx o un token
+11. [Errores] La salud dice «Nada que mostrar» en «Entrega (DORA)» cuando la consulta de los despliegues falló (un 5xx o un token
     sin permiso): `syncMarks` de `js/sources/github.js` se queda callado, como hacía la de los forks. Reproducción: un 500 en
     `/deployments` con la API simulada.
+12. [Seguridad] ntfy acepta un tema corto o adivinable en ntfy.sh, donde quien sabe el tema lee los avisos (también los de un repo
+    privado). El README lo dice y Ajustes no. Arreglo posible: con `ntfy.sh`, pedir 12 caracteres o más, o avisarlo bajo el campo.
+    Reproducción: `valid('ntfy', 'https://ntfy.sh/test')` → `true`. (Auditoría de la iteración 411.)
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 403 · Mantenimiento · Rendimiento
-
-- **El reloj del tablero de agentes** armaba dos `Intl.DateTimeFormat` por segundo, y cada fila del log, otro. Los formatos salen ahora de la reserva de `js/i18n.js`, que los guarda por idioma. Medido con la demo y el tablero abierto: de 26 formatos nuevos cada 10 s a 0; uno nuevo cuesta unos 55 µs y uno guardado, 0,5.
-- **El panel de actividad** leía el sitio de Jira una vez por elemento. Con 1000 elementos, de 1000 lecturas de `localStorage` por dibujado a 1. El tiempo del dibujado no cambia de forma medible (44,8 contra 44,4 ms): la ganancia es menos trabajo, no una espera menor.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/i18n.test.mjs tools/feed.test.mjs`.
-- **Hallazgos:** 2 pendientes cerrados y 1 nuevo (cuántas consultas hace abrir la salud).
-- QA: medido con un script de Playwright, la página de antes y la de después dos veces cada una, con otras dos puertas corriendo en la máquina; por eso no se usó la medida base de `tools/audit.mjs --repetir 3`; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "date format cache performance" → descartada: bfigueroa99/skillsf99@react-performance (reglas de React y Next.js)
-- Guías: ninguna: los dos pendientes decían qué cambiar.
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 404: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 1 LOW (la zona horaria queda en el formato guardado, como ya pasaba con los demás) · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/403, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1203 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 404, expansión: ítem 282 (El grafo en una ventana flotante, Plataformas)
 
 ### 2026-12-23 · Iteración 404 · Expansión · Plataformas
 
@@ -613,3 +596,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1220 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «el interruptor de columnas también pone «SHA · autor · fecha» bajo el…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 411, mantenimiento · Seguridad: pendiente 5 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 411 · Mantenimiento · Seguridad
+
+- **Arreglo: los avisos a un servidor propio y las consultas a Gerrit van a la dirección que se comprobó** (pendiente 9). Se reprodujo en Electron con un DNS que contesta una dirección buena y después 127.0.0.1: la petición llegaba al propio equipo, dos conexiones por intento. Con `electron/pinned.js`, ninguna. El certificado se sigue comprobando contra el nombre. Detrás de un proxy, que es quien resuelve el nombre, no se puede fijar.
+- **Hallazgos:** 9 en la auditoría de lo que cambió desde la iteración 383: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 6 LOW. Los 3 MEDIUM eran de este cambio (una respuesta 101 o 600 colgaba la consulta o tumbaba el proceso, y con dos direcciones no se esperaba a un servidor lejano) y se arreglaron. De los LOW se arreglaron la voz, que decía una orden de macOS repartida en dos avisos, el panel de ramas ya fusionadas con un `$` en el nombre, y el plazo del DNS; dos quedan en Límites y uno pasa a pendiente.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/pinned.test.mjs`.
+- README: Seguridad, Pruebas, Límites y Estructura.
+- QA: el caso del DNS que cambia y el certificado de otro nombre, en Electron y en Node; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "ssrf dns rebinding" → descartadas: bfigueroa99/skillsf99@homelab-pihole-dns (un DNS casero) y bfigueroa99/skillsf99@engineering-code-review (la revisión la hizo el agente de seguridad de OMC)
+- Guías: ninguna: el defecto se midió en Electron con un DNS propio.
+- OMC: plan=— · revisión=sí, de un revisor de seguridad en subagente: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 6 LOW, contados en Hallazgos · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/411, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1224 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…», «filtro por autor: el grafo y el árbol de texto muestran solo sus rama…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 412, expansión: ítem 285 (Avisos sin leer en el ícono de la app, Plataformas)

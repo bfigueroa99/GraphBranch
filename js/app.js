@@ -2643,7 +2643,7 @@
       ? `<p class="hl-none">${U.esc(t('health.mergedHelp'))}</p><p class="hl-none">${U.esc(t('health.mergedCheck'))}</p><pre class="hl-digest" id="cleanup-md" dir="ltr" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="cleanup-copy" aria-label="${U.esc(`${t('clone.copy')}: ${title}`)}">${U.esc(t('clone.copy'))}</button></div><div id="cleanup-out" role="status" aria-live="polite"></div>`
       : '';
     const left = m.left ? `<p class="hl-none">${U.esc(t('health.mergedLeft', { n: U.fmtNum(m.left) }))}</p>` : '';
-    return `<div id="hl-merged">${healthList('merged', title, m, (r) => [r.name, span(r.idle)]).replace(/<\/section>$/, `${cmd}${left}</section>`)}</div>`;
+    return `<div id="hl-merged">${healthList('merged', title, m, (r) => [r.name, span(r.idle)]).replace(/<\/section>$/, () => `${cmd}${left}</section>`)}</div>`;
   }
 
   /** Lo que falta publicar (ítem 284): los commits de la rama por defecto desde su último tag. Sin un tag cargado, no sale. */

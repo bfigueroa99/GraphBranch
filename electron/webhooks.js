@@ -194,10 +194,11 @@ function local(ip) {
 }
 
 /** Manda el aviso → { ok, status }. Nunca lleva la URL en un error. `lookup` (dns.promises.lookup; otro en las pruebas)
-    se usa solo con Mattermost, Matrix y ntfy, cuyos servidores no son fijos. */
+    se usa solo con Mattermost, Matrix y ntfy, cuyos servidores no son fijos; `fetchFn` recibe esas direcciones al final. */
 const OWN = new Set(['mattermost', 'matrix', 'ntfy']);
 async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.promises.lookup) {
   if (!valid(service, url, testPrefix)) throw new Error('webhook inválido');
+  let addrs; // las que se comprobaron: el aviso va a una de ellas y no a lo que el DNS conteste después (electron/pinned.js)
   if (OWN.has(service) && !(testPrefix && url.startsWith(testPrefix))) {
     let host;
     try {
@@ -205,7 +206,8 @@ async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.pro
     } catch {
       return { ok: false, status: 0 }; // sin el error de URL, que llevaría la URL (un secreto) a la consola
     }
-    const addrs = await Promise.resolve(lookup(host, { all: true, verbatim: true })).catch(() => null);
+    const late = new Promise((resolve) => setTimeout(resolve, TIMEOUT).unref?.());
+    addrs = await Promise.race([Promise.resolve(lookup(host, { all: true, verbatim: true })).catch(() => null), late]);
     if (!Array.isArray(addrs) || !addrs.length || addrs.some((x) => local(x.address))) return { ok: false, status: 0 };
   }
   const body = payload(service, ev, { blocks: !(service === 'slack' && slackWorkflow(url)) });
@@ -222,7 +224,7 @@ async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.pro
     body: JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT),
-  }).catch(() => null);
+  }, addrs).catch(() => null);
   return { ok: !!res && res.status >= 200 && res.status < 300, status: res ? res.status : 0 };
 }
 

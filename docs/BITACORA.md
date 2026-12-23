@@ -7997,3 +7997,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1374 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 490, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 490 · Expansión · Datos
+
+- **Capacidad nueva: los tags de un proyecto de GitLab** (ítem 348 de la hoja de ruta). Cada uno sale en el grafo sobre su commit, con una consulta cada 15 minutos; la vista de texto los nombra también.
+- **Pruebas que fallan sin la capacidad:** una de `tools/gitlab.test.mjs` y una comprobación del smoke.
+- README: la función.
+- QA: con la API simulada. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "release tags timeline" → descartada: bfigueroa99/skillsf99@sentry-setup-releases (es de los releases de Sentry)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `error-handling` (si la consulta falla el grafo sigue, y se vuelve a intentar en el turno que toca); se saltó `performance-optimization` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: sin cuota, los tags cortaban el ciclo, arreglado · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 348, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/490, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1375 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 491, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

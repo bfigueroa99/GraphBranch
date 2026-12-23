@@ -242,6 +242,33 @@
       return this.call('ahead', from, to);
     }
 
+    /* ---------- salud del repo ---------- */
+
+    /** Un dato de la salud que saca git, en `data[field]`: `ask` recibe la cabeza de la rama por defecto. Solo al abrir el panel,
+        nunca dos a la vez y no más de una vez por minuto. Si git no puede, la sección no sale. Devuelve si preguntó. */
+    fromGit(field, ask) {
+      const head = this.data.branches.get(this.data.repo.defaultBranch)?.sha;
+      this.statsAsk ||= {};
+      if (this.statsAsk[field]) return this.statsAsk[field].then(() => false);
+      if (!head || (this.lastPoll[field] && Date.now() - this.lastPoll[field] < 60000)) return Promise.resolve(false);
+      this.lastPoll[field] = Date.now();
+      this.statsAsk[field] = ask(head)
+        .then(
+          (got) => (this.data[field] = { state: 'ok', ...got }),
+          () => (this.data[field] = { state: 'none', weeks: [], list: [] })
+        )
+        .then(() => true)
+        .finally(() => (this.statsAsk[field] = null));
+      return this.statsAsk[field];
+    }
+
+    /** Quién hizo commits en toda la historia de la rama por defecto (ítem 352). */
+    syncHistory() {
+      return this.fromGit('history', async (head) => ({
+        weeks: (await this.call('people', head)).map((p) => ({ login: p.name, total: p.weeks.reduce((sum, [, n]) => sum + n, 0), weeks: p.weeks.map(([t, n]) => [t * 1000, n]) })),
+      }));
+    }
+
     /* ---------- archivos (los planetas del modo galaxias) ---------- */
 
     async files({ sha, isDefault }) {

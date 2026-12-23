@@ -823,6 +823,8 @@ GB.i18n.define('ko', {
   'health.yearPending': 'GitHub가 아직 1년치 커밋을 계산하고 있습니다. 잠시 후 패널을 다시 여세요.',
   'health.history': '전체 역사에서 프로젝트를 이끌어 온 사람',
   'health.historyActive': '최근 3개월 동안 커밋한 사람: {total}명 중 {n}명',
+  'health.historyHalf': '커밋의 절반을 만든 사람: {total}명 중 {n}명',
+  'health.historyCsv': '기여자 저장 (.csv)',
   'health.historyPending': 'GitHub가 아직 기여자 기록을 계산하고 있습니다. 잠시 후 패널을 다시 여세요.',
   'health.hotspots': '가장 많이 바뀌는 파일, 최근 {n}주',
   'health.commitTypes': '유형별 커밋(최근 {n}주): {list}',

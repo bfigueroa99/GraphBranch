@@ -823,6 +823,8 @@ GB.i18n.define('hi', {
   'health.yearPending': 'GitHub अभी भी वर्ष के कमिट की गणना कर रहा है: थोड़ी देर में पैनल फिर से खोलें।',
   'health.history': 'पूरे इतिहास में प्रोजेक्ट को किसने संभाला',
   'health.historyActive': 'पिछले 3 महीनों में कमिट वाले: {total} में से {n}',
+  'health.historyHalf': 'आधे कमिट करने वाले लोग: {total} में से {n}',
+  'health.historyCsv': 'योगदान देने वालों को सहेजें (.csv)',
   'health.historyPending': 'GitHub अभी भी योगदानकर्ताओं के इतिहास की गणना कर रहा है: थोड़ी देर में पैनल फिर से खोलें।',
   'health.hotspots': 'सबसे ज़्यादा बदलने वाली फ़ाइलें, पिछले {n} हफ़्ते',
   'health.commitTypes': 'प्रकार के अनुसार कमिट, पिछले {n} हफ़्ते: {list}',

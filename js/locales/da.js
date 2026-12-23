@@ -823,6 +823,8 @@ GB.i18n.define('da', {
   'health.yearPending': 'GitHub er stadig ved at beregne årets commits: åbn panelet igen om et øjeblik.',
   'health.history': 'Hvem har båret projektet gennem hele dets historie',
   'health.historyActive': 'Med commits de seneste 3 måneder: {n} af {total}',
+  'health.historyHalf': 'Personer bag halvdelen af commits: {n} af {total}',
+  'health.historyCsv': 'Gem bidragyderne (.csv)',
   'health.historyPending': 'GitHub er stadig ved at beregne bidragydernes historik: åbn panelet igen om et øjeblik.',
   'health.hotspots': 'De filer, der ændres mest, seneste {n} uger',
   'health.commitTypes': 'Commits efter type, seneste {n} uger: {list}',

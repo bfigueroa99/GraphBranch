@@ -880,6 +880,8 @@ GB.i18n.define('he', {
   'health.yearPending': 'GitHub עדיין מחשב את הקומיטים של השנה: פתחו את החלונית שוב בעוד רגע.',
   'health.history': 'מי החזיק את הפרויקט לאורך כל ההיסטוריה שלו',
   'health.historyActive': 'עם קומיטים ב־3 החודשים האחרונים: {n} מתוך {total}',
+  'health.historyHalf': 'מי שביצעו מחצית מהקומיטים: {n} מתוך {total}',
+  'health.historyCsv': 'שמירת התורמים (.csv)',
   'health.historyPending': 'GitHub עדיין מחשב את היסטוריית התורמים: פתחו את החלונית שוב בעוד רגע.',
   'health.hotspots': 'הקבצים שמשתנים הכי הרבה, {n} השבועות האחרונים',
   'health.commitTypes': 'קומיטים לפי סוג, {n} השבועות האחרונים: {list}',

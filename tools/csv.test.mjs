@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const { cell, commits, pulls, issues, repos } = createRequire(import.meta.url)('../js/csv.js');
+const { cell, commits, pulls, people, issues, repos } = createRequire(import.meta.url)('../js/csv.js');
 // js/health.js es de la página: aquí corre con una ventana vacía
 const pagina = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(new URL('../js/health.js', import.meta.url), 'utf8'), pagina);
@@ -124,4 +124,18 @@ test('los PRs abiertos: una fila por PR, del más viejo al más nuevo, con su es
     `9,"'=HYPERLINK(""http://x"")",ana,failing,,failure,2026-12-01T00:00:05.000Z,fix,main,beto cata,ana,12,0,2,https://github.com/o/r/pull/9`,
     '',
   ]);
+});
+
+test('quienes contribuyeron en toda la historia, en CSV (ítem 359): el de más commits primero, por semanas, sin fórmulas', () => {
+  const at = (d) => Date.parse(`${d}T00:00:00Z`);
+  const list = [
+    { login: '=mala()', total: 1, weeks: [[at('2020-01-05'), 1]] },
+    { login: 'ana', total: 9, weeks: [[at('2019-12-29'), 4], [at('2024-03-03'), 5]] },
+    { login: 'nadie', total: 0, weeks: [] },
+  ];
+  const { text, count } = people(list);
+  assert.equal(count, 2);
+  assert.equal(text, "\ufeffperson,commits,first_week,last_week,active_weeks\r\nana,9,2019-12-29,2024-03-03,2\r\n'=mala(),1,2020-01-05,2020-01-05,1\r\n");
+  assert.equal(list[0].login, '=mala()', 'no reordena lo que recibe');
+  assert.equal(people(null).count, 0);
 });

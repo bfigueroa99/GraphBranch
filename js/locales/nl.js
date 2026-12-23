@@ -824,6 +824,8 @@ GB.i18n.define('nl', {
   'health.yearPending': 'GitHub berekent de commits van het jaar nog: open het paneel zo meteen opnieuw.',
   'health.history': 'Wie het project door zijn hele geschiedenis droeg',
   'health.historyActive': 'Met commits in de afgelopen 3 maanden: {n} van {total}',
+  'health.historyHalf': 'Mensen achter de helft van de commits: {n} van {total}',
+  'health.historyCsv': 'Bijdragers opslaan (.csv)',
   'health.historyPending': 'GitHub berekent de geschiedenis van de bijdragers nog: open het paneel zo meteen opnieuw.',
   'health.hotspots': 'De bestanden die het vaakst veranderen, laatste {n} weken',
   'health.commitTypes': 'Commits per type, laatste {n} weken: {list}',

@@ -824,6 +824,8 @@ GB.i18n.define('fil', {
   'health.yearPending': 'Kinakalkula pa ng GitHub ang mga commit ng taon: buksan muli ang panel maya-maya.',
   'health.history': 'Sino ang nagtaguyod ng proyekto sa buong kasaysayan nito',
   'health.historyActive': 'May commit sa nakaraang 3 buwan: {n} sa {total}',
+  'health.historyHalf': 'Mga taong gumawa ng kalahati ng mga commit: {n} sa {total}',
+  'health.historyCsv': 'I-save ang mga nag-ambag (.csv)',
   'health.historyPending': 'Kinakalkula pa ng GitHub ang kasaysayan ng mga nag-ambag: buksan muli ang panel maya-maya.',
   'health.hotspots': 'Ang mga file na pinakamadalas magbago, huling {n} linggo',
   'health.commitTypes': 'Mga commit ayon sa uri, huling {n} linggo: {list}',

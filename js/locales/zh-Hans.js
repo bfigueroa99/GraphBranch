@@ -823,6 +823,8 @@ GB.i18n.define('zh-Hans', {
   'health.yearPending': 'GitHub 仍在计算全年的提交：请稍后重新打开面板。',
   'health.history': '在整个历史中支撑项目的人',
   'health.historyActive': '最近 3 个月有提交：{n}/{total}',
+  'health.historyHalf': '完成一半提交的人数：{total} 人中的 {n} 人',
+  'health.historyCsv': '保存贡献者 (.csv)',
   'health.historyPending': 'GitHub 仍在计算贡献者的历史：请稍后重新打开面板。',
   'health.hotspots': '改动最多的文件，最近 {n} 周',
   'health.commitTypes': '按类型统计的提交，最近 {n} 周：{list}',

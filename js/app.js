@@ -2811,7 +2811,7 @@
       const row = U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.login)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row">${body}</span>`;
       return `<li>${row}<span class="hl-spark" aria-hidden="true">${r.bars.map((h) => `<i style="height:${h}%"></i>`).join('')}</span></li>`;
     });
-    return `<section class="hl-sec" id="hl-history">${head}<p class="hl-line">${U.esc(t('health.historyActive', { n: U.fmtNum(v.active), total: U.fmtNum(v.total) }))}</p><ul class="hl-list" data-list="history">${rows.join('')}</ul></section>`;
+    return `<section class="hl-sec" id="hl-history">${head}<p class="hl-line">${U.esc(t('health.historyActive', { n: U.fmtNum(v.active), total: U.fmtNum(v.total) }))}</p><p class="hl-line" id="hl-half">${U.esc(t('health.historyHalf', { n: U.fmtNum(v.half), total: U.fmtNum(v.total) }))}</p><ul class="hl-list" data-list="history">${rows.join('')}</ul><div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-people-csv">${U.esc(t('health.historyCsv'))}</button></div><div id="hl-people-out" role="status" aria-live="polite"></div></section>`;
   }
 
   /** Un fork frente a su original (ítem 318): cuánto va por delante y por detrás y, si le falta algo, el enlace para verlo. */
@@ -3200,6 +3200,12 @@
       const n = U.fmtNum(count);
       const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
       $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
+    });
+    // quienes contribuyeron en toda la historia (ítem 359), con lo que ya trajo la sección: sin consultas
+    $('#hl-people-csv')?.addEventListener('click', () => {
+      const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'csv', kind: 'contributors' });
+      GB.snapshot.download(new Blob([GB.csv.people(data.history?.weeks).text], { type: 'text/csv;charset=utf-8' }), file);
+      $('#hl-people-out').textContent = t('health.saved', { file });
     });
     // los issues abiertos (ítem 330), en un .csv: se piden al pulsar, hasta 5 páginas
     $('#hl-issues-csv')?.addEventListener('click', async () => {

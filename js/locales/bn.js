@@ -823,6 +823,8 @@ GB.i18n.define('bn', {
   'health.yearPending': 'GitHub এখনও বছরের কমিট হিসাব করছে: একটু পরে প্যানেলটি আবার খুলুন।',
   'health.history': 'পুরো ইতিহাসে প্রকল্পটি কারা এগিয়ে নিয়েছেন',
   'health.historyActive': 'গত ৩ মাসে কমিট আছে: {total} জনের মধ্যে {n} জনের',
+  'health.historyHalf': 'অর্ধেক কমিট যাঁরা করেছেন: {total} জনের মধ্যে {n}',
+  'health.historyCsv': 'অবদানকারীদের তালিকা সংরক্ষণ করুন (.csv)',
   'health.historyPending': 'GitHub এখনও অবদানকারীদের ইতিহাস হিসাব করছে: একটু পরে প্যানেলটি আবার খুলুন।',
   'health.hotspots': 'সবচেয়ে বেশি বদলানো ফাইল, শেষ {n} সপ্তাহ',
   'health.commitTypes': 'ধরন অনুযায়ী কমিট, শেষ {n} সপ্তাহ: {list}',

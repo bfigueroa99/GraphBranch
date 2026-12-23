@@ -824,6 +824,8 @@ GB.i18n.define('th', {
   'health.yearPending': 'GitHub ยังคำนวณคอมมิตของปีอยู่: เปิดแผงอีกครั้งในอีกสักครู่',
   'health.history': 'ใครประคับประคองโปรเจกต์ตลอดประวัติที่ผ่านมา',
   'health.historyActive': 'มีคอมมิตใน 3 เดือนที่ผ่านมา: {n} จาก {total}',
+  'health.historyHalf': 'ผู้ที่ทำคอมมิตครึ่งหนึ่ง: {n} จาก {total} คน',
+  'health.historyCsv': 'บันทึกรายชื่อผู้มีส่วนร่วม (.csv)',
   'health.historyPending': 'GitHub ยังคำนวณประวัติของผู้มีส่วนร่วมอยู่: เปิดแผงอีกครั้งในอีกสักครู่',
   'health.hotspots': 'ไฟล์ที่เปลี่ยนบ่อยที่สุด {n} สัปดาห์ล่าสุด',
   'health.commitTypes': 'คอมมิตตามประเภท {n} สัปดาห์ล่าสุด: {list}',

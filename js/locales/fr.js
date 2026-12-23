@@ -824,6 +824,8 @@ GB.i18n.define('fr', {
   'health.yearPending': 'GitHub calcule encore les commits de l’année : rouvrez le panneau dans un instant.',
   'health.history': 'Qui a porté le projet tout au long de son histoire',
   'health.historyActive': 'Avec des commits ces 3 derniers mois : {n} sur {total}',
+  'health.historyHalf': 'Personnes à l’origine de la moitié des commits : {n} sur {total}',
+  'health.historyCsv': 'Enregistrer les contributeurs (.csv)',
   'health.historyPending': 'GitHub calcule encore l’historique des contributeurs : rouvrez le panneau dans un instant.',
   'health.hotspots': 'Les fichiers qui changent le plus, {n} dernières semaines',
   'health.commitTypes': 'Commits par type, {n} dernières semaines : {list}',

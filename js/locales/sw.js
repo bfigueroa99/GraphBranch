@@ -823,6 +823,8 @@ GB.i18n.define('sw', {
   'health.yearPending': 'GitHub bado inahesabu commit za mwaka: fungua paneli tena baada ya muda mfupi.',
   'health.history': 'Nani ameudumisha mradi katika historia yake yote',
   'health.historyActive': 'Wenye commit katika miezi 3 iliyopita: {n} kati ya {total}',
+  'health.historyHalf': 'Watu waliofanya nusu ya commit: {n} kati ya {total}',
+  'health.historyCsv': 'Hifadhi waliochangia (.csv)',
   'health.historyPending': 'GitHub bado inahesabu historia ya wachangiaji: fungua paneli tena baada ya muda mfupi.',
   'health.hotspots': 'Faili zinazobadilika zaidi, wiki {n} zilizopita',
   'health.commitTypes': 'Commit kwa aina, wiki {n} zilizopita: {list}',

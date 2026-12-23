@@ -108,6 +108,19 @@
     return { text: file(PULLS, rows), count: rows.length };
   }
 
+  const PEOPLE = ['person', 'commits', 'first_week', 'last_week', 'active_weeks'];
+
+  /** El CSV de quienes contribuyeron en toda la historia (ítem 359), con lo que ya trajo el panel de salud: una fila por persona,
+      la de más commits primero, y las semanas por su primer día (domingo, UTC). Devuelve { text, count }. */
+  function people(list) {
+    const day = (time) => new Date(time).toISOString().slice(0, 10);
+    const rows = (list || [])
+      .filter((p) => p.weeks?.length)
+      .sort((a, b) => b.total - a.total)
+      .map((p) => [p.login, p.total, day(p.weeks[0][0]), day(p.weeks.at(-1)[0]), p.weeks.length]);
+    return { text: file(PEOPLE, rows), count: rows.length };
+  }
+
   const ISSUES = ['number', 'title', 'author', 'labels', 'assignees', 'milestone', 'comments', 'thumbs_up', 'created', 'updated', 'url'];
 
   /** El CSV de una lista de issues abiertos (ítem 330), en el orden en que llega: los de `openIssueList` de la fuente. Lo que no
@@ -151,5 +164,5 @@
     return { text: file(REPOS, rows), count: rows.length };
   }
 
-  return { cell, commits, pulls, issues, repos, owners };
+  return { cell, commits, pulls, people, issues, repos, owners };
 });

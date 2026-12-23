@@ -866,6 +866,8 @@ GB.i18n.define('fa', {
   'health.yearPending': 'GitHub هنوز کامیت‌های سال را محاسبه می‌کند: کمی بعد پنل را دوباره باز کنید.',
   'health.history': 'چه کسانی پروژه را در تمام تاریخش پیش برده‌اند',
   'health.historyActive': 'دارای کامیت در ۳ ماه گذشته: {n} از {total}',
+  'health.historyHalf': 'کسانی که نیمی از کامیت‌ها را ساخته‌اند: {n} از {total}',
+  'health.historyCsv': 'ذخیرهٔ مشارکت‌کنندگان (.csv)',
   'health.historyPending': 'GitHub هنوز تاریخچهٔ مشارکت‌کنندگان را محاسبه می‌کند: کمی بعد پنل را دوباره باز کنید.',
   'health.hotspots': 'فایل‌هایی که بیشتر تغییر می‌کنند، {n} هفتهٔ اخیر',
   'health.commitTypes': 'کامیت‌ها بر اساس نوع، {n} هفتهٔ اخیر: {list}',

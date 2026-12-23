@@ -866,6 +866,8 @@ GB.i18n.define('ur', {
   'health.yearPending': 'GitHub ابھی سال بھر کے کمٹس کا حساب لگا رہا ہے: تھوڑی دیر میں پینل دوبارہ کھولیں۔',
   'health.history': 'پوری تاریخ میں پروجیکٹ کو کس نے سنبھالا',
   'health.historyActive': 'پچھلے 3 مہینوں میں کمٹس والے: {total} میں سے {n}',
+  'health.historyHalf': 'آدھے کمٹ کرنے والے: {total} میں سے {n}',
+  'health.historyCsv': 'حصہ ڈالنے والوں کو محفوظ کریں (.csv)',
   'health.historyPending': 'GitHub ابھی شراکت داروں کی تاریخ کا حساب لگا رہا ہے: تھوڑی دیر میں پینل دوبارہ کھولیں۔',
   'health.hotspots': 'سب سے زیادہ بدلنے والی فائلیں، پچھلے {n} ہفتے',
   'health.commitTypes': 'قسم کے لحاظ سے کمٹس، پچھلے {n} ہفتے: {list}',

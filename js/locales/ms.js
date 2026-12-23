@@ -823,6 +823,8 @@ GB.i18n.define('ms', {
   'health.yearPending': 'GitHub masih mengira komit setahun: buka semula panel sebentar lagi.',
   'health.history': 'Siapa yang menyokong projek sepanjang sejarahnya',
   'health.historyActive': 'Dengan komit dalam 3 bulan lepas: {n} daripada {total}',
+  'health.historyHalf': 'Orang di sebalik separuh komit: {n} daripada {total}',
+  'health.historyCsv': 'Simpan penyumbang (.csv)',
   'health.historyPending': 'GitHub masih mengira sejarah penyumbang: buka semula panel sebentar lagi.',
   'health.hotspots': 'Fail yang paling kerap berubah, {n} minggu terakhir',
   'health.commitTypes': 'Komit mengikut jenis, {n} minggu terakhir: {list}',

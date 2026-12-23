@@ -839,6 +839,8 @@ GB.i18n.define('uk', {
   'health.yearPending': 'GitHub ще підраховує коміти за рік: відкрийте панель знову за мить.',
   'health.history': 'Хто підтримував проєкт за всю його історію',
   'health.historyActive': 'З комітами за останні 3 місяці: {n} з {total}',
+  'health.historyHalf': 'Автори половини комітів: {n} із {total}',
+  'health.historyCsv': 'Зберегти учасників (.csv)',
   'health.historyPending': 'GitHub ще підраховує історію учасників: відкрийте панель знову за мить.',
   'health.hotspots': 'Файли, що змінюються найчастіше, останні {n} тижнів',
   'health.commitTypes': 'Коміти за типом, останні {n} тижнів: {list}',

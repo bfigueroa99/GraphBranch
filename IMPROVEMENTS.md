@@ -465,22 +465,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 451 · Mantenimiento · Accesibilidad
-
-- **Contraste alto de Windows borraba lo que era solo un fondo de color** (WCAG 1.4.11): las barras de lenguajes, sub-issues, commits por agente y progreso, las marcas de la repetición, los puntos de estado (en vivo, CI) y las muestras de color de ramas, agentes y servicios. Las barras van ahora del color del texto y los puntos conservan el suyo, con un borde.
-- **El aviso de un logro era transparente en ese modo:** su texto se leía encima de la actividad. Ahora tiene fondo.
-- **Pruebas que fallan sin el arreglo:** un paso nuevo en «Foco de los campos de texto y colores forzados» del smoke (portada, salud y agentes).
-- **Hallazgos:** 2, arreglados.
-- QA: cada elemento sin texto de la portada, la salud, los agentes, la TV, la vista de texto y la repetición, comparado con y sin colores forzados, de día y de noche. Queda igual solo lo que adorna (un separador y el cursor del registro). Con los colores forzados que emula Chromium, no en Windows. `CHANGELOG.md`, al día. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "accessibility high contrast" → bfigueroa99/skillsf99@accessibility-review, consultada (el criterio de contraste de lo que no es texto)
-- Guías: accessibility-review (nombrar el criterio)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 452: 2 MEDIUM (otros puntos de estado y las barras de la bitácora seguían borrándose) y 2 LOW, arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/451, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1301 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 452, expansión: ítem 312 (Traer el PR de un fork a tu equipo, Público)
-
 ### 2026-12-23 · Iteración 452 · Expansión · Público
 
 - **Capacidad nueva: traer el PR de un fork** (ítem 312 de la hoja de ruta). La salud lista los PRs abiertos que vienen de un fork, los más nuevos primero, y elegir uno copia el `git fetch` de su referencia y el `git switch`. La entrega decía «la ficha de un PR de un fork», pero esos PR no se dibujan y no tienen ficha. Sin consultas nuevas; el texto está en los 40 idiomas.
@@ -585,3 +569,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1308 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 459, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 459 · Mantenimiento · Seguridad
+
+- **Hallazgos:** una revisión de seguridad de lo que cambió entre la 435 y la 458 no encontró XSS, fuga del token ni inyección; tres cosas de menor riesgo, corregidas. (1) `saveDownload` de `electron/main.js` cancelaba los `.patch` y los `.opml`, y la página decía que los había guardado: eso se corrigió en las iteraciones que los sumaron (458 y 453) antes de fusionarlas, y aquí entran la prueba y la e2e que lo vigilan. (2) `status` releía y armaba las reglas de `.gitignore` por cada archivo, dos veces: y un patrón con muchos `**/` crecía con el cuadrado de la ruta: un `?practice=` hecho para eso congelaba la pestaña unos 10 s. Las reglas se leen una vez por comando y cada pieza del patrón recorre el nombre una vez; de paso, `**/` acierta con un emoji en la ruta, que antes contaba mal. (3) `plain` de `tools/changelog.mjs` dejaba sin escapar el HTML de un título con corridas de acentos graves de distinto largo.
+- **Pendiente de `npm audit`:** sigue igual. `electron-builder` 26.18.0 y Electron 45.8.2 son las últimas (2026-12-23); 10 avisos, todos de lo que arma el instalador, y `npm audit --omit=dev` da 0.
+- **Pruebas que fallan sin el arreglo:** las de `node --test` de `gitsim` (cuántas veces lee las reglas y un patrón con 31 `**/`) y `changelog`. Se suman la de `electron` (toda extensión que la página guarda está en la lista de la app) y la e2e de escritorio de las descargas, que ya pasan con lo de la 453 y la 458.
+- De paso, `CHANGELOG.md` al día y «abrir el pull request» en tailandés con la palabra que usa el resto.
+- QA: la app de escritorio con Playwright guardó un `.patch` y un `.opml`; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "security review" → descartada: bfigueroa99/skillsf99@security-review (lista de chequeo para una API con base de datos; la revisión la hizo `omc-security-reviewer` con experimentos)
+- Guías: ninguna: no hay página nueva; de turno, de skillsf99, `security-and-hardening` (quién escribió cada texto que se procesa: las líneas de `.gitignore` de un ejercicio compartido y los títulos de los PR; es lo que esta iteración corrige); se saltó `product-lens` (es para decidir qué construir, y aquí la tarea ya estaba dada y es de seguridad)
+- OMC: plan=— · revisión=sí, `omc-security-reviewer` sobre la 435 a la 458 y un revisor del arreglo: 1 ALTA (el patrón con muchos `**/` seguía lento, también antes de este cambio) y 2 BAJA, corregidas; el arreglo se comparó con la versión anterior en 1,2 millones de rutas al azar · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/459, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1311 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 460, expansión: ítem 326 (Cómo citar un repo, Público)

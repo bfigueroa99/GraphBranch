@@ -26,8 +26,8 @@ export function entry(subject, body = '') {
   return m ? { title: m[1], pr: +m[2] } : null;
 }
 
-/** Un título como texto de Markdown: lo que está entre acentos graves queda igual; afuera, nada se vuelve HTML, énfasis ni enlace. */
-export const plain = (title) => title.split(/(`[^`]*`)/).map((x, i) => (i % 2 ? x : x.replace(/[\\<>*_[\]`&~]/g, '\\$&'))).join('');
+/** Un título como texto de Markdown: lo que está entre dos acentos graves sueltos queda igual (dos corridas de distinto largo no cierran un tramo); afuera, nada se vuelve HTML, énfasis ni enlace. */
+export const plain = (title) => title.split(/((?<!`)`(?!`)[^`]*`(?!`))/).map((x, i) => (i % 2 ? x : x.replace(/[\\<>*_[\]`&~]/g, '\\$&'))).join('');
 
 /** Los grupos del archivo, del más nuevo al más viejo: `[{ date, pr, items }]`, y los que no salieron en uno sin fecha.
     `commits`: los de `dev`, `{ sha, subject, body }`, del más nuevo al más viejo; `releases`: las promociones, igual, con `date` y `has(sha)`. */

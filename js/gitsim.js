@@ -460,7 +460,8 @@
     /** Se niega, como git, si lo que trae la otra rama pisaría un archivo sin seguir. */
     needRoom(incoming) {
       const over = this.untracked.filter((f) => incoming.has(f) && incoming.get(f) !== 'D').sort();
-      const lost = over.filter((f) => !this.ignored(f)); // uno ignorado se pisa sin avisar, como en git
+      const rules = this.ignoreRules();
+      const lost = over.filter((f) => this.ignoredAt(f, false, null, rules) === null); // uno ignorado se pisa sin avisar, como en git
       if (lost.length) fail(`error: The following untracked working tree files would be overwritten by merge:\n${lost.map((f) => `\t${f}`).join('\n')}\nPlease move or remove them before you merge.\nAborting`);
       if (over.length) this.untracked = this.untracked.filter((f) => !over.includes(f));
     }
@@ -679,10 +680,14 @@
       return last ? this.commits.get(last).rules : [];
     }
 
+    /** Sus reglas, la última primero. Quien mira muchos archivos las arma una vez y las pasa. */
+    ignoreRules() {
+      return this.ignoreLines().map((line, i) => ignoreRule(line, i + 1)).filter(Boolean).reverse();
+    }
+
     /** Lo que .gitignore hace con una ruta, como git: la carpeta o el archivo que deja fuera (una carpeta se lleva todo lo
         de adentro, y ningún `!` lo recupera), o null. `why` recibe el número y el texto de la línea que decidió. */
-    ignoredAt(path, isDir = false, why = null) {
-      const rules = this.ignoreLines().map((line, i) => ignoreRule(line, i + 1)).filter(Boolean).reverse();
+    ignoredAt(path, isDir = false, why = null, rules = this.ignoreRules()) {
       if (!rules.length) return null;
       const parts = path.split('/');
       for (let i = 1; i <= parts.length; i++) {
@@ -701,12 +706,15 @@
 
     /** Lo que git muestra como sin seguir: lo nuevo que .gitignore no deja fuera. */
     loose() {
-      return this.untracked.filter((f) => !this.ignored(f));
+      const rules = this.ignoreRules();
+      return this.untracked.filter((f) => this.ignoredAt(f, false, null, rules) === null);
     }
 
     /** Lo que .gitignore deja fuera, como lo lista status --ignored: una carpeta entera, con su `/`. */
     ignoredNames() {
-      return [...new Set(this.untracked.filter((f) => this.ignored(f)).map((f) => this.untrackedDir(f, this.loose()) || f))].sort();
+      const loose = this.loose();
+      const shown = new Set(loose);
+      return [...new Set(this.untracked.filter((f) => !shown.has(f)).map((f) => this.untrackedDir(f, loose) || f))].sort();
     }
 
     /** Si git sigue el archivo (está en el índice). Sin contenido real, todo nombre que no sea nuevo sin seguir,
@@ -2492,6 +2500,7 @@
     const force = !!(flags['-f'] || flags['--force']);
     // lo que .gitignore deja fuera, nombrado con todas sus letras, se niega; dentro de una carpeta o de `.` se salta
     const refused = new Set();
+    const rules = this.ignoreRules();
     rest.splice(0, rest.length, ...rest.flatMap((f) => {
       const top = force || f === '.' ? null : this.ignoredAt(f.replace(/\/+$/, ''), f.endsWith('/') || names.some((n) => n.startsWith(`${f}/`)));
       if (top && (this.untracked.includes(f) || this.untracked.some((n) => n.startsWith(`${f.replace(/\/+$/, '')}/`)))) {
@@ -2500,7 +2509,7 @@
       }
       const dir = `${f.replace(/\/+$/, '')}/`;
       const inside = f === '.' || names.includes(f) ? [] : names.filter((n) => n.startsWith(dir));
-      return inside.length ? inside.filter((n) => force || !this.untracked.includes(n) || !this.ignored(n)) : [f];
+      return inside.length ? inside.filter((n) => force || !this.untracked.includes(n) || this.ignoredAt(n, false, null, rules) === null) : [f];
     }));
     if (refused.size) {
       if (rest.length) this.commands.add.call(this, ['--', ...rest]); // lo demás se prepara igual
@@ -2932,40 +2941,46 @@
     if (!p) return null;
     const whole = p.includes('/');
     if (p[0] === '/') p = p.slice(1);
-    // las piezas del patrón, en orden: cada una dice hasta dónde puede llegar desde una posición (así, aunque tenga muchos
-    // asteriscos, el costo es el largo del patrón por el del nombre: un ejercicio compartido trae sus propias líneas)
+    // las piezas del patrón, en orden: cada una lleva todas las posiciones alcanzadas a las siguientes, en una pasada del nombre
+    // (así, aunque tenga muchos asteriscos, el costo es el largo del patrón por el del nombre: un ejercicio compartido trae sus
+    // propias líneas). `at` y lo que devuelve: una casilla por posición, y repetir una pieza de asteriscos no cambia nada
     const steps = [];
-    const one = (ok) => steps.push((s, k) => (k < s.length && s[k] !== '/' && ok(s[k]) ? [k + 1] : []));
+    const one = (ok) => steps.push((s, at) => [false, ...s.map((x, k) => !!at[k] && x !== '/' && ok(x))]);
+    const deep = (s, at) => {
+      let seen = false;
+      return [at[0], ...s.map((x, k) => (seen ||= at[k]) && x === '/' || at[k + 1])];
+    };
+    const star = (s, at) => {
+      let on = at[0];
+      return [on, ...s.map((x, k) => (on = (on && x !== '/') || at[k + 1]))];
+    };
+    const wild = (step) => steps[steps.length - 1] !== step && steps.push(step);
     for (let i = 0; i < p.length; i++) {
       const c = p[i];
       const end = c === '[' ? p.indexOf(']', i + (p[i + 1] === '!' || p[i + 1] === '^' ? 3 : 2)) : -1;
       if (whole && p.startsWith('**/', i) && (i === 0 || p[i - 1] === '/')) {
-        steps.push((s, k) => [k, ...[...s].flatMap((x, at) => (x === '/' && at >= k ? [at + 1] : []))]);
+        wild(deep);
         i += 2;
       } else if (whole && i > 0 && p[i - 1] === '/' && p.slice(i) === '**') {
-        steps.push((s, k) => (k < s.length ? [s.length] : []));
+        steps.push((s, at) => s.map(() => false).concat(at.slice(0, -1).some(Boolean)));
         i++;
-      } else if (c === '*') {
-        steps.push((s, k) => {
-          const to = [k];
-          while (k < s.length && s[k] !== '/') to.push(++k);
-          return to;
-        });
-      } else if (c === '?') one(() => true);
+      } else if (c === '*') wild(star);
+      else if (c === '?') one(() => true);
       else if (end > 0) {
         const ok = charClass(p.slice(i + 1, end));
         one(ok);
         i = end;
-      } else if (c === '/') steps.push((s, k) => (s[k] === '/' ? [k + 1] : []));
+      } else if (c === '/') steps.push((s, at) => [false, ...s.map((x, k) => !!at[k] && x === '/')]);
       else {
         const want = c === '\\' && i + 1 < p.length ? p[++i] : c;
         one((x) => x === want);
       }
     }
-    const test = (s) => {
-      let at = new Set([0]);
-      for (const step of steps) at = new Set([...at].flatMap((k) => step(s, k)));
-      return at.has(s.length);
+    const test = (name) => {
+      const s = name.split('');
+      let at = [true, ...s.map(() => false)];
+      for (const step of steps) at = step(s, at);
+      return !!at[s.length];
     };
     return { test, whole, dir, not, line, n };
   }
@@ -3083,7 +3098,9 @@
     const dry = flags.has('n');
     if (!dry && !flags.has('f')) fail('fatal: clean.requireForce defaults to true and neither -i, -n, nor -f given; refusing to clean');
     // sin -x, lo que ignora .gitignore se queda; con -X se va solo eso
-    const reach = flags.has('x') ? () => true : flags.has('X') ? (f) => this.ignored(f) : (f) => !this.ignored(f);
+    const rules = this.ignoreRules();
+    const ignored = (f) => this.ignoredAt(f, false, null, rules) !== null;
+    const reach = flags.has('x') ? () => true : flags.has('X') ? ignored : (f) => !ignored(f);
     const pick = this.untracked.filter((f) => reach(f) && (!paths.length || paths.some((p) => pathMatch(p, f))) && !keep.some((p) => excluded(p, f)));
     // sin rutas, lo que vive en una carpeta que git no sigue necesita -d, y la carpeta se borra entera (si nada suyo queda fuera)
     const dirs = new Map();

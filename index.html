@@ -702,6 +702,17 @@
       <div id="accounts-list" class="accounts-list"></div>
       <button type="button" class="btn btn-ghost accounts-add" id="account-add" data-i18n="settings.accountAdd">Add an account</button>
     </fieldset>
+    <!-- varias listas de repos seguidos, para pasar de una a otra (js/profiles.js) -->
+    <fieldset class="field accounts" id="profiles-box" aria-describedby="profiles-help">
+      <legend><span data-i18n="profile.title">Profiles</span> <span class="opt" data-i18n="settings.optional">optional</span></legend>
+      <p class="help" id="profiles-help" data-i18n="profile.help">Each profile keeps its own followed repos and organizations. The tokens are the same in all of them. Creating or choosing one reloads the page.</p>
+      <ul id="profiles-list" class="profiles-list"></ul>
+      <div class="field-row">
+        <input id="profile-name" type="text" autocomplete="off" maxlength="40" aria-label="Profile name" data-i18n-attr="aria-label:profile.name;placeholder:profile.name">
+        <button type="button" class="btn btn-ghost" id="profile-add" data-i18n="profile.add">Create profile</button>
+      </div>
+      <p class="help" id="profiles-status" role="status"></p>
+    </fieldset>
     <div class="field" id="bbdc-token-field" hidden>
       <label for="bbdc-token-input"><span data-i18n="settings.bbdcToken">Token for your Bitbucket server</span> <span class="opt" data-i18n="settings.optional">optional</span></label>
       <div class="field-row">
@@ -1158,6 +1169,7 @@
 <script src="js/qr.js"></script>
 <script src="js/textview.js"></script>
 <script src="js/constellation.js"></script>
+<script src="js/profiles.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/allspace.js"></script>
 <script src="js/editor.js"></script>

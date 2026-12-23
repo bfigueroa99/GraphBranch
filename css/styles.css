@@ -4565,6 +4565,13 @@ button.act-main:hover {
 .accounts-add {
   justify-self: start;
 }
+.profiles-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .hooks-list {
   display: grid;
   gap: 12px;

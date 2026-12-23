@@ -7603,3 +7603,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1322 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 464, expansión: ítem 366 (La rama remota que sigue cada rama local, Datos)
+
+### 2026-12-23 · Iteración 464 · Expansión · Datos
+
+- **Capacidad nueva: la firma de los commits en Codeberg y Forgejo** (ítem 247 de la hoja de ruta). La ficha de un commit y la de una rama dicen si su firma está verificada, y la salud cuenta los que no, con lo que ya trae la lista de commits: sin consultas nuevas. Los motivos de Forgejo se dicen con los nombres de GitHub, y uno raro sale como `INVALID`.
+- **Pruebas que fallan sin la capacidad:** dos de `tools/codeberg.test.mjs` y un paso del smoke con una API simulada.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: codeberg.org negó las consultas desde esta máquina: el formato sale del código de Gitea y se probó simulado. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "commit signature verification" → descartada: bfigueroa99/skillsf99@verification-before-completion (es la de verificar antes de cerrar; ya está en el repo)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `security-and-hardening` (la frontera es lo que manda el servidor: el motivo pasa por una lista fija antes de llegar a la ficha; sin hallazgos); se saltó `plain-language` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 366 (La rama remota que sigue cada rama local, Datos); se toma el ítem 247, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/464, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1323 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 465, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

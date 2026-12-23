@@ -192,6 +192,11 @@
     forgeTokenWhere: $('#forge-token-where'),
     accountsList: $('#accounts-list'),
     accountAdd: $('#account-add'),
+    profilesBox: $('#profiles-box'),
+    profilesList: $('#profiles-list'),
+    profilesStatus: $('#profiles-status'),
+    profileName: $('#profile-name'),
+    profileAdd: $('#profile-add'),
     hooksBox: $('#hooks-box'),
     hooksList: $('#hooks-list'),
     errorsField: $('#errors-field'),
@@ -746,6 +751,18 @@
 
   /* ---------- repos seguidos y fuente de datos ---------- */
 
+  /* Perfiles (js/profiles.js): el que estaba en uso al abrir esta ventana. Las claves `repos`, `repo` y `owners` son
+     siempre las del perfil en uso; si otra ventana lo cambia, o si esta ya se va a otro, lo de aquí no se guarda más: caería
+     en la lista del perfil nuevo. */
+  // en el panel de VS Code no: su estado (vscode/server.js, STATE_KEYS) guarda los repos y no los perfiles
+  const PROFILES = !HOST && !EMBED && !window.GBSessionSecrets;
+  const profileAtStart = PROFILES ? GB.profiles.read(U.store) : null;
+  let leaving = false;
+  const ownsFollowed = () => !leaving && (!PROFILES || (GB.profiles.read(U.store)?.active ?? null) === (profileAtStart?.active ?? null));
+  /** Los repos de la cuenta llegan solos nada más que al principal: un perfil recién hecho se queda con lo que se le ponga. */
+  const autoImport = () => !profileAtStart || GB.profiles.current(profileAtStart).main === true;
+  const saveOwners = () => ownsFollowed() && U.store.set('owners', Object.keys(followedOwners).length ? followedOwners : null);
+
   const OWNER_REFRESH = 30 * 60 * 1000; // cada cuánto se renueva la lista de una organización seguida
   const OWNER_SEEN_MAX = 1000; // los nombres ya vistos que se recuerdan de cada una: diez páginas de su lista
   const followedOwners = (() => {
@@ -1087,7 +1104,7 @@
     const known = deep ? ownerLists[key] || [] : [];
     const seen = new Set([...(followedOwners[key] || []), ...known.map((p) => p.name)]);
     followedOwners[key] = list.map((p) => p.name).concat([...seen]).filter((n, i, a) => a.indexOf(n) === i).slice(0, OWNER_SEEN_MAX);
-    U.store.set('owners', followedOwners);
+    saveOwners();
     ownerLists[key] = GB.constellation.mergeList(known, list.slice(0, GB.constellation.ORG_MAX), true);
     if (!deep) ownerMore[key] = Object.assign(ownerMore[key] || { deep: false }, { next: list.next || '' }); // el mismo objeto: moreOf lo compara
     return seen;
@@ -1117,6 +1134,7 @@
     const token = settings.token;
     const quiet = auto || onlyNew;
     if (HOST || !token) return quiet ? undefined : openSettings();
+    if (quiet && !autoImport()) return;
     if (accountBusy) return; // ya se está pidiendo
     accountBusy = true;
     if (!onlyNew) {
@@ -1288,7 +1306,7 @@
         changed = true;
       }
     }
-    if (changed) U.store.set('owners', Object.keys(followedOwners).length ? followedOwners : null);
+    if (changed) saveOwners();
   }
 
   /** La demo: una pestaña más mientras se mira (no se guarda). Si ya estaba, empieza de nuevo. */
@@ -1354,6 +1372,7 @@
   /** Recuerda qué repos se siguen y cuál está a la vista; la URL los lleva también, para compartirla. */
   function saveTabs() {
     if (EMBED || HOST) return; // un iframe ajeno no pisa los repos que la persona sigue en la app (ni su URL, en el anfitrión)
+    if (!ownsFollowed()) return; // ni una ventana del perfil anterior, los del que se eligió después
     const names = realTabs().map(savedName);
     const shown = active && !active.demo ? savedName(active) : null;
     U.store.set('repos', names.length ? names : null);
@@ -5323,7 +5342,7 @@
     more.next = list.next || '';
     more.deep = true;
     followedOwners[key] = [...new Set([...(followedOwners[key] || []), ...fresh.map((p) => p.name)])].slice(0, OWNER_SEEN_MAX);
-    U.store.set('owners', followedOwners);
+    saveOwners();
     if (!el.constellation.hasAttribute('open')) return; // se cerró mientras llegaba: al abrirla estarán
     const mine = document.activeElement === btn;
     drawConstellation();
@@ -5403,8 +5422,9 @@
           return !!b && !b.disabled && !b.closest('[hidden]');
         },
         run: (a) => cmdBtn(a)?.click(),
+        extra: () => otherProfiles().map((p) => ({ id: `profile:${p.id}`, kind: 'profile', profile: p.id, label: t('profile.to', { name: p.name }) })),
         targets: (q) => GB.cmdk.jumpTargets(source.data, q),
-        jump: (j) => (j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
+        jump: (j) => (j.kind === 'profile' ? useProfile(j.profile) : j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
       }
     );
     document.addEventListener('keydown', (ev) => {
@@ -6287,6 +6307,7 @@
     el.bbdcTokenInput.value = settings.bbdcToken;
     el.forgeTokenInput.value = settings.forgeToken;
     renderAccountRows(settings.accounts);
+    renderProfiles();
     for (const [input, toggle] of tokenFields) {
       input.type = 'password';
       toggle.textContent = t('settings.show');
@@ -6377,6 +6398,97 @@
     });
     el.accountAdd.hidden = el.accountsList.children.length >= GB.GitHubSource.MAX_ACCOUNTS;
   }
+
+  /* Los perfiles en Ajustes: uno por fila, con su nombre (se cambia ahí mismo) y, menos el que está en uso, «Usar» y
+     «Quitar». Todo vale al momento, sin «Guardar»: elegir o crear uno guarda lo de ahora y recarga la página con lo suyo. */
+  const otherProfiles = () => {
+    const state = PROFILES ? GB.profiles.read(U.store) : null;
+    return state ? state.list.filter((p) => p.id !== state.active) : [];
+  };
+  const profileNote = (key, params) => (el.profilesStatus.textContent = key ? t(key, params) : '');
+
+  /** Guarda el cambio y abre el otro perfil; sin sitio donde guardarlo, no cambia nada y lo dice. */
+  function goToProfile(next) {
+    if (!next) return;
+    if (!GB.profiles.commit(U.store, next.state, next.live)) {
+      if (el.dialog.open) profileNote('profile.full');
+      else feed.toast({ kind: 'other', title: i18n.msg('profile.full'), time: Date.now() });
+      return;
+    }
+    leaving = true;
+    location.replace(GB.profiles.urlFor(location.href));
+  }
+  // siempre sobre lo guardado ahora, no sobre lo de esta ventana: otra pudo cambiar el perfil, y las claves de siempre son del suyo
+  const useProfile = (id) => goToProfile(GB.profiles.change(GB.profiles.read(U.store), GB.profiles.now(U.store), id));
+  function addProfile() {
+    const name = el.profileName.value.trim();
+    if (!name) return el.profileName.focus();
+    goToProfile(GB.profiles.create(GB.profiles.read(U.store), GB.profiles.now(U.store), { id: 'p' + Date.now().toString(36), name, first: t('profile.first') }));
+  }
+
+  function renderProfiles() {
+    el.profilesBox.hidden = !PROFILES;
+    if (!PROFILES) return;
+    const state = GB.profiles.read(U.store);
+    profileNote('');
+    el.profileName.value = '';
+    el.profileName.disabled = el.profileAdd.disabled = (state?.list.length || 0) >= GB.profiles.MAX;
+    el.profilesList.hidden = !state;
+    el.profilesList.replaceChildren(
+      ...(state?.list || []).map((p) => {
+        const inUse = p.id === state.active;
+        const row = document.createElement('li');
+        row.className = 'field-row';
+        row.innerHTML = `<input class="profile-rename" type="text" autocomplete="off" maxlength="${GB.profiles.NAME_MAX}">
+          <button type="button" class="btn btn-ghost profile-use"></button>
+          ${inUse || p.main ? '' : '<button type="button" class="btn btn-ghost profile-remove"></button>'}`;
+        const [name, use, drop] = row.children;
+        name.value = p.name;
+        name.setAttribute('aria-label', t('profile.name'));
+        use.textContent = t(inUse ? 'profile.current' : 'profile.use');
+        use.disabled = inUse;
+        use.setAttribute('aria-label', `${use.textContent}: ${p.name}`);
+        name.addEventListener('change', () => {
+          const old = GB.profiles.read(U.store);
+          if (old && !GB.profiles.commit(U.store, GB.profiles.rename(old, p.id, name.value))) profileNote('profile.full');
+          p.name = GB.profiles.read(U.store)?.list.find((x) => x.id === p.id)?.name || p.name;
+          name.value = p.name;
+          use.setAttribute('aria-label', `${use.textContent}: ${p.name}`);
+          drop?.setAttribute('aria-label', `${drop.textContent}: ${p.name}`);
+        });
+        use.addEventListener('click', () => useProfile(p.id));
+        if (drop) {
+          drop.textContent = t('settings.accountRemove');
+          drop.setAttribute('aria-label', `${drop.textContent}: ${p.name}`);
+          drop.addEventListener('click', () => {
+            if (!window.confirm(t('profile.confirm', { name: p.name }))) return;
+            const old = GB.profiles.read(U.store);
+            if (old) GB.profiles.commit(U.store, GB.profiles.remove(old, p.id));
+            renderProfiles();
+            el.profileName.focus(); // la fila con el foco ya no está
+          });
+        }
+        return row;
+      }),
+    );
+  }
+  el.profileAdd.addEventListener('click', addProfile);
+  // Intro en un nombre no es «Guardar Ajustes»: crea el perfil, o deja el nombre puesto
+  el.profilesBox.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
+    ev.preventDefault();
+    if (ev.target === el.profileName) addProfile();
+    else ev.target.blur();
+  });
+  // otra ventana cambió de perfil: esta deja de guardar, y su dirección ya no arrastra sus repos al recargar
+  let staleSaid = false;
+  if (PROFILES)
+    addEventListener('storage', (ev) => {
+      if ((ev.key !== null && !ev.key.endsWith(':profiles')) || leaving || staleSaid || ownsFollowed()) return;
+      staleSaid = true;
+      setUrlRepos([]);
+      feed.toast({ kind: 'other', title: i18n.msg('profile.stale'), time: Date.now() });
+    });
 
   el.accountAdd.addEventListener('click', () => {
     const rows = readAccountRows();
@@ -6776,6 +6888,7 @@
     renderWebglNote();
     for (const [input, toggle] of tokenFields) showToggle(input, toggle);
     labelAccountRows();
+    if (el.dialog.open) renderProfiles();
     renderBbdcField();
     renderForgeField();
     el.repoInput.setCustomValidity('');

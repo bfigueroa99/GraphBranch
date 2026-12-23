@@ -465,24 +465,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 443 · Mantenimiento · QA
-
-- **El pie de la salud no decía la verdad:** «sin consultas nuevas» y «nunca a personas», cuando el panel hace más de veinte consultas al abrirse y otras al pulsar y nombra a quienes revisan y sostienen el proyecto. Ahora dice las dos cosas como son, en los 40 idiomas.
-- **En árabe, persa, hebreo y urdu, los títulos en otro idioma salían desordenados** (el «¿» al otro lado) y el día de una fecha se pegaba al código de al lado («CVE-… · 4» y el mes aparte). Los títulos de la salud van aislados con `<bdi>` y los datos de los avisos y las discusiones, cada uno por su cuenta.
-- **Subtítulos y botones pegados al texto de arriba** en visitas, OpenSSF Scorecard, choques y notas: ahora con 8 px.
-- **Pruebas que fallan sin el arreglo:** un paso nuevo en «Discusiones sin respuesta en la salud» del smoke.
-- **Hallazgos:** 3: los tres de arriba, arreglados.
-- Sentry: sin acceso
-- QA: con la demo, la salud entera (37 secciones) en español oscuro y japonés claro a 1280, alemán claro a 390, tamil oscuro y árabe claro a 320, sin desbordes, textos sin resolver, ids repetidos, controles de menos de 24 px ni errores de consola. El smoke entero corrió una vez en la puerta, no las tres del protocolo; las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "bidirectional text rtl" → descartada: bfigueroa99/skillsf99@regex-vs-llm-structured-text (parsea texto, no ordena escrituras)
-- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`.
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (el pie todavía exageraba; el mismo patrón en choques, despliegues, proyecto y CI) y 2 LOW, arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/443, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1276 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 444, expansión: ítem 320 (Los mensajes de los commits en tu idioma, Público)
-
 ### 2026-12-23 · Iteración 444 · Expansión · Público
 
 - **Capacidad nueva: el mensaje de un commit en tu idioma** (ítem 320 de la hoja de ruta). Donde el navegador trae las API Translator y LanguageDetector, la ficha de un commit tiene «Traducir»: el título pasa al idioma de la página, en el equipo y sin mandar el texto a ningún servidor. El tipo del commit no se traduce. Dice cuándo ya está en tu idioma y cuándo no se puede. Los textos, en los 40 idiomas.
@@ -583,3 +565,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1301 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 451, mantenimiento · Accesibilidad: auditoría (sin pendientes de Accesibilidad)
+
+### 2026-12-23 · Iteración 451 · Mantenimiento · Accesibilidad
+
+- **Contraste alto de Windows borraba lo que era solo un fondo de color** (WCAG 1.4.11): las barras de lenguajes, sub-issues, commits por agente y progreso, las marcas de la repetición, los puntos de estado (en vivo, CI) y las muestras de color de ramas, agentes y servicios. Las barras van ahora del color del texto y los puntos conservan el suyo, con un borde.
+- **El aviso de un logro era transparente en ese modo:** su texto se leía encima de la actividad. Ahora tiene fondo.
+- **Pruebas que fallan sin el arreglo:** un paso nuevo en «Foco de los campos de texto y colores forzados» del smoke (portada, salud y agentes).
+- **Hallazgos:** 2, arreglados.
+- QA: cada elemento sin texto de la portada, la salud, los agentes, la TV, la vista de texto y la repetición, comparado con y sin colores forzados, de día y de noche. Queda igual solo lo que adorna (un separador y el cursor del registro). Con los colores forzados que emula Chromium, no en Windows. `CHANGELOG.md`, al día. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "accessibility high contrast" → bfigueroa99/skillsf99@accessibility-review, consultada (el criterio de contraste de lo que no es texto)
+- Guías: accessibility-review (nombrar el criterio)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 452: 2 MEDIUM (otros puntos de estado y las barras de la bitácora seguían borrándose) y 2 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/451, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1301 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 452, expansión: ítem 312 (Traer el PR de un fork a tu equipo, Público)

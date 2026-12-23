@@ -7887,6 +7887,55 @@ if (seccion('Foco de los campos de texto y colores forzados (Contraste alto)'))
           if (p.fondoOn === p.fondoOff) throw new Error(`${p.on} se ve igual que ${p.off}: los dos sobre ${p.fondoOn}`);
         }
       });
+    if (forcedColors === 'active')
+      await step(page, 'con colores forzados: las barras, los puntos de estado y las muestras de color se siguen viendo, y un logro tapa lo de atrás', async () => {
+        /** De cada selector, los que quedan del color de su fondo (o no están). */
+        const borradas = (sels) =>
+          page.evaluate((sels) => {
+            const fondo = (el) => {
+              const c = getComputedStyle(el).backgroundColor;
+              return !/^rgba.*, 0\)$/.test(c) || !el.parentElement ? c : fondo(el.parentElement);
+            };
+            return sels.filter((s) => {
+              const el = [...document.querySelectorAll(s)].find((e) => e.checkVisibility());
+              return !el || fondo(el) === fondo(el.parentElement);
+            });
+          }, sels);
+        await page.goto(`${base}/index.html?lang=es&health=1`);
+        await loaded(page);
+        await page.waitForSelector('#health[open] #hl-languages .hl-lang-bar', { timeout: T(8000) });
+        let mal = await borradas(['.status[data-state="live"] .status-dot', '#hl-languages .hl-lang-bar > span']);
+        if (mal.length) throw new Error(`en la portada y la salud no se distinguen de su fondo: ${mal.join(' · ')}`);
+        await page.goto(`${base}/index.html?lang=es&agents=1`);
+        await loaded(page);
+        await page.waitForSelector('.sw-bar-fill', { state: 'attached', timeout: T(15000) });
+        mal = await borradas(['.agk-sw', '.sw-bar-fill', '.sw-ci-success', '.sp-sw', '.ag-key-agent']);
+        if (mal.length) throw new Error(`en los agentes no se distinguen de su fondo: ${mal.join(' · ')}`);
+        // lo que no está a la vista en la demo (las pestañas, la pared, la misión, la bitácora): una muestra de cada uno
+        const sueltas = await page.evaluate(() => {
+          const caja = document.body.appendChild(document.createElement('div'));
+          caja.style.cssText = 'background: Canvas; --c: #c55; --agc: #c55; --spc: #c55';
+          const lienzo = getComputedStyle(caja).backgroundColor;
+          const mal = ['live-dot', 'rt-dot', 'rc-dot', 'as-dot', 'more-dot', 'h3-dot', 'gx-dot', 'gx-w-dot', 'tip-fdot', 'gs-fill', 'rp-mark', 'bt-bar-in', 'bt-key'].filter((c) => {
+            caja.innerHTML = `<i class="${c}"></i>`;
+            return getComputedStyle(caja.firstChild).backgroundColor === lienzo;
+          });
+          caja.innerHTML = '<i class="bt-bar-out"></i>';
+          if (getComputedStyle(caja.firstChild).outlineStyle !== 'solid') mal.push('bt-bar-out');
+          caja.innerHTML = '<i class="rt" data-state="loading"><i class="rt-dot"></i></i>';
+          if (getComputedStyle(caja.querySelector('.rt-dot')).outlineStyle !== 'none') mal.push('rt-dot cargando');
+          caja.remove();
+          return mal;
+        });
+        if (sueltas.length) throw new Error(`se borran con los colores forzados: ${sueltas.join(' · ')}`);
+        const logro = await page.evaluate(() => {
+          const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'toast toast-ach' }));
+          const c = getComputedStyle(el).backgroundColor;
+          el.remove();
+          return c;
+        });
+        if (/^rgba/.test(logro)) throw new Error(`el aviso de un logro deja ver lo de atrás: fondo ${logro}`);
+      });
     await page.context().close();
   }
 }

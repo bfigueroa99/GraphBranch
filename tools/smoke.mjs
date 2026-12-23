@@ -5492,6 +5492,8 @@ function fakeCodeberg() {
       if (p === '/repos/ana/api') return route.fulfill(json({ name: 'api', owner: { login: 'ana' }, default_branch: 'main', html_url: WEB, private: false, description: 'Un repo de Codeberg' }));
       if (p === '/repos/ana/api/branches') return route.fulfill(json([...branches].map(([name, sha]) => ({ name, commit: { id: sha }, protected: name === 'main' }))));
       if (p === '/repos/ana/api/commits') return route.fulfill(json(chain(u.searchParams.get('sha')).slice(0, Number(u.searchParams.get('limit') || 30))));
+      const st = /^\/repos\/ana\/api\/commits\/([0-9a-f]{40})\/status$/.exec(p);
+      if (st) return route.fulfill(json({ sha: st[1], state: st[1] === branches.get('main') ? 'success' : 'failure', total_count: 1, statuses: [{}] }));
       if (p === '/repos/ana/api/pulls') {
         const pr = { number: 3, title: 'Agrega la función x', html_url: `${WEB}/pulls/3`, state: 'open', head: { ref: 'feature/x', repo: { full_name: 'ana/api' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date().toISOString() };
         return route.fulfill(json(u.searchParams.get('state') === 'open' ? [pr] : []));
@@ -5529,6 +5531,13 @@ if (seccion('Codeberg'))
     if ((await label.textContent()) !== '#3') throw new Error(`la etiqueta dice ${await label.textContent()}`);
     const names = await page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | '));
     if (!names.includes('feature/x') || !names.includes('main')) throw new Error(`ramas: ${names}`);
+  });
+
+  await step(page, 'CI de Codeberg: cada rama lleva la marca del estado de su último commit, con una consulta por rama (ítem 233)', async () => {
+    await page.waitForSelector('#graph .h-ci.ci-success', { state: 'attached', timeout: T(15000) });
+    await page.waitForSelector('#graph .h-ci.ci-failure', { state: 'attached', timeout: T(15000) });
+    const n = cb.calls.filter((c) => c.endsWith('/status')).length;
+    if (n !== 2) throw new Error(`${n} consultas de estado para dos ramas`);
   });
 
   await step(page, 'la ficha de una rama de Codeberg dice la firma de su último commit, con el motivo de GitHub (ítem 247)', async () => {

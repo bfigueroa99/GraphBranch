@@ -50,19 +50,27 @@
     return { state: { ...state, active: id, list }, live: live(list.find((p) => p.id === id)) };
   }
 
+  /** `label`, con un número detrás si otro perfil ya se llama así: dos iguales no se distinguen ni en la lista ni al oírla. */
+  function free(list, label) {
+    const taken = new Set(list.map((p) => p.name.toLowerCase()));
+    let name = label;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${label.slice(0, NAME_MAX - 1 - String(n).length)} ${n}`;
+    return name;
+  }
+
   /** Un perfil nuevo y vacío, en uso. El primero que se crea deja lo de ahora en otro, `first`: es el principal, el único
       al que llegan solos los repos de la cuenta. → como `change`, o null (sin nombre, o ya hay MAX). */
   function create(state, now, { id, name, first }) {
     const label = text(name);
     const base = state || { v: 1, active: 'main', list: [{ id: 'main', name: text(first) || '1', main: true, ...live(null) }] };
     if (!label || !id || base.list.length >= MAX || base.list.some((p) => p.id === id)) return null;
-    return change({ ...base, list: [...base.list, { id, name: label, ...live(null) }] }, now, id);
+    return change({ ...base, list: [...base.list, { id, name: free(base.list, label), ...live(null) }] }, now, id);
   }
 
   /** Otro nombre para `id`; uno vacío no cambia nada. */
   function rename(state, id, name) {
     const label = text(name);
-    return label ? { ...state, list: state.list.map((p) => (p.id === id ? { ...p, name: label } : p)) } : state;
+    return label ? { ...state, list: state.list.map((p) => (p.id === id ? { ...p, name: free(state.list.filter((x) => x.id !== id), label) } : p)) } : state;
   }
 
   /** Quita `id`; ni el que está en uso ni el principal. Con uno solo la lista sigue: así una ventana que ya estaba abierta

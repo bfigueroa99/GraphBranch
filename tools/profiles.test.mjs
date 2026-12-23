@@ -113,3 +113,18 @@ test('la dirección del otro perfil deja los servidores y el idioma, y nada de l
   const url = P.urlFor('https://x.example/app/index.html?repo=a/b&repo=c/d&commit=abc&pr=3&project=a/1&all=1&lang=es&gitlab=https%3A%2F%2Fgit.example&api=https%3A%2F%2Fghe.example%2Fapi%2Fv3#x');
   assert.equal(url, 'https://x.example/app/index.html?api=https%3A%2F%2Fghe.example%2Fapi%2Fv3&gitlab=https%3A%2F%2Fgit.example&lang=es');
 });
+
+test('dos perfiles no se llaman igual: el segundo lleva un número, al crearlo y al cambiarle el nombre', () => {
+  const store = fakeStore({});
+  const make = (id, name) => go(store, P.create(P.read(store), P.now(store), { id, name, first: 'Principal' }));
+  make('a', 'Trabajo');
+  make('b', 'trabajo');
+  make('c', 'x'.repeat(60));
+  make('d', 'x'.repeat(60));
+  const names = () => plain(P.read(store).list.map((p) => p.name));
+  assert.deepEqual(names(), ['Principal', 'Trabajo', 'trabajo 2', 'x'.repeat(40), `${'x'.repeat(38)} 2`]);
+  P.commit(store, P.rename(P.read(store), 'b', 'principal'));
+  assert.equal(names()[2], 'principal 2');
+  P.commit(store, P.rename(P.read(store), 'b', 'principal 2'));
+  assert.equal(names()[2], 'principal 2', 'el suyo no choca consigo');
+});

@@ -128,6 +128,11 @@ function fakeCodeberg(site = 'https://codeberg.org') {
       const commits = [...reach(to)].filter((s) => !old.has(s));
       return { body: { total_commits: commits.length, commits: commits.map((s) => cb.commits.get(s)) } };
     }
+    const st = p.match(/\/commits\/([^/]+)\/status$/);
+    if (st && cb.ci) {
+      const state = cb.ci.get(st[1]);
+      return { body: { sha: st[1], state: state || 'pending', total_count: state ? 1 : 0, statuses: state ? [{ state }] : null } };
+    }
     if (p === REPO + '/pulls') {
       const list = cb.pulls.filter((x) => q.get('state') === 'all' || x.state === q.get('state'));
       return paged(list, q);
@@ -612,6 +617,60 @@ test('sin X-Total-Count el total sigue siendo lo que llegó', async () => {
   const { src } = connect(cb);
   await src.cycle();
   assert.equal(src.data.totalPulls, 1);
+});
+
+test('el CI de las ramas (ítem 233): el estado combinado de la punta de cada una, una consulta por rama que se movió', async () => {
+  const cb = repo();
+  const estados = { ok: 'success', mal: 'failure', error: 'error', aviso: 'warning', corre: 'pending', nada: 'skipped' };
+  cb.ci = new Map([['m3', 'success'], ['f2', 'failure']]);
+  for (const [name, state] of Object.entries(estados)) {
+    cb.push(name, `c-${name}`, 'm3');
+    cb.ci.set(`c-${name}`, state);
+  }
+  cb.pull(1, 'feature', 'main');
+  const { src, updates } = connect(cb);
+  const pedidas = () => cb.calls.filter((c) => /\/status$/.test(c));
+  await src.cycle();
+  assert.equal(src.data.ci.get('main'), 'success');
+  assert.equal(src.data.ci.get('feature'), 'failure');
+  assert.equal(pedidas().length, 3, 'la de por defecto, la del PR y una del resto');
+  for (let i = 0; i < 8; i++) await src.cycle();
+  assert.deepEqual(Object.keys(estados).map((n) => src.data.ci.get(n) ?? null), ['success', 'failure', 'failure', 'failure', 'pending', null]);
+  assert.equal(pedidas().length, 8, 'las quietas y la que sigue en curso no se preguntan en cada ciclo');
+
+  // la que estaba en curso, pasado el rato, y la rama por defecto que se pone en rojo: su aviso
+  cb.ci.set('c-corre', 'success');
+  src.ciAt.get('corre').at -= 61000;
+  cb.push('main', 'm4', 'm3');
+  cb.ci.set('m4', 'failure');
+  await src.cycle();
+  assert.equal(src.data.ci.get('corre'), 'success');
+  assert.equal(pedidas().length, 10);
+  const aviso = acts(updates).find((a) => a.kind === 'ci-fail');
+  assert.equal(aviso?.branch, 'main');
+  assert.equal(aviso.url, `${WEB}/commits/branch/main`);
+});
+
+test('el CI (ítem 233) en un repo que no tiene, o en un servidor que no lo da: se deja de preguntar', async () => {
+  const cb = repo();
+  cb.ci = new Map();
+  for (let i = 0; i < 12; i++) cb.push(`r${i}`, `r${i}`, 'm3');
+  const { src } = connect(cb);
+  const pedidas = () => cb.calls.filter((c) => /\/status$/.test(c)).length;
+  for (let i = 0; i < 12; i++) await src.cycle();
+  assert.equal(pedidas(), 5, 'sin ningún estado en cinco ramas, no hay CI');
+  assert.equal(src.data.ci.size, 0, 'sin estados no es «en curso»');
+  cb.push('main', 'm9', 'm3');
+  cb.ci.set('m9', 'success');
+  await src.cycle();
+  assert.equal(src.data.ci.get('main'), 'success', 'la rama por defecto se sigue mirando');
+
+  const viejo = repo(); // sin cb.ci la API falsa responde 404
+  const { src: s2, errors } = connect(viejo);
+  await s2.cycle();
+  await s2.cycle();
+  assert.equal(viejo.calls.filter((c) => /\/status$/.test(c)).length, 1);
+  assert.deepEqual(errors, []);
 });
 
 test('la firma de los commits (ítem 247): el verification de Forgejo, con los motivos de GitHub y sin consultas nuevas', async () => {

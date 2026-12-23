@@ -14,7 +14,9 @@
    - Una rama que se movió y cuya cabeza anterior no está cargada se distingue de un force-push con
      dos comparaciones (`compare/a...b` y `compare/b...a`).
    - Los PRs son los de siempre ("#12"); un título que empieza con "WIP:" o "Draft:" es un borrador.
-   - Sin feed de eventos, ni tags, ni despliegues, ni checks: el panel cuenta lo que se ve comparando
+   - El CI de la punta de las ramas sale del estado combinado de su commit (`commits/{sha}/status`),
+     una consulta por rama que se movió y con tope por ciclo.
+   - Sin feed de eventos, ni tags, ni despliegues: el panel cuenta lo que se ve comparando
      ciclos. En el modo galaxias, una rama que no es la principal muestra su árbol, no sus cambios.
    - Sin token: solo repositorios públicos. codeberg.org permite varios cientos de consultas cada
      10 minutos por IP, así que el sondeo va cada POLL_MS. Un repo privado responde 404, como uno
@@ -48,6 +50,19 @@
   const TREE_PAGES = 20; // páginas del árbol como mucho: 20.000 archivos
   const FIRST_MS = 1500;
   const BATCH_MS = 4000;
+  const CI_MAX = 4; // ramas (por defecto, fijadas, de un PR) cuyo CI se pregunta por ciclo
+  const CI_REST_TOP = 20; // y, además, una por ciclo del resto, entre las 20 primeras del listado
+  const CI_AGAIN_MS = 60000; // cada cuánto se vuelve a preguntar por uno en curso
+  const CI_NONE_MS = 10 * 60000; // un commit sin estados puede recibirlos después: se vuelve a preguntar si es más nuevo que esto
+  const CI_BLANK = 5; // tras tantas ramas sin ningún estado, el repo no tiene CI: queda solo la rama por defecto
+  /** El estado combinado de Forgejo o Gitea en uno de tres; null si el commit no tiene ninguno (llega como `pending`, con
+      `total_count` 0) o si todo se saltó. En Gitea, un aviso (`warning`) cuenta como fallo, y uno saltado, como bueno. */
+  const combined = (s) => {
+    if (!s || !(Number(s.total_count) > 0)) return null;
+    if (s.state === 'success') return 'success';
+    if (s.state === 'failure' || s.state === 'error' || s.state === 'warning') return 'failure';
+    return s.state === 'skipped' ? null : 'pending';
+  };
   const HARD = new Set(['rate', 'network', 'auth', 'aborted']);
   const hard = (err) => HARD.has(err?.kind);
   /** Los textos que nombran a GitHub, cambiados por los de Codeberg o, en un servidor propio, por los del servidor. */
@@ -104,6 +119,8 @@
       this.data.repo.url = `${this.ep.web}/${segs(owner)}/${segs(name)}`;
       this.data.repo.host = this.host;
       this.prevHead = new Map(); // cabeza nueva -> la anterior de esa rama
+      this.ciAt = new Map(); // rama -> cuándo se preguntó por su CI la última vez
+      this.ciBlank = 0; // commits seguidos sin ningún estado, mientras no se vio uno
     }
 
     get base() {
@@ -191,11 +208,49 @@
       const before = this.cost;
       await this.fillBacklog(deadline);
       this.bulkCost += this.cost - before;
+      await this.syncCiForge(acts, quiet);
       this.data.mode = this.mode;
       this.reseeded = reseed;
       this.gc();
       this.countPending();
       return acts;
+    }
+
+    /** El CI de la cabeza de la rama por defecto, las fijadas, las de un PR abierto y, de a una por ciclo, las demás (ítem
+        233), en el mismo `data.ci` que usa GitHub. Una rama quieta no se vuelve a preguntar; una con su CI en curso, cada
+        CI_AGAIN_MS. Un servidor que no da los estados (403, 404) no se vuelve a preguntar, y otro fallo no corta el ciclo. */
+    async syncCiForge(acts, quiet) {
+      if (this.noCi) return;
+      const { branches, pulls, repo, commits } = this.data;
+      const heads = [...pulls.values()].filter((p) => p.sameRepo !== false).map((p) => p.head);
+      const first = new Set([repo.defaultBranch, ...this.pins, ...heads]);
+      const rest = [...branches.keys()].filter((n) => !first.has(n)).slice(0, CI_REST_TOP);
+      const now = Date.now();
+      const due = (name) => {
+        const sha = branches.get(name)?.sha;
+        return sha && this.ciSha.get(name) !== sha && (this.ciAt.get(name)?.sha !== sha || now - this.ciAt.get(name).at >= CI_AGAIN_MS);
+      };
+      const ask = this.ciBlank >= CI_BLANK ? [repo.defaultBranch].filter(due) : [...[...first].filter(due).slice(0, CI_MAX), ...rest.filter(due).slice(0, 1)];
+      for (const name of ask) {
+        const sha = branches.get(name).sha;
+        let data;
+        try {
+          ({ data } = await this.api(`${this.base}/commits/${encodeURIComponent(sha)}/status`, { allow: [403, 404] }));
+        } catch (err) {
+          if (hard(err)) throw err;
+          return;
+        }
+        if (!data) {
+          this.noCi = true;
+          return;
+        }
+        const state = combined(data);
+        const some = Number(data.total_count) > 0;
+        this.ciBlank = some ? -Infinity : this.ciBlank + 1;
+        this.ciAt.set(name, { sha, at: now });
+        if (state !== 'pending' && (some || now - (commits.get(sha)?.date || 0) > CI_NONE_MS)) this.ciSha.set(name, sha);
+        this.setCi(name, state, acts, quiet);
+      }
     }
 
     async loadRepo() {

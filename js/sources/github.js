@@ -2418,7 +2418,7 @@
           detail: this.data.commits.get(sha)?.message ? U.firstLine(this.data.commits.get(sha).message) : '',
           branch: name,
           sha,
-          url: `${this.ep.web}/${this.owner}/${this.name}/commits/${encodeURIComponent(name)}`,
+          url: this.link ? this.link('commits', name) : `${this.ep.web}/${this.owner}/${this.name}/commits/${encodeURIComponent(name)}`, // cada servicio, con su dirección
         }),
       );
     }

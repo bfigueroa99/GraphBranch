@@ -7444,6 +7444,57 @@ if (seccion('Galaxias: cortar un salto hiperespacial'))
     if (!said.out.length) throw new Error(`no se lee el nombre de la galaxia (${said.name}); se oyó: ${said.otras.join(', ')}`);
   });
 
+  await step(page, 'color por antigüedad: los planetas toman el color de su último cambio, con su leyenda, y se recuerda (ítem 241)', async () => {
+    if (!(await page.locator('#graph3d canvas').count())) return;
+    await page.click('#galaxy-btn');
+    await page.waitForTimeout(2500); // la cámara termina de entrar al espacio
+    await page.evaluate(() => window.__g3.focusBranch(window.__g3.gx.gals.has('main') ? 'main' : [...window.__g3.gx.gals.keys()][0]));
+    await page.waitForFunction(() => window.__g3.gx.sys?.aged && window.__g3.gx.focus?.name === 'main', null, { timeout: T(10000) });
+    await page.evaluate(() => window.__g3.gx.setSysOpen(true));
+    const read = () => page.evaluate(() => {
+      const gx = window.__g3.gx;
+      const card = document.querySelector('.gx-card');
+      return {
+        hex: [...new Set(gx.sys.planets.map((p) => p.hex))].length,
+        ok: gx.sys.planets.every((p) => p.hex === GB.Galaxy.ageOf(p)?.hex),
+        kinds: [...card.querySelectorAll('.gx-w-kind')].map((e) => e.textContent),
+        press: card.querySelector('.gx-age-btn').getAttribute('aria-pressed'),
+        key: [...card.querySelectorAll('.gx-age-key:not([hidden]) li')].map((e) => e.textContent.replace(/\s/g, ' ')),
+        saved: localStorage.getItem('graphbranch:galaxyAge'),
+      };
+    });
+    const antes = await read();
+    if (antes.press !== 'false' || antes.key.length || antes.ok) throw new Error('sin pulsar: ' + JSON.stringify(antes));
+    await page.click('.gx-age-btn');
+    const con = await read();
+    if (con.press !== 'true' || !con.ok || con.hex < 4 || con.saved !== 'true') throw new Error('por antigüedad: ' + JSON.stringify(con));
+    if (con.key.join() !== '≤ 7 d,≤ 30 d,≤ 90 d,≤ 365 d,> 365 d') throw new Error('la leyenda dice: ' + con.key.join());
+    if (!con.kinds.length || !con.kinds.every((k) => /^hace |^ahora$|^\d+ [a-z]{3}( \d{4})?$/.test(k))) throw new Error('la lista no dice cuándo cambió cada uno: ' + con.kinds.join());
+    // las edades que llegan aparte (una carpeta) y lo que no se sabe: ni fecha ni un tramo inventado
+    const poco = await page.evaluate(async () => {
+      const gx = window.__g3.gx;
+      const { sys, focus } = gx;
+      const was = sys.data.files.map((f) => f.at);
+      const opts = window.__g3.opts;
+      const load = opts.loadAges;
+      for (const x of [...sys.planets, ...sys.data.files]) delete x.at;
+      opts.loadAges = () => ({ at: new Map([[sys.worlds[0].path, Date.now()]]), before: Date.now() - 40 * 864e5 });
+      await gx.ensureAges(focus, sys.data);
+      const w = [...document.querySelectorAll('.gx-w-kind')].map((e) => e.textContent);
+      const out = { first: sys.worlds[0].hex, other: sys.worlds[1].hex, kinds: w.slice(0, 2), key: document.querySelector('.gx-age-key li:last-child').textContent };
+      const old = GB.Galaxy.ageOf({ before: Date.now() - 400 * 864e5 })?.days === Infinity;
+      opts.loadAges = () => ({ at: new Map(sys.data.files.map((f, i) => [f.path, was[i]])), before: null });
+      await gx.ensureAges(focus, sys.data);
+      opts.loadAges = load;
+      return { ...out, old };
+    });
+    if (poco.first !== '#ffe08a' || poco.other !== '#8b9390' || poco.kinds[1] !== 'Fecha desconocida' || poco.key !== 'Fecha desconocida' || !poco.old) throw new Error('sin fecha: ' + JSON.stringify(poco));
+    await page.click('.gx-age-btn');
+    const sin = await read();
+    if (sin.ok || sin.key.length || sin.saved !== null || sin.kinds.join() !== antes.kinds.join()) throw new Error('al soltarlo: ' + JSON.stringify(sin));
+    await page.click('#galaxy-btn');
+  });
+
   await step(page, 'cambiar de repo mientras cargan los archivos de una galaxia no los deja en el nuevo', async () => {
     if (!(await page.locator('#graph3d canvas').count())) return;
     await page.click('#galaxy-btn');

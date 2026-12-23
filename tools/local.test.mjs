@@ -62,6 +62,7 @@ function load() {
       log: (id, sha, exclude, count) => gitMain.log(id, sha, exclude, count),
       isAncestor: (id, a, b) => gitMain.isAncestor(id, a, b),
       files: (id, sha, from) => gitMain.files(id, sha, from),
+      ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
       watch: async () => void calls.watch++,
       unwatch: async () => void calls.unwatch++,
@@ -205,6 +206,9 @@ test('files: el árbol de la rama por defecto y lo que cambió en las demás, si
   const main = await src.files({ name: 'main', sha: src.data.branches.get('main').sha, isDefault: true });
   assert.equal(main.kind, 'tree');
   assert.deepEqual(main.files.map((f) => [f.path, f.size, f.url]), [['README.md', 5, null]]);
+  const ages = await src.fileAges({ sha: src.data.branches.get('main').sha, isDefault: true });
+  assert.ok(Math.abs(ages.at.get('README.md') - Date.now()) < 60e3, 'la fecha de su último cambio, aparte');
+  assert.deepEqual([...(await src.fileAges({ sha: c2, isDefault: false })).at.keys()], ['nuevo.txt']);
   const rama = await src.files({ name: 'rama', sha: c2, isDefault: false });
   assert.equal(rama.kind, 'diff');
   assert.equal(rama.base, 'main');

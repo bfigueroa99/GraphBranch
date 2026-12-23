@@ -367,6 +367,7 @@
       onDirector: (st) => renderDirector(st),
       // modo galaxias: los archivos de una rama (los planetas) se piden al acercarse a su galaxia
       loadFiles: (q) => (source?.files ? source.files(q) : null),
+      loadAges: (q) => source?.fileAges?.(q),
       // y cada planeta se puede editar en la rama de su galaxia (ver editor.js)
       canEdit: () => canEditTab(active),
       onEditFile: (path, branch) => openEditor(active, path, { branch }),

@@ -847,9 +847,11 @@
       const b = this.data.branches.get(name);
       const rnd = mulberry32([...name].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7));
       const size = (path) => 300 + Math.floor(Math.abs(Math.sin([...path].reduce((h, c) => h + c.charCodeAt(0), 0)) * 9e3)) * 3;
+      // hace cuánto cambió cada uno (para el color por antigüedad): en la rama por defecto, de días a más de un año
+      const at = (path, max) => Date.now() - Math.floor((Math.abs(Math.sin([...path].reduce((h, c) => h + c.charCodeAt(0), 1) * 7.7)) ** 2.2 * max + 0.2) * 864e5);
       let out;
       if (isDefault || !b) {
-        out = { kind: 'tree', files: DEMO_TREE.map((path) => ({ path, size: size(path) })) };
+        out = { kind: 'tree', files: DEMO_TREE.map((path) => ({ path, size: size(path), at: at(path, 600) })) };
       } else {
         const s = b.scope || 'app';
         const Cap = s[0].toUpperCase() + s.slice(1);
@@ -858,7 +860,7 @@
         const list = [];
         const add = (path, status, k = 1) =>
           !list.some((f) => f.path === path) &&
-          list.push({ path, status, add: status === 'removed' ? 0 : Math.round((4 + rnd() * 90) * k), del: status === 'added' ? 0 : Math.round(rnd() * 30 * k) });
+          list.push({ path, status, at: at(path, 12), add: status === 'removed' ? 0 : Math.round((4 + rnd() * 90) * k), del: status === 'added' ? 0 : Math.round(rnd() * 30 * k) });
         if (name === 'develop') {
           for (let i = 0; i < 9 + Math.min(8, own); i++) add(DEMO_TREE[Math.floor(rnd() * DEMO_TREE.length)], 'modified');
           add('src/hooks/useSession.ts', 'added');

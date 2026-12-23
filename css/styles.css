@@ -2855,6 +2855,54 @@ kbd {
   margin: 0;
   padding: 0;
 }
+/* los planetas por antigüedad: el botón y, puesto, qué color es cada tramo */
+.gx-card:not(.open) .gx-age {
+  display: none;
+}
+.gx-age {
+  padding: 5px 8px 7px;
+  border-top: 1px solid var(--line);
+  pointer-events: auto;
+}
+.gx-age-btn {
+  min-height: 24px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font: 500 11.5px var(--font-ui);
+  cursor: pointer;
+}
+.gx-age-btn[aria-pressed='true'] {
+  border-color: var(--ink-2);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.gx-age-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  color: var(--ink-2);
+  font: 500 11px var(--font-mono);
+  list-style: none;
+}
+.gx-age-key[hidden] {
+  display: none;
+}
+.gx-age-key li::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 5px;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--c);
+  forced-color-adjust: none;
+}
 /* cada mundo en una línea: su color, su nombre, qué clase de mundo es y su tamaño (o sus líneas) */
 .gx-world {
   display: grid;

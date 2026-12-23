@@ -160,6 +160,25 @@
     const h = h01(ext || '?') * 360; // tipos raros: un tono estable por extensión
     return `hsl(${h.toFixed(0)}, 45%, 62%)`;
   }
+  /* colores por antigüedad (ítem 241): del último cambio reciente, claro y cálido, al viejo, oscuro y frío. Cada uno se
+     distingue del anterior también por su claridad, sin depender del tono */
+  const AGES = [
+    { days: 7, hex: '#ffe08a' },
+    { days: 30, hex: '#f79a4b' },
+    { days: 90, hex: '#dd5a7c' },
+    { days: 365, hex: '#8a5cc2' },
+    { days: Infinity, hex: '#4b5f94' },
+  ];
+  const NO_AGE = '#8b9390'; // sin fecha conocida
+  /** El tramo de AGES de un archivo por su último cambio (`at`). Si solo se sabe que no cambió desde `before`, es del último
+      tramo cuando ya con eso pasa de un año; si no, no se sabe (null). */
+  function ageOf(f, now = Date.now()) {
+    const ms = f.at ?? f.before;
+    if (!Number.isFinite(ms)) return null;
+    const days = (now - ms) / 864e5;
+    const age = AGES.find((a) => days <= a.days);
+    return f.at == null && age.days < Infinity ? null : age;
+  }
   /** Qué clase de mundo es un planeta, por su semilla (la misma cuenta que hace el sombreador de su superficie). */
   function kindOf(p) {
     if (p.rock) return 'asteroid';
@@ -966,7 +985,7 @@
       card.className = 'gx-card';
       card.hidden = true;
       card.innerHTML =
-        '<button type="button" class="gx-head" aria-expanded="false"><span class="gx-dot" aria-hidden="true"></span><span class="gx-text" aria-live="polite"><span class="gx-name"></span><span class="gx-sub"></span></span><span class="gx-chev" aria-hidden="true"></span></button><ul class="gx-worlds"></ul>';
+        '<button type="button" class="gx-head" aria-expanded="false"><span class="gx-dot" aria-hidden="true"></span><span class="gx-text" aria-live="polite"><span class="gx-name"></span><span class="gx-sub"></span></span><span class="gx-chev" aria-hidden="true"></span></button><ul class="gx-worlds"></ul><div class="gx-age" hidden><button type="button" class="gx-age-btn" aria-pressed="false"></button><ul class="gx-age-key" hidden></ul></div>';
       this.g.wrap.appendChild(card);
       const head = card.querySelector('.gx-head');
       head.addEventListener('click', () => {
@@ -994,6 +1013,20 @@
         if (!el || el.contains(ev.relatedTarget)) return;
         if (this.hover && this.hover === this.sys?.planets[el.__i]) this.setHover(null);
         if (!this.g.pinned && !this.g.pinFile && this.g.tipFile) this.g.hideTip();
+      });
+      // los planetas por antigüedad de su último cambio, si la fuente la da (una carpeta de este equipo; ítem 241)
+      this.byAge = U.store.get('galaxyAge', false) === true;
+      card.querySelector('.gx-age-btn').addEventListener('click', () => {
+        this.g.touch();
+        this.byAge = !this.byAge;
+        this.sysPin = true; // el panel no se cierra solo mientras se usa
+        U.store.set('galaxyAge', this.byAge || null);
+        if (this.sys) {
+          this.colorPlanets(this.sys);
+          this.paintSystem(this.sys);
+        }
+        this.renderWorlds();
+        this.g.needsRender = true;
       });
       // "Visitar" en la ficha de un planeta: la cámara vuela hasta él
       this.g.tip.addEventListener('click', (ev) => {
@@ -1050,6 +1083,9 @@
         sub: card.querySelector('.gx-sub'),
         head,
         worlds,
+        age: card.querySelector('.gx-age'),
+        ageBtn: card.querySelector('.gx-age-btn'),
+        ageKey: card.querySelector('.gx-age-key'),
         warp,
         arrive,
         aKick: arrive.querySelector('.gx-a-k'),
@@ -1927,6 +1963,32 @@
       return tr(KIND_KEY[kindOf(p)]);
     }
 
+    /** El color de cada planeta: el de su tipo de archivo o, con el botón puesto, el de la antigüedad de su último cambio. */
+    colorPlanets(sys) {
+      const aged = this.byAge && sys.aged;
+      const now = Date.now();
+      for (const p of sys.planets) p.hex = aged ? ageOf(p, now)?.hex || NO_AGE : extColor(p.ext);
+    }
+
+    /** El botón «Color por antigüedad» y, puesto, qué color es cada tramo. Solo si se sabe cuándo cambió algún archivo. */
+    renderAge() {
+      const { age, ageBtn, ageKey } = this.el;
+      age.hidden = !this.sys?.aged;
+      if (age.hidden) return;
+      ageBtn.textContent = tr('galaxy.byAge');
+      ageBtn.setAttribute('aria-pressed', String(this.byAge));
+      ageKey.hidden = !this.byAge;
+      ageKey.replaceChildren(
+        ...(this.sys.planets.every((p) => ageOf(p)) ? AGES : [...AGES, { hex: NO_AGE }]).map((a, i) => {
+          const li = document.createElement('li');
+          li.style.setProperty('--c', a.hex);
+          const last = a.days === Infinity;
+          li.textContent = !a.days ? tr('galaxy.ageUnknown') : `${last ? '>' : '≤'} ${i18n.fmtUnit(last ? AGES[i - 1].days : a.days, 'day')}`;
+          return li;
+        }),
+      );
+    }
+
     /** La lista del panel: los mundos principales (punto de su color, nombre, clase y tamaño o líneas) y cuántos más hay. */
     renderWorlds() {
       const s = this.sys;
@@ -1934,8 +1996,10 @@
       if (!s) {
         ul.replaceChildren();
         this.setSysOpen(false);
+        this.renderAge();
         return;
       }
+      const aged = this.byAge && s.aged;
       const frag = document.createDocumentFragment();
       for (const p of s.worlds) {
         const li = document.createElement('li');
@@ -1948,7 +2012,7 @@
         let stat = '';
         if (p.status) stat = (p.add ? `+${i18n.fmtNum(p.add)}` : '') + (p.add && p.del ? ' ' : '') + (p.del ? `−${i18n.fmtNum(p.del)}` : '');
         else if (p.bytes != null) stat = p.bytes < 1000 ? i18n.fmtUnit(p.bytes, 'byte') : p.bytes < 1e6 ? i18n.fmtUnit(Math.round(p.bytes / 100) / 10, 'kilobyte') : i18n.fmtUnit(Math.round(p.bytes / 1e5) / 10, 'megabyte');
-        b.innerHTML = `<span class="gx-w-dot" aria-hidden="true"></span><span class="gx-w-name">${U.esc(p.name)}</span><span class="gx-w-kind">${U.esc(this.kindText(p))}</span><span class="gx-w-stat">${U.esc(stat)}</span>`;
+        b.innerHTML = `<span class="gx-w-dot" aria-hidden="true"></span><span class="gx-w-name">${U.esc(p.name)}</span><span class="gx-w-kind">${U.esc(aged ? (p.at ? U.timeAgo(p.at) : ageOf(p) ? `> ${i18n.fmtUnit(365, 'day')}` : tr('galaxy.ageUnknown')) : this.kindText(p))}</span><span class="gx-w-stat">${U.esc(stat)}</span>`;
         li.appendChild(b);
         frag.appendChild(li);
       }
@@ -1961,6 +2025,7 @@
         frag.appendChild(li);
       }
       ul.replaceChildren(frag);
+      this.renderAge();
     }
 
     fillStars(list) {
@@ -2087,7 +2152,30 @@
           if (entry.state === 'ok') this.showSystem(G, entry.data);
           this.renderCard();
           this.g.needsRender = true;
-        });
+          if (entry.state === 'ok') return this.ensureAges(G, entry.data);
+        })
+        .catch(() => {}); // sin edades, los planetas quedan como están
+    }
+
+    /** Cuándo cambió cada archivo, si la fuente lo sabe aparte (ítem 241): se pide con los planetas ya a la vista, una vez
+        por punta, y les da su edad donde están. */
+    async ensureAges(G, data) {
+      const ages = await this.g.opts.loadAges?.({ name: G.name, sha: G.sha, isDefault: G.isDefault });
+      if (!ages) return;
+      const dated = (f) => {
+        const at = ages.at.get(f.path);
+        if (at) f.at = at;
+        else if (ages.before) f.before = ages.before;
+      };
+      data.files.forEach(dated);
+      const sys = this.sys;
+      if (sys?.data !== data) return;
+      sys.planets.forEach(dated);
+      sys.aged = sys.planets.some((p) => p.at || p.before);
+      this.colorPlanets(sys);
+      this.paintSystem(sys);
+      this.renderWorlds();
+      this.g.needsRender = true;
     }
 
     /** Qué archivos entran (con miles, los más cerca de la raíz) y cómo se reparten. Los más grandes
@@ -2118,6 +2206,8 @@
           bytes: diff ? null : f.size ?? null,
           from: f.from || null,
           url: f.url || null,
+          at: Number.isFinite(f.at) ? f.at : null, // su último cambio, si la fuente lo da
+          before: Number.isFinite(f.before) ? f.before : null, // o antes de cuándo fue
           weight: diff ? changes : f.size || 0,
           dr: 0,
           dh: 0,
@@ -2223,9 +2313,10 @@
       // los mundos principales: los planetas más grandes, con marcador en pantalla y en el panel del sistema
       const worlds = [...big].sort((a, b) => b.weight - a.weight || (a.path < b.path ? -1 : 1)).slice(0, MAX_WORLDS);
       for (const p of worlds) p.world = true;
-      const sys = { name: G.name, sha: G.sha, G, data, planets, rings, labels, worlds, total, born: performance.now(), dying: 0, outer: rad };
+      const sys = { name: G.name, sha: G.sha, G, data, planets, aged: planets.some((p) => p.at || p.before), rings, labels, worlds, total, born: performance.now(), dying: 0, outer: rad };
       for (const p of planets) p.sys = sys;
       this.outerOf.set(G.name, rad);
+      this.colorPlanets(sys);
       this.paintSystem(sys);
       this.writeOrbits(sys);
       return sys;
@@ -2583,6 +2674,7 @@
         <div class="tip-head"><span class="tip-fdot" style="--c:${U.esc(p.hex)}" aria-hidden="true"></span><span class="tip-author tip-file">${U.esc(p.name)}</span></div>
         ${p.dir ? `<p class="tip-meta"><code>${U.esc(p.dir)}/</code></p>` : ''}
         ${meta.length ? `<p class="tip-meta">${meta.join(' · ')}</p>` : ''}
+        ${p.at ? `<p class="tip-meta">${U.esc(tr('galaxy.changedAgo', { ago: U.timeAgo(p.at) }))}</p>` : ''}
         ${p.from ? `<p class="tip-extra"><span>${i18n.html('file.renamedFrom', { path: p.from })}</span></p>` : ''}
         ${pin ? `<div class="tip-actions"><button type="button" class="tip-ride gx-visit">${U.esc(tr('galaxy.visit'))}</button>${p.status !== 'removed' && this.g.opts.canEdit?.() ? `<button type="button" class="tip-ride gx-edit" aria-label="${U.esc(tr('editor.editFile', { path: p.path }))}">${U.esc(tr('editor.edit'))}</button>` : ''}${U.safeUrl(p.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(p.url))}" target="_blank" rel="noopener">${U.esc(tr('file.open'))} ↗</a>` : ''}</div>` : ''}`;
     }
@@ -2615,5 +2707,6 @@
   }
 
   Galaxy.trimFiles = trimFiles;
+  Galaxy.ageOf = ageOf;
   GB.Galaxy = Galaxy;
 })(window.GB);

@@ -95,13 +95,13 @@
   /** ¿Es Ctrl+K (⌘K en Mac) sin más modificadores? */
   const isShortcut = (ev) => (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && (ev.key || '').toLowerCase() === 'k';
 
-  /** Monta la paleta. els: { dialog, input, list, status }. ctx: { text(key, params), available(action) → bool, run(action), targets?(query) → saltos de `jumpTargets`,
+  /** Monta la paleta. els: { dialog, input, list, status }. ctx: { text(key, params), available(action) → bool, run(action), extra?() → más acciones ([{ id, kind, label }], que se eligen con `jump`), targets?(query) → saltos de `jumpTargets`,
       jump?(salto) }.
       Devuelve { open, close, visible } (visible: las acciones que la consulta deja). */
   function mount(els, ctx) {
     let shown = [];
     let active = 0;
-    const items = () => ACTIONS.filter((a) => ctx.available(a)).map((a) => ({ ...a, label: ctx.text(a.key) }));
+    const items = () => ACTIONS.filter((a) => ctx.available(a)).map((a) => ({ ...a, label: ctx.text(a.key) })).concat(ctx.extra?.() || []);
     const jumps = () =>
       (ctx.targets?.(els.input.value) || []).map((j) => ({
         ...j,

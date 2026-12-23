@@ -6052,6 +6052,102 @@ if (seccion('Hugging Face'))
   await page.context().close();
 }
 
+if (seccion('Perfiles'))
+{
+  // con el Hub simulado, y con un token de GitHub: si un perfil nuevo importara la cuenta, la consulta a api.github.com
+  // quedaría en los errores de la página
+  const hf = fakeHub();
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.route('https://huggingface.co/**', hf.handle);
+  const stored = (p) => p.evaluate(() => ({ repos: localStorage.getItem('graphbranch:repos'), profiles: JSON.parse(localStorage.getItem('graphbranch:profiles')) }));
+  const settings = async (p) => {
+    await p.click('#settings-btn');
+    await p.waitForSelector('#settings[open]', { timeout: T(3000) });
+  };
+
+  await step(page, 'crear un perfil en Ajustes guarda los repos de ahora en «Principal» y abre el nuevo vacío, sin importar la cuenta (ítem 215)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=huggingface:ana/modelo&repo=huggingface:datasets/ana/modelo`);
+    await loaded(page);
+    await page.evaluate(() => localStorage.setItem('graphbranch:token', JSON.stringify('ghp_smoke')));
+    await settings(page);
+    if (await page.locator('#profiles-list').isVisible()) throw new Error('hay una lista de perfiles sin haber creado ninguno');
+    await page.fill('#profile-name', 'Trabajo');
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.press('#profile-name', 'Enter')]);
+    await loaded(page);
+    const url = new URL(page.url());
+    if (url.searchParams.has('repo') || url.searchParams.get('lang') !== 'es') throw new Error(`la dirección quedó en ${url.search}`);
+    const s = await stored(page);
+    if (s.repos !== null) throw new Error(`el perfil nuevo no está vacío: ${s.repos}`);
+    const [main, work] = s.profiles.list;
+    if (main.name !== 'Principal' || main.repos.length !== 2 || work.name !== 'Trabajo' || s.profiles.active !== work.id) throw new Error(`se guardó ${JSON.stringify(s.profiles)}`);
+    if (JSON.stringify(s.profiles).includes('ghp_')) throw new Error('un token entró en los perfiles');
+    // desde aquí, la cuenta ya importada: el principal, que sí la importa, no consulta GitHub
+    await page.evaluate(() => localStorage.setItem('graphbranch:mine', JSON.stringify({ owners: [] })));
+  });
+
+  await step(page, 'cada perfil abre sus propias pestañas, desde Ajustes y desde la paleta de comandos', async () => {
+    await page.fill('#repo-input', 'huggingface:spaces/ana/otro');
+    await page.press('#repo-input', 'Enter');
+    await page.waitForFunction(() => /spaces/.test(localStorage.getItem('graphbranch:repos') || ''), null, { timeout: T(15000) });
+    await settings(page);
+    const rows = await page.$$eval('#profiles-list li', (ls) => ls.map((l) => `${l.querySelector('input').value}:${[...l.querySelectorAll('button')].map((b) => b.textContent + (b.disabled ? '*' : '')).join(',')}`).join(' '));
+    if (rows !== 'Principal:Usar Trabajo:En uso*') throw new Error(`las filas dicen ${rows}`);
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.click('#profiles-list li:first-child .profile-use')]);
+    await loaded(page);
+    const got = (await stored(page)).repos;
+    if (got !== '["huggingface:ana/modelo","huggingface:datasets/ana/modelo"]') throw new Error(`volvió con ${got}`);
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 2, null, { timeout: T(5000) });
+    await page.keyboard.press('Control+k');
+    await page.fill('#cmdk-input', 'perfil trab');
+    if ((await page.textContent('#cmdk-list .ck-opt')) !== 'Perfil: Trabajo') throw new Error('la paleta no ofrece el otro perfil');
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.keyboard.press('Enter')]);
+    await page.waitForSelector('#settings-btn', { timeout: T(15000) });
+    await page.waitForFunction(() => localStorage.getItem('graphbranch:repos') === '["huggingface:spaces/ana/otro"]', null, { timeout: T(5000) });
+  }, { allow: /401/ });
+
+  await step(page, 'con dos ventanas, la que quedó en el perfil anterior no le escribe sus repos al nuevo, y lo dice', async () => {
+    const other = await page.context().newPage();
+    await other.route('https://huggingface.co/**', hf.handle);
+    await other.route('https://api.github.com/**', (r) => (page.errors.push(`se consultó ${r.request().url()}`), r.abort()));
+    await other.goto(`${base}/index.html?lang=es`);
+    await other.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'spaces/ana/otro', null, { timeout: T(15000) });
+    await settings(page);
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.click('#profiles-list li:first-child .profile-use')]);
+    await loaded(page);
+    await other.waitForFunction(() => /Se cambió de perfil en otra ventana/.test(document.body.textContent) && !new URL(location.href).searchParams.has('repo'), null, { timeout: T(5000) });
+    await other.fill('#repo-input', 'huggingface:ana/modelo');
+    await other.press('#repo-input', 'Enter');
+    await other.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'ana/modelo', null, { timeout: T(15000) });
+    const s = await stored(page);
+    if (s.repos !== '["huggingface:ana/modelo","huggingface:datasets/ana/modelo"]') throw new Error(`la otra ventana escribió ${s.repos}`);
+    if (s.profiles.list[1].repos.join() !== 'huggingface:spaces/ana/otro') throw new Error(`Trabajo quedó en ${s.profiles.list[1].repos}`);
+    await other.reload();
+    await other.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 2, null, { timeout: T(15000) });
+    await other.close();
+  }, { allow: /401/ });
+
+  await step(page, 'el nombre se cambia en su fila, y al quitar el que sobra el principal sigue guardando lo que se sigue', async () => {
+    await settings(page);
+    await page.fill('#profiles-list li:last-child .profile-rename', 'Oficina');
+    await page.press('#profiles-list li:last-child .profile-rename', 'Enter');
+    if (!(await page.locator('#settings').evaluate((d) => d.open))) throw new Error('Intro en el nombre guardó Ajustes');
+    if ((await stored(page)).profiles.list[1].name !== 'Oficina') throw new Error('el nombre no se guardó');
+    let asked = '';
+    page.once('dialog', (d) => ((asked = d.message()), d.accept()));
+    await page.click('#profiles-list li:last-child .profile-remove');
+    if (!asked.includes('Oficina')) throw new Error(`preguntó «${asked}»`);
+    const s = await stored(page);
+    if (s.profiles.list.length !== 1 || !/datasets/.test(s.repos)) throw new Error(`quedó ${JSON.stringify(s)}`);
+    await page.click('#settings-cancel');
+    await page.fill('#repo-input', 'huggingface:spaces/ana/otro');
+    await page.press('#repo-input', 'Enter');
+    await page.waitForFunction(() => /spaces/.test(localStorage.getItem('graphbranch:repos') || ''), null, { timeout: T(15000) });
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 3, null, { timeout: T(15000) });
+  }, { allow: /401/ });
+  await page.context().close();
+}
+
 if (seccion('Gerrit en la web'))
 {
   // Gerrit se lee desde la app de escritorio (ítem 240): en la web, gerrit:host/proyecto lo dice sin consultar nada

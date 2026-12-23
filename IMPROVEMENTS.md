@@ -582,5 +582,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 ALTO (una comilla sin cerrar en un archivo grande congelaba la pestaña 15 s) y 5 MEDIO (tipo heredado de Object, nombres con «and», YAML válido que se rechazaba, una carpeta con ese nombre y los avisos del lector de pantalla), corregidos con su prueba, y los BAJO · verificación=—
 - Reclamo: loop/460, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1319 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 461, expansión: ítem 328 (Cuánto ocupa la caché de Actions, Datos)

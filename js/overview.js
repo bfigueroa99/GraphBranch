@@ -303,7 +303,7 @@
         onDiff: (sha) => opts.onDiff(it.key, sha),
         diffing: () => !!opts.diffing?.(),
       });
-      card.graph.svg.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
+      card.graph.wrap.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
       return card;
     }
 
@@ -319,7 +319,7 @@
       setText(card.ui.badge, it.badge || '');
       card.ui.badge.hidden = !it.badge;
       card.ui.badge.classList.toggle('demo', !!it.demo);
-      card.graph.svg.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
+      card.graph.wrap.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
     }
 
     /** Las tarjetas que corresponden a `items` ([{ key, name, state, stateText, badge, demo }]), en ese orden:

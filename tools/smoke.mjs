@@ -2167,6 +2167,18 @@ if (seccion('Escritorio (1280×800)'))
     if (closed.sel) throw new Error('al cerrar, el grafo sigue marcando el commit');
   });
 
+  await step(page, 'el grafo 2D, que recibe el foco del teclado, tiene rol y nombre, también al cambiar de idioma', async () => {
+    const name = () => page.evaluate(() => {
+      const w = document.querySelector('#graph');
+      return [w.tabIndex, w.getAttribute('role'), w.getAttribute('aria-label'), w.querySelector('.graph-svg').getAttribute('aria-label')].join('|');
+    });
+    if ((await name()) !== '0|group|Grafo de ramas y commits|') throw new Error(`el contenedor del grafo dice ${await name()}`);
+    await page.evaluate(() => GB.i18n.setLocale('en'));
+    await page.waitForFunction(() => document.querySelector('#graph').getAttribute('aria-label') !== 'Grafo de ramas y commits', null, { timeout: T(5000) });
+    await page.evaluate(() => GB.i18n.setLocale('es'));
+    await page.waitForFunction(() => document.querySelector('#graph').getAttribute('aria-label') === 'Grafo de ramas y commits', null, { timeout: T(5000) });
+  });
+
   await step(page, 'historial de un archivo: un botón del diff aplica el filtro por ruta a ese archivo y lo deja en la URL', async () => {
     const wait = (what, p) => p.catch((err) => {
       throw new Error(`${what}: ${err.message.split('\n')[0]}`);
@@ -2916,7 +2928,9 @@ if (seccion('Varios repos a la vez'))
       saved: localStorage.getItem('graphbranch:all'),
       sum: document.querySelector('#all-sum').textContent,
       label: document.querySelector('#all-tab').getAttribute('aria-label'),
+      named: [...document.querySelectorAll('.rc-card .rc-graph')].map((g) => `${g.getAttribute('role')}|${g.getAttribute('aria-label')}`),
     }));
+    if (on.named.some((n, i) => !n.startsWith('group|') || !n.includes(on.cards[i].name))) throw new Error('el grafo de cada tarjeta no dice de qué repo es: ' + on.named.join(' · '));
     if (on.pressed !== 'true' || on.graph !== 'none' || on.stats !== 'none') throw new Error('«Todos» no tomó el lugar del grafo: ' + JSON.stringify(on));
     if (on.cards.map((c) => c.name).join(' ') !== 'o/a o/b' || on.cards.some((c) => !c.nodes)) throw new Error('tarjetas: ' + JSON.stringify(on.cards));
     if (on.cards.some((c) => !/\d/.test(c.stats) || /\{|undefined|NaN/.test(c.stats)) || /\{|undefined|NaN/.test(on.sum + on.label)) throw new Error('texto sin resolver: ' + JSON.stringify(on));

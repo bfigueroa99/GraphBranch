@@ -709,6 +709,10 @@
         + y - para el zoom. Con Mayús, pasos más largos. */
     bindKeys() {
       this.wrap.tabIndex = 0;
+      // el que recibe el foco es el contenedor: sin rol ni nombre, un lector de pantalla no decía dónde se estaba
+      this.wrap.setAttribute('role', 'group');
+      this.wrap.setAttribute('aria-label', tr('graph.aria2d'));
+      this.svg.removeAttribute('aria-label'); // si no, lo diría dos veces
       this.wrap.addEventListener('pointerdown', (ev) => {
         if (!this.wrap.contains(document.activeElement) && !ev.target.closest('.tip')) this.wrap.focus({ preventScroll: true });
       });
@@ -1374,7 +1378,7 @@
 
     /** Cambio de idioma: etiquetas accesibles, días del eje y rótulos de las ramas. */
     relocalize() {
-      this.svg.setAttribute('aria-label', tr('graph.aria2d'));
+      (this.wrap.hasAttribute('role') ? this.wrap : this.svg).setAttribute('aria-label', tr('graph.aria2d'));
       this.tip.setAttribute('aria-label', tr('tip.aria'));
       this.miniEl.title = tr('minimap.title');
       this.unpin();

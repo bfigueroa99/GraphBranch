@@ -3077,8 +3077,11 @@
     // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
     const kept =
       el.health.open && healthOf?.source === source && healthOf.locale === i18n.locale
-        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), prs: $('#hl-prs-out'), pull: $('#hl-forkprs-out'), issues: $('#hl-issues-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
+        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), pull: $('#hl-forkprs-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
         : null;
+    // y lo que dijo cada botón (qué archivo se guardó, «Copiado»), mientras el texto que copió siga siendo el mismo
+    const mdOf = (n) => document.getElementById(n.id.replace(/-out$/, '-md'))?.textContent;
+    const said = kept ? [...el.healthBody.querySelectorAll('[role="status"][id$="-out"]')].filter((n) => n.textContent && !Object.values(kept).includes(n)).map((n) => [n, mdOf(n)]) : [];
     // hasta dónde se había bajado, en el panel y en cada resumen con su propio desplazamiento
     const scrolled = kept ? [el.health, el.healthBody.parentElement, ...el.healthBody.querySelectorAll('pre[id]')].filter((n) => n.scrollTop).map((n) => [n, n.scrollTop]) : [];
     const inKept = kept && [kept.cmp, kept.clash].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
@@ -3289,9 +3292,7 @@
       $('#cmp-out').replaceWith(kept.cmp);
       $('#hl-clash-out').replaceWith(kept.clash);
       clashBtn.disabled = kept.clashing;
-      if (kept.prs) $('#hl-prs-out')?.replaceWith(kept.prs); // qué archivo se guardó y si quedó algún PR afuera
       if (kept.pull && $(`[data-forkpr="${Number(kept.pull.dataset.pr)}"]`)) $('#hl-forkprs-out')?.replaceWith(kept.pull);
-      if (kept.issues) $('#hl-issues-out')?.replaceWith(kept.issues);
     }
     clashBtn.addEventListener('click', () => findClashes(data, clashBtn));
     setupCompare(data, kept);
@@ -3319,6 +3320,7 @@
     else if (news.length) el.healthLive.textContent = waiting.map((k) => t(k)).join(' '); // todos: llegan en dibujos seguidos y uno taparía al otro
     else if (statsWaiting.some((k) => !waiting.includes(k))) el.healthLive.textContent = ''; // ya no es cierto
     statsWaiting = waiting;
+    for (const [n, md] of said) if (mdOf(n) === md) document.getElementById(n.id)?.replaceWith(n); // con los resúmenes ya escritos
     if (inKept) inKept.focus({ preventScroll: true });
     else if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus({ preventScroll: !!kept }); // la fila que ya no está: el foco queda en el panel
     for (const [n, top] of scrolled) (n.isConnected ? n : document.getElementById(n.id) || n).scrollTop = top;
@@ -3493,25 +3495,29 @@
   /** Copiar y guardar un resumen como Markdown o como imagen: `id` es el prefijo de sus elementos y
       `image()` arma el canvas de la imagen. */
   function wireDigest(id, text, name, image, kind = 'semana') { // `kind`: la parte del nombre del archivo que dice qué es
-    const out = $(`#${id}-out`);
+    const say = (text) => $(`#${id}-out`) && ($(`#${id}-out`).textContent = text); // el que hay ahora: al rehacerse la salud, el de antes vuelve a su lugar
     $(`#${id}-md`).textContent = text;
     $(`#${id}-copy`).addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(text);
-        out.textContent = t('digest.copied');
+        say(t('digest.copied'));
       } catch {
         const range = document.createRange();
         range.selectNodeContents($(`#${id}-md`));
         const sel = getSelection();
         sel.removeAllRanges();
         sel.addRange(range); // sin permiso del portapapeles: queda seleccionado para copiar a mano
+        say(t('clone.copyFail'));
       }
     });
-    $(`#${id}-save`)?.addEventListener('click', () => GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), GB.snapshot.fileName(name, { ext: 'md', kind })));
+    const save = (blob, file) => {
+      GB.snapshot.download(blob, file);
+      say(t('health.saved', { file }));
+    };
+    $(`#${id}-save`)?.addEventListener('click', () => save(new Blob([text], { type: 'text/markdown' }), GB.snapshot.fileName(name, { ext: 'md', kind })));
     $(`#${id}-png`)?.addEventListener('click', () => {
       image().toBlob((b) => {
-        if (!b) return;
-        GB.snapshot.download(b, GB.snapshot.fileName(name, { kind }));
+        if (b) save(b, GB.snapshot.fileName(name, { kind }));
       }, 'image/png');
     });
   }

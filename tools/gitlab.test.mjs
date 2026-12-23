@@ -351,6 +351,8 @@ test('qué issues cierra una MR (ítem 301): los abiertos, con su enlace; una co
 test('merge trains (ítem 248): el puesto de cada MR entre las de su rama de destino y su estado, aunque la lista de MRs no cambie', async () => {
   const gl = project();
   gl.extra = { merge_trains_enabled: true };
+  gl.tokens.set('glpat-bueno', ['read_api']);
+  gl.expect = 'glpat-bueno';
   gl.mr(5, 'feature', 'main');
   gl.mr(6, 'feature', 'main');
   gl.mr(7, 'feature', 'prod');
@@ -391,6 +393,8 @@ test('merge trains (ítem 248): ni una consulta sin token, sin trenes en el proy
   for (const [extra, token, mrs] of [[{ merge_trains_enabled: true }, '', 1], [{ merge_trains_enabled: false }, 'glpat-bueno', 1], [{}, 'glpat-bueno', 1], [{ merge_trains_enabled: true }, 'glpat-bueno', 0]]) {
     const gl = project();
     gl.extra = extra;
+    gl.tokens.set('glpat-bueno', ['read_api']);
+    gl.expect = token || undefined;
     gl.trains = { body: [] };
     if (mrs) gl.mr(5, 'feature', 'main');
     const { src } = connect(gl, { token });

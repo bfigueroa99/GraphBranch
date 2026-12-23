@@ -6893,3 +6893,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1231 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 417, expansión: ítem 293 (Los hitos en el calendario, Salidas)
+
+### 2026-12-23 · Iteración 417 · Expansión · Salidas
+
+- **Capacidad nueva: los hitos con fecha en un `.ics`** (ítem 293 de la hoja de ruta). Desde la salud, un evento de todo el día por hito, con su avance y su enlace, para el calendario del equipo. Sin consultas nuevas: lo que la salud ya muestra. El identificador de cada hito no cambia, así que un archivo más nuevo trae los mismos eventos.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/ics.test.mjs` y un paso de «Hitos de GitHub en la salud» del smoke.
+- **Hallazgo de la revisión, corregido:** la app de escritorio solo guardaba imágenes, videos y .csv. Ahora también .ics, .md y .json, con una prueba que cruza lo que baja la página con lo que ella acepta.
+- README: la función, Pruebas, Límites y Estructura.
+- QA: el archivo bajado en Chromium y leído línea por línea; en un calendario de verdad no se abrió; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "ics calendar export icalendar" → descartada: bfigueroa99/skillsf99@cost-export (exporta costos, no fechas)
+- Guías: ninguna: es el formato del RFC 5545 en un archivo.
+- OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: la app de escritorio cancelaba el .ics sin decirlo (y, desde antes, los .md y .json de la bitácora y el resumen), y la salud leía la fecha del hito en la hora local. Sin cambiar: si hay más de 10 hitos, van los que la salud muestra, y ella ya dice cuántos faltan. · verificación=—
+- Reclamo: loop/417, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1236 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 418, expansión: ítem 292 (Práctica: un `rebase` con conflicto, Público)

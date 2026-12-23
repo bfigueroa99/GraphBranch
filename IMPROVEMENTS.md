@@ -460,22 +460,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 487 · Mantenimiento · Accesibilidad
-
-- **Arreglo: la marca de la brújula del vuelo 3D con el foco no se quita al girar**. Al girar, la marca que salía de vista se borraba aunque tuviera el foco del teclado, y el foco volvía al principio de la página. Ahora se queda hasta que lo suelta.
-- **Reproducción:** `node --test tools/valle.test.mjs` sin el cambio → «la marca con el foco del teclado no se quita al girar» falla.
-- **Hallazgos:** 1 nuevo, arreglado.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "keyboard focus loss" → descartada: bfigueroa99/skillsf99@accessibility-review (ya está en el repo: se siguió su parte de teclado)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `accessibility-engineering` (el recorrido con teclado: el foco nunca queda en un elemento borrado); se saltó `click-path-audit` (se leyó; en esta tanda se usa en la iteración donde calza)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
-- Orden: `--siguiente` daba Seguridad; se toma Accesibilidad, lo que sigue en la tanda de 50 que pidió Benjamin.
-- Reclamo: loop/487, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1373 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 488, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
-
 ### 2026-12-23 · Iteración 488 · Expansión · Análisis
 
 - **Capacidad nueva: los hitos abiertos de un repo de Codeberg** (ítem 346 de la hoja de ruta). Con su avance, su fecha y el enlace a su página, y sin nombrar un número que Forgejo no les da. La línea del total está en los 40 idiomas.
@@ -581,3 +565,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1379 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 495, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 495 · Mantenimiento · Rendimiento
+
+- **Arreglo: el sondeo de una carpeta local lanza dos procesos de git en vez de seis**. Cada 4 segundos se lanzaban seis procesos aunque nada cambiara. Lo que no cambia en la vida de la carpeta se pide una vez: con 564 ramas, de 89,0 ms a 48,1 ms por sondeo.
+- **Reproducción:** `node --test tools/rendimiento.test.mjs` sin el cambio → cuenta más de dos procesos por sondeo.
+- **Hallazgos:** 1 nuevo, arreglado. Con 20.000 commits y 400 ramas, la salud tarda 40 ms y el dibujo 66 ms: nada que arreglar.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "child process performance" → bfigueroa99/skillsf99@performance-optimization, consultada (es la que toca: medir antes, un cambio y medir igual)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `latency-critical-systems` (quitar los viajes de más es lo primero de su lista; se midió con el mismo repo antes y después); se saltó `cazar-bugs` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIO (la rama por defecto cambiaba si el remoto le había cambiado el nombre a la suya), corregido con su prueba · verificación=—
+- Orden: `--siguiente` daba Seguridad; se toma Rendimiento, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/495, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1380 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 496, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

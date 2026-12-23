@@ -7951,3 +7951,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1372 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 487, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 487 · Mantenimiento · Accesibilidad
+
+- **Arreglo: la marca de la brújula del vuelo 3D con el foco no se quita al girar**. Al girar, la marca que salía de vista se borraba aunque tuviera el foco del teclado, y el foco volvía al principio de la página. Ahora se queda hasta que lo suelta.
+- **Reproducción:** `node --test tools/valle.test.mjs` sin el cambio → «la marca con el foco del teclado no se quita al girar» falla.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "keyboard focus loss" → descartada: bfigueroa99/skillsf99@accessibility-review (ya está en el repo: se siguió su parte de teclado)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `accessibility-engineering` (el recorrido con teclado: el foco nunca queda en un elemento borrado); se saltó `click-path-audit` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba Seguridad; se toma Accesibilidad, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/487, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1373 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 488, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)

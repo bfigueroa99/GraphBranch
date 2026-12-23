@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Los tags de una carpeta de este equipo, en el grafo (ítem 351) ([#608](https://github.com/bfigueroa99/GraphBranch/pull/608))
+- Los tags de un repo de Bitbucket, en la nube o propio, en el grafo (ítem 350) ([#607](https://github.com/bfigueroa99/GraphBranch/pull/607))
+- Los tags de un repo de Codeberg o de un Forgejo propio, en el grafo (ítem 349) ([#606](https://github.com/bfigueroa99/GraphBranch/pull/606))
+- Perfiles: crear uno sin nombre dice qué falta ([#605](https://github.com/bfigueroa99/GraphBranch/pull/605))
 - Los tags de un proyecto de GitLab, en el grafo (ítem 348) ([#604](https://github.com/bfigueroa99/GraphBranch/pull/604))
 - Los issues para empezar a contribuir de un repo de Codeberg, en la salud (ítem 347) ([#603](https://github.com/bfigueroa99/GraphBranch/pull/603))
 - Los hitos abiertos de un repo de Codeberg, en la salud (ítem 346) ([#602](https://github.com/bfigueroa99/GraphBranch/pull/602))

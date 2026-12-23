@@ -751,6 +751,7 @@
       GB.graphShared.wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
       GB.graphShared.wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
       GB.graphShared.wireCopyButtons(this.tip, (sha) => this.ctx.linkTo(sha), () => (this.tipBox = null));
+      GB.graphShared.wireTranslate(this.tip, () => (this.tipBox = null));
 
       /* vectores de trabajo: el cuadro a cuadro no crea objetos */
       this.Y = new THREE.Vector3(0, 1, 0);

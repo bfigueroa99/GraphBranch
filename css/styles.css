@@ -3873,6 +3873,7 @@ kbd {
 .tip-prview,
 .tip-switch,
 .tip-copylink,
+.tip-translate,
 .tip-pin,
 .tip-view,
 .tip-more {
@@ -3891,17 +3892,20 @@ kbd {
 .tip-prview:hover,
 .tip-switch:hover,
 .tip-copylink:hover,
+.tip-translate:hover,
 .tip-pin:hover,
 .tip-view:hover,
 .tip-more:hover {
   background: var(--surface-2);
 }
 /* «Cargar más» mientras trae la historia, y la nota que dice qué pasó (siempre en la página: es una región viva) */
-.tip-more[aria-busy="true"] {
+.tip-more[aria-busy="true"],
+.tip-translate[aria-busy="true"] {
   cursor: progress;
   opacity: 0.6;
 }
 .tip-more-note {
+  overflow-wrap: anywhere;
   font-size: 12px;
   color: var(--ink-2);
 }

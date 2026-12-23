@@ -192,15 +192,19 @@
         rows.push(`<span class="tip-reviewers">${U.esc(tr('tip.reviewers', { list }))}</span>`);
       }
     }
+    // ítem 320: solo donde el navegador trae traductor; si ya se tradujo, la ficha rehecha lo conserva
+    const canTr = pin && !!GB.translate?.can() && !!U.firstLine(c.message);
+    const translated = canTr ? GB.translate.known(U.firstLine(c.message), i18n.locale) : null;
     return `
       <div class="tip-head">${U.avatarHTML(c.author, 22)}<span class="tip-author">${U.esc(c.author.name || tr('author.unknown'))}</span><span class="tip-time" title="${U.esc(U.fmtDateTime(c.date))}">${U.timeAgo(c.date)}</span></div>
       <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, (k) => tr('jira.open', { key: k })) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || ctx.linkTo || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
         ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
+        ${canTr ? `<button type="button" class="tip-translate" title="${U.esc(tr('tip.translateHelp'))}">${U.esc(tr('tip.translate'))}</button><span class="tip-more-note" role="status" dir="auto">${U.esc(translated || '')}</span>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
         ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${branch && U.safeUrl(ctx.codespace?.(branch)) ? `<a class="tip-link tip-codespace" href="${U.esc(U.safeUrl(ctx.codespace(branch)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.codespaceHelp'))}">${U.esc(tr('tip.codespace'))} ↗</a>` : ''}
@@ -317,6 +321,28 @@
       } catch {
         note.innerHTML = `<code dir="ltr">${U.esc(cmd)}</code>`;
       }
+      moved?.();
+    });
+  }
+
+  /** Conecta «Traducir» de la ficha de un commit (js/translate.js): la nota de al lado dice la traducción, que ya está en su idioma o
+      que el navegador no puede. Escribe el texto de la ficha, nunca HTML. */
+  function wireTranslate(tip, moved) {
+    const SAY = { same: 'tip.translateSame', again: 'tip.translateAgain', none: 'tip.translateNone' };
+    tip.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('.tip-translate');
+      if (!b || b.getAttribute('aria-busy') === 'true') return;
+      const note = b.nextElementSibling;
+      const text = tip.querySelector('.tip-msg').textContent;
+      b.setAttribute('aria-busy', 'true');
+      note.textContent = tr('tip.translateBusy');
+      moved?.();
+      const { locale } = i18n;
+      const got = await GB.translate.run(text, locale);
+      b.removeAttribute('aria-busy');
+      // si la ficha se rehízo mientras tanto, la nota es otra; si ya muestra otro commit, o la página cambió de idioma, no se escribe
+      const now = note.isConnected ? note : tip.querySelector('.tip-msg')?.textContent === text && tip.querySelector('.tip-translate')?.nextElementSibling;
+      if (now && locale === i18n.locale) now.textContent = got.state === 'ok' ? got.text : tr(SAY[got.state]);
       moved?.();
     });
   }
@@ -642,6 +668,7 @@
       wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
       wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
       wireCopyButtons(this.tip, (sha) => this.ctx.linkTo(sha), () => (this.tipBox = null));
+      wireTranslate(this.tip, () => (this.tipBox = null));
       this.bindGroups();
       this.bindKeys();
       this.bindMini();
@@ -2441,5 +2468,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

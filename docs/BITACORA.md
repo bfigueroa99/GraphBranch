@@ -7525,3 +7525,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1308 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 459, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 459 · Mantenimiento · Seguridad
+
+- **Hallazgos:** una revisión de seguridad de lo que cambió entre la 435 y la 458 no encontró XSS, fuga del token ni inyección; tres cosas de menor riesgo, corregidas. (1) `saveDownload` de `electron/main.js` cancelaba los `.patch` y los `.opml`, y la página decía que los había guardado: eso se corrigió en las iteraciones que los sumaron (458 y 453) antes de fusionarlas, y aquí entran la prueba y la e2e que lo vigilan. (2) `status` releía y armaba las reglas de `.gitignore` por cada archivo, dos veces: y un patrón con muchos `**/` crecía con el cuadrado de la ruta: un `?practice=` hecho para eso congelaba la pestaña unos 10 s. Las reglas se leen una vez por comando y cada pieza del patrón recorre el nombre una vez; de paso, `**/` acierta con un emoji en la ruta, que antes contaba mal. (3) `plain` de `tools/changelog.mjs` dejaba sin escapar el HTML de un título con corridas de acentos graves de distinto largo.
+- **Pendiente de `npm audit`:** sigue igual. `electron-builder` 26.18.0 y Electron 45.8.2 son las últimas (2026-12-23); 10 avisos, todos de lo que arma el instalador, y `npm audit --omit=dev` da 0.
+- **Pruebas que fallan sin el arreglo:** las de `node --test` de `gitsim` (cuántas veces lee las reglas y un patrón con 31 `**/`) y `changelog`. Se suman la de `electron` (toda extensión que la página guarda está en la lista de la app) y la e2e de escritorio de las descargas, que ya pasan con lo de la 453 y la 458.
+- De paso, `CHANGELOG.md` al día y «abrir el pull request» en tailandés con la palabra que usa el resto.
+- QA: la app de escritorio con Playwright guardó un `.patch` y un `.opml`; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "security review" → descartada: bfigueroa99/skillsf99@security-review (lista de chequeo para una API con base de datos; la revisión la hizo `omc-security-reviewer` con experimentos)
+- Guías: ninguna: no hay página nueva; de turno, de skillsf99, `security-and-hardening` (quién escribió cada texto que se procesa: las líneas de `.gitignore` de un ejercicio compartido y los títulos de los PR; es lo que esta iteración corrige); se saltó `product-lens` (es para decidir qué construir, y aquí la tarea ya estaba dada y es de seguridad)
+- OMC: plan=— · revisión=sí, `omc-security-reviewer` sobre la 435 a la 458 y un revisor del arreglo: 1 ALTA (el patrón con muchos `**/` seguía lento, también antes de este cambio) y 2 BAJA, corregidas; el arreglo se comparó con la versión anterior en 1,2 millones de rutas al azar · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/459, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1311 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 460, expansión: ítem 326 (Cómo citar un repo, Público)

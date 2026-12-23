@@ -6594,3 +6594,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1191 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 397, expansión: ítem 283 (Qué issues cierra cada PR, Datos)
+
+### 2026-12-23 · Iteración 397 · Expansión · Datos
+
+- **Capacidad nueva: qué issues cierra cada PR** (ítem 283 de la hoja de ruta). Con token, la ficha de la rama de un PR abierto de GitHub dice qué issues se cierran al fusionarlo, con su título y su enlace, y su fila del Launchpad lleva los números. Va en la consulta de PRs de siempre, una vez por minuto. Los textos, en los 40 idiomas.
+- **De paso:** un GitHub Enterprise al que le falte un campo de esa consulta sigue sin él; antes esto cubría solo la cola de fusión.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs tools/overview.test.mjs` y dos pasos del smoke (la demo y un repo simulado cuyo issue trae HTML en el título).
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: la ficha de un PR en la demo; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "linked issues pull request" → descartadas: bfigueroa99/skillsf99@sentry-debug-issue (issues de Sentry) y bfigueroa99/skillsf99@issue-review (revisa un issue contra el código)
+- Guías: ninguna: sigue al tamaño de cada PR (ítem 254).
+- OMC: plan=— · revisión=sí, junto con la 398, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 5 LOW, arreglados salvo uno (un fallo pasajero de GitHub borra la línea hasta un minuto) · verificación=—
+- Reclamo: loop/397, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1193 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 398, expansión: ítem 284 (Lo que falta publicar, Análisis)

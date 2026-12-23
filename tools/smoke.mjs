@@ -8418,6 +8418,7 @@ if (seccion('Alertas de Dependabot en la salud'))
   gh.repo('o/x'); // el token no puede leerlas: 403
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   const asked = [];
+  const analisis = [];
   const alerta = (n, severity, state = 'open') => ({
     number: n,
     state,
@@ -8435,6 +8436,12 @@ if (seccion('Alertas de Dependabot en la salud'))
       const body = u.pathname.endsWith('/views') ? { count: 12, uniques: 5, views: uno } : u.pathname.endsWith('/clones') ? { count: 0, uniques: 0, clones: [] } : [{ referrer: '<img src=x onerror="document.body.dataset.pwned=1">', count: 12, uniques: 5 }];
       return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     }
+    if (u.pathname === '/repos/o/d/code-scanning/alerts') {
+      // las del análisis del código (ítem 296); en o/x, el repo simulado contesta 404 sin decir por qué: sin permiso
+      analisis.push(u.search);
+      const una = (n, level, tool) => ({ number: n, state: 'open', rule: { id: 'regla-secreta', security_severity_level: level }, tool: { name: tool } });
+      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([una(1, 'high', 'CodeQL'), una(2, null, 'CodeQL'), una(3, 'low', '<img src=x onerror="document.body.dataset.pwned=1">')]) });
+    }
     if (!u.pathname.endsWith('/dependabot/alerts')) return gh.handle(r);
     asked.push({ path: u.pathname + u.search, auth: r.request().headers().authorization || '' });
     const headers = { 'access-control-allow-origin': '*' };
@@ -8450,6 +8457,8 @@ if (seccion('Alertas de Dependabot en la salud'))
     });
     const got = [await text('#hl-dependabot h3'), await text('#hl-dependabot-count')];
     if (JSON.stringify(got) !== JSON.stringify(['Seguridad: alertas de Dependabot', 'Abiertas: 10 — críticas: 1, altas: 2, medias: 4, bajas: 3'])) throw new Error(`la sección dice ${JSON.stringify(got)}`);
+    const codigo = await page.$$eval('#hl-codeScanning .hl-line, #hl-codeScanning a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | '));
+    if (codigo !== 'Abiertas: 6 — críticas: 0, altas: 1, medias: 2, bajas: 0 | Sin gravedad de seguridad: 3 | Herramientas: CodeQL (5) y zizmor (1)') throw new Error(`las del análisis del código en la demo (ítem 296): «${codigo}»`);
     if (await page.$('#hl-dependabot-link')) throw new Error('la demo, que no es un repo de GitHub, lleva un enlace');
     if (asked.length) throw new Error(`la demo consultó las alertas: ${JSON.stringify(asked)}`);
     await page.keyboard.press('Escape');
@@ -8468,13 +8477,16 @@ if (seccion('Alertas de Dependabot en la salud'))
     if (count !== 'Abiertas: 5 — críticas: 1, altas: 2, medias: 1, bajas: 1') throw new Error(`la cuenta dice ${JSON.stringify(count)} (la arreglada no cuenta)`);
     const link = await page.$eval('#hl-dependabot-link', (a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel, text: a.textContent }));
     if (link.href !== 'https://github.com/o/d/security/dependabot' || link.target !== '_blank' || !/noopener/.test(link.rel) || !/noreferrer/.test(link.rel) || link.text !== 'Ver las alertas en GitHub') throw new Error(`el enlace: ${JSON.stringify(link)}`);
+    await page.waitForSelector('#hl-codeScanning-link', { timeout: T(5000) });
+    const codigo = (await page.$$eval('#hl-codeScanning h3, #hl-codeScanning .hl-line, #hl-codeScanning a', (els) => els.map((e) => e.getAttribute('href') || e.textContent.replace(/[\u2068\u2069]/g, '')))).join(' | ');
+    if (codigo !== 'Seguridad: alertas de code scanning | Abiertas: 3 — críticas: 0, altas: 1, medias: 0, bajas: 1 | Sin gravedad de seguridad: 1 | Herramientas: CodeQL (2) y <img src=x onerror="document.body.datase (1) | https://github.com/o/d/security/code-scanning' || analisis.join() !== '?state=open&per_page=100') throw new Error(`las alertas del análisis del código (ítem 296): «${codigo}», ${JSON.stringify(analisis)}`);
     await page.waitForSelector('#hl-traffic .hl-row', { timeout: T(5000) });
     const visitas = (await page.$$eval('#hl-traffic .hl-line, #hl-traffic .hl-row', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')))).join(' | ');
     const hoy = new Date().toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     if (!visitas.startsWith('Visitas: 12 · únicas: 5 | Por día: 0 · 0 · ') || !visitas.includes(`, 12 (${hoy}) | Clones: 0 · únicos: 0 | <img src=x`)) throw new Error(`las visitas y los clones (ítem 288) de un repo de GitHub: «${visitas}»`);
     if (asked.length !== 1 || asked[0].path !== '/repos/o/d/dependabot/alerts?state=open&per_page=100' || asked[0].auth !== 'Bearer ghp_dependabot0123') throw new Error(`consultas: ${JSON.stringify(asked)}`);
     const html = await page.$eval('#health', (e) => e.innerHTML);
-    if (/paquete-secreto|GHSA|security\/dependabot\/\d|<img/.test(html)) throw new Error('el paquete o el aviso entraron a la página');
+    if (/paquete-secreto|regla-secreta|GHSA|security\/dependabot\/\d|<img/.test(html)) throw new Error('el paquete o el aviso entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('el aviso corrió código');
     await page.keyboard.press('Escape');
     await clickMas(page, '#health-btn');
@@ -8504,6 +8516,7 @@ if (seccion('Alertas de Dependabot en la salud'))
     await page.goto(`${base}/index.html?lang=es&repo=o/x&health=1`);
     await loaded(page);
     const denied = await page.waitForSelector('#health[open] #hl-dependabot-denied', { timeout: T(10000) });
+    if (!/no puede leer las alertas de code scanning.+«Code scanning alerts»/.test(await page.waitForSelector('#hl-codeScanning-denied', { timeout: T(5000) }).then((e) => e.textContent()))) throw new Error('sin análisis o sin permiso (ítem 296) no lo dice');
     if (await page.$('#hl-traffic')) throw new Error('sin permiso para las visitas (ítem 288), la sección salió igual');
     if (!/no puede leer las alertas de Dependabot.+«Dependabot alerts»/.test(await denied.textContent())) throw new Error(`sin permiso dice ${await denied.textContent()}`);
     if (asked.length !== before + 1 || asked.at(-1).path !== '/repos/o/x/dependabot/alerts?state=open&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
@@ -8519,6 +8532,7 @@ if (seccion('Alertas de Dependabot en la salud'))
     const hint = await page.waitForSelector('#health[open] #hl-dependabot-notoken', { timeout: T(10000) });
     if (!/^Con un token que pueda leer las alertas de Dependabot/.test(await hint.textContent())) throw new Error(`sin token dice ${await hint.textContent()}`);
     await page.waitForTimeout(500);
+    if (await page.$('#hl-codeScanning')) throw new Error('sin token, la sección del análisis del código salió igual');
     if (asked.length !== before + 1) throw new Error(`sin token se consultaron las alertas: ${JSON.stringify(asked.slice(before + 1))}`);
   }, { allow: /40[34]/ });
   await page.context().close();

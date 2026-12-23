@@ -7511,3 +7511,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1307 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 458, expansión: ítem 323 (Los cambios de un commit como parche, Salidas)
+
+### 2026-12-23 · Iteración 458 · Expansión · Salidas
+
+- **Capacidad nueva: un commit como parche** (ítem 323 de la hoja de ruta). En GitHub, el panel de los cambios baja el `.patch` que entiende `git am`, con una consulta al pulsarlo. No sale en un commit de fusión. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/github.test.mjs` y un paso nuevo en «Fijar una rama con el teclado» del smoke.
+- README: la función, Pruebas y Límites.
+- QA: la API de verdad respondió con un parche a un commit normal y con cuatro a uno de fusión; `git am` no se corrió. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git patch export" → descartada: bfigueroa99/skillsf99@cost-export (exporta costos, no commits)
+- Guías: ninguna: reusa `request` con `raw`, que ya leía texto; de turno, de skillsf99, `codebase-design` (dónde va la costura: la página pregunta `givesPatch` y pide `commitPatch`, y lo propio de GitHub queda en su fuente; sin cambio)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (el parche se rompía con un archivo que no está en UTF-8: ahora va byte por byte), 1 MEDIUM (J y K perdían el foco) y 4 LOW (2 de textos, arreglados; un commit vacío y el aviso de un commit que ya no se ve quedan) · verificación=—
+- Reclamo: loop/458, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1308 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 459, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

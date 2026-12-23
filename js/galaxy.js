@@ -907,7 +907,9 @@
         }
       }
       const date = g.nodes.get(G.sha)?.data?.commit?.date;
-      if (date) parts.push(U.timeAgo(date));
+      // la edad es la de la llegada: si cambiara con el reloj («hace 5 s», «hace 6 s»), el lector de pantalla leería todo otra vez
+      if (date && a.agoOf !== date) (a.agoOf = date), (a.ago = U.timeAgo(date)); // solo cambia si llega otro commit
+      if (date) parts.push(a.ago);
       const text = parts.join(' · ');
       if (this.el.aMeta.textContent !== text) this.el.aMeta.textContent = text;
       this.el.aEx.textContent = a.found ? tr('world.explored', { n: a.found.n, total: i18n.fmtNum(a.found.total) }) : '';
@@ -2542,6 +2544,7 @@
       this.el.chargeK.textContent = tr('galaxy.charging');
       this.el.lockHintText.textContent = tr('galaxy.jump');
       if (this.arrival) {
+        this.arrival.agoOf = null; // la edad, en el idioma nuevo
         this.el.aKick.textContent = tr(this.arrival.found ? 'galaxy.discovered' : 'galaxy.entering');
         this.renderArrival();
       }

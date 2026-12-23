@@ -1833,7 +1833,10 @@ if (seccion('Escritorio (1280×800)'))
     await page.waitForSelector('#textview:not([open])', { state: 'attached', timeout: T(3000) });
   }));
 
-  await step(page, 'filtro por ruta: atenúa los commits que no la tocaron, lo dice y se quita', async () => {
+  await step(page, 'filtro por ruta: atenúa los commits que no la tocaron, lo dice y se quita', () => quieta(page, async () => {
+    // si «salud del repo…» falló a mitad, su comparación de ramas sigue marcada y atenúa lo que no es de ella: con el filtro
+    // encima quedaba todo atenuado, y sin él también. Era la mitad del pendiente 1: las dos fallaban siempre juntas
+    await page.evaluate(() => [...document.querySelectorAll('#cmp-out .hl-row')].find((b) => /Quitar el resaltado|Clear the highlight/.test(b.textContent))?.click());
     await page.click('#view-2d');
     await page.click('#search-btn');
     await page.waitForSelector('#search[open]', { timeout: T(3000) });
@@ -1865,7 +1868,7 @@ if (seccion('Escritorio (1280×800)'))
     if (off.dim || off.mark) throw new Error('quitar el filtro no deja el grafo como estaba');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#search:not([open])', { state: 'attached', timeout: T(3000) });
-  });
+  }));
 
   await step(page, 'filtro por ruta: el grafo 3D también recibe la ruta y la suelta al quitarla', async () => {
     await page.click('#view-2d');
@@ -6877,17 +6880,27 @@ if (seccion('Galaxias: cortar un salto hiperespacial'))
       });
       mo.observe(g.wrap, { subtree: true, childList: true, characterData: true });
       const name = [...g.gx.gals.keys()].find((n) => n !== g.gx.focus?.name);
-      g.focusBranch(name);
-      await new Promise((r) => setTimeout(r, 4000));
+      // con el reloj de la app corriendo un día por segundo, la edad del último commit cambia mientras el rótulo está a la vista
+      const ago = GB.i18n.timeAgo;
+      const t0 = Date.now();
+      GB.i18n.timeAgo = (ms, now = Date.now()) => ago(ms, now + 86400 * (now - t0));
+      const tick = setInterval(() => g.gx.renderArrival(), 200);
+      try {
+        g.focusBranch(name);
+        await new Promise((r) => setTimeout(r, 4000));
+      } finally {
+        clearInterval(tick);
+        GB.i18n.timeAgo = ago;
+      }
       mo.disconnect();
-      return { name, out };
+      return { name, out: out.filter((t) => t.includes(name)), otras: out.filter((t) => !t.includes(name)), todo: out }; // la cámara puede pasar antes por otra galaxia
     });
     await page.click('#galaxy-btn');
-    const glyphs = said.out.filter((t) => /[▓▒░]/.test(t));
+    const glyphs = said.todo.filter((t) => /[▓▒░]/.test(t));
     if (glyphs.length) throw new Error(`se leyeron ${glyphs.length} versiones a medio descifrar, como «${glyphs[0]}»`);
     // una vez al llegar; puede sumar los planetas cuando llegan los archivos de la rama
     if (said.out.length > 3) throw new Error(`lo que se lee cambió ${said.out.length} veces: ${said.out.map((t) => `«${t}»`).join(', ')}`);
-    if (!said.out.some((t) => t.includes(said.name))) throw new Error(`no se lee el nombre de la galaxia (${said.name})`);
+    if (!said.out.length) throw new Error(`no se lee el nombre de la galaxia (${said.name}); se oyó: ${said.otras.join(', ')}`);
   });
 
   await step(page, 'cambiar de repo mientras cargan los archivos de una galaxia no los deja en el nuevo', async () => {
@@ -8957,12 +8970,15 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     await page.setViewportSize({ width: 1280, height: 800 });
   }, { allow: /404/ });
   await step(page, 'el Launchpad marca el PR en la cola con su lugar y su estado, también en su nombre accesible, y a 320 px en árabe no desborda', async () => {
+    await page.evaluate(() => localStorage.setItem('graphbranch:prsnooze', JSON.stringify({ 'o/q#99': 1 }))); // uno vencido hace mucho
     await page.goto(`${base}/index.html?lang=es&repo=o/q,o/a&all=1`);
     await loaded(page);
     const chip = await page.waitForSelector('#all-prs .ap-row[data-number="7"] .ap-queue', { timeout: T(20000) });
     const row = await page.$eval('#all-prs .ap-row[data-number="7"]', (b) => ({ label: b.getAttribute('aria-label'), group: b.closest('.ap-group').dataset.group }));
     if ((await chip.textContent()) !== 'En la cola de fusión: puesto 2 · esperando los checks') throw new Error(`la marca dice ${await chip.textContent()}`);
     if (!row.label.replace(/[\u2066\u2069]/g, '').endsWith('. En la cola de fusión: puesto 2 · esperando los checks. Cierra: #12, o/a#3, +3') || row.group !== 'approved') throw new Error(`la fila: ${JSON.stringify(row)}`);
+    const pospuestos = await page.evaluate(() => localStorage.getItem('graphbranch:prsnooze'));
+    if (pospuestos !== null) throw new Error(`un PR pospuesto y vencido sigue guardado: ${pospuestos}`);
     if (await page.$('#all-prs .ap-row[data-number="8"] .ap-queue')) throw new Error('el PR fuera de la cola lleva la marca');
     // el que choca con su base va en su grupo, aunque esté aprobado (ítem 268)
     const choca = await page.$eval('#all-prs .ap-row[data-number="8"]', (b) => [b.closest('.ap-group').dataset.group, b.closest('.ap-group').querySelector('.ap-gname').textContent]).catch(() => null);

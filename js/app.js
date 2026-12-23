@@ -1459,10 +1459,16 @@
   } catch {
     /* sin query string */
   }
-  /** Pospone un PR del Launchpad un día (o deja de posponerlo); se guarda por repo y número, sin el título, y lo vencido se
-      limpia al guardar. */
+  /** Pospone un PR del Launchpad un día (o deja de posponerlo); se guarda por repo y número, sin el título; lo vencido se
+      limpia al leer. */
+  function getPrSnoozes() {
+    const saved = U.store.get('prsnooze', null);
+    const live = GB.overview.liveSnoozes(saved);
+    if (saved && Object.keys(live).length !== Object.keys(saved).length) U.store.set('prsnooze', Object.keys(live).length ? live : null);
+    return live;
+  }
   function setPrSnooze(id, on) {
-    const m = GB.overview.liveSnoozes(U.store.get('prsnooze', {}));
+    const m = getPrSnoozes();
     if (on) m[id] = Date.now() + GB.overview.SNOOZE_MS;
     else delete m[id];
     U.store.set('prsnooze', Object.keys(m).length ? m : null);
@@ -1491,7 +1497,7 @@
       U.store.set('prpins', set.size ? [...set] : null);
       if (on) setPrSnooze(id, false); // fijar gana a posponer
     },
-    getSnoozes: () => GB.overview.liveSnoozes(U.store.get('prsnooze', {})),
+    getSnoozes: getPrSnoozes,
     onSnooze: (id, on) => {
       setPrSnooze(id, on);
       if (on) {

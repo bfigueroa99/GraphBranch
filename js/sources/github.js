@@ -128,6 +128,18 @@
       .map((w) => ({ time: w.week * 1000, days: w.days.map((n) => (Number.isFinite(n) && n > 0 ? n : 0)) }))
       .sort((a, b) => a.time - b.time)
       .slice(-53);
+  /** Las personas de `/stats/contributors` (`[{ author, total, weeks: [{ w: inicio en segundos, c: commits, … }] }]`, hasta 100, sin los
+      commits de fusión) como `[{ login, total, weeks: [[time, n], …] }]`, solo con las semanas en que tuvieron commits, de la
+      más vieja a la última (ítem 313). Una cuenta borrada llega sin autor y queda sin nombre; los bots no entran. */
+  const historyPeople = (list) =>
+    (Array.isArray(list) ? list : [])
+      .filter((p) => Array.isArray(p?.weeks) && p.author?.type !== 'Bot')
+      .map((p) => {
+        const weeks = p.weeks.filter((w) => Number.isFinite(w?.w) && w.w > 0 && Number.isFinite(w.c) && w.c > 0).map((w) => [w.w * 1000, w.c]);
+        return { login: typeof p.author?.login === 'string' ? p.author.login : '', total: weeks.reduce((s, [, n]) => s + n, 0), weeks: weeks.sort((a, b) => a[0] - b[0]) };
+      })
+      .filter((p) => p.total)
+      .sort((a, b) => b.total - a.total);
   /** La API de OpenSSF Scorecard (ítem 218): el puntaje ya calculado de un repo público de github.com (o, desde la fuente
       de GitLab, de gitlab.com: ítem 225), sin token y con CORS abierto. Es el único servidor que no es de GitHub al que
       habla esta fuente (y está en el CSP por eso). Cada proyecto es `{plataforma}/{dueño}/{repo}`. */
@@ -1089,6 +1101,16 @@
         `data.commitYear` = { state, weeks: [{ time, days }] }. */
     syncCommitYear() {
       return this.syncStats('commitYear', 'commit_activity', yearWeeks);
+    }
+
+    /** Quién hizo commits en toda la historia de la rama por defecto (`/stats/contributors`, ítem 313), con las mismas reglas:
+        `data.history` = { state, weeks: las personas, como las deja `historyPeople` }. La respuesta entera puede pesar megas (cada
+        persona trae todas las semanas del repo): no queda en la caché de ETag, aunque reabrir el panel
+        pasados 15 minutos la baje otra vez. */
+    async syncHistory() {
+      const ran = await this.syncStats('history', 'contributors', historyPeople);
+      this.etags.delete('stats-contributors');
+      return ran;
     }
 
     /** Una estadística por semana de GitHub en `data[field]`, con `weeks` = `map(respuesta)`. */

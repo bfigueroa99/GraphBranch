@@ -1424,6 +1424,50 @@ test('líneas por semana: una consulta al pedirlas (con ETag), el 202 queda «ca
   }
 });
 
+test('quién hizo commits en toda la historia (ítem 313): el 202 mientras se calcula, las personas por total y sin guardar la respuesta entera', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let res = { status: 202, body: {} };
+  gh.override = (path) => (path === '/repos/o/r/stats/contributors' ? res : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  assert.equal(await src.syncHistory(), true);
+  const now = Date.UTC(2026, 11, 20);
+  const view = () => plain(GB.health.compute(src.data, [], now).history);
+  assert.deepEqual(view(), { pending: true });
+  assert.equal(await src.syncHistory(), false, 'antes del minuto no se repite');
+  const week = (ago, c) => ({ w: now / 1000 - ago * 7 * 86400, a: 1, d: 1, c });
+  const who = (login, weeks, type = 'User') => ({ author: login && { login, type }, total: 999, weeks });
+  res = { status: 200, headers: { etag: '"h1"' }, body: [who('fuga', [week(200, 5), week(190, 0), week(180, 5)]), who('dependabot[bot]', [week(3, 50)], 'Bot'), who('ana', [week(2, 1), week(100, 40)]), who(null, [week(14, 2)]), who('nadie', [week(5, 0)]), who('mal', 'x'), null] };
+  src.lastPoll.history = Date.now() - 61000;
+  assert.equal(await src.syncHistory(), true);
+  const v = view();
+  assert.deepEqual([v.total, v.active], [3, 1], 'sin el bot ni quien no tiene commits');
+  assert.deepEqual(v.rows.map((r) => [r.login, r.total, r.first, r.url]), [
+    ['ana', 41, now - 697 * 864e5, 'https://github.com/o/r/commits?author=ana'],
+    ['fuga', 10, now - 1397 * 864e5, 'https://github.com/o/r/commits?author=fuga'],
+    ['', 2, now - 95 * 864e5, null],
+  ]);
+  assert.ok(v.rows.every((r) => r.last <= now && r.bars.length === 40));
+  assert.equal(v.rows[0].bars[20], 100, 'el tramo más alto de todos');
+  assert.equal(v.rows[1].bars[0], 13, 'en la misma escala que los demás');
+  assert.equal(v.rows[0].bars[39], 8, 'un solo commit ya se ve');
+  assert.equal(src.etags.has('stats-contributors'), false);
+  // un 202 después de tenerlas no las borra; un ritmo parejo sale parejo; una fecha futura o un repo de una semana no rompen nada
+  const only = (weeks) => ((src.data.history = { state: 'ok', weeks: [{ login: 'ana', total: 1, weeks }] }), view().rows[0]);
+  res = { status: 202, body: {} };
+  src.lastPoll.history = 0;
+  await src.syncHistory();
+  assert.equal(view().rows.length, 3);
+  for (const n of [50, 60, 100, 171]) assert.deepEqual([...new Set(only(Array.from({ length: n }, (_, i) => [now - (n - i) * 7 * 864e5, 10])).bars.slice(0, -1))], [100], `${n} semanas`);
+  assert.deepEqual(only([[now - 864e5, 1]]).bars, [100]);
+  const later = only([[now + 9e10, 1]]);
+  assert.ok(later.first <= later.last && later.last <= now);
+  src.host = 'gitlab';
+  src.lastPoll.history = 0;
+  assert.equal(await src.syncHistory(), false);
+});
+
 test('los commits por día del último año (ítem 310): una consulta, con el 202 mientras se calcula, y solo en GitHub', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

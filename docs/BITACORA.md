@@ -7075,3 +7075,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1251 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 429, expansión: ítem 306 (Los repos de la constelación en CSV, Escala)
+
+### 2026-12-23 · Iteración 429 · Expansión · Escala
+
+- **Capacidad nueva: comparar todos los repos seguidos en una hoja de cálculo** (ítem 306 de la hoja de ruta). «Guardar los repos (.csv)», en la constelación, baja una fila por repo con lo que ella ya sabe: último commit y último push, commits cargados, ramas, PRs e issues abiertos, estrellas y los commits sin publicar. Lo que no se sabe va vacío, no en cero. Sin consultas nuevas; los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/csv.test.mjs` (también con un nombre que empieza con `=`) y el paso de la constelación en «Varios repos a la vez» del smoke, que baja el archivo y lo lee.
+- README: la función, Pruebas y Límites.
+- Hoja: repuesta con 6 ítems (307 a 312), con sus fuentes en `docs/investigacion.md`. Réplica: paridad, sin pasada nueva.
+- QA: el archivo se leyó con un lector de CSV, no se abrió en una hoja de cálculo real; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "csv export spreadsheet" → descartada: bfigueroa99/skillsf99@cost-export (exporta costos a Prometheus, no filas de una tabla)
+- Guías: ninguna: usa `js/csv.js`, que ya escapa las fórmulas.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (con un token que no ve los PRs decía 0 en vez de vacío) y 3 LOW (una página entera de PRs sin avisar, el repo vacío, el último push de una organización seguida), arreglados · verificación=—
+- Reclamo: loop/429, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1252 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 430, expansión: ítem 307 (Coautores de un commit, Datos)

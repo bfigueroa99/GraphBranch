@@ -786,6 +786,8 @@ GB.i18n.define('ar', {
   'health.milestonesMore': 'في GitHub {n} مفتوحة: هذه الـ{shown} ذات أقرب تاريخ استحقاق.',
   'health.milestonesMany': 'في GitHub أكثر من {n} مفتوحة: هذه الـ{shown} ذات أقرب تاريخ استحقاق.',
   'health.milestonesError': 'تعذّرت قراءة المعالم. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
+  'health.milestonesIcs': 'حفظ التواريخ في تقويم (.ics)',
+  'health.milestonesIcsDone': 'المراحل المحفوظة ({n}): {file}',
   'health.discussions': 'نقاشات بلا إجابة',
   'health.discussionsOldest': 'هذه أقدم {shown}.',
   'health.discussionsZero': 'لا يوجد نقاش أسئلة ينتظر إجابة.',

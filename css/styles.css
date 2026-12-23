@@ -6858,6 +6858,13 @@ html.tv .agk-btn {
   min-width: 0;
   max-width: 100%;
 }
+/* un botón con un texto largo se parte en dos líneas antes que salirse del panel (la salud a 320 px) */
+.sr-row .btn {
+  height: auto;
+  min-height: 34px;
+  max-width: 100%;
+  white-space: normal;
+}
 .sr-list {
   margin: 0;
   padding: 0;

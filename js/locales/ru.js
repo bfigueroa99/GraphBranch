@@ -703,6 +703,8 @@ GB.i18n.define('ru', {
   'health.milestonesMore': 'На GitHub открытых вех: {n}; здесь {shown} с ближайшим сроком.',
   'health.milestonesMany': 'На GitHub открытых вех больше {n}; здесь {shown} с ближайшим сроком.',
   'health.milestonesError': 'Не удалось получить вехи. Попробуем снова, когда вы в следующий раз откроете эту панель.',
+  'health.milestonesIcs': 'Сохранить даты в календарь (.ics)',
+  'health.milestonesIcsDone': 'Сохранённые вехи ({n}): {file}',
   'health.discussions': 'Обсуждения без ответа',
   'health.discussionsOldest': 'Это {shown} самых старых.',
   'health.discussionsZero': 'Ни одно обсуждение-вопрос не ждёт ответа.',

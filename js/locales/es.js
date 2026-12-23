@@ -687,6 +687,8 @@ GB.i18n.define('es', {
   'health.milestonesMore': 'En GitHub hay {n} abiertos: aquí van los {shown} de fecha más cercana.',
   'health.milestonesMany': 'En GitHub hay más de {n} abiertos: aquí van los {shown} de fecha más cercana.',
   'health.milestonesError': 'No se pudieron leer los hitos. Se vuelve a intentar la próxima vez que abras este panel.',
+  'health.milestonesIcs': 'Guardar las fechas en un calendario (.ics)',
+  'health.milestonesIcsDone': 'Hitos guardados ({n}): {file}',
   'health.discussions': 'Discusiones sin respuesta',
   'health.discussionsOldest': 'Aquí van las {shown} más viejas.',
   'health.discussionsZero': 'Ninguna discusión de preguntas espera respuesta.',

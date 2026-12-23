@@ -193,12 +193,13 @@ function openOutside(url) {
   }
 }
 
-/** Las imágenes (PNG y SVG) y los videos que guarda la página (Guardar imagen y grabar el Replay, js/snapshot.js) y los commits en
-    .csv (js/csv.js, que deja como texto las celdas que serían fórmulas) van a la carpeta de descargas sin preguntar, como
+/** Las imágenes (PNG y SVG) y los videos que guarda la página (Guardar imagen y grabar el Replay, js/snapshot.js), los commits en
+    .csv (js/csv.js, que deja como texto las celdas que serían fórmulas), los hitos en .ics y los textos en .md y .json (la
+    bitácora, el resumen, el diagrama Mermaid) van a la carpeta de descargas sin preguntar, como
     en un navegador, y sin pisar otro con el mismo nombre. Cualquier otra descarga se cancela: la página no tiene por qué bajar nada más. */
 function saveDownload(ev, item) {
   const name = item.getFilename();
-  if (!item.getURL().startsWith(`blob:${ORIGIN}/`) || !/^[\w.-]+\.(png|svg|webm|mp4|csv)$/.test(name)) return item.cancel();
+  if (!item.getURL().startsWith(`blob:${ORIGIN}/`) || !/^[\w.-]+\.(png|svg|webm|mp4|csv|ics|md|json)$/.test(name)) return item.cancel();
   const dir = app.getPath('downloads');
   const ext = path.extname(name);
   let file = path.join(dir, name);

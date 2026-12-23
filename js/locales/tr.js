@@ -687,6 +687,8 @@ GB.i18n.define('tr', {
   'health.milestonesMore': 'GitHub’da {n} açık var: burada tarihi en yakın {shown} tanesi.',
   'health.milestonesMany': 'GitHub’da {n} taneden fazla açık var: burada tarihi en yakın {shown} tanesi.',
   'health.milestonesError': 'Kilometre taşları okunamadı. Bu paneli bir sonraki açışınızda yeniden denenecek.',
+  'health.milestonesIcs': 'Tarihleri takvime kaydet (.ics)',
+  'health.milestonesIcsDone': 'Kaydedilen kilometre taşları ({n}): {file}',
   'health.discussions': 'Yanıtsız tartışmalar',
   'health.discussionsOldest': 'En eski {shown} tanesi bunlar.',
   'health.discussionsZero': 'Yanıt bekleyen soru tartışması yok.',

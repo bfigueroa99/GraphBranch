@@ -6775,3 +6775,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1210 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 409, expansión: ítem 305 (Horas sin avisos, Plataformas)
+
+### 2026-12-23 · Iteración 409 · Expansión · Plataformas
+
+- **Capacidad nueva: horas sin avisos** (ítem 305 de la hoja de ruta). En Ajustes se elige desde y hasta qué hora no suena nada, no habla la voz ni llegan notificaciones del sistema, también si cruza la medianoche; la misma hora en las dos es el día entero. Lo que pase queda en el panel y en la cuenta del título. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/util.test.mjs tools/feed.test.mjs` y un paso de la sección «Avisos en voz alta» del smoke.
+- README: la función, Pruebas y Límites.
+- QA: la captura de Ajustes en español, y la sección en Chromium; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "quiet hours do not disturb notifications" → descartada: bfigueroa99/skillsf99@unified-notifications-ops (enruta avisos entre servicios, no un horario en la página)
+- Guías: ninguna: es un horario de dos campos.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (el Replay de ambiente del modo TV sonaba igual, y guardar las horas junto con un token nuevo se saltaba la importación) y 5 LOW, arreglados salvo uno que el navegador ya impide · verificación=—
+- Reclamo: loop/409, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1212 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…», «la salud dice qué ramas ya entraron en main y copia el comando que la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 410, expansión: ítem 287 (Práctica: `worktree`, Público)

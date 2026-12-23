@@ -744,6 +744,8 @@ GB.i18n.define('he', {
   'health.milestonesMore': 'ב-GitHub יש {n} פתוחות: אלה {shown} עם תאריך היעד הקרוב ביותר.',
   'health.milestonesMany': 'ב-GitHub יש יותר מ-{n} פתוחות: אלה {shown} עם תאריך היעד הקרוב ביותר.',
   'health.milestonesError': 'לא ניתן היה לקרוא את אבני הדרך. ננסה שוב בפעם הבאה שתפתח את החלונית.',
+  'health.milestonesIcs': 'שמירת התאריכים ביומן (.ics)',
+  'health.milestonesIcsDone': 'אבני דרך שנשמרו ({n}): {file}',
   'health.discussions': 'דיונים ללא תשובה',
   'health.discussionsOldest': 'אלה {shown} הוותיקים ביותר.',
   'health.discussionsZero': 'אין דיון שאלה שממתין לתשובה.',

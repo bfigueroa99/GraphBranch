@@ -281,6 +281,8 @@ GB.i18n.define('ro', {
   'tip.unpin': 'Anulați fixarea pentru <code>{branch}</code>',
   'tip.hide': 'Ascunde <code>{branch}</code>',
   'tip.solo': 'Arată doar <code>{branch}</code>',
+  'tip.copyLink': 'Copiază linkul către acest commit',
+  'commit.notInView': 'Commitul {sha} din link nu este vizibil: nu este printre cele încărcate sau îl ascunde un filtru.',
   'tip.switch': 'Copiază <code>{cmd}</code>',
   'tip.more': 'Încarcă mai mult istoric pentru <code>{branch}</code>',
   'tip.moreDone': 'S-a încărcat mai mult istoric',

@@ -277,6 +277,8 @@ GB.i18n.define('hu', {
   'tip.unpin': 'Kitűzés megszüntetése: <code>{branch}</code>',
   'tip.hide': '<code>{branch}</code> elrejtése',
   'tip.solo': 'Csak <code>{branch}</code> mutatása',
+  'tip.copyLink': 'Hivatkozás másolása erre a commitra',
+  'commit.notInView': 'A hivatkozásban szereplő {sha} commit nem látszik: nincs a betöltöttek között, vagy egy szűrő elrejti.',
   'tip.switch': '<code>{cmd}</code> másolása',
   'tip.more': 'További előzmények betöltése: <code>{branch}</code>',
   'tip.moreDone': 'További előzmények betöltve',

@@ -277,6 +277,8 @@ GB.i18n.define('hi', {
   'tip.unpin': 'अनपिन करें: <code>{branch}</code>',
   'tip.hide': '<code>{branch}</code> छिपाएँ',
   'tip.solo': 'केवल <code>{branch}</code> दिखाएँ',
+  'tip.copyLink': 'इस कमिट का लिंक कॉपी करें',
+  'commit.notInView': 'लिंक का कमिट {sha} दिख नहीं रहा: वह लोड किए गए कमिट में नहीं है, या कोई फ़िल्टर उसे छिपा रहा है।',
   'tip.switch': '<code>{cmd}</code> कॉपी करें',
   'tip.more': '<code>{branch}</code> का और इतिहास लोड करें',
   'tip.moreDone': 'और इतिहास लोड हुआ',

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ctx = vm.createContext({ window: { GB: {} } });
+const ctx = vm.createContext({ window: { GB: {} }, URL });
 vm.runInContext(readFileSync(join(root, 'js', 'search.js'), 'utf8'), ctx, { filename: 'search.js' });
 const S = ctx.window.GB.search;
 const plain = (x) => JSON.parse(JSON.stringify(x)); // fuera del contexto de vm, para comparar con deepEqual
@@ -271,6 +271,22 @@ test('prParam lee ?pr= de la URL: un entero positivo, con o sin #; todo lo demá
   assert.equal(S.prParam(q('pr=%20 7 ')), 7);
   for (const bad of ['pr=', 'pr=0x1', 'pr=-3', 'pr=1.5', 'pr=abc', 'pr=1234567890', 'pr=<b>1</b>']) assert.equal(S.prParam(q(bad)), 0, bad);
   assert.equal(S.prParam(null), 0);
+});
+
+test('el enlace a un commit (ítem 269): ?commit= lee un sha, bySha lo encuentra si es uno solo, y commitUrl solo lleva el servidor propio del repo', () => {
+  const q = (s) => new URLSearchParams(s);
+  assert.equal(S.commitParam(q('commit=ABC1234')), 'abc1234');
+  assert.equal(S.commitParam(q('commit=%20' + 'a'.repeat(40) + '%20')), 'a'.repeat(40));
+  for (const bad of ['', 'commit=', 'commit=abc123', 'commit=main', 'commit=<b>1234567', 'commit=' + 'a'.repeat(65)]) assert.equal(S.commitParam(q(bad)), '', bad);
+  assert.equal(S.commitParam(null), '');
+  const shas = ['abc1234f', 'abc1234e', 'def56789', 'def5678'];
+  assert.equal(S.bySha(shas, 'abc1234f'), 'abc1234f');
+  assert.equal(S.bySha(shas, 'abc1234'), '', 'dos empiezan así: no adivina');
+  assert.equal(S.bySha(shas, 'def5678'), 'def5678', 'el entero gana a uno más largo');
+  assert.equal(S.bySha(shas, 'def5'), '');
+  assert.equal(S.bySha(shas, '0000000'), '');
+  assert.equal(S.commitUrl('https://x.io/app/index.html?repo=c/d&author=ana&tv=1#z', 'o/r', 'abc1234f'), 'https://x.io/app/index.html?repo=o%2Fr&commit=abc1234f');
+  assert.equal(S.commitUrl('https://x.io/?gitlab=https://git.acme.com&api=https://otro&lang=ar', 'gitlab:g/p', 'abc1234f', ['gitlab', 'https://git.acme.com']), 'https://x.io/?gitlab=https%3A%2F%2Fgit.acme.com&repo=gitlab%3Ag%2Fp&commit=abc1234f');
 });
 
 test('columnText arma «Autor · fecha» para las columnas del grafo 2D, con lo que falte', () => {

@@ -277,6 +277,8 @@ GB.i18n.define('sv', {
   'tip.unpin': 'Sluta fästa <code>{branch}</code>',
   'tip.hide': 'Dölj <code>{branch}</code>',
   'tip.solo': 'Visa bara <code>{branch}</code>',
+  'tip.copyLink': 'Kopiera länk till den här commiten',
+  'commit.notInView': 'Commit {sha} från länken syns inte: den finns inte bland de inlästa, eller så döljer ett filter den.',
   'tip.switch': 'Kopiera <code>{cmd}</code>',
   'tip.more': 'Läs in mer historik för <code>{branch}</code>',
   'tip.moreDone': 'Mer historik har lästs in',

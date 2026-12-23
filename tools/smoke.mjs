@@ -6267,6 +6267,51 @@ if (seccion('Fijar una rama con el teclado'))
     if (cmd !== `git fetch origin && git switch ${rama}`) throw new Error('copió ' + cmd);
     await page.keyboard.press('Escape');
   });
+  await step(page, 'el enlace a un commit (ítem 269): la ficha lo copia, abrirlo deja ese commit a la vista con su ficha, en 2D y en 3D, y uno que no está lo dice', async () => {
+    await page.evaluate(() => (window.__copiado = []));
+    await openBranchTip(page, '.tip-copylink');
+    await page.click('#graph .tip .tip-copylink');
+    await page.waitForFunction(() => window.__copiado.length === 1 && document.querySelector('#graph .tip .tip-copylink + [role=status]').textContent, null, { timeout: T(3000) });
+    const [enlace, sha] = await page.evaluate(() => [window.__copiado[0], document.querySelector('#graph .tip .tip-copylink').dataset.sha]);
+    if (enlace !== `${base}/index.html?repo=o%2Ff&commit=${sha}`) throw new Error('copió ' + enlace);
+    for (const [vista, boton] of [['#graph', '#view-2d'], ['#graph3d', '#view-3d']]) {
+      await page.click(boton); // la vista se recuerda
+      await page.goto(`${enlace.replace(sha, sha.slice(0, 7))}&lang=es`);
+      await loaded(page);
+      const v = await page.waitForFunction((s) => {
+        const tip = document.querySelector(`${s} .tip.pinned:not([hidden])`);
+        return tip && { sha: tip.querySelector('.tip-copylink')?.dataset.sha, foco: tip === document.activeElement };
+      }, vista, { timeout: T(15000) }).then((h) => h.jsonValue()).catch(() => null);
+      if (v?.sha !== sha || !v.foco) throw new Error(`${vista}: el enlace dejó ${JSON.stringify(v)} y era ${sha}`);
+    }
+    await page.click('#view-2d');
+    await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=0000000`);
+    await loaded(page);
+    await page.waitForFunction(() => /El commit 0000000 del enlace no está a la vista/.test(document.querySelector('#toasts')?.textContent || ''), null, { timeout: T(15000) }).catch(() => {
+      throw new Error('no avisó que el commit del enlace no está');
+    });
+    if (await page.$('#graph .tip.pinned:not([hidden])')) throw new Error('abrió la ficha de otro commit');
+    gh.repo('o/otro');
+    // con la vista conjunta recordada, el enlace muestra el commit con todas las acciones de su ficha, y lo recordado queda
+    await page.evaluate(() => localStorage.setItem('graphbranch:all', 'true'));
+    await page.goto(`${base}/index.html?lang=es&repo=o/f&repo=o/otro&commit=${sha}`);
+    await loaded(page);
+    await page.waitForSelector('#graph .tip.pinned:not([hidden]) .tip-copylink', { timeout: T(15000) }).catch(() => {
+      throw new Error('con «Todos» recordado, el enlace no abrió la ficha con sus acciones');
+    });
+    // en la extensión de VS Code la dirección de la página lleva la clave de su servidor local: se copia la de la web
+    await page.evaluate(() => { window.__copiado = []; window.__niega = false; window.GBSessionSecrets = true; Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ writeText: async (x) => void window.__copiado.push(x) }) }); });
+    await page.click('#graph .tip .tip-copylink');
+    await page.waitForFunction(() => window.__copiado.length === 1, null, { timeout: T(3000) });
+    const web = await page.evaluate(() => { delete window.GBSessionSecrets; return window.__copiado[0]; });
+    if (web !== `https://bfigueroa99.github.io/GraphBranch/?repo=o%2Ff&commit=${sha}`) throw new Error('en VS Code copió ' + web);
+    // al pasar a otro repo, el commit sale de la dirección y no se busca ahí
+    await page.click('#repo-tabs .rt:last-of-type .rt-main');
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has('commit'), null, { timeout: T(5000) });
+    const st = await page.evaluate(() => ({ all: localStorage.getItem('graphbranch:all'), aviso: document.querySelector('#toasts').textContent }));
+    if (st.all !== 'true' || /no está a la vista/.test(st.aviso)) throw new Error('después del enlace: ' + JSON.stringify(st));
+    await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
+  });
   await page.context().close();
 }
 

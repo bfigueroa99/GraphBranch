@@ -3728,6 +3728,7 @@ kbd {
 }
 .tip-prview,
 .tip-switch,
+.tip-copylink,
 .tip-pin,
 .tip-view,
 .tip-more {
@@ -3745,6 +3746,7 @@ kbd {
 }
 .tip-prview:hover,
 .tip-switch:hover,
+.tip-copylink:hover,
 .tip-pin:hover,
 .tip-view:hover,
 .tip-more:hover {

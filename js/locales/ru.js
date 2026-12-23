@@ -287,6 +287,8 @@ GB.i18n.define('ru', {
   'tip.unpin': 'Открепить <code>{branch}</code>',
   'tip.hide': 'Скрыть <code>{branch}</code>',
   'tip.solo': 'Показать только <code>{branch}</code>',
+  'tip.copyLink': 'Скопировать ссылку на этот коммит',
+  'commit.notInView': 'Коммит {sha} из ссылки не виден: его нет среди загруженных или его скрывает фильтр.',
   'tip.switch': 'Копировать <code>{cmd}</code>',
   'tip.more': 'Загрузить ещё историю <code>{branch}</code>',
   'tip.moreDone': 'Загружена ещё история',

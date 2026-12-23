@@ -277,6 +277,8 @@ GB.i18n.define('ja', {
   'tip.unpin': '<code>{branch}</code> のピン留めを解除',
   'tip.hide': '<code>{branch}</code> を非表示',
   'tip.solo': '<code>{branch}</code> だけ表示',
+  'tip.copyLink': 'このコミットへのリンクをコピー',
+  'commit.notInView': 'リンクのコミット {sha} は表示されていません。読み込み済みに含まれていないか、フィルターで隠れています。',
   'tip.switch': '<code>{cmd}</code> をコピー',
   'tip.more': '<code>{branch}</code> の履歴をさらに読み込む',
   'tip.moreDone': '履歴をさらに読み込みました',

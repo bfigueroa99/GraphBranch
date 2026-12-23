@@ -277,6 +277,8 @@ GB.i18n.define('ms', {
   'tip.unpin': 'Nyahsemat <code>{branch}</code>',
   'tip.hide': 'Sembunyikan <code>{branch}</code>',
   'tip.solo': 'Tunjuk <code>{branch}</code> sahaja',
+  'tip.copyLink': 'Salin pautan ke commit ini',
+  'commit.notInView': 'Commit {sha} daripada pautan tidak kelihatan: ia tiada antara yang dimuatkan, atau disembunyikan penapis.',
   'tip.switch': 'Salin <code>{cmd}</code>',
   'tip.more': 'Muatkan lebih banyak sejarah <code>{branch}</code>',
   'tip.moreDone': 'Lebih banyak sejarah dimuatkan',

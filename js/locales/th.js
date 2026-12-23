@@ -277,6 +277,8 @@ GB.i18n.define('th', {
   'tip.unpin': 'เลิกปักหมุด <code>{branch}</code>',
   'tip.hide': 'ซ่อน <code>{branch}</code>',
   'tip.solo': 'แสดงเฉพาะ <code>{branch}</code>',
+  'tip.copyLink': 'คัดลอกลิงก์ไปยังคอมมิตนี้',
+  'commit.notInView': 'ไม่เห็นคอมมิต {sha} จากลิงก์: ไม่อยู่ในรายการที่โหลดไว้ หรือถูกตัวกรองซ่อนไว้',
   'tip.switch': 'คัดลอก <code>{cmd}</code>',
   'tip.more': 'โหลดประวัติของ <code>{branch}</code> เพิ่ม',
   'tip.moreDone': 'โหลดประวัติเพิ่มแล้ว',

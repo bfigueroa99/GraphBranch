@@ -347,6 +347,8 @@ GB.i18n.define('ar', {
   'tip.unpin': 'إلغاء تثبيت <code>{branch}</code>',
   'tip.hide': 'إخفاء <code>{branch}</code>',
   'tip.solo': 'عرض <code>{branch}</code> فقط',
+  'tip.copyLink': 'نسخ رابط هذا الإيداع',
+  'commit.notInView': 'الإيداع {sha} الوارد في الرابط غير ظاهر: ليس ضمن المحمّلة أو يخفيه مرشّح.',
   'tip.switch': 'نسخ <code>{cmd}</code>',
   'tip.more': 'تحميل المزيد من سجل <code>{branch}</code>',
   'tip.moreDone': 'تم تحميل المزيد من السجل',

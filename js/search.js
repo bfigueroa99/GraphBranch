@@ -280,6 +280,35 @@
     return m ? Number(m[1]) : 0;
   }
 
+  /** El commit que pide la URL (?commit=<sha>, entero o sus primeras 7 letras o más): en minúsculas; '' si no hay o no es uno. */
+  function commitParam(q) {
+    const v = q && typeof q.get === 'function' ? q.get('commit') : null;
+    const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
+    return /^[0-9a-f]{7,64}$/.test(s) ? s : '';
+  }
+
+  /** El sha de `shas` (un iterable) que empieza así; '' si ninguno, o si más de uno. */
+  function bySha(shas, prefix) {
+    let found = '';
+    for (const sha of shas) {
+      if (sha === prefix) return sha;
+      if (!sha.startsWith(prefix)) continue;
+      if (found) return '';
+      found = sha;
+    }
+    return found;
+  }
+
+  /** El enlace que abre `repo` con el commit `sha` a la vista, sobre la dirección `base`, sin nada de la consulta que traía
+      (los filtros de quien lo copia, sus otros repos). `server`: `[parámetro, dirección]` del servidor propio del repo. */
+  function commitUrl(base, repo, sha, server = null) {
+    const url = new URL(base);
+    url.search = '';
+    url.hash = '';
+    for (const [k, v] of [...(server ? [server] : []), ['repo', repo], ['commit', sha]]) url.searchParams.set(k, v);
+    return url.href;
+  }
+
   /** La persona que pide la URL (?author=ana): recortada, sin caracteres de control, de hasta 100; '' si no hay. */
   function authorParam(q) {
     const v = q && typeof q.get === 'function' ? q.get('author') : null;
@@ -311,5 +340,5 @@
     return [sha, who, when];
   }
 
-  GB.search = { columnParts, columnText, authors, authorParam, branchViewParam, byAuthor, byBranches, firstParent, firstParentParam, limitBranches, find, mount, pathParam, prParam, queryParam, withOpenPr, LIMIT };
+  GB.search = { columnParts, columnText, authors, authorParam, branchViewParam, byAuthor, byBranches, bySha, commitParam, commitUrl, firstParent, firstParentParam, limitBranches, find, mount, pathParam, prParam, queryParam, withOpenPr, LIMIT };
 })((window.GB = window.GB || {}));

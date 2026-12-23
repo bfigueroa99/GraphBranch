@@ -277,6 +277,8 @@ GB.i18n.define('ko', {
   'tip.unpin': '<code>{branch}</code> 고정 해제',
   'tip.hide': '<code>{branch}</code> 숨기기',
   'tip.solo': '<code>{branch}</code>만 보기',
+  'tip.copyLink': '이 커밋 링크 복사',
+  'commit.notInView': '링크의 커밋 {sha}이(가) 보이지 않습니다. 불러온 커밋에 없거나 필터가 숨기고 있습니다.',
   'tip.switch': '<code>{cmd}</code> 복사',
   'tip.more': '<code>{branch}</code> 기록 더 불러오기',
   'tip.moreDone': '기록을 더 불러왔습니다',

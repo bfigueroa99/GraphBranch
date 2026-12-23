@@ -277,6 +277,8 @@ GB.i18n.define('id', {
   'tip.unpin': 'Lepas sematan <code>{branch}</code>',
   'tip.hide': 'Sembunyikan <code>{branch}</code>',
   'tip.solo': 'Tampilkan hanya <code>{branch}</code>',
+  'tip.copyLink': 'Salin tautan ke commit ini',
+  'commit.notInView': 'Commit {sha} dari tautan tidak terlihat: tidak ada di antara yang dimuat, atau disembunyikan filter.',
   'tip.switch': 'Salin <code>{cmd}</code>',
   'tip.more': 'Muat riwayat <code>{branch}</code> lainnya',
   'tip.moreDone': 'Riwayat lainnya dimuat',

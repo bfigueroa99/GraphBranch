@@ -277,6 +277,8 @@ GB.i18n.define('de', {
   'tip.unpin': '<code>{branch}</code> nicht mehr anheften',
   'tip.hide': '<code>{branch}</code> ausblenden',
   'tip.solo': 'Nur <code>{branch}</code> zeigen',
+  'tip.copyLink': 'Link zu diesem Commit kopieren',
+  'commit.notInView': 'Commit {sha} aus dem Link ist nicht zu sehen: Er ist nicht unter den geladenen, oder ein Filter blendet ihn aus.',
   'tip.switch': '<code>{cmd}</code> kopieren',
   'tip.more': 'Mehr Verlauf von <code>{branch}</code> laden',
   'tip.moreDone': 'Mehr Verlauf geladen',

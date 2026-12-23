@@ -46,6 +46,7 @@
   const POLL_MS = 20000; // entre ciclos
   const PULLS_MS = 40000; // entre consultas de PRs
   const PAGE = 50; // tope del servidor por página
+  const RELEASES = 10; // cada release trae todos sus archivos
   const MAX_PAGES = 10; // ramas listadas como mucho: 500
   const TREE_PAGES = 20; // páginas del árbol como mucho: 20.000 archivos
   const FIRST_MS = 1500;
@@ -493,6 +494,18 @@
       if (data.encoding !== 'base64' || (data.size > 0 && !data.content)) return { tooLarge: true };
       const { text, binary } = U.b64decode(data.content);
       return { text, binary, sha: data.sha };
+    }
+
+    /* ---------- salud del repo ---------- */
+
+    /** Los lenguajes del repo (ítem 345, `data.languages`), al abrir la salud: la misma ruta y la misma forma que GitHub, en bytes. */
+    syncLanguages() {
+      return this.askForHealth('languages', '/languages', GB.GitHubSource.health.languagesOf);
+    }
+
+    /** Las descargas de los últimos releases (ítem 345, `data.downloads`), al abrir la salud. */
+    syncDownloads() {
+      return this.askForHealth('downloads', `/releases?draft=false&limit=${RELEASES}`, GB.GitHubSource.health.downloadsOf);
     }
 
     /** Un commit que deja el archivo con `text`: PUT con su sha si existía, POST si es nuevo. */

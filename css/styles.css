@@ -109,6 +109,9 @@
   --line: #212b28;
   --line-strong: #33403b;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  /* lo que sale de otra variable se vuelve a decir: en `.space` llegaría ya resuelto con los colores del tema claro */
+  --info: var(--ink-2);
+  --ag0: var(--ink-3);
   --good: #0ca30c;
   --warn: #fab219;
   --bad: #e05252;
@@ -133,6 +136,64 @@
   --nebula: 7%;
   --vignette: rgb(0 0 0 / 0.38);
   color-scheme: dark;
+}
+
+/* más contraste (ítem 278): quien lo pide en su sistema (`prefers-contrast: more`) ve el texto secundario y los estados a 7:1 o
+   casi, los bordes, las líneas y las ramas muertas a 3:1 o más, y las ramas vivas a 4:1 o más sobre el grafo, en los dos temas. Los colores de
+   rama guardan su matiz: solo se oscurecen los que en claro no llegaban. Con los colores forzados del sistema mandan esos. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root {
+    --ink: #000000;
+    --ink-2: #26302c;
+    --ink-3: #36413d;
+    --line: #7c8883;
+    --line-strong: #54605b;
+    --good: #005c00;
+    --warn: #6e4800;
+    --bad: #a31515;
+    --s1: #1f63b8;
+    --s2: #b84310;
+    --s3: #0b7a55;
+    --s4: #8f5f00;
+    --s5: #c43d78;
+    --s6: #007a00;
+    --s8: #c42f2f;
+    --ghost: #76837e;
+    --ag3: #44700d;
+    --ag4: #a91fba;
+    --ag5: #8a5206;
+    --ag6: #0a7590;
+    --ag8: #625a76;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #ffffff;
+    --ink-2: #dbe3df;
+    --ink-3: #b9c4bf;
+    --line: #66756f;
+    --line-strong: #93a29c;
+    --good: #4fd04f;
+    --warn: #ffc940;
+    --bad: #ff8a8a;
+    --s6: #1f9a1f;
+    --ghost: #7b8a85;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root[data-theme="dark"],
+  .space {
+    --ink: #ffffff;
+    --ink-2: #dbe3df;
+    --ink-3: #b9c4bf;
+    --line: #66756f;
+    --line-strong: #93a29c;
+    --good: #4fd04f;
+    --warn: #ffc940;
+    --bad: #ff8a8a;
+    --s6: #1f9a1f;
+    --ghost: #7b8a85;
+  }
 }
 
 /* ---------- base ---------- */
@@ -1926,6 +1987,11 @@ kbd {
   color: #1a1300;
   font: 700 10px/16px var(--font-ui);
   text-align: center;
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .trophy-count {
+    color: var(--surface); /* con más contraste, --warn es oscuro en claro y claro en oscuro: la superficie contrasta en los dos */
+  }
 }
 .game-strip {
   display: flex;

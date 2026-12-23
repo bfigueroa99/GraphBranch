@@ -7059,6 +7059,48 @@ if (seccion('Foco de los campos de texto y colores forzados (Contraste alto)'))
         if (r.estilo !== 'solid' || r.ancho < 2) throw new Error(`${input} con el foco: su caja queda con contorno «${r.estilo} ${r.ancho}px»`);
       }
     });
+    if (forcedColors === 'none')
+      await step(page, 'con más contraste en el sistema (prefers-contrast: more), el texto secundario, los bordes y las ramas del 2D contrastan más, en claro y en oscuro, sin recargar', async () => {
+        await page.goto(`${base}/index.html?lang=es`);
+        await loaded(page);
+        await page.click('#view-2d');
+        await page.waitForFunction(() => [...document.querySelectorAll('svg .edge')].some((e) => e.checkVisibility()), null, { timeout: T(20000) });
+        const mide = async (media) => {
+          await page.emulateMedia(media);
+          await transitionsDone(page);
+          return page.evaluate(() => {
+            const cv = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+            const lum = (c) => {
+              cv.fillStyle = c;
+              cv.fillRect(0, 0, 1, 1);
+              const [r, g, b] = [...cv.getImageData(0, 0, 1, 1).data].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const raiz = getComputedStyle(document.documentElement);
+            const v = (n) => raiz.getPropertyValue(n).trim();
+            const razon = (a, b) => ((x, y) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05))(lum(a), lum(b));
+            const peor = (nombres) => Math.min(...nombres.flatMap((n) => ['--bg', '--surface', '--surface-2'].map((f) => razon(v(n), v(f)))));
+            const trazos = new Set([...document.querySelectorAll('svg .edge')].map((e) => getComputedStyle(e).stroke));
+            GB.palette.ensure(24);
+            const p = document.body.appendChild(document.createElement('i'));
+            const nuevos = Array.from({ length: 16 }, (_, i) => ((p.className = `c${i + 9}`), getComputedStyle(p).getPropertyValue('--c').trim()));
+            p.remove();
+            return {
+              texto: peor(['--ink-2', '--ink-3']),
+              borde: peor(['--line', '--line-strong', '--ghost']),
+              ramas: peor([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--s${n}`)),
+              trofeos: ((cs) => razon(cs.color, cs.backgroundColor))(getComputedStyle(document.querySelector('.trophy-count'))),
+              grafo: Math.min(...[...trazos].map((c) => razon(c, v('--surface')))),
+              nuevos: Math.min(...nuevos.map((c) => razon(c, v('--surface')))),
+            };
+          });
+        };
+        for (const colorScheme of ['light', 'dark']) {
+          const [antes, mas] = [await mide({ colorScheme, contrast: 'no-preference' }), await mide({ colorScheme, contrast: 'more' })];
+          if (!(antes.borde < 2 && mas.texto >= 7 && mas.borde >= 3 && mas.ramas >= 4 && mas.grafo >= 3 && mas.nuevos >= 4 && mas.trofeos >= 4.5)) throw new Error(`${colorScheme}: antes ${JSON.stringify(antes)}, con más contraste ${JSON.stringify(mas)}`);
+        }
+        await page.emulateMedia({ colorScheme: null, contrast: null });
+      });
     if (forcedColors === 'active')
       await step(page, 'con colores forzados: la vista elegida y un botón pulsado se distinguen de los de al lado', async () => {
         await page.evaluate(() => document.querySelector('#pause-btn').getAttribute('aria-pressed') !== 'true' && document.querySelector('#pause-btn').click());

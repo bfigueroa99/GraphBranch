@@ -6395,3 +6395,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1168 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 384, expansión: ítem 272 (Issues para empezar a contribuir, Público)
+
+### 2026-12-23 · Iteración 384 · Expansión · Público
+
+- **Capacidad nueva: por dónde empezar a contribuir** (ítem 272 de la hoja de ruta). La salud de un repo de GitHub lista hasta 8 issues abiertos con la etiqueta `good first issue`, los más nuevos primero y sin los PRs que la API mezcla, cada uno con su enlace, y si hay más, el enlace a todos. Es una consulta al abrir el panel, no más de una cada 15 minutos; sin ninguno, no sale. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, los issues con la API simulada, y el paso de la demo en «Hitos de GitHub en la salud» del smoke.
+- README: Salud del repo, Pruebas y Límites.
+- QA: la demo en claro y oscuro, a 320 px; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "good first issue contributors" → descartadas: bfigueroa99/skillsf99@sentry-debug-issue (errores de Sentry) y bfigueroa99/skillsf99@issue-review (revisa un issue, no los lista)
+- Guías: ninguna: sigue a las otras secciones de la salud con una consulta (ítems 262 y 271).
+- OMC: plan=— · revisión=con la del ítem 271, en la iteración 382 (8 hallazgos, 7 arreglados, 1 dicho; 0 CRITICAL y 0 HIGH), de un revisor en subagente en los dos ejes · verificación=—
+- Reclamo: loop/384, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1170 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 385, expansión: ítem 274 (Los commits en CSV, Salidas)

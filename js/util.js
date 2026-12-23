@@ -438,15 +438,19 @@ window.GB = window.GB || {};
   const NOT_THEME = new Set(['tv-idle']);
   const themeClasses = (s) => new Set(String(s || '').split(/\s+/).filter((c) => c && !NOT_THEME.has(c)));
 
+  /** ¿Pide más contraste el sistema? (ítem 278; con los colores forzados mandan los del sistema) */
+  const CONTRAST = '(prefers-contrast: more) and (forced-colors: none)';
+  U.moreContrast = () => !!window.matchMedia?.(CONTRAST).matches;
+
   /**
-   * Avisa cuando cambia el tema: el del sistema, `data-theme` o una clase de <html> que pueda
+   * Avisa cuando cambia el tema: el del sistema, su contraste, `data-theme` o una clase de <html> que pueda
    * cambiar colores. Lo que no cambia nada (reescribir la misma clase, tv-idle) no avisa: el modo TV
    * toca tv-idle en cada movimiento del ratón y releer el tema redibuja el grafo entero.
    * Devuelve con qué dejar de avisar (el 3D que se desecha al perder su contexto de WebGL).
    */
   U.onThemeChange = (fn) => {
-    const system = window.matchMedia?.('(prefers-color-scheme: dark)');
-    system?.addEventListener?.('change', fn);
+    const system = ['(prefers-color-scheme: dark)', CONTRAST].map((q) => window.matchMedia?.(q));
+    for (const m of system) m?.addEventListener?.('change', fn);
     const root = document.documentElement;
     const watch = new MutationObserver((list) => {
       const now = themeClasses(root.className);
@@ -459,7 +463,7 @@ window.GB = window.GB || {};
     });
     watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
     return () => {
-      system?.removeEventListener?.('change', fn);
+      for (const m of system) m?.removeEventListener?.('change', fn);
       watch.disconnect();
     };
   };

@@ -1116,7 +1116,7 @@
       let hex = this.colors[key];
       if (!hex) {
         const n = Number(/^c(\d+)$/.exec(key)?.[1]);
-        hex = this.colors[key] = n > GB.palette.base ? GB.palette.hex(n, this.dark) : this.colors.ghost;
+        hex = this.colors[key] = n > GB.palette.base ? GB.palette.hex(n, this.dark, GB.U.moreContrast()) : this.colors.ghost;
       }
       return hex;
     }

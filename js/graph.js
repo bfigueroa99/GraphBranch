@@ -182,7 +182,7 @@
       if (pr?.size) rows.push(`<span class="tip-prsize">${U.esc(tr('pr.size', { size: U.prSizeText(pr.size) }))}</span>`); // ítem 254
       // claves de Jira (ítem 244) del nombre de la rama y del título de su PR que el mensaje no trae ya enlazadas
       const jiraKeys = ctx.jira && GB.jira ? GB.jira.keys(branch, pr?.title).filter((k) => !GB.jira.keys(U.firstLine(c.message)).includes(k)) : [];
-      if (jiraKeys.length) rows.push(`<span class="tip-jira">Jira: ${GB.jira.links(jiraKeys, ctx.jira, (k) => tr('jira.open', { key: k }))}</span>`);
+      if (jiraKeys.length) rows.push(`<span class="tip-jira">${U.esc(GB.jira.tracker(ctx.jira) || 'Jira')}: ${GB.jira.links(jiraKeys, ctx.jira, GB.jira.opens(ctx.jira, tr))}</span>`);
       // ítem 260: con la ficha abierta (no al pasar el puntero), una consulta dice por delante y por detrás; ver fillAhead
       if (pin && ctx.canAhead?.(branch)) rows.push(`<span class="tip-ahead" role="status" data-branch="${U.esc(branch)}">${U.esc(tr('tip.aheadBusy'))}</span>`);
       // ítem 261: en la de la rama por defecto, qué la protege; escondida hasta saberlo, porque muchas no tienen reglas (ver fillRules)
@@ -201,7 +201,7 @@
     const translated = canTr ? GB.translate.known(U.firstLine(c.message), i18n.locale) : null;
     return `
       <div class="tip-head">${U.avatarHTML(c.author, 22)}<span class="tip-author">${U.esc(c.author.name || tr('author.unknown'))}</span><span class="tip-time" title="${U.esc(U.fmtDateTime(c.date))}">${U.timeAgo(c.date)}</span></div>
-      <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, (k) => tr('jira.open', { key: k })) : U.esc(U.firstLine(c.message))}</p>
+      <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, GB.jira.opens(ctx.jira, tr)) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
       ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">

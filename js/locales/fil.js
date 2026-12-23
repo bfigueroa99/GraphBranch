@@ -558,6 +558,7 @@ GB.i18n.define('fil', {
   'settings.bbdcTokenHelp': 'Para sa sarili mong Bitbucket Data Center o Server: isang personal o HTTP access token na may pahintulot magbasa. Karamihan sa mga server ay hindi nagpapabasa nang hindi nagsa-sign in.',
   'settings.jira': 'Jira site ng repository na ito',
   'settings.jiraHelp': 'Sa address ng Jira ng repository na ito (https://your-team.atlassian.net o sarili ninyo), nagiging link sa kanilang issue ang mga Jira key gaya ng ABC-123 sa mga mensahe ng commit, pamagat ng pull request at pangalan ng branch. Link lang ang binubuo: walang ipinapadala sa Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack o ibang tracker na may ganitong mga key? I-paste ang address ng alinman sa mga issue nito.',
   'jira.open': 'Buksan ang {key} sa Jira',
   'settings.bbdcTokenWhere': 'Sa browser na ito lang naka-imbak ang token, hiwalay sa iba at nakatali sa {host}: doon lang ito ipinapadala.',
   'settings.bbdcTokenWhereKeychain': 'Sa computer na ito lang naka-imbak ang token, naka-encrypt gamit ang keychain ng system at nakatali sa {host}: doon lang ito ipinapadala.',

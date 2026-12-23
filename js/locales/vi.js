@@ -557,6 +557,7 @@ GB.i18n.define('vi', {
   'settings.bbdcTokenHelp': 'Cho Bitbucket Data Center hoặc Server của riêng bạn: một token truy cập cá nhân hoặc HTTP có quyền đọc. Hầu hết máy chủ không cho đọc khi chưa đăng nhập.',
   'settings.jira': 'Trang Jira của kho này',
   'settings.jiraHelp': 'Với địa chỉ Jira của kho này (https://nhom-ban.atlassian.net hoặc máy chủ riêng), các khóa Jira như ABC-123 trong thông điệp commit, tiêu đề pull request và tên nhánh trở thành liên kết tới vấn đề của chúng. Chỉ tạo liên kết: không gửi gì tới Jira.',
+  'settings.trackerHelp': 'Dùng Linear, YouTrack hay công cụ khác có mã như thế này? Dán địa chỉ của một issue bất kỳ trong đó.',
   'jira.open': 'Mở {key} trong Jira',
   'settings.bbdcTokenWhere': 'Token chỉ được lưu trong trình duyệt này, tách riêng với các token khác và gắn với {host}: chỉ được gửi đến đó.',
   'settings.bbdcTokenWhereKeychain': 'Token chỉ được lưu trên máy tính này, được mã hóa bằng chuỗi khóa của hệ thống và gắn với {host}: chỉ được gửi đến đó.',

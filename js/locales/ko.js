@@ -557,6 +557,7 @@ GB.i18n.define('ko', {
   'settings.bbdcTokenHelp': '직접 운영하는 Bitbucket Data Center 또는 Server용: 읽기 권한이 있는 개인 또는 HTTP 액세스 토큰. 대부분의 서버는 로그인하지 않으면 읽을 수 없습니다.',
   'settings.jira': '이 저장소의 Jira 사이트',
   'settings.jiraHelp': '이 저장소의 Jira 주소(https://your-team.atlassian.net 또는 자체 서버)를 넣으면 커밋 메시지, 풀 리퀘스트 제목, 브랜치 이름에 있는 ABC-123 같은 Jira 키가 해당 이슈로 가는 링크가 됩니다. 링크만 만들 뿐 Jira로는 아무것도 보내지 않습니다.',
+  'settings.trackerHelp': 'Linear, YouTrack 등 이런 키를 쓰는 다른 트래커인가요? 그 이슈 중 하나의 주소를 붙여 넣으세요.',
   'jira.open': 'Jira에서 {key} 열기',
   'settings.bbdcTokenWhere': '토큰은 이 브라우저에만, 다른 토큰과 따로 {host}에 묶여 저장되며 그곳으로만 전송됩니다.',
   'settings.bbdcTokenWhereKeychain': '토큰은 이 컴퓨터에만, 시스템 키체인으로 암호화되고 {host}에 묶여 저장되며 그곳으로만 전송됩니다.',

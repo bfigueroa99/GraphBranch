@@ -565,6 +565,7 @@ GB.i18n.define('ro', {
   'settings.bbdcTokenHelp': 'Pentru propriul Bitbucket Data Center sau Server: un token de acces personal sau HTTP cu permisiune de citire. Majoritatea serverelor nu permit citirea fără autentificare.',
   'settings.jira': 'Site-ul Jira al acestui depozit',
   'settings.jiraHelp': 'Cu adresa Jira a acestui depozit (https://echipa-ta.atlassian.net sau unul propriu), cheile Jira precum ABC-123 din mesajele commiturilor, titlurile pull requesturilor și numele ramurilor devin linkuri spre problema lor. Se construiește doar linkul: nimic nu se trimite către Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack sau alt instrument cu astfel de chei? Lipește adresa oricăruia dintre tichetele lui.',
   'jira.open': 'Deschide {key} în Jira',
   'settings.bbdcTokenWhere': 'Tokenul este păstrat doar în acest browser, separat de celelalte și legat de {host}: este trimis doar acolo.',
   'settings.bbdcTokenWhereKeychain': 'Tokenul este păstrat doar pe acest computer, criptat cu breloul de chei al sistemului și legat de {host}: este trimis doar acolo.',

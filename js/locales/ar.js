@@ -656,6 +656,7 @@ GB.i18n.define('ar', {
   'settings.bbdcTokenHelp': 'لخادم Bitbucket Data Center أو Server خاص بك: رمز وصول شخصي أو HTTP بصلاحية القراءة. معظم الخوادم لا تسمح بالقراءة دون تسجيل الدخول.',
   'settings.jira': 'موقع Jira لهذا المستودع',
   'settings.jiraHelp': 'مع عنوان Jira لهذا المستودع (https://your-team.atlassian.net أو خادمك الخاص)، تصبح مفاتيح Jira مثل ABC-123 في رسائل الإيداعات وعناوين طلبات السحب وأسماء الفروع روابط إلى مشكلاتها. يُنشأ الرابط فقط: لا يُرسل شيء إلى Jira.',
+  'settings.trackerHelp': 'هل تستخدم Linear أو YouTrack أو متتبعًا آخر بمفاتيح كهذه؟ الصق عنوان أي مشكلة من مشكلاته.',
   'jira.open': 'فتح {key} في Jira',
   'settings.bbdcTokenWhere': 'يُحفظ الرمز في هذا المتصفح فقط، منفصلًا عن غيره ومرتبطًا بـ {host}: ولا يُرسل إلا إليه.',
   'settings.bbdcTokenWhereKeychain': 'يُحفظ الرمز على هذا الحاسوب فقط، مشفّرًا بسلسلة مفاتيح النظام ومرتبطًا بـ {host}: ولا يُرسل إلا إليه.',

@@ -568,6 +568,7 @@ GB.i18n.define('cs', {
   'settings.bbdcTokenHelp': 'Pro vlastní Bitbucket Data Center nebo Server: osobní nebo HTTP přístupový token s oprávněním ke čtení. Většina serverů bez přihlášení nic číst nenechá.',
   'settings.jira': 'Web Jiry pro tento repozitář',
   'settings.jiraHelp': 'S adresou Jiry tohoto repozitáře (https://vas-tym.atlassian.net nebo vlastní) se klíče Jiry jako ABC-123 ve zprávách commitů, názvech pull requestů a názvech větví stanou odkazy na svůj úkol. Sestaví se jen odkaz: do Jiry se nic neodesílá.',
+  'settings.trackerHelp': 'Linear, YouTrack nebo jiný nástroj s podobnými klíči? Vložte adresu kteréhokoli jeho úkolu.',
   'jira.open': 'Otevřít {key} v Jiře',
   'settings.bbdcTokenWhere': 'Token se ukládá jen v tomto prohlížeči, odděleně od ostatních a vázaný na {host}: posílá se jen tam.',
   'settings.bbdcTokenWhereKeychain': 'Token se ukládá jen v tomto počítači, šifrovaný klíčenkou systému a vázaný na {host}: posílá se jen tam.',

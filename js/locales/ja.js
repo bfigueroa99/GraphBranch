@@ -557,6 +557,7 @@ GB.i18n.define('ja', {
   'settings.bbdcTokenHelp': '自前の Bitbucket Data Center または Server 用:読み取り権限のある個人用または HTTP アクセストークン。ほとんどのサーバーはサインインしないと読み取れません。',
   'settings.jira': 'このリポジトリの Jira サイト',
   'settings.jiraHelp': 'このリポジトリの Jira のアドレス（https://your-team.atlassian.net または自前のもの）を入れると、コミットメッセージ、プルリクエストのタイトル、ブランチ名にある ABC-123 のような Jira キーがその課題へのリンクになります。リンクを作るだけで、Jira には何も送りません。',
+  'settings.trackerHelp': 'Linear、YouTrack など、このようなキーを使うほかのトラッカーなら、課題のどれかのアドレスを貼り付けてください。',
   'jira.open': '{key} を Jira で開く',
   'settings.bbdcTokenWhere': 'トークンはこのブラウザーにだけ、ほかのトークンとは別に {host} に結び付けて保存され、そこにだけ送信されます。',
   'settings.bbdcTokenWhereKeychain': 'トークンはこのコンピューターにだけ、システムのキーチェーンで暗号化し {host} に結び付けて保存され、そこにだけ送信されます。',

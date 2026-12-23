@@ -557,6 +557,7 @@ GB.i18n.define('hu', {
   'settings.bbdcTokenHelp': 'Saját Bitbucket Data Centerhez vagy Serverhez: személyes vagy HTTP hozzáférési token olvasási joggal. A legtöbb szerver bejelentkezés nélkül nem enged olvasni.',
   'settings.jira': 'A tároló Jira-webhelye',
   'settings.jiraHelp': 'A tároló Jirájának címével (https://csapatod.atlassian.net vagy saját) a commitüzenetekben, a pull requestek címében és az ágak nevében szereplő Jira-kulcsok, mint az ABC-123, a saját feladatukra mutató hivatkozások lesznek. Csak a hivatkozás készül el: a Jirának semmi sem megy el.',
+  'settings.trackerHelp': 'Linear, YouTrack vagy más, hasonló kulcsokat használó rendszer? Illeszd be bármelyik feladatának címét.',
   'jira.open': '{key} megnyitása a Jirában',
   'settings.bbdcTokenWhere': 'A token csak ebben a böngészőben tárolódik, a többitől külön és a(z) {host} címhez kötve: csak oda kerül elküldésre.',
   'settings.bbdcTokenWhereKeychain': 'A token csak ezen a gépen tárolódik, a rendszer kulcstartójával titkosítva és a(z) {host} címhez kötve: csak oda kerül elküldésre.',

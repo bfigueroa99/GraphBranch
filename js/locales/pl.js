@@ -568,6 +568,7 @@ GB.i18n.define('pl', {
   'settings.bbdcTokenHelp': 'Do własnego Bitbucket Data Center lub Server: osobisty lub HTTP token dostępu z prawem odczytu. Większość serwerów nie pozwala czytać bez zalogowania.',
   'settings.jira': 'Witryna Jiry tego repozytorium',
   'settings.jiraHelp': 'Z adresem Jiry tego repozytorium (https://twoj-zespol.atlassian.net lub własnym) klucze Jiry takie jak ABC-123 w komunikatach commitów, tytułach pull requestów i nazwach gałęzi stają się linkami do swojego zgłoszenia. Tworzony jest tylko link: nic nie jest wysyłane do Jiry.',
+  'settings.trackerHelp': 'Linear, YouTrack lub inne narzędzie z takimi kluczami? Wklej adres dowolnego zgłoszenia.',
   'jira.open': 'Otwórz {key} w Jirze',
   'settings.bbdcTokenWhere': 'Token jest przechowywany tylko w tej przeglądarce, osobno od pozostałych i powiązany z {host}: jest wysyłany tylko tam.',
   'settings.bbdcTokenWhereKeychain': 'Token jest przechowywany tylko na tym komputerze, zaszyfrowany pękiem kluczy systemu i powiązany z {host}: jest wysyłany tylko tam.',

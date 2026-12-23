@@ -557,6 +557,7 @@ GB.i18n.define('es', {
   'settings.bbdcTokenHelp': 'Para un Bitbucket Data Center o Server propio: un token de acceso personal o HTTP con permiso de lectura. La mayoría de los servidores no dejan leer sin iniciar sesión.',
   'settings.jira': 'Sitio de Jira de este repositorio',
   'settings.jiraHelp': 'Con la dirección del Jira de este repositorio (https://tu-equipo.atlassian.net o uno propio), las claves de Jira como ABC-123 en los mensajes de los commits, los títulos de los pull requests y los nombres de las ramas enlazan a su issue. Solo se arma el enlace: no se envía nada a Jira.',
+  'settings.trackerHelp': '¿Linear, YouTrack u otro con claves como estas? Pega la dirección de cualquiera de sus issues.',
   'jira.open': 'Abrir {key} en Jira',
   'settings.bbdcTokenWhere': 'El token se guarda solo en este navegador, aparte de los demás y atado a {host}: se envía únicamente ahí.',
   'settings.bbdcTokenWhereKeychain': 'El token se guarda solo en este equipo, cifrado con el llavero del sistema y atado a {host}: se envía únicamente ahí.',

@@ -557,6 +557,7 @@ GB.i18n.define('zh-Hans', {
   'settings.bbdcTokenHelp': '用于你自己的 Bitbucket Data Center 或 Server:具有读取权限的个人或 HTTP 访问令牌。大多数服务器不登录就无法读取。',
   'settings.jira': '此仓库的 Jira 站点',
   'settings.jiraHelp': '填写此仓库的 Jira 地址（https://your-team.atlassian.net 或自建的）后，提交信息、拉取请求标题和分支名中像 ABC-123 这样的 Jira 键会变成指向其事务的链接。只生成链接，不会向 Jira 发送任何内容。',
+  'settings.trackerHelp': '使用 Linear、YouTrack 或其他带有此类键的跟踪工具？粘贴其中任意一个问题的地址即可。',
   'jira.open': '在 Jira 中打开 {key}',
   'settings.bbdcTokenWhere': '令牌只保存在此浏览器中,与其他令牌分开并绑定到 {host}:只会发送到那里。',
   'settings.bbdcTokenWhereKeychain': '令牌只保存在这台电脑上,用系统钥匙串加密并绑定到 {host}:只会发送到那里。',

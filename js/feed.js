@@ -264,7 +264,7 @@
           <span class="act-meta">${metaParts.join('<span class="sep" aria-hidden="true">·</span>')}</span>
         </span>`;
       // claves de Jira (ítem 244) del título, del detalle y de la rama, con el sitio de su repo: enlaces fuera del botón
-      const jira = where ? GB.jira.links(GB.jira.keys(titleOf(a), detailOf(a), a.ref || a.branch), where, (k) => t('jira.open', { key: k })) : '';
+      const jira = where ? GB.jira.links(GB.jira.keys(titleOf(a), detailOf(a), a.ref || a.branch), where, GB.jira.opens(where, t)) : '';
       li.innerHTML =
         (focusable
           ? `<button type="button" class="act-main" title="${U.esc(t('feed.locate'))}">${inner}</button>`

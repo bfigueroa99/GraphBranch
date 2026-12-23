@@ -35,6 +35,17 @@ resultados, y marca las que el repo ya tiene.
   «Cambio de maquinaria: las skills de skillsf99», R5 no acepta otro «no aplica», una skill de afuera sin lo que dio
   el catálogo ni la plantilla sin llenar.
 
+## Skill de turno: una del catálogo en cada iteración
+
+Además de las fijas, cada iteración usa una del catálogo de skillsf99, la que
+hace más que este loop no usa: `python3 "$SKILLSF99/loop/loop.py" rotar .` la nombra, con su ruta y
+con qué mirar. Se lee entera y se usa: para encontrar el trabajo si está por elegir dentro de lo que
+tocó, o para mirar el diff antes del PR si ya está dado. Lo que encuentre de más va a la lista de
+pendientes del loop, no a este cambio. Queda en el cuerpo de un commit de la iteración
+(`Skill-de-turno: <nombre>`, y `Skill-de-turno-saltada: <nombre> (<motivo>)` por cada una que no
+calzó) y en la viñeta `- Guías:`. Sin skillsf99 a mano, o si la orden sale 3, se sigue sin ella y se
+dice.
+
 ## Skills de afuera: find-skills, solo si el catálogo no tiene
 
 Si `--skills` salió 1, o ninguna candidata calzó, y la tarea entra en un dominio donde una guía experta ahorra errores que el repo no cubre ya

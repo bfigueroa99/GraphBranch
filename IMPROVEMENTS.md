@@ -584,5 +584,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 456: 0 CRITICAL, 0 HIGH, 1 MEDIUM (el trato del francés) y 2 LOW (el aviso de un repo podía salir en el diálogo de otro; el trato en cinco idiomas), arreglados · verificación=—
 - Reclamo: loop/457, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1307 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 458, expansión: ítem 323 (Los cambios de un commit como parche, Salidas)

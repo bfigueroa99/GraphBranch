@@ -267,6 +267,8 @@ GB.i18n.define('nb', {
   'tip.fromMerged': 'Fra branchen <code>{name}</code>, allerede merget (den finnes fortsatt)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tagger:',
+  'tip.release': 'Utgitt i <b>{tag}</b>',
+  'tip.releaseNone': 'Ingen innlastet tagg inneholder den',
   'tip.envs': 'Utrullet i:',
   'tip.prDraft': 'PR #{num} (utkast) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

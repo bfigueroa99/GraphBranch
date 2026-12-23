@@ -267,6 +267,8 @@ GB.i18n.define('ko', {
   'tip.fromMerged': '브랜치 <code>{name}</code>에서 온 커밋, 이미 머지됨 (아직 존재함)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': '태그:',
+  'tip.release': '<b>{tag}</b>에서 릴리스됨',
+  'tip.releaseNone': '불러온 태그 중 포함하는 것이 없습니다',
   'tip.envs': '배포됨:',
   'tip.prDraft': 'PR #{num} (초안) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

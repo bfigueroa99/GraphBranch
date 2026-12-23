@@ -272,6 +272,8 @@ GB.i18n.define('sk', {
   'tip.fromMerged': 'Z vetvy <code>{name}</code>, ktorá už bola zlúčená (stále existuje)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tagy:',
+  'tip.release': 'Vydané v <b>{tag}</b>',
+  'tip.releaseNone': 'Neobsahuje ho žiadny načítaný tag',
   'tip.envs': 'Nasadené v:',
   'tip.prDraft': 'PR #{num} (koncept) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

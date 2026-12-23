@@ -267,6 +267,8 @@ GB.i18n.define('bg', {
   'tip.fromMerged': 'От клон <code>{name}</code>, вече слят (все още съществува)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Тагове:',
+  'tip.release': 'Излязъл в <b>{tag}</b>',
+  'tip.releaseNone': 'Никой зареден таг не го включва',
   'tip.envs': 'Разгърнато в:',
   'tip.prDraft': 'PR #{num} (чернова) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

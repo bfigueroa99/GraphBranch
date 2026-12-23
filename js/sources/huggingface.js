@@ -240,6 +240,7 @@
         (byCommit.get(t.targetCommit) || byCommit.set(t.targetCommit, []).get(t.targetCommit)).push(name);
       }
       this.data.tags = byCommit;
+      this.data.tagsMore = n > MAX_TAGS;
     }
 
     /* ---------- commits ---------- */

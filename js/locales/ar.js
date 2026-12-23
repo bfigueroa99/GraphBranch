@@ -330,6 +330,8 @@ GB.i18n.define('ar', {
   'tip.fromMerged': 'من الفرع <code>{name}</code>، الذي تم دمجه (ولا يزال موجودًا)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'الوسوم:',
+  'tip.release': 'صدر في <b>{tag}</b>',
+  'tip.releaseNone': 'لا يتضمّنه أي وسم محمّل',
   'tip.envs': 'منشور في:',
   'tip.prDraft': 'PR #{num} → <code>{base}</code> (مسودة)',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

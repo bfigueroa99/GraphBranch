@@ -267,6 +267,8 @@ GB.i18n.define('nl', {
   'tip.fromMerged': 'Van branch <code>{name}</code>, al gemerged (bestaat nog)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tags:',
+  'tip.release': 'Uitgebracht in <b>{tag}</b>',
+  'tip.releaseNone': 'Geen geladen tag bevat hem',
   'tip.envs': 'Uitgerold in:',
   'tip.prDraft': 'PR #{num} (concept) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

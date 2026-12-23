@@ -7242,3 +7242,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1272 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 440, expansión: ítem 315 (Lo que más pide la gente, Análisis)
+
+### 2026-12-23 · Iteración 440 · Expansión · Análisis
+
+- **Capacidad nueva: qué pide más la gente** (ítem 315 de la hoja de ruta). En la salud de un repo de GitHub o de GitLab, los 5 issues abiertos con más 👍, con cuántos tienen y el enlace a cada uno. Es una consulta al abrir el panel; en GitHub sale de su búsqueda, que tiene cuota aparte, y agotarla no corta lo demás. El texto, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/github.test.mjs`, una de `tools/gitlab.test.mjs` y tres pasos del smoke (la demo, un repo de GitHub y uno de GitLab).
+- README: la función, Pruebas, Límites y Seguridad.
+- Hoja: repuesta con 7 ítems (318 a 324), con sus fuentes en `docs/investigacion.md`. Réplica: paridad, sin pasada nueva.
+- QA: la consulta de GitHub, contra la API real con un repo de la cuenta; la de GitLab, solo simulada. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "rank feature requests by votes" → descartada: bfigueroa99/skillsf99@orch-add-feature (orquesta trabajo, no lee votos)
+- Guías: ninguna: reusa la lista de los issues para empezar.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (la búsqueda no sigue un repo renombrado), 1 MEDIUM (el 422 quedaba como error para siempre) y 5 LOW, arreglados · verificación=—
+- Reclamo: loop/440, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1274 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 441, expansión: ítem 318 (Un fork frente a su origen, Datos)

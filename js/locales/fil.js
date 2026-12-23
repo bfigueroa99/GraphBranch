@@ -267,6 +267,8 @@ GB.i18n.define('fil', {
   'tip.fromMerged': 'Mula sa branch <code>{name}</code> na na-merge na (nandiyan pa rin)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Mga tag:',
+  'tip.release': 'Inilabas sa <b>{tag}</b>',
+  'tip.releaseNone': 'Walang na-load na tag na may laman nito',
   'tip.envs': 'Naka-deploy sa:',
   'tip.prDraft': 'PR #{num} (draft) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

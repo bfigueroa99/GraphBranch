@@ -235,6 +235,7 @@
         (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(name);
       }
       this.data.tags = byCommit;
+      this.data.tagsMore = data.value.length >= MAX_TAGS;
     }
 
     /* ---------- commits ---------- */

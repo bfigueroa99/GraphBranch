@@ -294,6 +294,8 @@ GB.i18n.define('ur', {
   'tip.fromMerged': 'برانچ <code>{name}</code> سے، جو پہلے ہی merge ہو چکی ہے (وہ اب بھی موجود ہے)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'ٹیگز:',
+  'tip.release': '<b>{tag}</b> میں جاری ہوا',
+  'tip.releaseNone': 'لوڈ کیا گیا کوئی ٹیگ اسے شامل نہیں کرتا',
   'tip.envs': 'یہاں تعینات:',
   'tip.prDraft': 'PR #{num} → <code>{base}</code> (مسودہ)',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

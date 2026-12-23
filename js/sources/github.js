@@ -552,6 +552,7 @@
         pulls: new Map(),
         ci: new Map(), // rama -> 'success' | 'failure' | 'pending': el estado de los checks de su cabeza
         tags: new Map(), // commit -> [nombre de tag]
+        tagsMore: false, // hay más tags que los que se pidieron
         deploys: new Map(), // entorno -> { id, sha, ref, at }: el último despliegue de cada uno (at: cuándo se creó)
         deployStatus: new Map(), // id del despliegue -> { state, at }: su último estado (`/statuses`) y cuándo se preguntó
         forks: [], // forks con actividad reciente, el push más nuevo primero
@@ -1044,7 +1045,7 @@
           return err.status >= 500 ? undefined : null; // undefined: falló el servicio, no es que no haya
         }
       };
-      const tags = await get('tags?per_page=50', 'tags');
+      const tags = await get('tags?per_page=100', 'tags');
       if (Array.isArray(tags)) {
         const byCommit = new Map();
         for (const t of tags) {
@@ -1053,6 +1054,7 @@
           (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(t.name);
         }
         this.data.tags = byCommit;
+        this.data.tagsMore = tags.length >= 100; // página llena: hay otros que no se pidieron (ítem 324)
       }
       const deploys = await get('deployments?per_page=30', 'deploys');
       this.data.deploysFailed = deploys !== null && !Array.isArray(deploys);

@@ -272,6 +272,8 @@ GB.i18n.define('cs', {
   'tip.fromMerged': 'Z větve <code>{name}</code>, která už byla sloučena (stále existuje)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tagy:',
+  'tip.release': 'Vydáno v <b>{tag}</b>',
+  'tip.releaseNone': 'Neobsahuje ho žádný načtený tag',
   'tip.envs': 'Nasazeno v:',
   'tip.prDraft': 'PR #{num} (koncept) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

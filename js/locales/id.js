@@ -267,6 +267,8 @@ GB.i18n.define('id', {
   'tip.fromMerged': 'Dari branch <code>{name}</code>, yang sudah di-merge (masih ada)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tag:',
+  'tip.release': 'Dirilis di <b>{tag}</b>',
+  'tip.releaseNone': 'Tidak ada tag termuat yang memuatnya',
   'tip.envs': 'Di-deploy di:',
   'tip.prDraft': 'PR #{num} (draf) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

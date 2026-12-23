@@ -272,6 +272,8 @@ GB.i18n.define('ru', {
   'tip.fromMerged': 'Из ветки <code>{name}</code>, уже влитой (она ещё существует)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Теги:',
+  'tip.release': 'Вышел в <b>{tag}</b>',
+  'tip.releaseNone': 'Ни один загруженный тег его не содержит',
   'tip.envs': 'Развёрнуто в:',
   'tip.prDraft': 'PR #{num} (черновик) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

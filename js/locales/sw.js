@@ -267,6 +267,8 @@ GB.i18n.define('sw', {
   'tip.fromMerged': 'Kutoka tawi <code>{name}</code>, lililokwisha unganishwa (bado lipo)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Lebo:',
+  'tip.release': 'Imetolewa katika <b>{tag}</b>',
+  'tip.releaseNone': 'Hakuna lebo iliyopakiwa inayoijumuisha',
   'tip.envs': 'Imesambazwa katika:',
   'tip.prDraft': 'PR #{num} (rasimu) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

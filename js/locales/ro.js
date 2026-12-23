@@ -271,6 +271,8 @@ GB.i18n.define('ro', {
   'tip.fromMerged': 'Din ramura <code>{name}</code>, deja îmbinată (încă există)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Etichete:',
+  'tip.release': 'Publicat în <b>{tag}</b>',
+  'tip.releaseNone': 'Niciun tag încărcat nu îl include',
   'tip.envs': 'Implementat în:',
   'tip.prDraft': 'PR #{num} (draft) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

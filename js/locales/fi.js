@@ -267,6 +267,8 @@ GB.i18n.define('fi', {
   'tip.fromMerged': 'Haarasta <code>{name}</code>, joka on jo yhdistetty (se on yhä olemassa)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tagit:',
+  'tip.release': 'Julkaistu versiossa <b>{tag}</b>',
+  'tip.releaseNone': 'Mikään ladattu tagi ei sisällä sitä',
   'tip.envs': 'Otettu käyttöön:',
   'tip.prDraft': 'PR #{num} (luonnos) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

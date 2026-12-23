@@ -271,6 +271,8 @@ GB.i18n.define('hr', {
   'tip.fromMerged': 'Iz grane <code>{name}</code>, već spojene (još postoji)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Oznake:',
+  'tip.release': 'Objavljeno u <b>{tag}</b>',
+  'tip.releaseNone': 'Ne sadrži ga nijedna učitana oznaka',
   'tip.envs': 'Postavljeno u:',
   'tip.prDraft': 'PR #{num} (nacrt) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

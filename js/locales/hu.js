@@ -267,6 +267,8 @@ GB.i18n.define('hu', {
   'tip.fromMerged': 'Ágból: <code>{name}</code> (már beolvasztva, még létezik)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Címkék:',
+  'tip.release': 'Megjelent ebben: <b>{tag}</b>',
+  'tip.releaseNone': 'Egyetlen betöltött címke sem tartalmazza',
   'tip.envs': 'Telepítve itt:',
   'tip.prDraft': 'PR #{num} (piszkozat) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

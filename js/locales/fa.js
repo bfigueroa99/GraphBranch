@@ -294,6 +294,8 @@ GB.i18n.define('fa', {
   'tip.fromMerged': 'از شاخه <code>{name}</code>، که قبلاً merge شده است (هنوز وجود دارد)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'برچسب‌ها:',
+  'tip.release': 'منتشرشده در <b>{tag}</b>',
+  'tip.releaseNone': 'هیچ برچسب بارشده‌ای آن را ندارد',
   'tip.envs': 'مستقر در:',
   'tip.prDraft': 'PR #{num} → <code>{base}</code> (پیش‌نویس)',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

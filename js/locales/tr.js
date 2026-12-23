@@ -267,6 +267,8 @@ GB.i18n.define('tr', {
   'tip.fromMerged': 'Zaten birleştirilmiş <code>{name}</code> dalından (hâlâ mevcut)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Etiketler:',
+  'tip.release': '<b>{tag}</b> sürümünde yayımlandı',
+  'tip.releaseNone': 'Yüklenen hiçbir etiket onu içermiyor',
   'tip.envs': 'Dağıtıldığı yer:',
   'tip.prDraft': 'PR #{num} (taslak) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

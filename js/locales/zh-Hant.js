@@ -267,6 +267,8 @@ GB.i18n.define('zh-Hant', {
   'tip.fromMerged': '來自分支 <code>{name}</code>，已合併（仍然存在）',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': '標籤：',
+  'tip.release': '已在 <b>{tag}</b> 中發布',
+  'tip.releaseNone': '已載入的標籤都不包含它',
   'tip.envs': '部署於：',
   'tip.prDraft': 'PR #{num}（草稿）→ <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

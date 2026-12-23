@@ -272,6 +272,8 @@ GB.i18n.define('pl', {
   'tip.fromMerged': 'Z gałęzi <code>{name}</code>, już scalonej (nadal istnieje)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tagi:',
+  'tip.release': 'Wydano w <b>{tag}</b>',
+  'tip.releaseNone': 'Żaden wczytany tag go nie zawiera',
   'tip.envs': 'Wdrożono w:',
   'tip.prDraft': 'PR #{num} (szkic) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

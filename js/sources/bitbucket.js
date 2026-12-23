@@ -374,6 +374,16 @@
 
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
 
+    /** Los últimos commits que cambiaron una ruta (ítem 341): «Quién lo tocó» y el filtro por ruta. Bitbucket no da el blame por su API. */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/commits/${enc(sha)}?path=${enc(path)}&pagelen=${Math.min(PAGE, n)}`, { allow: [404] });
+      return (data?.values || []).map((c) => ({ sha: c.hash, author: c.author?.user?.display_name || String(c.author?.raw || '').replace(/\s*<[^>]*>\s*$/, ''), date: Date.parse(c.date) || 0, message: U.firstLine(c.message || '') }));
+    }
+
+    async fileBlame() {
+      return null;
+    }
+
     /** Los cambios de un commit frente a su primer padre: el diff en texto de Bitbucket (`diff/{sha}`),
         una consulta que cuenta en la cuota de la hora. */
     async commitDiff(sha) {

@@ -429,3 +429,18 @@ test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, si
   assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
   assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
 });
+
+test('quién tocó un archivo y el filtro por ruta (ítem 341): los commits que lo cambiaron, sin blame', async () => {
+  const bb = repo();
+  const { src } = connect(bb);
+  await src.cycle();
+  const head = src.data.branches.get('main').sha;
+  bb.override = (path) => (path.includes('?path=') ? { body: { values: [bb.commits.get(head), { hash: 'otro', date: '2026-01-02T03:04:05Z', message: 'viejo\n', author: { raw: 'Beto <b@example.com>' } }] } } : null);
+  const log = JSON.parse(JSON.stringify(await src.fileLog('/src/a b.js', head)));
+  assert.deepEqual(log.map((c) => [c.sha, c.author, c.message]), [[head, 'Ana Pérez', `commit ${head}`], ['otro', 'Beto', 'viejo']], 'el nombre sin el correo');
+  assert.equal(bb.calls.at(-1), `${REPO}/commits/${head}?path=src%2Fa%20b.js&pagelen=8`);
+  assert.deepEqual([...(await src.commitsByPath('src'))], [head]);
+  const antes = bb.calls.length;
+  assert.equal(await src.fileBlame('a.js', head), null);
+  assert.equal(bb.calls.length, antes, 'sin gastar una consulta');
+});

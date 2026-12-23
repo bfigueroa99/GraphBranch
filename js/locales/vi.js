@@ -766,6 +766,8 @@ GB.i18n.define('vi', {
   'practice.ex17.goal': 'Một commit nào đó trong main đã làm hỏng các bài kiểm thử, và npm test chỉ cho biết chúng có thất bại ở chỗ bạn đang đứng hay không. Hãy tìm nó bằng bisect: bisect start, bisect bad (ở đây thất bại) và bisect good HEAD~10 (ở đó vẫn đạt). Git đưa bạn đến giữa: ở mỗi điểm dừng, chạy npm test rồi đánh dấu bisect good hoặc bisect bad cho đến khi nó nêu tên thủ phạm. Quay lại bằng bisect reset.',
   'practice.ex18.title': 'Cả nhánh trong một commit: merge --squash',
   'practice.ex18.goal': 'feature có ba commit nhỏ và bạn chỉ muốn một commit trên main. Đưa các thay đổi của nó vào bằng merge --squash feature: HEAD không di chuyển và mọi thứ đã được chuẩn bị sẵn. Xem bằng status và lưu bằng commit -m "Add profile page". So sánh với merge thông thường: commit chỉ có một cha và, với git, feature vẫn chưa được gộp (branch -d từ chối).',
+  'practice.ex19.title': 'Chuyển một nhánh tách ra từ nhánh khác: rebase --onto',
+  'practice.ex19.goal': 'fix tách ra từ feature, nhánh chưa sẵn sàng, và hai commit của nó không cần đến feature. Xem nó có gì bằng log --oneline main..fix rồi chỉ chuyển phần của nó lên main bằng rebase --onto main feature fix: gốc mới, đếm từ đâu và nhánh. Chạy lại log: chỉ còn hai commit của nó, còn feature vẫn ở chỗ cũ.',
   'practice.share': 'Sao chép liên kết bài tập',
   'practice.link': 'Liên kết bài tập',
   'practice.copied': 'Đã sao chép liên kết.',

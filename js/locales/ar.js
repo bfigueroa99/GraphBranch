@@ -865,6 +865,8 @@ GB.i18n.define('ar', {
   'practice.ex17.goal': 'أحد commits في main كسر الاختبارات، وnpm test يقول فقط إن كانت تفشل حيث تقف. ابحث عنه باستخدام bisect: نفّذ bisect start ثم bisect bad (هنا تفشل) ثم bisect good HEAD~10 (هناك كانت تنجح). ينقلك git إلى المنتصف: في كل توقف شغّل npm test وعلِّمه بـ bisect good أو bisect bad حتى يسمّي المذنب. ثم عُد باستخدام bisect reset.',
   'practice.ex18.title': 'فرع كامل في commit واحد: merge --squash',
   'practice.ex18.goal': 'في feature ثلاثة commits صغيرة وتريد واحدًا فقط في main. اجلب تغييراته باستخدام merge --squash feature: لا يتحرك HEAD ويبقى كل شيء مجهزًا. راجعه بـ status واحفظه بـ commit -m "Add profile page". قارنه بدمج عادي: لهذا الـ commit أب واحد، وبالنسبة إلى git ما زال feature غير مدموج (يرفض branch -d حذفه).',
+  'practice.ex19.title': 'نقل فرع خرج من فرع آخر: rebase --onto',
+  'practice.ex19.goal': 'خرج fix من feature التي لم تجهز بعد، ومع ذلك لا يحتاج إيداعاه إليها. شاهد ما يحمله بالأمر log --oneline main..fix، ثم انقل إيداعيه وحدهما فوق main بالأمر rebase --onto main feature fix: القاعدة الجديدة، ثم من أين يبدأ العدّ، ثم الفرع. أعد log: لم يبقَ إلا إيداعاه، وبقي feature في مكانه.',
   'practice.share': 'نسخ رابط التمرين',
   'practice.link': 'رابط التمرين',
   'practice.copied': 'تم نسخ الرابط.',

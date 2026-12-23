@@ -767,6 +767,8 @@ GB.i18n.define('fil', {
   'practice.ex17.goal': 'May commit sa main na sumira sa mga test, at sinasabi lang ng npm test kung pumapalya ang mga ito kung nasaan ka. Hanapin ito gamit ang bisect: bisect start, bisect bad (pumapalya rito) at bisect good HEAD~10 (pumapasa roon). Dadalhin ka ng git sa gitna: sa bawat hinto, patakbuhin ang npm test at markahan ng bisect good o bisect bad hanggang pangalanan nito ang may sala. Bumalik gamit ang bisect reset.',
   'practice.ex18.title': 'Isang branch sa iisang commit: merge --squash',
   'practice.ex18.goal': 'May tatlong maliliit na commit ang feature at isa lang ang gusto mo sa main. Dalhin ang mga pagbabago nito gamit ang merge --squash feature: hindi gumagalaw ang HEAD at nakahanda na ang lahat. Tingnan ito gamit ang status at i-save gamit ang commit -m "Add profile page". Ihambing sa karaniwang merge: iisa ang magulang ng commit at, para sa git, hindi pa na-merge ang feature (tumatanggi ang branch -d).',
+  'practice.ex19.title': 'Ilipat ang branch na galing sa iba: rebase --onto',
+  'practice.ex19.goal': 'Galing ang fix sa feature, na hindi pa handa, at hindi ito kailangan ng dalawa niyang commit. Tingnan ang laman nito sa log --oneline main..fix at ilipat sa main ang sarili lang nitong mga commit gamit ang rebase --onto main feature fix: ang bagong base, kung saan magsisimulang magbilang, at ang branch. Ulitin ang log: dalawang commit na lang niya ang natitira, at nasa dating lugar ang feature.',
   'practice.share': 'Kopyahin ang link ng ehersisyo',
   'practice.link': 'Link ng ehersisyo',
   'practice.copied': 'Nakopya ang link.',

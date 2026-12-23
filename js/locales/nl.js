@@ -767,6 +767,8 @@ GB.i18n.define('nl', {
   'practice.ex17.goal': 'Een commit in main heeft de tests gebroken, en npm test zegt alleen of ze falen waar je nu bent. Vind hem met bisect: bisect start, bisect bad (hier falen ze) en bisect good HEAD~10 (daar slaagden ze). Git brengt je naar het midden: voer bij elke stop npm test uit en markeer met bisect good of bisect bad tot de schuldige wordt genoemd. Ga terug met bisect reset.',
   'practice.ex18.title': 'Een branch in één commit: merge --squash',
   'practice.ex18.goal': 'feature heeft drie kleine commits en op main wil je er maar één. Haal de wijzigingen op met merge --squash feature: HEAD verplaatst niet en alles staat klaar. Bekijk het met status en bewaar het met commit -m "Add profile page". Vergelijk met een gewone merge: de commit heeft één ouder en voor git is feature nog steeds niet samengevoegd (branch -d weigert).',
+  'practice.ex19.title': 'Een branch verplaatsen die uit een andere kwam: rebase --onto',
+  'practice.ex19.goal': 'fix kwam uit feature, die nog niet klaar is, en de twee commits hebben die niet nodig. Kijk met log --oneline main..fix wat erin zit en zet alleen de eigen commits op main met rebase --onto main feature fix: de nieuwe basis, vanaf waar je telt en de branch. Herhaal log: alleen de twee commits blijven over, en feature staat waar die stond.',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

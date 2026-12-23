@@ -6348,3 +6348,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1162 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 381, expansión: ítem 270 (Práctica: `merge --squash`, Público)
+
+### 2026-12-23 · Iteración 381 · Expansión · Público
+
+- **Capacidad nueva: `git merge --squash` en la práctica** (ítem 270 de la hoja de ruta). La terminal de «Aprender git» trae los cambios de una rama al área de preparación sin mover HEAD ni dejar una fusión abierta, y el próximo `commit` sin `-m` propone el mensaje que arma git; con choques, se resuelven y se hace un commit de siempre. El ejercicio 18 lleva una rama de tres commits a main en uno solo. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitsim.test.mjs` (contra lo que dice git 2.43) y un paso del smoke que resuelve el ejercicio.
+- README: Aprender git (el comando y el ejercicio), Pruebas y Límites.
+- QA: el ejercicio escrito en la terminal de la página; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git merge squash practice" → descartadas: bfigueroa99/skillsf99@git-workflow y bfigueroa99/skillsf99@git-workflow-and-versioning (cómo trabajar con git, no cómo lo simula la práctica)
+- Guías: ninguna: sigue a los comandos y ejercicios anteriores de la práctica.
+- OMC: plan=— · revisión=10 hallazgos (9 arreglados, 1 dicho: un renombre llega como borrado y nuevo, en Límites), de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 4 MEDIUM y 6 LOW · verificación=—
+- Reclamo: loop/381, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1164 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 382, expansión: ítem 271 (Lenguajes del repo, Datos)

@@ -767,6 +767,8 @@ GB.i18n.define('th', {
   'practice.ex17.goal': 'มี commit หนึ่งใน main ทำให้การทดสอบพัง และ npm test บอกได้แค่ว่าการทดสอบไม่ผ่านตรงจุดที่คุณอยู่หรือไม่ หามันด้วย bisect: bisect start, bisect bad (ตรงนี้ไม่ผ่าน) และ bisect good HEAD~10 (ตรงนั้นเคยผ่าน) git จะพาคุณไปตรงกลาง ทุกครั้งที่หยุดให้รัน npm test แล้วทำเครื่องหมาย bisect good หรือ bisect bad จนกว่าจะบอกชื่อตัวต้นเหตุ กลับมาด้วย bisect reset',
   'practice.ex18.title': 'ทั้งแบรนช์ใน commit เดียว: merge --squash',
   'practice.ex18.goal': 'feature มี commit เล็ก ๆ สามอัน แต่คุณอยากได้แค่อันเดียวบน main นำการเปลี่ยนแปลงมาด้วย merge --squash feature: HEAD ไม่ขยับ และทุกอย่างถูกเตรียมไว้แล้ว ดูด้วย status แล้วบันทึกด้วย commit -m "Add profile page" ลองเทียบกับ merge ปกติ: commit นี้มีพ่อแม่เดียว และสำหรับ git feature ยังไม่ถูกรวม (branch -d จะปฏิเสธ)',
+  'practice.ex19.title': 'ย้ายสาขาที่แตกออกจากอีกสาขา: rebase --onto',
+  'practice.ex19.goal': 'fix แตกออกมาจาก feature ซึ่งยังไม่พร้อม และคอมมิตทั้งสองของมันไม่ต้องใช้ feature ดูว่ามีอะไรบ้างด้วย log --oneline main..fix แล้วย้ายเฉพาะของมันไปไว้บน main ด้วย rebase --onto main feature fix: ฐานใหม่ นับจากตรงไหน และสาขา ลอง log อีกครั้ง: เหลือแค่คอมมิตสองอันของมัน และ feature ยังอยู่ที่เดิม',
   'practice.share': 'คัดลอกลิงก์แบบฝึกหัด',
   'practice.link': 'ลิงก์แบบฝึกหัด',
   'practice.copied': 'คัดลอกลิงก์แล้ว',

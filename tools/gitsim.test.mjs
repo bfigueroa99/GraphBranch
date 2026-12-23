@@ -377,6 +377,75 @@ test('rebase: repite los commits propios encima, sin fusiones y sin tocar la otr
   assert.deepEqual(plain(r.run('rebase main').lines), ['Current branch feature is up to date.']);
 });
 
+test('rebase (ítem 276): lo que quedó a medias no cruza a la otra rama, y -i sobre un ancestro también se detiene', () => {
+  const r = new Repo({ now: NOW });
+  run(r, 'commit -m m0', 'checkout -b feature', 'commit -m f1', 'checkout -b fix', 'commit -m x1', 'commit -m x2', 'checkout main', 'commit -m m1', 'cherry-pick -n feature', 'reset --hard');
+  r.picking = { sha: r.branches.get('feature') }; // git borra CHERRY_PICK_HEAD al cambiar de rama sin cambios a la vista
+  assert.ok(r.run('rebase --onto main feature fix').ok);
+  assert.equal(r.picking, null);
+  assert.equal(r.run('cherry-pick --abort').ok, false);
+  const tip = r.headSha;
+  assert.match(plain(r.run('rebase -i HEAD~2').lines)[0], /^Stopped at \w+ {2}x1$/);
+  assert.ok(r.run('rebase --continue').ok);
+  assert.equal(r.headSha, tip, 'sin cambios, los commits son los mismos');
+});
+
+test('rebase --onto (ítem 276): lleva a otra base solo lo que la rama tiene y <desde> no', () => {
+  // las líneas y las historias son las de git 2.43 para el mismo repo: feature sale de m0, fix de feature y main avanza
+  const repo276 = () => {
+    const r = new Repo({ now: NOW });
+    run(r, 'commit -m m0', 'checkout -b feature', 'commit -m f1', 'commit -m f2', 'checkout -b fix', 'commit -m x1', 'commit -m x2', 'checkout main', 'commit -m m1');
+    const see = (b) => r.log(r.branches.get(b)).map((s) => r.commits.get(s).message).join(' ');
+    return { r, see };
+  };
+  const { r, see } = repo276();
+  const [main, feature] = [r.branches.get('main'), r.branches.get('feature')];
+  assert.deepEqual(plain(r.run('rebase --onto main feature fix').lines), ['Successfully rebased and updated refs/heads/fix.']);
+  assert.equal(see('fix'), 'x2 x1 m1 m0');
+  assert.equal(r.head.branch, 'fix', 'pasa a la rama que se nombra');
+  assert.deepEqual([r.branches.get('main'), r.branches.get('feature')], [main, feature]);
+  const moved = r.headSha;
+  // otra vez: main ya tiene m1, y lo demás ya está en su sitio, así que son los mismos commits
+  assert.deepEqual(plain(r.run('rebase --onto main feature fix').lines), ['Successfully rebased and updated refs/heads/fix.']);
+  assert.equal(r.headSha, moved);
+  assert.deepEqual(plain(r.run('rebase --onto fix~1 fix~1 fix').lines), ['Current branch fix is up to date.']);
+  // sacar un commit del medio de la rama
+  assert.ok(r.run('rebase --onto=fix~2 fix~1').ok);
+  assert.equal(see('fix'), 'x2 m1 m0');
+  for (const [cmd, error] of [
+    ['rebase --onto nope main fix', "fatal: Does not point to a valid commit 'nope'"],
+    ['rebase --onto main nope fix', "fatal: invalid upstream 'nope'"],
+    ['rebase --onto main main nope', "fatal: no such branch/commit 'nope'"],
+    ['rebase --onto main main HEAD~1', "error: 'HEAD~1' is not a branch: name the branch to move"],
+    ['rebase --onto main', 'fatal: no upstream given (rebase <branch>)'],
+    ['rebase --onto main feature fix sobra', 'usage: git rebase [-i] [--onto <newbase>] [<upstream> [<branch>]]'],
+    ['rebase --onto', "error: option `onto' requires a value"],
+  ]) {
+    const was = r.headSha;
+    const res = r.run(cmd);
+    assert.deepEqual([res.ok, res.lines[0], r.headSha, r.head.branch], [false, error, was, 'fix'], cmd);
+  }
+  // la rama también se nombra sin --onto, y cuando no tiene nada propio solo avanza
+  assert.deepEqual(plain(r.run('rebase main feature').lines), ['Successfully rebased and updated refs/heads/feature.']);
+  assert.equal(see('feature'), 'f2 f1 m1 m0');
+  assert.ok(r.run('rebase fix main').ok);
+  assert.equal(see('main'), 'x2 m1 m0');
+  // -i se detiene en el primero de los que se mueven, y --abort deja la rama donde estaba
+  const i = repo276();
+  const tip = i.r.branches.get('fix');
+  assert.match(i.r.run('rebase -i --onto main feature fix').lines[0], /^Stopped at [0-9a-f]{7} {2}x1$/);
+  i.r.run('rebase --abort');
+  assert.deepEqual([i.r.branches.get('fix'), i.r.head.branch], [tip, 'fix']);
+  run(i.r, 'rebase -i --onto main feature fix', 'rebase --continue');
+  assert.equal(i.see('fix'), 'x2 x1 m1 m0');
+  // con cambios sin guardar no cambia ni de rama
+  const d = repo276();
+  d.r.run('touch --new a.js');
+  d.r.run('add a.js');
+  assert.match(d.r.run('rebase --onto main feature fix').lines[0], /cannot rebase/);
+  assert.equal(d.r.head.branch, 'main');
+});
+
 test('reset: soft/hard mueven la rama; HEAD~n y shas cortos se resuelven', () => {
   const r = start(3, NOW);
   const oops = r.headSha;
@@ -433,6 +502,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['merge feature', 'status', 'add login.js', 'commit'],
     ['bisect start', 'bisect bad', 'bisect good HEAD~10', 'bisect good', 'bisect bad', 'bisect bad', 'bisect reset'],
     ['merge --squash feature', 'status', 'commit -m "Add profile page"'],
+    ['log --oneline main..fix', 'rebase --onto main feature fix', 'log --oneline main..fix'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -1318,8 +1388,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('15')), { index: 14 });
   assert.deepEqual(plain(decodeExercise('16')), { index: 15 });
   assert.deepEqual(plain(decodeExercise('17')), { index: 16 });
-  assert.deepEqual(plain(decodeExercise('18')), { index: 17 });
-  for (const bad of ['0', '19', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('19')), { index: 18 });
+  for (const bad of ['0', '20', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -3037,7 +3107,7 @@ test('una opción que la práctica no conoce se niega con el usage del comando y
     'checkout -B otra': "unknown switch `B'",
     'switch -C otra': "unknown switch `C'",
     'merge --quit': "unknown option `quit'",
-    'rebase --onto main otra': "unknown option `onto'",
+    'rebase --root otra': "unknown option `root'",
     'cherry-pick -x HEAD': "unknown switch `x'",
     'revert --zzz HEAD': "unknown option `zzz'",
     'branch --zzz nueva': "unknown option `zzz'",

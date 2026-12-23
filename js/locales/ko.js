@@ -766,6 +766,8 @@ GB.i18n.define('ko', {
   'practice.ex17.goal': 'main의 어떤 커밋이 테스트를 깨뜨렸고, npm test는 지금 있는 곳에서 실패하는지만 알려 줍니다. bisect로 찾아보세요. bisect start, bisect bad(여기서는 실패), bisect good HEAD~10(거기서는 통과)을 입력합니다. git이 중간 지점으로 옮겨 주면, 멈출 때마다 npm test를 실행하고 bisect good 또는 bisect bad로 표시하세요. 그러면 원인 커밋을 알려 줍니다. bisect reset으로 돌아옵니다.',
   'practice.ex18.title': '브랜치를 커밋 하나로: merge --squash',
   'practice.ex18.goal': 'feature에는 작은 커밋이 세 개 있지만 main에는 하나만 두고 싶습니다. merge --squash feature로 변경 사항을 가져오세요. HEAD는 움직이지 않고 모두 스테이지됩니다. status로 확인하고 commit -m "Add profile page"로 저장하세요. 일반 병합과 비교해 보세요. 이 커밋의 부모는 하나뿐이고, git에게 feature는 아직 병합되지 않은 브랜치입니다(branch -d가 거부합니다).',
+  'practice.ex19.title': '다른 브랜치에서 나온 브랜치 옮기기: rebase --onto',
+  'practice.ex19.goal': 'fix는 아직 준비되지 않은 feature에서 갈라졌지만 두 커밋은 feature가 필요 없습니다. log --oneline main..fix로 무엇이 있는지 보고 rebase --onto main feature fix로 fix의 커밋만 main 위로 옮기세요. 순서대로 새 기준, 어디부터 셀지, 브랜치입니다. log를 다시 실행하면 두 커밋만 남고 feature는 그대로입니다.',
   'practice.share': '연습 링크 복사',
   'practice.link': '연습 링크',
   'practice.copied': '링크를 복사했습니다.',

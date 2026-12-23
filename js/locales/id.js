@@ -766,6 +766,8 @@ GB.i18n.define('id', {
   'practice.ex17.goal': 'Ada commit di main yang merusak pengujian, dan npm test hanya memberi tahu apakah pengujian gagal di posisi Anda sekarang. Temukan dengan bisect: bisect start, bisect bad (di sini gagal) dan bisect good HEAD~10 (di sana lulus). Git membawa Anda ke tengah: di setiap perhentian jalankan npm test lalu tandai bisect good atau bisect bad sampai pelakunya disebut. Kembali dengan bisect reset.',
   'practice.ex18.title': 'Satu branch dalam satu commit: merge --squash',
   'practice.ex18.goal': 'feature punya tiga commit kecil dan kamu hanya mau satu di main. Bawa perubahannya dengan merge --squash feature: HEAD tidak bergerak dan semuanya sudah disiapkan. Lihat dengan status dan simpan dengan commit -m "Add profile page". Bandingkan dengan merge biasa: commit ini hanya punya satu induk dan, bagi git, feature masih belum digabung (branch -d menolak).',
+  'practice.ex19.title': 'Memindahkan cabang yang keluar dari cabang lain: rebase --onto',
+  'practice.ex19.goal': 'fix keluar dari feature, yang belum siap, dan dua commit-nya tidak membutuhkannya. Lihat isinya dengan log --oneline main..fix lalu pindahkan ke main hanya miliknya dengan rebase --onto main feature fix: basis baru, dari mana dihitung, dan cabangnya. Ulangi log: tinggal dua commit miliknya, dan feature tetap di tempatnya.',
   'practice.share': 'Salin tautan latihan',
   'practice.link': 'Tautan latihan',
   'practice.copied': 'Tautan disalin.',

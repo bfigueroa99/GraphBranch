@@ -766,6 +766,8 @@ GB.i18n.define('ca', {
   'practice.ex17.goal': 'Algun commit de main va trencar les proves, i npm test només diu si fallen on ets. Troba’l amb bisect: bisect start, bisect bad (aquí fallen) i bisect good HEAD~10 (allà passaven). Git et porta a la meitat: a cada parada executa npm test i marca bisect good o bisect bad fins que digui quin és el culpable. Torna amb bisect reset.',
   'practice.ex18.title': 'Una branca en un sol commit: merge --squash',
   'practice.ex18.goal': 'feature porta tres commits petits i en vols un de sol a main. Porta\'n els canvis amb merge --squash feature: HEAD no es mou i tot queda preparat. Mira-ho amb status i desa-ho amb commit -m "Add profile page". Compara-ho amb un merge normal: el commit té un sol pare i, per a git, feature continua sense fusionar (branch -d s\'hi nega).',
+  'practice.ex19.title': 'Moure una branca que va sortir d’una altra: rebase --onto',
+  'practice.ex19.goal': 'fix va sortir de feature, que encara no està a punt, i els seus dos commits no la necessiten. Mira què porta amb log --oneline main..fix i passa a main només els seus amb rebase --onto main feature fix: la base nova, des d’on es compta i la branca. Repeteix el log: només queden els seus dos commits, i feature és on era.',
   'practice.share': 'Copia l\'enllaç de l\'exercici',
   'practice.link': 'Enllaç de l\'exercici',
   'practice.copied': 'Enllaç copiat.',

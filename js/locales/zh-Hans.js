@@ -766,6 +766,8 @@ GB.i18n.define('zh-Hans', {
   'practice.ex17.goal': 'main 中的某个提交弄坏了测试,而 npm test 只告诉你在当前位置测试是否失败。用 bisect 找到它:bisect start、bisect bad(这里失败)和 bisect good HEAD~10(那里是通过的)。git 会把你带到中间:每停一次就运行 npm test,并用 bisect good 或 bisect bad 标记,直到它指出罪魁祸首。用 bisect reset 回来。',
   'practice.ex18.title': '把整个分支变成一个提交：merge --squash',
   'practice.ex18.goal': 'feature 上有三个小提交，而你只想在 main 上留一个。用 merge --squash feature 带入它的改动：HEAD 不动，所有内容都已暂存。用 status 查看，再用 commit -m "Add profile page" 保存。和普通合并比较一下：这个提交只有一个父提交，而且对 git 来说 feature 仍未合并（branch -d 会拒绝）。',
+  'practice.ex19.title': '移动从另一个分支分出的分支：rebase --onto',
+  'practice.ex19.goal': 'fix 从尚未完成的 feature 分出，而它的两个提交并不需要 feature。用 log --oneline main..fix 看看它带了什么，再用 rebase --onto main feature fix 只把它自己的提交移到 main 上：依次是新的基底、从哪里开始算、以及分支。再执行一次 log：只剩它的两个提交，feature 还在原处。',
   'practice.share': '复制练习链接',
   'practice.link': '练习链接',
   'practice.copied': '链接已复制。',

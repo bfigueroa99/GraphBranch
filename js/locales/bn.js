@@ -766,6 +766,8 @@ GB.i18n.define('bn', {
   'practice.ex17.goal': 'main-এর কোনো একটি commit পরীক্ষা ভেঙে দিয়েছে, আর npm test শুধু বলে আপনি যেখানে আছেন সেখানে পরীক্ষা ব্যর্থ হয় কি না। bisect দিয়ে সেটি খুঁজুন: bisect start, bisect bad (এখানে ব্যর্থ হয়) আর bisect good HEAD~10 (সেখানে পাস করত)। git আপনাকে মাঝখানে নিয়ে যায়: প্রতিটি থামার জায়গায় npm test চালান আর bisect good বা bisect bad দিয়ে চিহ্নিত করুন, যতক্ষণ না git দোষী commit-এর নাম বলে। bisect reset দিয়ে ফিরে আসুন।',
   'practice.ex18.title': 'একটি ব্রাঞ্চ এক commit-এ: merge --squash',
   'practice.ex18.goal': 'feature-এ তিনটি ছোট commit আছে, আর main-এ তুমি চাও একটাই। merge --squash feature দিয়ে তার পরিবর্তনগুলো আনো: HEAD নড়ে না, সবকিছু staged থাকে। status দিয়ে দেখো এবং commit -m "Add profile page" দিয়ে সংরক্ষণ করো। সাধারণ merge-এর সঙ্গে তুলনা করো: এই commit-এর একটিই parent, আর git-এর কাছে feature এখনও merge হয়নি (branch -d রাজি হয় না)।',
+  'practice.ex19.title': 'অন্য ব্রাঞ্চ থেকে বেরোনো ব্রাঞ্চ সরানো: rebase --onto',
+  'practice.ex19.goal': 'fix বেরিয়েছে feature থেকে, যা এখনও তৈরি নয়, অথচ এর দুটি কমিটের feature লাগে না। log --oneline main..fix দিয়ে দেখুন এতে কী আছে, তারপর rebase --onto main feature fix দিয়ে শুধু এর নিজের কমিটগুলো main-এর উপর নিন: নতুন ভিত্তি, কোথা থেকে গোনা হবে, আর ব্রাঞ্চ। আবার log দিন: শুধু এর দুটি কমিট থাকে, feature যেখানে ছিল সেখানেই থাকে।',
   'practice.share': 'অনুশীলনীর লিংক কপি করুন',
   'practice.link': 'অনুশীলনীর লিংক',
   'practice.copied': 'লিংক কপি হয়েছে।',

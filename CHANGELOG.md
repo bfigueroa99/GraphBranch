@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Las claves de Linear, YouTrack y otros rastreadores también son enlaces (ítem 131) ([#588](https://github.com/bfigueroa99/GraphBranch/pull/588))
+- Informes de errores de la extensión de navegador, en una copia aparte (ítem 227) ([#587](https://github.com/bfigueroa99/GraphBranch/pull/587))
+- Perfiles: varias listas de repos seguidos en el mismo navegador (ítem 215) ([#586](https://github.com/bfigueroa99/GraphBranch/pull/586))
+- La lectura de lo que contesta GitHub a la salud, en su propio archivo ([#585](https://github.com/bfigueroa99/GraphBranch/pull/585))
 - El token de Hugging Face, para los repos privados y los restringidos (ítem 235) ([#584](https://github.com/bfigueroa99/GraphBranch/pull/584))
 - Galaxias de una carpeta local por antigüedad (ítem 241) ([#583](https://github.com/bfigueroa99/GraphBranch/pull/583))
 - Constelación: organizaciones de más de 100 repos (ítem 221) ([#582](https://github.com/bfigueroa99/GraphBranch/pull/582))

@@ -1103,6 +1103,8 @@ GB.i18n.define('de', {
   'constellation.dueCount': 'Push nach der Abgabefrist: {n} von {m}',
   'constellation.csv': 'Repositorys speichern (.csv)',
   'constellation.csvDone': 'Repositorys gespeichert ({n}): {file}',
+  'constellation.opml': 'Releases für einen Newsreader (.opml)',
+  'constellation.opmlLeft': 'Nicht dabei: {n}, weil privat, nicht geladen oder von einem Dienst ohne diesen Feed.',
   'all.tab': 'Alle',
   'all.tabTitle': 'Alle gefolgten Repositorys auf einmal sehen, ohne den Tab zu wechseln',
   'all.tabLabel': 'Alle Repositorys ({n})',

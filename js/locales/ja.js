@@ -1102,6 +1102,8 @@ GB.i18n.define('ja', {
   'constellation.dueCount': '期限後にプッシュ：{m} 件中 {n} 件',
   'constellation.csv': 'リポジトリを保存 (.csv)',
   'constellation.csvDone': '保存したリポジトリ ({n}): {file}',
+  'constellation.opml': 'ニュースリーダー用のリリース (.opml)',
+  'constellation.opmlLeft': '{n} 件は含まれていません: 非公開、未読み込み、またはこのフィードのないサービスです。',
   'all.tab': 'すべて',
   'all.tabTitle': 'タブを切り替えずに、フォロー中のすべてのリポジトリを一度に表示',
   'all.tabLabel': 'すべてのリポジトリ（{n}）',

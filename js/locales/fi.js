@@ -1102,6 +1102,8 @@ GB.i18n.define('fi', {
   'constellation.dueCount': 'Push määräajan jälkeen: {n} / {m}',
   'constellation.csv': 'Tallenna repositoriot (.csv)',
   'constellation.csvDone': 'Tallennetut repositoriot ({n}): {file}',
+  'constellation.opml': 'Julkaisut uutislukijaan (.opml)',
+  'constellation.opmlLeft': 'Jäi pois {n}: yksityinen, lataamatta tai palvelusta, jossa ei ole tätä syötettä.',
   'all.tab': 'Kaikki',
   'all.tabTitle': 'Näytä kaikki seuratut repositoriot kerralla vaihtamatta välilehteä',
   'all.tabLabel': 'Kaikki repositoriot ({n})',

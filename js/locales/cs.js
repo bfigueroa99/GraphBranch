@@ -1113,6 +1113,8 @@ GB.i18n.define('cs', {
   'constellation.dueCount': 'Push po termínu: {n} z {m}',
   'constellation.csv': 'Uložit repozitáře (.csv)',
   'constellation.csvDone': 'Uložené repozitáře ({n}): {file}',
+  'constellation.opml': 'Vydání pro čtečku novinek (.opml)',
+  'constellation.opmlLeft': 'Vynecháno {n}: soukromé, nenačtené nebo ze služby bez tohoto kanálu.',
   'all.tab': 'Vše',
   'all.tabTitle': 'Zobrazit všechny sledované repozitáře najednou, bez přepínání karet',
   'all.tabLabel': 'Vše – repozitáře ({n})',

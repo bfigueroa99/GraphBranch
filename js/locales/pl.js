@@ -1113,6 +1113,8 @@ GB.i18n.define('pl', {
   'constellation.dueCount': 'Push po terminie: {n} z {m}',
   'constellation.csv': 'Zapisz repozytoria (.csv)',
   'constellation.csvDone': 'Zapisane repozytoria ({n}): {file}',
+  'constellation.opml': 'Wydania dla czytnika wiadomości (.opml)',
+  'constellation.opmlLeft': 'Pominięto {n}: prywatne, niewczytane albo z serwisu bez tego kanału.',
   'all.tab': 'Wszystkie',
   'all.tabTitle': 'Zobacz wszystkie obserwowane repozytoria naraz, bez przełączania kart',
   'all.tabLabel': 'Wszystkie repozytoria ({n})',

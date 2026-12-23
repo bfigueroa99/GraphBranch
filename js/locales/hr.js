@@ -1110,6 +1110,8 @@ GB.i18n.define('hr', {
   'constellation.dueCount': 'Push nakon roka: {n} od {m}',
   'constellation.csv': 'Spremi repozitorije (.csv)',
   'constellation.csvDone': 'Spremljeni repozitoriji ({n}): {file}',
+  'constellation.opml': 'Izdanja za čitač vijesti (.opml)',
+  'constellation.opmlLeft': 'Izostavljeno {n}: privatni, neučitani ili s usluge bez ovog kanala.',
   'all.tab': 'Sve',
   'all.tabTitle': 'Pogledajte sve praćene repozitorije odjednom, bez mijenjanja kartica',
   'all.tabLabel': 'Sve – repozitoriji ({n})',

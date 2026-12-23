@@ -4327,6 +4327,7 @@ if (seccion('Varios repos a la vez'))
             const sha = /dos/.test(r.request().url()) ? R.commits.get(tip).parents[0].sha : tip;
             return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ name: 'v1.0.0', commit: { sha } }]) });
           });
+          gh.repo('rec/uno').private = true; // para el .opml (ítem 316)
           await rec.goto(`${base}/index.html?lang=es&order=release&repo=rec/uno&repo=rec/tres&repo=rec/dos`);
           await rec.waitForFunction(() => { const t = [...document.querySelectorAll('#repo-tabs .rt')]; return t.length === 3 && t.every((x) => x.dataset.state === 'live'); }, null, { timeout: T(15000) });
           await clickMas(rec, '#constellation-btn');
@@ -4346,6 +4347,13 @@ if (seccion('Varios repos a la vez'))
           if (!/^graphbranch-repos-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 5 || !filas[0].startsWith('\ufeffrepository,url,') || filas.slice(1, 4).map((f) => f.split(',')[0]).join(' ') !== 'rec/dos rec/tres rec/uno' || !/,v1\.0\.0,1,no,$/.test(filas[1]) || !/,v1\.0\.0,0,no,$/.test(filas[2]) || !/,,,,$/.test(filas[3])) throw new Error('el .csv de los repos: ' + JSON.stringify([bajada.suggestedFilename(), filas]));
           const guardados = await rec.$eval('#constellation-csv-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
           if (!/^Repos guardados \(3\): graphbranch-repos-.*\.csv$/.test(guardados) || consultas) throw new Error(`al guardar los repos dice «${guardados}», con ${consultas} consulta(s)`);
+          // sus releases para un lector de noticias (ítem 316): una fuente por repo público, y dice cuántos quedaron afuera
+          const [opml] = await Promise.all([rec.waitForEvent('download', { timeout: T(5000) }), rec.click('#constellation-opml')]);
+          const fuentes = readFileSync(await opml.path(), 'utf8').match(/xmlUrl="[^"]+"/g) || [];
+          if (!/^graphbranch-releases-.*\.opml$/.test(opml.suggestedFilename()) || fuentes.sort().join(' ') !== ['dos', 'tres'].map((r) => `xmlUrl="https://github.com/rec/${r}/releases.atom"`).join(' ')) throw new Error(`el .opml «${opml.suggestedFilename()}» trae ${fuentes.join(' ')}`);
+          const afuera = await rec.$eval('#constellation-csv-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+          if (!/^Repos guardados \(2\): \S+\.opml Quedaron afuera 1: privados/.test(afuera)) throw new Error(`al guardar el .opml dice «${afuera}»`);
+          gh.repo('rec/uno').private = false;
         } finally {
           await rec.context().close();
         }

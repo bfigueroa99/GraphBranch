@@ -1102,6 +1102,8 @@ GB.i18n.define('hu', {
   'constellation.dueCount': 'Push a határidő után: {n} / {m}',
   'constellation.csv': 'Tárolók mentése (.csv)',
   'constellation.csvDone': 'Mentett tárolók ({n}): {file}',
+  'constellation.opml': 'Kiadások hírolvasóhoz (.opml)',
+  'constellation.opmlLeft': 'Kimaradt {n}: privát, nincs betöltve, vagy a szolgáltatásnak nincs ilyen hírcsatornája.',
   'all.tab': 'Mind',
   'all.tabTitle': 'Az összes követett repozitórium egyszerre, lapváltás nélkül',
   'all.tabLabel': 'Mind – repozitóriumok ({n})',

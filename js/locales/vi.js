@@ -1102,6 +1102,8 @@ GB.i18n.define('vi', {
   'constellation.dueCount': 'Push sau hạn nộp: {n} trên {m}',
   'constellation.csv': 'Lưu các kho mã (.csv)',
   'constellation.csvDone': 'Kho mã đã lưu ({n}): {file}',
+  'constellation.opml': 'Các bản phát hành cho trình đọc tin (.opml)',
+  'constellation.opmlLeft': 'Bỏ qua {n}: riêng tư, chưa tải hoặc từ dịch vụ không có nguồn tin này.',
   'all.tab': 'Tất cả',
   'all.tabTitle': 'Xem cùng lúc mọi kho đang theo dõi, không cần đổi tab',
   'all.tabLabel': 'Tất cả các kho ({n})',

@@ -2491,11 +2491,14 @@
     return `<div class="hl-hot" id="hl-hotspots" role="group" aria-labelledby="hl-hot-head"><p class="hl-line hl-weekly-head" id="hl-hot-head">${U.esc(t('health.hotspots', { n: 8 }))}</p><ol class="hl-hot-list">${rows}</ol></div>`;
   }
 
+  /** Lo de la derecha de una fila: cada dato aislado, para que en árabe un código seguido de una fecha no le robe el número del día. */
+  const asideOf = (parts) => parts.filter(Boolean).map((p) => `\u2068${p}\u2069`).join(' · ');
+
   /** Una fila con su salto a la rama; sin rama (un PR de un fork), solo texto. La clave es el número del PR: dos pueden
       salir de la misma rama. */
   const healthRow = (r, i, main, aside) => {
     const go = r.name || r.head;
-    const body = `<span class="hl-main">${U.esc(main)}</span><span class="hl-aside">${U.esc(aside)}</span>`;
+    const body = `<span class="hl-main"><bdi>${U.esc(main)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
     return `<li>${go ? `<button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(r.number ?? go)}" title="${U.esc(t('feed.locate'))}">${body}</button>` : `<span class="hl-row">${body}</span>`}</li>`;
   };
   /** Una lista de filas; cada una lleva a su rama en el grafo. */
@@ -2621,8 +2624,8 @@
     if (!a.total) return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))}</h3><p class="hl-line" id="hl-advisories-zero">${U.esc(t('health.advisoriesZero'))}</p></section>`;
     const rows = a.rows
       .map((r) => {
-        const aside = [t(ADVISORY_LEVEL[r.severity] || 'health.advisoryUnknown'), r.cve || r.ghsa, r.published ? U.fmtDate(r.published) : ''].filter(Boolean).join(' · ');
-        const body = `<span class="hl-main">${U.esc(r.summary)}</span><span class="hl-aside"><span class="hl-sev hl-sev-${r.severity || 'unknown'}">${U.esc(aside)}</span></span>`;
+        const aside = asideOf([t(ADVISORY_LEVEL[r.severity] || 'health.advisoryUnknown'), r.cve || r.ghsa, r.published ? U.fmtDate(r.published) : '']);
+        const body = `<span class="hl-main"><bdi>${U.esc(r.summary)}</bdi></span><span class="hl-aside"><span class="hl-sev hl-sev-${r.severity || 'unknown'}">${U.esc(aside)}</span></span>`;
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.ghsa)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.ghsa)}">${body}</span>`}</li>`;
       })
       .join('');
@@ -2663,7 +2666,7 @@
     // en segundos o en minutos hasta las 3 horas: «2 h» no deja ver que un CI pasó de 95 a 130 minutos
     const took = (ms) => (ms < 6e4 ? GB.i18n.fmtUnit(Math.max(1, Math.round(ms / 1e3)), 'second') : ms < 108e5 ? GB.i18n.fmtUnit(Math.round(ms / 6e4), 'minute') : GB.i18n.fmtSpan(ms));
     const rows = c.rows
-      .map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main">${U.esc(r.name)}</span><span class="hl-aside">${U.esc(r.before == null ? took(r.median) : t('health.ciTimesBefore', { median: took(r.median), before: took(r.before) }))}</span></span></li>`)
+      .map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(r.before == null ? took(r.median) : t('health.ciTimesBefore', { median: took(r.median), before: took(r.before) }))}</span></span></li>`)
       .join('');
     return `<section class="hl-sec" id="hl-citimes">${title}<ul class="hl-list" data-list="citimes">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}</section>`;
   }
@@ -2678,7 +2681,7 @@
         r.failed && t('health.ciFailsRow', { failed: U.fmtNum(r.failed), total: U.fmtNum(r.total), pct: pct.format(r.rate) }),
         r.retried && t('health.ciRetried', { n: U.fmtNum(r.retried) }),
       ].filter(Boolean).join(' · ');
-    const rows = c.rows.map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main">${U.esc(r.name)}</span><span class="hl-aside">${U.esc(said(r))}</span></span></li>`).join('');
+    const rows = c.rows.map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(said(r))}</span></span></li>`).join('');
     const body = rows ? `<ul class="hl-list" data-list="cifails">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}` : `<p class="hl-none">${U.esc(t('health.ciFailsNone', { n: U.fmtNum(c.runs) }))}</p>`;
     return `<section class="hl-sec" id="hl-cifails"><h3>${U.esc(t('health.ciFails', { branch: `\u2068${c.branch}\u2069` }))}</h3>${body}</section>`;
   }
@@ -2851,7 +2854,7 @@
       .map((r) => {
         const progress = milestoneProgress(r);
         const when = r.due ? t(r.overdue ? 'health.milestoneOverdue' : 'health.milestoneDue', { date: i18n.fmtDayUTC(r.due) }) : t('health.milestoneNoDue') /* en UTC, como lo cuenta GitHub: el mismo día que lleva el .ics */;
-        const body = `<span class="hl-main">${U.esc(r.title)}</span><span class="hl-aside">${U.esc(progress)} · <span class="${r.overdue ? 'hl-overdue' : 'hl-due'}">${U.esc(when)}</span></span>`;
+        const body = `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${U.esc(progress)} · <span class="${r.overdue ? 'hl-overdue' : 'hl-due'}">${U.esc(when)}</span></span>`;
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
       })
       .join('');
@@ -2872,8 +2875,8 @@
     const now = Date.now();
     const rows = d.rows
       .map((r) => {
-        const aside = [r.category, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · ');
-        const body = `<span class="hl-main">${U.esc(r.title)}</span>${aside ? `<span class="hl-aside">${U.esc(aside)}</span>` : ''}`;
+        const aside = asideOf([r.category, r.created ? U.timeAgo(r.created, now) : '']);
+        const body = `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span>${aside ? `<span class="hl-aside">${U.esc(aside)}</span>` : ''}`;
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
       })
       .join('');
@@ -2892,7 +2895,7 @@
   function signedHtml(s) {
     if (!s) return '';
     const rows = s.rows
-      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(r.sha)}" title="${U.esc(t('feed.locate'))}"><span class="hl-main">${U.esc(`${r.sha.slice(0, 7)} ${r.message}`)}</span><span class="hl-aside">${U.esc(sigText(r))}</span></button></li>`)
+      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(r.sha)}" title="${U.esc(t('feed.locate'))}"><span class="hl-main"><bdi>${U.esc(`${r.sha.slice(0, 7)} ${r.message}`)}</bdi></span><span class="hl-aside">${U.esc(sigText(r))}</span></button></li>`)
       .join('');
     // la rama va aislada (FSI…PDI): en árabe o hebreo un nombre en caracteres latinos no desordena la frase
     return `<section class="hl-sec" id="hl-signed"><h3>${U.esc(t('health.signed'))}</h3><p class="hl-line" id="hl-signed-count">${U.esc(t('health.signedCount', { branch: '\u2068' + s.branch + '\u2069', weeks: GB.health.SIGN_DAYS / 7, n: U.fmtNum(s.unverified), total: U.fmtNum(s.total) }))}</p>${rows ? `<ul class="hl-list" data-list="signed">${rows}</ul>` : ''}</section>`;
@@ -2961,7 +2964,7 @@
           ? `<p class="hl-line">${U.esc(t('health.doraFreq', { n: h.dora.deploys30, gap: h.dora.gap != null ? span(h.dora.gap) : '—' }))}</p>${seriesLine('hl-weeks', 'health.doraWeeks', { n: h.dora.weeks.length }, h.dora.weeks)}<p class="hl-line">${U.esc(h.leadSource.fromCommit ? t('health.doraLeadCommit', { median: span(h.dora.lead), n: h.leadSource.fromCommit, total: h.leadSource.total }) : t('health.doraLead', { median: h.dora.lead != null ? span(h.dora.lead) : '—' }))}</p>`
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
-      (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, [r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''].filter(Boolean).join(' · ')])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
+      (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
         h.ci.prs || h.ci.fails30
           ? (h.ci.prs ? `<p class="hl-line">${U.esc(t('health.ciPrs', { failing: h.ci.prs.failing, total: h.ci.prs.total, pct: Math.round(h.ci.prs.rate * 100) }))}</p>` : '') +
@@ -3231,7 +3234,7 @@
     setUrlParam('conflicts', '1'); // la vista con los choques se comparte con la URL
     if (!c.rows.length) return void (out.innerHTML = `<p class="hl-none">${U.esc(t('health.clashNone', { n: entries.length }))}</p>`);
     out.innerHTML = `<ul class="hl-list" data-list="clash">${c.rows
-      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" title="${U.esc(t('feed.locate'))}"><span class="hl-main">${U.esc(r.path)}</span><span class="hl-aside">${U.esc(r.branches.join(', '))}</span></button></li>`)
+      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" title="${U.esc(t('feed.locate'))}"><span class="hl-main"><bdi dir="ltr">${U.esc(r.path)}</bdi></span><span class="hl-aside">${U.esc(r.branches.map((b) => `\u2068${b}\u2069`).join(', '))}</span></button></li>`)
       .join('')}</ul>`;
     out.querySelectorAll('[data-go]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -4859,7 +4862,7 @@
         const ref = it.number ? '#' + it.number : '';
         const kind = it.kind === 'pr' ? t('project.pr') : it.kind === 'issue' ? t('project.issue') : t('project.draft');
         const meta = [kind + (ref ? ' ' + ref : ''), it.repo && it.repo.toLowerCase() !== (source.data.repo.owner + '/' + source.data.repo.name).toLowerCase() ? '\u2068' + it.repo + '\u2069' : '', it.draft ? t('project.prDraft') : '', it.state === 'closed' || it.state === 'merged' ? t('project.' + it.state) : ''].filter(Boolean).join(' · ');
-        const main = `<span class="hl-main">${U.esc(it.title || ref || '—')}</span><span class="hl-aside">${U.esc(meta)}</span>`;
+        const main = `<span class="hl-main"><bdi>${U.esc(it.title || ref || '—')}</bdi></span><span class="hl-aside">${U.esc(meta)}</span>`;
         const row = it.url ? `<a class="hl-row" href="${U.esc(U.safeUrl(it.url))}" target="_blank" rel="noopener noreferrer">${main}</a>` : `<span class="hl-row">${main}</span>`;
         const go = it.branch && loaded?.has(it.branch) ? `<button type="button" class="btn pj-go" data-col="${c}" data-go="${i}">${U.esc(t('project.goBranch', { branch: '\u2068' + it.branch + '\u2069' }))}</button>` : '';
         return `<li class="pj-item">${row}${go}</li>`;

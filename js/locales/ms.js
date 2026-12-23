@@ -575,7 +575,7 @@ GB.i18n.define('ms', {
 
   /* ---------- salud del repo ---------- */
   'health.title': 'Kesihatan repo',
-  'health.help': 'Dikira hanya daripada data yang sudah dimuatkan, tanpa permintaan tambahan. Ia menerangkan repositori, bukan orang.',
+  'health.help': 'Dikira daripada apa yang sudah dimuatkan dan permintaan yang hanya dihantar semasa panel ini terbuka. Ia tentang repositori dan tidak menilai orang.',
   'health.print': 'Cetak atau simpan sebagai PDF',
   'health.forks': 'Fork dengan aktiviti terkini, push terbaharu dahulu',
   'health.forksShow': 'Tunjukkan fork',

@@ -644,7 +644,7 @@
     const [major, minor, patch] = v.slice(2).map(Number);
     const up = n.breaking && major ? [major + 1, 0, 0] : n.breaking || n.feat ? [major, minor + 1, 0] : [major, minor, patch + 1];
     const next = v[1] + up.join('.');
-    return taken.has(next) ? null : { tag: next, ...n };
+    return taken.has(up.join('.')) ? null : { tag: next, ...n };
   }
 
   /** Lo que falta publicar (ítem 284): cuántos commits lleva la rama por defecto desde su último tag, y de cuándo es el más viejo.
@@ -659,7 +659,7 @@
       branch: s.branch,
       tag: s.tag,
       commits: s.range.length,
-      next: nextVersion(s.tag.name, s.range, new Set([...data.tags.values()].flat().map(String))),
+      next: nextVersion(s.tag.name, s.range, new Set([...data.tags.values()].flat().map((t) => String(t).replace(/^v/i, '')))),
       oldest: times.length ? times.reduce((a, b) => Math.min(a, b)) : null,
       partial: s.range.some(cut) || (times.some((x) => x < s.tag.time) && [...s.before].some((sha) => cut(data.commits.get(sha)))),
     };

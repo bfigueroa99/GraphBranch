@@ -649,6 +649,7 @@ test('la versión que sigue (ítem 319): según los tipos de los commits desde e
     ['nada desde el tag', 'v1.4.0'],
     ['una fecha', 'v2026.01.05', 'fix: x'],
     ['ya publicada en otra rama', 'v3.0.4', 'feat: x'],
+    ['ya publicada, sin la v', '3.0.4', 'feat: x'],
   ]) assert.equal(next(...caso), null, porque);
 });
 

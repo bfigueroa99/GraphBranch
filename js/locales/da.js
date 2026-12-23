@@ -575,7 +575,7 @@ GB.i18n.define('da', {
 
   /* ---------- salud del repo ---------- */
   'health.title': 'Repoets sundhed',
-  'health.help': 'Beregnes kun ud fra det, der allerede er indlæst, uden ekstra forespørgsler. Det beskriver repositoriet, aldrig personer.',
+  'health.help': 'Beregnes ud fra det, der allerede er indlæst, og forespørgsler, der kun sendes, mens panelet er åbent. Det handler om repoet og bedømmer ikke personer.',
   'health.print': 'Udskriv eller gem som PDF',
   'health.forks': 'Forks med nylig aktivitet, seneste push først',
   'health.forksShow': 'Vis forks',

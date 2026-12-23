@@ -1035,7 +1035,7 @@ if (seccion('Escritorio (1280×800)'))
     const ciLines = await page.$$eval('#hl-ci .hl-line', (ps) => ps.map((p) => p.textContent));
     if (!ciLines.length || ciLines.some((l) => !/\d/.test(l))) throw new Error(`la tasa de fallos de CI no sale en la salud: ${ciLines.join(' | ')}`);
     // el último despliegue de cada entorno de la demo (producción en main y staging, que sigue a develop), con su estado
-    const deploys = await page.$$eval('#hl-deploys .hl-list .hl-row', (rs) => rs.map((r) => [r.querySelector('.hl-main').textContent, r.querySelector('.hl-aside').textContent, r.matches('[data-go]')]));
+    const deploys = await page.$$eval('#hl-deploys .hl-list .hl-row', (rs) => rs.map((r) => [r.querySelector('.hl-main').textContent, r.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, ''), r.matches('[data-go]')]));
     const envs = deploys.map(([e]) => e).sort().join(',');
     if (envs !== 'production,staging') throw new Error(`los despliegues por entorno no son los de la demo: ${JSON.stringify(deploys)}`);
     const stg = deploys.find(([e]) => e === 'staging');
@@ -9437,7 +9437,7 @@ if (seccion('Discusiones sin respuesta en la salud'))
         : { hasDiscussionsEnabled: false, discussions: { pageInfo: { hasNextPage: false }, nodes: [] } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' }, body: JSON.stringify({ data: { repository } }) });
   });
-  const rows = () => page.$$eval('#hl-discussions .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside')?.textContent || '', href: e.getAttribute('href') })));
+  const rows = () => page.$$eval('#hl-discussions .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: (e.querySelector('.hl-aside')?.textContent || '').replace(/[\u2068\u2069]/g, ''), href: e.getAttribute('href') })));
   const text = (sel) => page.$eval(sel, (e) => e.textContent).catch(() => null);
   await step(page, 'la demo muestra sus discusiones sin respuesta, las más viejas primero, sin consultarlas ni enlace', async () => {
     await page.goto(`${base}/index.html?lang=es&health=1`);
@@ -9537,7 +9537,43 @@ if (seccion('Avisos de seguridad publicados en la salud'))
     if (u.pathname === '/repos/o/t/security-advisories') return r.fulfill({ contentType: 'application/json', headers, body: '[]' });
     return r.fulfill({ status: 404, contentType: 'application/json', headers, body: JSON.stringify({ message: 'Not Found' }) });
   });
-  const rows = () => page.$$eval('#hl-advisories .hl-row', (els) => els.map((e) => ({ main: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent, href: e.getAttribute('href'), bold: getComputedStyle(e.querySelector('.hl-sev')).fontWeight })));
+  await step(page, 'en árabe, un título en otro idioma y el código junto a una fecha se leen en su orden, y el pie de la salud dice que consulta (iteración 443)', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${base}/index.html?lang=ar&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(5000) });
+    const x = await page.evaluate(() => {
+      const at = (sel, from) => {
+        const w = document.createTreeWalker(document.querySelector(sel), NodeFilter.SHOW_TEXT);
+        const r = document.createRange();
+        const n = w.nextNode();
+        r.setStart(n, n.data.indexOf(from));
+        r.setEnd(n, n.data.indexOf(from) + 1);
+        return r.getBoundingClientRect().x;
+      };
+      const cve = document.querySelector('#hl-advisories .hl-aside');
+      cve.id = 'aviso';
+      const day = cve.textContent.match(/(\d+) \D+\d{4}\u2069$/)[0];
+      const month = day.match(/[^\d\s]/)[0];
+      const n = [...document.createTreeWalker(cve, NodeFilter.SHOW_TEXT).nextNode().data];
+      const xs = (k) => {
+        const r = document.createRange();
+        const t = document.createTreeWalker(cve, NodeFilter.SHOW_TEXT).nextNode();
+        r.setStart(t, k);
+        r.setEnd(t, k + 1);
+        return r.getBoundingClientRect().x;
+      };
+      const start = n.join('').lastIndexOf(day);
+      return { abre: at('#hl-discussions .hl-main', '¿'), letra: at('#hl-discussions .hl-main', 'C'), dia: xs(start), mes: xs(n.join('').indexOf(month, start)), codigo: xs(n.join('').search(/CVE|GHSA/)) };
+    });
+    if (!(x.abre < x.letra)) throw new Error(`el «¿» de un título en español sale al otro lado: ${JSON.stringify(x)}`);
+    if (!(x.codigo > x.dia && x.dia > x.mes)) throw new Error(`el día se pega al código del aviso: ${JSON.stringify(x)}`);
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    const pie = await page.$eval('[data-i18n="health.help"]', (e) => e.textContent);
+    if (!/consultas que solo se hacen con este panel abierto/.test(pie)) throw new Error(`el pie de la salud: «${pie}»`);
+  });
+  const rows = () => page.$$eval('#hl-advisories .hl-row', (els) => els.map((e) => ({ main: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, ''), href: e.getAttribute('href'), bold: getComputedStyle(e.querySelector('.hl-sev')).fontWeight })));
   await step(page, 'la demo muestra sus avisos por gravedad y los últimos con su CVE, sin consultarlos ni enlace', async () => {
     await page.goto(`${base}/index.html?lang=es&health=1`);
     await loaded(page);

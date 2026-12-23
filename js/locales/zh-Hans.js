@@ -575,7 +575,7 @@ GB.i18n.define('zh-Hans', {
 
   /* ---------- salud del repo ---------- */
   'health.title': '仓库健康度',
-  'health.help': '仅根据已加载的数据计算，不会额外发起请求。它描述的是仓库，而不是个人。',
+  'health.help': '根据已加载的内容以及仅在此面板打开期间发出的请求计算。它说的是仓库，不评价个人。',
   'health.print': '打印或另存为 PDF',
   'health.forks': '近期有动静的 fork,最新推送在前',
   'health.forksShow': '显示复刻',

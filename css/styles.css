@@ -5838,6 +5838,12 @@ a.hl-row:focus-visible {
   color: var(--ink-3);
   font: 12px var(--font-mono);
 }
+/* aire entre un texto y el subtítulo, el botón o el recuadro que le sigue */
+.hl-line + .hl-sub,
+.hl-none + .btn,
+.hl-none + .hl-digest {
+  margin-top: 8px;
+}
 /* los sub-issues de un issue (ítem 314), bajo su fila */
 .hl-subs {
   margin-inline-start: 14px;

@@ -575,7 +575,7 @@ GB.i18n.define('sw', {
 
   /* ---------- salud del repo ---------- */
   'health.title': 'Afya ya hazina',
-  'health.help': 'Hukokotolewa kwa data iliyopakiwa tayari tu, bila maombi ya ziada. Inaeleza hazina, si watu.',
+  'health.help': 'Hukokotolewa kutokana na kilichopakiwa tayari na maombi yanayotumwa tu paneli hii ikiwa wazi. Inahusu repo, haitathmini watu.',
   'health.print': 'Chapisha au hifadhi kama PDF',
   'health.forks': 'Fork zenye shughuli za hivi karibuni, push mpya zaidi kwanza',
   'health.forksShow': 'Onyesha fork',

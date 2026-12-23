@@ -640,6 +640,12 @@
     onWide: (on) => el.main.classList.toggle('diff-wide', on && diffView.isOpen),
     canEdit: () => canEditTab(diffTab || active),
     onEdit: (path, sha) => openEditor(diffTab || active, path, { sha }),
+    // el commit como parche para `git am` (ítem 323), de la fuente del diff; el anfitrión de un marco solo pasa texto
+    canPatch: (sha) => !HOST && !!diffSrc()?.givesPatch?.(sha),
+    onPatch: async (sha) => {
+      const name = GB.snapshot.fileName(diffSrc().data.repo.name, { ext: 'patch', kind: U.shortSha(sha) });
+      GB.snapshot.download(new Blob([await diffSrc().commitPatch(sha)], { type: 'text/x-patch;charset=utf-8' }), name);
+    },
     // el filtro por ruta es del repo a la vista: no existe en la vista conjunta ni en una fuente que no lo sepa
     canHistory: () => !allOn && typeof source?.commitsByPath === 'function' && diffSrc() === source,
     onHistory: (path) => fileHistory(path),

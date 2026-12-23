@@ -658,6 +658,38 @@ test('GraphQL: el pie BREAKING CHANGE del cuerpo marca el commit como que rompe,
   }
 });
 
+test('un commit como parche (ítem 323): una consulta al pedirlo, tal cual, y no de una fusión; un error de GitHub se dice', async () => {
+  const gh = fakeGitHub();
+  gh.commit('a1');
+  gh.commit('b1', 'a1');
+  gh.commit('m1', 'a1', 'b1');
+  gh.branches.set('main', 'm1');
+  gh.branches.set('feat', 'b1');
+  const parche = `From ${'a'.repeat(40)} Mon Sep 17 00:00:00 2001\nFrom: Ana <ana@example.com>\nSubject: [PATCH] x\n\n---\n+a\u00f1o\n-- \n`;
+  const latin = Buffer.from(parche, 'latin1'); // un archivo en Latin-1: el parche no es UTF-8
+  const asked = [];
+  let answer = [200, latin];
+  const fetch = gh.fetch;
+  gh.fetch = async (url, opts) => {
+    if (!/patch/.test(opts?.headers?.Accept || '')) return fetch(url, opts);
+    asked.push([String(url).replace(/^https:\/\/[^/]+/, ''), opts.headers.Accept]);
+    return new Response(answer[1], { status: answer[0] });
+  };
+  const { src } = connect(gh);
+  await src.cycle();
+  src.data.commits.get('m1').parents = ['a1', 'b1']; // la API falsa pone un solo padre
+  assert.deepEqual(['a1', 'b1', 'm1', 'zz'].map((s) => src.givesPatch(s)), [true, true, false, false]);
+  assert.equal(asked.length, 0, 'nada antes de pedirlo');
+  assert.deepEqual(Buffer.from(await src.commitPatch('b1')), latin, 'byte por byte');
+  assert.deepEqual(asked, [['/repos/o/r/commits/b1', 'application/vnd.github.patch']]);
+  for (const [status, body, kind] of [[404, '{"message":"Not Found"}', 'notfound'], [422, '{"message":"too large"}', 'http'], [502, '<html>', 'http'], [200, '{"sha":"b1"}', 'network'], [200, '', 'network']]) {
+    answer = [status, body];
+    await assert.rejects(src.commitPatch('b1'), (e) => e.kind === kind, `${status} ${body}`);
+  }
+  src.host = 'gitlab';
+  assert.equal(src.givesPatch('b1'), false, 'otro servicio que hereda de esta fuente');
+});
+
 test('por delante y por detrás de la rama por defecto (ítem 260): una consulta por rama mientras ninguna se mueva, y un fallo no se guarda', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

@@ -7390,3 +7390,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1298 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 450, expansión: ítem 330 (Los issues abiertos en una hoja de cálculo, Salidas)
+
+### 2026-12-23 · Iteración 450 · Expansión · Salidas
+
+- **Capacidad nueva: issues abiertos en CSV** (ítem 330 de la hoja de ruta). Un botón en la salud de un repo de GitHub o de GitLab baja una fila por issue, con etiquetas, responsables, hito, comentarios y 👍. Se piden al pulsar: hasta 5 consultas de 100 (2 en GitHub sin token), y dice si quedaron más. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/csv.test.mjs`, una de `tools/github.test.mjs`, una de `tools/gitlab.test.mjs` y dos pasos del smoke (la demo; un repo sin issues).
+- README: la función, Pruebas, Límites y Estructura.
+- QA: las consultas, solo con servidor simulado. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "export issues spreadsheet csv" → descartada: bfigueroa99/skillsf99@cost-export (saca costos a Prometheus, no issues a una hoja)
+- Guías: ninguna: reusa las celdas de `js/csv.js`.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 449: 3 MEDIUM (el aviso del archivo se borraba al rehacerse la salud; «Nada que mostrar» cuando lo reciente eran solo PR; todo fallo decía lo mismo) y 2 LOW (una página llena que era la última; un fallo a medias perdía lo traído), arreglados · verificación=—
+- Reclamo: loop/450, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1301 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 451, mantenimiento · Accesibilidad: auditoría (sin pendientes de Accesibilidad)

@@ -5222,6 +5222,19 @@ html.embed-hide-clock .g3-day {
   color: var(--ink-3);
   font-size: 12.5px;
 }
+.df-patchrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.df-patch[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
 .df-meta code {
   padding: 1px 5px;
   border-radius: 5px;

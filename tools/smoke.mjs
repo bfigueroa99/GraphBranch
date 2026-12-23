@@ -6477,6 +6477,7 @@ if (seccion('Fijar una rama con el teclado'))
 {
   const gh = fakeGitHub();
   gh.repo('o/f');
+  gh.push('o/f', 'feat', 'lo de antes');
   gh.push('o/f', 'feat', 'una rama para fijar');
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   await page.unroute('https://api.github.com/**');
@@ -6744,6 +6745,40 @@ if (seccion('Fijar una rama con el teclado'))
     if (queda !== 'true,false') throw new Error('sin nada por delante, el enlace al pull request: ' + queda);
     if (web.join(' ') !== (rama === 'main' ? 'https://github.dev/o/f _blank noopener noreferrer' : '  ')) throw new Error(`el enlace a github.dev de ${rama}: ` + JSON.stringify(web));
     await page.keyboard.press('Escape');
+  });
+  await step(page, 'un commit como parche (ítem 323): el botón de sus cambios baja lo que da GitHub, y un fallo se dice', async () => {
+    let falla = false;
+    const parche = `From ${'a'.repeat(40)} Mon Sep 17 00:00:00 2001\nSubject: [PATCH] ñ\n`;
+    const ruta = /\/repos\/o\/f\/commits\/[^/?]+$/;
+    const responde = (r) => {
+      const h = { 'access-control-allow-origin': '*' };
+      if (!/patch/.test(r.request().headers().accept || '')) return r.fulfill({ contentType: 'application/json', headers: h, body: '{"files":[]}' });
+      return r.fulfill(falla ? { contentType: 'text/plain', headers: h, body: 'cortado' } : { contentType: 'text/plain', headers: h, body: parche });
+    };
+    await page.route(ruta, responde);
+    try {
+      const btn = await openBranchTip(page, '.tip-diff');
+      await btn.click();
+      const guardar = await page.waitForSelector('#diff-panel .df-patch', { timeout: T(5000) });
+      const [baja] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), guardar.click()]);
+      if (!/^graphbranch-f-[0-9a-f]{7}-[\d-]+\.patch$/.test(baja.suggestedFilename())) throw new Error('se llama ' + baja.suggestedFilename());
+      const texto = readFileSync(await baja.path(), 'utf8');
+      if (texto !== parche) throw new Error('bajó ' + JSON.stringify(texto));
+      await page.waitForFunction(() => document.querySelector('.df-patchout').textContent === GB.i18n.t('diff.patchDone'), null, { timeout: T(3000) });
+      // J y K rehacen el encabezado: el foco sigue en el botón (o en el título), dentro del panel
+      await guardar.focus();
+      await page.keyboard.press('j');
+      await page.waitForFunction((b) => !b.isConnected, guardar, { timeout: T(3000) });
+      if (!(await page.evaluate(() => document.querySelector('#diff-panel').contains(document.activeElement)))) throw new Error('al pasar de commit con el foco en el botón, el foco se fue del panel');
+      falla = true;
+      await page.click('#diff-panel .df-patch');
+      await page.waitForFunction(() => /api\.github\.com/.test(document.querySelector('.df-patchout').textContent), null, { timeout: T(3000) });
+    } finally {
+      await page.unroute(ruta, responde);
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => document.querySelector('#diff-panel:not([hidden]) .df-close')?.click());
+      await page.keyboard.press('Escape');
+    }
   });
   await step(page, 'compartir el repo con otra app (ítem 325): sale solo donde hay hoja de compartir, le da la dirección, cancelar no es un error y un fallo se dice', async () => {
     const abre = async () => {

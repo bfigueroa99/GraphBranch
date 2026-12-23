@@ -68,6 +68,7 @@ function load() {
       people: (id, sha) => gitMain.people(id, sha),
       year: (id, sha) => gitMain.year(id, sha),
       lines: (id, sha) => gitMain.lines(id, sha),
+      sizes: (id, sha) => gitMain.sizes(id, sha),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -431,4 +432,22 @@ test('las líneas por semana, en una carpeta local (ítem 354): lo añadido y lo
   assert.equal(weeks.length, 12);
   assert.deepEqual(weeks.filter((w) => w.added || w.deleted).map((w) => [w.added, w.deleted]), [[3, 1], [0, 2]]);
   assert.ok(healthOf(GB, src));
+});
+
+test('los lenguajes, en una carpeta local (ítem 355): por extensión, sin datos, textos ni lo de terceros', async () => {
+  const dir = makeRepo();
+  mkdirSync(join(dir, 'node_modules'));
+  writeFileSync(join(dir, 'node_modules', 'x.js'), 'x'.repeat(5000));
+  writeFileSync(join(dir, 'datos.json'), 'x'.repeat(5000));
+  writeFileSync(join(dir, 'LEEME.md'), 'x'.repeat(5000));
+  writeFileSync(join(dir, 'app.min.js'), 'x'.repeat(5000));
+  writeFileSync(join(dir, 'a.TS'), 'x'.repeat(200));
+  writeFileSync(join(dir, 'b.tsx'), 'x'.repeat(100));
+  writeFileSync(join(dir, 'Makefile'), 'x'.repeat(100));
+  commit(dir, 'c.py', 'x'.repeat(600), 'uno');
+  const { src, GB } = await open(dir, { depth: 1 });
+  await settle(src, true);
+  assert.equal(await src.syncLanguages(), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(src.data.languages.list)), [{ name: 'Python', bytes: 600 }, { name: 'TypeScript', bytes: 300 }, { name: 'Makefile', bytes: 100 }]);
+  assert.deepEqual(healthOf(GB, src).languages.rows[0], { name: 'Python', share: 0.6 });
 });

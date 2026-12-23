@@ -433,6 +433,25 @@ async function lines(id, sha) {
   return weeks;
 }
 
+/** Los bytes de cada extensión en el árbol de `sha` (ítem 355): `[[extensión en minúsculas, bytes]…]`; un archivo sin extensión va con
+    su nombre. Sin lo de terceros ni lo generado, que no dice de qué está hecho el repo. */
+const VENDORED = /(^|\/)(node_modules|bower_components|vendor|third[-_]party|dist|build|\.yarn)\/|\.min\.(js|css)$|(^|\/)(package-lock\.json|.*\.lock)$/i;
+async function sizes(id, sha) {
+  const dir = dirOf(id);
+  if (!SHA.test(sha)) throw new Error('commit inválido');
+  const out = await git(dir, ['ls-tree', '-r', '-l', '-z', sha]);
+  const by = new Map();
+  for (const line of out.split('\0')) {
+    const m = /^100\d+ blob [0-9a-f]+ +(\d+)\t(.*)$/s.exec(line); // un enlace simbólico o un submódulo no es código
+    if (!m || VENDORED.test(m[2])) continue;
+    const name = m[2].slice(m[2].lastIndexOf('/') + 1).toLowerCase();
+    const dot = name.lastIndexOf('.');
+    const ext = dot > 0 ? name.slice(dot + 1) : name;
+    by.set(ext, (by.get(ext) || 0) + Number(m[1]));
+  }
+  return [...by].sort((a, b) => b[1] - a[1]).slice(0, 1000);
+}
+
 /** Los archivos de una cabeza (su árbol, con tamaños) o, con `base`, lo que cambió desde donde se separó de esa otra cabeza. */
 async function files(id, sha, base) {
   const dir = dirOf(id);
@@ -563,4 +582,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, sizes, codeOwners, watch, repos, git };

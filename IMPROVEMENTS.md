@@ -358,6 +358,34 @@ Los ítems hechos están en [`docs/HOJA.md`](docs/HOJA.md) (los lleva `node tool
 336. **Los PR abiertos como lista para una reunión** · Salidas · 2×1/1. [inv. 2026-12-23] El .csv sirve para repartir; en un acta o un chat se pega una lista. Primera entrega: junto a «Guardar los PRs abiertos», copiar una lista de Markdown con casilla, número, título, autor y estado. Comprobar: `node --test` y un paso del smoke.
 337. **Clonar un repo enorme sin esperar** · Salidas · 2×1/1. [inv. 2026-12-23] Un repo con años de archivos pesados tarda en clonarse aunque se vaya a mirar poco. Primera entrega: en «Clonar», cuando el repo pesa más de 500 MB, copiar también `git clone --filter=blob:none`, que trae la historia y baja cada archivo cuando hace falta. Comprobar: `node --test tools/clone.test.mjs` y un paso del smoke.
 338. **De qué depende el proyecto** · Datos · 2×2/2. [inv. 2026-12-23] Para saber qué librerías usa un repo, y con qué licencias, hay que abrir cada manifiesto. Primera entrega: en la salud de un repo de GitHub, un botón que pide el informe de dependencias y cuenta cuántas son y con qué licencias. Antes de construirla, comprobar que la descarga del informe se puede leer desde una página. Comprobar: `node --test tools/github.test.mjs` y un paso del smoke.
+339. **Quién tocó un archivo, en una carpeta local** · Datos · 1×2/1. [parte del ítem 130] Los botones salían en una carpeta local y siempre fallaban: preguntaban a la API de GitHub. Primera entrega: los contesta git. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+340. **Quién tocó un archivo, en GitLab** · Datos · 1×2/1. [parte del ítem 130] Los botones salían y siempre fallaban. Primera entrega: los tramos del blame de GitLab y los commits del archivo. Comprobar: una de `tools/gitlab.test.mjs`, con y sin token.
+341. **Quién tocó un archivo, en Bitbucket** · Datos · 1×2/1. [parte del ítem 130] Los botones salían y siempre fallaban. Primera entrega: los commits que cambiaron el archivo, en la nube y en un servidor propio. Comprobar: una de `tools/bitbucket.test.mjs` y otra de `tools/bitbucket-server.test.mjs`.
+342. **Quién tocó un archivo, en Azure DevOps** · Datos · 1×1/1. [parte del ítem 130] Los botones salían y siempre fallaban. Primera entrega: los commits que cambiaron el archivo. Comprobar: una de `tools/azure.test.mjs`.
+343. **Por delante y por detrás, en GitLab** · Datos · 1×2/1. [parte del ítem 260] La ficha los cuenta solo en GitHub. Primera entrega: los de cada lado en GitLab, hasta cien. Comprobar: una de `tools/gitlab.test.mjs`.
+344. **Por delante y por detrás, en Codeberg, Bitbucket y Azure DevOps** · Datos · 1×2/1. [parte del ítem 260] La ficha los cuenta solo en GitHub y GitLab. Primera entrega: en las otras fuentes que lo permiten. Comprobar: una en la prueba de cada fuente (cuatro) y el smoke de Azure DevOps.
+345. **Los lenguajes y las descargas, en Codeberg** · Análisis · 1×2/1. [parte del ítem 271] La salud los dice solo en GitHub y GitLab. Primera entrega: los de un repo de Codeberg o de un Forgejo propio. Comprobar: una de `tools/codeberg.test.mjs` y un paso del smoke.
+346. **Los hitos abiertos, en Codeberg** · Análisis · 1×2/1. [parte del ítem 236] La salud los trae solo de GitHub. Primera entrega: los de un repo de Codeberg, con su avance. Comprobar: una de `tools/codeberg.test.mjs` y un paso del smoke.
+347. **Los issues para empezar, en Codeberg** · Público · 1×2/1. [parte del ítem 272] La salud los trae solo de GitHub. Primera entrega: los de un repo de Codeberg. Comprobar: una de `tools/codeberg.test.mjs` y un paso del smoke.
+348. **Los tags de un proyecto de GitLab** · Datos · 1×2/1. [parte del ítem 17] El grafo dibuja los de GitHub y Azure DevOps. Primera entrega: los de GitLab, cada uno en su commit. Comprobar: una de `tools/gitlab.test.mjs` y una comprobación del smoke.
+349. **Los tags de un repo de Codeberg** · Datos · 1×2/1. [parte del ítem 17] El grafo dibuja los de GitHub, Azure DevOps y GitLab. Primera entrega: los de Codeberg y un Forgejo propio. Comprobar: una de `tools/codeberg.test.mjs` y un paso del smoke.
+350. **Los tags de un repo de Bitbucket** · Datos · 1×2/1. [parte del ítem 17] Faltaban en la nube y en un servidor propio. Primera entrega: los más nuevos, cada uno en su commit. Comprobar: una de `tools/bitbucket.test.mjs`, otra de `tools/bitbucket-server.test.mjs` y el smoke de los dos.
+351. **Los tags de una carpeta local** · Datos · 1×2/1. [parte del ítem 17] Los del repo ya están en el disco y el grafo no los dibujaba. Primera entrega: los lee git. Comprobar: una de `tools/local.test.mjs` con un repo de verdad.
+352. **Quién sostuvo el proyecto, en una carpeta local** · Análisis · 1×2/1. [parte del ítem 313] La salud lo dice solo en GitHub. Primera entrega: lo cuenta git en la app de escritorio. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+353. **El calendario del año, en una carpeta local** · Análisis · 1×2/1. [parte del ítem 310] La salud lo dibuja solo en GitHub. Primera entrega: lo cuenta git en la app de escritorio. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+354. **Las líneas por semana, en una carpeta local** · Análisis · 1×2/1. [parte del ítem 206] La salud las trae solo de GitHub. Primera entrega: las cuenta git en la app de escritorio. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+355. **Los lenguajes, en una carpeta local** · Análisis · 1×2/1. [parte del ítem 271] La salud los dice en los servicios que los dan. Primera entrega: por la extensión de cada archivo. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+356. **Avisos a Gotify** · Salidas · 1×2/1. [parte del ítem 286] ntfy ya sirve para el celular; quien tiene su propio servidor usa Gotify. Primera entrega: un servidor y el token de la aplicación. Comprobar: dos de `tools/webhooks.test.mjs` y una comprobación de las e2e de escritorio.
+357. **Avisos a Zulip** · Salidas · 1×2/1. [parte del ítem 251] Varios proyectos abiertos conversan en Zulip. Primera entrega: el canal y el tema que se elijan, con un bot. Comprobar: dos de `tools/webhooks.test.mjs` y una comprobación de las e2e de escritorio.
+358. **El grafo en Graphviz** · Salidas · 1×2/1. [parte del ítem 228] Mermaid sirve para el README; para analizarlo hacen falta Graphviz, Gephi o NetworkX. Primera entrega: un `.gv` con lo que se ve. Comprobar: una de `tools/mermaid.test.mjs` y una comprobación del smoke.
+359. **Cuántas personas suman la mitad de los commits** · Análisis · 1×2/1. [parte del ítem 313] La lista de quién contribuyó no dice de cuánta gente depende el repo. Primera entrega: la cuenta y la lista en CSV. Comprobar: una de `tools/csv.test.mjs` y dos comprobaciones del smoke.
+360. **Cuántos commits revierten a otro** · Análisis · 1×2/1. [parte del ítem 256] Fusionar rápido no sirve si después se devuelve. Primera entrega: cuántos de las últimas 8 semanas deshacen otro. Comprobar: una de `tools/health.test.mjs`.
+361. **Lo guardado con git stash** · Análisis · 1×2/1. [parte del ítem 10] Es trabajo que no está en ninguna rama y que se olvida. Primera entrega: la salud de una carpeta local lo lista. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+362. **Las otras carpetas de trabajo** · Análisis · 1×2/1. [parte del ítem 10] Con `git worktree`, y con agentes, un repo está abierto en varias carpetas. Primera entrega: la salud las lista. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+363. **Las ramas con commits sin publicar** · Análisis · 2×2/1. [parte del ítem 366] La ficha lo dice de una rama; nadie las mira de a una. Primera entrega: la salud lista las que se perderían con el equipo. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+364. **La insignia para el README** · Público · 2×1/1. [parte del ítem 311] Quien publica un repo quiere que lo vean en vivo. Primera entrega: el diálogo del código QR da el Markdown de una insignia que lleva ahí. Comprobar: una de `tools/qr.test.mjs` y una comprobación de «Fijar una rama con el teclado» del smoke.
+365. **Por delante y por detrás, en una carpeta local** · Datos · 1×2/1. [parte del ítem 260] En GitHub la ficha de una rama cuenta sus commits frente a la principal; en una carpeta local, no. Primera entrega: lo cuenta git, sin consultas. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+366. **La rama remota que sigue cada rama local** · Datos · 2×2/1. [parte del ítem 365] Nadie ve en el grafo qué falta publicar. Primera entrega: la ficha dice lo que le falta y le sobra frente a la remota que sigue, o que no sigue a ninguna. Comprobar: una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
 
 ## Cómo validar un cambio
 
@@ -448,8 +476,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
 
-- Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
-  entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
+- Ideas menores de la auditoría de la iteración 6: el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 4. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
@@ -463,24 +490,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 455 · Mantenimiento · QA
-
-- **La ficha de un commit salía cortada en pantallas bajas:** con los botones que sumaron las iteraciones 438, 444 y 449 mide unos 400 a 480 px y el grafo de un teléfono, 350: «Fijar», «Ocultar» y «Ver solo» quedaban fuera, sin forma de llegar con el mouse o el dedo. Ahora no pasa del alto del grafo, se recorre por dentro, se abre siempre por arriba y se vuelve a ubicar si la ventana cambia de alto o se abre la vista del PR (2D y 3D).
-- **«Ver cambios» era el botón gris del navegador** entre los demás de la ficha, y lo mismo «Orden» y «Fecha límite» de la constelación: los tres llevan ya el estilo de la app.
-- **Prueba que falla sin el arreglo:** un paso nuevo en «Fijar una rama con el teclado» del smoke, en 2D y 3D a 320×640.
-- **Hallazgos:** 3: los de arriba, arreglados.
-- Sentry: sin acceso
-- QA: la demo (salud entera, 39 secciones) en español oscuro a 1280, alemán claro a 390, tamil oscuro y árabe claro a 320 y japonés claro a 1280; un repo con una rama de 180 letras, otra en árabe, `feat/$(id)`, PRs de forks con títulos larguísimos, y el CSV de issues vacío, sin cuota y sin red. Sin desbordes, textos sin resolver, ids repetidos, controles de menos de 24 px ni errores de consola fuera de los provocados. El smoke entero corrió una vez en la puerta, no las tres del protocolo; las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- **CHANGELOG al día** con `node tools/changelog.mjs`.
-- Skills: "exploratory qa responsive" → descartada: bfigueroa99/skillsf99@browser-qa (pide una página desplegada; el smoke del repo ya abre Chromium con la red simulada)
-- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`; de turno, de skillsf99, `click-path-audit` (qué cambia cada clic de la ficha: mostrar y esconder el PR vuelven a ubicarla y una respuesta que llega con otro PR elegido no se pinta; sin hallazgos)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (con la vista del PR la ficha seguía saliéndose; la de otro commit se abría desplazada) y 1 LOW (el foco recortado), arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/455, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1306 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 456, expansión: ítem 331 (Abrir el pull request de una rama, Salidas)
 
 ### 2026-12-23 · Iteración 456 · Expansión · Salidas
 
@@ -585,3 +594,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1321 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 463, mantenimiento · Rendimiento: auditoría (sin pendientes de Rendimiento)
+
+### 2026-12-23 · Iteración 463 · Mantenimiento · Rendimiento
+
+- **Arreglo: la caché de archivos de las galaxias tiene tope por cuántos archivos guarda**. Guardaba hasta 300 listas sin mirar su tamaño: en un repo de decenas de miles de archivos, un árbol entero más con cada push a la principal. Se sueltan las más viejas por la suma de archivos.
+- **Reproducción:** `node --test tools/rendimiento.test.mjs` sin el cambio → «las listas de archivos de las galaxias se sueltan por cuántos archivos traen» falla.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "cache memory limit" → descartada: bfigueroa99/skillsf99@content-hash-cache-pattern (es de guardar resultados por su contenido)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `performance-optimization` (un caché sin tope es memoria que crece; queda dicho qué lo limita y qué se suelta); se saltó `accessibility-engineering` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 BAJO (lo que falla no contaba para el tope, y la última lista de cada rama no se soltaba), corregido · verificación=—
+- Hoja de ruta: entran los ítems 339 a 366, otras entregas de ítems ya hechos, que esta tanda de 50 iteraciones (pedido de Benjamin, 2026-12-23) ya tiene construidas; pasan de 15 para que otra sesión no las repita.
+- Reclamo: loop/463, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1322 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 464, expansión: ítem 366 (La rama remota que sigue cada rama local, Datos)

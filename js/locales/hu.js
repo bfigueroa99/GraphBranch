@@ -677,6 +677,8 @@ GB.i18n.define('hu', {
   'health.panelError': 'Ezeket az adatokat nem sikerült lekérni. A panel következő megnyitásakor újra próbálkozik.',
   'health.starters': 'Issue-k az első közreműködéshez',
   'health.wanted': 'Amit a legtöbben kérnek',
+  'health.origin': 'Az eredeti repóhoz képest',
+  'health.originMissing': 'Nézd meg a GitHubon, mi hiányzik belőle az eredetiből',
   'health.startersAll': 'Mind megtekintése a GitHubon',
   'health.parents': 'Issue-k al-issue-kkal',
   'health.subClosed': 'lezárva',

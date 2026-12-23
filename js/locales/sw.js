@@ -677,6 +677,8 @@ GB.i18n.define('sw', {
   'health.panelError': 'Data hii haikuweza kupatikana. Itajaribiwa tena utakapofungua paneli hii wakati ujao.',
   'health.starters': 'Issue za kuanza kuchangia',
   'health.wanted': 'Watu wanachoomba zaidi',
+  'health.origin': 'Ikilinganishwa na repo asili',
+  'health.originMissing': 'Ona kwenye GitHub kinachokosekana kutoka kwa repo asili',
   'health.startersAll': 'Zione zote kwenye GitHub',
   'health.parents': 'Issue zenye issue ndogo',
   'health.subClosed': 'imefungwa',

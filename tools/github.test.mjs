@@ -2761,6 +2761,47 @@ test('visitas y clones (ítem 288): sin token no se piden; sin permiso (403), un
   assert.equal(asked().length, 1);
 });
 
+test('un fork frente a su original (ítem 318): cuánto va por delante y por detrás, y el enlace a lo que le falta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let parent = { owner: { login: 'Original' }, name: 'base', default_branch: 'release/2' };
+  let reply = { body: { ahead_by: 3, behind_by: 12 } };
+  const asked = () => gh.calls.filter((c) => c.includes('/compare/'));
+  gh.override = (path) => {
+    if (path.includes('/compare/')) return reply;
+    return path === '/repos/o/r' ? { body: { name: 'r', owner: { login: 'o' }, default_branch: 'main', html_url: 'https://github.com/o/r', fork: true, ...(parent && { parent }) } } : null;
+  };
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'solo al abrir la salud');
+  assert.deepEqual(await Promise.all([src.syncOrigin(), src.syncOrigin()]), [true, false]);
+  assert.equal(asked().length, 1);
+  assert.match(asked()[0], /\/compare\/Original%3Arelease%2F2\.\.\.o%3Amain\?per_page=1&page=2$/);
+  const view = () => GB.health.compute(src.data, [], Date.now()).origin && { ...GB.health.compute(src.data, [], Date.now()).origin };
+  assert.deepEqual(view(), { state: 'ok', base: 'Original/base:release/2', ahead: 3, behind: 12, missing: 'https://github.com/o/r/compare/main...Original%3Arelease%2F2' });
+  const again = (r) => ((reply = r), (src.lastPoll.origin = 0), src.syncOrigin());
+  await again({ body: { ahead_by: 0, behind_by: 0 } });
+  assert.equal(view().missing, null, 'al día: nada que ver');
+  await again({ body: { message: 'sin las cifras' } });
+  assert.deepEqual(view(), { state: 'error' });
+  await again({ status: 404, body: { message: 'Not Found' } });
+  assert.equal(view(), null, 'historias que no se pueden comparar: la sección no sale');
+  // del mismo dueño, `USUARIO:rama` no dice cuál de los dos; sin original (borrado o privado) o en otro servicio, tampoco se pregunta
+  const n = asked().length;
+  src.data.origin = null;
+  src.data.repo.parent = { owner: 'O', name: 'base', branch: 'main' };
+  assert.equal(await src.syncOrigin(), false);
+  parent = null;
+  const { src: suelto } = connect(gh);
+  await suelto.cycle();
+  assert.equal(suelto.data.repo.parent, null);
+  assert.equal(await suelto.syncOrigin(), false);
+  src.data.repo.parent = { owner: 'x', name: 'base', branch: 'main' };
+  src.host = 'gitlab';
+  assert.equal(await src.syncOrigin(), false);
+  assert.equal(asked().length, n);
+});
+
 test('lo que más pide la gente (ítem 315): los issues con más 👍, y sin cuota de búsqueda no se corta lo demás', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

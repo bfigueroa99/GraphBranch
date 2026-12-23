@@ -693,6 +693,8 @@ GB.i18n.define('ru', {
   'health.panelError': 'Не удалось получить эти данные. Попытка повторится, когда вы снова откроете эту панель.',
   'health.starters': 'Issues для первого вклада',
   'health.wanted': 'О чём просят чаще всего',
+  'health.origin': 'По сравнению с исходным репозиторием',
+  'health.originMissing': 'Посмотреть на GitHub, чего не хватает из исходного',
   'health.startersAll': 'Показать все на GitHub',
   'health.parents': 'Issues с подзадачами',
   'health.subClosed': 'закрыто',

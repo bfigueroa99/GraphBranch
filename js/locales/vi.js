@@ -677,6 +677,8 @@ GB.i18n.define('vi', {
   'health.panelError': 'Không lấy được dữ liệu này. Sẽ thử lại vào lần tới bạn mở bảng này.',
   'health.starters': 'Issue để bắt đầu đóng góp',
   'health.wanted': 'Điều mọi người yêu cầu nhiều nhất',
+  'health.origin': 'So với repo gốc',
+  'health.originMissing': 'Xem trên GitHub những gì còn thiếu so với bản gốc',
   'health.startersAll': 'Xem tất cả trên GitHub',
   'health.parents': 'Issue có issue con',
   'health.subClosed': 'đã đóng',

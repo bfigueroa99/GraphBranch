@@ -677,6 +677,8 @@ GB.i18n.define('sv', {
   'health.panelError': 'Uppgifterna kunde inte hämtas. Det försöks igen nästa gång du öppnar den här panelen.',
   'health.starters': 'Issues för att börja bidra',
   'health.wanted': 'Det folk ber mest om',
+  'health.origin': 'Jämfört med originalrepot',
+  'health.originMissing': 'Se på GitHub vad som saknas från originalet',
   'health.startersAll': 'Visa alla på GitHub',
   'health.parents': 'Issues med underissues',
   'health.subClosed': 'stängd',

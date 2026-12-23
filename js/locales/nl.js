@@ -678,6 +678,8 @@ GB.i18n.define('nl', {
   'health.panelError': 'Deze gegevens konden niet worden opgehaald. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',
   'health.starters': 'Issues om mee te beginnen',
   'health.wanted': 'Waar mensen het meest om vragen',
+  'health.origin': 'Vergeleken met de oorspronkelijke repo',
+  'health.originMissing': 'Bekijk op GitHub wat er van het origineel ontbreekt',
   'health.startersAll': 'Bekijk ze allemaal op GitHub',
   'health.parents': 'Issues met sub-issues',
   'health.subClosed': 'gesloten',

@@ -677,6 +677,8 @@ GB.i18n.define('nb', {
   'health.panelError': 'Dataene kunne ikke hentes. Det prøves igjen neste gang du åpner dette panelet.',
   'health.starters': 'Issues for å begynne å bidra',
   'health.wanted': 'Det folk ber mest om',
+  'health.origin': 'Sammenlignet med det opprinnelige repoet',
+  'health.originMissing': 'Se på GitHub hva som mangler fra originalen',
   'health.startersAll': 'Se alle på GitHub',
   'health.parents': 'Issues med underissues',
   'health.subClosed': 'lukket',

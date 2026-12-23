@@ -776,6 +776,8 @@ GB.i18n.define('ar', {
   'health.panelError': 'تعذّر جلب هذه البيانات. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
   'health.starters': 'issues للبدء في المساهمة',
   'health.wanted': 'أكثر ما يطلبه الناس',
+  'health.origin': 'مقارنة بالمستودع الأصلي',
+  'health.originMissing': 'اعرض على GitHub ما ينقصه من الأصل',
   'health.startersAll': 'عرضها كلها في GitHub',
   'health.parents': 'مشكلات لها مشكلات فرعية',
   'health.subClosed': 'مغلقة',

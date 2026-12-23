@@ -325,6 +325,9 @@ kbd {
   font: 500 13px var(--font-mono);
   outline: none;
 }
+.repo-prefix[hidden] + input {
+  padding-left: 11px;
+}
 .repo-field input::placeholder {
   color: var(--ink-3);
 }

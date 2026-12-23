@@ -956,3 +956,10 @@ test('codeOwners: busca en la raíz, docs/ y .gitlab/ (el primero que existe, en
   assert.equal(await src.codeOwners(), null);
   assert.equal(gl.calls.filter((c) => c.includes('/repository/files/')).length, 3);
 });
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors } = connect(fakeGitLab());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});

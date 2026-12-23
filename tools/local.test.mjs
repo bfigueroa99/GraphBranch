@@ -253,3 +253,14 @@ test('codeOwners: el CODEOWNERS de HEAD, pedido una vez y otra vez tras un aviso
     src.stop(); // también si algo falla: una fuente andando dejaría la prueba colgada
   }
 });
+
+test('una carpeta recién creada, sin commits, se dice vacía; y un fallo del git de esta máquina no se rotula como de un servicio', async () => {
+  const { src, GB } = await open(makeRepo());
+  src.running = true;
+  await src.loop();
+  clearTimeout(src.timer);
+  assert.equal(src.status.error?.kind, 'empty');
+  assert.equal(src.status.message.params.repo, src.name, 'por su nombre, no por su id interno');
+  assert.ok(src.status.nextAt - Date.now() <= 4000, 'se mira tan seguido como cualquier carpeta');
+  assert.equal(GB.U.statusKey({ state: 'error', error: src.toError({ message: 'fatal: bad object' }) }), 'status.errorGit');
+});

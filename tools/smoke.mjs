@@ -5001,6 +5001,12 @@ if (seccion('GitLab'))
     gl.merge();
     await page.waitForFunction(() => [...document.querySelectorAll('#feed li')].some((li) => li.textContent.includes('MR !5 fusionado en main')), null, { timeout: T(15000) });
     if (gl.calls.some((c) => /\/repository\/commits\?/.test(c))) throw new Error('pidió el listado de commits, que gitlab.com bloquea sin token');
+    // la caja del repo lo nombra con su servicio: pulsar «Conectar» sin tocarla abre este, y no el de GitHub de ese nombre
+    const caja = await page.evaluate(() => [document.querySelector('#repo-input').value, document.querySelector('.repo-prefix').offsetParent === null]);
+    if (!/^gitlab:/.test(caja[0]) || !caja[1]) throw new Error(`la caja dice ${JSON.stringify(caja)}`);
+    const pestanas = await page.locator('.rt').count();
+    await page.press('#repo-input', 'Enter');
+    if ((await page.locator('.rt').count()) !== pestanas) throw new Error('conectar lo que ya está a la vista abrió otra pestaña');
   });
 
   await step(page, 'un proyecto que no existe lo dice, y ofrece Ajustes por si es privado', async () => {

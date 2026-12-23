@@ -6609,3 +6609,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1193 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 398, expansión: ítem 284 (Lo que falta publicar, Análisis)
+
+### 2026-12-23 · Iteración 398 · Expansión · Análisis
+
+- **Capacidad nueva: lo que falta publicar** (ítem 284 de la hoja de ruta). La salud dice cuántos commits lleva la rama por defecto desde su último tag, de cuándo es ese tag y de cuándo es el más antiguo de esos commits. Sale de lo cargado, sin consultas, en cualquier servicio con tags. Los textos, en los 40 idiomas.
+- **Arreglo de paso:** con «v1.4» y «v1.4-rc.2» en el mismo commit, las notas de la versión partían de «v1.4-rc.2». Ahora eligen la versión publicada.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/digest.test.mjs`, «unreleased», y un paso del smoke en la demo.
+- README: la función, Pruebas y Límites (la cuenta usa la historia y los tags cargados, y avisa cuando puede no ser exacta).
+- QA: la sección en la demo; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "release readiness" → descartadas: bfigueroa99/skillsf99@sentry-setup-releases (releases en Sentry) y bfigueroa99/skillsf99@homelab-network-readiness (redes domésticas)
+- Guías: ninguna: usa la cuenta de las notas de la versión.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (la cuenta con la historia del tag cortada, y los repos con más de 50 tags) y 2 LOW, arreglados o dichos en Límites · verificación=—
+- Reclamo: loop/398, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1194 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «el interruptor de columnas también pone «SHA · autor · fecha» bajo el…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 399, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)

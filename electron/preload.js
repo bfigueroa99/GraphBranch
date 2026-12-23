@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
   git: {
     /** Abre el diálogo del sistema → { id, name }, o null si se canceló. Lanza si no es un repositorio. */
     pick: () => ipcRenderer.invoke('git:pick'),
-    branches: (id) => ipcRenderer.invoke('git:branches', String(id)),
+    branches: (id, marks) => ipcRenderer.invoke('git:branches', String(id), marks !== false),
     log: (id, sha, exclude, n) => ipcRenderer.invoke('git:log', String(id), String(sha), exclude == null ? null : String(exclude), Number(n)),
     isAncestor: (id, a, b) => ipcRenderer.invoke('git:ancestor', String(id), String(a), String(b)),
     /** Cuántos commits tiene `to` por delante y por detrás de `from` → { ahead, behind }. */

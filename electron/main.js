@@ -411,7 +411,7 @@ if (!app.requestSingleInstanceLock()) {
       const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
       return r.canceled || !r.filePaths[0] ? null : local.allow(r.filePaths[0]);
     }));
-    ipcMain.handle('git:branches', guard((id) => local.branches(id)));
+    ipcMain.handle('git:branches', guard((id, marks) => local.branches(id, marks !== false)));
     ipcMain.handle('git:log', guard((id, sha, exclude, n) => local.log(id, sha, exclude, n)));
     ipcMain.handle('git:ancestor', guard((id, a, b) => local.isAncestor(id, a, b)));
     ipcMain.handle('git:ahead', guard((id, from, to) => local.ahead(id, from, to)));

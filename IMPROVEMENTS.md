@@ -451,22 +451,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 499 · Mantenimiento · Seguridad
-
-- **Arreglo: el mailmap que nombra la configuración del repo no se lee**. `mailmap.file` puede apuntar a cualquier archivo del equipo, y la app lo leía al abrir un repo ajeno. Se anula; el `.mailmap` de la raíz sigue valiendo.
-- **Reproducción:** `node --test tools/local-git-config.test.mjs` sin el cambio → el nombre del archivo de afuera sale como autor.
-- **Hallazgos:** 1 nuevo, arreglado. CSP, `innerHTML` y tokens, sin cambios que mirar. Electron 45.8.2 es la última.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "git config security" → descartada: bfigueroa99/skillsf99@django-security (es de Django)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `security-review` (la configuración de un repo ajeno es entrada hostil: se repasó qué claves suyas abren archivos); se saltó `tech-debt` (se leyó; en esta tanda se usa en la iteración donde calza)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
-- Orden: el pendiente 2 de Seguridad sigue abierto; esta auditoría encontró algo que falla hoy y se arregla antes.
-- Reclamo: loop/499, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1384 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 500, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
-
 ### 2026-12-23 · Iteración 500 · Expansión · Análisis
 
 - **Capacidad nueva: los lenguajes del repo en una carpeta local** (ítem 355 de la hoja de ruta). Por la extensión de cada archivo y su tamaño, sin datos, textos, `node_modules`, `vendor` ni lo minificado. La cifra puede no ser la de GitHub, y el README lo dice.
@@ -573,3 +557,20 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1395 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 507, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 507 · Mantenimiento · Errores
+
+- **Arreglo: lo que dicen los botones de la salud no se borra cuando llega otro dato**. El panel se rehace con cada consulta: «Hitos guardados» y «Copiado.» duraban lo que tardaba la siguiente. Se conservan mientras el texto copiado sea el mismo. Copiar o guardar un resumen sin permiso del portapapeles ahora lo avisa.
+- **Reproducción:** los pasos de la salud del smoke, sin el cambio → «al rehacerse el panel se perdió qué archivo se guardó».
+- **Hallazgos:** 2 nuevos (el aviso que se borra y la copia que falla en silencio), arreglados.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "state lost rerender" → descartada: bfigueroa99/skillsf99@systematic-debugging (ya está en el repo: se siguió su orden, primero reproducir)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `click-path-audit` (cada botón contra lo que otro dibujo le cambia: de ahí salieron los dos hallazgos); se saltó `latency-critical-systems` (se leyó; en esta tanda se usa en la iteración donde calza)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIO (tras rehacerse el panel, los botones de un resumen escribían en una línea que ya no se veía), corregido con su prueba · verificación=—
+- Orden: `--siguiente` daba QA; se toma Errores, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/507, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1395 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 508, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)

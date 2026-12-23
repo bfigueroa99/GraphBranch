@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Cuántos commits revierten a otro, en la salud (ítem 360) ([#620](https://github.com/bfigueroa99/GraphBranch/pull/620))
+- Cuántas personas suman la mitad de los commits y quién contribuyó, en CSV (ítem 359) ([#619](https://github.com/bfigueroa99/GraphBranch/pull/619))
+- El grafo en Graphviz (.gv), con los filtros puestos (ítem 358) ([#618](https://github.com/bfigueroa99/GraphBranch/pull/618))
+- Un push notado en un ciclo que se corta sale con el siguiente que termina, no se pierde ([#617](https://github.com/bfigueroa99/GraphBranch/pull/617))
 - Avisos a un canal de Zulip (ítem 357) ([#616](https://github.com/bfigueroa99/GraphBranch/pull/616))
 - Avisos a un servidor de Gotify (ítem 356) ([#615](https://github.com/bfigueroa99/GraphBranch/pull/615))
 - Los lenguajes del repo, también en una carpeta local (ítem 355) ([#614](https://github.com/bfigueroa99/GraphBranch/pull/614))

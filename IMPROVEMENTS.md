@@ -585,5 +585,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 424: aprobada, con 3 LOW (un GitLab viejo, un proyecto renombrado y un GitLab propio que da sus enlaces en http), arreglados · verificación=—
 - Reclamo: loop/425, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1249 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 426, expansión: ítem 303 (Constelación: ordenar por lo que falta publicar, Escala)

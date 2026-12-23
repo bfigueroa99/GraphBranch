@@ -666,6 +666,7 @@ GB.i18n.define('ro', {
   'health.communityError': 'Profilul comunității nu a putut fi citit. Se va încerca din nou data viitoare când deschizi acest panou.',
   'health.languages': 'Limbaje',
   'health.languagesOthers': 'Altele ({n})',
+  'health.languagesRest': 'Altele',
   'health.panelError': 'Aceste date nu au putut fi obținute. Se va încerca din nou data viitoare când deschizi acest panou.',
   'health.starters': 'Issue-uri pentru a începe să contribui',
   'health.startersAll': 'Vezi-le pe toate pe GitHub',

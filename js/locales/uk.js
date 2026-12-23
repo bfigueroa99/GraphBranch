@@ -674,6 +674,7 @@ GB.i18n.define('uk', {
   'health.communityError': 'Не вдалося прочитати профіль спільноти. Спробу буде повторено, коли ви наступного разу відкриєте цю панель.',
   'health.languages': 'Мови',
   'health.languagesOthers': 'Інші ({n})',
+  'health.languagesRest': 'Інші',
   'health.panelError': 'Не вдалося отримати ці дані. Спробу буде повторено, коли ви наступного разу відкриєте цю панель.',
   'health.starters': 'Issues для першого внеску',
   'health.startersAll': 'Показати всі на GitHub',

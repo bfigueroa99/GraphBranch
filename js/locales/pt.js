@@ -659,6 +659,7 @@ GB.i18n.define('pt', {
   'health.communityError': 'Não foi possível ler o perfil da comunidade. Será tentado de novo na próxima vez que você abrir este painel.',
   'health.languages': 'Linguagens',
   'health.languagesOthers': 'Outras ({n})',
+  'health.languagesRest': 'Outras',
   'health.panelError': 'Não foi possível obter esses dados. Será tentado de novo na próxima vez que você abrir este painel.',
   'health.starters': 'Issues para começar a contribuir',
   'health.startersAll': 'Ver todas no GitHub',

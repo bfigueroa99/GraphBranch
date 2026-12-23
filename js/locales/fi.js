@@ -658,6 +658,7 @@ GB.i18n.define('fi', {
   'health.communityError': 'Yhteisöprofiilia ei voitu lukea. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',
   'health.languages': 'Kielet',
   'health.languagesOthers': 'Muut ({n})',
+  'health.languagesRest': 'Muut',
   'health.panelError': 'Näitä tietoja ei saatu. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',
   'health.starters': 'Issuet ensimmäiseen osallistumiseen',
   'health.startersAll': 'Näytä kaikki GitHubissa',

@@ -659,6 +659,7 @@ GB.i18n.define('nl', {
   'health.communityError': 'Het communityprofiel kon niet worden gelezen. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',
   'health.languages': 'Talen',
   'health.languagesOthers': 'Overige ({n})',
+  'health.languagesRest': 'Overige',
   'health.panelError': 'Deze gegevens konden niet worden opgehaald. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',
   'health.starters': 'Issues om mee te beginnen',
   'health.startersAll': 'Bekijk ze allemaal op GitHub',

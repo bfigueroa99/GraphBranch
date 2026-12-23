@@ -658,6 +658,7 @@ GB.i18n.define('bg', {
   'health.communityError': 'Профилът на общността не можа да се прочете. Ще се опита отново следващия път, когато отворите този панел.',
   'health.languages': 'Езици',
   'health.languagesOthers': 'Други ({n})',
+  'health.languagesRest': 'Други',
   'health.panelError': 'Данните не можаха да се вземат. Ще се опита отново следващия път, когато отворите този панел.',
   'health.starters': 'Задачи за първи принос',
   'health.startersAll': 'Всички в GitHub',

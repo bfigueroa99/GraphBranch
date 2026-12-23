@@ -2651,7 +2651,7 @@
     };
     const row = (key, name, share) => // aislado: en árabe, «C++» saldría como «++C»
       `<li class="hl-lang" data-key="${U.esc(key)}"><span class="hl-row"><span class="hl-main"><bdi>${U.esc(name)}</bdi></span><span class="hl-aside">${U.esc(pct(share))}</span></span><span class="hl-lang-bar" aria-hidden="true"><span style="width:${(share * 100).toFixed(1)}%"></span></span></li>`;
-    const rows = l.rows.map((r) => row(r.name, r.name, r.share)).join('') + (l.others ? row('', t('health.languagesOthers', { n: U.fmtNum(l.others) }), l.othersShare) : '');
+    const rows = l.rows.map((r) => row(r.name, r.name, r.share)).join('') + (l.others ? row('', t('health.languagesOthers', { n: U.fmtNum(l.others) }), l.othersShare) : '') + (l.missing ? row('', t('health.languagesRest'), l.missing) : '');
     return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
   }
 

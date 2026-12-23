@@ -5056,6 +5056,7 @@ function fakeGitLab() {
       return { body: { commit: commits.get(to), commits: [...reach(to)].filter((s) => !old.has(s)).map((s) => commits.get(s)), diffs: [], compare_timeout: false } };
     }
     if (rest === '/repository/merge_base') return { body: { id: resolve(q.getAll('refs[]')[0]) } };
+    if (rest === '/languages') return { body: { TypeScript: 74.9, Vue: 15.09 } }; // porcentajes de los que más pesan: el resto no lo nombra
     if (rest === '/events') {
       const author = { username: 'ana', name: 'Ana', avatar_url: 'https://secure.gravatar.com/avatar/x' };
       return { body: [{ id: 1, action_name: 'opened', target_type: 'Issue', target_iid: 9, target_title: 'Falla al abrir', created_at: new Date().toISOString(), author }] };
@@ -5160,6 +5161,18 @@ if (seccion('GitLab'))
   await step(page, 'CI de GitLab: la rama por defecto lleva la marca de su último pipeline', async () => {
     await page.waitForSelector('.h-ci.ci-success, .h3-ci.ci-success', { state: 'attached', timeout: T(15000) }); // la vista 2D de este paso puede estar fuera del cuadro
     if (!gl.calls.some((c) => c.startsWith('/api/v4/projects/g%2Fsub%2Fp/pipelines?ref=main'))) throw new Error('no preguntó por los pipelines de main');
+  });
+
+  await step(page, 'la salud dice los lenguajes del proyecto, con una consulta que solo sale al abrirla (ítem 295)', async () => {
+    const pedidas = () => gl.calls.filter((c) => c === '/api/v4/projects/g%2Fsub%2Fp/languages').length;
+    if (pedidas()) throw new Error('los pidió sin abrir la salud');
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#hl-languages .hl-lang', { timeout: T(8000) });
+    const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+    if (langs.join(' | ') !== 'TypeScript 74,9 % | Vue 15,1 % | Otros 10 %') throw new Error(`los lenguajes de un proyecto de GitLab: «${langs.join(' | ')}»`);
+    if (pedidas() !== 1) throw new Error(`${pedidas()} consultas`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#health').open, null, { timeout: T(5000) });
   });
 
   await step(page, 'lo nuevo llega al panel: un push y la MR fusionada', async () => {

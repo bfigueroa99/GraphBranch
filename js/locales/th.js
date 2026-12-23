@@ -659,6 +659,7 @@ GB.i18n.define('th', {
   'health.communityError': 'อ่านโปรไฟล์ชุมชนไม่ได้ จะลองใหม่เมื่อคุณเปิดแผงนี้ครั้งถัดไป',
   'health.languages': 'ภาษา',
   'health.languagesOthers': 'อื่น ๆ ({n})',
+  'health.languagesRest': 'อื่น ๆ',
   'health.panelError': 'ดึงข้อมูลนี้ไม่ได้ จะลองใหม่เมื่อคุณเปิดแผงนี้ครั้งถัดไป',
   'health.starters': 'issue สำหรับเริ่มมีส่วนร่วม',
   'health.startersAll': 'ดูทั้งหมดบน GitHub',

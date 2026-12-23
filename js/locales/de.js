@@ -659,6 +659,7 @@ GB.i18n.define('de', {
   'health.communityError': 'Das Community-Profil konnte nicht gelesen werden. Beim nächsten Öffnen dieses Panels wird es erneut versucht.',
   'health.languages': 'Sprachen',
   'health.languagesOthers': 'Andere ({n})',
+  'health.languagesRest': 'Andere',
   'health.panelError': 'Diese Daten konnten nicht abgerufen werden. Beim nächsten Öffnen dieses Panels wird es erneut versucht.',
   'health.starters': 'Issues für den ersten Beitrag',
   'health.startersAll': 'Alle auf GitHub ansehen',

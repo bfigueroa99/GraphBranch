@@ -658,6 +658,7 @@ GB.i18n.define('nb', {
   'health.communityError': 'Fellesskapsprofilen kunne ikke leses. Det prøves igjen neste gang du åpner dette panelet.',
   'health.languages': 'Språk',
   'health.languagesOthers': 'Andre ({n})',
+  'health.languagesRest': 'Andre',
   'health.panelError': 'Dataene kunne ikke hentes. Det prøves igjen neste gang du åpner dette panelet.',
   'health.starters': 'Issues for å begynne å bidra',
   'health.startersAll': 'Se alle på GitHub',

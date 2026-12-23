@@ -658,6 +658,7 @@ GB.i18n.define('id', {
   'health.communityError': 'Profil komunitas tidak dapat dibaca. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
   'health.languages': 'Bahasa',
   'health.languagesOthers': 'Lainnya ({n})',
+  'health.languagesRest': 'Lainnya',
   'health.panelError': 'Data ini tidak dapat diambil. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
   'health.starters': 'Issue untuk mulai berkontribusi',
   'health.startersAll': 'Lihat semuanya di GitHub',

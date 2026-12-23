@@ -674,6 +674,7 @@ GB.i18n.define('ru', {
   'health.communityError': 'Не удалось прочитать профиль сообщества. Попытка повторится, когда вы снова откроете эту панель.',
   'health.languages': 'Языки',
   'health.languagesOthers': 'Другие ({n})',
+  'health.languagesRest': 'Другие',
   'health.panelError': 'Не удалось получить эти данные. Попытка повторится, когда вы снова откроете эту панель.',
   'health.starters': 'Issues для первого вклада',
   'health.startersAll': 'Показать все на GitHub',

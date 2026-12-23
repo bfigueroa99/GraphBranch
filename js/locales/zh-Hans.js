@@ -658,6 +658,7 @@ GB.i18n.define('zh-Hans', {
   'health.communityError': '无法读取社区概况。下次打开此面板时会重试。',
   'health.languages': '语言',
   'health.languagesOthers': '其他（{n}）',
+  'health.languagesRest': '其他',
   'health.panelError': '无法获取这些数据。下次打开此面板时会重试。',
   'health.starters': '适合新手贡献的 issue',
   'health.startersAll': '在 GitHub 上查看全部',

@@ -658,6 +658,7 @@ GB.i18n.define('sv', {
   'health.communityError': 'Communityprofilen kunde inte läsas. Det försöks igen nästa gång du öppnar den här panelen.',
   'health.languages': 'Språk',
   'health.languagesOthers': 'Övriga ({n})',
+  'health.languagesRest': 'Övriga',
   'health.panelError': 'Uppgifterna kunde inte hämtas. Det försöks igen nästa gång du öppnar den här panelen.',
   'health.starters': 'Issues för att börja bidra',
   'health.startersAll': 'Visa alla på GitHub',

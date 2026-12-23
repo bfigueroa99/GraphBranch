@@ -658,6 +658,7 @@ GB.i18n.define('vi', {
   'health.communityError': 'Không đọc được hồ sơ cộng đồng. Sẽ thử lại vào lần tới bạn mở bảng này.',
   'health.languages': 'Ngôn ngữ',
   'health.languagesOthers': 'Khác ({n})',
+  'health.languagesRest': 'Khác',
   'health.panelError': 'Không lấy được dữ liệu này. Sẽ thử lại vào lần tới bạn mở bảng này.',
   'health.starters': 'Issue để bắt đầu đóng góp',
   'health.startersAll': 'Xem tất cả trên GitHub',

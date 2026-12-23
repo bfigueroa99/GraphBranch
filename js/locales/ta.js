@@ -658,6 +658,7 @@ GB.i18n.define('ta', {
   'health.communityError': 'சமூகச் சுயவிவரத்தைப் படிக்க முடியவில்லை. அடுத்த முறை இந்தப் பலகத்தைத் திறக்கும்போது மீண்டும் முயலப்படும்.',
   'health.languages': 'மொழிகள்',
   'health.languagesOthers': 'மற்றவை ({n})',
+  'health.languagesRest': 'மற்றவை',
   'health.panelError': 'இந்தத் தரவைப் பெற முடியவில்லை. அடுத்த முறை இந்தப் பலகத்தைத் திறக்கும்போது மீண்டும் முயலப்படும்.',
   'health.starters': 'பங்களிக்கத் தொடங்க issue-கள்',
   'health.startersAll': 'அனைத்தையும் GitHub-இல் காண்க',

@@ -658,6 +658,7 @@ GB.i18n.define('zh-Hant', {
   'health.communityError': '無法讀取社群概況。下次開啟此面板時會再試一次。',
   'health.languages': '語言',
   'health.languagesOthers': '其他（{n}）',
+  'health.languagesRest': '其他',
   'health.panelError': '無法取得這些資料。下次開啟此面板時會再試一次。',
   'health.starters': '適合新手貢獻的 issue',
   'health.startersAll': '在 GitHub 上查看全部',

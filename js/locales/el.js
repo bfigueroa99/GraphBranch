@@ -658,6 +658,7 @@ GB.i18n.define('el', {
   'health.communityError': 'Δεν ήταν δυνατή η ανάγνωση του προφίλ κοινότητας. Θα γίνει νέα προσπάθεια την επόμενη φορά που θα ανοίξετε αυτό το πλαίσιο.',
   'health.languages': 'Γλώσσες',
   'health.languagesOthers': 'Άλλες ({n})',
+  'health.languagesRest': 'Άλλες',
   'health.panelError': 'Δεν ήταν δυνατή η λήψη αυτών των δεδομένων. Θα γίνει νέα προσπάθεια την επόμενη φορά που θα ανοίξετε αυτό το πλαίσιο.',
   'health.starters': 'Issues για να ξεκινήσετε να συνεισφέρετε',
   'health.startersAll': 'Δείτε τα όλα στο GitHub',

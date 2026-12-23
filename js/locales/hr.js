@@ -666,6 +666,7 @@ GB.i18n.define('hr', {
   'health.communityError': 'Profil zajednice nije se mogao pročitati. Pokušat će se ponovno kad sljedeći put otvorite ovu ploču.',
   'health.languages': 'Jezici',
   'health.languagesOthers': 'Ostali ({n})',
+  'health.languagesRest': 'Ostali',
   'health.panelError': 'Ti se podaci nisu mogli dohvatiti. Pokušat će se ponovno kad sljedeći put otvorite ovu ploču.',
   'health.starters': 'Issuei za prvi doprinos',
   'health.startersAll': 'Prikaži sve na GitHubu',

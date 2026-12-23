@@ -50,6 +50,7 @@ function load(gl) {
   );
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/gitlab.js'), ctx, { filename: 'sources/gitlab.js' });
+  vm.runInContext(code('health.js'), ctx, { filename: 'health.js' });
   return ctx.GB;
 }
 
@@ -250,7 +251,7 @@ function connect(gl, opts = {}) {
     await src.loop();
     clearTimeout(src.timer);
   };
-  return { src, updates, errors };
+  return { src, updates, errors, GB };
 }
 
 /** Las actividades de la última actualización, sin lo que es del contexto aislado. */
@@ -962,4 +963,37 @@ test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, si
   await src.cycle();
   assert.equal(errors[0]?.error?.kind, 'empty');
   assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});
+
+/* Lenguajes del repo (ítem 295): la ruta de GitLab, que da porcentajes, solo al abrir la salud. */
+test('lenguajes del proyecto: una consulta con su token al pedirlos, cada uno con su parte, y un fallo se dice', async () => {
+  const gl = project();
+  let reply = { body: { C: 70.2, 'C++': 7.29, Python: 6.46, Roff: 3.3, CMake: 2.46 } }; // GitLab da los 5 que más pesan: lo que falta son otros
+  gl.override = (path) => (path.endsWith('/languages') ? reply : null);
+  gl.tokens.set('glpat-x', ['read_api']);
+  gl.expect = 'glpat-x';
+  const { src, errors, GB } = connect(gl, { token: 'glpat-x' });
+  await src.cycle();
+  const asked = () => gl.calls.filter((c) => c.endsWith('/languages'));
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  assert.equal(await src.syncLanguages(), true);
+  assert.equal(await src.syncLanguages(), false, 'otra apertura antes de 15 minutos no pregunta');
+  assert.deepEqual(asked(), [PROJECT + '/languages']);
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).languages));
+  const v = view();
+  assert.deepEqual(v.rows.map((r) => `${r.name} ${(r.share * 100).toFixed(1)}`), ['C 70.2', 'C++ 7.3', 'Python 6.5', 'Roff 3.3', 'CMake 2.5'], 'las partes que da GitLab, sin repartir lo que falta');
+  assert.deepEqual([v.others, (v.missing * 100).toFixed(2)], [0, '10.29']);
+  const again = (r) => ((reply = r), (src.lastPoll.languages = 0), src.syncLanguages());
+  await again({ body: { Go: 99.98 } });
+  assert.equal(view().missing, undefined, 'un redondeo no es otro lenguaje');
+  await again({ body: { Go: 60, C: 60 } });
+  assert.deepEqual(view().rows.map((r) => r.share), [0.5, 0.5], 'si pasan de 100, se reparten');
+  assert.equal(await again({ status: 500, body: {} }), true);
+  assert.deepEqual(view(), { state: 'error' });
+  await assert.rejects(again({ status: 429, body: {} }), (e) => e.kind === 'rate');
+  assert.equal(await again({ body: {} }), true);
+  assert.equal(view(), null, 'un proyecto sin código no muestra nada');
+  assert.equal(await again({ status: 404, body: { message: '404 Project Not Found' } }), true);
+  assert.equal(await again({ body: { Go: 100 } }), false, 'uno que no se deja ver no se vuelve a preguntar');
+  assert.equal(errors.length, 0, 'nada de esto es un error del grafo');
 });

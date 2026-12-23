@@ -7571,3 +7571,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1320 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 462, expansión: ítem 332 (De qué hablan los issues abiertos, Análisis)
+
+### 2026-12-23 · Iteración 462 · Expansión · Análisis
+
+- **Capacidad nueva: de qué hablan los issues abiertos** (ítem 332 de la hoja de ruta). En la salud de un repo de GitHub, las seis etiquetas más usadas, con cuántos issues la llevan, qué parte son y el enlace a ellos, y cuántos no llevan ninguna. El texto está en los 40 idiomas.
+- **Decisión:** sin consulta nueva: cuenta sobre la página de issues abiertos que ya se pedía para los sub-issues. Son los 100 con actividad más reciente, PRs incluidos, y si hay más la sección lo dice.
+- **Pruebas que fallan sin la capacidad:** una de `tools/github.test.mjs` y dos pasos del smoke (la demo, y un repo con una etiqueta que trae HTML).
+- README: la función, Pruebas y Límites.
+- Hoja: repuesta con 2 ítems (337 y 338), con sus fuentes en `docs/investigacion.md`. Réplica: paridad, sin pasada nueva.
+- QA: con servidor simulado. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "issue labels triage" → descartada: bfigueroa99/skillsf99@issue-review (revisa un issue contra el código; aquí se cuentan etiquetas)
+- Guías: ninguna: sigue el molde de las demás listas de la salud; de turno, de skillsf99, `make-interfaces-feel-better` (las filas miden 32 px de alto en escritorio y 44 en un teléfono, con las cifras en letra de ancho fijo, y nada desborda a 320 px; sin cambio)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 3 LOW (no decía que había más etiquetas; el enlace juntaba los espacios del nombre y no excluía la barra invertida), corregidos · verificación=—
+- Reclamo: loop/462, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1321 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 463, mantenimiento · Rendimiento: auditoría (sin pendientes de Rendimiento)

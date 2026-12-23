@@ -65,13 +65,14 @@
   const detailOf = (a) => i18n.text(a.detail);
 
   class Feed {
-    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive }) {
+    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive, onAlert }) {
       this.list = list;
       this.empty = empty;
       this.chipsEl = chips;
       this.toastsEl = toasts;
       this.countEl = count;
       this.onSelect = onSelect;
+      this.onAlert = onAlert; // los avisos que pasan los filtros, los más graves primero (la voz: js/voice.js)
       this.onLive = onLive; // llegó actividad en vivo (cuántas): el panel plegado la cuenta
       this.items = [];
       this.els = new Map();
@@ -278,8 +279,9 @@
       const ranked = [...acts].sort((a, b) => SEV_RANK[meta(b).sev] - SEV_RANK[meta(a).sev] || b.time - a.time);
       const loud = ranked.filter((a) => this.filters.has(meta(a).cat));
       const shown = loud.length > 3 ? loud.slice(0, 2) : loud;
-      for (const a of shown.reverse()) this.toast(a);
+      for (const a of [...shown].reverse()) this.toast(a);
       if (loud.length > 3) this.summaryToast(loud.length - 2);
+      if (loud.length) this.onAlert?.(loud);
       if (this.sound && loud.length) this.synth.play(loud, this.panOf);
       if (document.hidden) {
         this.unread += acts.length;
@@ -428,5 +430,6 @@
 
   Feed.KINDS = KINDS;
   Feed.icon = icon;
+  Feed.rank = (a) => SEV_RANK[meta(a).sev];
   GB.Feed = Feed;
 })(window.GB);

@@ -623,6 +623,7 @@ GB.i18n.define('fil', {
   'health.starsWeekOnly': '{week} ngayong linggo (hindi buong na-load ang nakaraang linggo)',
   'health.forksNewOnly': 'Mga bagong fork: {week} ngayong linggo (hindi buong na-load ang nakaraang linggo)',
   'health.stale': 'Mga branch na walang aktibidad nang mahigit 30 araw at walang pull request',
+  'health.stashes': 'Mga pagbabagong itinabi gamit ang git stash',
   'health.mergedBranches': 'Mga branch na na-merge na sa {branch} pero nasa remote pa rin',
   'health.mergedHelp': 'Binubura ng command na ito ang mga iyon sa remote na “origin”, bawat isa ay kung walang nagdagdag ng commit mula nang basahin ito ng GraphBranch. Walang binubura ang GraphBranch: suriin ito at ikaw ang magpatakbo.',
   'health.mergedCheck': 'Suriin ang listahan bago ito patakbuhin: dapat ang “origin” ay ang repository na ito at hindi ang fork mo, at maaaring may mga protektadong branch o bukas na pull request na hindi na-load ng GraphBranch.',

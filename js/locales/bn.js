@@ -622,6 +622,7 @@ GB.i18n.define('bn', {
   'health.starsWeekOnly': 'এই সপ্তাহে {week} (গত সপ্তাহ পুরোপুরি লোড হয়নি)',
   'health.forksNewOnly': 'নতুন ফর্ক: এই সপ্তাহে {week} (গত সপ্তাহ পুরোপুরি লোড হয়নি)',
   'health.stale': '৩০ দিনের বেশি নিষ্ক্রিয় এবং pull request ছাড়া ব্রাঞ্চ',
+  'health.stashes': 'git stash দিয়ে তুলে রাখা পরিবর্তন',
   'health.mergedBranches': '{branch}-এ ইতিমধ্যে মার্জ হওয়া শাখা, যা এখনও রিমোটে আছে',
   'health.mergedHelp': 'এই কমান্ড সেগুলো “origin” রিমোট থেকে মুছে দেয়, প্রতিটি শুধু তখনই যদি GraphBranch পড়ার পর কেউ তাতে কমিট যোগ না করে থাকে। GraphBranch কিছুই মোছে না: দেখে নিয়ে নিজে চালান।',
   'health.mergedCheck': 'চালানোর আগে তালিকাটি দেখে নিন: “origin” এই রিপোজিটরিই হতে হবে, আপনার ফর্ক নয়; আর এমন সুরক্ষিত শাখা বা খোলা pull request থাকতে পারে যা GraphBranch লোড করেনি।',

@@ -630,6 +630,7 @@ GB.i18n.define('hr', {
   'health.starsWeekOnly': '{week} ovaj tjedan (prošli tjedan nije učitan u cijelosti)',
   'health.forksNewOnly': 'Novi forkovi: {week} ovaj tjedan (prošli tjedan nije učitan u cijelosti)',
   'health.stale': 'Grane bez aktivnosti dulje od 30 dana i bez pull requesta',
+  'health.stashes': 'Promjene spremljene s git stash',
   'health.mergedBranches': 'Grane već spojene u {branch} koje su još na udaljenom repozitoriju',
   'health.mergedHelp': 'Ova naredba briše ih s udaljenog repozitorija „origin”, svaku samo ako joj nitko nije dodao commitove otkad ju je GraphBranch pročitao. GraphBranch ništa ne briše: pregledajte je i pokrenite sami.',
   'health.mergedCheck': 'Prije pokretanja pregledajte popis: „origin” mora biti ovaj repozitorij, a ne vaš fork, i mogu postojati zaštićene grane ili otvoreni pull requestovi koje GraphBranch nije učitao.',

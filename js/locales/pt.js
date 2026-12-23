@@ -623,6 +623,7 @@ GB.i18n.define('pt', {
   'health.starsWeekOnly': '{week} esta semana (a semana anterior não está carregada inteira)',
   'health.forksNewOnly': 'Forks novos: {week} esta semana (a semana anterior não está carregada inteira)',
   'health.stale': 'Branches sem atividade há mais de 30 dias e sem pull request',
+  'health.stashes': 'Alterações guardadas com git stash',
   'health.mergedBranches': 'Branches já mesclados em {branch} que continuam no remoto',
   'health.mergedHelp': 'Este comando os apaga do remoto “origin”, cada um só se ninguém adicionou commits desde que o GraphBranch o leu. O GraphBranch não apaga nada: confira e execute você.',
   'health.mergedCheck': 'Antes de executar, confira a lista: “origin” precisa ser este repositório e não o seu fork, e pode haver branches protegidos ou pull requests abertos que o GraphBranch não carregou.',

@@ -6438,3 +6438,22 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1175 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (intermitente, en verde al repetir su sección: «avisos en mazo: el más nuevo entero y los anteriores asomando detrás,…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 387, mantenimiento · QA: pendiente 15 (Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/loca…)
+
+### 2026-12-23 · Iteración 387 · Mantenimiento · QA
+
+- **Arreglo: la caja del repo dice de qué servicio es** (pendiente 18). Con un repo de GitLab, Hugging Face o Azure DevOps, la caja llevaba `dueño/nombre` detrás de `github.com/`, y «Conectar» abría el repo de GitHub de ese nombre. Ahora lleva su prefijo.
+- **Arreglo: un repo vacío lo dice en todos los servicios** (pendiente 22): GitLab, Codeberg, Bitbucket, Azure DevOps, Gerrit y Hugging Face muestran «Repo vacío» y vuelven a mirar con calma, como GitHub. También una carpeta sin commits en la app de escritorio.
+- **Arreglo: sin red, el mensaje lo dice** (pendiente 17), en vez de mandar a revisar un visor que no tiene que ver.
+- **Arreglo: un fallo del `git` de esta máquina dice «Error de Git»** (pendiente 15), no «Error del servicio».
+- **Hallazgos:** 0 nuevos.
+- **Pruebas que fallan sin el arreglo:** `node --test` de cada fuente («un repo sin commits»), `tools/local.test.mjs`, `tools/util.test.mjs` y el paso de la caja del repo en el smoke.
+- README: sin cambios de función.
+- QA: la caja y el aviso de repo vacío con cada servicio simulado; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "manual QA local git error" → descartadas: bfigueroa99/skillsf99@debugging-and-error-recovery (causa raíz de un fallo; aquí ya estaba anotada) y bfigueroa99/skillsf99@replica-test (el loop de otro proyecto)
+- Guías: ninguna: los cuatro pendientes ya traían su reproducción.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 4 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/387, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1184 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 388, expansión: ítem 275 (Imprimir la salud del repo, Salidas)

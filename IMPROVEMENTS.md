@@ -583,5 +583,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIUM (la mediana de los contestados salía corta en repos movidos; ahora es de todos) y 4 LOW, arreglados · verificación=—
 - Reclamo: loop/454, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1306 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 455, mantenimiento · QA: auditoría (sin pendientes de QA)

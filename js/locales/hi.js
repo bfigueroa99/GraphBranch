@@ -522,7 +522,7 @@ GB.i18n.define('hi', {
   'settings.bbdcTokenWherePlain': 'टोकन केवल इसी कंप्यूटर पर सहेजा जाता है, पर बिना एन्क्रिप्शन के: सिस्टम में कोई कीचेन उपलब्ध नहीं है। यह {host} से बंधा है और केवल वहीं भेजा जाता है।',
   'settings.forgeToken': 'आपके Forgejo या Gitea सर्वर का टोकन',
   'settings.forgeTokenHelp': 'अपने Forgejo या Gitea के लिए: निजी रिपॉज़िटरी देखने हेतु <code>read:repository</code> स्कोप वाला एक्सेस टोकन। सार्वजनिक रिपॉज़िटरी को इसकी ज़रूरत नहीं।',
-  'settings.hooks': 'Slack, Discord, Teams, Mattermost, Google Chat और Matrix पर सूचनाएँ',
+  'settings.hooks': 'Slack, Discord, Teams, Mattermost, Google Chat, Matrix और ntfy पर सूचनाएँ',
   'settings.hooksHelp': 'हर webhook को वही घटनाएँ मिलती हैं जिन पर आप निशान लगाते हैं: रिलीज़, डिफ़ॉल्ट ब्रांच में मर्ज, लाल होता CI और उस पर फ़ोर्स-पुश। URL एक रहस्य है: वह इसी कंप्यूटर पर रहता है (सिस्टम में कीचेन हो तो एन्क्रिप्टेड) और केवल अपनी सेवा को भेजा जाता है।',
   'settings.webhook': '{service} webhook',
   'settings.hooksTest': 'परीक्षण भेजें',

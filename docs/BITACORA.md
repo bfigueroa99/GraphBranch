@@ -6518,3 +6518,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 392, expansión: ítem 278 (Más contraste, Plataformas)
+
+### 2026-12-23 · Iteración 392 · Expansión · Plataformas
+
+- **Capacidad nueva: más contraste** (ítem 278 de la hoja de ruta). Con más contraste pedido en el sistema, los textos secundarios, las líneas, los bordes y los colores de las ramas suben de contraste en claro y en oscuro, también en el 2D y en el 3D.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/palette.test.mjs` y el paso del smoke con el medio emulado, que mide los contrastes en los dos temas.
+- README: la función y Límites (al imprimir se usan los colores de siempre).
+- QA: la demo con el medio emulado, en claro y oscuro; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "high contrast accessibility" → descartadas: bfigueroa99/skillsf99@accessibility-review y bfigueroa99/skillsf99@accessibility (listas de auditoría; aquí se mide en la página)
+- Guías: accessibility-review (para los mínimos de 4,5:1 en textos y 3:1 en formas)
+- OMC: plan=— · revisión=sí, junto con la del ítem 277 (cuenta en la 390): el HIGH, los trofeos ilegibles, arreglado; queda dicho el contraste de los avatares · verificación=—
+- Reclamo: loop/392, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1188 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 393, expansión: ítem 279 (El grafo 2D en SVG, Salidas)

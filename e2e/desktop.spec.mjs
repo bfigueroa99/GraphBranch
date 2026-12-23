@@ -369,7 +369,7 @@ test('el gasto en IA: la clave de OmniRoute queda en el llavero y la consulta la
   }
 });
 
-test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat y Matrix: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
+test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat, Matrix y ntfy: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
   const got = [];
   const server = createServer((req, res) => {
     let body = '';
@@ -388,7 +388,7 @@ test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat y Matrix: la U
     await loaded(page);
     await page.click('#settings-btn');
     await expect(page.locator('#hooks-box')).toBeVisible();
-    await expect(page.locator('#hooks-box .hook')).toHaveCount(6);
+    await expect(page.locator('#hooks-box .hook')).toHaveCount(7);
     await page.fill('#hook-slack', `${base}/slack/${SECRET}`);
     await page.locator('#hooks-box .hook').nth(0).locator('.hook-test').click();
     await expect(page.locator('#hooks-box .hook-state').first()).toHaveText('Enviado.');
@@ -438,6 +438,16 @@ test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat y Matrix: la U
     expect(Object.keys(got[4].body)).toEqual(['text', 'html']);
     expect(got[4].body.html).toContain('GraphBranch');
     await page.fill('#hook-matrix', '');
+    // ntfy (ítem 286) recibe el JSON en la raíz del servidor, con el tema en el cuerpo, y su nombre en el campo
+    await expect(page.locator('label[for=hook-ntfy]')).toContainText('ntfy');
+    await page.fill('#hook-ntfy', `${base}/${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(6).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(6)).toHaveText('Enviado.');
+    expect(got).toHaveLength(6);
+    expect(got[5].url).toBe('/');
+    expect(got[5].body.topic).toBe(SECRET);
+    expect(got[5].body.title + got[5].body.message).toContain('GraphBranch');
+    await page.fill('#hook-ntfy', '');
     // los eventos que se desmarcan quedan desmarcados al volver
     await page.locator('#hooks-box .hook').first().locator('[data-event=force]').uncheck();
     await page.fill('#hook-discord', '');

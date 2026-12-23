@@ -522,7 +522,7 @@ GB.i18n.define('el', {
   'settings.bbdcTokenWherePlain': 'Το token αποθηκεύεται μόνο σε αυτόν τον υπολογιστή, αλλά χωρίς κρυπτογράφηση: το σύστημα δεν έχει διαθέσιμη κλειδοθήκη. Είναι δεμένο με το {host} και αποστέλλεται μόνο εκεί.',
   'settings.forgeToken': 'Token για τον δικό σας διακομιστή Forgejo ή Gitea',
   'settings.forgeTokenHelp': 'Για δικό σας Forgejo ή Gitea: ένα διακριτικό πρόσβασης με πεδίο <code>read:repository</code>, για να βλέπετε ιδιωτικά αποθετήρια. Τα δημόσια δεν το χρειάζονται.',
-  'settings.hooks': 'Ειδοποιήσεις σε Slack, Discord, Teams, Mattermost, Google Chat και Matrix',
+  'settings.hooks': 'Ειδοποιήσεις σε Slack, Discord, Teams, Mattermost, Google Chat, Matrix και ntfy',
   'settings.hooksHelp': 'Κάθε webhook λαμβάνει τα συμβάντα που επιλέγετε: εκδόσεις, συγχωνεύσεις στον προεπιλεγμένο κλάδο, CI που γίνεται κόκκινο και force-push σε αυτόν. Το URL είναι μυστικό: μένει σε αυτόν τον υπολογιστή (κρυπτογραφημένο αν το σύστημα έχει κλειδοθήκη) και στέλνεται μόνο στη δική του υπηρεσία.',
   'settings.webhook': 'Webhook του {service}',
   'settings.hooksTest': 'Αποστολή δοκιμής',

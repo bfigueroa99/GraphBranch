@@ -5089,6 +5089,10 @@ function fakeGitLab() {
       return { body: sha ? [{ id: 1, ref, sha, status: ref === 'main' ? 'success' : 'running' }] : [] };
     }
     if (rest === '/merge_requests') return { body: mrs.filter((m) => q.get('state') === 'all' || m.state === q.get('state')) };
+    if (rest === '/merge_requests/5/closes_issues') {
+      const issue = (iid, title, repo = 'g/sub/p', state = 'opened') => ({ id: iid, iid, title, state, web_url: `https://gitlab.com/${repo}/-/work_items/${iid}` });
+      return { body: [issue(9, 'Falla <img src=x onerror="document.body.dataset.pwned=1">'), issue(4, 'Ya cerrado', 'g/sub/p', 'closed'), issue(2, 'En otro', 'g/otro')] };
+    }
     return { status: 404, body: { message: '404 Not Found' } };
   };
   return {
@@ -5178,6 +5182,24 @@ if (seccion('GitLab'))
     if ((await label.textContent()) !== '!5') throw new Error(`la etiqueta dice ${await label.textContent()}`);
     const aria = await page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | '));
     if (!aria.includes('MR !5')) throw new Error(`etiquetas: ${aria}`);
+  });
+
+  await step(page, 'la ficha de la rama de una MR dice qué issues cierra, con una consulta que solo sale al abrirla (ítem 301)', async () => {
+    const pedidas = () => gl.calls.filter((c) => c.includes('/closes_issues')).length;
+    if (pedidas()) throw new Error('los pidió sin abrir la ficha');
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('Escape');
+      const head = await page.waitForFunction(() => [...document.querySelectorAll('#graph svg .head[role=button]:not(.exit)')].find((h) => h.querySelector('.h-pr')?.textContent === '!5'), null, { timeout: T(10000) });
+      await head.asElement().focus();
+      await page.keyboard.press('Enter');
+      const dice = await page.waitForFunction(() => {
+        const e = document.querySelector('#graph .tip:not([hidden]) .tip-closes');
+        return e?.textContent && { texto: e.textContent, enlaces: [...e.querySelectorAll('a')].map((a) => a.href) };
+      }, null, { timeout: T(5000) }).then((h) => h.jsonValue());
+      if (!/^Cierra: #9 Falla <img src=x .* · g\/otro#2 En otro$/.test(dice.texto) || dice.enlaces.join() !== 'https://gitlab.com/g/sub/p/-/work_items/9,https://gitlab.com/g/otro/-/work_items/2') throw new Error(`la ficha dice ${JSON.stringify(dice)}`);
+    }
+    if (pedidas() !== 1) throw new Error(`${pedidas()} consultas al abrir la ficha dos veces`);
+    await page.keyboard.press('Escape');
   });
 
   await step(page, 'CI de GitLab: la rama por defecto lleva la marca de su último pipeline', async () => {

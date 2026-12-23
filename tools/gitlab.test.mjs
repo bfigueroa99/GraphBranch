@@ -168,6 +168,7 @@ function fakeGitLab(web = 'https://gitlab.com') {
       const list = gl.mrs.filter((m) => state === 'all' || m.state === state).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
       return { body: list.slice(0, Number(q.get('per_page'))) };
     }
+    if (/\/merge_requests\/\d+\/closes_issues$/.test(p)) return gl.closes;
     if (p === PROJECT + '/pipelines') {
       if (gl.noPipelines) return { status: 403, body: { message: '403 Forbidden' } };
       const ref = q.get('ref');
@@ -314,6 +315,36 @@ test('los conflictos de un MR (ítem 268): mientras GitLab los recalcula vale lo
   await paso({ has_conflicts: false, merge_status: 'unchecked', target_branch: 'develop' });
   assert.deepEqual(visto, [true, true, false, false, true, false]);
   assert.ok(gl.calls.some((c) => /merge_requests\?state=opened.*with_merge_status_recheck=true/.test(c)), 'le pide a GitLab que los recalcule, en la misma consulta');
+});
+
+test('qué issues cierra una MR (ítem 301): los abiertos, con su enlace; una consulta que se guarda, salvo si falla', async () => {
+  const gl = project();
+  gl.mr(5, 'feature', 'main');
+  const { src } = connect(gl);
+  await src.cycle();
+  const pedidas = () => gl.calls.filter((c) => /closes_issues/.test(c)).length;
+  assert.equal(pedidas(), 0, 'no sale sola');
+  const issue = (iid, more = {}) => ({ iid, title: `Issue ${iid}`, state: 'opened', web_url: `${WEB}/-/work_items/${iid}`, ...more });
+  gl.closes = { status: 500, body: {} };
+  await assert.rejects(src.closesIssues(5));
+  gl.closes = { body: [issue(1, { title: ' con\n saltos ' }), issue(2, { state: 'closed' }), issue(3, { web_url: 'https://gitlab.com/otro/repo/-/issues/3' }), issue(4, { web_url: 'javascript:alert(1)' }), { id: 'JIRA-1', title: 'De Jira' }, null, issue(6, { web_url: `${WEB.replace('https', 'http')}/issues/6` }), issue(7)] };
+  const r = await src.closesIssues(5);
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), {
+    list: [
+      { number: 1, title: 'con saltos', repo: '', url: `${WEB}/-/work_items/1` },
+      { number: 3, title: 'Issue 3', repo: 'otro/repo', url: 'https://gitlab.com/otro/repo/-/issues/3' },
+      { number: 6, title: 'Issue 6', repo: '', url: `${WEB}/issues/6` },
+    ],
+    total: 4,
+  });
+  await src.closesIssues(5);
+  assert.equal(pedidas(), 2, 'el fallo no se guardó y la respuesta sí');
+  assert.equal(await src.closesIssues(99), null, 'una MR que no está abierta no se pregunta');
+  src.closes.clear();
+  gl.closes = { status: 403, body: { message: '403 Forbidden' } };
+  assert.equal(await src.closesIssues(5), null);
+  await src.closesIssues(5);
+  assert.equal(pedidas(), 3, 'sin permiso no se insiste');
 });
 
 test('en vivo: push, rama nueva, MR abierta y fusionada, force-push y rama borrada', async () => {

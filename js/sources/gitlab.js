@@ -28,6 +28,8 @@
   const M = i18n.msg;
   const { ApiError } = GB.GitHubSource;
   const WEB = 'https://gitlab.com';
+  const CLOSES_MS = 5 * 60000; // cada cuánto se vuelve a preguntar qué issues cierra una MR (ítem 301)
+  const CLOSES_MAX = 3; // cuántos nombra la ficha; los demás, por su cuenta
   /** Las direcciones de un GitLab: el público o uno propio (`https://gitlab.miempresa.com`, también con una
       ruta si cuelga de una: `https://host/gitlab`). null si no es una URL https o lleva usuario. */
   const endpoints = (webUrl) => {
@@ -446,6 +448,42 @@
         createdAt: Date.parse(m.created_at) || Date.now(),
         mr: true,
       };
+    }
+
+    /** ¿Se puede preguntar qué issues cierra esta MR (ítem 301)? Todas las abiertas: GitLab no lo dice en su lista. */
+    givesCloses(pr) {
+      return !!pr?.mr && this.data.pulls.has(pr.number);
+    }
+
+    /** Los issues abiertos que la MR `n` cierra al fusionarse (`/closes_issues`), como los de un PR de GitHub: `{ list: [{ number,
+        title, repo, url }], total }`, con `repo` solo si es de otro proyecto, o null sin ninguno. Una consulta al abrir la
+        ficha de su rama, que vale CLOSES_MS; con las MRs o los issues cerrados al público (403, 404) también se guarda. Con un
+        gestor de afuera (Jira), GitLab manda solo un título, sin número ni enlace: esos no se muestran. */
+    async closesIssues(n) {
+      const pr = this.data.pulls.get(n);
+      if (!this.givesCloses(pr)) return null;
+      this.closes ??= new Map();
+      const kept = this.closes.get(n);
+      if (kept && Date.now() - kept.at < CLOSES_MS) return kept.ask;
+      const entry = { at: Date.now() };
+      entry.ask = this.api(`${this.base}/merge_requests/${n}/closes_issues?per_page=100`, { allow: [403, 404] }).then(({ data }) => {
+        // la ruta del proyecto como la da GitLab hoy (uno renombrado ya no es la que se escribió), y el enlace con el
+        // protocolo de la página: un GitLab propio detrás de un proxy puede darlo en http
+        const bare = (s) => String(s || '').replace(/^https?:/, '');
+        const root = `${bare(this.ep.web)}/`;
+        const home = `${this.data.repo.owner}/${this.data.repo.name}`.toLowerCase();
+        const all = (Array.isArray(data) ? data : [])
+          .filter((i) => Number.isInteger(i?.iid) && i.iid > 0 && i.state === 'opened' && bare(i.web_url).startsWith(root))
+          .map((i) => {
+            const rest = bare(i.web_url).slice(root.length);
+            const repo = rest.replace(/\/(?:-\/)?(?:issues|work_items)\/\d+$/, '');
+            return { number: i.iid, title: U.truncate(String(i.title || '').replace(/\s+/g, ' ').trim(), 120), repo: repo.toLowerCase() === home ? '' : repo, url: `${this.ep.web}/${rest}` };
+          });
+        return all.length ? { list: all.slice(0, CLOSES_MAX), total: all.length } : null;
+      });
+      this.closes.set(n, entry);
+      entry.ask.catch(() => this.closes.get(n) === entry && this.closes.delete(n));
+      return entry.ask;
     }
 
     /** ¿El PR abierto `n` ya estaba marcado con conflictos, con esta misma base? */

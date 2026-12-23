@@ -6,6 +6,11 @@
   const { U, i18n } = GB;
   /* mensaje diferido: se traduce al mostrarlo (ver i18n.js) */
   const MSG = i18n.msg;
+  /** El tamaño de un PR de la demo (ítem 254): sale de su número, así no cambia lo que la demo sortea después; uno de cada cinco es grande y otro, chico. */
+  const demoSize = (n) => ({ add: n % 5 === 1 ? 560 + (n % 7) * 30 : n % 5 === 3 ? 6 + (n % 40) : 8 + ((n * 37) % 380), del: (n * 13) % 90, files: 1 + (n % 9) });
+  /** Los issues que cierra un PR de la demo (ítem 283), también por su número: uno de cada tres no cierra ninguno y uno de cada cuatro, dos. */
+  const DEMO_ISSUES = ['Search ignores accents', 'Slow start with many branches', 'Colors are hard to tell apart', 'Crash when the list is empty', 'Remember the last filter'];
+  const demoCloses = (n) => (n % 3 ? { total: 1 + (n % 4 === 0), list: [n - 23, n - 41].slice(0, 1 + (n % 4 === 0)).map((k) => ({ number: Math.max(1, k), title: DEMO_ISSUES[Math.max(1, k) % 5], repo: '', url: null })) } : null);
 
   const AUTHORS = [
     { name: 'Valentina Rojas', login: 'vrojas' },
@@ -81,7 +86,8 @@
         loaded: false,
       };
       this.C = GB.demoContent[i18n.locale] || GB.demoContent[i18n.locale.split('-')[0]] || GB.demoContent.en;
-      this.rnd = mulberry32(Date.now() % 100000);
+      // el azar de cada demo; las pruebas del navegador lo fijan para que una segunda carga (o repetir un fallo) dé la misma
+      this.rnd = mulberry32(Number.isInteger(window.__gbDemoSeed) ? window.__gbDemoSeed : Date.now() % 100000);
       this.prSeq = 30;
       this.issueSeq = 85;
       this.release = [1, 4, 0];
@@ -284,6 +290,12 @@
       this.data.deploys.set('production', { sha: rel.sha, ref: 'main', status: 'success' });
       // líneas añadidas y borradas por semana, como las daría /stats/code_frequency: cifras propias de las últimas 8 semanas (la actual, a medias)
       this.data.codeFreq = { state: 'ok', weeks: [[1840, 420], [960, 310], [2310, 1205], [640, 180], [1475, 890], [3120, 1460], [880, 240], [415, 95]].map(([added, deleted], i) => ({ time: Date.now() - ((7 - i) * 7 + 2) * 864e5, added, deleted })) };
+      // los commits por día del último año, como los daría /stats/commit_activity: un ritmo propio, siempre el mismo, con una pausa
+      const sunday = Math.floor((Date.now() / 864e5 + 4) / 7) * 7 - 4; // el 1 de enero de 1970 fue jueves
+      this.data.commitYear = { state: 'ok', weeks: Array.from({ length: 52 }, (_, w) => ({ time: (sunday - (51 - w) * 7) * 864e5, days: Array.from({ length: 7 }, (_, d) => (w > 17 && w < 21 ? 0 : Math.max(0, ((w * 7 + d) * 37) % 11 - (d === 0 || d === 6 ? 8 : 4) + (w > 40 ? 2 : 0)))) })) };
+      // quién hizo commits en toda la historia, como lo daría /stats/contributors: quien empezó, quien se fue y quienes siguen
+      const lapse = (login, from, to, n) => { const weeks = Array.from({ length: from - to + 1 }, (_, i) => [(sunday - (from - i) * 7) * 864e5, Math.max(1, (i * 5 + n) % (n + 3))]); return { login, weeks, total: weeks.reduce((s, w) => s + w[1], 0) }; };
+      this.data.history = { state: 'ok', weeks: [lapse('vrojas', 150, 0, 9), lapse('msoto', 170, 62, 11), lapse('cfuentes', 96, 0, 6), lapse('dmunoz', 70, 1, 5), lapse('jperez', 48, 20, 4), lapse('taraya', 14, 0, 3)].sort((a, b) => b.total - a.total) };
       // el puntaje de OpenSSF Scorecard, como lo daría api.scorecard.dev (sus motivos van en inglés, como los de la API):
       // un análisis de hace 3 días, con las comprobaciones de un proyecto chico y una no concluyente (-1)
       this.data.scorecard = {
@@ -304,6 +316,43 @@
       // las alertas de Dependabot abiertas, como las contaría la fuente de GitHub (solo las cifras, ítem 232): una de cada
       // gravedad por lo menos, para que se vean todas; la demo no es un repo de GitHub, así que la salud no lleva enlace
       this.data.dependabot = { state: 'ok', critical: 1, high: 2, medium: 4, low: 3, more: false };
+      this.data.codeScanning = { state: 'ok', critical: 0, high: 1, medium: 2, low: 0, other: 3, tools: [{ name: 'CodeQL', count: 5 }, { name: 'zizmor', count: 1 }], more: false }; // y las del análisis del código (ítem 296)
+      this.data.secrets = { state: 'ok', total: 2, active: 1, types: [{ name: 'Slack API Token', count: 1 }, { name: 'Stripe API Key', count: 1 }], more: false }; // y las de secretos expuestos (ítem 297)
+      // cuánto tardaron las últimas corridas del CI en main, como las daría la fuente de GitHub (ítem 259): uno que se volvió
+      // más lento y a veces falla (ítem 277), uno estable y uno con pocas corridas, que no se compara
+      const mins = (...list) => list.map((m) => m * 6e4);
+      this.data.ciTimes = {
+        state: 'ok',
+        branch: 'main',
+        list: [
+          { name: 'CI', runs: mins(12, 11, 13, 12, 8, 8, 7, 8), total: 11, failed: 3, retried: 2 },
+          { name: 'Deploy', runs: mins(3, 3, 4, 3, 3, 3), total: 6, failed: 0, retried: 0 },
+          { name: 'Lint', runs: mins(0.7, 0.6), total: 2, failed: 0, retried: 0 },
+        ],
+      };
+      // los lenguajes, como los daría la fuente de GitHub (ítem 271)
+      this.data.languages = { state: 'ok', list: [['TypeScript', 412300], ['CSS', 88100], ['Python', 46200], ['HTML', 21900], ['Shell', 6100], ['Dockerfile', 1400], ['Makefile', 700], ['Batchfile', 180]].map(([name, bytes]) => ({ name, bytes })) };
+      // las descargas de los últimos releases, como las daría la fuente de GitHub (ítem 281): el nuevo todavía va detrás del anterior
+      this.data.downloads = { state: 'ok', list: [['v2.2.0', 4, 1284, 4], ['v2.1.1', 19, 9630, 4], ['v2.1.0', 33, 2175, 3]].map(([tag, days, downloads, files]) => ({ tag, time: Date.now() - days * 86400000, downloads, files })) };
+      // las visitas y los clones de 14 días y de dónde llegan, como los daría la fuente de GitHub (ítem 288)
+      const today = Math.floor(Date.now() / 86400000) * 86400000;
+      const daily = (list, uniques) => ({ state: 'ok', count: list.reduce((a, b) => a + b, 0), uniques, days: list.map((n, i) => ({ day: today - (list.length - 1 - i) * 86400000, n })) });
+      this.data.views = daily([82, 75, 31, 28, 90, 104, 97, 88, 79, 35, 30, 412, 236, 121], 389);
+      this.data.clones = daily([9, 7, 2, 0, 11, 8, 12, 6, 9, 1, 3, 24, 17, 10], 64);
+      this.data.referrers = { state: 'ok', list: [['github.com', 502, 168], ['Google', 311, 122], ['news.ycombinator.com', 287, 201], ['dev.to', 44, 31]].map(([name, count, uniques]) => ({ name, count, uniques })) };
+      this.data.replies = { state: 'ok', from: Date.now() - 41 * 864e5, rows: [2, 5, 7, 26, 71, null, null].map((h, i) => ({ number: 930 + i, wait: h && h * 36e5 })) };
+      this.data.cache = { state: 'ok', bytes: 9.7 * 1024 ** 3, count: 38, limit: 10 * 1024 ** 3 };
+      this.data.waiting = { state: 'ok', total: 1, list: [{ id: 5120, name: 'Deploy', title: 'Release v1.4.0', branch: 'main', since: Date.now() - 3 * 36e5 }] };
+      // los issues para empezar a contribuir, como los daría la fuente de GitHub (ítem 272)
+      this.data.wanted = { state: 'ok', path: 'issues', list: [['Offline mode', 128, 921, 140], ['Keyboard shortcuts for the board', 47, 744, 390], ['Export to CSV', 12, 868, 75]].map(([title, up, number, days]) => ({ number, title, up, created: Date.now() - days * 86400000 })) };
+      this.data.starters = { state: 'ok', more: false, list: [['Document the new filters', 3], ['Typo in the welcome message', 11], ['Add an empty state to the search', 26]].map(([title, days], i) => ({ number: 940 - i * 7, title, created: Date.now() - days * 86400000 })) };
+      // dos issues con sub-issues, como los daría la fuente de GitHub (ítem 314)
+      this.data.parents = { state: 'ok', more: false, about: { total: 8, bare: 2, kinds: 3, labels: [['bug', 4], ['good first issue', 3], ['docs', 1]] }, list: [{ number: 921, title: 'Offline mode', total: 4, closed: 3 }, { number: 902, title: 'Accessibility review', total: 6, closed: 1 }] };
+      const subs = (from, titles, closed) => ({ state: 'ok', list: titles.map((title, i) => ({ number: from + i, title, closed: i >= titles.length - closed, repo: '' })) });
+      this.data['subs:921'] = subs(922, ['Sync when the network is back', 'Cache the last graph', 'Offline banner', 'Service worker'], 3);
+      this.data['subs:902'] = subs(903, ['Keyboard order in settings', 'Labels in the map', 'Contrast in dark mode', 'Focus after closing', 'Reduced motion', 'Alt text'], 1);
+      // el perfil de comunidad, como lo daría la fuente de GitHub (ítem 262)
+      this.data.community = { state: 'ok', pct: 71, has: { readme: true, license: true, contributing: true, code_of_conduct: false, issue_template: true, pull_request_template: false } };
       // los hitos abiertos, como los daría la fuente de GitHub (ítem 236): uno vencido, uno con fecha, uno sin issues y uno
       // sin fecha, en el orden en que la salud los muestra; la demo no es un repo de GitHub, así que no llevan enlace
       this.data.milestones = {
@@ -384,7 +433,7 @@
       const openPR = (head, base, title, user, draft = false, requested = [], assignees = []) => {
         const n = ++this.prSeq;
         this.data.branches.get(head).pr = n;
-        this.data.pulls.set(n, { number: n, title, head, base, sameRepo: true, url: null, draft, user: this.actor(user), requested: requested.map((a) => a.login), assignees: assignees.map((a) => a.login), createdAt: t });
+        this.data.pulls.set(n, { number: n, title, head, base, sameRepo: true, url: null, draft, user: this.actor(user), requested: requested.map((a) => a.login), assignees: assignees.map((a) => a.login), createdAt: t, size: demoSize(n), closes: demoCloses(n) });
       };
       this.prSeq = 35;
       openPR('feature/login', 'develop', S.prLogin, J, false, [], [J]);
@@ -396,6 +445,7 @@
       openPR('fix/rate-limit', 'main', S.prRetry, M, false, [V, J]);
       openPR('claude/search-index', 'develop', this.prTitleOf(agentBranch), CLAUDE_APP, false, [M], [V]);
       const agentPr = this.prSeq;
+      this.data.pulls.get(agentPr).conflict = true; // choca con develop, un dato fijo: se resuelve con el próximo push a su rama (ítem 268)
       for (const [name, st] of [['main', 'success'], ['develop', 'success'], ['feature/login', 'success'], ['feature/dark-mode', 'pending'], ['fix/rate-limit', 'failure'], ['claude/search-index', 'success']]) this.setCi(name, st);
       H.push(this.act('pr-open', { title: MSG('act.prOpened', { num: agentPr }), detail: this.data.pulls.get(agentPr).title, ref: 'claude/search-index → develop', branch: 'claude/search-index', actor: this.actor(CLAUDE_APP), number: agentPr }, t + 60e3));
       H.push(this.act('review-changes', { title: MSG('act.prChanges', { num: agentPr }), detail: this.C.comments[1] || this.C.comments[0], branch: 'claude/search-index', actor: this.actor(COPILOT), number: agentPr }, t + 100e3));
@@ -417,7 +467,7 @@
         [10, topics.length < 6, () => this.doNewBranch()],
         [8, topics.some((x) => !x.pr && x.own > 0), () => this.doOpenPR()],
         [7, prs.length > 0, () => this.doReview()],
-        [9, prs.some((p) => !p.draft && this.data.branches.get(p.head)?.own >= 2), () => this.doMerge()],
+        [9, prs.some((p) => !p.draft && !p.conflict && this.data.branches.get(p.head)?.own >= 2), () => this.doMerge()],
         [6, true, () => this.doIssue()],
         [3, true, () => [this.chance(0.7) ? ((login) => this.act('star', { title: MSG('act.star'), detail: MSG('act.starDetail', { login }), actor: this.actor({ name: login, login }) }))(this.pick(['pgarrido', 'nlagos', 'fvera', 'icortes'])) : this.act('fork', { title: MSG('act.fork'), detail: `${this.pick(['nlagos', 'fvera'])}/orbita` })]],
         [2, topics.some((x) => x.own >= 2), () => this.doForcePush()],
@@ -434,6 +484,11 @@
     setCi(name, state) {
       this.data.ci.set(name, state);
       for (const pr of this.data.pulls.values()) if (pr.head === name) pr.ci = state;
+    }
+
+    /** Un push a la rama `name` trae su base: sus PRs dejan de tener conflictos (ítem 268). */
+    resolveConflicts(name) {
+      for (const pr of this.data.pulls.values()) if (pr.head === name) pr.conflict = false;
     }
 
     /** Un commit nuevo pone sus checks en curso; unos segundos después terminan, casi siempre en verde. */
@@ -463,6 +518,7 @@
     }
 
     doCommit(b) {
+      this.resolveConflicts(b.name);
       this.runCi(b.name);
       const acts = [];
       const n = this.chance(0.75) ? 1 : 2 + Math.floor(this.rnd() * 2);
@@ -498,7 +554,7 @@
       // un borrador todavía no pide revisión; el revisor sale del número (no del azar: así no cambia lo que la demo sortea después)
       const others = AUTHORS.filter((a) => a.login !== user.login);
       const reviewer = draft ? null : others[n % others.length];
-      this.data.pulls.set(n, { number: n, title, head: b.name, base: b.base, sameRepo: true, url: null, draft, user: this.actor(user), requested: reviewer ? [reviewer.login] : [], assignees: [], createdAt: Date.now(), ci: this.data.ci.get(b.name) });
+      this.data.pulls.set(n, { number: n, title, head: b.name, base: b.base, sameRepo: true, url: null, draft, user: this.actor(user), requested: reviewer ? [reviewer.login] : [], assignees: [], createdAt: Date.now(), ci: this.data.ci.get(b.name), size: demoSize(n), closes: demoCloses(n) });
       return [this.act('pr-open', { title: MSG(draft ? 'act.prOpenedDraft' : 'act.prOpened', { num: n }), detail: this.data.pulls.get(n).title, ref: `${b.name} → ${b.base}`, branch: b.name, sha: b.sha, actor: this.actor(user), number: n })];
     }
 
@@ -524,7 +580,7 @@
     }
 
     doMerge() {
-      const pr = this.pick([...this.data.pulls.values()].filter((p) => !p.draft && this.data.branches.get(p.head)?.own >= 2));
+      const pr = this.pick([...this.data.pulls.values()].filter((p) => !p.draft && !p.conflict && this.data.branches.get(p.head)?.own >= 2));
       const head = this.data.branches.get(pr.head);
       const author = this.pick(AUTHORS);
       const c = this.commit(pr.base, `Merge pull request #${pr.number} from acme/${pr.head}`, author, Date.now(), [head.sha]);
@@ -564,7 +620,7 @@
       dev.base = 'main';
       const user = this.actor(AUTHORS[0]);
       const title = `Release ${this.release[0]}.${this.release[1] + 1}`;
-      this.data.pulls.set(n, { number: n, title, head: 'develop', base: 'main', sameRepo: true, url: null, draft: false, user, createdAt: Date.now() });
+      this.data.pulls.set(n, { number: n, title, head: 'develop', base: 'main', sameRepo: true, url: null, draft: false, user, createdAt: Date.now(), size: demoSize(n), closes: demoCloses(n) });
       dev.own = Math.max(dev.own, 2);
       return [this.act('pr-open', { title: MSG('act.prOpened', { num: n }), detail: title, ref: 'develop → main', branch: 'develop', sha: dev.sha, actor: user, number: n })];
     }
@@ -586,6 +642,7 @@
 
     doForcePush() {
       const b = this.pick([...this.data.branches.values()].filter((x) => !x.isDefault && x.name !== 'develop' && x.own >= 2));
+      this.resolveConflicts(b.name);
       const old = this.data.commits.get(b.sha);
       b.sha = old.parents[0];
       b.own -= 1;
@@ -619,6 +676,43 @@
         parent = sha;
       }
       return parent;
+    }
+
+    givesIssueList() {
+      return true;
+    }
+
+    /** Los issues abiertos que ya nombra la salud de la demo, para guardarlos (ítem 330). */
+    async openIssueList() {
+      const { starters, wanted, parents, repo } = this.data;
+      const list = new Map();
+      for (const i of [...wanted.list, ...starters.list, ...parents.list]) list.set(i.number, { url: `${repo.url || ''}/issues/${i.number}`, labels: starters.list.includes(i) ? ['good first issue'] : [], ...i, ...list.get(i.number) });
+      return { list: [...list.values()], more: false };
+    }
+
+    givesAhead(name) {
+      const { branches, repo } = this.data;
+      return name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
+    }
+
+    /** Por delante y por detrás de la rama por defecto (ítem 260), con la historia de la demo. */
+    async aheadBehind(name) {
+      const { commits, branches, repo } = this.data;
+      const from = branches.get(repo.defaultBranch)?.sha;
+      const to = branches.get(name)?.sha;
+      if (!from || !to || name === repo.defaultBranch) return null;
+      const a = U.ancestors(commits, to).set;
+      const b = U.ancestors(commits, from).set;
+      return { base: repo.defaultBranch, ahead: [...a].filter((s) => !b.has(s)).length, behind: [...b].filter((s) => !a.has(s)).length };
+    }
+
+    /** Las reglas de la rama por defecto de la demo (ítem 261): fijas, como las de un repo de equipo. */
+    givesRules(name) {
+      return name === this.data.repo.defaultBranch && this.data.branches.has(name);
+    }
+
+    async branchRules(name) {
+      return this.givesRules(name) ? [{ rule: 'pr', n: 1 }, { rule: 'checks', names: ['test', 'lint'] }, { rule: 'push' }, { rule: 'delete' }] : [];
     }
 
     /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
@@ -753,9 +847,11 @@
       const b = this.data.branches.get(name);
       const rnd = mulberry32([...name].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7));
       const size = (path) => 300 + Math.floor(Math.abs(Math.sin([...path].reduce((h, c) => h + c.charCodeAt(0), 0)) * 9e3)) * 3;
+      // hace cuánto cambió cada uno (para el color por antigüedad): en la rama por defecto, de días a más de un año
+      const at = (path, max) => Date.now() - Math.floor((Math.abs(Math.sin([...path].reduce((h, c) => h + c.charCodeAt(0), 1) * 7.7)) ** 2.2 * max + 0.2) * 864e5);
       let out;
       if (isDefault || !b) {
-        out = { kind: 'tree', files: DEMO_TREE.map((path) => ({ path, size: size(path) })) };
+        out = { kind: 'tree', files: DEMO_TREE.map((path) => ({ path, size: size(path), at: at(path, 600) })) };
       } else {
         const s = b.scope || 'app';
         const Cap = s[0].toUpperCase() + s.slice(1);
@@ -764,7 +860,7 @@
         const list = [];
         const add = (path, status, k = 1) =>
           !list.some((f) => f.path === path) &&
-          list.push({ path, status, add: status === 'removed' ? 0 : Math.round((4 + rnd() * 90) * k), del: status === 'added' ? 0 : Math.round(rnd() * 30 * k) });
+          list.push({ path, status, at: at(path, 12), add: status === 'removed' ? 0 : Math.round((4 + rnd() * 90) * k), del: status === 'added' ? 0 : Math.round(rnd() * 30 * k) });
         if (name === 'develop') {
           for (let i = 0; i < 9 + Math.min(8, own); i++) add(DEMO_TREE[Math.floor(rnd() * DEMO_TREE.length)], 'modified');
           add('src/hooks/useSession.ts', 'added');
@@ -882,6 +978,7 @@
       const out = {
         number: Number(number),
         body: pr ? `${pr.title}\n\n- ${pr.head} → ${pr.base}\n- Closes #${pr.number}` : '',
+        size: pr?.size || null,
         total: pr ? 2 : 0,
         comments: pr
           ? [
@@ -900,6 +997,11 @@
     /** La demo trae revisiones con su hora (las de su historia y las que llegan en vivo): su panel de salud parte el
         tiempo de ciclo en etapas. */
     givesReviews() {
+      return true;
+    }
+
+    /** Quien ya revisó sigue en la lista de revisores del PR (en GitHub sale de ella). */
+    requestedStays() {
       return true;
     }
 

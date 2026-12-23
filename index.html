@@ -241,6 +241,14 @@
             <span class="more-label" data-i18n="game.trophies">Trophies</span>
             <span class="trophy-count" id="trophy-count" aria-hidden="true" hidden></span>
           </button>
+          <button class="icon-btn more-item" type="button" id="clone-btn" aria-haspopup="dialog" hidden title="Clone or open in another app" aria-label="Clone or open in another app" data-i18n-attr="title:clone.title;aria-label:clone.title">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v7.5M5 6.8l3 3 3-3M2.5 11v2.5h11V11"/></svg>
+            <span class="more-label" data-i18n="clone.title">Clone or open in another app</span>
+          </button>
+          <button class="icon-btn more-item" type="button" id="qr-btn" aria-haspopup="dialog" hidden title="QR code for this repository" aria-label="QR code for this repository" data-i18n-attr="title:qr.title;aria-label:qr.title">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h1.5v1.5M13.5 9.5v1.5M9.5 13.5h1.5M13.5 13.5h.01"/></svg>
+            <span class="more-label" data-i18n="qr.title">QR code for this repository</span>
+          </button>
           <button class="icon-btn more-item" type="button" id="loop-btn" aria-haspopup="dialog" title="Copy a prompt that makes Claude Code develop this project on its own" aria-label="Autonomous loop prompt" data-i18n-attr="title:loopPrompt.btnTitle;aria-label:loopPrompt.title">
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 8c-1.4-1.9-2.6-3-4-3a3 3 0 0 0 0 6c1.4 0 2.6-1.1 4-3s2.6-3 4-3a3 3 0 0 1 0 6c-1.4 0-2.6-1.1-4-3z"/></svg>
             <span class="more-label" data-i18n="loopPrompt.title">Autonomous loop prompt</span>
@@ -365,6 +373,12 @@
           <button class="icon-btn" type="button" id="snap-btn" title="Save the view as an image (PNG)" aria-label="Save image" data-i18n-attr="title:snap.title;aria-label:snap.label">
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.2h2.6l1.3-1.9h4.2l1.3 1.9H14v7.5H2z"/><circle cx="8" cy="8.8" r="2.4"/></svg>
           </button>
+          <button class="icon-btn" type="button" id="svg-btn" title="Save the 2D view as a vector image (SVG): it scales without blurring and can be edited" aria-label="Save the graph as SVG" data-i18n-attr="title:svg.title;aria-label:svg.label" hidden>
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.6 11.2C4.6 6 8.6 4.2 12.4 4.8"/><rect x="2" y="11" width="3" height="3"/><rect x="11" y="2" width="3" height="3" transform="translate(0 1.3)"/><path d="M5.6 4.2h-3M4.1 2.7v3"/></svg>
+          </button>
+          <button class="icon-btn" type="button" id="pip-btn" aria-pressed="false" title="See the 2D graph in a small window that stays on top of the others" aria-label="Graph in a floating window" data-i18n-attr="title:pip.title;aria-label:pip.label" hidden>
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.4"/><rect x="7.6" y="7.6" width="4.6" height="3.4" rx=".6"/></svg>
+          </button>
           <button class="icon-btn" type="button" id="mermaid-btn" title="Copy the graph as a Mermaid diagram (gitGraph) to paste into documentation" aria-label="Copy as Mermaid diagram" data-i18n-attr="title:mermaid.title;aria-label:mermaid.label">
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="3.5" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><circle cx="12" cy="7" r="1.6"/><path d="M4 5.1v5.8M12 8.6c0 2.2-3.2 2.6-6.6 3.4"/></svg>
           </button>
@@ -391,6 +405,11 @@
         <button type="button" class="link-btn" id="token-banner-btn" data-i18n="banner.add">Add a token</button>
       </p>
       <div class="graph-stage">
+        <!-- esqueleto del grafo: se ve mientras cargan los scripts y arranca WebGL (setView, en js/app.js, lo quita) -->
+        <svg class="graph-skel" id="graph-skel" viewBox="0 0 640 300" aria-hidden="true" focusable="false">
+          <path d="M30 150H610M130 150C165 150 165 80 200 80H430C465 80 465 150 500 150M250 150C285 150 285 220 320 220H590"/>
+          <path class="gk-dots" d="M30 150h0M130 150h0M250 150h0M375 150h0M500 150h0M610 150h0M220 80h0M315 80h0M410 80h0M340 220h0M465 220h0M590 220h0"/>
+        </svg>
         <div class="graph3d-wrap" id="graph3d" hidden></div>
         <div class="graph-wrap" id="graph" hidden></div>
         <div class="overlay" id="overlay" hidden></div>
@@ -421,7 +440,7 @@
           <button class="icon-btn" type="button" id="tv-fs" aria-pressed="false" title="Full screen" aria-label="Full screen" data-i18n-attr="title:fullscreen.label;aria-label:fullscreen.label">
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path class="when-off" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/><path class="when-on" d="M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M6 13.5V10H2.5"/></svg>
           </button>
-          <button class="btn tv-exit" type="button" id="tv-exit">
+          <button class="btn tv-exit" type="button" id="tv-exit" title="Exit TV mode" data-i18n-attr="title:tv.exit">
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg><span data-i18n="tv.exit">Exit TV mode</span>
           </button>
         </div>
@@ -668,11 +687,31 @@
       <p class="help" data-i18n-html="settings.azureTokenHelp">For private projects on dev.azure.com: a personal access token with the <code>Code (Read)</code> scope. Public projects don't need one.</p>
       <p class="help" id="azure-token-where" data-i18n="settings.azureTokenWhere">The token is stored only in this browser and is sent only to dev.azure.com.</p>
     </div>
+    <div class="field">
+      <label for="hf-token-input"><span data-i18n="settings.hfToken">Hugging Face token</span> <span class="opt" data-i18n="settings.optional">optional</span></label>
+      <div class="field-row">
+        <input id="hf-token-input" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn btn-ghost" id="hf-token-toggle">Show</button>
+      </div>
+      <p class="help" data-i18n-html="settings.hfTokenHelp">For private models, datasets and spaces, or gated ones you have access to: a token of type <code>Read</code>. Public ones don't need it.</p>
+      <p class="help" id="hf-token-where" data-i18n="settings.hfTokenWhere">The token is stored only in this browser and is sent only to huggingface.co.</p>
+    </div>
     <fieldset class="field accounts" id="accounts-box">
       <legend><span data-i18n="settings.accounts">Other GitHub accounts</span> <span class="opt" data-i18n="settings.optional">optional</span></legend>
       <p class="help" data-i18n="settings.accountsHelp">Tokens for the private repos of other users or organizations, up to 5, each with its owner's name. Each token is used only for that owner's repos; every other repo uses the token above. All of them go only to api.github.com.</p>
       <div id="accounts-list" class="accounts-list"></div>
       <button type="button" class="btn btn-ghost accounts-add" id="account-add" data-i18n="settings.accountAdd">Add an account</button>
+    </fieldset>
+    <!-- varias listas de repos seguidos, para pasar de una a otra (js/profiles.js) -->
+    <fieldset class="field accounts" id="profiles-box" aria-describedby="profiles-help">
+      <legend><span data-i18n="profile.title">Profiles</span> <span class="opt" data-i18n="settings.optional">optional</span></legend>
+      <p class="help" id="profiles-help" data-i18n="profile.help">Each profile keeps its own followed repos and organizations. The tokens are the same in all of them. Creating or choosing one reloads the page.</p>
+      <ul id="profiles-list" class="profiles-list"></ul>
+      <div class="field-row">
+        <input id="profile-name" type="text" autocomplete="off" maxlength="40" aria-label="Profile name" data-i18n-attr="aria-label:profile.name;placeholder:profile.name">
+        <button type="button" class="btn btn-ghost" id="profile-add" data-i18n="profile.add">Create profile</button>
+      </div>
+      <p class="help" id="profiles-status" role="status"></p>
     </fieldset>
     <div class="field" id="bbdc-token-field" hidden>
       <label for="bbdc-token-input"><span data-i18n="settings.bbdcToken">Token for your Bitbucket server</span> <span class="opt" data-i18n="settings.optional">optional</span></label>
@@ -694,8 +733,9 @@
     </div>
     <div class="field" id="jira-field" hidden>
       <label for="jira-input"><span data-i18n="settings.jira">Jira site for this repository</span> <span class="opt" id="jira-repo"></span></label>
-      <input id="jira-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-team.atlassian.net" aria-describedby="jira-help">
+      <input id="jira-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-team.atlassian.net" aria-describedby="jira-help tracker-help">
       <p class="help" id="jira-help" data-i18n="settings.jiraHelp">With the address of this repository's Jira (https://your-team.atlassian.net or your own), Jira keys like ABC-123 in commit messages, pull request titles and branch names link to their issue. Only the link is built: nothing is sent to Jira.</p>
+      <p class="help" id="tracker-help" data-i18n="settings.trackerHelp">Linear, YouTrack or another tracker with keys like these? Paste the address of any of its issues.</p>
     </div>
     <fieldset class="field hooks" id="hooks-box" hidden>
       <legend data-i18n="settings.hooks">Notices to Slack, Discord and Teams</legend>
@@ -712,6 +752,20 @@
         <input id="depth" type="number" min="10" max="100" step="5" inputmode="numeric">
       </div>
     </div>
+    <div id="voice-field" hidden>
+      <label class="marks-toggle"><input type="checkbox" id="voice" aria-describedby="voice-help"> <span data-i18n="settings.voice">Read alerts aloud</span></label>
+      <p class="help" id="voice-help" role="status"></p>
+    </div>
+    <fieldset class="field hooks" id="quiet-field" aria-describedby="quiet-help">
+      <legend data-i18n="settings.quiet">Quiet hours</legend>
+      <div class="grid2">
+        <label><span data-i18n="settings.quietFrom">From</span><input type="time" id="quiet-from"></label>
+        <label><span data-i18n="settings.quietTo">To</span><input type="time" id="quiet-to"></label>
+      </div>
+      <p class="help" id="quiet-help" data-i18n="settings.quietHelp">Between these times nothing makes a sound, the voice stays silent and no system notifications arrive; whatever happens stays in the activity panel. Uses this computer’s clock. Leave both empty to always be alerted.</p>
+    </fieldset>
+    <label class="marks-toggle"><input type="checkbox" id="cvd" aria-describedby="cvd-help"> <span data-i18n="settings.cvd">Colorblind-friendly colors</span></label>
+    <p class="help" id="cvd-help" data-i18n="settings.cvdHelp">Branches and statuses use colors you can tell apart with protanopia, deuteranopia and tritanopia: good is blue instead of green. From the ninth branch on, tell them apart by name.</p>
     <label class="marks-toggle"><input type="checkbox" id="marks"> <span data-i18n="settings.marks">Show tags and deployment environments</span></label>
     <p class="help" data-i18n="settings.marksHelp">Flags on tagged commits and a plate on the commit each environment (production, staging) runs. Two more requests when a repository opens, then two every 15 minutes.</p>
     <p class="help" data-i18n-html="settings.branchesHelp">GraphBranch shows every branch of the repo, the most active ones closest to the default branch. On large repos they appear gradually, most active first. Pinned branches (click a branch → <strong>Pin</strong>) go right below the default branch, even with a filter. Use the graph filter to focus on a prefix, for example <code>release/</code>.</p>
@@ -755,8 +809,11 @@
         <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
       </button>
     </div>
+    <p class="hl-print" id="health-print"></p>
     <div id="health-body" class="hl-body"></div>
-    <p class="help" data-i18n="health.help">Calculated only from what is already loaded, with no extra requests. It describes the repository, never people.</p>
+    <p id="health-live" class="sr-only" role="status" aria-live="polite"></p>
+    <p class="help" data-i18n="health.help">Calculated from what is already loaded and from requests made only while this panel is open. It is about the repository: it does not rate people.</p>
+    <div><button type="button" class="btn btn-ghost" id="health-print-go" data-i18n="health.print">Print or save as PDF</button></div>
   </div>
 </dialog>
 
@@ -791,6 +848,69 @@
       <p class="bt-out" id="bt-out" role="status" aria-live="polite"><span id="bt-out-text"></span> <button type="button" class="link-btn" id="bt-undo" hidden data-i18n="bitacora.undo">Undo</button></p>
     </div>
     <p class="help" data-i18n="bitacora.help">Calculated only from what is already loaded, with no extra requests, and updated live. It describes the repository, never people. Closed logbooks are saved only in this browser.</p>
+  </div>
+</dialog>
+
+<!-- clonar el repo a la vista o abrirlo en otro programa (js/clone.js): arma los textos y los enlaces, sin consultar nada -->
+<dialog class="settings clone" id="clone" aria-labelledby="clone-title">
+  <div class="tr-wrap">
+    <div class="tr-head">
+      <h2 id="clone-title" data-i18n="clone.title">Clone or open in another app</h2>
+      <button type="button" class="icon-btn" id="clone-close" title="Close" aria-label="Close" data-i18n-attr="title:toast.close;aria-label:toast.close">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="cl-url" id="cl-url-label" data-i18n="clone.url">Address (HTTPS)</label>
+      <div class="field-row">
+        <input id="cl-url" type="text" readonly dir="ltr" spellcheck="false">
+        <button type="button" class="btn cl-copy" id="cl-url-copy" data-copy="cl-url" aria-labelledby="cl-url-copy cl-url-label" data-i18n="clone.copy">Copy</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="cl-cmd" id="cl-cmd-label" data-i18n="clone.cmd">Command</label>
+      <div class="field-row">
+        <input id="cl-cmd" type="text" readonly dir="ltr" spellcheck="false">
+        <button type="button" class="btn cl-copy" id="cl-cmd-copy" data-copy="cl-cmd" aria-labelledby="cl-cmd-copy cl-cmd-label" data-i18n="clone.copy">Copy</button>
+      </div>
+    </div>
+    <div class="field" id="cl-apps" role="group" aria-labelledby="cl-apps-label">
+      <span class="cl-label" id="cl-apps-label" data-i18n="clone.open">Open the clone in</span>
+      <div class="field-row cl-links" id="cl-links"></div>
+      <p class="help" data-i18n="clone.help">Each link opens its app only if it is installed. No link or command carries a token: for a private repository, git asks for your access.</p>
+    </div>
+    <p class="help cl-out" id="cl-out" role="status"></p>
+  </div>
+</dialog>
+
+<!-- el código QR que abre el repo a la vista en otro equipo (js/qr.js) -->
+<dialog class="settings clone" id="qr" aria-labelledby="qr-title qr-name" aria-describedby="qr-help">
+  <div class="tr-wrap">
+    <div class="tr-head">
+      <h2 id="qr-title" data-i18n="qr.title">QR code for this repository</h2>
+      <button type="button" class="icon-btn" id="qr-close" title="Close" aria-label="Close" data-i18n-attr="title:toast.close;aria-label:toast.close">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <p class="qr-name"><bdi id="qr-name"></bdi></p>
+    <svg class="qr-code" id="qr-code" role="img" aria-labelledby="qr-title" shape-rendering="crispEdges"><path></path></svg>
+    <p class="help" id="qr-help" data-i18n="qr.help">Point a phone camera at the code to open this repository in GraphBranch. The code is drawn on this device. If the repository is private, whoever opens it needs their own access.</p>
+    <div class="field">
+      <label for="qr-url" id="qr-url-label" data-i18n="qr.url">Address</label>
+      <div class="field-row">
+        <input id="qr-url" type="text" readonly dir="ltr" spellcheck="false">
+        <button type="button" class="btn cl-copy" id="qr-url-copy" data-copy="qr-url" aria-labelledby="qr-url-copy qr-url-label" data-i18n="clone.copy">Copy</button>
+      </div>
+      <button type="button" class="btn qr-share" id="qr-share" hidden data-i18n="qr.share">Share…</button>
+    </div>
+    <div class="field">
+      <label for="qr-badge" id="qr-badge-label" data-i18n="qr.badge">README badge</label>
+      <div class="field-row">
+        <input id="qr-badge" type="text" readonly dir="ltr" spellcheck="false">
+        <button type="button" class="btn cl-copy" id="qr-badge-copy" data-copy="qr-badge" aria-labelledby="qr-badge-copy qr-badge-label" data-i18n="clone.copy">Copy</button>
+      </div>
+    </div>
+    <p class="help cl-out" id="qr-out" role="status"></p>
   </div>
 </dialog>
 
@@ -912,6 +1032,11 @@
     </div>
     <div id="textview-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="textview-body" class="tv-body"></div>
+    <div class="tv-foot">
+      <button type="button" class="btn btn-ghost" id="textview-csv" data-i18n="textview.csv">Save the commits (.csv)</button>
+      <button type="button" class="btn btn-ghost" id="textview-dot" data-i18n="textview.dot">Save as Graphviz (.gv)</button>
+      <p class="help" id="textview-csv-note" role="status" aria-live="polite"></p>
+    </div>
   </div>
 </dialog>
 
@@ -935,6 +1060,7 @@
         <option value="stars" data-i18n="constellation.orderStars">Stars</option>
         <option value="forks" data-i18n="constellation.orderForks">Forks</option>
         <option value="new" data-i18n="constellation.orderNew">New branches</option>
+        <option value="release" data-i18n="health.unreleased">Waiting to be released</option>
         <option value="name" data-i18n="constellation.orderName">Name</option>
       </select>
     </label>
@@ -944,7 +1070,16 @@
     </label>
     <p class="help" id="constellation-late" aria-live="polite" hidden></p>
     <p id="constellation-status" class="sr-only" role="status" aria-live="polite"></p>
-    <div id="constellation-body" class="cs-body" aria-describedby="constellation-help"></div>
+    <div class="cs-scroll">
+      <div id="constellation-body" class="cs-body" aria-describedby="constellation-help"></div>
+    </div>
+    <div class="sr-row" id="constellation-more" hidden></div>
+    <p class="help" id="constellation-more-out" role="status"></p>
+    <div class="sr-row">
+      <button type="button" class="btn btn-ghost" id="constellation-csv" data-i18n="constellation.csv">Save the repositories (.csv)</button>
+      <button type="button" class="btn btn-ghost" id="constellation-opml" data-i18n="constellation.opml">Releases for a news reader (.opml)</button>
+    </div>
+    <p class="help" id="constellation-csv-out" role="status"></p>
   </div>
 </dialog>
 
@@ -1008,6 +1143,7 @@
 <script src="js/cortex.js"></script>
 <script src="js/spend.js"></script>
 <script src="js/project.js"></script>
+<script src="js/sources/github-parse.js"></script>
 <script src="js/sources/github.js"></script>
 <script src="js/sources/gitlab.js"></script>
 <script src="js/sources/codeberg.js"></script>
@@ -1023,6 +1159,7 @@
 <script src="js/sources/practice.js"></script>
 <script src="js/palette.js"></script>
 <script src="js/layout.js"></script>
+<script src="js/translate.js"></script>
 <script src="js/graph.js"></script>
 <script src="js/flight.js"></script>
 <script src="js/world.js"></script>
@@ -1037,11 +1174,16 @@
 <script src="js/digest.js"></script>
 <script src="js/bitacora.js"></script>
 <script src="js/loopprompt.js"></script>
+<script src="js/clone.js"></script>
+<script src="js/qr.js"></script>
 <script src="js/textview.js"></script>
 <script src="js/constellation.js"></script>
+<script src="js/profiles.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/allspace.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/pip.js"></script>
+<script src="js/voice.js"></script>
 <script src="js/search.js"></script>
 <script src="js/cmdk.js"></script>
 <script src="js/practice-ui.js"></script>
@@ -1049,6 +1191,10 @@
 <script src="js/feed.js"></script>
 <script src="js/snapshot.js"></script>
 <script src="js/mermaid.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/ics.js"></script>
+<script src="js/opml.js"></script>
+<script src="js/citation.js"></script>
 <script src="js/app.js"></script>
 <script src="js/pwa.js"></script>
 </body>

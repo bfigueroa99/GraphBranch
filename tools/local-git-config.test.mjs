@@ -102,6 +102,35 @@ test('aunque se pida verificar la firma, el programa que corre no es el del repo
   }
 });
 
+test('una carpeta de trabajo anotada en otra máquina no se mira: en Windows eso manda las credenciales de red a su servidor', async () => {
+  const repo = makeRepo(join(base, 'remota'));
+  git(repo.dir, ['worktree', 'add', '-q', '--detach', join(base, 'otra-maquina')]);
+  const { id } = await local.allow(repo.dir);
+  assert.deepEqual((await local.worktrees(id)).map((w) => w.folder), ['otra-maquina']);
+  for (const at of ['//servidor.example/carpeta/.git', '\\\\servidor.example\\carpeta\\.git', '\\??\\UNC\\servidor.example\\carpeta\\.git']) {
+    writeFileSync(join(repo.dir, '.git', 'worktrees', 'otra-maquina', 'gitdir'), `${at}\n`);
+    assert.deepEqual(await local.worktrees(id), [], at);
+  }
+  // un repo que ya se abrió desde ese recurso (WSL, una carpeta compartida): el equipo ya está conectado a él
+  const wsl = '\\\\wsl.localhost\\Ubuntu\\home\\ana\\repo';
+  assert.equal(local.elsewhere('//wsl.localhost/ubuntu/home/ana/otra/.git', wsl), false);
+  assert.equal(local.elsewhere('//wsl.localhost/Debian/otra/.git', wsl), true);
+  assert.equal(local.elsewhere('C:/otra/.git', wsl), false);
+});
+
+test('el mailmap de la configuración del repo, que puede ser cualquier archivo del equipo, no se lee; el .mailmap de la raíz, sí', async () => {
+  const repo = makeRepo(join(base, 'mailmap'));
+  const outside = join(base, 'contactos.txt'); // un archivo del equipo, fuera del repo
+  writeFileSync(outside, 'Nombre Reservado <ana@example.com>\n');
+  git(repo.dir, ['config', 'mailmap.file', outside]);
+  assert.equal(git(repo.dir, ['log', '-1', '--format=%aN']), 'Nombre Reservado', 'git solo no lo leyó: la trampa no sirve');
+  const { id } = await local.allow(repo.dir);
+  const head = git(repo.dir, ['rev-parse', 'HEAD']);
+  assert.deepEqual((await local.people(id, head)).map((p) => p.name), ['Ana']);
+  writeFileSync(join(repo.dir, '.mailmap'), 'Ana María <ana@example.com>\n');
+  assert.deepEqual((await local.people(id, head)).map((p) => p.name), ['Ana María']);
+});
+
 test('un remoto «promisor» del repo no trae lo que falta corriendo su programa, aunque el repo permita ext::', async () => {
   const repo = makeRepo(join(base, 'promisor'));
   git(repo.dir, ['config', 'extensions.partialClone', 'origin']);

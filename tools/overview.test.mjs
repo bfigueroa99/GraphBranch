@@ -72,6 +72,8 @@ test('prGroup: borrador, checks en rojo, aprobado o esperando revisión, en ese 
   assert.equal(O.prGroup({ draft: true, ci: 'failure', review: 'approved' }), 'draft', 'un borrador lo es aunque falle');
   assert.equal(O.prGroup({ ci: 'failure', review: 'approved' }), 'failing', 'en rojo antes que aprobado');
   assert.equal(O.prGroup({ ci: 'success', review: 'approved' }), 'approved');
+  assert.equal(O.prGroup({ conflict: true, ci: 'failure', review: 'approved' }), 'conflict', 'el que choca con su base (ítem 268), antes que en rojo');
+  assert.equal(O.prGroup({ conflict: true, draft: true }), 'draft');
   assert.equal(O.prGroup({ ci: 'pending' }), 'waiting');
   assert.equal(O.prGroup({}), 'waiting');
 });
@@ -91,6 +93,12 @@ test('groupPulls: los PRs de todos los repos por estado, del más nuevo al más 
   assert.equal(g[0].items[0].user, 'ana');
   assert.deepEqual(plain(O.groupPulls([{ key: 'a', name: 'o/a', pulls: [pr(1)] }])).map((x) => x.id), ['waiting'], 'solo los grupos con PRs');
   assert.deepEqual(plain(O.groupPulls([])), []);
+});
+
+test('groupPulls: los PRs con conflictos (ítem 268) van en su grupo, después de los borradores', () => {
+  const pr = (number, extra = {}) => ({ number, title: `PR ${number}`, createdAt: number, ...extra });
+  const g = plain(O.groupPulls([{ key: 'a', name: 'o/a', pulls: [pr(1, { conflict: true }), pr(2, { ci: 'failure' }), pr(3, { draft: true, conflict: true }), pr(4, { conflict: false })] }]));
+  assert.deepEqual(g.map((x) => [x.id, ...x.items.map((i) => i.number)]), [['draft', 3], ['conflict', 1], ['failing', 2], ['waiting', 4]]);
 });
 
 test('groupPulls y prAuthors: el Launchpad se filtra por la persona que abrió el PR, con lo ya cargado', () => {
@@ -462,4 +470,34 @@ test('mount: el Launchpad se pliega a su título y se despliega, con el botón o
   ov2.setPulls([{ key: 'a', name: 'o/a', pulls: [pr(1)] }]);
   assert.equal(box2.children.find((e) => e.className === 'ap-body').hidden, true, 'si se recordó plegado, abre plegado');
   assert.equal(box2.children.find((e) => e.className === 'ap-fold').attrs['aria-expanded'], 'false');
+});
+
+test('mount: el Launchpad dice el tamaño de cada PR que lo trae (ítem 254), también en su nombre accesible', () => {
+  const els = [];
+  const mkEl = (tag) => {
+    const el = { tag, children: [], dataset: {}, attrs: {}, classList: { toggle() {} }, hidden: false, listeners: {}, value: '', append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this.listeners[t] = f; }, querySelectorAll: () => [], querySelector: () => null, focus() {}, closest: () => null };
+    els.push(el);
+    return el;
+  };
+  const src = readFileSync(join(root, 'js', 'util.js'), 'utf8'); // la validación de verdad, no una copia
+  const util = `${src.match(/U\.prSize = [^\n]+/)[0]}\n${src.match(/U\.prCloses = [\s\S]+?\n  \};/)[0]}\n${src.match(/U\.prClosesText = [^\n]+/)[0]}`;
+  const U = { truncate: (x) => x, fmtNum: String, prSizeText: (s) => `+${s.add} −${s.del} · ${s.files}` };
+  vm.runInNewContext(util, { U });
+  const c2 = vm.createContext({ window: { GB: { U } }, matchMedia: null, document: { createElement: mkEl }, Option: function (t, v) { this.text = t; this.value = v; } });
+  vm.runInContext(readFileSync(join(root, 'js', 'overview.js'), 'utf8'), c2, { filename: 'overview.js' });
+  const ov = c2.window.GB.overview.mount(mkEl('div'), { prsRoot: mkEl('div'), text: (k, p) => (k === 'pr.size' ? `Tamaño: ${p.size}` : k === 'pr.closes' ? `Cierra: ${p.list}` : k), num: String });
+  const pr = (n, size) => ({ number: n, title: `PR ${n}`, createdAt: n, user: { login: 'ana' }, ...(size === undefined ? {} : { size }) });
+  ov.setPulls([{ key: 'a', name: 'o/a', pulls: [pr(1, { add: 120, del: 8, files: 4 }), pr(2), pr(3, { add: '1', del: 0, files: 1 })] }]);
+  const rows = els.filter((e) => e.className === 'ap-row');
+  const size = (n) => rows.find((b) => b.dataset.number === String(n)).children.find((c) => c.className === 'ap-size')?.textContent || '';
+  assert.equal(size(1), 'Tamaño: +120 −8 · 4');
+  assert.match(rows.find((b) => b.dataset.number === '1').attrs['aria-label'], /\. Tamaño: \+120 −8 · 4$/);
+  assert.equal(size(2), '', 'sin tamaño (REST, otra forja), nada');
+  assert.equal(size(3), '', 'un tamaño roto no se muestra');
+  // los issues que cierra (ítem 283), solo por su número
+  els.length = 0;
+  ov.setPulls([{ key: 'a', name: 'o/a', pulls: [{ ...pr(4), closes: { total: 4, list: [{ number: 12, title: 'x', repo: '' }, { number: 7, title: 'y', repo: 'o/b' }] } }] }]);
+  const closes = els.find((e) => e.className === 'ap-row');
+  assert.equal(closes.children.find((c) => c.className === 'ap-size').textContent, 'Cierra: \u2066#12, o/b#7, +2\u2069');
+  assert.match(closes.attrs['aria-label'], /\. Cierra: \u2066#12, o\/b#7, \+2\u2069$/);
 });

@@ -10,6 +10,7 @@
   const el = {
     repoForm: $('#repo-form'),
     repoInput: $('#repo-input'),
+    repoPrefix: $('.repo-prefix'),
     demoBtn: $('#demo-btn'),
     mineBtn: $('#mine-btn'),
     practiceBtn: $('#practice-btn'),
@@ -41,6 +42,8 @@
     fullscreenBtn: $('#fullscreen-btn'),
     replayBtn: $('#replay-btn'),
     snapBtn: $('#snap-btn'),
+    svgBtn: $('#svg-btn'),
+    pipBtn: $('#pip-btn'),
     mermaidBtn: $('#mermaid-btn'),
     snapNote: $('#snap-note'),
     flyBtn: $('#fly-btn'),
@@ -66,6 +69,7 @@
     healthBtn: $('#health-btn'),
     health: $('#health'),
     healthBody: $('#health-body'),
+    healthLive: $('#health-live'),
     agentsBtn: $('#agents-btn'),
     agents: $('#agents'),
     agentsBody: $('#agents-body'),
@@ -172,6 +176,9 @@
     azureTokenInput: $('#azure-token-input'),
     azureTokenToggle: $('#azure-token-toggle'),
     azureTokenWhere: $('#azure-token-where'),
+    hfTokenInput: $('#hf-token-input'),
+    hfTokenToggle: $('#hf-token-toggle'),
+    hfTokenWhere: $('#hf-token-where'),
     bbdcTokenField: $('#bbdc-token-field'),
     bbdcTokenInput: $('#bbdc-token-input'),
     bbdcTokenToggle: $('#bbdc-token-toggle'),
@@ -185,12 +192,23 @@
     forgeTokenWhere: $('#forge-token-where'),
     accountsList: $('#accounts-list'),
     accountAdd: $('#account-add'),
+    profilesBox: $('#profiles-box'),
+    profilesList: $('#profiles-list'),
+    profilesStatus: $('#profiles-status'),
+    profileName: $('#profile-name'),
+    profileAdd: $('#profile-add'),
     hooksBox: $('#hooks-box'),
     hooksList: $('#hooks-list'),
     errorsField: $('#errors-field'),
     errorsReport: $('#errors-report'),
     depth: $('#depth'),
     marks: $('#marks'),
+    voice: $('#voice'),
+    voiceField: $('#voice-field'),
+    voiceHelp: $('#voice-help'),
+    quietFrom: $('#quiet-from'),
+    cvd: $('#cvd'),
+    quietTo: $('#quiet-to'),
     settingsCancel: $('#settings-cancel'),
   };
 
@@ -244,6 +262,8 @@
   // ?host=1 dentro de un marco (ver i18n.js y host.js): la red, la cuenta y el repo son del anfitrión. Quedan todas las
   // vistas; se apaga lo que es suyo o no aplica ahí (repos, tokens, pestañas, TV, notificaciones, gasto, Sentry, editar)
   const HOST = !!GB.host?.active;
+  const pipOK = GB.pip.supported() && !desktop && !EMBED && !HOST; // el grafo en una ventana flotante (js/pip.js)
+  const away = () => document.hidden && !GB.pip.isOpen(); // con la ventana flotante abierta la pestaña tapada se sigue mirando
   const embedBranch = EMBED ? GB.embedOptions(location.search)?.branch || '' : ''; // &branch=nombre: solo esa rama y la por defecto
   const embedPr = EMBED ? !!GB.embedOptions(location.search)?.pr : false; // &pr=1: solo las ramas con un PR abierto
   const embedMax = EMBED ? GB.embedOptions(location.search)?.max || 0 : 0; // &max=N: tope de ramas de la capa
@@ -253,6 +273,7 @@
     codebergToken: desktop || HOST ? '' : U.secret.get('codebergToken', ''),
     bitbucketToken: desktop || HOST ? '' : U.secret.get('bitbucketToken', ''),
     azureToken: desktop || HOST ? '' : U.secret.get('azureToken', ''),
+    hfToken: desktop || HOST ? '' : U.secret.get('hfToken', ''),
     // el de un Bitbucket propio, aparte y atado a su dirección: si ?bitbucket= es otro, no se usa (ni se pisa hasta guardar Ajustes)
     bbdcToken: desktop || HOST ? '' : GB.BitbucketServerSource.unpack(U.secret.get('bbdcToken', ''), BITBUCKET_URL),
     // el de un Forgejo/Gitea propio, igual: aparte y atado a su dirección (?forge=)
@@ -261,8 +282,19 @@
     // donde se guardaba la segunda cuenta de antes, que pasa a ser la primera de la lista)
     accounts: desktop || HOST ? [] : GB.GitHubSource.unpackAccounts(U.secret.get('account2', '')),
     depth: U.store.get('depth', 40),
+    cvd: U.store.get('cvd', false) === true, // colores para daltonismo (ítem 291)
     marks: U.store.get('marks', true) !== false, // tags y entornos de despliegue (2 consultas más por repo de GitHub)
   };
+  /* colores para daltonismo: una clase en <html>, que cambia las variables del CSS; el grafo se entera por
+     U.onThemeChange. Se elige en Ajustes y vale para todas las ventanas de este navegador; donde no se puede guardar (el
+     modo anfitrión), para esta visita */
+  const showCvd = () => document.documentElement.classList.toggle('cvd', settings.cvd);
+  showCvd();
+  addEventListener('storage', (ev) => {
+    if (ev.key !== null && !ev.key.endsWith(':cvd')) return; // null: se borró todo
+    settings.cvd = U.store.get('cvd', false) === true;
+    showCvd();
+  });
   U.store.set('maxBranches', null); // ya no hay tope: se muestran todas las ramas
 
   /* repos seguidos: cada uno en su pestaña, con su fuente, que sigue consultando GitHub aunque no
@@ -293,6 +325,9 @@
     onMore: (name) => loadMore(name),
     onDiff: (sha) => openDiff(sha),
     onPrView: (n) => active.source.prDetail(n),
+    onAhead: (name) => active.source.aheadBehind(name),
+    onRules: (name) => active.source.branchRules(name),
+    onCloses: (n) => active.source.closesIssues(n),
     diffing: () => diffView.isOpen,
   });
   /* El nivel de calidad del 3D (ver quality.js): el que pidió el anfitrión (&quality=), el último que terminó de cargar
@@ -305,6 +340,7 @@
     deviceMemory: navigator.deviceMemory,
     coarse: !!window.matchMedia?.('(pointer: coarse)').matches,
   });
+  let soft = false; // el nivel bajó porque no hay tarjeta gráfica: no se recuerda
   const blank3d = el.graph3d.cloneNode(false); // el contenedor del 3D, vacío: si se pierde el contexto, el nuevo va en otro así
   /** Arma el 3D en `level`, avisando antes que empieza (al anfitrión, o con la marca q3d-loading, que sobrevive solo a una
       pestaña que revienta) y, con su primer cuadro, que alcanzó. */
@@ -316,7 +352,7 @@
       onFirstFrame: () => {
         if (HOST) return GB.host.quality(level, 'ready');
         U.store.set('q3d-loading', null);
-        U.store.set('q3d', level);
+        if (!soft) U.store.set('q3d', level);
       },
       onFollowChange: (v) => graph === graph3d && followUI(v),
       onTogglePin: (name) => togglePin(name),
@@ -324,6 +360,9 @@
       onMore: (name) => loadMore(name),
       onDiff: (sha) => openDiff(sha),
       onPrView: (n) => active.source.prDetail(n),
+      onAhead: (name) => active.source.aheadBehind(name),
+      onRules: (name) => active.source.branchRules(name),
+      onCloses: (n) => active.source.closesIssues(n),
       diffing: () => diffView.isOpen,
       onFlightChange: (on) => setPressed(el.flyBtn, on),
       // zumbido del motor mientras se vuela (solo con el sonido activado)
@@ -337,13 +376,14 @@
       onDirector: (st) => renderDirector(st),
       // modo galaxias: los archivos de una rama (los planetas) se piden al acercarse a su galaxia
       loadFiles: (q) => (source?.files ? source.files(q) : null),
+      loadAges: (q) => source?.fileAges?.(q),
       // y cada planeta se puede editar en la rama de su galaxia (ver editor.js)
       canEdit: () => canEditTab(active),
       onEditFile: (path, branch) => openEditor(active, path, { branch }),
       onGalaxyChange: (on) => setPressed(el.galaxyBtn, on),
       onScan: () => feed.sound && feed.synth.discover('scan', null, 0),
       // el espacio tiene su zumbido de fondo, en la nota de la galaxia en la que se está
-      onAmbience: (level, name) => feed.synth.drone(feed.sound ? level : 0, name),
+      onAmbience: (level, name) => feed.synth.drone(feed.sound && !isQuiet() ? level : 0, name),
       // el hiperimpulsor: la carga que sube y el golpe del salto
       onJump: (kind, name) => feed.sound && feed.synth.hyper(kind, name),
     });
@@ -354,8 +394,19 @@
     return g;
   }
   let graph3d = null;
+  /** ¿Se puede armar el 3D en `q3d`? Sin tarjeta gráfica (una máquina virtual, un escritorio remoto, o un proceso de GPU
+      que se cayó) el procesador dibuja cada píxel: `high` queda en 15 cuadros por segundo y `low` en 40, así que baja a
+      `low`, salvo que el anfitrión haya pedido otro nivel. No se recuerda como nivel del equipo: con la tarjeta de vuelta,
+      vuelve al suyo. */
+  const fit3d = () => {
+    const ok = !!GB.Graph3D?.supported(GB.quality.params(q3d).antialias);
+    if (!ok || !['high', 'medium'].includes(q3d) || (HOST && GB.hostOptions(location.search)?.quality) || !GB.Graph3D.software()) return ok;
+    soft = true;
+    q3d = 'low';
+    return GB.Graph3D.supported(GB.quality.params(q3d).antialias);
+  };
   try {
-    if (q3d !== '2d' && GB.Graph3D?.supported(GB.quality.params(q3d).antialias)) graph3d = make3d(q3d);
+    if (q3d !== '2d' && fit3d()) graph3d = make3d(q3d);
   } catch (err) {
     console.warn('La vista 3D no está disponible:', err);
   }
@@ -374,6 +425,7 @@
     if (agentsOn && !agents) setAgentsView(false, { save }); // 3D o 2D vuelven al grafo
     view = v;
     graph = v === '3d' ? graph3d : graph2d;
+    document.getElementById('graph-skel')?.remove(); // ya hay un grafo que ocupa el escenario
     el.graph3d.hidden = v !== '3d';
     el.graph.hidden = v !== '2d';
     el.graph.parentElement.dataset.view = v; // el Replay acomoda su fecha según la vista
@@ -381,6 +433,9 @@
     setPressed(el.view3d, !agentsOn && v === '3d');
     setPressed(el.view2d, !agentsOn && v === '2d');
     el.spinBtn.hidden = v !== '3d';
+    el.svgBtn.hidden = v !== '2d';
+    el.pipBtn.hidden = v !== '2d' || !pipOK;
+    if (v !== '2d') GB.pip.close();
     el.flyBtn.hidden = v !== '3d' || !graph3d?.flight;
     el.galaxyBtn.hidden = v !== '3d' || !graph3d?.gx;
     el.directorBtn.hidden = v !== '3d' || !director;
@@ -422,7 +477,39 @@
     },
   });
 
+  // los avisos en voz alta (js/voice.js, ítem 300): apagados, y solo con una voz instalada en el equipo
+  const voice =
+    !EMBED && !HOST && window.speechSynthesis && window.SpeechSynthesisUtterance
+      ? GB.voice.speaker({ synth: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance, lang: () => i18n.locale, region: () => navigator.language, more: (n) => t('toast.more', { n }), quiet: () => isQuiet() })
+      : null;
+  let voiceOn = !!voice && U.store.get('voice', false) === true;
+  function showVoice() {
+    const ready = !!voice?.ready();
+    el.voiceField.hidden = !voice;
+    // sin voz no se enciende, pero se llega con el teclado y se oye por qué (y encendida se puede apagar siempre)
+    if (ready || voiceOn) el.voice.removeAttribute('aria-disabled');
+    else el.voice.setAttribute('aria-disabled', 'true');
+    el.voiceHelp.textContent = t(ready ? 'settings.voiceHelp' : 'settings.voiceNone');
+  }
+  el.voice.addEventListener('click', (ev) => el.voice.getAttribute('aria-disabled') === 'true' && ev.preventDefault());
+  voice?.ready(); // el navegador arma la lista de voces recién al pedirla la primera vez
+  if (voice) window.speechSynthesis.addEventListener?.('voiceschanged', () => $('#settings').open && showVoice());
+
+  // las horas sin avisos (ítem 305), por el reloj de este equipo: { from, to } en «HH:MM», o null sin ellas
+  let quietHours = U.store.get('quiet', null);
+  window.addEventListener('storage', () => (quietHours = U.store.get('quiet', null))); // elegidas en otra pestaña, valen también aquí
+  const isQuiet = () => U.inHours(quietHours?.from, quietHours?.to);
+  // con una sola de las dos no hay horario: al guardar, el navegador pide la que falta
+  const pairQuiet = () => {
+    el.quietFrom.required = !!el.quietTo.value;
+    el.quietTo.required = !!el.quietFrom.value;
+  };
+  for (const input of [el.quietFrom, el.quietTo]) input.addEventListener('input', pairQuiet);
+
   const feed = new GB.Feed({
+    quiet: isQuiet,
+    // en modo TV la oye toda la sala: habla solo si ahí se encendió el sonido
+    onAlert: (acts) => voiceOn && (!tv.on || feed.sound) && voice.say(acts.map((a) => ({ text: [feed.repoOf(a), i18n.text(a.title), i18n.text(a.detail)].filter(Boolean).join('. '), rank: GB.Feed.rank(a) }))),
     list: $('#feed'),
     empty: $('#feed-empty'),
     chips: $('#chips'),
@@ -563,6 +650,12 @@
     onWide: (on) => el.main.classList.toggle('diff-wide', on && diffView.isOpen),
     canEdit: () => canEditTab(diffTab || active),
     onEdit: (path, sha) => openEditor(diffTab || active, path, { sha }),
+    // el commit como parche para `git am` (ítem 323), de la fuente del diff; el anfitrión de un marco solo pasa texto
+    canPatch: (sha) => !HOST && !!diffSrc()?.givesPatch?.(sha),
+    onPatch: async (sha) => {
+      const name = GB.snapshot.fileName(diffSrc().data.repo.name, { ext: 'patch', kind: U.shortSha(sha) });
+      GB.snapshot.download(new Blob([await diffSrc().commitPatch(sha)], { type: 'text/x-patch;charset=utf-8' }), name);
+    },
     // el filtro por ruta es del repo a la vista: no existe en la vista conjunta ni en una fuente que no lo sepa
     canHistory: () => !allOn && typeof source?.commitsByPath === 'function' && diffSrc() === source,
     onHistory: (path) => fileHistory(path),
@@ -622,7 +715,7 @@
   /** ¿Se pueden editar los archivos de este repo? (GitHub, GitLab, Codeberg y la demo; no la práctica ni la capa embebida) */
   const canEditTab = (tab) => !!tab?.source?.canEdit?.() && !EMBED && !HOST && !tab.source.data.repo.practice;
   /** El campo de Ajustes del token que escribe en el servicio de ese repo. */
-  const tokenFieldOf = (tab) => ({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, azure: el.azureTokenInput })[tab?.source?.host] || el.tokenInput;
+  const tokenFieldOf = (tab) => ({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, azure: el.azureTokenInput, huggingface: el.hfTokenInput })[tab?.source?.host] || el.tokenInput;
   const editor = GB.editor.mount($('#editor'), {
     text: (k, p) => t(k, p),
     num: (n) => U.fmtNum(n),
@@ -658,8 +751,20 @@
 
   /* ---------- repos seguidos y fuente de datos ---------- */
 
+  /* Perfiles (js/profiles.js): el que estaba en uso al abrir esta ventana. Las claves `repos`, `repo` y `owners` son
+     siempre las del perfil en uso; si otra ventana lo cambia, o si esta ya se va a otro, lo de aquí no se guarda más: caería
+     en la lista del perfil nuevo. */
+  // en el panel de VS Code no: su estado (vscode/server.js, STATE_KEYS) guarda los repos y no los perfiles
+  const PROFILES = !HOST && !EMBED && !window.GBSessionSecrets;
+  const profileAtStart = PROFILES ? GB.profiles.read(U.store) : null;
+  let leaving = false;
+  const ownsFollowed = () => !leaving && (!PROFILES || (GB.profiles.read(U.store)?.active ?? null) === (profileAtStart?.active ?? null));
+  /** Los repos de la cuenta llegan solos nada más que al principal: un perfil recién hecho se queda con lo que se le ponga. */
+  const autoImport = () => !profileAtStart || GB.profiles.current(profileAtStart).main === true;
+  const saveOwners = () => ownsFollowed() && U.store.set('owners', Object.keys(followedOwners).length ? followedOwners : null);
+
   const OWNER_REFRESH = 30 * 60 * 1000; // cada cuánto se renueva la lista de una organización seguida
-  const OWNER_SEEN_MAX = 300;
+  const OWNER_SEEN_MAX = 1000; // los nombres ya vistos que se recuerdan de cada una: diez páginas de su lista
   const followedOwners = (() => {
     // organización (o tarea, «curso/tarea-1-*», U.ownerKey) -> nombres de repos ya vistos en su lista. Una versión
     // anterior a las tareas no reconoce esas claves y las salta: sigue leyendo las de las organizaciones
@@ -675,6 +780,9 @@
   /* La última lista de cada organización seguida, con el último push de cada repo: la constelación dibuja los que no
      tienen pestaña como galaxias tenues. Solo en memoria: llega al seguirla y en cada renovación (OWNER_REFRESH). */
   const ownerLists = {};
+  /* De una organización con más de 100 repos (una lista con `next`): la ruta de la página que sigue y si ya se pidió
+     alguna más con el botón de la constelación. También en memoria: al recargar vuelve a la primera página. */
+  const ownerMore = {};
   const STAGGER = 700; // los repos que arrancan juntos, escalonados: GitHub no recibe todo a la vez
   /** Clave de un repo (de su fuente o de { owner, name }): con ella se guarda lo suyo (fijadas, filtro, logros). */
   /** Los proyectos de GitLab llevan "gitlab:" delante (en la clave, en lo que se guarda y en la URL). */
@@ -688,19 +796,40 @@
   /** Nombre a la vista (el del servicio, ya cargado) y el escrito, que es el que se guarda (de él sale la clave). */
   const nameOf = (tab) => `${tab.source.data.repo.owner}/${tab.source.data.repo.name}`;
   const savedName = (tab) => `${hostPrefix(tab.source)}${tab.source.owner}/${tab.source.name}`;
+  /** El servidor propio del que sale un repo, como `[parámetro de la URL, dirección]`, o null si es el del servicio. */
+  const ownServer = (src) => {
+    const own = { github: ['api', API_URL], gitlab: ['gitlab', GITLAB_URL], forgejo: ['forge', FORGE_URL], bitbucketdc: ['bitbucket', BITBUCKET_URL] }[src.host || 'github'];
+    return own?.[1] ? [own[0], GB.qr.bare(own[1])] : null; // va a un enlace que se comparte: sin lo que traiga después de la ruta
+  };
+  /** El enlace que abre el repo de `tab` con el commit `sha` (ítem 269), o null si otra persona no lo podría abrir. En la app
+      de escritorio y en la extensión de VS Code la página vive en este equipo (en VS Code, además, en una dirección con la
+      clave que da el token): ahí el enlace es a la web, que no llega a un servidor propio ni a Gerrit. */
+  const commitLink = (tab, sha) => {
+    const src = tab.source;
+    const app = !!desktop || window.GBSessionSecrets === true;
+    const server = ownServer(src);
+    if (!GB.clone.urlOf(src) || (app && (server || src.host === 'gerrit'))) return null;
+    return GB.search.commitUrl(app ? $('link[rel="canonical"]').href : location.href, savedName(tab), sha, server);
+  };
+  /** El enlace que abre el repo de `tab` en otro equipo (ítem 311), o null si no llegaría. */
+  const repoLink = (tab) => {
+    const server = ownServer(tab.source);
+    const page = GB.clone.urlOf(tab.source) && GB.qr.pageFor({ page: location.href, web: $('link[rel="canonical"]').href, app: !!desktop || window.GBSessionSecrets === true, host: tab.source.host, server: server?.[1] });
+    return page ? GB.search.commitUrl(page, savedName(tab), null, server) : null;
+  };
   const realTabs = () => tabs.filter((x) => !x.demo);
   const filterOf = (tab) => (tab.demo ? tab.source.filter || '' : U.store.get('filter:' + tab.key, ''));
 
   /** La fuente de un repo de GitHub, de un proyecto de GitLab o de un repo de Codeberg, con lo que se recuerda de él: su
       filtro y sus ramas fijadas. El token de GitHub va solo a la fuente de GitHub, y el de GitLab,
-      el de Codeberg y el de Bitbucket, cada uno solo a la suya, y el de un Bitbucket propio solo a ese servidor (un Forgejo
+      el de Codeberg, el de Bitbucket, el de Azure DevOps y el de Hugging Face, cada uno solo a la suya, y el de un Bitbucket propio solo a ese servidor (un Forgejo
       propio no recibe ninguno). */
   function sourceFor({ host, owner, name }) {
     const key = keyOf({ host, owner, name });
     const remembered = { depth: settings.depth, marks: settings.marks, filter: U.store.get('filter:' + key, ''), pins: U.store.get('pins:' + key, []) };
     if (host === 'local') return new GB.LocalGitSource({ id: owner, name, ...remembered });
     if (host === 'azure') return new GB.AzureSource({ owner, name, token: settings.azureToken, ...remembered });
-    if (host === 'huggingface') return new GB.HuggingFaceSource({ owner, name, ...remembered }); // sin token: ninguno va al Hub
+    if (host === 'huggingface') return new GB.HuggingFaceSource({ owner, name, token: settings.hfToken, ...remembered });
     if (host === 'gerrit') return new GB.GerritSource({ owner, name, ...remembered }); // sin token; las consultas, por la app de escritorio
     if (host === 'bitbucketdc') return new GB.BitbucketServerSource({ owner, name, webUrl: BITBUCKET_URL, serverToken: settings.bbdcToken, ...remembered });
     if (host === 'bitbucket') return new GB.BitbucketSource({ owner, name, token: settings.bitbucketToken, ...remembered });
@@ -819,6 +948,7 @@
     syncFiltered();
     layout = tab.layout;
     game = tab.game;
+    if (commitTab && tab.key !== commitTab) setUrlParam('commit', null); // el commit de la URL era del repo que se deja
     // la demo no se sigue, solo se mira: al pasar a otro repo se cierra
     if (prev && prev !== tab && prev.demo) removeTab(prev);
     replay.stop(true);
@@ -838,7 +968,12 @@
     lastRender = null;
     clearStats();
     renderGame();
-    el.repoInput.value = tab.demo ? '' : nameOf(tab);
+    // de otro servicio, con su prefijo (el que entiende la caja): sin él, pulsar «Conectar» abriría el repo de GitHub de ese nombre
+    // una carpeta de esta máquina se abre con su botón, no escribiendo su id: la caja queda vacía
+    const local = tab.source.host === 'local';
+    const prefix = local ? '' : hostPrefix(tab.source);
+    el.repoInput.value = tab.demo || local ? '' : prefix ? savedName(tab) : nameOf(tab);
+    el.repoPrefix.hidden = !!prefix;
     el.repoInput.setCustomValidity('');
     el.branchFilter.value = filterOf(tab);
     renderRepo(source.data.repo);
@@ -855,12 +990,13 @@
       feed.setDefaultBranch(data.repo.defaultBranch);
       renderSummary(data, L);
       if (initialText && L.nodes.length) startUrlText();
+      if (initialCommit && L.nodes.length) startUrlCommit();
       if (initialPr && L.nodes.length) startUrlPr();
       if (initialProject && L.nodes.length) openProject();
       if (initialQuery && L.nodes.length) startUrlQuery();
       if (initialPath && L.nodes.length) startUrlPath(); // la demo y los repos ya cargados no pasan por onUpdate
       if (initialConflicts && L.nodes.length) startUrlConflicts();
-    } else if (status?.state === 'error') showOverlay('error', status.message, status.nextAt == null);
+    } else if (status?.state === 'error') showFailure(status);
     else showOverlay('loading', tab.demo ? i18n.msg('overlay.demoLoading') : i18n.msg('overlay.loading', { repo: nameOf(tab) }));
     renderStatus();
   }
@@ -901,6 +1037,9 @@
     showTab(tab);
   }
 
+  // en los avisos, la tarea aislada (FSI…PDI): en árabe, el «-*» del final saltaba al otro lado («*-curso/tarea-1»)
+  const iso = (x) => '\u2068' + x + '\u2069';
+
   /**
    * org:nombre o @usuario: sigue sus repos de push más reciente (sin forks ni archivados), cada uno en
    * su pestaña, hasta el tope, y muestra el más reciente. La lista se arma al conectar (una o dos
@@ -912,8 +1051,6 @@
   async function connectOwner(who, { refresh = false } = {}) {
     const { owner, prefix = '' } = who;
     const key = U.ownerKey(who);
-    // en los avisos, la tarea aislada (FSI…PDI): en árabe, el «-*» del final saltaba al otro lado («*-curso/tarea-1»)
-    const iso = (x) => '\u2068' + x + '\u2069';
     const label = prefix ? iso(key) : owner;
     if (realTabs().length >= MAX_REPOS) return refresh ? undefined : repoNote(t('repo.limit'));
     if (!refresh) el.repoForm.setAttribute('aria-busy', 'true');
@@ -961,10 +1098,15 @@
   /** La organización (o la tarea) de la clave `key` queda seguida con su lista: lo que ya se vio de ella no vuelve a
       avisar como nuevo, y sus repos sin pestaña van a la constelación. → lo que ya se había visto antes de esta lista. */
   function followOwner(key, list) {
-    const seen = new Set(followedOwners[key]);
+    // con más páginas ya traídas a la constelación, la renovación (solo la primera) se suma a ellas, y un repo de
+    // esas páginas que recibe un push y sube a la primera ya se había visto: no se abre como nuevo
+    const deep = ownerMore[key]?.deep;
+    const known = deep ? ownerLists[key] || [] : [];
+    const seen = new Set([...(followedOwners[key] || []), ...known.map((p) => p.name)]);
     followedOwners[key] = list.map((p) => p.name).concat([...seen]).filter((n, i, a) => a.indexOf(n) === i).slice(0, OWNER_SEEN_MAX);
-    U.store.set('owners', followedOwners);
-    ownerLists[key] = list.slice(0, GB.constellation.ORG_MAX);
+    saveOwners();
+    ownerLists[key] = GB.constellation.mergeList(known, list.slice(0, GB.constellation.ORG_MAX), true);
+    if (!deep) ownerMore[key] = Object.assign(ownerMore[key] || { deep: false }, { next: list.next || '' }); // el mismo objeto: moreOf lo compara
     return seen;
   }
 
@@ -992,6 +1134,7 @@
     const token = settings.token;
     const quiet = auto || onlyNew;
     if (HOST || !token) return quiet ? undefined : openSettings();
+    if (quiet && !autoImport()) return;
     if (accountBusy) return; // ya se está pidiendo
     accountBusy = true;
     if (!onlyNew) {
@@ -1090,7 +1233,7 @@
 
   /** Vuelve a mirar la lista de cada organización seguida: los repos nuevos se suman solos. */
   function refreshOwners() {
-    if (paused || document.hidden) return;
+    if (paused || away()) return;
     Object.keys(followedOwners).forEach((key, i) => setTimeout(() => connectOwner(U.parseOwner('@' + key), { refresh: true }), i * STAGGER));
     if (settings.token && mineSeen()) connectAccount({ onlyNew: true }); // y las cuentas nuevas del token
   }
@@ -1112,7 +1255,7 @@
   const ORG_EVENTS_EVERY = 5 * 60 * 1000;
   const orgFeeds = new Map(); // organización (en minúsculas) -> { token, feed }
   async function pollOrgEvents() {
-    if (paused || document.hidden || EMBED) return;
+    if (paused || away() || EMBED) return;
     for (const [low, follows] of ownerFollows()) {
       const owner = follows[0].owner;
       let entry = orgFeeds.get(low);
@@ -1154,6 +1297,7 @@
       if (!ownerHasTab(who)) {
         delete followedOwners[key];
         delete ownerLists[key];
+        delete ownerMore[key];
         // sus eventos, solo si no queda nada más seguido de ese dueño: el feed es uno por organización
         if (!ownerFollows().has(low)) {
           orgFeeds.delete(low);
@@ -1162,7 +1306,7 @@
         changed = true;
       }
     }
-    if (changed) U.store.set('owners', Object.keys(followedOwners).length ? followedOwners : null);
+    if (changed) saveOwners();
   }
 
   /** La demo: una pestaña más mientras se mira (no se guarda). Si ya estaba, empieza de nuevo. */
@@ -1179,6 +1323,7 @@
   /** La práctica de git: una pestaña como la demo, pero que solo cambia con los comandos que se escriben.
       Sin ejercicio dado, empieza por el primero que falta. */
   function startPractice(index, custom = null, solution = false) {
+    wantAll = false; // un ?all=1 que esperaba otro repo no se abre encima de la práctica
     setAll(false, { save: false }); // se mira un repo solo
     const old = tabs.find((x) => x.demo);
     if (old) removeTab(old, { replace: false });
@@ -1202,6 +1347,7 @@
       como la de la práctica. Lo que se escribe solo cambia la copia: no hay escritura ni consulta a la API.
       `data`: los datos de la fuente real (por defecto, la de la pestaña a la vista). */
   function startRehearsal(data = source?.data) {
+    wantAll = false;
     setAll(false, { save: false }); // se mira un repo solo
     if (!data || data.repo.demo || !data.loaded) return;
     const git = GB.gitsim.fromData(data);
@@ -1215,15 +1361,18 @@
     practice.focus();
   }
 
-  /** ¿Se puede ensayar sobre lo que se ve? Solo un repo real ya cargado y con ramas. */
+  /** ¿Se puede ensayar sobre lo que se ve? Solo un repo real ya cargado y con ramas. Y ¿se puede clonar? */
   function updateRehearse() {
     const d = source?.data;
     el.rehearseBtn.hidden = HOST || !(d && !d.repo.demo && d.loaded && d.branches.size);
+    cl.btn.hidden = EMBED || !GB.clone.urlOf(source); // «Clonar o abrir»: también si no cargó, que un repo privado sin token se clona igual
+    $('#qr-btn').hidden = EMBED || HOST || !active || !repoLink(active);
   }
 
   /** Recuerda qué repos se siguen y cuál está a la vista; la URL los lleva también, para compartirla. */
   function saveTabs() {
     if (EMBED || HOST) return; // un iframe ajeno no pisa los repos que la persona sigue en la app (ni su URL, en el anfitrión)
+    if (!ownsFollowed()) return; // ni una ventana del perfil anterior, los del que se eligió después
     const names = realTabs().map(savedName);
     const shown = active && !active.demo ? savedName(active) : null;
     U.store.set('repos', names.length ? names : null);
@@ -1415,10 +1564,16 @@
   } catch {
     /* sin query string */
   }
-  /** Pospone un PR del Launchpad un día (o deja de posponerlo); se guarda por repo y número, sin el título, y lo vencido se
-      limpia al guardar. */
+  /** Pospone un PR del Launchpad un día (o deja de posponerlo); se guarda por repo y número, sin el título; lo vencido se
+      limpia al leer. */
+  function getPrSnoozes() {
+    const saved = U.store.get('prsnooze', null);
+    const live = GB.overview.liveSnoozes(saved);
+    if (saved && Object.keys(live).length !== Object.keys(saved).length) U.store.set('prsnooze', Object.keys(live).length ? live : null);
+    return live;
+  }
   function setPrSnooze(id, on) {
-    const m = GB.overview.liveSnoozes(U.store.get('prsnooze', {}));
+    const m = getPrSnoozes();
     if (on) m[id] = Date.now() + GB.overview.SNOOZE_MS;
     else delete m[id];
     U.store.set('prsnooze', Object.keys(m).length ? m : null);
@@ -1447,7 +1602,7 @@
       U.store.set('prpins', set.size ? [...set] : null);
       if (on) setPrSnooze(id, false); // fijar gana a posponer
     },
-    getSnoozes: () => GB.overview.liveSnoozes(U.store.get('prsnooze', {})),
+    getSnoozes: getPrSnoozes,
     onSnooze: (id, on) => {
       setPrSnooze(id, on);
       if (on) {
@@ -1657,25 +1812,33 @@
 
   /* Ramas ocultas o «solo esta» (desde la ficha de una rama): el grafo muestra menos. Se guarda por repo; la rama por
      defecto siempre queda. Sin consultas. */
-  let branchView = { hidden: [], solo: '' };
+  let branchView = { hidden: [], solo: '', folded: [] };
   const loadBranchView = (key) => {
     const v = U.store.get('bview:' + key, null);
-    return { hidden: Array.isArray(v?.hidden) ? v.hidden.filter((n) => typeof n === 'string') : [], solo: typeof v?.solo === 'string' ? v.solo : '' };
+    const names = (list) => (Array.isArray(list) ? list.filter((n) => typeof n === 'string') : []);
+    return { hidden: names(v?.hidden), solo: typeof v?.solo === 'string' ? v.solo : '', folded: names(v?.folded) };
   };
-  const branchViewOn = () => !!(branchView.hidden.length || branchView.solo);
-  /** Lo que se dibuja: los filtros por autor y por rama, uno sobre el otro. */
-  const viewOf = (data) => {
-    const v = GB.search.byBranches(authorView(data).data, branchView);
+  const lessBranches = () => !!(branchView.hidden.length || branchView.solo); // ramas quitadas, sin contar las plegadas
+  const branchViewOn = () => lessBranches() || !!lastRender?.folds?.size; // un prefijo guardado que ya no junta nada no filtra
+  const foldView = () => ({ ...branchView, pins: source.data.repo?.demo ? null : getPins() }); // una rama fijada no se pliega
+  /** Lo que se dibuja: los filtros por autor y por rama, uno sobre el otro. Con `folds`, las ramas de un prefijo plegado
+      en una sola (el grafo); sin él, todas (la vista de texto y las copias, donde nada tapa a nada). */
+  const viewOf = (data, folds = false) => {
+    const v = GB.search.byBranches(authorView(data).data, folds ? foldView() : { ...branchView, folded: [] });
     return firstParentOn ? { ...v, data: GB.search.firstParent(v.data) } : v;
   };
-  /** La dirección sigue a las ramas quitadas: ?solo=rama, o ?ocultar= una vez por rama. */
+  /** La dirección sigue a las ramas quitadas: ?solo=rama, o ?ocultar= una vez por rama y ?plegar= una por prefijo. */
   function setBranchViewUrl() {
     try {
       const url = new URL(location.href);
       url.searchParams.delete('solo');
       url.searchParams.delete('ocultar');
+      url.searchParams.delete('plegar');
       if (branchView.solo) url.searchParams.set('solo', branchView.solo);
-      else for (const n of branchView.hidden) url.searchParams.append('ocultar', n);
+      else {
+        for (const n of branchView.hidden) url.searchParams.append('ocultar', n);
+        for (const p of branchView.folded || []) url.searchParams.append('plegar', p);
+      }
       history.replaceState(null, '', url);
     } catch {
       /* algunos visores no permiten cambiar la URL */
@@ -1683,20 +1846,26 @@
   }
   function setBranchView(next) {
     branchView = next;
-    U.store.set('bview:' + repoKey(), branchViewOn() ? next : null);
+    U.store.set('bview:' + repoKey(), lessBranches() || next.folded?.length ? next : null);
     setBranchViewUrl();
-    syncFiltered();
-    branchViewStatus();
     if (lastRender) {
       const { data, L } = drawGraph(false, true);
       renderSummary(data, L);
     }
+    syncFiltered();
+    branchViewStatus();
   }
-  /** «Ocultar» o «Solo esta» de la ficha de `name`; repetir «Solo esta» sobre la misma vuelve a verlas todas. */
+  /** «Ocultar», «Solo esta» o «Plegar» (las de su prefijo) de la ficha de `name`; repetir «Solo esta» sobre la misma
+      vuelve a verlas todas, y repetir «Plegar», a ver las de ese prefijo. */
   function onBranchView(name, how) {
-    if (how === 'solo') return setBranchView({ hidden: [], solo: branchView.solo === name ? '' : name });
+    const folded = branchView.folded || [];
+    if (how === 'solo') return setBranchView({ hidden: [], solo: branchView.solo === name ? '' : name, folded: [] });
+    if (how === 'fold') {
+      const prefix = GB.search.prefixOf(name);
+      return setBranchView({ hidden: branchView.hidden, solo: '', folded: folded.includes(prefix) ? folded.filter((p) => p !== prefix) : [...folded, prefix] });
+    }
     const hidden = branchView.hidden.includes(name) ? branchView.hidden : [...branchView.hidden, name];
-    setBranchView({ hidden, solo: '' });
+    setBranchView({ hidden, solo: '', folded });
   }
 
   /** ¿La historia cargada de la rama `name` se corta antes de su raíz y se puede traer más? (la ficha ofrece «Cargar
@@ -1732,6 +1901,23 @@
     canHide: tab === active && !allOn, // y ocultarla o dejarla sola, también en la demo
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
+    // por delante y por detrás de la rama por defecto (ítem 260): una consulta al abrir la ficha de otra rama
+    canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
+    // las reglas que protegen la rama por defecto (ítem 261): una consulta al abrir su ficha
+    canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
+    // los issues que cierra una MR de GitLab (ítem 301): una consulta al abrir la ficha de su rama
+    canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
+    // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
+    canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
+    // abrir la rama en un Codespace (ítem 317): solo de un repo de github.com, y no dentro de otra app, que frena los enlaces
+    codespace: !EMBED && !HOST && tab === active && !allOn && GB.clone.codespace(tab.source, 'x') ? (name) => GB.clone.codespace(tab.source, name) : null,
+    // y en github.dev, el PR de la rama o el repo (ítem 327), con las mismas condiciones
+    webEditor: !EMBED && !HOST && tab === active && !allOn ? (name, pr) => GB.clone.webEditor(tab.source, name, pr) : null,
+    // abrir el pull request de una rama con commits propios y sin ninguno (ítem 331), con las mismas condiciones
+    openPr: !EMBED && !HOST && tab === active && !allOn ? (name) => GB.clone.openPr(tab.source, name) : null,
+    // copiar el enlace que abre el repo con ese commit a la vista (ítem 269): de un repo que otra persona puede abrir en la web
+    linkTo: !EMBED && !HOST && tab === active && !allOn && commitLink(tab, '0') ? (sha) => commitLink(tab, sha) : null,
+    releasedIn: (sha) => GB.digest.releasedIn(tab.source.data, sha), // en qué versión salió un commit (ítem 324), con los tags cargados
     jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,
@@ -1745,19 +1931,28 @@
     recordDay: acts.some((a) => a.kind === 'push') && isRecordDay(data),
   });
 
+  /** El contexto del dibujo de ahora (`lastRender`) con sus pliegues: el rótulo de cada uno y qué ofrece plegar una ficha. */
+  const withFolds = (gctx) => {
+    gctx.folds = lastRender.folds;
+    if (!EMBED && gctx.canHide && !branchView.solo) gctx.foldOf = (name) => GB.search.foldOf(authorView(lastRender.data).data, foldView(), GB.search.prefixOf(name));
+    return gctx;
+  };
+
   /** Calcula el layout del repo a la vista y dibuja el grafo (salvo durante el Replay). `agents`: también las
       interacciones sobre el grafo (onUpdate las dibuja después, cuando la actividad nueva ya está en el panel). */
   function drawGraph(initial, calm = false, agents = true) {
     const data = source.view ? source.view() : source.data;
-    const only = embedBranch ? GB.search.byBranches(viewOf(data).data, { solo: embedBranch }).data : viewOf(data).data; // &branch=: solo la capa embebida
+    const view = viewOf(data, !EMBED); // la capa embebida no pliega: tiene sus propios filtros en la URL
+    const only = embedBranch ? GB.search.byBranches(view.data, { solo: embedBranch }).data : view.data; // &branch=: solo la capa embebida
     const withPr = embedPr ? GB.search.withOpenPr(only) : only; // &pr=1: solo la capa embebida
     const shownData = GB.search.limitBranches(withPr, embedMax); // &max=N: solo la capa embebida
     const L = layout.compute(shownData);
-    lastRender = { data, L };
+    lastRender = { data, L, folds: view.folds };
+    syncFiltered();
     if (embedMax || embedBranch || embedPr) document.querySelector('.graph-stage')?.setAttribute('data-embed-branches', String(L.heads.filter((h) => h.color !== 'ghost').length)); // lo que comprueba el smoke
     // durante el Replay el grafo muestra el pasado; lo nuevo sigue llegando al panel y se dibuja al volver
     if (!replay.active) {
-      const gctx = liveCtx(shownData, initial, calm);
+      const gctx = withFolds(liveCtx(shownData, initial, calm));
       graph2d.update(L, gctx);
       graph3d?.update(L, gctx);
     }
@@ -1804,10 +1999,17 @@
     if (el.bitacora.open) scheduleBitacora();
     if (initialBitacora && L.nodes.length) openBitacora();
     if (initialHealth && tab === active && L.nodes.length) openHealth();
+    if (tab === active && el.health.open && $('#hl-tight') && source.healthTight?.() == null) renderHealth(); // la cuota se renovó: lo que faltaba se pide solo
+    else if (el.health.open && healthOf?.source === source && (healthOf.partial || news || healthOf.tips !== tipsOf(data))) {
+      // abierto a medio cargar (?health=1), con algo nuevo del repo o con una rama movida; si se está usando, espera al próximo aviso
+      if (!healthInUse()) renderHealth();
+      else healthOf.partial = true;
+    }
     if (agentsOn) scheduleAgents();
     if (initialAgents && tab === active && L.nodes.length) setAgentsView(true, { save: false });
     if (initialReplay && L.nodes.length) startUrlReplay();
     if (initialText && tab === active && L.nodes.length) startUrlText();
+    if (initialCommit && tab === active && L.nodes.length) startUrlCommit();
     if (initialPr && tab === active && L.nodes.length) startUrlPr();
     if (initialProject && tab === active && L.nodes.length) openProject();
     if (initialQuery && tab === active && L.nodes.length) startUrlQuery();
@@ -1816,18 +2018,21 @@
     if (diffTab === tab) diffView.refresh(); // puede haber llegado el commit siguiente
   }
 
-  /* avisos a Slack, Discord y Teams (solo escritorio, js/hooks.js decide y electron/webhooks.js envía): lo
+  /* avisos a Slack, Discord, Teams, Mattermost, Google Chat, Matrix, ntfy, Gotify y Zulip (solo escritorio, js/hooks.js decide y electron/webhooks.js envía): lo
      que pasa en vivo en un repo real, nunca la primera carga ni la demo */
-  const hookUrls = { slack: '', discord: '', teams: '' };
+  const hookUrls = Object.fromEntries(GB.hooks.SERVICES.map((service) => [service, ''])); // se llenan al abrir, desde el llavero
   const hookPrefs = U.store.get('hooks', {});
   function sendHooks(tab, activities, initial) {
     if (!desktop || initial || tab.demo || !activities.length) return;
     const routed = GB.hooks.route(activities, tab.source.data.repo.defaultBranch, hookPrefs, hookUrls);
     for (const service of GB.hooks.SERVICES) {
-      for (const a of routed[service]) {
-        const kind = t('kind.' + a.kind);
-        desktop.webhook(service, { repo: a.repoName, kind, title: i18n.text(a.title), detail: i18n.text(a.detail), url: a.url }).catch(() => {});
-      }
+      routed[service].forEach((a, i) => {
+        const ev = { repo: a.repoName, kind: t('kind.' + a.kind), title: i18n.text(a.title), detail: i18n.text(a.detail), url: a.url }; // en el idioma de ahora, aunque salga después
+        const go = () => desktop.webhook(service, ev).catch(() => {});
+        // Google Chat deja escribir un mensaje por segundo en cada espacio: los de un lote salen escalonados
+        if (service === 'googlechat' && i) setTimeout(go, i * 1100);
+        else go();
+      });
     }
   }
 
@@ -1866,7 +2071,7 @@
       graph.update(L, gctx); // solo la vista a la vista: la otra se pone al día al cambiar
       if (!acts.length) return;
       graph.celebrate(acts);
-      if (feed.sound) feed.synth.play(acts, feed.panOf);
+      if (feed.sound && !(tv.attract && isQuiet())) feed.synth.play(acts, feed.panOf); // el de ambiente del modo TV lo lanza la app, no una persona
     },
     onExit: () => {
       tv.attract = false;
@@ -1899,16 +2104,53 @@
     }, 3500);
   }
 
+  /** Lo que dice la franja de abajo: el repo, si es la demo, la fecha (en el Replay, la del momento que se ve) y el nombre de la app. */
+  function snapCaption() {
+    const now = replay.active ? replay.dateAt(replay.u) : Date.now();
+    return [nameOf(active), active.demo ? el.repoBadge.textContent : '', `${i18n.fmtDate(now)} ${i18n.fmtTime(now)}`, 'GraphBranch'].filter(Boolean).join(' · ');
+  }
+
+  /** El grafo 2D como .svg (ítem 279): lo que se ve, para ampliarlo o editarlo en otro programa. */
+  function saveSvg() {
+    if (!active || graph !== graph2d) return;
+    try {
+      snapNote(t('snap.done', { file: GB.snapshot.saveSvg(graph2d.svg, { repo: active.demo ? 'demo' : nameOf(active), caption: snapCaption(), height: graph2d.viewH }) }));
+    } catch (err) {
+      console.error(err);
+      snapNote(t('snap.failed'));
+    }
+  }
+
+  /** El grafo 2D en una ventana chica siempre encima (js/pip.js, ítem 282), o la cierra si ya está. Abajo lleva lo último que pasó. */
+  async function togglePip() {
+    if (!active || graph !== graph2d) return;
+    try {
+      await GB.pip.toggle({
+        svg: graph2d.svg,
+        height: () => graph2d.viewH,
+        title: () => (active ? `${nameOf(active)} · GraphBranch` : 'GraphBranch'),
+        alt: () => t('pip.alt', { repo: active ? nameOf(active) : '' }),
+        note: () => {
+          if (!active) return '';
+          if (replay.active) return snapCaption();
+          const a = feed.itemsOf(active.key)[0];
+          return [a ? `${i18n.text(a.title)} (${i18n.timeAgo(a.time)})` : nameOf(active), a && i18n.text(a.detail)].filter(Boolean).join(' · ');
+        },
+        onChange: (on) => setPressed(el.pipBtn, on),
+      });
+    } catch (err) {
+      console.error(err);
+      snapNote(t('pip.failed'));
+    }
+  }
+
   async function saveImage() {
     if (snapping || !active) return;
     snapping = true;
     el.snapBtn.setAttribute('aria-busy', 'true');
     try {
-      const now = Date.now();
       const repo = nameOf(active);
-      const caption = [repo, active.demo ? el.repoBadge.textContent : '', `${i18n.fmtDate(now)} ${i18n.fmtTime(now)}`, 'GraphBranch']
-        .filter(Boolean)
-        .join(' · ');
+      const caption = snapCaption();
       const wrap = graph === graph3d ? el.graph3d : el.graph;
       const file = await GB.snapshot.save(wrap, graph, { repo: active.demo ? 'demo' : repo, caption });
       // un destello, como el de una cámara (sin él si se pidió menos movimiento)
@@ -1936,7 +2178,7 @@
       await navigator.clipboard.writeText(text);
       snapNote(t('mermaid.copied', { commits: graph.commits, branches: graph.branches }));
     } catch (err) {
-      // la app de escritorio solo deja bajar imágenes y videos (electron/main.js): ahí no hay .md que guardar
+      // la app de escritorio solo deja bajar imágenes, videos y .csv (electron/main.js): ahí no hay .md que guardar
       if (desktop) {
         console.error(err);
         return snapNote(t('mermaid.failed'));
@@ -2066,7 +2308,7 @@
     graph2d.clear();
     graph3d?.clear();
     if (!lastRender) return;
-    const gctx = liveCtx(lastRender.data, true);
+    const gctx = withFolds(liveCtx(lastRender.data, true));
     graph2d.update(lastRender.L, gctx);
     graph3d?.update(lastRender.L, gctx);
     paintAgentGraph(lastRender.data);
@@ -2103,7 +2345,7 @@
     if (now - lastParty < 6000) return;
     lastParty = now;
     if (graph === graph3d && graph3d.motion && !replay.active) graph3d.fireworks();
-    if (feed.sound) feed.synth.play([{ kind: 'release', time: now }]);
+    if (feed.sound && !isQuiet()) feed.synth.play([{ kind: 'release', time: now }]);
   }
 
   function flashClass(node, cls) {
@@ -2240,18 +2482,100 @@
     return `<p class="hl-line" id="hl-weekdays">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(shown)}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>`;
   }
 
+  /* Los commits por día y hora (ítem 258): una fila por día y una columna por hora, con un punto más grande cuantos más
+     commits (el tamaño lo dice sin depender del color), y debajo, la casilla con más (si pasa de uno). Un lector de pantalla no recorre las
+     168 casillas: oye cada día que tiene commits con sus horas. Los nombres de días y horas son los del idioma (Intl). */
+  const PUNCH_LEVELS = 5;
+  const PUNCH_FULL = 4; // con menos commits que estos en la casilla mayor, ninguna llega al punto más grande: pocos commits se ven pocos
+  function punchCard(ch) {
+    if (!ch) return '';
+    const fmt = (opts) => new Intl.DateTimeFormat(i18n.locale, { ...opts, timeZone: 'UTC' });
+    const when = (day, hour) => Date.UTC(2024, 0, 1 + day, hour); // el 1 de enero de 2024 fue lunes
+    // con minutos («4:00») donde la hora va junto a una cifra: en español, la hora sola es otro número
+    const [short, long, hourHead, hourOf, both] = [{ weekday: 'short' }, { weekday: 'long' }, { hour: 'numeric' }, { hour: 'numeric', minute: '2-digit' }, { weekday: 'long', hour: 'numeric', minute: '2-digit' }].map(fmt);
+    const head = [0, 6, 12, 18].map((h) => `<span class="hl-ph">${U.esc(hourHead.format(when(0, h)))}</span>`).join('');
+    const rows = ch.hours
+      .map((row, day) => `<span class="hl-pd">${U.esc(short.format(when(day, 0)))}</span>${row
+        .map((n, hour) => (n ? `<i class="p${Math.ceil(PUNCH_LEVELS * Math.sqrt(n / Math.max(PUNCH_FULL, ch.peak.n)))}" title="${U.esc(`${both.format(when(day, hour))}: ${U.fmtNum(n)}`)}"></i>` : '<i></i>'))
+        .join('')}`)
+      .join('');
+    const said = ch.hours
+      .map((row, day) => [day, row.map((n, hour) => n && `${U.fmtNum(n)} (${hourOf.format(when(day, hour))})`).filter(Boolean)])
+      .filter(([, list]) => list.length)
+      .map(([day, list]) => `<li>${U.esc(`${long.format(when(day, 0))}: ${i18n.fmtList(list)}`)}</li>`)
+      .join('');
+    return `<div class="hl-punch" id="hl-hours" role="group" aria-labelledby="hl-hours-head"><p class="hl-line hl-weekly-head" id="hl-hours-head">${U.esc(t('health.commitHours'))}</p><div class="hl-pgrid" aria-hidden="true"><span></span>${head}${rows}</div><ul class="sr-only">${said}</ul>${ch.peak.n > 1 ? `<p class="hl-line" id="hl-peak">${U.esc(t('health.commitPeak', { when: both.format(when(ch.peak.day, ch.peak.hour)), n: U.fmtNum(ch.peak.n) }))}</p>` : ''}</div>`;
+  }
+
+  /* El calendario de commits del último año (ítem 310): una columna por semana y una fila por día, más oscuro cuantos más
+     commits, con un mes cada 12 semanas arriba. Un lector de pantalla oye los commits de cada mes, no los 365 días. */
+  function yearCalendar(y) {
+    if (!y) return '';
+    if (y.pending) return `<p class="hl-none" id="hl-yearpending">${U.esc(t('health.yearPending'))}</p>`;
+    const fmt = (opts) => new Intl.DateTimeFormat(i18n.locale, { ...opts, timeZone: 'UTC' });
+    const [day, month, monthYear] = [{ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }, { month: 'short' }, { month: 'long', year: 'numeric' }].map(fmt);
+    let last = -99;
+    const head = y.weeks
+      .map((days, i) => {
+        const first = days.find((d) => d && new Date(d.time).getUTCDate() <= 7);
+        if (!first || i - last < 12 || i > y.weeks.length - 6) return '';
+        last = i;
+        return `<span class="hl-ym" style="grid-column-start:${i + 1}">${U.esc(month.format(first.time))}</span>`;
+      })
+      .join('');
+    const cells = y.weeks.map((days) => days.map((d) => (d ? `<i class="y${d.level}" title="${U.esc(`${day.format(d.time)}: ${U.fmtNum(d.n)}`)}"></i>` : '<b></b>')).join('')).join('');
+    const said = y.months.map((m) => `<li>${U.esc(`${monthYear.format(m.time)}: ${U.fmtNum(m.n)}`)}</li>`).join('');
+    return `<div class="hl-punch" id="hl-year" role="group" aria-labelledby="hl-year-head"><p class="hl-line hl-weekly-head" id="hl-year-head">${U.esc(t('health.yearDays', { n: U.fmtNum(y.total) }))}</p><div class="hl-ygrid" style="--weeks:${y.weeks.length}" aria-hidden="true">${head}<div class="hl-ydays">${cells}</div></div><ul class="sr-only">${said}</ul><p class="hl-line" id="hl-year-line">${U.esc(t('health.yearWeeks', { n: U.fmtNum(y.active), total: U.fmtNum(y.weeks.length) }))} · ${U.esc(t('health.yearBest', { when: day.format(y.best.time), n: U.fmtNum(y.best.n) }))}</p></div>`;
+  }
+
+  /* Los commits por tipo (ítem 256, Conventional Commits): el tipo es un dato y va sin traducir; los demás, al final. En otra línea, los que rompen la compatibilidad, si hay. Sin ninguno con tipo, no sale. */
+  function commitTypeLines(ct) {
+    if (!ct) return '';
+    const cells = ct.types.map(({ type, n }) => [`<span lang="en" translate="no">${U.esc(type)}</span>`, n]);
+    if (ct.other) cells.push([U.esc(t('health.commitOther')), ct.other]);
+    const shown = cells.map(([name, n]) => `<bdi>${name} ${U.esc(U.fmtNum(n))}</bdi>`).join(' · ');
+    const said = i18n.fmtList(cells.map(([name, n]) => `${name}: ${U.esc(U.fmtNum(n))}`)); // ya va como HTML: el tipo con su idioma
+    const [before, after = ''] = t('health.commitTypes', { n: 8, list: '\u0001' }).split('\u0001');
+    return `<p class="hl-line" id="hl-types">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${shown}</span><span class="sr-only">${said}</span>${U.esc(after)}</p>${ct.breaking ? `<p class="hl-line" id="hl-breaking">${U.esc(t('health.commitBreaking', { n: U.fmtNum(ct.breaking) }))}</p>` : ''}`;
+  }
+
+  /* Los archivos que más cambian (ítem 253): los que más commits tocaron en las últimas 8 semanas de lo cargado, cada uno
+     con su cifra. Hoy solo los trae una carpeta local (js/sources/local.js); sin archivos conocidos, no sale. La ruta es un
+     dato: va de izquierda a derecha y sin traducir. */
+  function hotspotLines(list) {
+    if (!list?.length) return '';
+    const rows = list.map((h) => `<li><code dir="ltr" translate="no">${U.esc(h.path)}</code> <span class="hl-hot-n">${U.esc(t('galaxy.commits', { n: h.n }))}</span></li>`).join('');
+    return `<div class="hl-hot" id="hl-hotspots" role="group" aria-labelledby="hl-hot-head"><p class="hl-line hl-weekly-head" id="hl-hot-head">${U.esc(t('health.hotspots', { n: 8 }))}</p><ol class="hl-hot-list">${rows}</ol></div>`;
+  }
+
+  /** Lo de la derecha de una fila: cada dato aislado, para que en árabe un código seguido de una fecha no le robe el número del día. */
+  const asideOf = (parts) => parts.filter(Boolean).map((p) => `\u2068${p}\u2069`).join(' · ');
+
+  /** Una fila con su salto a la rama; sin rama (un PR de un fork), solo texto. La clave es el número del PR: dos pueden
+      salir de la misma rama. */
+  const healthRow = (r, i, main, aside) => {
+    const go = r.name || r.head;
+    const body = `<span class="hl-main"><bdi>${U.esc(main)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
+    return `<li>${go ? `<button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(r.number ?? go)}" title="${U.esc(t('feed.locate'))}">${body}</button>` : `<span class="hl-row">${body}</span>`}</li>`;
+  };
   /** Una lista de filas; cada una lleva a su rama en el grafo. */
   function healthList(id, title, block, rowOf, sub = false) {
     const rows = block.rows
       .map((r, i) => {
         const [main, aside] = rowOf(r);
-        const go = r.name || r.head;
-        const body = `<span class="hl-main">${U.esc(main)}</span><span class="hl-aside">${U.esc(aside)}</span>`;
-        return `<li>${go ? `<button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(go)}" title="${U.esc(t('feed.locate'))}">${body}</button>` : `<span class="hl-row">${body}</span>`}</li>`;
+        return healthRow(r, i, main, aside);
       })
       .join('');
     const [box, head] = sub ? ['div class="hl-sub"', 'h4'] : ['section class="hl-sec"', 'h3'];
     return `<${box}><${head}>${U.esc(title)} <span class="hl-n">${U.fmtNum(block.total)}</span></${head}>${rows ? `<ul class="hl-list" data-list="${id}">${rows}</ul>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`}</${sub ? 'div' : 'section'}>`;
+  }
+
+  /** Los PRs que vienen de un fork (ítem 312): cada fila copia el comando que lo trae al clon de quien mira. Nada donde el
+      servicio no guarda la punta de sus PRs o el repo no tiene de dónde clonarse. */
+  function forkPrsHtml(f, span) {
+    if (EMBED || !f.total || !GB.clone.pullTo(source, f.rows[0].number)) return '';
+    const rows = f.rows.map((r) => `<li><button type="button" class="hl-row" data-key="${Number(r.number)}" data-forkpr="${Number(r.number)}" aria-describedby="hl-forkprs-help"><span class="hl-main"><bdi>${U.esc(`#${r.number} ${r.title}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.author, span(r.age)]))}</span></button></li>`);
+    return `<section class="hl-sec" id="hl-forkprs"><h3>${U.esc(t('health.forkPrs'))} <span class="hl-n">${U.fmtNum(f.total)}</span></h3><p class="hl-none" id="hl-forkprs-help">${U.esc(t('health.forkPrsHelp'))}</p><ul class="hl-list" data-list="forkprs">${rows.join('')}</ul><div id="hl-forkprs-out" role="status" aria-live="polite"></div></section>`;
   }
 
   /** Cómo volver a encontrar el control enfocado del panel después de rehacerlo: su id o, si es una fila, su lista y su
@@ -2311,24 +2635,47 @@
   /** Las alertas de Dependabot abiertas (ítem 232): cuántas de cada gravedad, de la más grave a la más leve, y el enlace a
       la pestaña de seguridad del repo, donde están el paquete y el aviso, que la página no trae. Sin token, sin permiso
       para leerlas o con un fallo, lo dice; sin consulta (otra fuente, un repo local), no sale. */
-  function dependabotHtml(d) {
+  const dependabotHtml = (d) => alertsHtml(d, 'dependabot');
+
+  /** Las del análisis del código (ítem 296): además, las que no llevan gravedad de seguridad y con qué se encontraron. */
+  const codeScanningHtml = (d) =>
+    alertsHtml(d, 'codeScanning', () => {
+      if (!d.total) return '';
+      const list = U.esc(i18n.fmtList(d.tools.map((x) => `\u2068${x.name}\u2069 (${U.fmtNum(x.count)})`)));
+      return (d.other ? `<p class="hl-line" id="hl-codeScanning-other">${U.esc(t('health.codeScanningOther', { n: U.fmtNum(d.other) }))}</p>` : '') + (list ? `<p class="hl-line" id="hl-codeScanning-tools">${t('health.codeScanningTools', { list })}</p>` : '');
+    });
+
+  /** Las de secretos expuestos (ítem 297): cuántas, las que siguen funcionando (son las urgentes) y de qué clase. */
+  const secretsHtml = (d) =>
+    alertsHtml(d, 'secrets', () => {
+      // GitHub no manda los genéricos en esa consulta: se dice siempre, para que un cero no pase por «no hay ninguno»
+      const generic = `<p class="hl-none" id="hl-secrets-generic">${U.esc(t('health.secretsGeneric'))}</p>`;
+      if (!d.total) return generic;
+      const list = U.esc(i18n.fmtList(d.types.map((x) => `\u2068${x.name}\u2069 (${U.fmtNum(x.count)})`)));
+      return (d.active ? `<p class="hl-line" id="hl-secrets-active">${U.esc(t('health.secretsActive', { n: U.fmtNum(d.active) }))}</p>` : '') + (list ? `<p class="hl-line" id="hl-secrets-types">${t('health.secretsTypes', { list })}</p>` : '') + generic;
+    }, () => t('health.secretsCount', { n: U.fmtNum(d.total) }));
+
+  const bySeverity = (d) => t('health.dependabotCount', { n: U.fmtNum(d.total), critical: U.fmtNum(d.critical), high: U.fmtNum(d.high), medium: U.fmtNum(d.medium), low: U.fmtNum(d.low) });
+
+  function alertsHtml(d, kind, extra = () => '', count = () => bySeverity(d)) {
     if (!d) return '';
-    const note = (id, key, p) => `<p class="hl-none" id="hl-dependabot-${id}">${U.esc(t(key, p))}</p>`;
+    const note = (id, key, p) => `<p class="hl-none" id="hl-${kind}-${id}">${U.esc(t(key, p))}</p>`;
     const body =
       d.state === 'notoken'
-        ? note('notoken', 'health.dependabotNoToken')
-        : d.state === 'denied'
-          ? note('denied', 'health.dependabotDenied')
+        ? note('notoken', `health.${kind}NoToken`)
+        : d.state === 'denied' || d.state === 'none'
+          ? note(d.state, `health.${kind}${d.state === 'none' ? 'None' : 'Denied'}`)
           : d.state !== 'ok'
-            ? note('error', 'health.dependabotError')
+            ? note('error', `health.${kind}Error`)
             : (d.total
-                ? `<p class="hl-line" id="hl-dependabot-count">${U.esc(t('health.dependabotCount', { n: U.fmtNum(d.total), critical: U.fmtNum(d.critical), high: U.fmtNum(d.high), medium: U.fmtNum(d.medium), low: U.fmtNum(d.low) }))}</p>`
-                : `<p class="hl-line" id="hl-dependabot-zero">${U.esc(t('health.dependabotZero'))}</p>`) +
+                ? `<p class="hl-line" id="hl-${kind}-count">${U.esc(count())}</p>`
+                : `<p class="hl-line" id="hl-${kind}-zero">${U.esc(t('health.dependabotZero'))}</p>`) +
+              extra() +
               (d.more ? note('more', 'health.dependabotMore', { n: U.fmtNum(d.total) }) : '') +
               (U.safeUrl(d.url)
-                ? `<ul class="hl-list"><li><a class="hl-row" id="hl-dependabot-link" href="${U.esc(U.safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.dependabotOpen'))}</span></a></li></ul>`
+                ? `<ul class="hl-list"><li><a class="hl-row" id="hl-${kind}-link" href="${U.esc(U.safeUrl(d.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.dependabotOpen'))}</span></a></li></ul>`
                 : '');
-    return `<section class="hl-sec" id="hl-dependabot"><h3>${U.esc(t('health.dependabot'))}</h3>${body}</section>`;
+    return `<section class="hl-sec" id="hl-${kind}"><h3>${U.esc(t(`health.${kind}`))}</h3>${body}</section>`;
   }
 
   /** Los avisos de seguridad publicados del repo (ítem 237): cuántos hay por gravedad (o una línea que dice que no hay
@@ -2342,8 +2689,8 @@
     if (!a.total) return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))}</h3><p class="hl-line" id="hl-advisories-zero">${U.esc(t('health.advisoriesZero'))}</p></section>`;
     const rows = a.rows
       .map((r) => {
-        const aside = [t(ADVISORY_LEVEL[r.severity] || 'health.advisoryUnknown'), r.cve || r.ghsa, r.published ? U.fmtDate(r.published) : ''].filter(Boolean).join(' · ');
-        const body = `<span class="hl-main">${U.esc(r.summary)}</span><span class="hl-aside"><span class="hl-sev hl-sev-${r.severity || 'unknown'}">${U.esc(aside)}</span></span>`;
+        const aside = asideOf([t(ADVISORY_LEVEL[r.severity] || 'health.advisoryUnknown'), r.cve || r.ghsa, r.published ? U.fmtDate(r.published) : '']);
+        const body = `<span class="hl-main"><bdi>${U.esc(r.summary)}</bdi></span><span class="hl-aside"><span class="hl-sev hl-sev-${r.severity || 'unknown'}">${U.esc(aside)}</span></span>`;
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.ghsa)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.ghsa)}">${body}</span>`}</li>`;
       })
       .join('');
@@ -2351,6 +2698,304 @@
     const more = a.more ? `<p class="hl-none" id="hl-advisories-more">${U.esc(t('health.advisoriesMore', { n: U.fmtNum(a.page || a.total) }))}</p>` : '';
     return `<section class="hl-sec" id="hl-advisories"><h3>${U.esc(t('health.advisories'))} <span class="hl-n">${U.fmtNum(a.total)}${a.more ? '+' : ''}</span></h3>${count}${more}<ul class="hl-list" data-list="advisories">${rows}</ul></section>`;
   }
+
+  /** Los PRs abiertos por tamaño (ítem 265): cuántos son chicos, medianos o grandes y, sin los chicos, los más grandes
+      primero, cada uno con sus líneas y sus archivos. Si a alguno no le llegó el tamaño, dice a cuántos; si a ninguno, no sale. */
+  function prSizesHtml(p) {
+    if (!p) return '';
+    const n = U.fmtNum;
+    const { SIZE_SMALL, SIZE_LARGE } = GB.health;
+    const line = t('health.prSizesLine', { small: n(SIZE_SMALL), large: n(SIZE_LARGE), s: n(p.small), m: n(p.medium), l: n(p.large) });
+    const rows = p.rows
+      .map((r, i) => healthRow(r, i, `#${r.number} ${r.title}`, U.prSizeText(r.size)))
+      .join('');
+    return `<section class="hl-sec" id="hl-prsizes"><h3>${U.esc(t('health.prSizes'))} <span class="hl-n">${n(p.total)}</span></h3><p class="hl-line">${U.esc(line)}</p>${p.unknown ? `<p class="hl-none">${U.esc(t('health.prSizesUnknown', { n: n(p.unknown) }))}</p>` : ''}${rows ? `<ul class="hl-list" data-list="prSizes">${rows}</ul>` : ''}</section>`;
+  }
+
+  /** Quién revisa los PRs (ítem 267): por persona, los que revisó en 4 semanas y los que esperan la suya. */
+  function reviewersHtml(v) {
+    if (!v) return '';
+    const n = U.fmtNum;
+    const rows = v.rows
+      .map((r) => `<li><span class="hl-row"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(t('health.reviewersRow', { done: n(r.done), waiting: n(r.waiting) }))}</span></span></li>`)
+      .join('');
+    return `<section class="hl-sec" id="hl-reviewers"><h3>${U.esc(t('health.reviewers'))} <span class="hl-n">${n(v.people)}</span></h3><p class="hl-line">${U.esc(t('health.reviewersLine', { n: n(v.prs), weeks: n(v.weeks) }))}</p><ul class="hl-list">${rows}</ul></section>`;
+  }
+
+  /** Cuánto tarda el CI de la rama por defecto (ítem 259): por workflow, el más lento primero, la mediana de sus últimas
+      corridas con éxito y la de las anteriores. Con un fallo, lo dice; sin consulta o sin corridas, no sale. */
+  function ciTimesHtml(c) {
+    if (!c) return '';
+    const title = `<h3>${U.esc(t('health.ciTimes', { branch: `\u2068${c.branch}\u2069` }))}</h3>`;
+    if (c.state !== 'ok') return `<section class="hl-sec" id="hl-citimes">${title}<p class="hl-none" id="hl-citimes-error">${U.esc(t('health.ciTimesError'))}</p></section>`;
+    // en segundos o en minutos hasta las 3 horas: «2 h» no deja ver que un CI pasó de 95 a 130 minutos
+    const took = (ms) => (ms < 6e4 ? GB.i18n.fmtUnit(Math.max(1, Math.round(ms / 1e3)), 'second') : ms < 108e5 ? GB.i18n.fmtUnit(Math.round(ms / 6e4), 'minute') : GB.i18n.fmtSpan(ms));
+    const rows = c.rows
+      .map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(r.before == null ? took(r.median) : t('health.ciTimesBefore', { median: took(r.median), before: took(r.before) }))}</span></span></li>`)
+      .join('');
+    return `<section class="hl-sec" id="hl-citimes">${title}<ul class="hl-list" data-list="citimes">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}</section>`;
+  }
+
+  /** Cuánto falla el CI de la rama por defecto (ítem 277): por workflow, el que más falla primero, cuántas de sus últimas
+      corridas fallaron y cuántas pasaron recién al repetirse. Si nada falló, lo dice; sin consulta o sin corridas, no sale. */
+  function ciFailsHtml(c) {
+    if (!c) return '';
+    const pct = new Intl.NumberFormat(i18n.locale, { style: 'percent' });
+    const said = (r) =>
+      [
+        r.failed && t('health.ciFailsRow', { failed: U.fmtNum(r.failed), total: U.fmtNum(r.total), pct: pct.format(r.rate) }),
+        r.retried && t('health.ciRetried', { n: U.fmtNum(r.retried) }),
+      ].filter(Boolean).join(' · ');
+    const rows = c.rows.map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(said(r))}</span></span></li>`).join('');
+    const body = rows ? `<ul class="hl-list" data-list="cifails">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}` : `<p class="hl-none">${U.esc(t('health.ciFailsNone', { n: U.fmtNum(c.runs) }))}</p>`;
+    return `<section class="hl-sec" id="hl-cifails"><h3>${U.esc(t('health.ciFails', { branch: `\u2068${c.branch}\u2069` }))}</h3>${body}</section>`;
+  }
+
+  /** Cuánto espera quien abre un issue (ítem 322): en cuánto tuvo respuesta la mitad, si la tuvo, y cuántos siguen sin ella. */
+  function repliesHtml(r, span) {
+    if (!r) return '';
+    const lines = r.state !== 'ok' ? [['hl-none', t('health.panelError')]] : [r.median !== null && ['hl-line', t('health.repliesHalf', { time: span(r.median) })], ['hl-line', t('health.repliesStat', { date: U.fmtDate(r.from), n: U.fmtNum(r.total), open: U.fmtNum(r.open) })]].filter(Boolean);
+    return `<section class="hl-sec" id="hl-replies"><h3>${U.esc(t('health.replies'))}</h3>${lines.map(([c, x]) => `<p class="${c}">${U.esc(x)}</p>`).join('')}</section>`;
+  }
+
+  /** La caché de Actions (ítem 328): cuánto ocupa y cuántas son, el tope si se sabe, un aviso cuando está casi llena y el
+      enlace a su página, donde se borran. Con un fallo, lo dice; sin consulta o sin cachés, no sale. */
+  function cacheHtml(c) {
+    if (!c) return '';
+    const size = (bytes) => i18n.fmtUnit(...(GB.allspace.sizeParts(bytes / 1024) || [0, 'kilobyte']));
+    const line = (text) => `<p class="hl-line">${U.esc(text)}</p>`;
+    const body = c.state !== 'ok' ? `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`
+      : line(asideOf([size(c.bytes), t('health.cacheCount', { n: U.fmtNum(c.count) })])) +
+        (c.limit ? line(t('health.cacheLimit', { limit: size(c.limit), pct: i18n.fmtPct(c.pct / 100) })) : '') +
+        (c.full ? line(t('health.cacheFull')) : '') +
+        (U.safeUrl(c.url) ? `<ul class="hl-list"><li><a class="hl-row" id="hl-cache-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.cacheOpen'))}</span></a></li></ul>` : '');
+    return `<section class="hl-sec" id="hl-cache"><h3>${U.esc(t('health.cache'))}</h3>${body}</section>`;
+  }
+
+  /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
+  function waitingHtml(w) {
+    if (!w) return '';
+    const head = (n) => `<h3>${U.esc(t('health.waiting'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (w.state !== 'ok') return `<section class="hl-sec" id="hl-waiting">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
+    const row = (key, url, body) => `<li>${U.safeUrl(url) ? `<a class="hl-row" data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
+    const now = Date.now();
+    const rows = w.rows.map((r) => row(r.id, r.url, `<span class="hl-main"><bdi>${U.esc([r.name, r.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') || `#${r.id}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.branch, r.since ? t('health.waitingSince', { ago: U.timeAgo(r.since, now) }) : '']))}</span>`)); // desde que empezó la corrida: GitHub no dice desde cuándo espera
+    if (w.url) rows.push(row('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    return `<section class="hl-sec" id="hl-waiting">${head(U.fmtNum(w.total))}<ul class="hl-list" data-list="waiting">${rows.join('')}</ul></section>`;
+  }
+
+  /** Los lenguajes del repo (ítem 271): cada uno con su parte del total y su barra, el que más pesa primero, y los demás
+      juntos al final. Con un fallo, lo dice; sin consulta o sin código, no sale. */
+  function languagesHtml(l) {
+    if (!l) return '';
+    const title = `<h3>${U.esc(t('health.languages'))}</h3>`;
+    if (l.state !== 'ok') return `<section class="hl-sec" id="hl-languages">${title}<p class="hl-none" id="hl-languages-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const pct = (x) => {
+      const fmt = new Intl.NumberFormat(i18n.locale, { style: 'percent', maximumFractionDigits: 1 });
+      return x < 0.001 ? `<${fmt.format(0.001)}` : fmt.format(x);
+    };
+    const row = (key, name, share) => // aislado: en árabe, «C++» saldría como «++C»
+      `<li class="hl-lang" data-key="${U.esc(key)}"><span class="hl-row"><span class="hl-main"><bdi>${U.esc(name)}</bdi></span><span class="hl-aside">${U.esc(pct(share))}</span></span><span class="hl-lang-bar" aria-hidden="true"><span style="width:${(share * 100).toFixed(1)}%"></span></span></li>`;
+    const rows = l.rows.map((r) => row(r.name, r.name, r.share)).join('') + (l.others ? row('', t('health.languagesOthers', { n: U.fmtNum(l.others) }), l.othersShare) : '') + (l.missing ? row('', t('health.languagesRest'), l.missing) : '');
+    return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
+  }
+
+  /** Quién sostuvo el proyecto en toda su historia (ítem 313): por persona, cuántos commits, entre qué meses y una barra por tramo. */
+  function historyHtml(v) {
+    if (!v) return '';
+    const head = `<h3>${U.esc(t('health.history'))}${v.pending ? '' : ` <span class="hl-n">${U.fmtNum(v.total)}</span>`}</h3>`;
+    if (v.pending) return `<section class="hl-sec" id="hl-history">${head}<p class="hl-none" id="hl-historypending">${U.esc(t('health.historyPending'))}</p></section>`;
+    const months = new Intl.DateTimeFormat(i18n.locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const rows = v.rows.map((r) => {
+      const body = `<span class="hl-main"><bdi>${U.esc(r.login || t('author.unknown'))}</bdi></span><span class="hl-aside">${U.esc(`${t('galaxy.commits', { n: r.total })} · ${months.formatRange(r.first, r.last)}`)}</span>`;
+      const row = U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.login)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row">${body}</span>`;
+      return `<li>${row}<span class="hl-spark" aria-hidden="true">${r.bars.map((h) => `<i style="height:${h}%"></i>`).join('')}</span></li>`;
+    });
+    return `<section class="hl-sec" id="hl-history">${head}<p class="hl-line">${U.esc(t('health.historyActive', { n: U.fmtNum(v.active), total: U.fmtNum(v.total) }))}</p><p class="hl-line" id="hl-half">${U.esc(t('health.historyHalf', { n: U.fmtNum(v.half), total: U.fmtNum(v.total) }))}</p><ul class="hl-list" data-list="history">${rows.join('')}</ul><div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-people-csv">${U.esc(t('health.historyCsv'))}</button></div><div id="hl-people-out" role="status" aria-live="polite"></div></section>`;
+  }
+
+  /** Un fork frente a su original (ítem 318): cuánto va por delante y por detrás y, si le falta algo, el enlace para verlo. */
+  function originHtml(o) {
+    if (!o) return '';
+    const link = U.safeUrl(o.missing) ? `<ul class="hl-list" data-list="origin"><li><a class="hl-row" data-key="missing" href="${U.esc(U.safeUrl(o.missing))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.originMissing'))}</span></a></li></ul>` : '';
+    const body = o.state === 'ok' ? `<p class="hl-line">${i18n.html('tip.ahead', { base: `\u2068${o.base}\u2069`, ahead: U.fmtNum(o.ahead), behind: U.fmtNum(o.behind) })}</p>${link}` : `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`;
+    return `<section class="hl-sec" id="hl-origin"><h3>${U.esc(t('health.origin'))}</h3>${body}</section>`;
+  }
+
+  /** El avance de los issues con sub-issues (ítem 314): cada fila dice cuántos lleva cerrados y, al abrirla, los trae y los lista. */
+  function parentsHtml(p) {
+    if (!p) return '';
+    const head = (n) => `<h3>${U.esc(t('health.parents'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (p.state !== 'ok') return `<section class="hl-sec" id="hl-parents">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
+    const link = (key, url, body, cls = '') => `<li>${U.safeUrl(url) ? `<a class="hl-row${cls}" data-key="${U.esc(key)}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row${cls}" data-key="${U.esc(key)}">${body}</span>`}</li>`;
+    const subs = (r) => {
+      if (!r.subs) return `<p class="hl-none">${U.esc(t('spend.loading'))}</p>`;
+      if (r.subs.state === 'error') return `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`;
+      const rows = (r.subs.list || []).map((s) => link(`${r.number}>${s.repo}#${s.number}`, s.url, `<span class="hl-main"><bdi>${U.esc(s.title)}</bdi></span><span class="hl-aside">${U.esc([`${s.repo}#${s.number}`, s.closed ? t('health.subClosed') : ''].filter(Boolean).join(' · '))}</span>`, s.closed ? ' hl-done' : ''));
+      return `<ul class="hl-list hl-subs" data-list="parents">${rows.join('')}${r.url ? link(`${r.number}>`, r.url, `<span class="hl-main">${U.esc(t('feed.openGithub'))}</span><span class="hl-aside">#${r.number}</span>`) : ''}</ul>`;
+    };
+    const rows = p.rows.map((r) => {
+      const open = source.openSubs?.has(r.number);
+      return `<li><button type="button" class="hl-row" data-key="${r.number}" data-subs="${r.number}" aria-expanded="${!!open}"><span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${U.esc(`#${r.number} · ${milestoneProgress(r)}`)}</span></button><span class="hl-lang-bar" aria-hidden="true"><span style="width:${r.pct}%"></span></span>${open ? subs(r) : ''}</li>`;
+    });
+    if (p.url) rows.push(link('all', p.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    return `<section class="hl-sec" id="hl-parents">${head(U.fmtNum(p.total) + (p.more ? '+' : ''))}<ul class="hl-list" data-list="parents">${rows.join('')}</ul></section>`;
+  }
+
+  /** De qué hablan los issues abiertos (ítem 332): las etiquetas más usadas, cada una con cuántos la llevan y el enlace a esos
+      issues. El nombre lo escribió alguien: va como texto. Sin consulta o sin etiquetas, no sale. */
+  function labelsHtml(l) {
+    if (!l) return '';
+    const row = (r) => {
+      const body = `<span class="hl-main">${r.name === null ? U.esc(t('health.labelsBare')) : `<bdi>${U.esc(r.name)}</bdi>`}</span><span class="hl-aside">${U.esc(asideOf([U.fmtNum(r.n), i18n.fmtPct(r.share)]))}</span>`;
+      const key = r.name === null ? 'bare' : `l:${r.name}`;
+      return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(key)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(key)}">${body}</span>`}</li>`;
+    };
+    return `<section class="hl-sec" id="hl-labels"><h3>${U.esc(t('health.labels'))}</h3><p class="hl-line">${U.esc(t(l.more ? 'health.labelsMore' : 'health.labelsAll', { n: U.fmtNum(l.total) }))}</p><ul class="hl-list" data-list="labels">${l.rows.map(row).join('')}</ul>${l.rest ? `<p class="hl-line" id="hl-labels-rest">${U.esc(t('notify.more', { n: U.fmtNum(l.rest) }))}</p>` : ''}</section>`;
+  }
+
+  /** Dos listas de issues con la misma forma. Los que más pide la gente (`wanted`, ítem 315), con sus 👍; y los de para empezar a
+      contribuir (ítem 272): los más nuevos con la etiqueta «good first issue», cada uno a su página
+      salvo en la demo, y si hay más, el enlace a todos. Con un fallo, lo dice; sin ninguno, no sale. El título lo escribió
+      alguien: va como texto. */
+  function startersHtml(s, id = 'starters') {
+    if (!s) return '';
+    const head = (n) => `<h3>${U.esc(t(id === 'wanted' ? 'health.wanted' : 'health.starters'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (s.state !== 'ok') return `<section class="hl-sec" id="hl-${id}">${head('')}<p class="hl-none" id="hl-${id}-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const now = Date.now();
+    const row = (key, url, body, own = '') =>
+      `<li>${U.safeUrl(url) ? `<a class="hl-row"${own} data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
+    const rows = s.rows.map((r) => row(r.number, r.url, `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${r.up ? `<span aria-hidden="true">👍 </span><span class="sr-only">+1: </span>${U.esc(U.fmtNum(r.up))} · ` : ''}${U.esc([`#${r.number}`, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · '))}</span>`)).join('');
+    const all = (s.more || s.total > s.rows.length) && s.url ? row('all', s.url, `<span class="hl-main">${U.esc(t(/^(codeberg|forgejo)$/.test(source?.host) ? 'health.seeAll' : 'health.startersAll'))}</span>`, ' id="hl-starters-all"') : '';
+    return `<section class="hl-sec" id="hl-${id}">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="${id}">${rows}${all}</ul></section>`;
+  }
+
+  /** Las ramas ya fusionadas (ítem 302) y el comando que las borra: GraphBranch lo escribe y no lo corre. Nada sin ramas así. */
+  function mergedBranchesHtml(m, span) {
+    if (!m?.total) return '';
+    const title = t('health.mergedBranches', { branch: '\u2068' + m.branch + '\u2069' });
+    const cmd = m.command
+      ? `<p class="hl-none">${U.esc(t('health.mergedHelp'))}</p><p class="hl-none">${U.esc(t('health.mergedCheck'))}</p><pre class="hl-digest" id="cleanup-md" dir="ltr" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="cleanup-copy" aria-label="${U.esc(`${t('clone.copy')}: ${title}`)}">${U.esc(t('clone.copy'))}</button></div><div id="cleanup-out" role="status" aria-live="polite"></div>`
+      : '';
+    const left = m.left ? `<p class="hl-none">${U.esc(t('health.mergedLeft', { n: U.fmtNum(m.left) }))}</p>` : '';
+    return `<div id="hl-merged">${healthList('merged', title, m, (r) => [r.name, span(r.idle)]).replace(/<\/section>$/, () => `${cmd}${left}</section>`)}</div>`;
+  }
+
+  /** La versión que sigue (ítem 319), con cuántos commits de cada tipo la piden. Los tipos van como los escribe la convención. */
+  function nextLine(n) {
+    if (!n) return '';
+    const list = [['BREAKING CHANGE', n.breaking], ['feat', n.feat], ['fix', n.fix]].filter(([, k]) => k).map(([type, k]) => `${type}: ${U.fmtNum(k)}`);
+    return t('health.unreleasedNext', { tag: `\u2068${n.tag}\u2069`, list: `\u2068${list.join(' · ')}\u2069` });
+  }
+
+  /** Lo que falta publicar (ítem 284): los commits de la rama por defecto desde su último tag. Sin un tag cargado, no sale. */
+  function unreleasedHtml(u) {
+    if (!u) return '';
+    const now = Date.now();
+    const iso = (s) => `\u2068${s}\u2069`; // un nombre de rama o de tag, aislado: en árabe no desordena la frase
+    const names = { branch: iso(u.branch), tag: iso(u.tag.name) };
+    const lines = u.commits
+      ? [t('health.unreleasedLine', { ...names, commits: t('galaxy.commits', { n: u.commits }), ago: U.timeAgo(u.tag.time, now) }), u.oldest ? t('health.unreleasedOldest', { ago: U.timeAgo(u.oldest, now) }) : '', nextLine(u.next), u.partial ? t('health.unreleasedPartial') : '']
+      : [t('health.unreleasedNone', names)];
+    return `<section class="hl-sec" id="hl-unreleased"><h3>${U.esc(t('health.unreleased'))}</h3>${lines.filter(Boolean).map((l) => `<p class="hl-line">${U.esc(l)}</p>`).join('')}</section>`;
+  }
+
+  /** Las visitas y los clones de los últimos 14 días (ítem 288): cuántos, cuántos únicos y cada día, y de dónde llegan las
+      visitas. Se ven las cifras con «·»; un lector de pantalla lee cada una con su fecha. */
+  function trafficHtml(x) {
+    if (!x) return '';
+    const head = `<h3>${U.esc(t('health.traffic'))}</h3>`;
+    if (x.state !== 'ok') return `<section class="hl-sec" id="hl-traffic">${head}<p class="hl-none" id="hl-traffic-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const side = (id, key, s) => {
+      if (!s) return '';
+      const vals = s.days.map((d) => U.fmtNum(d.n));
+      const said = i18n.fmtList(s.days.map((d, i) => `${vals[i]} (${i18n.fmtDayUTC(d.day)})`));
+      const [before, after = ''] = t('health.trafficDays', { list: '\u0001' }).split('\u0001');
+      return (
+        `<p class="hl-line" id="hl-${id}">${U.esc(t(key, { n: U.fmtNum(s.count), unique: U.fmtNum(s.uniques) }))}</p>` +
+        (s.count ? `<p class="hl-line" id="hl-${id}-days">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(vals.join(' · '))}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>` : '')
+      );
+    };
+    const from = x.from.map((r) => `<li><span class="hl-row"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(t('health.trafficViews', { n: U.fmtNum(r.count), unique: U.fmtNum(r.uniques) }))}</span></span></li>`);
+    return `<section class="hl-sec" id="hl-traffic">${head}${side('views', 'health.trafficViews', x.views)}${side('clones', 'health.trafficClones', x.clones)}${from.length ? `<div class="hl-sub"><h4 id="hl-from-h">${U.esc(t('health.trafficFrom'))}</h4><ul class="hl-list" data-list="from" aria-labelledby="hl-from-h">${from.join('')}</ul></div>` : ''}</section>`;
+  }
+
+  /** Las descargas de los últimos releases (ítem 281): la suma en el título y una fila por release, el más nuevo primero, a su
+      página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. */
+  function downloadsHtml(d) {
+    if (!d) return '';
+    const head = (n) => `<h3>${U.esc(t('health.downloads'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (d.state !== 'ok') return `<section class="hl-sec" id="hl-downloads">${head('')}<p class="hl-none" id="hl-downloads-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const now = Date.now();
+    const rows = d.rows.map((r) => {
+      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : ''].filter(Boolean).join(' · ');
+      const body = `<span class="hl-main"><bdi>${U.esc(r.tag)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
+      return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.tag)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.tag)}">${body}</span>`}</li>`;
+    });
+    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
+  }
+
+  /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y
+      el enlace a la página donde GitHub los explica. Con un fallo, lo dice; sin consulta, privado o de un fork, no sale. */
+  const COMMUNITY = { readme: 'README', license: 'health.fileLicense', contributing: 'health.fileContributing', code_of_conduct: 'health.fileConduct', issue_template: 'health.fileIssue', pull_request_template: 'health.filePr' };
+  function communityHtml(c) {
+    if (!c) return '';
+    const names = (list) => i18n.fmtList(list.map((k) => (k === 'readme' ? COMMUNITY.readme : t(COMMUNITY[k]))));
+    const body =
+      c.state !== 'ok'
+        ? `<p class="hl-none" id="hl-community-error">${U.esc(t('health.communityError'))}</p>`
+        : `<p class="hl-line">${U.esc(t('health.communityPct', { pct: U.fmtNum(c.pct) }))}</p>` +
+          (c.has.length ? `<p class="hl-line" id="hl-community-has">${U.esc(t('health.communityHas', { list: names(c.has) }))}</p>` : '') +
+          (c.missing.length ? `<p class="hl-line" id="hl-community-missing">${U.esc(t('health.communityMissing', { list: names(c.missing) }))}</p>` : '') +
+          (U.safeUrl(c.url) && c.missing.length ? `<ul class="hl-list"><li><a class="hl-row" id="hl-community-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.communityOpen'))}</span></a></li></ul>` : '');
+    return `<section class="hl-sec" id="hl-community"><h3>${U.esc(t('health.community'))}</h3>${body}</section>`;
+  }
+
+  /** Cómo citar el repo (ítem 326): un botón que lee su CITATION.cff (una consulta) y, con eso, la cita en BibTeX para copiar.
+      La guarda la fuente (`source.cite`): sigue ahí cuando la salud se rehace. */
+  const canCite = (s) => ['github', 'gitlab', 'codeberg', 'forgejo'].includes(s.host || 'github') && typeof s.readFile === 'function' && !!GB.clone.urlOf(s);
+  function citeHtml(s) {
+    if (!canCite(s)) return '';
+    const c = s.cite;
+    const title = t('health.cite');
+    const body = c?.bib
+      ? `<p class="hl-none" id="hl-cite-from">${U.esc(t(c.own ? 'health.citeOwn' : 'health.citeNone'))}</p><pre class="hl-digest" id="cite-md" dir="ltr" tabindex="0" aria-label="${U.esc(title)}" aria-describedby="hl-cite-from"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="cite-copy" aria-label="${U.esc(`${t('clone.copy')}: ${title}`)}">${U.esc(t('clone.copy'))}</button></div><div id="cite-out" role="status" aria-live="polite"></div>`
+      : `<p class="hl-none">${U.esc(t('health.citeHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-cite-go">${U.esc(t('health.citeGo'))}</button><div id="hl-cite-out" role="status" aria-live="polite">${U.esc(c?.busy ? t('spend.loading') : c?.error ? i18n.text(c.error) : '')}</div>`;
+    return `<section class="hl-sec" id="hl-cite"><h3>${U.esc(title)}</h3>${body}</section>`;
+  }
+  async function askCite() {
+    const asked = source;
+    if (asked.cite?.busy) return;
+    const paint = () => {
+      if (source !== asked || !el.health.open) return;
+      const had = document.activeElement?.id === 'hl-cite-go';
+      renderHealth();
+      if (had) ($('#cite-md') || $('#hl-cite-go'))?.focus();
+    };
+    const repoToCite = ({ data: { repo } }) => ({ owner: repo.owner, name: repo.name, url: repo.url });
+    const today = () => {
+      const d = new Date();
+      return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    };
+    asked.cite = { busy: true };
+    $('#hl-cite-out').textContent = t('spend.loading');
+    try {
+      const file = await asked.readFile({ path: 'CITATION.cff', ref: asked.data.repo.defaultBranch || 'HEAD' });
+      asked.cite = GB.citation.cite(file.binary ? null : file.text, repoToCite(asked), today());
+    } catch (err) {
+      if (err?.editKind === 'dir') asked.cite = GB.citation.cite(null, repoToCite(asked), today()); // una carpeta con ese nombre: como si no estuviera
+      else {
+        asked.cite = { error: err?.msg || err?.message || String(err) };
+        const out = source === asked && $('#hl-cite-out');
+        if (out) out.textContent = i18n.text(asked.cite.error); // en el mismo sitio, sin rehacer el panel: así se anuncia
+        return;
+      }
+    }
+    paint();
+  }
+
+  /** Lo que se cerró de un hito, sobre el total. */
+  const milestoneProgress = (r) => (r.total ? t('health.milestoneProgress', { closed: U.fmtNum(r.closed), total: U.fmtNum(r.total), pct: U.fmtNum(r.pct) }) : t('health.milestoneEmpty'));
 
   /** Los hitos abiertos de GitHub (ítem 236): hasta 10, el de fecha más cercana primero, cada uno con su avance (issues
       cerrados sobre el total), su fecha y, si ya pasó, «venció»; cada fila lleva a la página del hito, salvo en la demo.
@@ -2360,14 +3005,15 @@
     if (m.state !== 'ok') return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))}</h3><p class="hl-none" id="hl-milestones-error">${U.esc(t('health.milestonesError'))}</p></section>`;
     const rows = m.rows
       .map((r) => {
-        const progress = r.total ? t('health.milestoneProgress', { closed: U.fmtNum(r.closed), total: U.fmtNum(r.total), pct: U.fmtNum(r.pct) }) : t('health.milestoneEmpty');
-        const when = r.due ? t(r.overdue ? 'health.milestoneOverdue' : 'health.milestoneDue', { date: U.fmtDate(r.due) }) : t('health.milestoneNoDue');
-        const body = `<span class="hl-main">${U.esc(r.title)}</span><span class="hl-aside">${U.esc(progress)} · <span class="${r.overdue ? 'hl-overdue' : 'hl-due'}">${U.esc(when)}</span></span>`;
+        const progress = milestoneProgress(r);
+        const when = r.due ? t(r.overdue ? 'health.milestoneOverdue' : 'health.milestoneDue', { date: i18n.fmtDayUTC(r.due) }) : t('health.milestoneNoDue') /* en UTC, como lo cuenta GitHub: el mismo día que lleva el .ics */;
+        const body = `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${U.esc(progress)} · <span class="${r.overdue ? 'hl-overdue' : 'hl-due'}">${U.esc(when)}</span></span>`;
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
       })
       .join('');
-    const tail = m.more || m.hidden ? t(m.more ? 'health.milestonesMany' : 'health.milestonesMore', { n: U.fmtNum(m.rows.length + m.hidden), shown: U.fmtNum(m.rows.length) }) : '';
-    return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}</section>`;
+    const forge = /^(codeberg|forgejo)$/.test(source?.host); // los otros textos nombran a GitHub
+    const tail = m.more || m.hidden ? t(forge ? 'health.milestonesHere' : m.more ? 'health.milestonesMany' : 'health.milestonesMore', { n: U.fmtNum(m.rows.length + m.hidden) + (forge && m.more ? '+' : ''), shown: U.fmtNum(m.rows.length) }) : '';
+    return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}${m.rows.some((r) => r.due) ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-milestones-ics">${U.esc(t('health.milestonesIcs'))}</button></div><div id="hl-milestones-out" role="status" aria-live="polite"></div>` : ''}</section>`;
   }
 
   /** Las discusiones de GitHub sin respuesta (ítem 238): cuántas hay y las más viejas, cada una con su categoría y hace
@@ -2383,8 +3029,8 @@
     const now = Date.now();
     const rows = d.rows
       .map((r) => {
-        const aside = [r.category, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · ');
-        const body = `<span class="hl-main">${U.esc(r.title)}</span>${aside ? `<span class="hl-aside">${U.esc(aside)}</span>` : ''}`;
+        const aside = asideOf([r.category, r.created ? U.timeAgo(r.created, now) : '']);
+        const body = `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span>${aside ? `<span class="hl-aside">${U.esc(aside)}</span>` : ''}`;
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
       })
       .join('');
@@ -2403,88 +3049,259 @@
   function signedHtml(s) {
     if (!s) return '';
     const rows = s.rows
-      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(r.sha)}" title="${U.esc(t('feed.locate'))}"><span class="hl-main">${U.esc(`${r.sha.slice(0, 7)} ${r.message}`)}</span><span class="hl-aside">${U.esc(sigText(r))}</span></button></li>`)
+      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" data-key="${U.esc(r.sha)}" title="${U.esc(t('feed.locate'))}"><span class="hl-main"><bdi>${U.esc(`${r.sha.slice(0, 7)} ${r.message}`)}</bdi></span><span class="hl-aside">${U.esc(sigText(r))}</span></button></li>`)
       .join('');
     // la rama va aislada (FSI…PDI): en árabe o hebreo un nombre en caracteres latinos no desordena la frase
     return `<section class="hl-sec" id="hl-signed"><h3>${U.esc(t('health.signed'))}</h3><p class="hl-line" id="hl-signed-count">${U.esc(t('health.signedCount', { branch: '\u2068' + s.branch + '\u2069', weeks: GB.health.SIGN_DAYS / 7, n: U.fmtNum(s.unverified), total: U.fmtNum(s.total) }))}</p>${rows ? `<ul class="hl-list" data-list="signed">${rows}</ul>` : ''}</section>`;
   }
 
+  let statsWaiting = []; // lo que el último dibujo del panel ya decía que GitHub está calculando
+  let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel, y si aún quedaban ramas por cargar
+  const tipsOf = (data) => [...data.branches.values()].map((b) => `${b.name}:${b.sha}`).join(' ');
+  let tightTimer = 0; // hasta que se renueve la cuota, con el aviso a la vista
+  /** ¿Rehacer el panel le quitaría algo de las manos a quien lo usa? Un texto elegido o una lista desplegada. */
+  function healthInUse() {
+    const picked = getSelection();
+    if (!picked.isCollapsed && el.healthBody.contains(picked.anchorNode)) return true;
+    const at = document.activeElement;
+    if (at?.tagName !== 'SELECT' || !el.healthBody.contains(at)) return false;
+    try {
+      return at.matches(':open');
+    } catch {
+      return true; // un navegador sin :open no dice si está desplegada
+    }
+  }
+
   function renderHealth() {
     const had = healthFocusKey();
+    // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
+    const kept =
+      el.health.open && healthOf?.source === source && healthOf.locale === i18n.locale
+        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), pull: $('#hl-forkprs-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
+        : null;
+    // y lo que dijo cada botón (qué archivo se guardó, «Copiado»), mientras el texto que copió siga siendo el mismo
+    const mdOf = (n) => document.getElementById(n.id.replace(/-out$/, '-md'))?.textContent;
+    const said = kept ? [...el.healthBody.querySelectorAll('[role="status"][id$="-out"]')].filter((n) => n.textContent && !Object.values(kept).includes(n)).map((n) => [n, mdOf(n)]) : [];
+    // hasta dónde se había bajado, en el panel y en cada resumen con su propio desplazamiento
+    const scrolled = kept ? [el.health, el.healthBody.parentElement, ...el.healthBody.querySelectorAll('pre[id]')].filter((n) => n.scrollTop).map((n) => [n, n.scrollTop]) : [];
+    const inKept = kept && [kept.cmp, kept.clash].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
+    healthOf = { source, locale: i18n.locale, partial: !!source.more };
     const data = source.view ? source.view() : source.data;
+    healthOf.tips = tipsOf(data);
     const acts = feed.items.filter((a) => a.repo === active?.key);
-    const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false });
+    const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false, votes: !!source.givesVotes?.(), requestedStays: !!source.requestedStays?.() });
     const span = (ms) => GB.i18n.fmtSpan(ms);
     const stat = (label, n) => `<div class="hl-stat"><b>${U.fmtNum(n)}</b><span>${U.esc(label)}</span></div>`;
+    // sin una dirección válida, una fila sin enlace: uno vacío abriría esta misma página
     const forkRows = h.forks.rows
-      .map((r) => `<li><a class="hl-row" data-key="${U.esc(r.fullName)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(r.fullName)}</span><span class="hl-aside">${r.stars ? `★ ${U.fmtNum(r.stars)} · ` : ''}${U.esc(span(r.idle))}</span></a></li>`)
+      .map((r) => `<li><${U.safeUrl(r.url) ? 'a' : 'span'} class="hl-row" data-key="${U.esc(r.fullName)}"${U.safeUrl(r.url) ? ` href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer"` : ''}><span class="hl-main">${U.esc(r.fullName)}</span><span class="hl-aside">${r.stars ? `★ ${U.fmtNum(r.stars)} · ` : ''}${U.esc(span(r.idle))}</span></${U.safeUrl(r.url) ? 'a' : 'span'}></li>`)
       .join('');
     const delta = (w, p) => (w > p ? `+${U.fmtNum(w - p)}` : w < p ? `−${U.fmtNum(p - w)}` : '±0'); // la diferencia de esta semana frente a la anterior
     // forks nuevos de la semana frente a la anterior, de la actividad ya cargada (sin consultas): solo si alguna de las dos tiene alguno
     // la semana frente a la anterior; si la actividad cargada no llega entera a la anterior (prev null), solo esta semana
-    const trend = (x, full, only) => (x.prev == null ? t(only, { week: U.fmtNum(x.week) }) : t(full, { week: U.fmtNum(x.week), prev: U.fmtNum(x.prev), delta: delta(x.week, x.prev) }));
+    const weekText = (n) => `${h.activityWeekComplete ? '' : '≥ '}${U.fmtNum(n)}`;
+    const trend = (x, full, only) => (x.prev == null ? t(only, { week: weekText(x.week) }) : t(full, { week: weekText(x.week), prev: U.fmtNum(x.prev), delta: delta(x.week, x.prev) }));
     const forkTrend = showForks && (h.forkTrend.week || h.forkTrend.prev) ? `<p class="hl-line" id="hl-forks-trend">${U.esc(trend(h.forkTrend, 'health.forksNew', 'health.forksNewOnly'))}</p>` : '';
-    const forksBody = !showForks ? '' : forkTrend + (forkRows ? `<ul class="hl-list" data-list="forks">${forkRows}</ul>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
+    const givesForks = isGitHub({ source });
+    const forksBody = !showForks ? '' : !givesForks ? forkTrend : forkTrend + (forkRows ? `<ul class="hl-list" data-list="forks">${forkRows}</ul>` : h.forks.failed ? `<p class="hl-none" id="hl-forks-error">${U.esc(t('health.panelError'))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
+    clearTimeout(tightTimer);
+    const tight = source.healthTight?.() ?? null; // sin token y con poca cuota: lo que falta se pide con un botón
+    if (tight === null && $('#hl-tight') && el.health.open) queueMicrotask(() => askHealthRest(source)); // lo pidieron, o la cuota se renovó con el panel abierto
+    if (tight !== null) tightTimer = setTimeout(() => el.health.open && renderHealth(), Math.min(source.rate.reset * 1000 - Date.now() + 5000, 3700000)); // al renovarse, con margen por si el reloj va adelantado
     el.healthBody.innerHTML =
-      `<section class="hl-sec" id="hl-forks"><h3>${U.esc(t('health.forks'))}${showForks ? ` <span class="hl-n">${U.fmtNum(h.forks.total)}</span>` : ''}</h3><label class="hl-switch"><input type="checkbox" id="hl-forks-toggle"${showForks ? ' checked' : ''}> ${U.esc(t('health.forksShow'))}</label>${showForks ? `<label class="hl-switch"><input type="checkbox" id="hl-forks-stars"${forksByStars ? ' checked' : ''}> ${U.esc(t('health.forksByStars'))}</label>` : ''}${forksBody}</section>` +
+      (tight === null ? '' : `<section class="hl-sec" id="hl-tight"><p class="hl-line">${U.esc(t('health.tight', { n: U.fmtNum(tight) }))}</p>${tight ? `<button type="button" class="btn btn-ghost" id="hl-tight-go">${U.esc(t('health.tightGo'))}</button>` : ''}</section>`) +
+      originHtml(h.origin) +
+      // en otro servicio no hay lista que pedir: la sección sale solo si la actividad trajo forks nuevos
+      (!givesForks && !forkTrend ? '' : `<section class="hl-sec" id="hl-forks"><h3>${U.esc(t('health.forks'))}${showForks && givesForks && !h.forks.failed ? ` <span class="hl-n">${U.fmtNum(h.forks.total)}</span>` : ''}</h3><label class="hl-switch"><input type="checkbox" id="hl-forks-toggle"${showForks ? ' checked' : ''}> ${U.esc(t('health.forksShow'))}</label>${showForks && givesForks ? `<label class="hl-switch"><input type="checkbox" id="hl-forks-stars"${forksByStars ? ' checked' : ''}> ${U.esc(t('health.forksByStars'))}</label>` : ''}${forksBody}</section>`) +
       `<section class="hl-sec" id="hl-stars"><h3>${U.esc(t('health.stars'))}</h3>${
         h.stars.week || h.stars.prev
           ? `<p class="hl-line">${U.esc(trend(h.stars, 'health.starsWeek', 'health.starsWeekOnly'))}</p>`
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
       healthList('stale', t('health.stale'), h.stale, (r) => [r.name, span(r.idle)]) +
+      (h.stashes ? healthList('stashes', t('health.stashes'), h.stashes, (r) => [r.message, asideOf([r.number, span(r.age)])]) : '') +
+      (h.worktrees ? healthList('worktrees', t('health.worktrees'), h.worktrees, (r) => [r.folder, asideOf([r.on, r.gone && t('health.worktreeGone')])]) : '') +
+      (h.unpushed ? healthList('unpushed', t('health.unpushed'), h.unpushed, (r) => [r.name, asideOf([t('galaxy.commits', { n: r.n }), span(r.age)])]) : '') +
+      mergedBranchesHtml(h.mergedBranches, span) +
       healthList('prs', t('health.prs'), h.prs, (r) => [`#${r.number} ${r.title}`, span(r.age)]) +
-      `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'failing', 'approved', 'waiting']
+      forkPrsHtml(h.forkPrs, span) +
+      `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
-        .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
-        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}</section>` +
-      `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
+        .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
+        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
+      prSizesHtml(h.prSizes) +
+      (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
+      reviewersHtml(h.reviewers) +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
-      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${yearCalendar(h.year)}${commitTypeLines(h.pace.commitTypes)}${h.reverts ? `<p class="hl-line" id="hl-reverts">${U.esc(t('health.reverts', { n: U.fmtNum(h.reverts.n), total: U.fmtNum(h.reverts.total) }))}</p>` : ''}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      historyHtml(h.history) +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${
         h.dora.deploys30 || h.dora.gap != null || h.dora.lead != null || h.dora.weeks.some(Boolean)
           ? `<p class="hl-line">${U.esc(t('health.doraFreq', { n: h.dora.deploys30, gap: h.dora.gap != null ? span(h.dora.gap) : '—' }))}</p>${seriesLine('hl-weeks', 'health.doraWeeks', { n: h.dora.weeks.length }, h.dora.weeks)}<p class="hl-line">${U.esc(h.leadSource.fromCommit ? t('health.doraLeadCommit', { median: span(h.dora.lead), n: h.leadSource.fromCommit, total: h.leadSource.total }) : t('health.doraLead', { median: h.dora.lead != null ? span(h.dora.lead) : '—' }))}</p>`
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
-      (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, [r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''].filter(Boolean).join(' · ')])}</div>` : '') +
+      (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
+      waitingHtml(h.waiting) +
+      cacheHtml(h.cache) +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
         h.ci.prs || h.ci.fails30
           ? (h.ci.prs ? `<p class="hl-line">${U.esc(t('health.ciPrs', { failing: h.ci.prs.failing, total: h.ci.prs.total, pct: Math.round(h.ci.prs.rate * 100) }))}</p>` : '') +
             `<p class="hl-line">${U.esc(t('health.ciFeed', { n: h.ci.fails30 }))}</p>`
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
+      ciTimesHtml(h.ciTimes) +
+      ciFailsHtml(h.ciFails) +
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
+      languagesHtml(h.languages) +
+      unreleasedHtml(GB.digest.unreleased(data)) +
+      downloadsHtml(h.downloads) +
+      trafficHtml(h.traffic) +
+      labelsHtml(h.labels) +
+      parentsHtml(h.parents) +
+      repliesHtml(h.replies, span) +
+      startersHtml(h.wanted, 'wanted') +
+      startersHtml(h.starters) +
+      communityHtml(h.community) +
+      citeHtml(source) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
+      codeScanningHtml(h.codeScanning) +
+      secretsHtml(h.secrets) +
       advisoriesHtml(h.advisories) +
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-cmp"><h3>${U.esc(t('cmp.title'))}</h3><p class="hl-none">${U.esc(t('cmp.help'))}</p><div class="sr-row"><select id="cmp-a" aria-label="${U.esc(t('cmp.a'))}"></select><select id="cmp-b" aria-label="${U.esc(t('cmp.b'))}"></select></div><button type="button" class="btn btn-ghost" id="cmp-go">${U.esc(t('cmp.go'))}</button><div id="cmp-out" role="status" aria-live="polite"></div></section>` +
-      `<section class="hl-sec" id="hl-digest"><h3>${U.esc(t('digest.title'))}</h3><p class="hl-none">${U.esc(t('digest.help'))}</p><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(t('digest.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
+      `<section class="hl-sec" id="hl-digest"><h3>${U.esc(digestTitle())}</h3><p class="hl-none">${U.esc(t(digestDays === 7 ? 'digest.help' : 'digest.helpAny'))}</p><div class="sr-row"><select id="digest-days" aria-label="${U.esc(t('digest.span'))}">${DIGEST_SPANS.map((n) => `<option value="${n}"${n === digestDays ? ' selected' : ''}>${U.esc(i18n.fmtDays(n))}</option>`).join('')}</select></div><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(digestTitle())}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-notes"><h3>${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
+      standupHtml() +
       orgDigestHtml() +
       `<div class="hl-stats">${stat(t('health.merges7'), h.pace.merges7)}${stat(t('health.merges30'), h.pace.merges30)}${stat(t('health.releases30'), h.pace.releases30)}</div>`;
-    $('#hl-forks-toggle').addEventListener('change', (e) => {
+    $('#hl-tight-go')?.addEventListener('click', () => {
+      source.healthAt = Date.now(); // ya no hay aviso que mostrar, y al quitarlo se pide lo que faltaba
+      renderHealth();
+      el.healthLive.textContent = t('spend.loading'); // el botón se fue: que se oiga que algo pasa
+    });
+    $('#hl-forks-toggle')?.addEventListener('change', (e) => {
       showForks = e.target.checked;
       setUrlParam('forks', showForks ? null : '0');
       renderHealth();
       if (showForks) syncHealthForks();
       $('#hl-forks-toggle').focus();
     });
+    $('#digest-days').addEventListener('change', (e) => {
+      digestDays = Number(e.target.value);
+      U.store.set('digest-days', digestDays);
+      renderHealth();
+      $('#digest-days').focus();
+    });
+    // los PRs abiertos que ya están cargados, en un .csv (js/csv.js): sin consultas
+    $('#hl-prs-csv')?.addEventListener('click', () => {
+      const { text, count } = GB.csv.pulls(data, { state: GB.health.prState, checks: GB.health.prChecks });
+      const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'csv', kind: 'prs' });
+      GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+      // el total solo lo dan algunas fuentes: donde no, una página llena (50) puede haber dejado PRs afuera
+      const n = U.fmtNum(count);
+      const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
+      $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
+    });
+    // quienes contribuyeron en toda la historia (ítem 359), con lo que ya trajo la sección: sin consultas
+    $('#hl-people-csv')?.addEventListener('click', () => {
+      const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'csv', kind: 'contributors' });
+      GB.snapshot.download(new Blob([GB.csv.people(data.history?.weeks).text], { type: 'text/csv;charset=utf-8' }), file);
+      $('#hl-people-out').textContent = t('health.saved', { file });
+    });
+    // los issues abiertos (ítem 330), en un .csv: se piden al pulsar, hasta 5 páginas
+    $('#hl-issues-csv')?.addEventListener('click', async () => {
+      const asked = source;
+      if (asked.issueListAsk) return;
+      const name = active.demo ? 'demo' : nameOf(active);
+      const say = (text) => source === asked && $('#hl-issues-out') && ($('#hl-issues-out').textContent = text); // el panel pudo rehacerse mientras tanto
+      say(t('spend.loading'));
+      asked.issueListAsk = true;
+      try {
+        const { list, more } = await asked.openIssueList();
+        const { text, count } = GB.csv.issues(list);
+        const file = GB.snapshot.fileName(name, { ext: 'csv', kind: 'issues' });
+        if (count) GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+        const n = U.fmtNum(count);
+        say(count ? `${t('health.issuesCsvDone', { n, file })}${more ? ` ${t('health.issuesCsvMore', { n })}` : ''}` : t(more ? 'health.issuesCsvPrs' : 'health.none'));
+      } catch (err) {
+        console.warn('No se pudieron traer los issues:', err?.message || err);
+        say(i18n.text(err?.msg || t('health.panelError'))); // sin cuota, sin red o sin permiso, con las palabras de esa fuente
+      } finally {
+        asked.issueListAsk = false;
+      }
+    });
+    // traer el PR de un fork (ítem 312): el comando queda a la vista, también sin permiso del portapapeles
+    el.healthBody.querySelectorAll('[data-forkpr]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const cmd = GB.clone.pullTo(source, Number(b.dataset.forkpr));
+        let done = true;
+        try {
+          await navigator.clipboard.writeText(cmd);
+        } catch {
+          done = false;
+        }
+        const out = $('#hl-forkprs-out');
+        if (!out) return;
+        out.innerHTML = `${U.esc(t(done ? 'digest.copied' : 'clone.copyFail'))} <code dir="ltr">${U.esc(cmd)}</code>`;
+        out.dataset.pr = b.dataset.forkpr;
+        if (!done) getSelection().selectAllChildren(out.querySelector('code'));
+      })
+    );
+    // los sub-issues de un issue (ítem 314): se piden al abrir su fila, una vez
+    el.healthBody.querySelectorAll('[data-subs]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const n = Number(b.dataset.subs);
+        const asked = source;
+        const open = (asked.openSubs ||= new Set());
+        if (!open.delete(n)) open.add(n);
+        const say = (text) => source === asked && el.health.open && (renderHealth(), (el.healthLive.textContent = text)); // el dibujo vacía la región viva
+        const progress = (closed, total) => milestoneProgress({ closed, total, pct: GB.health.donePct(closed, total) });
+        const loaded = () => {
+          const got = asked.data[`subs:${n}`];
+          say(got?.state === 'ok' ? progress(got.list.filter((i) => i.closed).length, got.list.length) : got?.state === 'error' ? t('health.panelError') : '');
+        };
+        const fail = (err) => (open.delete(n), say(t('health.panelError')), cutHealth(asked, err)); // sin cuota se cierra: abrirla otra vez la vuelve a pedir
+        renderHealth();
+        if (open.has(n) && asked.syncSubs) {
+          if (!asked.data[`subs:${n}`]) say(t('spend.loading'));
+          asked.syncSubs(n).then((ran) => ran && loaded(), fail);
+        }
+      }),
+    );
+    // los hitos con fecha que muestra la salud, en un .ics (js/ics.js): sin consultas
+    $('#hl-milestones-ics')?.addEventListener('click', () => {
+      const repo = nameOf(active);
+      const { text, count } = GB.ics.milestones(h.milestones.rows, { repo, note: milestoneProgress });
+      const file = GB.snapshot.fileName(active.demo ? 'demo' : repo, { ext: 'ics', kind: 'hitos' });
+      GB.snapshot.download(new Blob([text], { type: 'text/calendar;charset=utf-8' }), file);
+      $('#hl-milestones-out').textContent = t('health.milestonesIcsDone', { n: U.fmtNum(count), file });
+    });
     $('#hl-forks-stars')?.addEventListener('change', (e) => {
       forksByStars = e.target.checked;
       renderHealth();
       $('#hl-forks-stars').focus();
     });
+    $('#hl-cite-go')?.addEventListener('click', askCite);
+    if ($('#cite-md')) wireDigest('cite', source.cite.bib);
+    if ($('#cleanup-md')) wireDigest('cleanup', h.mergedBranches.command);
     const clashBtn = $('#hl-clash-go');
     if (!source.files) clashBtn.hidden = true;
+    if (kept) {
+      $('#cmp-out').replaceWith(kept.cmp);
+      $('#hl-clash-out').replaceWith(kept.clash);
+      clashBtn.disabled = kept.clashing;
+      if (kept.pull && $(`[data-forkpr="${Number(kept.pull.dataset.pr)}"]`)) $('#hl-forkprs-out')?.replaceWith(kept.pull);
+    }
     clashBtn.addEventListener('click', () => findClashes(data, clashBtn));
-    setupCompare(data);
+    setupCompare(data, kept);
     setupDigest(data, acts);
     setupNotes(data, acts);
+    setupStandup(data, acts);
     setupOrgDigest();
     el.healthBody.querySelectorAll('.hl-list').forEach((ul) =>
       ul.querySelectorAll('[data-go]').forEach((b) =>
@@ -2497,12 +3314,24 @@
         }),
       ),
     );
-    if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus(); // la fila que ya no está: el foco queda en el panel
+    /* Lo que aparece con el panel ya abierto y pide hacer algo se anuncia: el cuerpo se rehace entero, así que la región viva
+       está fuera de él y ya existía (WCAG 4.1.3). Lo que ya estaba al abrir no: esa línea se lee en su lugar, y otro
+       cambio del panel (los forks, una casilla) no tiene por qué volver a decirla. */
+    const waiting = [h.year?.pending && 'health.yearPending', h.history?.pending && 'health.historyPending', h.code?.pending && 'health.codePending'].filter(Boolean);
+    const news = waiting.filter((k) => !statsWaiting.includes(k));
+    if (!waiting.length || !el.health.open) el.healthLive.textContent = '';
+    else if (news.length) el.healthLive.textContent = waiting.map((k) => t(k)).join(' '); // todos: llegan en dibujos seguidos y uno taparía al otro
+    else if (statsWaiting.some((k) => !waiting.includes(k))) el.healthLive.textContent = ''; // ya no es cierto
+    statsWaiting = waiting;
+    for (const [n, md] of said) if (mdOf(n) === md) document.getElementById(n.id)?.replaceWith(n); // con los resúmenes ya escritos
+    if (inKept) inKept.focus({ preventScroll: true });
+    else if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus({ preventScroll: !!kept }); // la fila que ya no está: el foco queda en el panel
+    for (const [n, top] of scrolled) (n.isConnected ? n : document.getElementById(n.id) || n).scrollTop = top;
   }
 
   /** Comparar dos ramas: commits por delante y punto de separación con lo ya cargado; los archivos
       cambiados (dos consultas) solo al pedirlo. Cada línea lleva a su rama o commit en el grafo. */
-  function setupCompare(data) {
+  function setupCompare(data, kept) {
     const names = [...data.branches.keys()];
     const selA = $('#cmp-a');
     const selB = $('#cmp-b');
@@ -2512,6 +3341,10 @@
     const def = data.repo.defaultBranch;
     selA.value = names.includes(def) ? def : names[0] || '';
     selB.value = names.find((n) => n !== selA.value) || '';
+    if (names.includes(kept?.a)) selA.value = kept.a;
+    if (names.includes(kept?.b) && kept.b !== selA.value) selB.value = kept.b;
+    else if (selB.value === selA.value) selB.value = names.find((n) => n !== selA.value) || '';
+    go.disabled = !!kept?.comparing;
     const row = (main, aside, onGo, keepOpen) => {
       const li = document.createElement('li');
       const b = document.createElement(onGo ? 'button' : 'span');
@@ -2561,7 +3394,9 @@
         row(t('cmp.ahead', { name: a, n: U.fmtNum(r.a.ahead) }), '', () => shownGraph().focusBranch(a)),
         row(t('cmp.ahead', { name: b, n: U.fmtNum(r.b.ahead) }), '', () => shownGraph().focusBranch(b)),
       );
-      ul.append(row(t('cmp.clear'), '', () => clearMarks(), true));
+      const clear = row(t('cmp.clear'), '', () => clearMarks(), true);
+      clear.classList.add('hl-ctl'); // un botón más: en el papel no sale
+      ul.append(clear);
       if (r.base) ul.append(row(t('cmp.base', { sha: r.base.sha.slice(0, 7), age: r.base.date ? GB.i18n.fmtSpan(Date.now() - r.base.date) : '' }), r.base.message, () => shownGraph().focusSha?.(r.base.sha)));
       out.append(ul);
       if (!r.base) out.append(note(t('cmp.nobase')));
@@ -2594,8 +3429,15 @@
       } catch (e) {
         busy.textContent = t('cmp.fail');
       }
-      go.disabled = false;
+      healthReady('#cmp-go', out);
     });
+  }
+
+  /** Vuelve a dejar pulsar un botón del panel de salud: el que hay ahora, que puede ser otro si el panel se rehízo mientras tanto. Si
+      el lugar de su respuesta (`out`) ya no está en la página, el botón es de otra consulta y no se toca. */
+  function healthReady(id, out) {
+    const btn = $(id);
+    if (btn && out.isConnected) btn.disabled = false;
   }
 
   /** Choques: una comparación por rama con PR abierto, solo cuando se pide (cuesta consultas). */
@@ -2603,26 +3445,28 @@
     const out = $('#hl-clash-out');
     const names = GB.health.clashCandidates(data);
     if (names.length < 2) return void (out.innerHTML = `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
+    const asked = source; // si se cambia de repo a mitad, no se mezclan los archivos de los dos
     btn.disabled = true;
     out.textContent = t('health.clashBusy', { n: names.length });
     const entries = [];
     try {
       for (const name of names) {
         const b = data.branches.get(name);
-        const r = await source.files({ name, sha: b.sha, isDefault: false });
+        const r = await asked.files({ name, sha: b.sha, isDefault: false });
         if (r?.kind === 'diff') entries.push({ name, files: r.files.map((f) => f.path) });
       }
     } catch (e) {
       out.innerHTML = `<p class="hl-none">${U.esc(t('health.clashFail'))}</p>`;
-      btn.disabled = false;
+      healthReady('#hl-clash-go', out);
       return;
     }
     const c = GB.health.clashes(entries);
-    btn.disabled = false;
+    healthReady('#hl-clash-go', out);
+    if (!out.isConnected) return; // se cambió de repo o se cerró y se abrió mientras tanto: ya no es lo que se ve
     setUrlParam('conflicts', '1'); // la vista con los choques se comparte con la URL
     if (!c.rows.length) return void (out.innerHTML = `<p class="hl-none">${U.esc(t('health.clashNone', { n: entries.length }))}</p>`);
     out.innerHTML = `<ul class="hl-list" data-list="clash">${c.rows
-      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" title="${U.esc(t('feed.locate'))}"><span class="hl-main">${U.esc(r.path)}</span><span class="hl-aside">${U.esc(r.branches.join(', '))}</span></button></li>`)
+      .map((r, i) => `<li><button type="button" class="hl-row" data-go="${i}" title="${U.esc(t('feed.locate'))}"><span class="hl-main"><bdi dir="ltr">${U.esc(r.path)}</bdi></span><span class="hl-aside">${U.esc(r.branches.map((b) => `\u2068${b}\u2069`).join(', '))}</span></button></li>`)
       .join('')}</ul>`;
     out.querySelectorAll('[data-go]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -2653,44 +3497,52 @@
 
   /** Copiar y guardar un resumen como Markdown o como imagen: `id` es el prefijo de sus elementos y
       `image()` arma el canvas de la imagen. */
-  function wireDigest(id, text, name, image, kind = 'semana') {
-    const out = $(`#${id}-out`);
+  function wireDigest(id, text, name, image, kind = 'semana') { // `kind`: la parte del nombre del archivo que dice qué es
+    const say = (text) => $(`#${id}-out`) && ($(`#${id}-out`).textContent = text); // el que hay ahora: al rehacerse la salud, el de antes vuelve a su lugar
     $(`#${id}-md`).textContent = text;
     $(`#${id}-copy`).addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(text);
-        out.textContent = t('digest.copied');
+        say(t('digest.copied'));
       } catch {
         const range = document.createRange();
         range.selectNodeContents($(`#${id}-md`));
         const sel = getSelection();
         sel.removeAllRanges();
         sel.addRange(range); // sin permiso del portapapeles: queda seleccionado para copiar a mano
+        say(t('clone.copyFail'));
       }
     });
-    $(`#${id}-save`).addEventListener('click', () => GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), GB.snapshot.fileName(name, { ext: 'md', kind })));
+    const save = (blob, file) => {
+      GB.snapshot.download(blob, file);
+      say(t('health.saved', { file }));
+    };
+    $(`#${id}-save`)?.addEventListener('click', () => save(new Blob([text], { type: 'text/markdown' }), GB.snapshot.fileName(name, { ext: 'md', kind })));
     $(`#${id}-png`)?.addEventListener('click', () => {
       image().toBlob((b) => {
-        if (!b) return;
-        GB.snapshot.download(b, GB.snapshot.fileName(name, { kind: 'semana' }));
+        if (b) save(b, GB.snapshot.fileName(name, { kind }));
       }, 'image/png');
     });
   }
 
   // colores fijos: la imagen es para compartir y se ve igual con cualquier tema de la página
   const DIGEST_COLORS = { bg: '#0e1514', fg: '#e6efed', dim: '#93a5a1', accent: '#4ade80' };
-  const digestLabels = () => {
+  // cuántos días cubre el resumen de un repo (ítem 294): se elige en el panel y se recuerda; el de una organización es siempre de la semana
+  const DIGEST_SPANS = [7, 14, 30];
+  let digestDays = DIGEST_SPANS.includes(U.store.get('digest-days', 7)) ? U.store.get('digest-days', 7) : 7;
+  const digestTitle = () => t(digestDays === 7 ? 'digest.title' : 'digest.titleAny');
+  const digestLabels = (days = 7) => {
     const label = (k) => t('digest.' + k);
-    return { head: label('head'), commits: label('commits'), perday: label('perday'), newcomers: label('newcomers'), newbranches: label('newbranches'), newstars: label('newstars'), newforks: label('newforks'), merged: label('merged'), mergers: label('mergers'), opened: label('opened'), openers: label('openers'), closed: label('closed'), closers: label('closers'), dropped: label('dropped'), releases: label('releases'), tags: label('tags'), people: label('people'), branch: label('branch') };
+    return { head: label(days === 7 ? 'head' : 'headAny'), short: label('short'), commits: label('commits'), perday: label('perday'), newcomers: label('newcomers'), newbranches: label('newbranches'), newstars: label('newstars'), newforks: label('newforks'), merged: label('merged'), mergers: label('mergers'), opened: label('opened'), openers: label('openers'), closed: label('closed'), closers: label('closers'), dropped: label('dropped'), releases: label('releases'), tags: label('tags'), people: label('people'), branch: label('branch') };
   };
 
-  /** El resumen de la semana (js/digest.js): se arma con lo ya cargado, se copia o se baja como .md. */
+  /** El resumen de la semana, o de los días elegidos (js/digest.js): se arma con lo ya cargado, se copia o se baja como .md. */
   function setupDigest(data, acts) {
-    const d = GB.digest.compute(data, acts, Date.now(), 7, GB.i18n.text);
+    const d = GB.digest.compute(data, acts, Date.now(), digestDays, GB.i18n.text);
     const repoName = active?.demo ? 'demo' : active?.key || data.repo.name || '';
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
-    wireDigest('digest', GB.digest.toMarkdown(d, repoName, digestLabels(), GB.i18n.fmtDate, t('health.none')), repoName, () =>
-      GB.digest.toCanvas(document, d, repoName, digestLabels(), GB.i18n.fmtDate, t('health.none'), DIGEST_COLORS, rtl));
+    wireDigest('digest', GB.digest.toMarkdown(d, repoName, digestLabels(digestDays), GB.i18n.fmtDate, t('health.none')), repoName, () =>
+      GB.digest.toCanvas(document, d, repoName, digestLabels(digestDays), GB.i18n.fmtDate, t('health.none'), DIGEST_COLORS, rtl), digestDays === 7 ? 'semana' : `${digestDays}-dias`);
   }
 
   /** El borrador de notas de la versión (js/digest.js): los PRs fusionados en la rama por defecto desde su último
@@ -2704,8 +3556,33 @@
     }
     const repoName = active?.demo ? 'demo' : active?.key || data.repo.name || '';
     const label = (k) => t('notes.' + k);
-    const labels = { head: label('head'), since: label('since'), noTag: label('noTag'), tagsOut: label('tagsOut'), prs: label('prs'), people: label('people') };
+    const labels = { head: label('head'), since: label('since'), noTag: label('noTag'), tagsOut: label('tagsOut'), prs: label('prs'), people: label('people'), breaking: label('breaking'), added: label('added'), changed: label('changed'), fixed: label('fixed'), other: label('other') }; // las secciones: ítem 257
     wireDigest('notes', GB.digest.toMarkdownNotes(n, repoName, labels, GB.i18n.fmtDate, t('health.none')), repoName, null, 'notas');
+  }
+
+  /** Qué hizo cada quien desde el último día hábil (ítem 309): del repo activo o, con varios abiertos, de todos. */
+  let standupAll = U.store.get('standup-all', false) === true;
+  const canStandupAll = () => !!active && !active.demo && realTabs().length > 1;
+  function standupHtml() {
+    const title = t('standup.title');
+    const opt = (v, text, on) => `<option value="${v}"${on ? ' selected' : ''}>${U.esc(text)}</option>`;
+    const pick = canStandupAll() ? `<div class="sr-row"><select id="standup-repos" aria-label="${U.esc(t('standup.repos'))}">${opt('one', nameOf(active), !standupAll)}${opt('all', t('all.prs.allRepos'), standupAll)}</select></div>` : '';
+    return `<section class="hl-sec" id="hl-standup"><h3>${U.esc(title)}</h3><p class="hl-none">${U.esc(t('standup.help'))}</p>${pick}<pre class="hl-digest" id="standup-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="standup-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="standup-save">${U.esc(t('digest.save'))}</button></div><div id="standup-out" role="status" aria-live="polite"></div></section>`;
+  }
+  function setupStandup(data, acts) {
+    const all = standupAll && canStandupAll();
+    const entries = all
+      ? realTabs().filter((x) => x.source.data.loaded).map((x, _, list) => ({ repo: list.some((y) => y !== x && nameOf(y) === nameOf(x)) ? savedName(x) : nameOf(x), data: x.source.view ? x.source.view() : x.source.data, acts: feed.items.filter((a) => a.repo === x.key) }))
+      : [{ repo: active?.demo ? 'demo' : active ? nameOf(active) : data.repo.name || '', data, acts }];
+    const name = all ? t('all.prs.allRepos') : entries[0].repo;
+    const labels = { title: t('standup.title'), short: t('digest.short'), opened: t('digest.opened'), merged: t('digest.merged'), reviewed: t('standup.reviewed') };
+    wireDigest('standup', GB.digest.toMarkdownStandup(GB.digest.standup(entries, Date.now(), GB.i18n.text), name, labels, GB.i18n.fmtDate, t('health.none')), all ? 'repos' : name, null, 'dia-habil');
+    $('#standup-repos')?.addEventListener('change', (e) => {
+      standupAll = e.target.value === 'all';
+      U.store.set('standup-all', standupAll);
+      renderHealth();
+      $('#standup-repos').focus();
+    });
   }
 
   /** El de toda la organización: los repos abiertos de la misma organización seguida, sin consultas nuevas. */
@@ -2718,6 +3595,13 @@
       GB.digest.toCanvasOrg(document, d, o.owner, digestLabels(), GB.i18n.fmtDate, t('health.none'), DIGEST_COLORS, getComputedStyle(document.documentElement).direction === 'rtl'));
   }
 
+  // en el papel, de qué repo es y de cuándo: la página impresa no tiene la barra de arriba
+  const healthStamp = () => ($('#health-print').textContent = active ? `${active.demo ? el.repoBadge.textContent : nameOf(active)} · ${GB.i18n.fmtDayLong(Date.now())}, ${GB.i18n.fmtTime(Date.now())}` : ''); // con el año: el PDF se guarda
+  window.addEventListener('beforeprint', healthStamp);
+  $('#health-print-go').addEventListener('click', () => {
+    healthStamp();
+    window.print();
+  });
   function closeHealth() {
     if (typeof el.health.close === 'function') el.health.close();
     else el.health.removeAttribute('open');
@@ -2726,31 +3610,79 @@
   let showForks = true; // ?forks=0: el panel de salud no muestra los forks ni los pide (cuota)
   function syncHealthForks() {
     const asked = source;
-    if (showForks && asked.syncForks) asked.syncForks().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
+    const again = () => source === asked && el.health.open && renderHealth(); // también si la red o la cuota la cortaron: la sección lo dice
+    if (showForks && asked.syncForks) asked.syncForks().then((ran) => ran && again(), again);
   }
   let initialHealth = false; // ?health=1: el panel de salud se abre solo en cuanto el repo a la vista tiene grafo
+  /** Si la cuota se acaba a medias, vuelve el aviso con las que quedan (cero) en vez de un panel incompleto que no lo dice. */
+  function cutHealth(asked, err) {
+    if (err?.kind !== 'rate' || asked.token || !asked.healthAt) return;
+    asked.healthAt = 0;
+    if (source !== asked || !el.health.open) return;
+    renderHealth();
+    const left = asked.healthTight?.() ?? null;
+    if (left !== null) el.healthLive.textContent = t('health.tight', { n: U.fmtNum(left) });
+  }
+  /** Lo demás que la salud le pide a la fuente, al abrirla. Sin token y con poca cuota espera a que alguien lo pida (`#hl-tight-go`). */
+  function askHealthRest(asked) {
+    asked.healthAt = Date.now();
+    const cut = (err) => cutHealth(asked, err);
+    if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
+    if (asked.syncHistory) asked.syncHistory().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // quién hizo commits en toda la historia: solo con el panel abierto y en GitHub
+    if (asked.syncStashes) asked.syncStashes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
+    if (asked.syncWorktrees) asked.syncWorktrees().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
+    if (asked.syncUnpushed) asked.syncUnpushed().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
+    if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
+    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
+    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+    // los despliegues fallaron al cargar el repo: se piden otra vez al abrir el panel, de a una vez, y con ellos cómo terminaron
+    if (asked.data.deploysFailed) {
+      asked.marksAsk ||= asked.syncMarks().then(
+        () => {
+          if (asked.data.deploysFailed) return;
+          if (source === asked && el.health.open) renderHealth();
+          deployStatuses();
+        },
+        () => {}
+      ).finally(() => (asked.marksAsk = null));
+    } else deployStatuses();
+    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
+    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas del análisis del código: igual
+    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de secretos expuestos: igual
+    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
+    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // cuánto tarda el CI: solo con el panel abierto y de GitHub
+    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // lenguajes: solo con el panel abierto y de GitHub
+    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // visitas y clones: solo con el panel abierto, de GitHub y con token
+    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
+    if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
+    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
+    if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
+    if (asked.syncCache) asked.syncCache().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la caché de Actions: solo con el panel abierto y de GitHub
+    if (asked.syncReplies) asked.syncReplies().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
+    if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
+    if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
+    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
+    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
+    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // hitos abiertos: solo con el panel abierto y de GitHub
+    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
+    if (asked.syncFirstCommits) {
+      const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
+      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+    }
+    if (asked.syncPrReviews) {
+      // tiempo de ciclo (ítem 223): las revisiones de los fusionados abiertos antes de la actividad cargada, que el feed no trajo
+      const early = GB.health.earlyMerges(feed.items.filter((a) => a.repo === active?.key), Date.now());
+      if (early.length) asked.syncPrReviews(early).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+    }
+  }
   function openHealth() {
     initialHealth = false;
     if (el.health.open) return;
     renderHealth();
     const asked = source;
     syncHealthForks();
-    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // líneas añadidas y borradas: solo con el panel abierto
-    if (asked.syncDeployStatuses && asked.data.deploys?.size) asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
     if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
-    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
-    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
-    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
-    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
-    if (asked.syncFirstCommits) {
-      const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
-      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
-    }
-    if (asked.syncPrReviews) {
-      // tiempo de ciclo (ítem 223): las revisiones de los fusionados abiertos antes de la actividad cargada, que el feed no trajo
-      const early = GB.health.earlyMerges(feed.items.filter((a) => a.repo === active?.key), Date.now());
-      if (early.length) asked.syncPrReviews(early).then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {});
-    }
+    if (asked.healthLow?.() == null) askHealthRest(asked); // con poca cuota y todo ya pedido en esta hora, tampoco se repite
     if (typeof el.health.showModal === 'function') el.health.showModal();
     else el.health.setAttribute('open', '');
   }
@@ -2829,8 +3761,7 @@
   let cortex = null; // la corteza 3D: una sola, sobrevive a que el tablero se rehaga (ver pushCortex)
   let swarmView = null; // lo último que se armó para ella: { model, text }, o null si no hay a quién mostrar
   const r2 = (x) => Math.round(x * 100) / 100;
-  const fmtPct = (x) => new Intl.NumberFormat(i18n.locale, { style: 'percent', maximumFractionDigits: 0 }).format(x);
-  const fmtClock = (ms) => new Intl.DateTimeFormat(i18n.locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(ms);
+  const { fmtPct, fmtClock } = i18n;
 
   /** Las partes del enjambre en el tablero: los indicadores, la corteza (con la ficha de quien está elegido), el ingreso
       de tareas, el hilo de un agente, el ritmo, las barras por agente y el log. Deja en `swarmView` lo que recibe la
@@ -3057,6 +3988,7 @@
     U.store.set('agentsFolded', agentsFolded.size ? [...agentsFolded] : null);
     setCardFold(sec, on);
     if (sec.id === 'sw-cortex-card') cortex?.setActive(cortexLive());
+    wideAgents();
     markCut();
   }
   // el botón o el título: el título es lo que queda a la vista plegado y el blanco más grande
@@ -3073,7 +4005,7 @@
     if (!agentsOn || !el.agentsClock) return;
     const put = () => {
       const now = Date.now();
-      el.agentsClock.textContent = `${new Intl.DateTimeFormat(i18n.locale, { weekday: 'short' }).format(now)} ${fmtClock(now)}`;
+      el.agentsClock.textContent = i18n.fmtDayClock(now);
       el.agentsClock.dateTime = new Date(now).toISOString();
     };
     put();
@@ -3217,6 +4149,7 @@
     agentsHtml = html;
     el.agentsBody.innerHTML = html;
     foldAgents(); // los botones de plegar, también antes: cuentan entre los controles
+    wideAgents(); // y lo que se desplaza de lado
     pushCortex(); // antes de devolver el foco: sus rótulos cuentan entre los controles
     if (at >= 0) (focusables()[at] || focusables().pop() || el.agentsOnly).focus({ preventScroll: true });
     // en vivo: lo que no estaba en la vuelta anterior se anima (una interacción nueva, un vínculo que suma una vez)
@@ -3233,6 +4166,17 @@
     agentsSeen = { mode, ev: new Set([...(agentsSeen?.ev || []), ...evs.map((n) => n.dataset.ev)]), edges: new Map(edges.map((g) => [edgeKey(g), Number(g.dataset.n)])) };
     if (agentsLit) lightAgent([...el.agentsBody.querySelectorAll('.ag-net .ag-n[data-key]')].find((n) => n.dataset.key === agentsLit) || null);
     markCut();
+  }
+  /** La red y la línea de tiempo se desplazan de lado cuando no caben (una pantalla angosta): entonces, y solo entonces,
+      reciben el foco con el nombre de su sección, para recorrerlas con las flechas también donde el navegador no enfoca
+      solo lo que se desplaza (Safari). */
+  function wideAgents() {
+    for (const box of el.agentsBody.querySelectorAll('.ab-scroll')) {
+      const wide = box.scrollWidth > box.clientWidth + 1;
+      if (wide === box.hasAttribute('tabindex') || (!wide && box === document.activeElement)) continue; // enfocada, lo conserva: sin él el foco caería a la página
+      const attrs = { tabindex: '0', role: 'region', 'aria-label': box.closest('section').querySelector('h3').firstChild.textContent };
+      for (const [k, v] of Object.entries(attrs)) wide ? box.setAttribute(k, v) : box.removeAttribute(k);
+    }
   }
   /** En el modo TV el tablero no se desplaza: lo último y el log muestran lo que cabe y, si algo queda cortado (lo más
       viejo: abajo en lo último, arriba en el log), lo dicen desvaneciéndose de ese lado. */
@@ -4033,7 +4977,7 @@
       textview.say(GB.textview.viewNote(how, name, branchView.solo, t));
     },
     onReset: () => {
-      setBranchView({ hidden: [], solo: '' });
+      setBranchView({ hidden: [], solo: '', folded: branchView.folded });
       textview.update(textTree(viewOf(source.view ? source.view() : source.data).data), textScope());
       textview.say(GB.textview.viewNote('all', '', '', t));
     },
@@ -4049,18 +4993,59 @@
   function textScope() {
     const v = viewOf(source.view ? source.view() : source.data);
     const name = authorFilter && (GB.search.authors(source.data).find((a) => a.key === authorFilter)?.name || authorFilter);
-    return authorFilter || pathShas || branchViewOn() || firstParentOn ? { author: name, shown: v.shown, total: v.total, branches: branchViewOn() ? { shown: v.shown, total: v.total } : null, path: pathShas ? pathText : '', count: pathShas ? pathShas.size : 0 } : null;
+    return authorFilter || pathShas || lessBranches() || firstParentOn ? { author: name, shown: v.shown, total: v.total, branches: lessBranches() ? { shown: v.shown, total: v.total } : null, path: pathShas ? pathText : '', count: pathShas ? pathShas.size : 0 } : null;
   }
   function openTextview() {
     textview.render(textTree(viewOf(source.view ? source.view() : source.data).data), textScope());
   }
   function showTextview() {
     openTextview();
+    $('#textview-csv-note').textContent = '';
+    $('#textview-csv').disabled = $('#textview-dot').disabled = !source.data.commits.size;
     if (typeof el.textview.showModal === 'function') el.textview.showModal();
     else el.textview.setAttribute('open', '');
     el.textviewBody.querySelector('[tabindex="0"]')?.focus();
   }
   $('#textview-btn').addEventListener('click', showTextview);
+  /** Los commits cargados en un .csv (js/csv.js), con los filtros del grafo: los mismos que dice la nota de esta vista. */
+  $('#textview-csv').addEventListener('click', () => {
+    if (!active || !source) return;
+    const { text, count } = GB.csv.commits(viewOf(source.view ? source.view() : source.data).data, { paths: pathText && !pathShas ? new Set() : pathShas }); // una ruta que ningún commit toca no es «sin filtro»
+    const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'csv', kind: 'commits' });
+    GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+    const note = t('textview.csvDone', { n: U.fmtNum(count), file });
+    if (el.textview.open) $('#textview-csv-note').textContent = note;
+    else snapNote(note); // desde la paleta de comandos, sin la vista abierta
+  });
+  /** Lo mismo como grafo de Graphviz (js/mermaid.js, ítem 358), para dibujarlo o analizarlo fuera de aquí. */
+  $('#textview-dot').addEventListener('click', () => {
+    if (!active || !source) return;
+    const { text } = GB.mermaid.dot(viewOf(source.view ? source.view() : source.data).data);
+    const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'gv', kind: 'graphviz' });
+    GB.snapshot.download(new Blob([text], { type: 'text/vnd.graphviz;charset=utf-8' }), file);
+    const note = t('health.saved', { file });
+    if (el.textview.open) $('#textview-csv-note').textContent = note;
+    else snapNote(note);
+  });
+  let initialCommit = ''; // ?commit=<sha>: ese commit a la vista y con su ficha abierta, una vez
+  let commitTab = ''; // la pestaña del repo de ese enlace: en otra no se busca
+  /** Lleva al commit que pide la URL. Si no está dibujado, espera a las ramas que faltan traer; después lo dice. Sale de la
+      vista conjunta o de la de agentes sin cambiar la que se recuerda, y no le quita el foco a quien ya está en otra cosa. */
+  function startUrlCommit() {
+    if ((commitTab && active.key !== commitTab) || replay.active) return;
+    const sha = GB.search.bySha(graph.nodes.keys(), initialCommit);
+    if (!sha && source.more) return;
+    if (sha) {
+      const redraw = allOn; // en la vista conjunta el grafo se dibuja sin las acciones de su ficha
+      if (allOn) setAll(false, { save: false });
+      if (agentsOn) setAgentsView(false, { save: false });
+      if (redraw) drawGraph(false, true);
+      graph.focusSha(sha);
+      graph.showTip(sha, true);
+      if (!document.activeElement || document.activeElement === document.body) GB.graphShared.focusTip(graph);
+    } else feed.toast({ kind: 'other', title: i18n.msg('commit.notInView', { sha: initialCommit.slice(0, 7) }), time: Date.now() });
+    initialCommit = '';
+  }
   let initialPr = 0; // ?pr=N: la vista de ese pull request (descripción y comentarios) al abrir, una vez
   /** La vista del PR que pide la URL: una consulta (`prDetail`), en un diálogo; sin soporte de la fuente, no abre nada. */
   async function startUrlPr() {
@@ -4129,7 +5114,7 @@
         const ref = it.number ? '#' + it.number : '';
         const kind = it.kind === 'pr' ? t('project.pr') : it.kind === 'issue' ? t('project.issue') : t('project.draft');
         const meta = [kind + (ref ? ' ' + ref : ''), it.repo && it.repo.toLowerCase() !== (source.data.repo.owner + '/' + source.data.repo.name).toLowerCase() ? '\u2068' + it.repo + '\u2069' : '', it.draft ? t('project.prDraft') : '', it.state === 'closed' || it.state === 'merged' ? t('project.' + it.state) : ''].filter(Boolean).join(' · ');
-        const main = `<span class="hl-main">${U.esc(it.title || ref || '—')}</span><span class="hl-aside">${U.esc(meta)}</span>`;
+        const main = `<span class="hl-main"><bdi>${U.esc(it.title || ref || '—')}</bdi></span><span class="hl-aside">${U.esc(meta)}</span>`;
         const row = it.url ? `<a class="hl-row" href="${U.esc(U.safeUrl(it.url))}" target="_blank" rel="noopener noreferrer">${main}</a>` : `<span class="hl-row">${main}</span>`;
         const go = it.branch && loaded?.has(it.branch) ? `<button type="button" class="btn pj-go" data-col="${c}" data-go="${i}">${U.esc(t('project.goBranch', { branch: '\u2068' + it.branch + '\u2069' }))}</button>` : '';
         return `<li class="pj-item">${row}${go}</li>`;
@@ -4177,6 +5162,79 @@
   el.projectBtn.addEventListener('click', openProject);
   $('#project-close').addEventListener('click', closeProject);
 
+  /* ---------- clonar el repo a la vista o abrirlo en otro programa (ver clone.js) ---------- */
+  const cl = { dialog: $('#clone'), btn: $('#clone-btn'), out: $('#cl-out'), apps: $('#cl-apps') };
+  function openClone() {
+    const url = GB.clone.urlOf(source);
+    if (!url) return;
+    $('#cl-url').value = url;
+    $('#cl-cmd').value = GB.clone.command(url);
+    // en el marco de un anfitrión, un enlace a otro programa no puede salir: quedan la dirección y el comando
+    cl.apps.hidden = !!HOST;
+    $('#cl-links').replaceChildren(
+      ...GB.clone.apps(url).map(({ id, name, href }) => Object.assign(document.createElement('a'), { className: 'btn', id: 'cl-' + id, rel: 'noopener noreferrer', textContent: name, href })),
+    );
+    cl.out.textContent = '';
+    if (typeof cl.dialog.showModal === 'function') cl.dialog.showModal();
+    else cl.dialog.setAttribute('open', '');
+  }
+  function closeClone() {
+    if (typeof cl.dialog.close === 'function') cl.dialog.close();
+    else cl.dialog.removeAttribute('open');
+  }
+  cl.btn.addEventListener('click', openClone);
+  $('#clone-close').addEventListener('click', closeClone);
+
+  /* ---------- el código QR del repo a la vista (ver qr.js) ---------- */
+  const qrDialog = $('#qr');
+  // la hoja de compartir del equipo (ítem 325): solo donde el navegador la trae y acepta un enlace
+  const shareData = () => ({ title: `${$('#qr-name').textContent} · GraphBranch`, url: $('#qr-url').value });
+  const canShare = (data) => typeof navigator.share === 'function' && (typeof navigator.canShare !== 'function' || navigator.canShare(data));
+  $('#qr-share').addEventListener('click', async () => {
+    $('#qr-out').textContent = '';
+    const data = shareData();
+    try {
+      await navigator.share(data);
+    } catch (e) {
+      // cerrar la hoja (AbortError) o pulsar otra vez con ella abierta (InvalidStateError) no es un fallo; el de otro repo no se dice en este
+      if (!['AbortError', 'InvalidStateError'].includes(e?.name) && $('#qr-url').value === data.url) $('#qr-out').textContent = t('qr.shareFail');
+    }
+  });
+  $('#qr-btn').addEventListener('click', () => {
+    const url = active && repoLink(active);
+    const m = url && GB.qr.matrix(url);
+    if (!m) return;
+    const size = m.length + 8; // el margen claro que pide la norma: 4 módulos por lado
+    $('#qr-code').setAttribute('viewBox', `0 0 ${size} ${size}`);
+    $('#qr-code path').setAttribute('d', GB.qr.path(m));
+    $('#qr-url').value = url;
+    $('#qr-badge').value = GB.qr.badge(url);
+    $('#qr-name').textContent = nameOf(active); // en la vista conjunta no se ve cuál está activo
+    $('#qr-out').textContent = '';
+    $('#qr-share').hidden = !canShare(shareData());
+    if (typeof qrDialog.showModal === 'function') qrDialog.showModal();
+    else qrDialog.setAttribute('open', '');
+  });
+  $('#qr-close').addEventListener('click', () => (typeof qrDialog.close === 'function' ? qrDialog.close() : qrDialog.removeAttribute('open')));
+
+  // los botones de copiar de los dos diálogos: el campo que nombra `data-copy`, y el aviso en el suyo
+  const copyFrom = (out) => async (ev) => {
+    const b = ev.target.closest('.cl-copy');
+    if (!b) return;
+    const input = $('#' + b.dataset.copy);
+    out.textContent = '';
+    try {
+      await navigator.clipboard.writeText(input.value);
+      out.textContent = t('digest.copied');
+    } catch {
+      input.focus();
+      input.select(); // sin permiso del portapapeles: queda seleccionado para copiar a mano, y se dice
+      out.textContent = t('clone.copyFail');
+    }
+  };
+  cl.dialog.addEventListener('click', copyFrom(cl.out));
+  qrDialog.addEventListener('click', copyFrom($('#qr-out')));
+
   /* ---------- constelación: cada repo seguido, una galaxia (ver constellation.js) ---------- */
   const constellation = GB.constellation.mount($('#constellation-body'), {
     text: t,
@@ -4209,7 +5267,7 @@
   }
   el.constellation = $('#constellation');
   try {
-    // ?order=activity|prs|issues|stars|forks|new|name: la constelación abre ya ordenada (sin anunciarlo: no la pidió nadie con el selector)
+    // ?order=activity|prs|issues|stars|forks|new|release|name: la constelación abre ya ordenada (sin anunciarlo: no la pidió nadie con el selector)
     const order = GB.constellation.orderParam(new URLSearchParams(location.search));
     if (order) constellation.setOrder(order, false);
     // ?constellation=texto: solo los repos cuyo nombre lo contiene
@@ -4227,28 +5285,37 @@
     for (const c of data.commits?.values() || []) if (Number.isFinite(c.date) && (last === null || c.date > last)) last = c.date;
     return last;
   }
-  $('#constellation-btn').addEventListener('click', () => {
+  /** Dibuja la constelación con lo ya cargado: las pestañas y los repos sin pestaña de las listas ya pedidas. */
+  function drawConstellation() {
+    // las listas de más de 100 repos, en páginas (`curso/tarea-1-* 2`): cada una es una lista para ghostItems y submissions
+    const pages = (keys) => Object.fromEntries(keys.flatMap((k) => GB.constellation.pagesOf(ownerLists[k]).map((l, i) => [`${k} ${i + 1}`, l])));
+    const lists = pages(Object.keys(ownerLists));
     // los repos sin pestaña de las organizaciones seguidas, de su lista ya pedida: ninguna consulta nueva
-    const ghosts = GB.constellation.ghostItems(ownerLists, tabs.filter((x) => x.source).map((x) => x.key), keyOf);
+    const ghosts = GB.constellation.ghostItems(lists, tabs.filter((x) => x.source).map((x) => x.key), keyOf);
     constellationGhosts = new Map(ghosts.map((g) => [g.key, g]));
     // las entregas de las tareas seguidas (org:curso/tarea-1-*), con el último push de esa misma lista: el plazo las mide
-    const tasks = Object.fromEntries(Object.entries(ownerLists).filter(([k]) => U.parseOwner('@' + k)?.prefix));
+    const tasks = pages(Object.keys(ownerLists).filter((k) => U.parseOwner('@' + k)?.prefix));
     const subs = GB.constellation.submissions(tasks, keyOf);
-    const asSub = (it) => (subs.has(it.key) ? { ...it, sub: true, pushed: subs.get(it.key) } : it);
+    const pushes = GB.constellation.submissions(lists, keyOf); // el último push de los que están en alguna lista ya pedida
+    const asSub = (it) => (subs.has(it.key) ? { ...it, sub: true, pushed: subs.get(it.key) } : pushes.has(it.key) ? { ...it, pushed: pushes.get(it.key) } : it);
     constellation.render(
       tabs
         .filter((x) => x.source)
         .map((x) => ({
           key: x.key,
           name: nameOf(x),
+          url: x.source.data.repo?.url,
           commits: x.source.data.commits?.size || 0,
           last: lastCommitAt(x.source.data),
           branches: x.source.data.branches?.size || 0,
-          prs: Math.max(x.source.data.totalPulls || 0, x.source.data.pulls?.size || 0),
+          loaded: !!x.source.data.loaded,
+          prs: GB.constellation.openPrs(x.source.data).n,
+          prsPartial: GB.constellation.openPrs(x.source.data).partial,
           issues: GB.constellation.openIssues(x.source.data),
           stars: GB.constellation.starsOf(x.source.data),
           forks: GB.constellation.forksOf(x.source.data),
           fresh: GB.constellation.newBranches(feed.items.filter((a) => a.repo === x.key), Date.now()),
+          release: GB.digest.pending(x.source.data), // lo que falta publicar (ítem 303), con lo ya cargado
           state: x.status?.state || 'loading',
           unread: x.unread,
           active: x === active,
@@ -4256,9 +5323,88 @@
         .concat(ghosts)
         .map(asSub),
     );
+    $('#constellation-csv').disabled = !constellation.rows().items.length;
+    $('#constellation-opml').disabled = !realTabs().length;
+    $('#constellation-csv-out').textContent = '';
+    drawMore();
+  }
+  /** Un botón por cada organización (o tarea) seguida cuya lista tiene más páginas: trae la siguiente. */
+  function drawMore() {
+    const box = $('#constellation-more');
+    const had = document.activeElement?.closest?.('#constellation-more') ? document.activeElement.dataset.owner : null;
+    const keys = Object.keys(ownerMore).filter((k) => ownerMore[k].next);
+    box.hidden = !keys.length;
+    box.replaceChildren(
+      ...keys.map((k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-ghost';
+        b.dataset.owner = k;
+        b.textContent = t('constellation.more', { owner: iso(k) });
+        b.addEventListener('click', () => moreOf(k, b));
+        return b;
+      }),
+    );
+    if (had) [...box.children].find((b) => b.dataset.owner === had)?.focus();
+  }
+  /** La página siguiente de la lista de `key` (100 más, una consulta): sus repos son galaxias tenues, sin cargar nada
+      de cada uno, y quedan vistos, así la renovación no los abre como repos nuevos. */
+  async function moreOf(key, btn) {
+    const more = ownerMore[key];
+    if (!more?.next || btn.getAttribute('aria-busy') === 'true') return;
+    const { owner, prefix = '' } = U.parseOwner('@' + key);
+    const out = $('#constellation-more-out');
+    out.textContent = '';
+    btn.setAttribute('aria-busy', 'true'); // sin `disabled`: el foco se queda en él
+    let list;
+    try {
+      list = await GB.GitHubSource.ownerRepos(owner, { token: GB.GitHubSource.tokenFor(owner, settings.token, settings.accounts), apiUrl: API_URL, prefix, next: more.next });
+    } catch (err) {
+      out.textContent = i18n.text(err.msg || err.message);
+      return;
+    } finally {
+      btn.removeAttribute('aria-busy');
+    }
+    if (ownerMore[key] !== more) return; // se dejó de seguir mientras llegaba
+    const before = new Set((ownerLists[key] || []).map((p) => p.name));
+    const fresh = list.filter((p) => !before.has(p.name));
+    ownerLists[key] = GB.constellation.mergeList(ownerLists[key] || [], list);
+    more.next = list.next || '';
+    more.deep = true;
+    followedOwners[key] = [...new Set([...(followedOwners[key] || []), ...fresh.map((p) => p.name)])].slice(0, OWNER_SEEN_MAX);
+    saveOwners();
+    if (!el.constellation.hasAttribute('open')) return; // se cerró mientras llegaba: al abrirla estarán
+    const mine = document.activeElement === btn;
+    drawConstellation();
+    out.textContent = t('constellation.moreDone', { n: U.fmtNum(fresh.length), owner: iso(key) });
+    // sin más páginas el botón ya no está: el foco sigue en lo que trajo
+    if (mine && !more.next) {
+      const first = fresh.map((p) => keyOf(p)).find((k) => constellationGhosts.has(k));
+      ([...$('#constellation-body').children].find((g) => g.dataset.key === first) || $('#constellation-close')).focus();
+    }
+  }
+  $('#constellation-btn').addEventListener('click', () => {
+    $('#constellation-more-out').textContent = '';
+    drawConstellation();
     if (typeof el.constellation.showModal === 'function') el.constellation.showModal();
     else el.constellation.setAttribute('open', '');
     ($('#constellation-body .cs-gx[aria-current]') || $('#constellation-body .cs-gx'))?.focus();
+  });
+  // los repos que se ven, en su orden, en un .csv (js/csv.js): sin consultas
+  $('#constellation-csv').addEventListener('click', () => {
+    const { items, late } = constellation.rows();
+    const { text, count } = GB.csv.repos(items, { late });
+    const file = GB.snapshot.fileName('repos', { ext: 'csv' });
+    GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+    $('#constellation-csv-out').textContent = t('constellation.csvDone', { n: U.fmtNum(count), file });
+  });
+  // los releases de los repos seguidos, para un lector de noticias (js/opml.js, ítem 316): sin consultas
+  $('#constellation-opml').addEventListener('click', () => {
+    const list = realTabs().map((x) => ({ name: savedName(x), url: x.source.data?.repo?.url, host: x.source.host, private: x.source.data?.repo?.private }));
+    const { text, count, left } = GB.opml.releases(list, 'GraphBranch: releases');
+    const file = GB.snapshot.fileName('releases', { ext: 'opml' });
+    if (count) GB.snapshot.download(new Blob([text], { type: 'text/x-opml;charset=utf-8' }), file);
+    $('#constellation-csv-out').textContent = [count ? t('constellation.csvDone', { n: U.fmtNum(count), file }) : '', left ? t('constellation.opmlLeft', { n: U.fmtNum(left) }) : ''].filter(Boolean).join(' ');
   });
   $('#constellation-close').addEventListener('click', () => el.constellation.close?.() ?? el.constellation.removeAttribute('open'));
 
@@ -4299,11 +5445,16 @@
           const b = cmdBtn(a);
           // plegar el panel de actividad solo tiene sentido con el panel al lado del grafo (en una columna va debajo)
           if (a.id === 'feedFold' && !matchMedia('(min-width: 861px)').matches) return false;
+          // los commits en .csv son de un repo: no en la vista de todos, ni antes de que cargue
+          if (a.id === 'csv') return !allOn && !!source?.data.commits.size;
+          // guardar la imagen o el SVG, solo con el grafo a la vista (no en la de todos ni en la de agentes)
+          if ((a.id === 'snap' || a.id === 'svg' || a.id === 'pip') && (allOn || agentsOn)) return false;
           return !!b && !b.disabled && !b.closest('[hidden]');
         },
         run: (a) => cmdBtn(a)?.click(),
+        extra: () => otherProfiles().map((p) => ({ id: `profile:${p.id}`, kind: 'profile', profile: p.id, label: t('profile.to', { name: p.name }) })),
         targets: (q) => GB.cmdk.jumpTargets(source.data, q),
-        jump: (j) => (j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
+        jump: (j) => (j.kind === 'profile' ? useProfile(j.profile) : j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
       }
     );
     document.addEventListener('keydown', (ev) => {
@@ -4360,11 +5511,11 @@
   function branchViewStatus() {
     const on = branchViewOn();
     branchViewReset.hidden = !on;
-    const { shown, total } = viewOf(source.view ? source.view() : source.data);
+    const { shown, total } = viewOf(source.view ? source.view() : source.data, true);
     $('#branch-view-status').textContent = on ? t('branchview.status', { n: shown, total }) : '';
   }
   branchViewReset.addEventListener('click', () => {
-    setBranchView({ hidden: [], solo: '' });
+    setBranchView({ hidden: [], solo: '', folded: [] });
     graphAuthor.focus(); // el botón se esconde: el foco no se pierde
   });
   const columnsEl = $('#graph-columns');
@@ -4579,6 +5730,12 @@
 
   /* ---------- estado de conexión ---------- */
 
+  /** Un repo que no llegó a cargar. Sin commits no es un fallo: el aviso de repo vacío, no la tarjeta con «Reintentar». */
+  function showFailure(s) {
+    if (s.error?.kind === 'empty') showOverlay('empty');
+    else showOverlay('error', s.message, s.nextAt == null);
+  }
+
   function onStatus(tab, s) {
     const changed = tab.status?.state !== s.state;
     tab.status = s;
@@ -4587,10 +5744,7 @@
     if (tab !== active) return;
     status = s;
     if (s.state === 'error' && !source.data.loaded) {
-      const fatal = s.nextAt == null;
-      // un repo sin commits no es un fallo: el aviso de repo vacío, no la tarjeta de error con «Reintentar»
-      if (s.error?.kind === 'empty') showOverlay('empty');
-      else showOverlay('error', s.message, fatal);
+      showFailure(s);
     }
     renderStatus();
   }
@@ -4656,7 +5810,7 @@
     } else if (kind === 'empty') {
       o.innerHTML = `<div class="ov-card"><p class="ov-title">${U.esc(t('overlay.empty.title'))}</p><p>${U.esc(t('overlay.empty.body'))}</p></div>`;
     } else {
-      const settingsOk = fatal && !HOST && !['huggingface', 'gerrit'].includes(source?.host); // el Hub de Hugging Face y Gerrit no tienen token en Ajustes: no hay nada que cambiar ahí
+      const settingsOk = fatal && !HOST && source?.host !== 'gerrit'; // Gerrit no tiene token en Ajustes: no hay nada que cambiar ahí
       o.innerHTML = `<div class="ov-card" role="alert">
           <p class="ov-title">${U.esc(t('overlay.error.title'))}</p>
           <p>${U.esc(i18n.text(message))}</p>
@@ -4681,7 +5835,7 @@
       showOverlay('loading', i18n.msg('status.retrying'));
       source.refreshNow();
     } else if (action === 'demo') startDemo();
-    else if (action === 'settings') openSettings({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, bitbucket: el.bitbucketTokenInput, bitbucketdc: el.bbdcTokenInput, forgejo: el.forgeTokenInput, azure: el.azureTokenInput }[source?.host] || el.tokenInput);
+    else if (action === 'settings') openSettings({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, bitbucket: el.bitbucketTokenInput, bitbucketdc: el.bbdcTokenInput, forgejo: el.forgeTokenInput, azure: el.azureTokenInput, huggingface: el.hfTokenInput }[source?.host] || el.tokenInput);
   });
 
   /* ---------- controles ---------- */
@@ -4695,6 +5849,7 @@
     connectRepo(el.repoInput.value);
   });
   el.repoInput.addEventListener('input', () => el.repoInput.setCustomValidity(''));
+  for (const type of ['input', 'blur']) el.profileName.addEventListener(type, () => el.profileName.setCustomValidity('')); // que no frene guardar los demás ajustes
   el.demoBtn.addEventListener('click', startDemo);
   el.mineBtn.addEventListener('click', () => connectAccount());
   /** «Mis repos», solo con un token de GitHub: sin él, GitHub no dice de quién es uno (en el anfitrión el token es suyo). */
@@ -4725,6 +5880,7 @@
   /** Pausa: no llegan novedades y tampoco se mueve nada solo (giro, director, fondo, Replay de ambiente). */
   function setPaused(v) {
     paused = v;
+    if (v) voice?.stop();
     setPressed(el.pauseBtn, v);
     setPressed(el.tvPause, v);
     renderPause();
@@ -4798,6 +5954,8 @@
   el.fullscreenBtn.addEventListener('click', toggleFullscreen);
   el.replayBtn.addEventListener('click', toggleReplay);
   el.snapBtn.addEventListener('click', saveImage);
+  el.svgBtn.addEventListener('click', saveSvg);
+  el.pipBtn.addEventListener('click', togglePip);
   el.mermaidBtn.addEventListener('click', copyMermaid);
   el.flyBtn.addEventListener('click', () => graph3d?.flight?.toggle());
   setPressed(el.galaxyBtn, !!graph3d?.galaxy);
@@ -4919,6 +6077,7 @@
     if (on) $('#more-menu').open = false; // el modo TV esconde la barra: el menú «Más» no queda abierto detrás
     if (tv.on === on) return;
     tv.on = on;
+    voice?.stop();
     const root = document.documentElement;
     // el botón TV (en la barra que el modo esconde) o el de salir (en la barra del modo) tenía el foco
     const lostFocus = (on ? [el.tvBtn, el.allTvBtn] : [el.tvBar]).some((b) => b.contains(document.activeElement));
@@ -5039,11 +6198,13 @@
   el.tvSound.addEventListener('click', () => {
     feed.sound = !feed.sound; // solo mientras dura el modo TV: no cambia la preferencia guardada
     if (feed.sound) feed.synth.preview();
+    else voice?.stop();
     setPressed(el.tvSound, feed.sound);
     setPressed(el.soundBtn, feed.sound);
     graph3d?.gx?.pokeAmbience();
   });
   window.addEventListener('resize', tvScale);
+  window.addEventListener('resize', wideAgents);
   document.addEventListener('visibilitychange', () => !document.hidden && lockScreen());
   // en segundo plano no hay cuadros que bajen los zumbidos (el motor del vuelo y el del espacio): se
   // callan al ocultarse y se vuelven a pedir al volver. Los avisos de actividad siguen sonando.
@@ -5120,11 +6281,11 @@
     q3d = level;
     if (q3d !== '2d') {
       try {
-        graph3d = make3d(q3d);
+        if (fit3d()) graph3d = make3d(q3d);
       } catch (err) {
         console.warn('La vista 3D no está disponible:', err);
-        q3d = '2d';
       }
+      if (!graph3d) q3d = '2d';
     }
     director = graph3d?.director || null;
     if (graph3d) {
@@ -5138,7 +6299,7 @@
       if (active) graph3d.world?.load(active.key);
       director?.setTV(!!old.director?.tv);
       director?.setOn(!!old.director?.on);
-      if (lastRender && !replay.active) graph3d.update(lastRender.L, liveCtx(lastRender.data, true));
+      if (lastRender && !replay.active) graph3d.update(lastRender.L, withFolds(liveCtx(lastRender.data, true)));
       paintAgentGraph(lastRender?.data);
     }
     el.view3d.disabled = !graph3d;
@@ -5173,15 +6334,23 @@
     el.codebergTokenInput.value = settings.codebergToken;
     el.bitbucketTokenInput.value = settings.bitbucketToken;
     el.azureTokenInput.value = settings.azureToken;
+    el.hfTokenInput.value = settings.hfToken;
     el.bbdcTokenInput.value = settings.bbdcToken;
     el.forgeTokenInput.value = settings.forgeToken;
     renderAccountRows(settings.accounts);
+    renderProfiles();
     for (const [input, toggle] of tokenFields) {
       input.type = 'password';
       toggle.textContent = t('settings.show');
     }
     el.depth.value = settings.depth;
     el.marks.checked = settings.marks;
+    el.cvd.checked = settings.cvd;
+    el.voice.checked = voiceOn;
+    showVoice();
+    el.quietFrom.value = quietHours?.from || '';
+    el.quietTo.value = quietHours?.to || '';
+    pairQuiet();
     // el sitio de Jira es del repo a la vista (ítem 244): sin repo, el campo no se ve
     el.jiraField.hidden = !active || allOn;
     el.jiraRepo.textContent = active && !allOn ? nameOf(active) : '';
@@ -5189,6 +6358,7 @@
     errorReports.show();
     for (const f of hookFields) {
       f.input.value = hookUrls[f.service];
+      f.warn();
       f.state.textContent = '';
       const on = GB.hooks.chosen(hookPrefs, f.service);
       for (const box of f.boxes) box.checked = on.includes(box.dataset.event);
@@ -5260,6 +6430,98 @@
     el.accountAdd.hidden = el.accountsList.children.length >= GB.GitHubSource.MAX_ACCOUNTS;
   }
 
+  /* Los perfiles en Ajustes: uno por fila, con su nombre (se cambia ahí mismo) y, menos el que está en uso, «Usar» y
+     «Quitar». Todo vale al momento, sin «Guardar»: elegir o crear uno guarda lo de ahora y recarga la página con lo suyo. */
+  const otherProfiles = () => {
+    const state = PROFILES ? GB.profiles.read(U.store) : null;
+    return state ? state.list.filter((p) => p.id !== state.active) : [];
+  };
+  const profileNote = (key, params) => (el.profilesStatus.textContent = key ? t(key, params) : '');
+
+  /** Guarda el cambio y abre el otro perfil; sin sitio donde guardarlo, no cambia nada y lo dice. */
+  function goToProfile(next) {
+    if (!next) return;
+    if (!GB.profiles.commit(U.store, next.state, next.live)) {
+      if (el.dialog.open) profileNote('profile.full');
+      else feed.toast({ kind: 'other', title: i18n.msg('profile.full'), time: Date.now() });
+      return;
+    }
+    leaving = true;
+    location.replace(GB.profiles.urlFor(location.href));
+  }
+  // siempre sobre lo guardado ahora, no sobre lo de esta ventana: otra pudo cambiar el perfil, y las claves de siempre son del suyo
+  const useProfile = (id) => goToProfile(GB.profiles.change(GB.profiles.read(U.store), GB.profiles.now(U.store), id));
+  function addProfile() {
+    const name = el.profileName.value.trim();
+    el.profileName.setCustomValidity(name ? '' : t('profile.needName')); // el globo del navegador lo dice y el lector de pantalla lo lee
+    if (!name) return el.profileName.reportValidity();
+    goToProfile(GB.profiles.create(GB.profiles.read(U.store), GB.profiles.now(U.store), { id: 'p' + Date.now().toString(36), name, first: t('profile.first') }));
+  }
+
+  function renderProfiles() {
+    el.profilesBox.hidden = !PROFILES;
+    if (!PROFILES) return;
+    const state = GB.profiles.read(U.store);
+    profileNote('');
+    el.profileName.value = '';
+    el.profileName.disabled = el.profileAdd.disabled = (state?.list.length || 0) >= GB.profiles.MAX;
+    el.profilesList.hidden = !state;
+    el.profilesList.replaceChildren(
+      ...(state?.list || []).map((p) => {
+        const inUse = p.id === state.active;
+        const row = document.createElement('li');
+        row.className = 'field-row';
+        row.innerHTML = `<input class="profile-rename" type="text" autocomplete="off" maxlength="${GB.profiles.NAME_MAX}">
+          <button type="button" class="btn btn-ghost profile-use"></button>
+          ${inUse || p.main ? '' : '<button type="button" class="btn btn-ghost profile-remove"></button>'}`;
+        const [name, use, drop] = row.children;
+        name.value = p.name;
+        name.setAttribute('aria-label', t('profile.name'));
+        use.textContent = t(inUse ? 'profile.current' : 'profile.use');
+        use.disabled = inUse;
+        use.setAttribute('aria-label', `${use.textContent}: ${p.name}`);
+        name.addEventListener('change', () => {
+          const old = GB.profiles.read(U.store);
+          if (old && !GB.profiles.commit(U.store, GB.profiles.rename(old, p.id, name.value))) profileNote('profile.full');
+          p.name = GB.profiles.read(U.store)?.list.find((x) => x.id === p.id)?.name || p.name;
+          name.value = p.name;
+          use.setAttribute('aria-label', `${use.textContent}: ${p.name}`);
+          drop?.setAttribute('aria-label', `${drop.textContent}: ${p.name}`);
+        });
+        use.addEventListener('click', () => useProfile(p.id));
+        if (drop) {
+          drop.textContent = t('settings.accountRemove');
+          drop.setAttribute('aria-label', `${drop.textContent}: ${p.name}`);
+          drop.addEventListener('click', () => {
+            if (!window.confirm(t('profile.confirm', { name: p.name }))) return;
+            const old = GB.profiles.read(U.store);
+            if (old) GB.profiles.commit(U.store, GB.profiles.remove(old, p.id));
+            renderProfiles();
+            el.profileName.focus(); // la fila con el foco ya no está
+          });
+        }
+        return row;
+      }),
+    );
+  }
+  el.profileAdd.addEventListener('click', addProfile);
+  // Intro en un nombre no es «Guardar Ajustes»: crea el perfil, o deja el nombre puesto
+  el.profilesBox.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
+    ev.preventDefault();
+    if (ev.target === el.profileName) addProfile();
+    else ev.target.blur();
+  });
+  // otra ventana cambió de perfil: esta deja de guardar, y su dirección ya no arrastra sus repos al recargar
+  let staleSaid = false;
+  if (PROFILES)
+    addEventListener('storage', (ev) => {
+      if ((ev.key !== null && !ev.key.endsWith(':profiles')) || leaving || staleSaid || ownsFollowed()) return;
+      staleSaid = true;
+      setUrlRepos([]);
+      feed.toast({ kind: 'other', title: i18n.msg('profile.stale'), time: Date.now() });
+    });
+
   el.accountAdd.addEventListener('click', () => {
     const rows = readAccountRows();
     renderAccountRows([...rows, { owner: '', token: '' }], rows.length);
@@ -5269,7 +6531,7 @@
   const hookFields = !desktop
     ? []
     : GB.hooks.SERVICES.map((service) => {
-        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost' }[service];
+        const name = { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', mattermost: 'Mattermost', googlechat: 'Google Chat', matrix: 'Matrix (hookshot)', ntfy: 'ntfy', gotify: 'Gotify', zulip: 'Zulip' }[service];
         const row = document.createElement('div');
         row.className = 'field hook';
         const events = GB.hooks.EVENTS.map(
@@ -5278,15 +6540,19 @@
         row.innerHTML = `
           <label for="hook-${service}">${U.esc(t('settings.webhook', { service: name }))} <span class="opt">${U.esc(t('settings.optional'))}</span></label>
           <div class="field-row">
-            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…' }[service]}">
+            <input id="hook-${service}" type="password" autocomplete="off" spellcheck="false" placeholder="${{ slack: 'https://hooks.slack.com/services/…', discord: 'https://discord.com/api/webhooks/…', teams: 'https://….logic.azure.com/workflows/…', mattermost: 'https://mattermost.example.com/hooks/…', googlechat: 'https://chat.googleapis.com/v1/spaces/…/messages?key=…&token=…', matrix: 'https://matrix.example.com/webhook/…', ntfy: 'https://ntfy.sh/…', gotify: 'https://gotify.example.com/message?token=…', zulip: 'https://example.zulipchat.com/api/v1/external/slack_incoming?api_key=…&stream=…' }[service]}">
             <button type="button" class="btn btn-ghost hook-toggle"></button>
             <button type="button" class="btn btn-ghost hook-test">${U.esc(t('settings.hooksTest'))}</button>
           </div>
           <div class="hook-events">${events}</div>
+          ${service === 'ntfy' ? `<p class="hook-warn" id="hook-guess" role="status"></p>` : ''}
           <span class="hook-state" role="status"></span>`;
         el.hooksList.append(row);
         el.hooksBox.hidden = false;
         const field = { service, input: row.querySelector('input[type=password]'), toggle: row.querySelector('.hook-toggle'), state: row.querySelector('.hook-state'), boxes: [...row.querySelectorAll('[data-event]')] };
+        const guess = row.querySelector('.hook-warn');
+        field.warn = () => guess && (guess.textContent = GB.hooks.guessable(field.input.value) ? t('settings.hooksGuess') : '');
+        field.input.addEventListener('change', field.warn); // al salir del campo: a medio escribir, todo tema es corto
         row.querySelector('.hook-test').addEventListener('click', async () => {
           const url = field.input.value.trim();
           field.state.textContent = '';
@@ -5443,6 +6709,7 @@
     [el.codebergTokenInput, el.codebergTokenToggle],
     [el.bitbucketTokenInput, el.bitbucketTokenToggle],
     [el.azureTokenInput, el.azureTokenToggle],
+    [el.hfTokenInput, el.hfTokenToggle],
     [el.bbdcTokenInput, el.bbdcTokenToggle],
     [el.forgeTokenInput, el.forgeTokenToggle],
     ...hookFields.map((f) => [f.input, f.toggle]),
@@ -5465,10 +6732,14 @@
     el.codebergTokenInput.value = '';
     el.bitbucketTokenInput.value = '';
     el.azureTokenInput.value = '';
+    el.hfTokenInput.value = '';
     el.bbdcTokenInput.value = '';
     el.forgeTokenInput.value = '';
     renderAccountRows([]);
-    for (const f of hookFields) f.input.value = '';
+    for (const f of hookFields) {
+      f.input.value = '';
+      f.warn();
+    }
     el.tokenInput.focus();
   });
   el.settingsForm.addEventListener('submit', (ev) => {
@@ -5479,6 +6750,7 @@
     settings.codebergToken = el.codebergTokenInput.value.trim();
     settings.bitbucketToken = el.bitbucketTokenInput.value.trim();
     settings.azureToken = el.azureTokenInput.value.trim();
+    settings.hfToken = el.hfTokenInput.value.trim();
     if (BITBUCKET_URL) settings.bbdcToken = el.bbdcTokenInput.value.trim(); // sin servidor elegido, el campo no se ve y lo guardado queda como está
     if (FORGE_URL) settings.forgeToken = el.forgeTokenInput.value.trim();
     const accountsStored = GB.GitHubSource.packAccounts(readAccountRows()); // una fila sin dueño o sin token no es una cuenta
@@ -5487,6 +6759,17 @@
     const forgeStored = GB.CodebergSource.pack(settings.forgeToken, FORGE_URL) || null;
     settings.depth = Math.max(10, Math.min(100, Number(el.depth.value) || 40));
     settings.marks = el.marks.checked;
+    const voiceChanged = !!voice && el.voice.checked !== voiceOn;
+    if (voiceChanged) {
+      voiceOn = el.voice.checked;
+      U.store.set('voice', voiceOn || null);
+      if (voiceOn) voice.say([{ text: t('settings.voiceSample') }]);
+      else voice.stop();
+    }
+    const quietBefore = JSON.stringify(quietHours);
+    quietHours = el.quietFrom.value && el.quietTo.value ? { from: el.quietFrom.value, to: el.quietTo.value } : null;
+    const quietChanged = JSON.stringify(quietHours) !== quietBefore;
+    if (quietChanged) U.store.set('quiet', quietHours);
     if (desktop) {
       const failed = (err) => console.error('No se pudo guardar el token:', err);
       desktop.setToken(settings.token).then(showTokenWhere, failed);
@@ -5494,6 +6777,7 @@
       desktop.setToken(settings.codebergToken, 'codeberg').catch(failed);
       desktop.setToken(settings.bitbucketToken, 'bitbucket').catch(failed);
       desktop.setToken(settings.azureToken, 'azure').catch(failed);
+      desktop.setToken(settings.hfToken, 'huggingface').catch(failed);
       if (BITBUCKET_URL) desktop.setToken(bbdcStored || '', 'bitbucketdc').catch(failed);
       if (FORGE_URL) desktop.setToken(forgeStored || '', 'forgejo').catch(failed);
       desktop.setToken(accountsStored, 'github2').catch(failed);
@@ -5503,12 +6787,16 @@
       U.secret.set('codebergToken', settings.codebergToken || null);
       U.secret.set('bitbucketToken', settings.bitbucketToken || null);
       U.secret.set('azureToken', settings.azureToken || null);
+      U.secret.set('hfToken', settings.hfToken || null);
       if (BITBUCKET_URL) U.secret.set('bbdcToken', bbdcStored);
       if (FORGE_URL) U.secret.set('forgeToken', forgeStored);
       U.secret.set('account2', accountsStored || null);
     }
     U.store.set('depth', settings.depth);
     U.store.set('marks', settings.marks ? null : false);
+    settings.cvd = el.cvd.checked;
+    U.store.set('cvd', settings.cvd ? true : null);
+    showCvd();
     for (const f of hookFields) {
       hookUrls[f.service] = f.input.value.trim();
       hookPrefs[f.service] = f.boxes.filter((b) => b.checked).map((b) => b.dataset.event);
@@ -5527,9 +6815,12 @@
     // se reconecta lo que cambió: un token de GitLab nuevo no gasta la cuota de GitHub. Si no cambió
     // nada, todo, como dice el botón
     const changed = (tab) =>
-      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
-    if (realTabs().length) reconnectAll(realTabs().some(changed) ? changed : undefined);
-    else el.tokenBanner.hidden = true;
+      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: settings.hfToken !== before.hfToken, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
+    // encender la voz, elegir las horas o los colores no pide nada
+    const quietly = voiceChanged || quietChanged || settings.cvd !== before.cvd;
+    if (quietly && !realTabs().some(changed) && settings.token === before.token) return;
+    if (realTabs().length && (realTabs().some(changed) || !quietly)) reconnectAll(realTabs().some(changed) ? changed : undefined);
+    else if (!realTabs().length) el.tokenBanner.hidden = true;
     // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida
     if (!settings.token) U.store.set('mine', null);
     else if (settings.token !== before.token) connectAccount({ auto: true });
@@ -5543,7 +6834,8 @@
     el.codebergTokenWhere.dataset.i18n = keychain ? 'settings.codebergTokenWhereKeychain' : 'settings.codebergTokenWherePlain';
     el.bitbucketTokenWhere.dataset.i18n = keychain ? 'settings.bitbucketTokenWhereKeychain' : 'settings.bitbucketTokenWherePlain';
     el.azureTokenWhere.dataset.i18n = keychain ? 'settings.azureTokenWhereKeychain' : 'settings.azureTokenWherePlain';
-    for (const note of [el.tokenWhere, el.gitlabTokenWhere, el.codebergTokenWhere, el.bitbucketTokenWhere, el.azureTokenWhere]) note.textContent = t(note.dataset.i18n);
+    el.hfTokenWhere.dataset.i18n = keychain ? 'settings.hfTokenWhereKeychain' : 'settings.hfTokenWherePlain';
+    for (const note of [el.tokenWhere, el.gitlabTokenWhere, el.codebergTokenWhere, el.bitbucketTokenWhere, el.azureTokenWhere, el.hfTokenWhere]) note.textContent = t(note.dataset.i18n);
     bbdcWhere = keychain ? 'settings.bbdcTokenWhereKeychain' : 'settings.bbdcTokenWherePlain';
     renderBbdcField();
     renderForgeField();
@@ -5582,6 +6874,7 @@
     settings.codebergToken = (await desktop.getToken('codeberg')).token;
     settings.bitbucketToken = (await desktop.getToken('bitbucket')).token;
     settings.azureToken = (await desktop.getToken('azure')).token;
+    settings.hfToken = (await desktop.getToken('huggingface')).token;
     if (BITBUCKET_URL) settings.bbdcToken = GB.BitbucketServerSource.unpack((await desktop.getToken('bitbucketdc')).token, BITBUCKET_URL);
     if (FORGE_URL) settings.forgeToken = GB.CodebergSource.unpack((await desktop.getToken('forgejo')).token, FORGE_URL);
     settings.accounts = GB.GitHubSource.unpackAccounts((await desktop.getToken('github2')).token);
@@ -5617,6 +6910,7 @@
 
   /* al cambiar de idioma se vuelve a dibujar todo lo que tiene texto (lo estático ya lo tradujo i18n.apply) */
   i18n.onChange(() => {
+    voice?.stop(); // lo que esperaba está en el idioma de antes
     feed.setBaseTitle(pageTitle(source?.data.repo)); // i18n.apply acaba de traducir el <title>: vuelve el del repo, con su contador
     setRecUI(!!recorder);
     sendDesktopLabels();
@@ -5626,6 +6920,7 @@
     renderWebglNote();
     for (const [input, toggle] of tokenFields) showToggle(input, toggle);
     labelAccountRows();
+    if (el.dialog.open) renderProfiles();
     renderBbdcField();
     renderForgeField();
     el.repoInput.setCustomValidity('');
@@ -5661,7 +6956,7 @@
   let urlRepos = [];
   let initialTV = false;
   let initialReplay = null; // ?replay=2026-09-01..2026-09-14&title=…: arranca el Replay con ese tramo en cuanto hay historia
-  let initialPractice = null; // ?practice=3 o ?practice=<código>: un ejercicio de Aprender git, de la lista o de quien enseña
+  let initialPractice = null; // ?practice=3, ?practice=next o ?practice=<código>: un ejercicio de Aprender git, de la lista, el próximo o de quien enseña
   let initialAll = null; // ?all=1 o ?all=0: la vista conjunta al abrir (sin decirlo, la que se recuerda)
   try {
     const q0 = new URLSearchParams(location.search);
@@ -5693,7 +6988,9 @@
         /* algunos visores no permiten cambiar la URL */
       }
     }
-    initialPractice = !EMBED && q.has('practice') ? GB.gitsim.decodeExercise(q.get('practice').trim()) : null;
+    // ?practice=next: el primer ejercicio sin resolver, como el botón (el acceso directo del ícono de la app instalada)
+    const exercise = EMBED ? '' : (q.get('practice') || '').trim();
+    initialPractice = exercise === 'next' ? {} : exercise ? GB.gitsim.decodeExercise(exercise) : null;
     if (initialPractice) initialPractice.solution = q.get('solution') === '1'; // ?solution=1: muestra la solución propuesta, si el ejercicio la trae
     initialReplay = GB.Replay.paramsOf(q);
     initialPath = EMBED ? '' : GB.search.pathParam(q);
@@ -5703,6 +7000,7 @@
     initialQuery = EMBED ? '' : GB.search.queryParam(q);
     initialText = !EMBED && GB.textview.openParam(q);
     initialPr = EMBED ? 0 : GB.search.prParam(q);
+    initialCommit = EMBED ? '' : GB.search.commitParam(q);
     wantProject = EMBED ? null : GB.project.param(q); // ?project=dueño/N: el tablero de ese GitHub Project, junto al grafo
     initialProject = !!wantProject;
     el.projectBtn.hidden = !wantProject;
@@ -5718,7 +7016,7 @@
   /** Sigue los repos guardados y los de la URL; muestra el de la URL, el último que se miraba o el primero. */
   function start() {
     renderMineBtn();
-    wantAll = !EMBED && !HOST && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
+    wantAll = !EMBED && !HOST && !initialCommit && (initialAll ?? (!initialTV && !initialAgents && U.store.get('all', false) === true)); // con ?tv=1 o ?agents=, que la vista conjunta taparía, solo si la URL lo pide
     // en el anfitrión, solo los de ?repo=: nada de lo guardado en este navegador
     const saved = HOST ? null : U.store.get('repos', null);
     const shown = HOST ? null : U.store.get('repo', null);
@@ -5732,6 +7030,7 @@
     for (const p of [...repos.values()].slice(0, MAX_REPOS)) addTab(sourceFor(p));
     const want = parse(urlRepos[0]) || parse(shown);
     const first = (want && tabs.find((x) => x.key === keyOf(want))) || tabs[0];
+    if (initialCommit && first) commitTab = first.key;
     if (!first) startDemo();
     else {
       startTab(first);

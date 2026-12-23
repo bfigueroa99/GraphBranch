@@ -68,9 +68,9 @@
   }
 
   /** Los grupos del Launchpad, en el orden en que se muestran. */
-  const PR_GROUPS = ['draft', 'failing', 'approved', 'waiting'];
+  const PR_GROUPS = ['draft', 'conflict', 'failing', 'approved', 'waiting'];
 
-  const PR_GROUP_KEY = { draft: 'all.prs.draft', failing: 'all.prs.failing', approved: 'all.prs.approved', waiting: 'all.prs.waiting', issues: 'all.issues.title' };
+  const PR_GROUP_KEY = { draft: 'all.prs.draft', conflict: 'all.prs.conflict', failing: 'all.prs.failing', approved: 'all.prs.approved', waiting: 'all.prs.waiting', issues: 'all.issues.title' };
 
   /** El grupo de los issues abiertos, después de los de PRs. */
   const ISSUE_GROUP = 'issues';
@@ -127,9 +127,11 @@
     return out;
   }
 
-  /** En qué grupo cae un PR abierto: borrador, checks en rojo, aprobado o esperando revisión (en ese orden de prioridad). */
+  /** En qué grupo cae un PR abierto: borrador, con conflictos con su base (ítem 268), checks en rojo, aprobado o
+      esperando revisión (en ese orden de prioridad). */
   function prGroup(p) {
     if (p.draft) return 'draft';
+    if (p.conflict) return 'conflict';
     if (p.ci === 'failure') return 'failing';
     if (p.review === 'approved') return 'approved';
     return 'waiting';
@@ -215,6 +217,8 @@
           // en la cola de fusión (ítem 231): su lugar y su estado, sin la hora estimada, que cambia en cada ciclo y
           // repintaría el Launchpad (y le quitaría el foco) sin que nada cambie a la vista
           ...(p.queue && Number.isInteger(p.queue.position) ? { queue: { position: p.queue.position, state: p.queue.state || null } } : {}),
+          ...(p.closes ? { closes: GB.U.prCloses(p.closes) } : {}), // ítem 283
+          ...(p.size ? { size: GB.U.prSize(p.size.add, p.size.del, p.size.files) } : {}), // ítem 254
         });
       }
       for (const i of e.issues || []) {
@@ -299,7 +303,7 @@
         onDiff: (sha) => opts.onDiff(it.key, sha),
         diffing: () => !!opts.diffing?.(),
       });
-      card.graph.svg.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
+      card.graph.wrap.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
       return card;
     }
 
@@ -315,7 +319,7 @@
       setText(card.ui.badge, it.badge || '');
       card.ui.badge.hidden = !it.badge;
       card.ui.badge.classList.toggle('demo', !!it.demo);
-      card.graph.svg.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
+      card.graph.wrap.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
     }
 
     /** Las tarjetas que corresponden a `items` ([{ key, name, state, stateText, badge, demo }]), en ese orden:
@@ -504,7 +508,13 @@
           // en la cola de fusión (ítem 231): su lugar y, si GitHub lo dice, su estado, también en el nombre accesible
           const queue = it.queue ? [t('pr.queue', { pos: num(it.queue.position) }), QUEUE_STATES.includes(it.queue.state) ? t(`pr.queueState.${it.queue.state}`) : ''].filter(Boolean).join(' · ') : '';
           if (queue) b.append(mk('span', 'ap-queue', queue));
-          const label = [t(it.issue ? 'all.issues.open' : 'all.prs.open', { num: it.number, repo: it.repo, title: GB.U.truncate(it.title, 80) }), role, queue].filter(Boolean).join('. ');
+          // su tamaño (ítem 254): líneas sumadas y quitadas, y archivos, también en el nombre accesible
+          const size = it.size ? t('pr.size', { size: GB.U.prSizeText(it.size) }) : '';
+          if (size) b.append(mk('span', 'ap-size', size));
+          // los issues que cierra (ítem 283), solo por su número: el título está en la ficha de su rama
+          const closes = it.closes ? t('pr.closes', { list: GB.U.prClosesText(it.closes) }) : '';
+          if (closes) b.append(mk('span', 'ap-size', closes));
+          const label = [t(it.issue ? 'all.issues.open' : 'all.prs.open', { num: it.number, repo: it.repo, title: GB.U.truncate(it.title, 80) }), role, queue, size, closes].filter(Boolean).join('. ');
           b.setAttribute('aria-label', label);
           b.title = label;
           if (it.issue) {

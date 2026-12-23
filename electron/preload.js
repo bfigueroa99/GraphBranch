@@ -6,7 +6,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('GBDesktop', {
-  /** El token de `service` ('github', 'gitlab', 'codeberg', 'bitbucket', 'bitbucketdc', el de un Bitbucket propio, o 'azure') → { token, where }: where es 'keychain' (cifrado con
+  /** El token de `service` ('github', 'gitlab', 'codeberg', 'bitbucket', 'bitbucketdc', el de un Bitbucket propio, 'azure' o 'huggingface') → { token, where }: where es 'keychain' (cifrado con
       el llavero) o 'plain' (el sistema no tiene llavero). */
   getToken: (service = 'github') => ipcRenderer.invoke('token:get', String(service)),
   /** Guarda el token de `service` ('' lo borra) → where. */
@@ -17,10 +17,27 @@ contextBridge.exposeInMainWorld('GBDesktop', {
   git: {
     /** Abre el diálogo del sistema → { id, name }, o null si se canceló. Lanza si no es un repositorio. */
     pick: () => ipcRenderer.invoke('git:pick'),
-    branches: (id) => ipcRenderer.invoke('git:branches', String(id)),
+    branches: (id, marks) => ipcRenderer.invoke('git:branches', String(id), marks !== false),
     log: (id, sha, exclude, n) => ipcRenderer.invoke('git:log', String(id), String(sha), exclude == null ? null : String(exclude), Number(n)),
     isAncestor: (id, a, b) => ipcRenderer.invoke('git:ancestor', String(id), String(a), String(b)),
+    /** Cuántos commits tiene `to` por delante y por detrás de `from` → { ahead, behind }. */
+    ahead: (id, from, to) => ipcRenderer.invoke('git:ahead', String(id), String(from), String(to)),
+    /** La remota que sigue una rama local → { base, ahead, behind }, { base, gone }, { none } o null. */
+    upstream: (id, name) => ipcRenderer.invoke('git:upstream', String(id), String(name)),
+    /** Los últimos commits que cambiaron una ruta, y quién escribió cada tramo de un archivo. */
+    pathLog: (id, sha, file, n) => ipcRenderer.invoke('git:pathLog', String(id), String(sha), String(file), Number(n)),
+    blame: (id, sha, file) => ipcRenderer.invoke('git:blame', String(id), String(sha), String(file)),
     files: (id, sha, base) => ipcRenderer.invoke('git:files', String(id), String(sha), base == null ? null : String(base)),
+    /** Cuándo cambió por última vez cada archivo → { at: [[ruta, ms]…], before } o null. */
+    ages: (id, sha, base) => ipcRenderer.invoke('git:ages', String(id), String(sha), base == null ? null : String(base)),
+    /** Lo que la salud del repo cuenta con git: personas, calendario, líneas, stash, carpetas, sin publicar y lenguajes. */
+    people: (id, sha) => ipcRenderer.invoke('git:people', String(id), String(sha)),
+    year: (id, sha) => ipcRenderer.invoke('git:year', String(id), String(sha)),
+    lines: (id, sha) => ipcRenderer.invoke('git:lines', String(id), String(sha)),
+    stashes: (id) => ipcRenderer.invoke('git:stashes', String(id)),
+    worktrees: (id) => ipcRenderer.invoke('git:worktrees', String(id)),
+    unpushed: (id) => ipcRenderer.invoke('git:unpushed', String(id)),
+    sizes: (id, sha) => ipcRenderer.invoke('git:sizes', String(id), String(sha)),
     /** Los cambios de un commit frente a su primer padre → { text, truncated } (texto de git diff). */
     diff: (id, sha) => ipcRenderer.invoke('git:diff', String(id), String(sha)),
     codeOwners: (id) => ipcRenderer.invoke('git:codeowners', String(id)),
@@ -34,7 +51,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     },
   },
   /** Avisos a Slack, Discord o Teams: lo manda el proceso principal con la URL guardada de `service`
-      ('slack', 'discord', 'teams' o 'mattermost'). ev = { repo, kind, title, detail, url } → { ok, status }. */
+      ('slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix' o 'ntfy'). ev = { repo, kind, title, detail, url } → { ok, status }. */
   webhook: (service, ev) => ipcRenderer.invoke('webhook:send', String(service), ev && typeof ev === 'object' ? ev : {}),
   /** Una consulta de solo lectura a la API de un servidor Gerrit (`host`, ruta `/projects/…` o `/changes/…`): la hace el
       proceso principal, sin credenciales, y solo a un host de internet (electron/gerrit.js) → { status, body }. */

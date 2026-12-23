@@ -6,7 +6,7 @@ App estática (HTML, CSS y JavaScript, sin compilación) que dibuja en vivo las 
 
 Las iteraciones del loop siguen `IMPROVEMENTS.md`. Desde la iteración 20 su objetivo es **ampliar lo más posible el alcance del proyecto**: tres de cada cuatro iteraciones suman una capacidad nueva de la hoja de ruta y la cuarta es de mantenimiento. Las reglas de la sección "Directiva vigente" de ese archivo mandan sobre lo que diga el prompt del loop acerca de qué tarea tomar.
 
-Cada iteración programada sigue `.claude/skills/iteracion/SKILL.md` (reclamo con `node tools/loop.mjs --reclamar`, puerta `npm run check`, guarda `node tools/loop.mjs --check`). Desde el 2026-11-16 la lanza la tarea programada «Rotación cada 12 h» (seis proyectos, a las 3 y a las 15 h de Santiago desde el 2026-11-17; antes, «Rotación cada 6 h» y «Rotación cada 5 h»), con la Routine del proyecto pausada: «Programador» en la skill. El prompt de la Routine (`PROMPT.md`, el que pasa OpenCode) solo apunta a esa skill, y `--check` vigila que la skill y el prompt nombren lo que existe.
+Cada iteración programada sigue `.claude/skills/iteracion/SKILL.md` (reclamo con `node tools/loop.mjs --reclamar`, puerta `npm run check`, guarda `node tools/loop.mjs --check`). Desde el 2026-12-09 la lanza la rotación «Turnos de los loops» (`TAREA.md` de `bfigueroa99/turnos-loops`): cada hora elige un proyecto según su peso y abre una sesión por iteración, así que GraphBranch no corre a hora fija. La Routine del proyecto sigue pausada; qué hacer está en «Programador» de la skill, y los programadores anteriores (las «Rotación cada 5, 6 y 12 h»), en `CADENCIAS` de `tools/loop.mjs`. El prompt de la Routine (`PROMPT.md`, el que pasa OpenCode) solo apunta a esa skill, y `--check` vigila que la skill y el prompt nombren lo que existe.
 
 Esa skill cita en sus pasos las recetas de `.claude/skills/omc/` (oh-my-claudecode, vendorizado y fijado en `UPSTREAM`): plan por consenso solo para lo grande o difícil de deshacer, revisión en dos ejes y verificación con evidencia antes de publicar, y diagnóstico cuando la puerta falla. Sus agentes son los `omc-*` de `.claude/agents/`, que regenera `sync.sh` y no se editan a mano. No se usan los modos persistentes de OMC (`autopilot`, `ralph`, `team`…) ni se declara su plugin en `.claude/settings.json`: el loop ya es el bucle de la sesión.
 
@@ -37,6 +37,10 @@ quien lo usa) sigue sus reglas.
 - **Buscar y elegir** una skill, también para un paso del loop: `elegir-skills` de skillsf99, y el modelo y el
   esfuerzo de cada paso con `elegir-modelo`. skillsf99 va primero; buscar afuera (`find-skills`, skills.sh) es solo
   para lo que su catálogo no tiene, y lo que sirva se anota para que entre a skillsf99.
+- **Rotar**: cada iteración del loop suma, a las skills fijas de su tabla, una de turno: la que hace más que este repo
+  no usa. La nombra `python3 "$SKILLSF99/loop/loop.py" rotar .` (`SKILLSF99` es el clon, en `dev`), con lo que hay que
+  mirar y su ruta. Se lee entera, se usa en el trabajo y queda en el cuerpo de un commit de la iteración como
+  `Skill-de-turno: <nombre>`. Si no se puede correr, sigue con la tabla y dilo.
 - **Guardar** una skill nueva o mejorada: la que sirve a otros proyectos va a skillsf99 (PR a su `dev`, o un issue
   allí si esta sesión no puede) y vuelve aquí con `elegir.py copiar`; la que es solo de este repo vive en su carpeta
   de skills y skillsf99 la guarda en `propias/`. Nunca una instalación global ni `npx skills update`.

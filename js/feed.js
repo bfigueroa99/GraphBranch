@@ -65,13 +65,15 @@
   const detailOf = (a) => i18n.text(a.detail);
 
   class Feed {
-    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive }) {
+    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive, onAlert, quiet = () => false }) {
       this.list = list;
       this.empty = empty;
       this.chipsEl = chips;
       this.toastsEl = toasts;
       this.countEl = count;
       this.onSelect = onSelect;
+      this.onAlert = onAlert; // los avisos que pasan los filtros, los más graves primero (la voz: js/voice.js)
+      this.quiet = quiet; // en las horas sin avisos (ítem 305): ni sonido, ni voz, ni notificaciones del sistema; el panel, el globo en la página y la cuenta del título siguen
       this.onLive = onLive; // llegó actividad en vivo (cuántas): el panel plegado la cuenta
       this.items = [];
       this.els = new Map();
@@ -81,6 +83,7 @@
       this.notifySupported = typeof window.Notification === 'function';
       this.notify = this.notifySupported && U.store.get('notify', false) && Notification.permission === 'granted';
       this.unread = 0;
+      this.badge = null; // lo último que se puso en el ícono de la app (null: nada todavía)
       this.baseTitle = document.title;
       this.synth = new GB.Synth();
       this.panOf = panOf; // lado de la pantalla de cada actividad, para el sonido
@@ -89,9 +92,15 @@
       // primera actividad (en un repo sin actividad reciente, para siempre; también en el modo TV)
       this.render();
       setInterval(() => this.refreshTimes(), 20000);
+      this.updateBadge();
+      window.addEventListener('pagehide', () => {
+        if (this.badge) navigator.clearAppBadge().catch(() => {}); // cerrada con la cuenta puesta, nadie más la borraría
+        this.badge = null;
+      });
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           this.unread = 0;
+          this.badge = null; // el ícono es de toda la app: se borra aunque la cuenta la haya puesto otra ventana
           this.updateTitle();
         }
       });
@@ -111,7 +120,11 @@
 
     add(acts, { live }) {
       const known = new Set(this.items.map((a) => a.id));
-      const fresh = acts.filter((a) => a && !known.has(a.id));
+      const fresh = acts.filter((a) => {
+        if (!a || known.has(a.id)) return false;
+        known.add(a.id);
+        return true;
+      });
       if (!fresh.length) return;
       const now = Date.now();
       for (const a of fresh) {
@@ -210,12 +223,14 @@
         if (el) el.textContent = n;
       }
       const visible = this.items.filter((a) => this.filters.has(meta(a).cat));
+      const sites = new Map(); // el sitio de Jira de cada repo se lee una vez por dibujado, no una por elemento
+      const siteOf = (repo) => (sites.has(repo) ? sites : sites.set(repo, GB.jira?.siteFor(repo) || null)).get(repo);
       const shown = new Set();
       let prev = null;
       for (const a of visible) {
         let li = this.els.get(a.id);
         if (!li) {
-          li = this.makeItem(a);
+          li = this.makeItem(a, siteOf(a.repo));
           this.els.set(a.id, li);
         }
         const want = prev ? prev.nextSibling : this.list.firstChild;
@@ -229,7 +244,8 @@
       this.countEl.textContent = this.items.length ? U.fmtNum(this.items.length) : '';
     }
 
-    makeItem(a) {
+    /** La fila de una actividad. `where`: el sitio de Jira de su repo, o null. */
+    makeItem(a, where) {
       const m = meta(a);
       const li = document.createElement('li');
       li.className = `act sev-${m.sev}${a.live ? ' fresh' : ''}`;
@@ -248,8 +264,7 @@
           <span class="act-meta">${metaParts.join('<span class="sep" aria-hidden="true">·</span>')}</span>
         </span>`;
       // claves de Jira (ítem 244) del título, del detalle y de la rama, con el sitio de su repo: enlaces fuera del botón
-      const where = GB.jira?.siteFor(a.repo);
-      const jira = where ? GB.jira.links(GB.jira.keys(titleOf(a), detailOf(a), a.ref || a.branch), where, (k) => t('jira.open', { key: k })) : '';
+      const jira = where ? GB.jira.links(GB.jira.keys(titleOf(a), detailOf(a), a.ref || a.branch), where, GB.jira.opens(where, t)) : '';
       li.innerHTML =
         (focusable
           ? `<button type="button" class="act-main" title="${U.esc(t('feed.locate'))}">${inner}</button>`
@@ -272,13 +287,15 @@
       const ranked = [...acts].sort((a, b) => SEV_RANK[meta(b).sev] - SEV_RANK[meta(a).sev] || b.time - a.time);
       const loud = ranked.filter((a) => this.filters.has(meta(a).cat));
       const shown = loud.length > 3 ? loud.slice(0, 2) : loud;
-      for (const a of shown.reverse()) this.toast(a);
+      for (const a of [...shown].reverse()) this.toast(a);
       if (loud.length > 3) this.summaryToast(loud.length - 2);
-      if (this.sound && loud.length) this.synth.play(loud, this.panOf);
+      const quiet = this.quiet();
+      if (loud.length && !quiet) this.onAlert?.(loud);
+      if (this.sound && loud.length && !quiet) this.synth.play(loud, this.panOf);
       if (document.hidden) {
         this.unread += acts.length;
         this.updateTitle();
-        if (this.notify) this.systemNotify(ranked);
+        if (this.notify && !quiet) this.systemNotify(ranked);
       }
     }
 
@@ -360,6 +377,20 @@
 
     updateTitle() {
       document.title = this.unread ? `(${this.unread}) ${this.baseTitle}` : this.baseTitle;
+      this.updateBadge();
+    }
+
+    /** Instalada (o en el escritorio), el ícono de la app lleva la misma cuenta que el título, con las notificaciones
+        encendidas: es lo que se ve con la ventana detrás de otras. Una pestaña suelta no tiene ícono donde ponerla y el
+        navegador lo ignora o lo niega. La cuenta de una visita anterior se borra al abrir. */
+    updateBadge() {
+      const n = this.notify && Notification.permission === 'granted' ? this.unread : 0;
+      // dentro de un marco (el widget) el ícono es el de otra ventana
+      if (n === this.badge || !navigator.setAppBadge || (window.top && window.top !== window)) return;
+      this.badge = n;
+      (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {
+        if (this.badge === n) this.badge = null; // no se aceptó: la próxima vez se vuelve a pedir
+      });
     }
 
     setBaseTitle(title) {
@@ -386,6 +417,7 @@
       if (!on || !this.notifySupported) {
         this.notify = false;
         U.store.set('notify', false);
+        this.updateBadge();
         return false;
       }
       let perm = Notification.permission;
@@ -398,6 +430,7 @@
       }
       this.notify = perm === 'granted';
       U.store.set('notify', this.notify);
+      this.updateBadge();
       return this.notify;
     }
 
@@ -422,5 +455,6 @@
 
   Feed.KINDS = KINDS;
   Feed.icon = icon;
+  Feed.rank = (a) => SEV_RANK[meta(a).sev];
   GB.Feed = Feed;
 })(window.GB);

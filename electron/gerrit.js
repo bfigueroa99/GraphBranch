@@ -4,9 +4,9 @@
    Como aquí la página elige el destino, lo que se acepta es poco y se mira dos veces:
 
    - El host: un nombre DNS en minúsculas con al menos un punto, sin puerto, sin IP literal ni `localhost`, y que no
-     resuelva a una dirección privada, de bucle local, de enlace local ni compartida (CGNAT). Queda una ventana: la
-     conexión vuelve a resolver el nombre, y un DNS que cambie de respuesta entre las dos (rebinding) la lleva a otra
-     dirección; lo que se lee igual solo es la API de lectura de Gerrit y vuelve solo a la página.
+     resuelva a una dirección privada, de bucle local, de enlace local ni compartida (CGNAT). La
+     conexión va a una de las direcciones comprobadas (electron/pinned.js), no a lo que el DNS conteste después; detrás de
+     un proxy, que es quien resuelve el nombre, no se puede fijar.
    - La ruta: solo GET a la API anónima de lectura (`/projects/…` o `/changes/…`, nunca `/a/…`), validada sobre la URL
      ya normalizada (un `%2e%2e` no la saca de ahí) y con el mismo origen. Y la historia por gitiles (ítem 243): solo en
      `<x>.googlesource.com`, `/<proyecto>/+log/<sha>?format=JSON&n=<1..100>`, exacta (ver `gitilesLog`).
@@ -117,11 +117,12 @@ function create({ fetch, lookup = dns.promises.lookup, base = '' } = {}) {
     if (!url) throw new Error('gerrit: dirección no permitida');
     await slot(); // también la consulta al DNS va dentro del cupo
     try {
+      let addrs; // la consulta va a una de las que se comprobaron, no a lo que el DNS conteste después (electron/pinned.js)
       if (!base) {
-        const addrs = await Promise.race([lookup(host, { all: true, verbatim: true }), new Promise((resolve, reject) => setTimeout(() => reject(new Error('gerrit: el DNS no respondió')), TIMEOUT).unref?.())]);
+        addrs = await Promise.race([lookup(host, { all: true, verbatim: true }), new Promise((resolve, reject) => setTimeout(() => reject(new Error('gerrit: el DNS no respondió')), TIMEOUT).unref?.())]);
         if (!Array.isArray(addrs) || !addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error('gerrit: el host no es de internet');
       }
-      const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' }, redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) });
+      const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' }, redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) }, addrs);
       const text = await readCapped(res);
       return { status: res.status, body: strip(text) };
     } finally {

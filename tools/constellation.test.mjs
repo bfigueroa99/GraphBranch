@@ -106,6 +106,10 @@ test('el orden: pestañas tal cual, actividad por commits y nombre sin mayúscul
   assert.deepEqual(C.sortItems(someEmpty, 'recent').map((i) => i.key), ['o/d', 'o/a', 'o/b', 'o/c'], 'los que no tienen commits van al final, en el orden de las pestañas');
   assert.deepEqual(C.sortItems(items, 'recent').map((i) => i.key), keys('tabs'), 'sin fechas cargadas queda el orden de las pestañas');
   assert.equal(C.orderParam(new URLSearchParams('order=RECENT')), 'recent');
+  const withRelease = items.map((it, i) => ({ ...it, release: [{ commits: 0 }, null, { commits: 12 }, { commits: 3 }][i] }));
+  assert.deepEqual(C.sortItems(withRelease, 'release').map((i) => i.key), ['o/c', 'o/d', 'o/b', 'o/a'], 'más commits sin publicar primero; al día, después; sin tags, al final');
+  assert.deepEqual(C.sortItems(items, 'release').map((i) => i.key), keys('tabs'), 'sin tags queda el orden de las pestañas');
+  assert.equal(C.orderParam(new URLSearchParams('order=Release')), 'release');
   assert.deepEqual(items.map((i) => i.key), ['o/b', 'o/a', 'o/c', 'o/d'], 'no toca la lista original');
 });
 
@@ -196,6 +200,13 @@ test('issues abiertos con lo ya cargado: aparte si la API los da aparte; si vien
   assert.equal(C.openIssues({ repo: { openItems: 2 }, totalPulls: 5 }), 0, 'nunca negativo (el total del repo es de antes)');
   assert.equal(C.openIssues({ repo: {} }), null, 'sin dato (Bitbucket, Azure, un repo local): null');
   assert.equal(C.openIssues({ repo: { openItems: null } }), null);
+  assert.equal(C.openIssues({ repo: { openItems: 9 }, pullsUnknown: true, pulls: new Map() }), null, 'un token que no puede ver los PRs: no se sabe cuántos restar');
+  const prs = (d) => ({ ...C.openPrs(d) });
+  const lista = (n) => new Map(Array.from({ length: n }, (_, i) => [i, {}]));
+  assert.deepEqual(prs({ repo: {}, pulls: lista(3), totalPulls: 0 }), { n: 3, partial: false });
+  assert.deepEqual(prs({ repo: {}, pulls: lista(50) }), { n: 50, partial: true }, 'una página entera sin total: puede haber más');
+  assert.deepEqual(prs({ repo: {}, pulls: lista(50), totalPulls: 200 }), { n: 200, partial: false });
+  for (const d of [{ repo: { local: true } }, { repo: { practice: true } }, { repo: {}, pullsUnknown: true, pulls: lista(0) }]) assert.deepEqual(prs(d), { n: null, partial: false });
   assert.equal(C.openIssues(null), null);
 });
 
@@ -226,6 +237,17 @@ test('cada galaxia dice, junto a sus commits y ramas, cuánto hace de su commit 
   // el lector de pantalla lo lee en el nombre de la galaxia; el globo lo muestra junto a las cifras
   assert.equal(d.label, 'o/a, commits: #12 · ramas: #3, hace 3 h, 2 sin ver');
   assert.equal(d.title, 'o/a · commits: #12 · ramas: #3 · hace 3 h');
+  // lo que falta publicar (ítem 303): solo si falta algo, y avisa si la cuenta puede no ser exacta
+  const conTag = (commits, partial = false) => C.describe({ name: 'o/a', commits: 9, branches: 1, last: NOW, release: { branch: 'main', commits, tag: { name: 'v2', time: NOW - 5 * 3600e3 }, partial } }, { ago, text: (k, p) => (k === 'health.unreleasedLine' ? `${p.commits} en ${p.branch} desde ${p.tag} (${p.ago})` : k === 'galaxy.commits' ? `${p.n} commits` : k === 'health.unreleasedPartial' ? 'quizá' : 'cifras') });
+  assert.equal(conTag(4).label, 'o/a, cifras, hace 0 h, 4 commits en main desde v2 (hace 5 h)');
+  assert.equal(conTag(4, true).title, 'o/a · cifras · hace 0 h · 4 commits en main desde v2 (hace 5 h). quizá');
+  assert.equal(conTag(0).title, 'o/a · cifras · hace 0 h');
+  // el tag quedó fuera de lo cargado: al menos todo lo cargado, y se dice; la frase sigue, así que sin su punto final
+  const real = { 'health.unreleasedLine': '{commits} en {branch} desde {tag} ({ago})', 'galaxy.commits': '{n} commits', 'health.unreleasedPartial': 'Puede no ser exacta.', 'notes.tagsOut': 'Ningún tag cargado está en {branch}' };
+  const say = (k, p = {}) => (real[k] ?? 'cifras').replace(/\{(\w+)\}/g, (_, x) => p[x]);
+  const de = (release) => C.describe({ name: 'o/a', commits: 9, branches: 1, last: NOW, release }, { ago, text: say }).title;
+  assert.equal(de({ branch: 'main', commits: 100, tag: null, partial: true }), 'o/a · cifras · hace 0 h · 100 commits. Ningún tag cargado está en main');
+  assert.equal(de({ branch: 'main', commits: 4, tag: { name: 'v2', time: 0 }, partial: true }), 'o/a · cifras · hace 0 h · 4 commits en main desde v2. Puede no ser exacta');
   // la que carga o está vacía no tiene `last`: no dice nada de tiempo (y ni siquiera se llama al formato)
   const never = () => assert.fail('sin commit cargado no se formatea ninguna fecha');
   for (const last of [null, undefined, NaN, 'ayer']) {
@@ -278,6 +300,20 @@ test('una organización seguida: sus repos sin pestaña son galaxias tenues con 
   assert.deepEqual(JSON.parse(JSON.stringify(C.ghostItems({}, open, keyOf))), []);
   assert.deepEqual(JSON.parse(JSON.stringify(C.ghostItems(null, open, keyOf))), []);
   assert.deepEqual(JSON.parse(JSON.stringify(C.ghostItems({ x: 'no es una lista', y: [null, { owner: 'y' }] }, open, keyOf))), []);
+});
+
+test('una organización de más de 100 repos: las páginas que se piden se suman sin repetir, y la renovada manda (ítem 221)', () => {
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const repo = (name, pushedAt) => ({ owner: 'acme', name, pushedAt });
+  const first = [repo('a', '2026-10-09T00:00:00Z'), repo('b', '2026-10-08T00:00:00Z')];
+  const all = C.mergeList(first, [repo('b', '2026-10-08T00:00:00Z'), repo('c', '2026-10-01T00:00:00Z')]);
+  assert.deepEqual(plain(all.map((p) => p.name)), ['a', 'b', 'c'], 'la página nueva va al final, sin el que ya estaba');
+  // la renovación trae solo la primera página: c recibió un push y subió, b bajó de página y no se pierde
+  const again = C.mergeList(all, [repo('c', '2026-10-10T00:00:00Z'), repo('a', '2026-10-09T00:00:00Z')], true);
+  assert.deepEqual(plain(again), [repo('c', '2026-10-10T00:00:00Z'), repo('a', '2026-10-09T00:00:00Z'), repo('b', '2026-10-08T00:00:00Z')]);
+  const long = Array.from({ length: 230 }, (_, i) => repo(`r${i}`, null));
+  assert.deepEqual(plain(C.pagesOf(long).map((p) => p.length)), [100, 100, 30]);
+  assert.deepEqual(plain(C.pagesOf(undefined)), []);
 });
 
 test('una galaxia sin pestaña dice su último push y que no tiene pestaña, sin commits ni ramas que no se cargaron', () => {
@@ -372,4 +408,16 @@ test('una entrega fuera de plazo lo dice en su nombre accesible y en su globo, c
   assert.ok(!/plazo/.test(C.describe(onTime, { text, ago, now: NOW, due: at }).label));
   assert.ok(!/plazo/.test(C.describe(tab, { text, ago, now: NOW }).label));
   assert.ok(!/plazo/.test(C.describe({ ...tab, sub: false }, { text, ago, now: NOW, due: at }).label));
+});
+
+test('mil repos de una organización: cada galaxia tiene su lugar, sin tocarse y sin que dibujar tarde (ítem 221)', () => {
+  const t0 = process.cpuUsage(); // tiempo de CPU: el de reloj mide también a los vecinos de la máquina
+  const spots = C.place(Array.from({ length: 1000 }, (_, i) => ({ key: `r${i}`, commits: i < 20 ? 1000 / (i + 1) : 0 })));
+  const cpu = process.cpuUsage(t0);
+  const ms = (cpu.user + cpu.system) / 1000;
+  assert.equal(spots.length, 1000);
+  let touching = 0;
+  for (let i = 0; i < spots.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(spots[i].x - spots[j].x, spots[i].y - spots[j].y) < spots[i].r + spots[j].r) touching++;
+  assert.equal(touching, 0);
+  assert.ok(ms < 2000, `${ms.toFixed(0)} ms`); // comparando con todas: unos 3000; con la cuadrícula, unos 150
 });

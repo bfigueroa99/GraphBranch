@@ -32,8 +32,29 @@ function demo(seed) {
   src.later = (ms, fn) => queue.push(fn);
   src.seed();
   src.running = true;
-  return { src, GB: ctx.GB, flush: () => queue.splice(0).forEach((fn) => fn()) };
+  return { src, GB: ctx.GB, ctx, flush: () => queue.splice(0).forEach((fn) => fn()) };
 }
+
+test('con __gbDemoSeed (el smoke), dos cargas dan la misma demo; sin ella, el azar sale de la hora', () => {
+  const { GB, ctx } = demo(1);
+  const mensajes = () => {
+    const src = new GB.DemoSource();
+    src.seed();
+    return [...src.data.commits.values()].map((c) => `${c.sha} ${c.message}`).join('\n');
+  };
+  ctx.__gbDemoSeed = 1234;
+  const una = mensajes();
+  assert.ok(una.length > 100);
+  assert.equal(mensajes(), una);
+  ctx.__gbDemoSeed = 99;
+  assert.notEqual(mensajes(), una);
+  const reales = [];
+  for (const raro of ['7', 1.5, NaN, undefined]) {
+    ctx.__gbDemoSeed = raro;
+    reales.push(new GB.DemoSource().rnd());
+  }
+  assert.ok(reales.every((x) => x >= 0 && x < 1), 'algo que no es un entero no rompe la demo');
+});
 
 test('mucha actividad seguida no rompe la demo: un PR apilado sobre una rama fusionada y borrada pasa a la base de esa', () => {
   for (const seed of [1, 7, 42, 2026, 31337]) {
@@ -210,6 +231,26 @@ test('una aprobación o un pedido de cambios de la demo queda en su PR, como el 
     }
   }
   assert.ok(aprobados > 10 && cambios > 10, `${aprobados} aprobaciones y ${cambios} pedidos de cambios`);
+});
+
+test('un PR con conflictos de la demo (ítem 268): arranca con uno, no se fusiona así, y un push a su rama los resuelve', () => {
+  let resueltos = 0;
+  for (const seed of [1, 7, 42]) {
+    const { src, flush } = demo(seed);
+    const [pr, ...otros] = [...src.data.pulls.values()].filter((p) => p.conflict);
+    assert.ok(pr && !otros.length, `semilla ${seed}: un PR con conflictos al empezar`);
+    const tip = src.data.branches.get(pr.head).sha;
+    for (let i = 0; i < 300 && pr.conflict; i++) {
+      src.publish(src.actions() || []);
+      if (pr.conflict) assert.ok(src.data.pulls.has(pr.number) || !src.data.branches.has(pr.head), `semilla ${seed}: se fusionó con conflictos`);
+      flush();
+    }
+    if (!pr.conflict) {
+      resueltos++;
+      assert.notEqual(src.data.branches.get(pr.head)?.sha, tip, `semilla ${seed}: se resolvió sin un push a su rama`);
+    }
+  }
+  assert.ok(resueltos >= 2, `se resolvieron ${resueltos}`);
 });
 
 test('la firma de los commits de la demo (ítem 230): cada autor siempre igual, y la salud tiene verificados, sin firma y firmados sin verificar en main', () => {

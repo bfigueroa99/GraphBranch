@@ -433,6 +433,49 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** una fuente nueva para un público que hoy no llega (proyectos grandes en Gerrit); por el CORS, la
   primera entrega encaja en la app de escritorio, y en la web solo donde el servidor lo permita.
 
+### 2026-12-22 · `mergeable` de un pull request de GitHub
+
+- **Qué es:** un pull request dice en `mergeable` si se puede fusionar (`true`), si no (`false`) o que GitHub todavía lo calcula
+  (`null`, y hay que volver a preguntar).
+- **Fuente:** https://docs.github.com/en/rest/pulls/pulls (consultada el 2026-12-22)
+- **Implica:** el Launchpad puede decir qué PRs chocan con su base. El nombre de sus valores en GraphQL no se pudo leer en la
+  página: se comprueba al construir.
+
+### 2026-12-22 · Enlaces a un commit
+
+- **Qué es:** GitKraken comparte enlaces a un repo, una rama o un commit; en GitHub, un enlace con el ID del commit lleva siempre a esa
+  versión.
+- **Fuente:** https://help.gitkraken.com/gitkraken-desktop/linking/ y
+  https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files (consultadas el 2026-12-22)
+- **Implica:** un enlace de GraphBranch puede abrir el grafo en un commit.
+
+### 2026-12-22 · git merge --squash, git rebase --onto, git log y git commit --fixup
+
+- **Qué es:** `merge --squash` deja el árbol y el índice como tras la fusión, sin commit, sin mover HEAD y sin `MERGE_HEAD`;
+  `rebase --onto <newbase>` recrea los commits sobre otra base; `log` acepta `-<n>` y rangos `A..B`; `commit --fixup=<commit>` hace
+  un commit que `rebase --autosquash` junta con el suyo.
+- **Fuente:** https://git-scm.com/docs/git-merge, https://git-scm.com/docs/git-rebase/2.25.0, https://git-scm.com/docs/git-log y
+  https://git-scm.com/docs/git-commit (consultadas el 2026-12-22)
+- **Implica:** cuatro entregas para la práctica de git, cada una contra la salida de git de verdad.
+
+### 2026-12-22 · Lenguajes y etiqueta «good first issue» de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/languages` da un número por lenguaje (visto con este mismo repo); GitHub los saca de Linguist
+  al empujar a la rama por defecto. La etiqueta `good first issue` ayuda a que la gente encuentre por dónde empezar, y
+  `GET /repos/{owner}/{repo}/issues` filtra por `labels` y mezcla los PRs.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-repository-languages,
+  https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/encouraging-helpful-contributions-to-your-project-with-labels
+  y https://docs.github.com/en/rest/issues/issues (consultadas el 2026-12-22)
+- **Implica:** dos secciones nuevas de la salud, con una consulta cada una al abrirla.
+
+### 2026-12-22 · prefers-contrast y @media print
+
+- **Qué es:** `prefers-contrast` dice si la persona pidió más contraste (`more`), menos (`less`) o colores propios (`custom`); el medio
+  `print` es para el papel y la vista previa de impresión.
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-contrast y
+  https://developer.mozilla.org/en-US/docs/web/css/@media (consultadas el 2026-12-22)
+- **Implica:** la app puede subir su contraste sola y sacar la salud en papel o PDF.
+
 ### 2026-12-22 · Mattermost (webhooks entrantes)
 
 - **Qué es:** un webhook entrante de Mattermost recibe un POST con JSON (`{"text": "…"}`) en una URL con una clave
@@ -487,6 +530,398 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Implica:** en la práctica de git de GraphBranch, quien aprende podría deshacer el último comando (el estado
   del repo simulado de antes) con un comando o un atajo, sin empezar el ejercicio de nuevo.
 
+### 2026-12-22 · Conventional Commits 1.0.0
+
+- **Qué es:** una convención para el título de cada commit: «`<type>[optional scope]: <description>`», con el
+  alcance entre paréntesis. La especificación define solo `fix` (arregla un error) y `feat` (una función nueva);
+  `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf` y `test` son los que recomienda la convención de
+  Angular y no son obligatorios. Un cambio que rompe se marca con «`!`» justo antes de los dos puntos o con el pie
+  «BREAKING CHANGE:», en cualquier tipo; con SemVer, `fix` es PATCH, `feat` MINOR y un cambio que rompe, MAJOR.
+- **Fuente:** https://www.conventionalcommits.org/en/v1.0.0/ (consultada el 2026-12-22)
+- **Implica:** de los mensajes que GraphBranch ya cargó (sin consultas) se puede contar qué tipo de trabajo entra
+  (funciones, arreglos, documentación…) y cuántos cambios rompen, en la salud del repo; y agrupar por tipo el
+  borrador de notas de la versión.
+
+### 2026-12-22 · Keep a Changelog 1.1.0
+
+- **Qué es:** una guía para escribir el registro de cambios de un proyecto, con las categorías «Added», «Changed»,
+  «Deprecated», «Removed», «Fixed» y «Security», y una sección «Unreleased» arriba para lo que todavía no salió.
+- **Fuente:** https://keepachangelog.com/en/1.1.0/ (consultada el 2026-12-22)
+- **Implica:** el borrador de notas de la versión de GraphBranch podría salir en esas secciones cuando los commits
+  siguen Conventional Commits (`feat` a «Added», `fix` a «Fixed»…), listo para pegar en un CHANGELOG.
+
+### 2026-12-22 · Estadísticas de un repo de GitHub: commits por día y hora (punch card)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/stats/punch_card` da arreglos con «the day number, hour number, and number
+  of commits» (día de 0 a 6, de domingo a sábado; hora de 0 a 23), con las horas «based on the time zone of
+  individual commits»; sin caché, responde 202 y arma los datos en segundo plano.
+- **Fuente:** https://docs.github.com/en/rest/metrics/statistics (consultada el 2026-12-22)
+- **Implica:** un mapa de día y hora de los commits; con lo ya cargado alcanza para un primer paso sin consultas,
+  como los commits por día de la semana (ítem 207).
+
+### 2026-12-22 · Corridas de workflow de un repo de GitHub (Actions)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/actions/runs` lista las corridas con `created_at`, `updated_at`,
+  `run_started_at`, `status`, `conclusion` y `head_branch`; filtra por `branch` y `status`, con `per_page` de
+  hasta 100. «Anyone with read access to the repository can use this endpoint»; sin autenticación en un repo
+  público, no consta.
+- **Fuente:** https://docs.github.com/en/rest/actions/workflow-runs (consultada el 2026-12-22)
+- **Implica:** cuánto tarda el CI de la rama por defecto (de `run_started_at` a `updated_at` de las corridas
+  terminadas) y si sube o baja, en la salud, con una consulta al abrirla.
+
+### 2026-12-22 · Comparar dos commits en la API de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/compare/{basehead}` («BASE...HEAD») devuelve `status` (diverged, ahead,
+  behind, identical), `ahead_by`, `behind_by`, `total_commits` y `merge_base_commit`, con la lista de commits
+  limitada a 250 sin paginar.
+- **Fuente:** https://docs.github.com/en/rest/commits/commits (consultada el 2026-12-22)
+- **Implica:** la ficha de una rama podría decir exacto cuánto va por delante y por detrás de la rama por defecto,
+  aunque su historia no esté cargada entera (hoy «Comparar dos ramas» cuenta solo lo cargado).
+
+### 2026-12-22 · Reglas de una rama en la API de GitHub (rulesets)
+
+- **Qué es:** `GET /repos/{owner}/{repo}/rules/branches/{branch}` «Returns all active rules that apply to the
+  specified branch», del nivel que sean (repo u organización); entre sus tipos, `pull_request`,
+  `required_status_checks`, `non_fast_forward`, `deletion`, `required_signatures` y `merge_queue`. Quién puede
+  leerlas y si se leen sin autenticación: no consta.
+- **Fuente:** https://docs.github.com/en/rest/repos/rules (consultada el 2026-12-22)
+- **Implica:** la ficha de la rama por defecto podría decir qué la protege (pide PR, pide checks, no deja
+  force-push), con una consulta al abrirla; hoy GraphBranch solo marca si una rama está protegida.
+
+### 2026-12-22 · Perfil de comunidad de un repo de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/community/profile` da `health_percentage` («a percentage of how many of the recommended
+  community health files are present»), `description`, `documentation` y `files` (`code_of_conduct`, `contributing`,
+  `issue_template`, `pull_request_template`, `license`, `readme`). «The repository cannot be a fork». Con un token fino
+  pide leer *Contents*; sin autenticación sirve para lo público.
+- **Fuente:** https://docs.github.com/en/rest/metrics/community (consultada el 2026-12-22)
+- **Implica:** la salud puede decir qué le falta a un repo público para recibir contribuciones, con una consulta al abrirla.
+
+### 2026-12-22 · git bisect
+
+- **Qué es:** busca con una búsqueda binaria el commit que introdujo un cambio; subcomandos `start`, `bad`, `good`, `skip`, `next`,
+  `reset`, `log`, `replay`, `run`, `terms`, `visualize` y `help`. Al terminar «will print out a description of the first bad commit».
+- **Fuente:** https://git-scm.com/docs/git-bisect (consultada el 2026-12-22)
+- **Implica:** un ejercicio de la práctica de git que hoy no existe: hallar el commit que rompió algo.
+
+### 2026-12-22 · git status y git log
+
+- **Qué es:** `status -s` da `<xy> <path>`: X, el índice; Y, el árbol de trabajo; `??`, sin seguir; con conflictos, `UU` y sus
+  variantes; con `-b`, antes una línea `## <rama>` con su seguimiento. `log --graph` dibuja la historia con texto a la izquierda.
+- **Fuente:** https://git-scm.com/docs/git-status y https://git-scm.com/docs/git-log (consultada el 2026-12-22)
+- **Implica:** las dos formas cortas que faltan en la práctica.
+
+### 2026-12-22 · GitLab: clonar en otros programas
+
+- **Qué es:** GitLab (desde la 19.7) deja a la administración sumar programas al botón de clonar, con una plantilla que lleva
+  `{url}` una vez; ejemplos: `vscodium://vscode.git/clone?url={url}`, `gittower://openRepo/{url}` y
+  `sourcetree://cloneRepo?cloneUrl={url}`. La de VS Code (`vscode://`) no consta en la página.
+- **Fuente:** https://docs.gitlab.com/administration/settings/code-dropdown-custom-clients/ (consultada el 2026-12-22)
+- **Implica:** desde el grafo se puede pasar al clon con un enlace, sin permisos ni servidor.
+
+### 2026-12-22 · Swarmia: métricas de código y tamaño de los PRs
+
+- **Qué es:** separa lo que un PR pasa en curso, en revisión y hasta fusionarse; «Time to first human review» deja fuera a los
+  bots. El tamaño es «lines added + lines removed», con tramos: «Great: < 200 lines», «Good: < 500 lines» y «Needs attention: ≥ 500 lines».
+- **Fuente:** https://help.swarmia.com/features/metrics/code-metrics y https://help.swarmia.com/metrics-and-definitions/batch-size (consultada el 2026-12-22)
+- **Implica:** con lo que la app ya carga alcanza para los tramos de tamaño de los PRs abiertos y para ver quién revisa.
+
+### 2026-12-23 · Releases y descargas en GitHub
+
+- **Qué es:** la lista de releases trae de cada archivo `name`, `size` y `download_count`; en un repo público, sin autenticación.
+- **Fuente:** https://docs.github.com/en/rest/releases/releases (consultada el 2026-12-23)
+- **Implica:** una consulta alcanza para decir qué instalador se baja y cuál no.
+
+### 2026-12-23 · Tráfico de un repo de GitHub
+
+- **Qué es:** `/traffic/views` y `/traffic/clones` dan los últimos 14 días, por día o por semana; `/traffic/popular/paths` y
+  `/traffic/popular/referrers`, los 10 primeros. Pide un token con «Administration» de lectura y acceso de escritura al repo.
+- **Fuente:** https://docs.github.com/en/rest/metrics/traffic (consultada el 2026-12-23)
+- **Implica:** es de quien mantiene el repo: sin permiso, la sección no sale.
+
+### 2026-12-23 · Issues que cierra un PR
+
+- **Qué es:** `closingIssuesReferences` de `PullRequest` en GraphQL: los issues que el PR podría cerrar, paginados.
+- **Fuente:** https://docs.github.com/en/graphql/reference/pulls (consultada el 2026-12-23)
+- **Implica:** con token, la ficha de un PR puede decir para qué es.
+
+### 2026-12-23 · Ventana flotante (Document Picture-in-Picture)
+
+- **Qué es:** `documentPictureInPicture.requestWindow({ width, height })` abre una ventana siempre encima con contenido propio. Pide un
+  gesto de la persona y HTTPS; los estilos se copian a mano y `pagehide` avisa que se cerró. MDN la marca «Limited availability».
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/API/DocumentPictureInPicture/requestWindow y https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API/Using (consultada el 2026-12-23)
+- **Implica:** el modo TV en chico, sobre el editor. Donde no está la API, el botón no sale.
+
+### 2026-12-23 · Número en el ícono (Badging API)
+
+- **Qué es:** `navigator.setAppBadge(n)` pone un número en el ícono de una app instalada y `clearAppBadge()` lo quita. Pide HTTPS; MDN la
+  marca «Limited availability».
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/API/Badging_API (consultada el 2026-12-23)
+- **Implica:** los avisos que llegaron con la ventana oculta pueden verse en la barra.
+
+### 2026-12-23 · ntfy
+
+- **Qué es:** avisos al celular con un POST a un tema, sin registro; título, prioridad, etiquetas y enlace van en cabeceras (`X-Title`,
+  `X-Priority`, `X-Tags`, `X-Click`). El nombre del tema es «essentially a password». ntfy.sh no deja publicar desde páginas web de otros sitios.
+- **Fuente:** https://docs.ntfy.sh/publish/ (consultada el 2026-12-23)
+- **Implica:** va en la app de escritorio, como los otros avisos, y el tema se guarda como un secreto.
+
+### 2026-12-23 · git worktree
+
+- **Qué es:** `add [-b <rama>] <ruta> [<commit>]`, `list`, `remove` y `prune`. `add` se niega si la rama ya está en otro worktree, y `remove`
+  si hay cambios, salvo con `--force`.
+- **Fuente:** https://git-scm.com/docs/git-worktree (consultada el 2026-12-23)
+- **Implica:** lo que falta en la práctica para quien trabaja en dos ramas, o con agentes, a la vez.
+
+### 2026-12-23 · Alertas de code scanning y de secretos en GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/code-scanning/alerts` (con `state` y `severity`; cada alerta trae `rule` y `tool`) y
+  `GET /repos/{owner}/{repo}/secret-scanning/alerts`, que por defecto trae el secreto y con `hide_secret=true` no. Piden un token con
+  «Code scanning alerts» o «Secret scanning alerts» de lectura.
+- **Fuente:** https://docs.github.com/en/rest/code-scanning/code-scanning y https://docs.github.com/en/rest/secret-scanning/secret-scanning (consultada el 2026-12-23)
+- **Implica:** van como las de Dependabot: solo con permiso, y de los secretos solo la cuenta y el tipo.
+
+### 2026-12-23 · Accesos directos en el manifiesto
+
+- **Qué es:** `shortcuts`, una lista con `name` y `url` (y `short_name`, `description` e `icons` si se quiere), que el sistema muestra en el
+  menú del ícono de una app instalada. La `url` va dentro del alcance de la app. MDN la marca «Limited availability».
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/shortcuts (consultada el 2026-12-23)
+- **Implica:** no necesita código: las URL ya existen.
+
+### 2026-12-23 · Coautores de un commit en GitHub
+
+- **Qué es:** una línea `Co-authored-by: nombre <correo>` por persona al final del mensaje, tras una línea en blanco; el correo tiene que ser de su cuenta (o el privado de GitHub) para que se la atribuya.
+- **Fuente:** https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors (consultada el 2026-12-23)
+- **Implica:** sale del mensaje, sin consultas; el correo no se muestra.
+
+### 2026-12-23 · Reglas de .gitignore
+
+- **Qué es:** gana el último patrón que coincide; `!` vuelve a incluir, pero no si la carpeta de arriba está excluida; `/` al final es solo carpetas y al principio o en medio, relativo al archivo; no toca lo que git ya sigue.
+- **Fuente:** https://git-scm.com/docs/gitignore (consultada el 2026-12-23)
+- **Implica:** el ejercicio que enseña algo es el del archivo ya seguido.
+
+### 2026-12-23 · git-standup
+
+- **Qué es:** por defecto muestra los commits propios desde el último día hábil (semana de lunes a viernes); se elige autor, cuántos días y la semana laboral.
+- **Fuente:** https://github.com/kamranahmedse/git-standup (consultada el 2026-12-23)
+- **Implica:** el lunes mira al viernes; con todos los repos a la vez sirve a un equipo.
+
+### 2026-12-23 · Estadísticas de commits por semana
+
+- **Qué es:** `GET /repos/{owner}/{repo}/stats/commit_activity`: por semana, `days` (desde el domingo), `total` y `week`; sin token en repos públicos; responde 202 mientras se calcula y hay que volver a pedir.
+- **Fuente:** https://docs.github.com/en/rest/metrics/statistics (consultada el 2026-12-23)
+- **Implica:** una consulta por apertura del panel, y decir que se está calculando.
+
+### 2026-12-23 · Generador de códigos QR
+
+- **Qué es:** biblioteca con licencia MIT, también en JavaScript, con las 40 versiones y los 4 niveles de corrección.
+- **Fuente:** https://www.nayuki.io/page/qr-code-generator-library (consultada el 2026-12-23)
+- **Implica:** se puede copiar un archivo sin sumar una dependencia ni pedir la imagen a un servicio.
+
+### 2026-12-23 · Traer un PR a tu equipo
+
+- **Qué es:** `git fetch origin pull/ID/head:RAMA` y `git switch RAMA`, o `gh pr checkout`; `refs/pull/` es de solo lectura.
+- **Fuente:** https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/checking-out-pull-requests-locally (consultada el 2026-12-23)
+- **Implica:** sirve con un fork; en GitLab la referencia es otra y falta su fuente.
+
+### 2026-12-23 · Actividad de cada contribuidor
+
+- **Qué es:** `GET /repos/{owner}/{repo}/stats/contributors`: por persona, `total` y `weeks` con `w`, `a`, `d` y `c`; responde 202 mientras se calcula; con 10.000 commits o más, `a` y `d` van en 0.
+- **Fuente:** https://docs.github.com/en/rest/metrics/statistics (consultada el 2026-12-23)
+- **Implica:** usar solo los commits (`c`), y decir que se está calculando.
+
+### 2026-12-23 · Sub-issues de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues`, hasta 100 por página, sin token en repos públicos.
+- **Fuente:** https://docs.github.com/en/rest/issues/sub-issues (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la ficha, no una por issue de la lista.
+
+### 2026-12-23 · Ordenar por reacciones
+
+- **Qué es:** `sort:reactions-+1-desc` en la búsqueda de issues; la lista de issues del repo no admite ese orden.
+- **Fuente:** https://docs.github.com/en/search-github/getting-started-with-searching-on-github/sorting-search-results (consultada el 2026-12-23)
+- **Implica:** gasta la cuota de búsqueda, que es aparte y más chica.
+
+### 2026-12-23 · OPML 2.0
+
+- **Qué es:** una lista de suscripciones es un `outline` por canal, con `type`, `text` y `xmlUrl` obligatorios y `htmlUrl` opcional; la raíz lleva `version`.
+- **Fuente:** https://listparser.readthedocs.io/en/latest/specifications/opml-2.0.html (consultada el 2026-12-23)
+- **Implica:** un archivo que cualquier lector importa.
+
+### 2026-12-23 · Enlaces directos a Codespaces
+
+- **Qué es:** `https://codespaces.new/OWNER/REPO/tree/RAMA`, con `?quickstart=1` para retomar el que ya existe; pide sesión en GitHub.
+- **Fuente:** https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/setting-up-your-repository/facilitating-quick-creation-and-resumption-of-codespaces (consultada el 2026-12-23)
+- **Implica:** es solo un enlace; gasta las horas de quien lo abre, y hay que decirlo.
+
+### 2026-12-23 · SBOM de GitHub (descartado)
+
+- **Qué es:** la consulta directa, `GET …/dependency-graph/sbom`, figura como en retiro, sin acceso desde el 13 de noviembre de 2026; la nueva genera un informe y redirige a una dirección temporal.
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
+- **Implica:** no se toma: la página tendría que bajar de un dominio que hoy no permite.
+
+### 2026-12-23 · Comparar entre forks
+
+- **Qué es:** `GET /repos/{owner}/{repo}/compare/{base}...{head}`: con `USUARIO:rama` compara con la rama de otro repo de la misma red, y da `ahead_by` y `behind_by`.
+- **Fuente:** https://docs.github.com/en/rest/commits/commits (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud; `parent` ya viene en la ficha del repo.
+
+### 2026-12-23 · Versión siguiente según los commits
+
+- **Qué es:** `fix` corresponde a PATCH, `feat` a MINOR y un cambio que rompe, con `!` o el pie `BREAKING CHANGE:`, a MAJOR; los demás tipos no cambian la versión.
+- **Fuente:** https://www.conventionalcommits.org/en/v1.0.0/ (consultada el 2026-12-23)
+- **Implica:** sale de lo cargado, sin consultas; por debajo de 1.0.0 cada proyecto decide, y hay que decirlo.
+
+### 2026-12-23 · Traductor del navegador
+
+- **Qué es:** la API Translator traduce en el equipo: Chrome de escritorio desde la 138 y de Android desde la 161; pide un gesto si tiene que bajar el idioma; Safari y Firefox no la tienen.
+- **Fuente:** https://developer.chrome.com/docs/ai/translator-api (consultada el 2026-12-23)
+- **Implica:** el texto no sale del equipo; se ofrece solo donde existe.
+
+### 2026-12-23 · Corridas en espera
+
+- **Qué es:** el listado de corridas acepta `status=waiting` y `status=action_required`.
+- **Fuente:** https://docs.github.com/en/rest/actions/workflow-runs (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud, solo de GitHub.
+
+### 2026-12-23 · Primera respuesta (CHAOSS)
+
+- **Qué es:** cuánto pasa entre que se crea algo que pide atención y la primera respuesta; recomienda dejar fuera a los bots.
+- **Fuente:** https://www.chaoss.community/kb/metric-time-to-first-response/ (consultada el 2026-12-23)
+- **Implica:** la respuesta del propio autor tampoco cuenta: eso lo decide GraphBranch.
+
+### 2026-12-23 · Parche de un commit
+
+- **Qué es:** la misma consulta de un commit devuelve el parche con `Accept: application/vnd.github.patch`.
+- **Fuente:** https://docs.github.com/en/rest/commits/commits (consultada el 2026-12-23)
+- **Implica:** un archivo por commit, sin otra dirección ni permiso.
+
+### 2026-12-23 · git describe --contains
+
+- **Qué es:** busca el tag que viene después del commit y por eso lo incluye.
+- **Fuente:** https://git-scm.com/docs/git-describe (consultada el 2026-12-23)
+- **Implica:** se calcula con el grafo cargado; si la historia está cortada, no se afirma nada.
+
+### 2026-12-23 · Web Share
+
+- **Qué es:** `navigator.share()` abre la hoja de compartir del sistema: pide HTTPS y un gesto de la persona, y si se cancela falla con `AbortError`. No está en todos los navegadores.
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share (consultada el 2026-12-23)
+- **Implica:** el botón sale solo donde existe.
+
+### 2026-12-23 · Archivos CITATION
+
+- **Qué es:** un `CITATION.cff` en la raíz; GitHub arma con él citas APA y BibTeX, y con `preferred-citation` se cita otra cosa, como un artículo.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-citation-files (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud; el archivo lo escriben personas, así que puede venir incompleto.
+
+### 2026-12-23 · github.dev
+
+- **Qué es:** cambiar `github.com` por `github.dev` en la dirección de un repo o de un PR lo abre en el editor web; es gratis y pide sesión en GitHub. No documenta una dirección por rama.
+- **Fuente:** https://docs.github.com/en/codespaces/the-githubdev-web-based-editor (consultada el 2026-12-23)
+- **Implica:** el enlace se ofrece para el PR o el repo, no para una rama suelta.
+
+### 2026-12-23 · Caché de Actions
+
+- **Qué es:** `GET /repos/{owner}/{repo}/actions/cache/usage` da cuántas cachés activas hay y cuánto ocupan; sirve sin token en repos públicos.
+- **Fuente:** https://docs.github.com/en/rest/actions/cache (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud, solo de GitHub.
+
+### 2026-12-23 · GitHub Pages
+
+- **Qué es:** `GET /repos/{owner}/{repo}/pages/builds/latest` da el estado, el error, el commit y la fecha de la última publicación, y `/pages` la dirección del sitio; un token fino necesita leer «Pages».
+- **Fuente:** https://docs.github.com/en/rest/pages/pages (consultada el 2026-12-23)
+- **Implica:** dos consultas, y solo si el repo dice que tiene sitio.
+
+### 2026-12-23 · SBOM de GitHub
+
+- **Qué es:** la ruta directa `dependency-graph/sbom` dejó de estar disponible el 2026-11-13; la que queda genera un informe aparte y hay que volver a buscarlo.
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
+- **Implica:** descartado como ítem: crear un informe desde una página que solo lee no corresponde.
+
+### 2026-12-23 · Comandos de git listos para pegar
+
+- **Qué es:** `git cherry-pick -x` copia un commit y anota de cuál salió, y uno de fusión pide además `-m`; `git worktree add <carpeta> <rama>` abre una rama en otra carpeta y, si solo está en un remoto, crea la local.
+- **Fuente:** https://git-scm.com/docs/git-cherry-pick y https://git-scm.com/docs/git-worktree (consultada el 2026-12-23)
+- **Implica:** la página arma el comando y no lo corre: sigue sin escribir en el repo. El nombre de la rama pasa por la misma regla que `git switch`.
+
+### 2026-12-23 · PR de una rama con un enlace
+
+- **Qué es:** GitHub abre la página de crear un PR con las dos ramas ya elegidas en `/compare/<base>...<rama>?quick_pull=1`. GitLab no documenta una dirección así.
+- **Fuente:** https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/using-query-parameters-to-create-a-pull-request (consultada el 2026-12-23)
+- **Implica:** es solo un enlace: el PR lo crea la persona en GitHub. Por ahora, solo en repos de GitHub.
+
+### 2026-12-23 · Releases inmutables
+
+- **Qué es:** después de publicado, no se cambian sus archivos ni su tag; la lista de releases de la API trae `immutable` y sirve sin token en repos públicos.
+- **Fuente:** https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases y https://docs.github.com/en/rest/releases/releases (consultada el 2026-12-23)
+- **Implica:** sin otra consulta: la de las descargas ya trae esa lista.
+
+### 2026-12-23 · Clon parcial de git
+
+- **Qué es:** `git clone --filter=blob:none` trae todos los commits y carpetas, y el contenido de cada archivo solo cuando git lo necesita.
+- **Fuente:** https://git-scm.com/docs/git-clone (consultada el 2026-12-23)
+- **Implica:** es un comando más para copiar, con la misma regla de direcciones que los otros. Conserva la historia entera, a diferencia de un clon con `--depth`.
+
+### 2026-12-23 · SBOM de GitHub
+
+- **Qué es:** GitHub arma la lista de dependencias de un repo en SPDX. La consulta directa (`/dependency-graph/sbom`) se retiraba el 2026-11-13; quedan pedir el informe (`/dependency-graph/sbom/generate-report`) y bajarlo cuando está listo (`/fetch-report/{id}`).
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
+- **Implica:** son dos pasos y una espera, así que va con un botón y no al abrir la salud. Falta comprobar que la descarga, que redirige a otro servidor, se deje leer desde el navegador.
+
+### 2026-12-23 · Anotaciones de un check
+
+- **Qué es:** cada anotación dice el archivo, la línea, el nivel (`notice`, `warning` o `failure`) y el mensaje; se leen con una consulta por check.
+- **Fuente:** https://docs.github.com/en/rest/checks/runs (consultada el 2026-12-23)
+- **Implica:** la causa de un CI en rojo cabe en la ficha de la rama. Solo los checks que anotan: los demás siguen con su enlace.
+
+### 2026-12-23 · Diferencia de dependencias entre dos commits
+
+- **Qué es:** una ruta de la API da qué dependencias se agregan, se quitan o cambian de versión entre dos commits, con las vulnerabilidades conocidas de cada una. En repos públicos no pide permiso especial.
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/dependency-review (consultada el 2026-12-23)
+- **Implica:** una consulta por rama, solo al pedirla.
+
+### 2026-12-23 · Revisores sugeridos
+
+- **Qué es:** GitHub sugiere revisores según el `git blame` de lo que toca el PR.
+- **Fuente:** https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/requesting-a-pull-request-review (consultada el 2026-12-23)
+- **Implica:** la app ya sabe quién tocó un archivo; falta juntarlo por PR. Pedir la revisión sigue siendo de la persona.
+
+### 2026-12-23 · Artefactos de Actions
+
+- **Qué es:** la lista de artefactos trae nombre, peso, cuándo vencen y de qué rama y commit salieron.
+- **Fuente:** https://docs.github.com/en/rest/actions/artifacts (consultada el 2026-12-23)
+- **Implica:** una consulta; la descarga se abre en la página de la corrida, sin bajar nada desde la app.
+
+### 2026-12-23 · git range-diff
+
+- **Qué es:** compara dos versiones de una misma serie de commits, por ejemplo una rama antes y después de reescribirla.
+- **Fuente:** https://git-scm.com/docs/git-range-diff (consultada el 2026-12-23)
+- **Implica:** la app ya conoce la punta anterior y la nueva de un push forzado: puede armar el comando.
+
+### 2026-12-23 · Temas de un repo
+
+- **Qué es:** los temas agrupan repos de un mismo asunto, y cada uno lleva a la lista de los demás que lo usan.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics (consultada el 2026-12-23)
+- **Implica:** los datos del repo ya traen sus temas: no hace falta otra consulta.
+
+### 2026-12-23 · Botón de patrocinio (FUNDING.yml)
+
+- **Qué es:** un archivo en `.github` dice cómo apoyar un proyecto: GitHub Sponsors, otras plataformas o una dirección propia.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud; las direcciones vienen de afuera y solo se abren si son `https`.
+
+### 2026-12-23 · Issues fijados
+
+- **Qué es:** un repo puede fijar hasta tres issues arriba de su lista.
+- **Fuente:** https://docs.github.com/en/issues/tracking-your-work-with-issues/administering-issues/pinning-an-issue-to-your-repository (consultada el 2026-12-23)
+- **Implica:** es lo que el equipo quiere que se lea primero; se comprueba antes qué consulta lo da.
+
+### 2026-12-23 · Hitos de GitLab
+
+- **Qué es:** la API lista los hitos de un proyecto y los filtra por estado.
+- **Fuente:** https://docs.gitlab.com/api/milestones/ (consultada el 2026-12-23)
+- **Implica:** la misma sección de la salud que ya usan GitHub y Codeberg.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -495,6 +930,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Idea | Eje | a×i/e | Puntaje | De dónde | Estado |
 | --- | --- | --- | --- | --- | --- |
 | Widget embebible y capa para streaming | Plataformas | 2×3/1 | 6,0 | Capas para OBS | ítem 11 |
+| Tipos de commit (Conventional Commits) en la salud | Análisis | 3×2/1 | 6,0 | Conventional Commits | ítem 256 |
+| Notas de la versión por secciones (Keep a Changelog) | Salidas | 2×2/1 | 4,0 | Keep a Changelog, Conventional Commits | ítem 257 |
+| Mapa de día y hora de los commits | Análisis | 2×2/1 | 4,0 | Punch card de GitHub | ítem 258 |
+| Adelante y atrás exactos en la ficha de una rama | Datos | 3×1/1 | 3,0 | Comparar dos commits | ítem 260 |
+| Cuánto tarda el CI de la rama por defecto | Análisis | 2×2/2 | 2,0 | Corridas de workflow | ítem 259 |
+| Qué protege la rama por defecto (rulesets) | Datos | 2×2/2 | 2,0 | Reglas de una rama | ítem 261 |
 | Salud del repo | Análisis | 3×2/1 | 6,0 | GitKraken (Launchpad), DORA | ítem 12 |
 | Búsqueda y filtro por autor | Análisis | 3×2/1 | 6,0 | Sublime Merge, GitLens | ítem 19 |
 | CI en el grafo | Datos | 3×3/2 | 4,5 | GitButler, DORA | ítem 9 |
@@ -697,6 +1138,120 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | La cola de fusión de GitHub | Datos | 2×2/2 | 2,0 | Cola de fusión de GitHub | ítem 231 |
 | Alertas de Dependabot en la salud | Análisis | 2×2/2 | 2,0 | Alertas de Dependabot | ítem 232 |
 | Repos del Hub de Hugging Face | Fuentes | 2×2/3 | 1,3 | Hub de Hugging Face | ítem 229 |
+| Perfil de comunidad del repo | Análisis | 2×2/1 | 4,0 | Perfil de comunidad de GitHub | ítem 262 |
+| Práctica: bisect | Público | 2×2/2 | 2,0 | git bisect | ítem 263 |
+| Práctica: status -s y log --graph | Público | 1×2/1 | 2,0 | git status y git log | ítem 264 |
+| Tamaño de los PRs abiertos en la salud | Análisis | 2×2/1 | 4,0 | Swarmia | ítem 265 |
+| Clonar o abrir el repo en otro programa | Salidas | 2×2/1 | 4,0 | GitLab | ítem 266 |
+| Quién revisa los PRs | Análisis | 2×2/1 | 4,0 | Swarmia | ítem 267 |
+| PRs abiertos con conflicto | Datos | 3×2/1 | 6,0 | API de pull requests de GitHub | ítem 268 |
+| Enlace a un commit | Salidas | 2×2/1 | 4,0 | GitKraken (enlaces) | ítem 269 |
+| Práctica: `merge --squash` | Público | 2×2/1 | 4,0 | git merge | ítem 270 |
+| Lenguajes del repo | Datos | 2×2/1 | 4,0 | Lenguajes de un repo de GitHub | ítem 271 |
+| Issues para empezar a contribuir | Público | 2×2/1 | 4,0 | Etiqueta good first issue | ítem 272 |
+| Práctica: `log -n` y rangos `a..b` | Público | 2×2/1 | 4,0 | git log | ítem 273 |
+| Los commits en CSV | Salidas | 2×1/1 | 2,0 | idea propia | ítem 274 |
+| Imprimir la salud del repo | Salidas | 1×2/1 | 2,0 | @media print (MDN) | ítem 275 |
+| Práctica: `rebase --onto` | Público | 1×2/1 | 2,0 | git rebase | ítem 276 |
+| Cuánto falla el CI | Análisis | 2×2/2 | 2,0 | Swarmia (CI) | ítem 277 |
+| Más contraste | Plataformas | 2×2/2 | 2,0 | prefers-contrast (MDN) | ítem 278 |
+| El grafo 2D en SVG | Salidas | 2×2/2 | 2,0 | idea propia | ítem 279 |
+| Práctica: `commit --fixup` y `rebase --autosquash` | Público | 1×2/2 | 1,0 | git commit | ítem 280 |
+| Descargas de cada release | Análisis | 2×2/1 | 4,0 | Releases y descargas en GitHub | ítem 281 |
+| El grafo en una ventana flotante | Plataformas | 2×3/2 | 3,0 | Ventana flotante (Document Picture-in-Picture) | ítem 282 |
+| Qué issues cierra cada PR | Datos | 2×2/1 | 4,0 | Issues que cierra un PR | ítem 283 |
+| Lo que falta publicar | Análisis | 2×2/1 | 4,0 | idea propia | ítem 284 |
+| Avisos sin leer en el ícono de la app | Plataformas | 2×1/1 | 2,0 | Número en el ícono (Badging API) | ítem 285 |
+| Avisos a ntfy | Salidas | 2×2/1 | 4,0 | ntfy | ítem 286 |
+| Práctica: `worktree` | Público | 2×2/2 | 2,0 | git worktree | ítem 287 |
+| Visitas y clones del repo | Análisis | 2×2/1 | 4,0 | Tráfico de un repo de GitHub | ítem 288 |
+| Práctica: guardar solo unos archivos con `stash push` | Público | 1×2/1 | 2,0 | idea propia | ítem 289 |
+| Plegar las ramas por su prefijo | Escala | 2×2/2 | 2,0 | idea propia | ítem 290 |
+| Colores para daltonismo | Público | 2×2/2 | 2,0 | idea propia | ítem 291 |
+| Práctica: un `rebase` con conflicto | Público | 2×2/2 | 2,0 | git rebase | ítem 292 |
+| Los hitos en el calendario | Salidas | 1×2/1 | 2,0 | idea propia | ítem 293 |
+| El resumen de más de una semana | Salidas | 2×2/1 | 4,0 | idea propia | ítem 294 |
+| Los lenguajes del repo en GitLab | Datos | 1×2/1 | 2,0 | (ítem 271) | ítem 295 |
+| Alertas de code scanning en la salud | Datos | 2×2/1 | 4,0 | Alertas de code scanning y de secretos en GitHub | ítem 296 |
+| Secretos expuestos: cuántas alertas hay abiertas | Datos | 1×2/1 | 2,0 | Alertas de code scanning y de secretos en GitHub | ítem 297 |
+| Accesos directos en el ícono de la app instalada | Plataformas | 1×2/1 | 2,0 | Accesos directos en el manifiesto | ítem 298 |
+| Los PRs abiertos en CSV | Salidas | 1×2/1 | 2,0 | idea propia | ítem 299 |
+| Leer los avisos en voz alta | Público | 2×2/1 | 4,0 | Voz del navegador (Web Speech API) | ítem 300 |
+| Qué issues cierra una MR de GitLab | Datos | 1×2/1 | 2,0 | Issues que cierra una MR de GitLab | ítem 301 |
+| Borrar las ramas ya fusionadas | Análisis | 2×2/1 | 4,0 | idea propia | ítem 302 |
+| Constelación: ordenar por lo que falta publicar | Escala | 1×2/1 | 2,0 | idea propia | ítem 303 |
+| Práctica: `describe` | Público | 1×2/1 | 2,0 | git describe | ítem 304 |
+| Horas sin avisos | Plataformas | 2×2/1 | 4,0 | idea propia | ítem 305 |
+| Los repos de la constelación en CSV | Escala | 1×2/1 | 2,0 | idea propia | ítem 306 |
+| Coautores de un commit | Datos | 2×2/1 | 4,0 | Coautores de un commit en GitHub | ítem 307 |
+| Práctica: `.gitignore` | Público | 2×2/1 | 4,0 | Reglas de .gitignore | ítem 308 |
+| Qué hizo cada quien desde el último día hábil | Salidas | 3×2/2 | 3,0 | git-standup | ítem 309 |
+| Calendario de commits del último año | Análisis | 3×2/2 | 3,0 | Estadísticas de commits por semana | ítem 310 |
+| Código QR del enlace | Público | 2×2/2 | 2,0 | Generador de códigos QR | ítem 311 |
+| Traer el PR de un fork a tu equipo | Público | 1×2/1 | 2,0 | Traer un PR a tu equipo | ítem 312 |
+| Quién sostuvo el proyecto en toda su historia | Análisis | 3×2/2 | 3,0 | Actividad de cada contribuidor | ítem 313 |
+| Avance de un issue con sub-issues | Datos | 3×2/2 | 3,0 | Sub-issues de GitHub | ítem 314 |
+| Lo que más pide la gente | Análisis | 3×1/1 | 3,0 | Ordenar por reacciones | ítem 315 |
+| Los releases de los repos seguidos en un lector de noticias | Salidas | 2×1/1 | 2,0 | OPML 2.0 | ítem 316 |
+| Abrir una rama en un Codespace | Público | 3×1/1 | 3,0 | Enlaces directos a Codespaces | ítem 317 |
+| Un fork frente a su origen | Datos | 3×1/1 | 3,0 | Comparar entre forks | ítem 318 |
+| Qué versión sigue | Análisis | 3×1/1 | 3,0 | Versión siguiente según los commits | ítem 319 |
+| Los mensajes de los commits en tu idioma | Público | 3×2/2 | 3,0 | Traductor del navegador | ítem 320 |
+| Despliegues que esperan aprobación | Datos | 3×1/1 | 3,0 | Corridas en espera | ítem 321 |
+| Cuánto tarda la primera respuesta a un issue | Análisis | 2×2/2 | 2,0 | Primera respuesta (CHAOSS) | ítem 322 |
+| Los cambios de un commit como parche | Salidas | 2×1/1 | 2,0 | Parche de un commit | ítem 323 |
+| En qué versión salió un commit | Datos | 3×1/1 | 3,0 | git describe --contains | ítem 324 |
+| Compartir el repo con otra app | Público | 2×1/1 | 2,0 | Web Share | ítem 325 |
+| Cómo citar un repo | Público | 2×2/2 | 2,0 | Archivos CITATION | ítem 326 |
+| Editar o revisar en github.dev | Público | 3×1/1 | 3,0 | github.dev | ítem 327 |
+| Cuánto ocupa la caché de Actions | Datos | 2×1/1 | 2,0 | Caché de Actions | ítem 328 |
+| El sitio de GitHub Pages: si su última publicación falló | Datos | 2×1/1 | 2,0 | GitHub Pages | ítem 329 |
+| Los issues abiertos en una hoja de cálculo | Salidas | 3×1/1 | 3,0 | CSV (RFC 4180) | ítem 330 |
+| Abrir el pull request de una rama | Salidas | 3×1/1 | 3,0 | PR de una rama con un enlace | ítem 331 |
+| De qué hablan los issues abiertos | Análisis | 2×1/1 | 2,0 | Issues de GitHub | ítem 332 |
+| Llevar un commit a otra rama | Salidas | 2×1/1 | 2,0 | Comandos de git listos para pegar | ítem 333 |
+| Abrir una rama en otra carpeta | Público | 2×1/1 | 2,0 | Comandos de git listos para pegar | ítem 334 |
+| Si los releases se pueden cambiar después de publicados | Datos | 2×1/1 | 2,0 | Releases inmutables | ítem 335 |
+| Los PR abiertos como lista para una reunión | Salidas | 2×1/1 | 2,0 | CSV (RFC 4180) | ítem 336 |
+| Clonar un repo enorme sin esperar | Salidas | 2×1/1 | 2,0 | Clon parcial de git | ítem 337 |
+| De qué depende el proyecto | Datos | 2×2/2 | 2,0 | SBOM de GitHub | ítem 338 |
+| Quién tocó un archivo, en una carpeta local | Datos | 1×2/1 | 2,0 | (ítem 130) | ítem 339 |
+| Quién tocó un archivo, en GitLab | Datos | 1×2/1 | 2,0 | (ítem 130) | ítem 340 |
+| Quién tocó un archivo, en Bitbucket | Datos | 1×2/1 | 2,0 | (ítem 130) | ítem 341 |
+| Quién tocó un archivo, en Azure DevOps | Datos | 1×1/1 | 1,0 | (ítem 130) | ítem 342 |
+| Por delante y por detrás, en GitLab | Datos | 1×2/1 | 2,0 | (ítem 260) | ítem 343 |
+| Por delante y por detrás, en Codeberg, Bitbucket y Azure DevOps | Datos | 1×2/1 | 2,0 | (ítem 260) | ítem 344 |
+| Los lenguajes y las descargas, en Codeberg | Análisis | 1×2/1 | 2,0 | (ítem 271) | ítem 345 |
+| Los hitos abiertos, en Codeberg | Análisis | 1×2/1 | 2,0 | (ítem 236) | ítem 346 |
+| Los issues para empezar, en Codeberg | Público | 1×2/1 | 2,0 | (ítem 272) | ítem 347 |
+| Los tags de un proyecto de GitLab | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 348 |
+| Los tags de un repo de Codeberg | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 349 |
+| Los tags de un repo de Bitbucket | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 350 |
+| Los tags de una carpeta local | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 351 |
+| Quién sostuvo el proyecto, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 313) | ítem 352 |
+| El calendario del año, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 310) | ítem 353 |
+| Las líneas por semana, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 206) | ítem 354 |
+| Los lenguajes, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 271) | ítem 355 |
+| Avisos a Gotify | Salidas | 1×2/1 | 2,0 | (ítem 286) | ítem 356 |
+| Avisos a Zulip | Salidas | 1×2/1 | 2,0 | (ítem 251) | ítem 357 |
+| El grafo en Graphviz | Salidas | 1×2/1 | 2,0 | (ítem 228) | ítem 358 |
+| Cuántas personas suman la mitad de los commits | Análisis | 1×2/1 | 2,0 | (ítem 313) | ítem 359 |
+| Cuántos commits revierten a otro | Análisis | 1×2/1 | 2,0 | (ítem 256) | ítem 360 |
+| Lo guardado con git stash | Análisis | 1×2/1 | 2,0 | (ítem 10) | ítem 361 |
+| Las otras carpetas de trabajo | Análisis | 1×2/1 | 2,0 | (ítem 10) | ítem 362 |
+| Las ramas con commits sin publicar | Análisis | 2×2/1 | 4,0 | (ítem 366) | ítem 363 |
+| La insignia para el README | Público | 2×1/1 | 2,0 | (ítem 311) | ítem 364 |
+| Por delante y por detrás, en una carpeta local | Datos | 1×2/1 | 2,0 | (ítem 260) | ítem 365 |
+| La rama remota que sigue cada rama local | Datos | 2×2/1 | 4,0 | (ítem 365) | ítem 366 |
+| Por qué falló el CI de una rama | Datos | 3×2/2 | 3,0 | Anotaciones de un check | ítem 367 |
+| Qué dependencias cambia una rama | Datos | 2×2/2 | 2,0 | Diferencia de dependencias entre dos commits | ítem 368 |
+| A quién pedirle la revisión | Análisis | 2×2/2 | 2,0 | Revisores sugeridos | ítem 369 |
+| Los artefactos de la última corrida | Datos | 2×1/1 | 2,0 | Artefactos de Actions | ítem 370 |
+| Qué cambió un push forzado | Salidas | 2×1/1 | 2,0 | git range-diff | ítem 371 |
+| Repos con los mismos temas | Público | 2×1/1 | 2,0 | Temas de un repo | ítem 372 |
+| Cómo apoyar el proyecto | Público | 2×1/1 | 2,0 | Botón de patrocinio (FUNDING.yml) | ítem 373 |
+| Los issues que el equipo fijó | Público | 2×1/1 | 2,0 | Issues fijados | ítem 374 |
+| Los hitos de un proyecto de GitLab | Análisis | 1×2/1 | 2,0 | Hitos de GitLab | ítem 375 |
 
 ## Públicos
 

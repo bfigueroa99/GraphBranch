@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import vm from 'node:vm';
 
@@ -98,6 +98,8 @@ test('log trae los commits de una cabeza sin los de la otra, los más nuevos pri
   assert.equal(all[0].name, 'Ana');
   assert.equal(all[1].message, 'dos\n\ncuerpo largo');
   assert.deepEqual((await local.log(id, c3, c2, 10)).map((c) => c.sha), [c3]);
+  // los archivos que tocó cada commit, en la misma llamada (ítem 253): sin el del commit anterior ni los de otros
+  assert.deepEqual(all.map((c) => c.paths), [['b.txt'], ['a.txt'], ['a.txt']]);
   assert.equal((await local.log(id, c3, null, 2)).length, 2);
   await assert.rejects(local.log(id, '--output=/tmp/x', null, 5), /inválido/);
   await assert.rejects(local.log(id, c3, '-p', 5), /inválido/);
@@ -131,6 +133,52 @@ test('files da el árbol con tamaños y, con base, lo que cambió en la rama', a
   const by = Object.fromEntries(diff.files.map((f) => [f.path, f]));
   assert.deepEqual([by['nuevo.txt'].status, by['nuevo.txt'].add, by['nuevo.txt'].del], ['added', 3, 0]);
   assert.deepEqual([by['README.md'].status, by['README.md'].add], ['modified', 1]);
+});
+
+test('ages dice cuándo cambió por última vez cada archivo, en el árbol y en una rama (ítem 241)', async () => {
+  const dir = makeRepo('edades');
+  const DAY = 86400;
+  const now = Math.floor(Date.now() / 1000);
+  /** Un commit con la fecha de hace `days` días. */
+  const old = (file, text, days) => {
+    writeFileSync(join(dir, file), text);
+    git(dir, 'add', '-A');
+    const when = `${now - days * DAY} +0000`;
+    execFileSync('git', ['commit', '-q', '-m', `${file} hace ${days}`], { cwd: dir, env: { ...process.env, GIT_AUTHOR_NAME: 'Ana', GIT_AUTHOR_EMAIL: 'ana@example.com', GIT_COMMITTER_NAME: 'Ana', GIT_COMMITTER_EMAIL: 'ana@example.com', GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when } });
+    return git(dir, 'rev-parse', 'HEAD').trim();
+  };
+  old('viejo "raro".txt', '1', 400);
+  old('ñandú.js', '1', 100);
+  const main = old('ñandú.js', '2', 20);
+  git(dir, 'checkout', '-q', '-b', 'rama');
+  const head = old('nuevo.md', '1', 2);
+  const { id } = await local.allow(dir);
+  const days = (r) => Object.fromEntries(r.at.map(([path, ms]) => [path, Math.round((now - ms / 1000) / DAY)]));
+  const tree = await local.ages(id, main, null);
+  assert.deepEqual(days(tree), { 'viejo "raro".txt': 400, 'ñandú.js': 20 }, 'el último cambio de cada uno, no el primero');
+  assert.equal(tree.before, null, 'se miró la historia entera');
+  assert.deepEqual(days(await local.ages(id, head, main)), { 'nuevo.md': 2 }, 'de una rama, solo sus commits');
+  await assert.rejects(local.ages(id, '--output=x', null), /commit inválido/);
+
+  // un clon superficial: el commit del borde parece traerlo todo, y de esos archivos no se sabe la fecha
+  const corto = join(dirname(dir), 'edades-corto');
+  execFileSync('git', ['clone', '-q', '--depth=2', '--branch=rama', `file://${dir}`, corto]);
+  const c = await local.allow(corto);
+  const poco = await local.ages(c.id, head, null);
+  assert.deepEqual(days(poco), { 'nuevo.md': 2 });
+  assert.equal(Math.round((now - poco.before / 1000) / DAY), 20, 'lo demás no cambió desde entonces');
+});
+
+test('ages mira hasta 3000 commits: lo que no cambió en ellos va con `before`, sin fecha (ítem 241)', async () => {
+  const dir = makeRepo('muchos');
+  const t0 = Math.floor(Date.now() / 1000) - 5000;
+  // con fast-import, tres mil commits en un segundo
+  const c = (i, file) => `commit refs/heads/main\ncommitter Ana <ana@example.com> ${t0 + i} +0000\ndata 1\nx\nM 100644 inline ${file}\ndata ${String(i).length}\n${i}\n`;
+  execFileSync('git', ['fast-import', '--quiet', '--force'], { cwd: dir, input: Array.from({ length: 3001 }, (_, i) => c(i, i ? 'activo.txt' : 'quieto.txt')).join('') });
+  const { id } = await local.allow(dir);
+  const r = await local.ages(id, git(dir, 'rev-parse', 'refs/heads/main').trim(), null);
+  assert.deepEqual(r.at, [['activo.txt', (t0 + 3000) * 1000]]);
+  assert.equal(r.before, (t0 + 1) * 1000);
 });
 
 test('diff da los cambios de un commit frente a su primer padre (y el primero, frente a nada), sin correr nada del repo', async () => {
@@ -223,4 +271,34 @@ test('codeOwners: el de HEAD, en el orden de GitHub, crudo y sin correr nada del
   commit(solo, 'CODEOWNERS', '#'.repeat(3 * 1024 * 1024 + 1), 'enorme');
   assert.deepEqual(await local.codeOwners(id2), { path: 'CODEOWNERS', text: '' }, 'uno de más de 3 MB no se usa');
   await assert.rejects(local.codeOwners('0000'), (err) => err.kind === 'unknown');
+});
+
+test('log trae los archivos de cada commit aunque tengan espacios, acentos o el commit no tenga mensaje, y un merge los suyos', async () => {
+  const dir = makeRepo('rutas-raras');
+  commit(dir, 'base.txt', '0\n', 'base');
+  mkdirSync(join(dir, 'carpeta con espacio'));
+  writeFileSync(join(dir, 'carpeta con espacio', 'ñandú.md'), 'x\n');
+  writeFileSync(join(dir, 'dos.txt'), 'y\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '--allow-empty-message', '-m', '');
+  const sinMensaje = git(dir, 'rev-parse', 'HEAD');
+  git(dir, 'checkout', '-q', '-b', 'lado', 'HEAD~1');
+  commit(dir, 'lado.txt', 'l\n', 'lado');
+  git(dir, 'checkout', '-q', 'main');
+  git(dir, 'merge', '-q', '--no-ff', '-m', 'fusión', 'lado');
+  const merge = git(dir, 'rev-parse', 'HEAD');
+  const { id } = await local.allow(dir);
+  const all = await local.log(id, merge, null, 10);
+  const by = new Map(all.map((c) => [c.sha, c]));
+  assert.deepEqual(by.get(sinMensaje).paths.sort(), ['carpeta con espacio/ñandú.md', 'dos.txt']);
+  assert.equal(by.get(sinMensaje).message, '');
+  assert.deepEqual(by.get(merge).paths, [], 'un merge sin conflictos no lista archivos con --name-only');
+  // una ruta con comillas, un tabulador o espacios a los lados llega como es (git la escribe entre comillas)
+  writeFileSync(join(dir, 'con "comillas".txt'), 'q\n');
+  writeFileSync(join(dir, 'tab\tab.txt'), 't\n');
+  writeFileSync(join(dir, ' lados .txt'), 's\n');
+  const raro = commit(dir, 'otro.txt', 'o\n', 'rutas raras');
+  const [r] = await local.log(id, raro, null, 1);
+  assert.deepEqual(r.paths.sort(), [' lados .txt', 'con "comillas".txt', 'otro.txt', 'tab\tab.txt'].sort());
+  assert.equal(all.length, 4);
 });

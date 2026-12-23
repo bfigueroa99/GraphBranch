@@ -100,7 +100,7 @@ export function fakeGitHub() {
     if (dst) return gh.deployStatuses?.has(Number(dst[1])) ? { body: gh.deployStatuses.get(Number(dst[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
     const runs = p.match(/^\/repos\/o\/r\/commits\/([^/]+)\/check-runs$/);
     if (runs) return gh.checks ? { body: { total_count: 0, check_runs: gh.checks.get(runs[1]) || [] } } : { status: 404, body: { message: 'Not Found' } };
-    if (p.startsWith('/repos/o/r/compare/')) return { body: { total_commits: 1, ahead_by: 1, commits: [] } };
+    if (p.startsWith('/repos/o/r/compare/')) return { body: { total_commits: 312, ahead_by: 312, behind_by: 45, commits: [] } };
     return { status: 404, body: { message: 'Not Found' } };
   }
 
@@ -139,7 +139,7 @@ export function fakeGraphQL(gh, ci, commit = {}) {
   const fetch = gh.fetch;
   gh.fetch = (url, opts = {}) => {
     if (!url.endsWith('/graphql')) return fetch(url, opts);
-    const { query } = JSON.parse(opts.body);
+    const { query, variables = {} } = JSON.parse(opts.body);
     const target = (sha, state) => ({ oid: sha, committedDate: '2026-01-01T00:00:00Z', statusCheckRollup: state ? { state } : null });
     const repository = {};
     if (query.includes('defaultBranchRef')) {
@@ -152,8 +152,8 @@ export function fakeGraphQL(gh, ci, commit = {}) {
         },
       });
     }
-    for (const m of query.matchAll(/(h\d+): object\(oid: "([^"]+)"/g)) {
-      repository[m[1]] = { history: { nodes: [{ oid: m[2], url: 'u', committedDate: '2026-01-01T00:00:00Z', messageHeadline: 'c', author: null, parents: { nodes: [] }, ...commit }] } };
+    for (const m of query.matchAll(/(h\d+): object\(oid: \$(o\d+)\)/g)) {
+      repository[m[1]] = { history: { nodes: [{ oid: variables[m[2]], url: 'u', committedDate: '2026-01-01T00:00:00Z', messageHeadline: 'c', author: null, parents: { nodes: [] }, ...commit }] } };
     }
     const body = JSON.stringify({ data: { rateLimit: { cost: 1, remaining: 4000, limit: 5000, resetAt: '2030-01-01T00:00:00Z' }, repository } });
     return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) });

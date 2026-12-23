@@ -57,6 +57,7 @@ function load(desktop) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/gerrit.js'), ctx, { filename: 'sources/gerrit.js' });
   return ctx.GB;
@@ -763,4 +764,12 @@ test('gitiles: la fecha se lee con su zona, sin Date.parse, y una mal formada no
   // sin fecha leída, la fuente hace lo de siempre con un commit sin fecha; lo que no hace es leerla con otro formato, en
   // ninguna zona (de -14 h a +14 h de esa hora)
   assert.ok(Math.abs(bad - Date.UTC(2026, 11, 21, 7, 52, 58)) > 14 * 3600e3, `una fecha que no es de gitiles no se lee con otro formato: ${new Date(bad).toISOString()}`);
+});
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors, GB } = connect(fakeGerrit());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
 });

@@ -46,8 +46,10 @@ function load(cb) {
     ctx,
   );
   vm.runInContext(code('project.js'), ctx, { filename: 'project.js' });
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/codeberg.js'), ctx, { filename: 'sources/codeberg.js' });
+  vm.runInContext(code('health.js'), ctx, { filename: 'health.js' });
   return ctx.GB;
 }
 
@@ -128,6 +130,11 @@ function fakeCodeberg(site = 'https://codeberg.org') {
       const commits = [...reach(to)].filter((s) => !old.has(s));
       return { body: { total_commits: commits.length, commits: commits.map((s) => cb.commits.get(s)) } };
     }
+    const st = p.match(/\/commits\/([^/]+)\/status$/);
+    if (st && cb.ci) {
+      const state = cb.ci.get(st[1]);
+      return { body: { sha: st[1], state: state || 'pending', total_count: state ? 1 : 0, statuses: state ? [{ state }] : null } };
+    }
     if (p === REPO + '/pulls') {
       const list = cb.pulls.filter((x) => q.get('state') === 'all' || x.state === q.get('state'));
       return paged(list, q);
@@ -174,8 +181,8 @@ function connect(cb, opts = {}) {
 
 const acts = (updates) => Array.from(updates.at(-1)?.activities || [], (a) => ({ kind: a.kind, key: a.title?.key, branch: a.branch ?? null, url: a.url ?? null }));
 
-function repo() {
-  const cb = fakeCodeberg();
+function repo(site) {
+  const cb = fakeCodeberg(site);
   cb.push('main', 'm1');
   cb.push('main', 'm2', 'm1');
   cb.push('main', 'm3', 'm2');
@@ -614,23 +621,186 @@ test('sin X-Total-Count el total sigue siendo lo que llegó', async () => {
   assert.equal(src.data.totalPulls, 1);
 });
 
-test('la firma de los commits (ítem 230) es solo de GitHub: el verification de Forgejo, con sus otros motivos, no se lee', async () => {
+test('el CI de las ramas (ítem 233): el estado combinado de la punta de cada una, una consulta por rama que se movió', async () => {
   const cb = repo();
-  // como lo da Forgejo: verified y un motivo en texto libre
-  cb.commits.get('m2').commit.verification = { verified: false, reason: 'gpg.error.not_signed_commit', signature: '', payload: '' };
-  cb.commits.get('m3').commit.verification = { verified: true, reason: '', signature: 'x', payload: 'x' };
-  const { src } = connect(cb);
+  const estados = { ok: 'success', mal: 'failure', error: 'error', aviso: 'warning', corre: 'pending', nada: 'skipped' };
+  cb.ci = new Map([['m3', 'success'], ['f2', 'failure']]);
+  for (const [name, state] of Object.entries(estados)) {
+    cb.push(name, `c-${name}`, 'm3');
+    cb.ci.set(`c-${name}`, state);
+  }
+  cb.pull(1, 'feature', 'main');
+  const { src, updates } = connect(cb);
+  const pedidas = () => cb.calls.filter((c) => /\/status$/.test(c));
   await src.cycle();
-  for (const sha of ['m1', 'm2', 'm3']) assert.equal(src.data.commits.get(sha).sig, undefined, `${sha} no dice nada de su firma`);
+  assert.equal(src.data.ci.get('main'), 'success');
+  assert.equal(src.data.ci.get('feature'), 'failure');
+  assert.equal(pedidas().length, 3, 'la de por defecto, la del PR y una del resto');
+  for (let i = 0; i < 8; i++) await src.cycle();
+  assert.deepEqual(Object.keys(estados).map((n) => src.data.ci.get(n) ?? null), ['success', 'failure', 'failure', 'failure', 'pending', null]);
+  assert.equal(pedidas().length, 8, 'las quietas y la que sigue en curso no se preguntan en cada ciclo');
+
+  // la que estaba en curso, pasado el rato, y la rama por defecto que se pone en rojo: su aviso
+  cb.ci.set('c-corre', 'success');
+  src.ciAt.get('corre').at -= 61000;
+  cb.push('main', 'm4', 'm3');
+  cb.ci.set('m4', 'failure');
+  await src.cycle();
+  assert.equal(src.data.ci.get('corre'), 'success');
+  assert.equal(pedidas().length, 10);
+  const aviso = acts(updates).find((a) => a.kind === 'ci-fail');
+  assert.equal(aviso?.branch, 'main');
+  assert.equal(aviso.url, `${WEB}/commits/branch/main`);
 });
 
-test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {
+test('el CI (ítem 233) en un repo que no tiene, o en un servidor que no lo da: se deja de preguntar', async () => {
   const cb = repo();
+  cb.ci = new Map();
+  for (let i = 0; i < 12; i++) cb.push(`r${i}`, `r${i}`, 'm3');
+  const { src } = connect(cb);
+  const pedidas = () => cb.calls.filter((c) => /\/status$/.test(c)).length;
+  for (let i = 0; i < 12; i++) await src.cycle();
+  assert.equal(pedidas(), 5, 'sin ningún estado en cinco ramas, no hay CI');
+  assert.equal(src.data.ci.size, 0, 'sin estados no es «en curso»');
+  cb.push('main', 'm9', 'm3');
+  cb.ci.set('m9', 'success');
+  await src.cycle();
+  assert.equal(src.data.ci.get('main'), 'success', 'la rama por defecto se sigue mirando');
+
+  const viejo = repo(); // sin cb.ci la API falsa responde 404
+  const { src: s2, errors } = connect(viejo);
+  for (let i = 0; i < 6; i++) {
+    for (const x of s2.ciAt.values()) x.at -= 61000;
+    await s2.cycle();
+  }
+  assert.equal(viejo.calls.filter((c) => /\/status$/.test(c)).length, 3, 'tres 404 seguidos y no se pregunta más');
+  assert.deepEqual(errors, []);
+});
+
+test('el CI (ítem 233): ramas que no terminan no dejan sin turno a las demás, varios repos se reparten las consultas y un 429 no corta el ciclo', async () => {
+  const cb = repo();
+  cb.ci = new Map([['m3', 'success'], ['f2', 'success']]);
+  for (const n of ['a', 'b', 'c', 'd']) {
+    cb.push(n, `c-${n}`, 'm3');
+    cb.ci.set(`c-${n}`, n === 'd' ? 'success' : 'pending');
+  }
+  const { src, errors } = connect(cb);
+  for (let i = 0; i < 8; i++) {
+    await src.cycle();
+    for (const x of src.ciAt.values()) x.at -= 61000; // pasó el rato: las tres en curso vuelven a tocar
+  }
+  assert.equal(src.data.ci.get('d'), 'success');
+
+  // una rama que se mueve pierde la marca de su commit anterior hasta saber la del nuevo
+  cb.push('d', 'd2', 'c-d');
+  cb.ci.delete('d2');
+  await src.cycle();
+  assert.ok(!src.data.ci.has('d'));
+
+  const pedidas = (x) => x.calls.filter((c) => /\/status$/.test(c)).length;
+  const lleno = repo();
+  lleno.ci = new Map([['m3', 'pending'], ['f2', 'pending']]);
+  lleno.pull(1, 'feature', 'main');
+  const { src: s5 } = connect(lleno);
+  s5.share = 5;
+  await s5.cycle();
+  assert.equal(pedidas(lleno), 1, 'con cinco repos, una por ciclo');
+
+  const api = src.api.bind(src);
+  src.api = (path, o) => (/\/status$/.test(path) ? Promise.reject(Object.assign(new Error('429'), { kind: 'rate' })) : api(path, o));
+  for (const x of src.ciAt.values()) x.at -= 61000;
+  cb.push('nueva', 'n1', 'm3');
+  await src.cycle();
+  assert.deepEqual(errors, [], 'el ciclo sigue');
+  assert.ok(src.known.has('nueva'));
+});
+
+test('la firma de los commits (ítem 247): el verification de Forgejo, con los motivos de GitHub y sin consultas nuevas', async () => {
+  for (const own of [false, true]) {
+    const cb = own ? repo('https://git.ejemplo.org') : repo();
+    const firma = (sha, verified, reason, signature = 'x') => (cb.commits.get(sha).commit.verification = { verified, reason, signature, payload: 'x' });
+    firma('m1', true, 'Ana / 3AA5C34371567BD2');
+    firma('m2', false, 'gpg.error.not_signed_commit', '');
+    firma('m3', false, 'gpg.error.no_gpg_keys_found');
+    const { src } = connect(cb, own ? { webUrl: 'https://git.ejemplo.org' } : {});
+    await src.cycle();
+    const sig = (sha) => JSON.stringify(src.data.commits.get(sha).sig);
+    assert.equal(sig('m1'), '{"ok":true}');
+    assert.equal(sig('m2'), '{"ok":false,"state":"UNSIGNED"}');
+    assert.equal(sig('m3'), '{"ok":false,"state":"UNKNOWN_KEY"}');
+    assert.ok(cb.calls.every((c) => !/verification=false/.test(c)), 'la lista de commits de siempre se pide con la firma');
+    const sin = own ? repo('https://git.ejemplo.org') : repo();
+    await connect(sin, own ? { webUrl: 'https://git.ejemplo.org' } : {}).src.cycle();
+    assert.equal(cb.calls.length, sin.calls.length, 'sin consultas nuevas');
+  }
+});
+
+test('la firma en Forgejo (ítem 247): un motivo raro es INVALID, sin firma manda sobre el motivo y sin verification no dice nada', async () => {
+  const cb = repo();
+  cb.commits.get('m1').commit.verification = { verified: false, reason: '<img src=x>', signature: 'x', payload: 'x' };
+  cb.commits.get('m2').commit.verification = { verified: false, reason: 'gpg.error.no_committer_account', signature: '', payload: '' };
   const { src } = connect(cb);
   await src.cycle();
-  assert.equal(await src.syncMilestones(), false);
-  assert.ok(cb.calls.every((c) => !c.includes('milestones')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('milestones')))}`);
-  assert.equal(src.data.milestones ?? null, null, 'la salud no muestra la sección');
+  assert.equal(src.data.commits.get('m1').sig.state, 'INVALID');
+  assert.equal(src.data.commits.get('m2').sig.state, 'UNSIGNED');
+  assert.equal(src.data.commits.get('m3').sig, undefined);
+});
+
+const plainOf = (x) => JSON.parse(JSON.stringify(x));
+const healthOf = (GB, src) => plainOf(GB.health.compute(src.data, [], Date.now()));
+
+test('los hitos de la salud en Codeberg (ítem 346): con su avance, su página por id y sin nombrar un número que no tienen', async () => {
+  const cb = repo();
+  const { src, GB } = connect(cb);
+  await src.cycle();
+  const all = Array.from({ length: 51 }, (_, i) => ({ id: 700 + i, title: `v${i}`, state: 'open', open_issues: 1, closed_issues: i ? 0 : 3, due_on: i ? null : '2026-01-31T23:59:59Z' }));
+  let reply = { body: all.slice(0, 2) };
+  cb.override = (path) => (path.includes('/milestones') ? reply : null);
+  assert.deepEqual(await Promise.all([src.syncMilestones(), src.syncMilestones()]), [true, false], 'dos a la vez, una consulta');
+  assert.deepEqual(cb.calls.filter((c) => c.includes('/milestones')).map((c) => c.replace(/^.*\/repos/, '/repos')), ['/repos/ana/api/milestones?state=open&limit=50']);
+  const m = healthOf(GB, src).milestones;
+  assert.deepEqual([m.rows.length, m.more, m.rows[0].title, m.rows[0].pct, m.rows[0].url], [2, false, 'v0', 75, 'https://codeberg.org/ana/api/milestone/700']);
+  const again = (r) => ((reply = r), (src.lastPoll.milestones = 0), src.syncMilestones());
+  await again({ body: all.slice(0, 50) });
+  assert.equal(healthOf(GB, src).milestones.more, true, 'una página llena: puede haber más');
+  await again({ body: { message: 'no' } });
+  assert.deepEqual(healthOf(GB, src).milestones, { state: 'error' });
+  await again({ body: [] });
+  assert.equal(healthOf(GB, src).milestones, null, 'sin hitos no hay sección');
+});
+
+test('los lenguajes y las descargas de la salud en Codeberg (ítem 345)', async () => {
+  const cb = repo();
+  const { src, GB } = connect(cb);
+  await src.cycle();
+  const rel = (tag, day, ...counts) => ({ tag_name: tag, draft: false, published_at: `2026-01-0${day}T00:00:00Z`, assets: counts.map((download_count) => ({ download_count })) });
+  cb.override = (path) => (path.endsWith('/languages') ? { body: { Shell: 100, Go: 300 } } : path.includes('/releases') ? { body: [rel('v1', 1, 5), rel('v2', 2, 7, 1), rel('v0', 1)] } : null);
+  assert.deepEqual([await src.syncLanguages(), await src.syncDownloads()], [true, true]);
+  assert.deepEqual([await src.syncLanguages(), await src.syncDownloads()], [false, false], 'otra apertura antes de 15 minutos no pregunta');
+  const h = healthOf(GB, src);
+  assert.deepEqual(plainOf(src.data.languages.list), [{ name: 'Go', bytes: 300 }, { name: 'Shell', bytes: 100 }]);
+  assert.ok(h.languages);
+  assert.deepEqual([h.downloads.total, h.downloads.rows.map((r) => [r.tag, r.downloads, r.url])], [13, [['v2', 8, 'https://codeberg.org/ana/api/releases/tag/v2'], ['v1', 5, 'https://codeberg.org/ana/api/releases/tag/v1']]]);
+});
+
+test('los issues para empezar en Codeberg (ítem 347): solo los que llevan la etiqueta, y el enlace la filtra por su id', async () => {
+  const cb = repo();
+  const { src, GB } = connect(cb);
+  await src.cycle();
+  const issue = (number, ...names) => ({ number, title: `t${number}`, created_at: '2026-01-02T00:00:00Z', labels: names.map((name, i) => ({ id: 40 + i, name })) });
+  let reply = { body: [issue(9, 'Good First Issue'), issue(8, 'bug'), issue(7)] };
+  cb.override = (path) => (path.includes('/issues') ? reply : null);
+  assert.equal(await src.syncStarters(), true);
+  let s = healthOf(GB, src).starters;
+  assert.deepEqual([s.rows.map((r) => r.url), s.more, s.url], [['https://codeberg.org/ana/api/issues/9'], false, 'https://codeberg.org/ana/api/issues?state=open&labels=40']);
+  // un repo sin esa etiqueta: el servidor no hace caso del filtro y manda todos
+  reply = { body: Array.from({ length: 50 }, (_, i) => issue(i + 1, 'bug')) };
+  src.lastPoll.starters = 0;
+  await src.syncStarters();
+  assert.equal(healthOf(GB, src).starters, null);
+  src.data.repo.private = true;
+  src.lastPoll.starters = 0;
+  assert.equal(await src.syncStarters(), false, 'en uno privado no se pregunta');
 });
 
 test('las discusiones sin respuesta (ítem 238) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
@@ -664,6 +834,10 @@ test('las alertas de Dependabot (ítem 232) son solo de GitHub: Codeberg y Forge
     assert.equal(await src.syncDependabot(), false);
     assert.ok(cb.calls.every((c) => !c.includes('dependabot')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('dependabot')))}`);
     assert.equal(src.data.dependabot ?? null, null, 'la salud no muestra la sección');
+    assert.equal(await src.syncCodeScanning(), false); // y las del análisis del código (ítem 296)
+    assert.equal(await src.syncSecrets(), false); // ni las de secretos expuestos (ítem 297)
+    assert.ok(cb.calls.every((c) => !/(code|secret)-scanning/.test(c)));
+    assert.equal(src.data.codeScanning ?? null, null);
   }
 });
 
@@ -676,4 +850,43 @@ test('el tablero de un GitHub Project (ítem 239) es solo de GitHub: Codeberg y 
     assert.ok(cb.calls.every((c) => !/graphql/.test(c)), `consultó ${JSON.stringify(cb.calls.filter((c) => /graphql/.test(c)))}`);
     assert.equal(src.data.project ?? null, null);
   }
+});
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors, GB } = connect(fakeCodeberg());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});
+
+test('por delante y por detrás en Codeberg (ítem 344): el total de cada lado', async () => {
+  const cb = repo();
+  const { src } = connect(cb);
+  await src.cycle();
+  const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
+  cb.override = (path) => (path.endsWith(`/compare/${m}...${f}`) ? { body: { total_commits: 312, commits: [] } } : path.endsWith(`/compare/${f}...${m}`) ? { body: { total_commits: 0, commits: [] } } : null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 312, behind: 0 });
+  cb.override = (path) => (path.includes('/compare/') ? { status: 404, body: {} } : null);
+  src.aheads.clear();
+  await assert.rejects(src.aheadBehind('feature'));
+});
+
+test('los tags de un repo de Codeberg (ítem 349): sobre su commit, una consulta cada 15 minutos, y sin ellos el grafo sigue', async () => {
+  const cb = repo();
+  let reply = { body: [{ name: 'v2.0', id: 'objeto', commit: { sha: 'm3' } }, { name: 'v1.0', commit: { sha: 'm1' } }, { name: 'roto' }] };
+  cb.override = (path) => (path.includes('/tags?') ? reply : null);
+  const { src, errors } = connect(cb);
+  await src.cycle();
+  const plain = () => plainOf([...src.data.tags]);
+  const asked = () => cb.calls.filter((c) => c.includes('/tags?')).length;
+  assert.deepEqual(plain(), [['m3', ['v2.0']], ['m1', ['v1.0']]]);
+  await src.cycle();
+  assert.equal(asked(), 1, 'no vuelve a pedirlos antes de 15 minutos');
+  reply = { status: 404, body: {} };
+  src.lastPoll.marks = 0;
+  await src.cycle();
+  assert.deepEqual([asked(), plain().length, errors.length], [2, 2, 0], 'si falla, quedan los de antes');
+  await connect(cb, { marks: false }).src.cycle();
+  assert.equal(asked(), 2, 'apagados en Ajustes no se piden');
 });

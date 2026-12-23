@@ -48,6 +48,22 @@ test('el sitio se normaliza: https, sin usuario, sin consulta ni barra final; lo
   }
 });
 
+test('otro rastreador (ítem 131): la dirección de una issue suya queda hasta su clave, y esa es la que cambia', () => {
+  const linear = jira.site('https://linear.app/equipo/issue/ENG-12/arreglar-el-login?x=1#comment');
+  assert.equal(linear, 'https://linear.app/equipo/issue/ENG-12');
+  assert.equal(jira.site(linear), linear, 'lo guardado vuelve igual');
+  assert.equal(jira.url(linear, 'WEB-7'), 'https://linear.app/equipo/issue/WEB-7');
+  assert.equal(jira.tracker(linear), 'linear.app');
+  assert.equal(jira.url(jira.site('equipo.youtrack.cloud/issue/ABC-1/titulo'), 'ABC-2'), 'https://equipo.youtrack.cloud/issue/ABC-2');
+  // la de una issue de Jira es su sitio de siempre
+  assert.equal(jira.site('https://equipo.atlassian.net/browse/ABC-1'), 'https://equipo.atlassian.net');
+  assert.equal(jira.site('https://jira.equipo.com/jira/browse/ABC-1?focusedId=3'), 'https://jira.equipo.com/jira');
+  assert.equal(jira.tracker('https://equipo.atlassian.net'), null);
+  // una carpeta que no es una clave no se toma por una
+  assert.equal(jira.site('https://x.io/abc-12/y'), 'https://x.io/abc-12/y');
+  for (const bad of ['http://linear.app/e/issue/ENG-1', 'https://u:p@linear.app/e/issue/ENG-1']) assert.equal(jira.site(bad), null, bad);
+});
+
 test('html: las claves como enlaces al sitio y el resto escapado; sin sitio, nada cambia', () => {
   const where = 'https://equipo.atlassian.net';
   const out = jira.html('ABC-1 <b>y</b> "UTF-8" & [XY-22]', where, (k) => `Issue ${k}`);

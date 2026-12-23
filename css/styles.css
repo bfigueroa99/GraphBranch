@@ -109,6 +109,9 @@
   --line: #212b28;
   --line-strong: #33403b;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  /* lo que sale de otra variable se vuelve a decir: en `.space` llegaría ya resuelto con los colores del tema claro */
+  --info: var(--ink-2);
+  --ag0: var(--ink-3);
   --good: #0ca30c;
   --warn: #fab219;
   --bad: #e05252;
@@ -133,6 +136,132 @@
   --nebula: 7%;
   --vignette: rgb(0 0 0 / 0.38);
   color-scheme: dark;
+}
+
+/* más contraste (ítem 278): quien lo pide en su sistema (`prefers-contrast: more`) ve el texto secundario y los estados a 7:1 o
+   casi, los bordes, las líneas y las ramas muertas a 3:1 o más, y las ramas vivas a 4:1 o más sobre el grafo, en los dos temas. Los colores de
+   rama guardan su matiz: solo se oscurecen los que en claro no llegaban. Con los colores forzados del sistema mandan esos. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root {
+    --ink: #000000;
+    --ink-2: #26302c;
+    --ink-3: #36413d;
+    --line: #7c8883;
+    --line-strong: #54605b;
+    --good: #005c00;
+    --warn: #6e4800;
+    --bad: #a31515;
+    --s1: #1f63b8;
+    --s2: #b84310;
+    --s3: #0b7a55;
+    --s4: #8f5f00;
+    --s5: #c43d78;
+    --s6: #007a00;
+    --s8: #c42f2f;
+    --ghost: #76837e;
+    --ag3: #44700d;
+    --ag4: #a91fba;
+    --ag5: #8a5206;
+    --ag6: #0a7590;
+    --ag8: #625a76;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #ffffff;
+    --ink-2: #dbe3df;
+    --ink-3: #b9c4bf;
+    --line: #66756f;
+    --line-strong: #93a29c;
+    --good: #4fd04f;
+    --warn: #ffc940;
+    --bad: #ff8a8a;
+    --s6: #1f9a1f;
+    --ghost: #7b8a85;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root[data-theme="dark"],
+  .space {
+    --ink: #ffffff;
+    --ink-2: #dbe3df;
+    --ink-3: #b9c4bf;
+    --line: #66756f;
+    --line-strong: #93a29c;
+    --good: #4fd04f;
+    --warn: #ffc940;
+    --bad: #ff8a8a;
+    --s6: #1f9a1f;
+    --ghost: #7b8a85;
+  }
+}
+
+/* colores para daltonismo (ítem 291), si se eligen en Ajustes: los ocho de base y los tres estados se distinguen entre sí con
+   protanopia, deuteranopia y tritanopia (lo mide `tools/palette.test.mjs`). Lo que está bien es azul, no verde. Los de base
+   llegan a 4:1 sobre el grafo, así que con más contraste sirven igual; de los estados cambia el aviso */
+:root.cvd {
+  --good: #0047c2;
+  --warn: #b87a00;
+  --bad: #8f1d00;
+  --s1: #0066cc;
+  --s2: #770000;
+  --s3: #997722;
+  --s4: #550077;
+  --s5: #aa0044;
+  --s6: #0000bb;
+  --s7: #774488;
+  --s8: #c85080;
+}
+@media (prefers-color-scheme: dark) {
+  :root.cvd:not([data-theme="light"]) {
+    --good: #4da3ff;
+    --warn: #ffe066;
+    --bad: #ff6a3d;
+    --s1: #44aaff;
+    --s2: #aa7700;
+    --s3: #dddd88;
+    --s4: #55eeff;
+    --s5: #ee2299;
+    --s6: #aabb00;
+    --s7: #5577ee;
+    --s8: #ee99aa;
+  }
+}
+:root.cvd[data-theme="dark"],
+:root.cvd .space {
+  --good: #4da3ff;
+  --warn: #ffe066;
+  --bad: #ff6a3d;
+  --s1: #44aaff;
+  --s2: #aa7700;
+  --s3: #dddd88;
+  --s4: #55eeff;
+  --s5: #ee2299;
+  --s6: #aabb00;
+  --s7: #5577ee;
+  --s8: #ee99aa;
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root.cvd {
+    --good: #0040b0;
+    --warn: #665500;
+    --bad: #660000;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) and (prefers-color-scheme: dark) {
+  :root.cvd:not([data-theme="light"]) {
+    --good: #7cc0ff;
+    --warn: #ffe95c;
+    --bad: #ff9470;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root.cvd[data-theme="dark"],
+  :root.cvd .space {
+    --good: #7cc0ff;
+    --warn: #ffe95c;
+    --bad: #ff9470;
+  }
 }
 
 /* ---------- base ---------- */
@@ -324,6 +453,9 @@ kbd {
   padding: 7px 10px 7px 1px;
   font: 500 13px var(--font-mono);
   outline: none;
+}
+.repo-prefix[hidden] + input {
+  padding-left: 11px;
 }
 .repo-field input::placeholder {
   color: var(--ink-3);
@@ -970,6 +1102,31 @@ kbd {
   overflow: hidden;
   background: var(--surface);
 }
+/* el esqueleto del grafo, hasta que el primer grafo ocupa el escenario */
+.graph-skel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: gk-pulse 1.6s ease-in-out infinite alternate;
+}
+.graph-skel .gk-dots {
+  stroke-width: 18;
+}
+@keyframes gk-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-skel {
+    animation: none;
+  }
+}
 .graph-wrap,
 .graph3d-wrap {
   position: absolute;
@@ -1150,7 +1307,14 @@ kbd {
   outline-offset: 1px;
 }
 .pr-prompt {
+  display: flex;
+  max-width: 55%;
+  white-space: pre;
   color: var(--ink-3);
+}
+.pr-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pr-input {
   flex: 1;
@@ -1827,7 +1991,7 @@ kbd {
   font-size: 11px;
 }
 .h3-pr.draft {
-  color: var(--ink-3);
+  font-style: italic; /* no con una tinta más clara: lejos bajaba de 4,5:1 */
 }
 .h3-ci {
   font-size: 11px;
@@ -1846,7 +2010,7 @@ kbd {
   padding: 1px 6px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--surface) 80%, transparent);
-  color: var(--ink-3);
+  color: var(--ink-2); /* lejos se atenúa (LABEL_DIM): la tinta terciaria bajaba de 4,5:1 */
   font: 500 11px var(--font-mono);
   white-space: nowrap;
 }
@@ -1898,6 +2062,11 @@ kbd {
   color: #1a1300;
   font: 700 10px/16px var(--font-ui);
   text-align: center;
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .trophy-count {
+    color: var(--surface); /* con más contraste, --warn es oscuro en claro y claro en oscuro: la superficie contrasta en los dos */
+  }
 }
 .game-strip {
   display: flex;
@@ -2685,6 +2854,54 @@ kbd {
 .gx-worlds li {
   margin: 0;
   padding: 0;
+}
+/* los planetas por antigüedad: el botón y, puesto, qué color es cada tramo */
+.gx-card:not(.open) .gx-age {
+  display: none;
+}
+.gx-age {
+  padding: 5px 8px 7px;
+  border-top: 1px solid var(--line);
+  pointer-events: auto;
+}
+.gx-age-btn {
+  min-height: 24px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font: 500 11.5px var(--font-ui);
+  cursor: pointer;
+}
+.gx-age-btn[aria-pressed='true'] {
+  border-color: var(--ink-2);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.gx-age-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  color: var(--ink-2);
+  font: 500 11px var(--font-mono);
+  list-style: none;
+}
+.gx-age-key[hidden] {
+  display: none;
+}
+.gx-age-key li::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 5px;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--c);
+  forced-color-adjust: none;
 }
 /* cada mundo en una línea: su color, su nombre, qué clase de mundo es y su tamaño (o sus líneas) */
 .gx-world {
@@ -3581,6 +3798,11 @@ kbd {
 }
 .tip.pinned {
   pointer-events: auto;
+  /* con todos sus botones la ficha es más alta que un grafo bajo: se recorre por dentro antes que quedar cortada */
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px; /* el foco de un botón del borde se ve entero */
 }
 /* abierta con el teclado, la ficha tiene el foco: se marca como los demás controles */
 .tip:focus {
@@ -3639,7 +3861,9 @@ kbd {
   border-radius: 2px;
   background: var(--s7);
 }
-/* el PR de la rama, en la cola de fusión (ítem 231): su lugar, su estado y cuánto falta, en el color del texto */
+/* el PR de la rama, en la cola de fusión (ítem 231): su lugar, su estado y cuánto falta, y el que choca con su base
+   (ítem 268), en el color del texto */
+.tip-conflict,
 .tip-queue {
   color: var(--ink);
   font-weight: 500;
@@ -3678,6 +3902,10 @@ kbd {
   max-height: 140px;
   overflow: auto;
 }
+.tip-prbody .pv-size,
+#prview-body .pv-size {
+  font-variant-numeric: tabular-nums;
+}
 .tip-prbody .pv-head {
   font-weight: 600;
   color: var(--ink);
@@ -3695,7 +3923,11 @@ kbd {
 .tip-prbody .pv-time {
   color: var(--ink-2);
 }
+.tip-diff,
 .tip-prview,
+.tip-switch,
+.tip-copylink,
+.tip-translate,
 .tip-pin,
 .tip-view,
 .tip-more {
@@ -3711,18 +3943,24 @@ kbd {
   font-weight: 600;
   cursor: pointer;
 }
+.tip-diff:hover,
 .tip-prview:hover,
+.tip-switch:hover,
+.tip-copylink:hover,
+.tip-translate:hover,
 .tip-pin:hover,
 .tip-view:hover,
 .tip-more:hover {
   background: var(--surface-2);
 }
 /* «Cargar más» mientras trae la historia, y la nota que dice qué pasó (siempre en la página: es una región viva) */
-.tip-more[aria-busy="true"] {
+.tip-more[aria-busy="true"],
+.tip-translate[aria-busy="true"] {
   cursor: progress;
   opacity: 0.6;
 }
 .tip-more-note {
+  overflow-wrap: anywhere;
   font-size: 12px;
   color: var(--ink-2);
 }
@@ -3746,11 +3984,17 @@ kbd {
   color: var(--surface);
   background: var(--ink-2);
 }
+.avatar-i:is(.t1, .t2, .t3, .t4, .t5) { color: #fff; } /* 5:1 o más sobre los cinco, en los dos temas */
 .avatar-i.t1 { background: #4d6b8a; }
 .avatar-i.t2 { background: #7a5c3e; }
 .avatar-i.t3 { background: #3f6e5d; }
 .avatar-i.t4 { background: #6d4f7a; }
 .avatar-i.t5 { background: #7a4a4a; }
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .avatar {
+    box-shadow: 0 0 0 1px var(--line-strong);
+  }
+}
 
 /* ---------- feed de actividad ---------- */
 .feed-panel {
@@ -4279,6 +4523,10 @@ button.act-main:hover {
   padding: 0;
   border: 0;
 }
+.hooks .grid2 label {
+  display: grid;
+  gap: 4px;
+}
 .hooks legend {
   padding: 0;
   font-weight: 600;
@@ -4317,6 +4565,13 @@ button.act-main:hover {
 .accounts-add {
   justify-self: start;
 }
+.profiles-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .hooks-list {
   display: grid;
   gap: 12px;
@@ -4340,6 +4595,15 @@ button.act-main:hover {
 .hook-events input {
   width: auto;
   height: auto;
+}
+.hook-warn {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+/* vacío no ocupa, pero sigue en el árbol: una región viva oculta no se anuncia */
+.hook-warn:empty {
+  margin-top: -6px;
 }
 .hook-state {
   align-self: center;
@@ -4621,6 +4885,18 @@ button.act-main:hover {
 html.tv .tv-bar {
   display: flex;
 }
+/* en un celular la barra entera no cabe con el texto de salir (en 37 idiomas dejaba botones fuera de la pantalla): queda
+   su ícono, y el texto sigue siendo su nombre para el lector de pantalla */
+@media (max-width: 560px) {
+  .tv-exit span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 html.tv .tv-clock {
   display: block;
   font: 650 26px/1 var(--font-display);
@@ -4679,7 +4955,7 @@ html.tv .graph-stage {
   margin-bottom: 8px;
 }
 html.tv .g3-head {
-  height: calc(22px * var(--tvz, 1));
+  height: calc(24px * var(--tvz, 1));
   padding: 0 calc(9px * var(--tvz, 1)) 0 calc(8px * var(--tvz, 1));
   border-radius: calc(11px * var(--tvz, 1));
   font-size: calc(12px * var(--tvz, 1));
@@ -5000,6 +5276,19 @@ html.embed-hide-clock .g3-day {
   margin: 8px 0 0;
   color: var(--ink-3);
   font-size: 12.5px;
+}
+.df-patchrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.df-patch[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.6;
 }
 .df-meta code {
   padding: 1px 5px;
@@ -5596,6 +5885,8 @@ kbd {
   font: inherit;
   text-align: start;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 a.hl-row {
   text-decoration: none;
@@ -5610,91 +5901,76 @@ a.hl-row:hover,
 a.hl-row:focus-visible {
   background: var(--surface-2);
 }
+/* una fila se lee entera: nada se corta con «…», que a quien toca la pantalla o agranda el espacio entre letras no le deja leer el
+   resto. El nombre se parte en líneas y, si no caben juntos, el dato pasa a su propia línea, al final */
 .hl-main {
+  flex: 1 1 14em;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .hl-aside {
-  flex: none;
-  color: var(--ink-3);
-  font: 12px var(--font-mono);
-}
-/* los despliegues dicen commit, estado y edad: en una pantalla angosta el texto se parte en vez de desbordar */
-#hl-deploys .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  text-align: end;
-  overflow-wrap: anywhere;
-}
-/* un commit sin firma verificada dice su motivo, a veces largo («Nicht verifizierte Signatur (EXPIRED_KEY)»): en una
-   pantalla angosta pasa a su propia línea, al final, en vez de partir las palabras o desbordar el panel */
-#hl-signed .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-#hl-signed .hl-main {
-  flex: 1 1 14em;
-}
-/* el enlace a las alertas de Dependabot (ítem 232) es una frase, no un nombre: en un idioma largo a 320 px se parte en
-   líneas en vez de cortarse con «…» */
-#hl-dependabot-link .hl-main {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-/* los hitos (ítem 236) y las discusiones sin respuesta (ítem 238): el avance y la fecha son una frase larga en algunos idiomas; como en las firmas, en una pantalla
-   angosta pasan a su propia línea al final en vez de desbordar, y «venció» se marca con peso, no solo con color */
-#hl-milestones .hl-row,
-#hl-discussions .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-#hl-milestones .hl-main,
-#hl-discussions .hl-main {
-  flex: 1 1 14em;
-}
-#hl-milestones .hl-aside,
-#hl-discussions .hl-aside {
   flex: 0 1 auto;
   min-width: 0;
   margin-inline-start: auto;
   text-align: end;
   overflow-wrap: anywhere;
+  color: var(--ink-3);
+  font: 12px var(--font-mono);
+}
+/* aire entre un texto y el subtítulo, el botón o el recuadro que le sigue */
+.hl-line + .hl-sub,
+.hl-none + .btn,
+.hl-none + .hl-digest {
+  margin-top: 8px;
+}
+/* los sub-issues de un issue (ítem 314), bajo su fila */
+.hl-subs {
+  margin-inline-start: 14px;
+  padding-inline-start: 6px;
+  border-inline-start: 2px solid var(--line);
+}
+.hl-done bdi {
+  text-decoration: line-through;
+}
+/* los lenguajes (ítem 271): la barra va bajo su fila, del mismo color en todos; el nombre y el porcentaje dicen cuál es */
+.hl-lang-bar {
+  display: block;
+  height: 4px;
+  margin: 0 8px 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.hl-lang-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--s1);
+}
+.hl-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 20px;
+  margin: 0 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.hl-spark > i {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--s1);
+  forced-color-adjust: none;
 }
 .hl-overdue {
   font-weight: 700;
   color: var(--ink);
 }
-/* los avisos de seguridad (ítem 237): el resumen es largo y la gravedad con su CVE y su fecha, también; como en los hitos,
-   en una pantalla angosta la segunda parte pasa a su propia línea, y lo crítico y lo alto se marcan con peso, no solo con color */
-#hl-advisories .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-#hl-advisories .hl-main {
-  flex: 1 1 14em;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-#hl-advisories .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-inline-start: auto;
-  text-align: end;
-  overflow-wrap: anywhere;
-}
+/* los avisos de seguridad (ítem 237): lo crítico y lo alto se marcan con peso, no solo con color */
 .hl-sev-critical,
 .hl-sev-high {
   font-weight: 700;
   color: var(--ink);
-}
-#hl-signed .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-inline-start: auto;
-  text-align: end;
-  overflow-wrap: anywhere;
 }
 /* las comprobaciones de OpenSSF Scorecard: el motivo es una frase de la API (a veces con una URL entera), así que se
    parte en vez de recortarse o desbordar el panel a 320 px */
@@ -5707,6 +5983,7 @@ a.hl-row:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
+  min-height: 24px; /* se marca tocando toda la fila, no solo la casilla */
   color: var(--ink-2);
   cursor: pointer;
 }
@@ -5720,12 +5997,137 @@ a.hl-row:focus-visible {
 .hl-line {
   position: relative;
   margin: 0;
+  overflow-wrap: anywhere; /* el nombre de una herramienta o de una clase de secreto puede ser una sola palabra larga */
   color: var(--ink-3);
 }
 .hl-weekly-head {
   margin-top: 6px;
   color: var(--ink-2);
   font-weight: 600;
+}
+/* los commits por día y hora (ítem 258): el nombre del día y 24 columnas iguales, que entran a 320 px; el tamaño del punto
+   dice cuántos, sin depender del color */
+.hl-punch {
+  position: relative; /* el bloque contenedor de su .sr-only, como .hl-line */
+}
+.hl-pgrid {
+  display: grid;
+  grid-template-columns: auto repeat(24, minmax(0, 1fr));
+  align-items: center;
+  max-width: 480px;
+  margin: 4px 0;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.hl-ph {
+  grid-column: span 6;
+  white-space: nowrap;
+}
+.hl-pd {
+  padding-inline-end: 6px;
+  white-space: nowrap;
+}
+.hl-pgrid i {
+  display: grid;
+  height: 12px;
+  place-items: center;
+}
+.hl-pgrid i::before {
+  width: 2px;
+  max-width: calc(100% - 1px); /* a 320 px la columna mide menos que el punto más grande: no se toca con el de al lado */
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: '';
+}
+.hl-pgrid i[class]::before {
+  background: var(--s1);
+}
+.hl-pgrid .p1::before {
+  width: 4px;
+}
+.hl-pgrid .p2::before {
+  width: 5px;
+}
+.hl-pgrid .p3::before {
+  width: 7px;
+}
+.hl-pgrid .p4::before {
+  width: 9px;
+}
+.hl-pgrid .p5::before {
+  width: 11px;
+}
+@media (forced-colors: active) {
+  .hl-pgrid i[class]::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+/* el calendario de commits del último año (ítem 310): una columna por semana, que entran a 320 px; cuatro tonos sobre el fondo */
+.hl-ygrid,
+.hl-ydays {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  max-width: 640px;
+}
+.hl-ygrid {
+  margin: 4px 0;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.hl-ym {
+  grid-row: 1;
+  width: 0;
+  white-space: nowrap;
+}
+.hl-ydays {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto);
+}
+.hl-ydays > * {
+  aspect-ratio: 1;
+  margin: 0.5px;
+  border-radius: 2px;
+}
+.hl-ydays i {
+  background: color-mix(in srgb, var(--line-strong) 45%, transparent);
+}
+.hl-ydays .y1 {
+  background: color-mix(in srgb, var(--s1) 42%, transparent);
+}
+.hl-ydays .y2 {
+  background: color-mix(in srgb, var(--s1) 60%, transparent);
+}
+.hl-ydays .y3 {
+  background: color-mix(in srgb, var(--s1) 78%, transparent);
+}
+.hl-ydays .y4 {
+  background: var(--s1);
+}
+@media (forced-colors: active) {
+  .hl-ydays i[class] {
+    background: color-mix(in srgb, CanvasText calc(12% + var(--y, 0) * 22%), Canvas);
+    forced-color-adjust: none;
+  }
+  .hl-ydays .y1 {
+    --y: 1;
+  }
+  .hl-ydays .y2 {
+    --y: 2;
+  }
+  .hl-ydays .y3 {
+    --y: 3;
+  }
+  .hl-ydays .y4 {
+    --y: 4;
+  }
+}
+/* los commits por tipo (ítem 256): un tipo y su cifra no se separan al partir la línea */
+#hl-types bdi {
+  white-space: nowrap;
 }
 .hl-stats {
   display: grid;
@@ -5750,21 +6152,6 @@ a.hl-row:focus-visible {
 /* ---------- agentes e interacciones (js/agents.js) ---------- */
 #agents-body {
   grid-template-columns: minmax(0, 1fr);
-}
-/* los nombres de quien actúa y de quien recibe no se cortan: la fila pasa a dos líneas si hace falta */
-.agents-board .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-.agents-board .hl-main {
-  flex: 1 1 14em;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.agents-board .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-inline-start: auto;
 }
 /* la vista de agentes: el tablero en el lugar del grafo, con su propio desplazamiento; lo del grafo se esconde (menos el
    modo TV, que también muestra el tablero) */
@@ -6436,9 +6823,7 @@ button.agk-row:focus-visible {
 }
 .agk-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .agk-n {
   flex: none;
@@ -6489,6 +6874,13 @@ html.tv .agk-btn {
 /* ---------- vista de texto ---------- */
 .tv-body {
   min-width: 0;
+}
+.tv-foot {
+  margin-top: 14px;
+}
+.tv-foot .help {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
 }
 .tv-tree,
 .tv-commits {
@@ -6642,9 +7034,25 @@ html.tv .agk-btn {
   flex: 1;
   min-width: 12em;
 }
-.sr-row select {
+.sr-row select,
+.cs-order select,
+.cs-order input {
   min-width: 0;
   max-width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+/* un botón con un texto largo se parte en dos líneas antes que salirse del panel (la salud a 320 px) */
+.sr-row .btn {
+  height: auto;
+  min-height: 34px;
+  max-width: 100%;
+  white-space: normal;
 }
 .sr-list {
   margin: 0;
@@ -6700,11 +7108,20 @@ html.tv .agk-btn {
   gap: 8px;
   margin-top: 8px;
 }
+.cs-scroll {
+  max-height: 72vh;
+  margin-top: 8px;
+  overflow: auto;
+}
+#constellation-more .btn[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
 .cs-body {
   position: relative;
-  width: min(100%, 70vh);
+  width: max(min(100%, 70vh), var(--cs-side, 0px)); /* --cs-side: con cientos de repos, lo que hace falta para que ninguno mida menos de 24 px */
   aspect-ratio: 1;
-  margin: 8px auto 0;
+  margin: 0 auto;
   border-radius: 12px;
   background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--ink) 8%, transparent), transparent 70%);
 }
@@ -7402,6 +7819,48 @@ html.tv .agk-btn {
   }
 }
 
+/* ---------- clonar o abrir en otro programa (js/clone.js) ---------- */
+.clone .tr-wrap {
+  display: grid;
+  gap: 14px;
+}
+.clone .field-row {
+  align-items: center;
+}
+.clone .field-row .btn {
+  flex: none;
+}
+.cl-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.cl-links {
+  flex-wrap: wrap;
+}
+.cl-out:empty {
+  display: none;
+}
+/* el código QR (js/qr.js): oscuro sobre blanco también en el tema oscuro, que muchos lectores no leen uno invertido */
+.qr-share {
+  justify-self: start;
+  margin-top: 8px;
+}
+.qr-name {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.qr-code {
+  display: block;
+  width: min(100%, 420px, 60vh);
+  margin: 0 auto;
+  border-radius: var(--radius);
+  background: #fff;
+  fill: #000;
+  forced-color-adjust: none;
+}
+
 /* ---------- el prompt del loop autónomo (js/loopprompt.js) ---------- */
 .loop-prompt {
   width: min(760px, calc(100vw - 2 * var(--gutter)));
@@ -7609,11 +8068,10 @@ a.ap-row {
 .ap-list li.snoozed .ap-t {
   color: var(--ink-2);
 }
+/* el título, la rama y quien lo abrió se leen enteros: se parten en vez de cortarse */
 .ap-t,
 .ap-m {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ap-t {
   font-size: 13px;
@@ -7634,17 +8092,33 @@ a.ap-row {
   border-radius: 6px;
   color: var(--ink);
 }
+/* el tamaño de un PR (ítem 254): líneas sumadas y quitadas, y archivos; los números no se parten */
+/* los archivos que más cambian en el panel de salud (ítem 253): una ruta larga parte la línea en vez de desbordar */
+.hl-hot-list {
+  margin: 2px 0 6px;
+  padding-inline-start: 22px;
+}
+.hl-hot-list code {
+  overflow-wrap: anywhere;
+}
+.hl-hot-n {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ap-size {
+  font-size: 11px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
 /* con una persona elegida: por qué está un PR que no abrió ella (se le pidió revisión o está asignada) */
 .ap-role {
   align-self: flex-start;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: 11px;
   padding: 0 6px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--ink);
 }
 /* bloque contenedor del .sr-only de cada tarjeta, como .repo-tabs: sin él, con más tarjetas de las que caben, la
@@ -8623,8 +9097,10 @@ html.tv .rc-card.rc-news {
   color: var(--ink-3);
   font: 500 10px/1.25 var(--font-mono);
 }
+/* lejos se apaga la caja, no la letra: con el rótulo entero al 60 % su rol quedaba en 2,4:1 (WCAG 1.4.3) */
 .sw-label.is-far {
-  opacity: 0.6;
+  border-color: color-mix(in srgb, var(--agc) 25%, var(--line));
+  color: var(--ink-3);
 }
 /* un rótulo que se pisaría con otro se esconde, pero se puede enfocar: al enfocarlo, se ve */
 .sw-label.is-hidden {
@@ -8632,6 +9108,7 @@ html.tv .rc-card.rc-news {
   pointer-events: none;
 }
 .sw-label:focus-visible {
+  z-index: 1; /* encima del que lo tapaba: el enfocado nunca queda a medias (WCAG 2.4.11) */
   opacity: 1;
   outline: 2px solid var(--accent, var(--ag2));
   outline-offset: 2px;
@@ -8732,12 +9209,8 @@ html.tv .rc-card.rc-news {
   text-transform: uppercase;
 }
 .sw-insp dd {
-  display: -webkit-box;
   margin: 0;
-  overflow: hidden;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .sw-insp-foot {
   margin: 6px 0 0;
@@ -8873,10 +9346,8 @@ button.sw-msg-btn:hover {
 }
 .sw-msg-head b {
   min-width: 0;
-  overflow: hidden;
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sw-msg-head time {
   margin-inline-start: auto;
@@ -8959,9 +9430,7 @@ button.sw-msg-btn:hover {
 }
 .sw-bar-name > span:last-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sw-bar {
   height: 8px;
@@ -9023,12 +9492,10 @@ button.sw-log-row:hover {
   flex: none;
   max-width: 40%;
   padding-inline-start: 5px;
-  overflow: hidden;
   border-inline-start: 3px solid var(--agc);
   color: var(--ink);
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sw-log-what {
   min-width: 0;
@@ -9319,6 +9786,50 @@ html.tv #sw-log .sw-log-list {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
+  /* lo que solo es un fondo de color se borra: aquí el sistema pinta todo fondo del color del lienzo. Las barras van del color del
+     texto; los puntos y las muestras guardan el suyo, con un borde que se ve aunque ese color no contraste */
+  .hl-lang-bar > span,
+  .sw-bar-fill,
+  .gs-fill,
+  .gx-charge-bar i,
+  .rate-bar::after,
+  .rp-mark,
+  .bt-bar-in,
+  .bt-key {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .bt-bar-out,
+  .bt-key.out {
+    forced-color-adjust: none;
+    background: Canvas;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .status-dot,
+  .live-dot,
+  .rt-dot,
+  .rc-dot,
+  .as-dot,
+  .more-dot,
+  .gx-dot,
+  .gx-w-dot,
+  .tip-fdot,
+  .h3-dot,
+  .agk-sw,
+  .sp-sw,
+  .ag-key,
+  .sw-ci {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+  [data-state="loading"] :is(.status-dot, .rt-dot, .rc-dot, .as-dot) {
+    outline: none;
+  }
+  /* su fondo es un degradado sobre transparente, y sin él se leía encima lo de atrás */
+  .toast.toast-ach {
+    background: Canvas;
+  }
 }
 
 /* ---------- el tablero de un GitHub Project (?project=dueño/N) ---------- */
@@ -9375,11 +9886,12 @@ html.tv #sw-log .sw-log-list {
   gap: 2px;
 }
 .pj-item .hl-main {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  flex: none;
+  max-width: 100%;
 }
 .pj-item .hl-aside {
-  overflow-wrap: anywhere;
+  margin: 0;
+  text-align: start;
 }
 .pj-go {
   justify-self: start;
@@ -9490,5 +10002,107 @@ html.tv #sw-log .sw-log-list {
   }
   html:not(.tv):not(.embed) .graph-panel:not(.agents-on):has(> .practice:not([hidden])) > .hint {
     grid-row: 6;
+  }
+}
+
+/* ---------- imprimir la salud del repo (ítem 275) ----------
+   Con el panel abierto, la página impresa (o guardada en PDF) es solo él: entero, en claro sea cual sea el tema, sin los
+   botones ni lo que hace falta pulsar para llenarse, y con las filas completas en vez de cortadas con «…». */
+.hl-print {
+  display: none;
+}
+@media print {
+  html:has(> body > #health[open]),
+  body:has(> #health[open]) {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    background: #fff;
+  }
+  body:has(> #health[open]) > :not(#health) {
+    display: none !important;
+  }
+  #health[open] {
+    --surface: #fff;
+    --surface-2: #eef1ef;
+    --ink: #101614;
+    --ink-2: #48534f;
+    --ink-3: #5a6561;
+    --line: #d5dbd8;
+    --line-strong: #c9d1cd;
+    --good: #0a7a0a;
+    --warn: #8a5f00;
+    --bad: #b92f2f;
+    --s1: #2a78d6;
+    color-scheme: light;
+    position: absolute;
+    inset: 0 0 auto;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    outline: 0;
+    box-shadow: none;
+  }
+  /* los de «con más contraste»: en papel el fondo es blanco */
+  :root.cvd #health[open] {
+    --good: #0040b0;
+    --warn: #665500;
+    --bad: #660000;
+    --s1: #0066cc;
+  }
+  #health[open]::backdrop {
+    display: none;
+  }
+  #health .tr-wrap {
+    display: block;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+  }
+  #health .hl-print {
+    display: block;
+    margin: 2px 0 14px;
+    color: var(--ink-2);
+  }
+  /* los controles, y lo que solo sirve para pulsarlo: una comparación o unos choques que nadie pidió */
+  #health :is(.btn, .icon-btn, .hl-ctl, select, input, .sr-row, label:has(input)),
+  #health #hl-cmp:has(> #cmp-out:empty),
+  #health #hl-clash:has(> #hl-clash-out:empty),
+  #health #hl-forkprs-help,
+  #health :is(#hl-digest, #hl-notes, #hl-standup, #hl-digest-org) > .hl-none {
+    display: none !important;
+  }
+  #health-body {
+    display: block;
+  }
+  #health-body > * {
+    margin: 0 0 14px;
+  }
+  #health :is(h3, h4) {
+    break-after: avoid;
+  }
+  #health :is(.hl-row, .hl-line) {
+    break-inside: avoid;
+  }
+  #health .hl-row {
+    min-height: 0;
+    padding-inline: 0;
+  }
+  #health .hl-digest {
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* las barras y las casillas se leen por su relleno, y el navegador quita los fondos al imprimir */
+  #health .hl-punch *,
+  #health .hl-lang-bar,
+  #health .hl-lang-bar > span,
+  #health .hl-spark > i {
+    print-color-adjust: exact;
   }
 }

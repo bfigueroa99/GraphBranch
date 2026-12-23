@@ -27,10 +27,16 @@
     { id: 'zoomOut', btn: '#zoom-out', key: 'zoom.out.label' },
     { id: 'fullscreen', btn: '#fullscreen-btn', key: 'fullscreen.label' },
     { id: 'snap', btn: '#snap-btn', key: 'snap.label' },
+    { id: 'svg', btn: '#svg-btn', key: 'svg.label' },
+    { id: 'pip', btn: '#pip-btn', key: 'pip.label' }, // solo donde el navegador la tiene (js/pip.js)
     { id: 'mermaid', btn: '#mermaid-btn', key: 'mermaid.label' },
+    { id: 'csv', btn: '#textview-csv', key: 'textview.csv' },
+    { id: 'dot', btn: '#textview-dot', key: 'textview.dot' },
     { id: 'pause', btn: '#pause-btn', key: 'ctl.pause' },
     { id: 'refresh', btn: '#refresh-btn', key: 'ctl.refresh' },
     { id: 'sound', btn: '#sound-btn', key: 'ctl.sound' },
+    { id: 'clone', btn: '#clone-btn', key: 'clone.title' }, // solo con un repo que se pueda clonar (js/clone.js)
+    { id: 'qr', btn: '#qr-btn', key: 'qr.title' }, // solo con un repo que otra persona pueda abrir (js/qr.js)
     { id: 'loop', btn: '#loop-btn', key: 'loopPrompt.title' },
     { id: 'practice', btn: '#practice-btn', key: 'practice.btn' },
     { id: 'mine', btn: '#mine-btn', key: 'account.btn' }, // solo con un token de GitHub: el botón se esconde sin él
@@ -90,13 +96,13 @@
   /** ¿Es Ctrl+K (⌘K en Mac) sin más modificadores? */
   const isShortcut = (ev) => (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && (ev.key || '').toLowerCase() === 'k';
 
-  /** Monta la paleta. els: { dialog, input, list, status }. ctx: { text(key, params), available(action) → bool, run(action), targets?(query) → saltos de `jumpTargets`,
+  /** Monta la paleta. els: { dialog, input, list, status }. ctx: { text(key, params), available(action) → bool, run(action), extra?() → más acciones ([{ id, kind, label }], que se eligen con `jump`), targets?(query) → saltos de `jumpTargets`,
       jump?(salto) }.
       Devuelve { open, close, visible } (visible: las acciones que la consulta deja). */
   function mount(els, ctx) {
     let shown = [];
     let active = 0;
-    const items = () => ACTIONS.filter((a) => ctx.available(a)).map((a) => ({ ...a, label: ctx.text(a.key) }));
+    const items = () => ACTIONS.filter((a) => ctx.available(a)).map((a) => ({ ...a, label: ctx.text(a.key) })).concat(ctx.extra?.() || []);
     const jumps = () =>
       (ctx.targets?.(els.input.value) || []).map((j) => ({
         ...j,

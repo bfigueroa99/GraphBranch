@@ -45,6 +45,7 @@ function load(az) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/azure.js'), ctx, { filename: 'sources/azure.js' });
   return ctx.GB;
@@ -207,7 +208,8 @@ test('parseRepo entiende azure:org/proyecto/repo y las URL de dev.azure.com', ()
 
 test('carga un repo: ramas, historia con sus padres y PRs, sin token y solo contra dev.azure.com', async () => {
   const az = repo();
-  az.pull(5, 'feature', 'main', { isDraft: true });
+  az.pull(5, 'feature', 'main', { isDraft: true, mergeStatus: 'conflicts' });
+  az.pull(6, 'feature', 'main', { mergeStatus: 'succeeded' });
   const { src, updates, errors } = connect(az);
   await src.cycle();
   assert.deepEqual(errors, []);
@@ -226,6 +228,7 @@ test('carga un repo: ramas, historia con sus padres y PRs, sin token y solo cont
   assert.deepEqual([...commits.get('m1').parents], []);
   const pr = pulls.get(5);
   assert.equal(pr.draft, true);
+  assert.deepEqual([pr.conflict, pulls.get(6).conflict], [true, false], 'mergeStatus: choca con su rama de destino (ítem 268)');
   assert.equal(pr.sameRepo, true);
   assert.equal(pr.head, 'feature');
   assert.equal(pr.base, 'main');
@@ -481,4 +484,36 @@ test('si los tags fallan (403) el grafo sigue sin ellos; con marks apagado ni se
   const calls = b.src;
   await calls.cycle();
   assert.equal(b.src.data.tags.size, 0);
+});
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors, GB } = connect(fakeAzure());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});
+
+test('quién tocó un archivo y el filtro por ruta (ítem 342): los commits que lo cambiaron', async () => {
+  const az = repo();
+  const { src } = connect(az);
+  await src.cycle();
+  const head = src.data.branches.get('main').sha;
+  az.override = (path) => (path.includes('itemPath=') ? { body: { value: [az.commits.get(head)] } } : null);
+  const [c] = await src.fileLog('src/a b.js', head);
+  assert.deepEqual([c.sha, c.author, c.message], [head, 'Ana Pérez', `commit ${head}`]);
+  assert.match(az.calls.at(-1), /itemPath=%2Fsrc%2Fa%20b\.js&searchCriteria\.\$top=8/);
+  assert.deepEqual([...(await src.commitsByPath('src'))], [head]);
+  assert.equal(await src.fileBlame('a.js', head), null);
+});
+
+test('por delante y por detrás en Azure DevOps (ítem 344): los cuenta el servidor, en una consulta', async () => {
+  const az = repo();
+  const { src } = connect(az);
+  await src.cycle();
+  const m = src.data.branches.get('main').sha;
+  az.override = (path) => (path.includes('/stats/branches?name=feature&') && path.includes(`.version=${m}`) ? { body: { name: 'feature', aheadCount: 7, behindCount: 2 } } : null);
+  const antes = az.calls.length;
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 7, behind: 2 });
+  assert.equal(az.calls.length - antes, 1);
 });

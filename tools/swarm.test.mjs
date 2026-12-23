@@ -143,6 +143,9 @@ test('kpis: commits de agentes en la ventana, activos, CI de sus ramas, la cola 
   assert.deepEqual(plain(k.ci), { ok: 1, known: 2 }); // la de copilot/plan sigue corriendo
   assert.equal(k.queue, 3);
   assert.equal(k.waiting, 1); // #201: verde y listo; #202 en rojo y #203 borrador
+  data.pulls.get(201).conflict = true; // choca con su base (ítem 268): primero lo tiene que arreglar quien lo abrió
+  assert.equal(kpis(res, data, { now: NOW }).waiting, 0);
+  data.pulls.get(201).conflict = false;
   assert.equal(k.last.key, 'a:copilot');
   assert.equal(k.last.time, NOW - 0.5 * H);
   // sin datos no falla

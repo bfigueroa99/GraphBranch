@@ -28,9 +28,29 @@ window.GB = window.GB || {};
 
   /* fechas, números y tiempos relativos según el idioma activo (ver i18n.js) */
   U.timeAgo = (ms, now) => GB.i18n.timeAgo(ms, now);
+  /** La fecha del evento más viejo de una página que llegó llena (puede haber más atrás), o null si llegó entera. */
+  U.fullPageFrom = (list, size) => {
+    if (!Array.isArray(list) || list.length < size) return null;
+    const times = list.map((e) => Date.parse(e?.created_at)).filter(Boolean);
+    return times.length ? Math.min(...times) : null;
+  };
   U.fmtDate = (ms) => GB.i18n.fmtDate(ms);
   U.fmtDateTime = (ms) => GB.i18n.fmtDateTime(ms);
   U.fmtNum = (n) => GB.i18n.fmtNum(n);
+  /** Los issues que cierra un PR al fusionarse (ítem 283), listos para mostrar: `{ list: [{ ref, title, url }], more }`, o null sin
+      ninguno. `ref` es «#12», o «otro/repo#12» si es de otro. Vienen de afuera: se validan aquí. */
+  U.prCloses = (closes) => {
+    const list = (Array.isArray(closes?.list) ? closes.list : []).filter((i) => Number.isInteger(i?.number) && i.number > 0).map((i) => ({ ref: `${i.repo || ''}#${i.number}`, title: String(i.title || ''), url: i.url || null }));
+    return list.length ? { list, more: Math.max(0, (Number.isInteger(closes.total) ? closes.total : 0) - list.length) } : null;
+  };
+  /** En una línea: «#12, otro/repo#7, +2», aislado de izquierda a derecha. */
+  U.prClosesText = (c) => `\u2066${[...c.list.map((i) => i.ref), ...(c.more ? [`+${U.fmtNum(c.more)}`] : [])].join(', ')}\u2069`;
+  /** El tamaño de un PR (ítem 254): { add, del, files } si los tres son enteros de 0 en adelante, o null (otra forja, un
+      dato roto). Viene de afuera: se valida aquí y se muestra con U.prSizeText. */
+  U.prSize = (add, del, files) => ([add, del, files].every((v) => Number.isInteger(v) && v >= 0) ? { add, del, files } : null);
+  /** «+120 −8 · 4 archivos», con los números del idioma. «+120 −8» va aislado de izquierda a derecha (U+2066…U+2069): en
+      árabe o en hebreo, los signos sin un número delante se irían al otro lado («120+ 8−»). */
+  U.prSizeText = (size) => `\u2066+${U.fmtNum(size.add)} −${U.fmtNum(size.del)}\u2069 · ${GB.i18n.t('galaxy.files', { n: size.files })}`;
   U.fmtUsd = (n) => GB.i18n.fmtUsd(n);
   U.dayKey = (ms) => {
     const d = new Date(ms);
@@ -229,11 +249,15 @@ window.GB = window.GB || {};
     const at = (p) => Date.parse(p.pushedAt) || 0;
     const byPush = (a, b) => at(b) - at(a);
     const all = (Array.isArray(lists) ? lists : []).map((l) => (Array.isArray(l) ? l.filter((p) => p && p.name) : []));
-    const pick = new Set();
+    const pick = new Map();
     const firsts = all.filter((l) => l.length && !l.some(isOpen)).map((l) => l[0]).sort(byPush);
     const rest = all.flat().filter((p) => !isOpen(p)).sort(byPush);
-    for (const p of [...firsts, ...rest]) if (pick.size < room) pick.add(p);
-    return [...pick].sort(byPush);
+    for (const p of [...firsts, ...rest]) {
+      if (pick.size >= room) break;
+      const key = `${p.owner || ''}/${p.name}`.toLowerCase();
+      if (!pick.has(key)) pick.set(key, p);
+    }
+    return [...pick.values()].sort(byPush);
   };
 
   /** Un grupo de GitLab entero: group:ruta (con subgrupos, `group:gitlab-org/ci-cd`) o la URL de su página
@@ -256,16 +280,30 @@ window.GB = window.GB || {};
   U.ALIAS_MAX = 40;
   U.cleanAlias = (v) => (typeof v === 'string' ? [...v.replace(/\s+/g, ' ').trim()].slice(0, U.ALIAS_MAX).join('').trim() : '');
 
-  /** La clave del texto del indicador de estado. Un 404 del repo, la cuota agotada, un repo vacío o un 5xx dicen lo que son, no
+  /** La clave del texto del indicador de estado. Un 404 del repo, la cuota agotada, un repo vacío, un 5xx o un fallo del git de esta máquina dicen lo que son, no
       «Sin conexión» (en celular el indicador es lo único que se ve). null si el estado no existe. */
   const STATUS_KEYS = { loading: 'status.loading', live: 'status.live', limited: 'status.limited', paused: 'status.paused', error: 'status.error' };
   const STATUS_ERROR_KEYS = { notfound: 'status.errorNotFound', rate: 'status.errorRate', auth: 'status.errorAuth', empty: 'status.errorEmpty', http: 'status.errorService', graphql: 'status.errorService' };
   // un 407 (el proxy pide clave) o un 511 (el portal cautivo de la wifi) los da la red de la persona, no el servicio
   const OWN_NETWORK = [407, 511];
   U.statusKey = (s) =>
+    (s?.state === 'error' && s.error?.git && 'status.errorGit') ||
     (s?.state === 'error' && !(s.error?.kind === 'http' && OWN_NETWORK.includes(s.error?.status)) && STATUS_ERROR_KEYS[s.error?.kind]) ||
     STATUS_KEYS[s?.state] ||
     null;
+
+  /** Si `now` cae en las horas [from, to) del reloj de este equipo, cada una «HH:MM» (ítem 305: horas sin avisos). Cruza la
+      medianoche cuando `to` es menor. Las dos iguales son el día entero. Sin las dos o con una que no se entiende, no. */
+  U.inHours = (from, to, now = new Date()) => {
+    const min = (s) => {
+      const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(s ?? ''));
+      return m ? m[1] * 60 + +m[2] : NaN;
+    };
+    const [a, b] = [min(from), min(to)];
+    const n = now.getHours() * 60 + now.getMinutes();
+    if (Number.isNaN(a) || Number.isNaN(b)) return false;
+    return a < b ? n >= a && n < b : n >= a || n < b;
+  };
 
   /** localStorage envuelto: puede no existir o lanzar (modo privado, sandbox). Un valor guardado que no es
       del tipo del `fallback` (lista, texto, número, booleano) está corrupto: se devuelve el `fallback`. */
@@ -427,15 +465,19 @@ window.GB = window.GB || {};
   const NOT_THEME = new Set(['tv-idle']);
   const themeClasses = (s) => new Set(String(s || '').split(/\s+/).filter((c) => c && !NOT_THEME.has(c)));
 
+  /** ¿Pide más contraste el sistema? (ítem 278; con los colores forzados mandan los del sistema) */
+  const CONTRAST = '(prefers-contrast: more) and (forced-colors: none)';
+  U.moreContrast = () => !!window.matchMedia?.(CONTRAST).matches;
+
   /**
-   * Avisa cuando cambia el tema: el del sistema, `data-theme` o una clase de <html> que pueda
+   * Avisa cuando cambia el tema: el del sistema, su contraste, `data-theme` o una clase de <html> que pueda
    * cambiar colores. Lo que no cambia nada (reescribir la misma clase, tv-idle) no avisa: el modo TV
    * toca tv-idle en cada movimiento del ratón y releer el tema redibuja el grafo entero.
    * Devuelve con qué dejar de avisar (el 3D que se desecha al perder su contexto de WebGL).
    */
   U.onThemeChange = (fn) => {
-    const system = window.matchMedia?.('(prefers-color-scheme: dark)');
-    system?.addEventListener?.('change', fn);
+    const system = ['(prefers-color-scheme: dark)', CONTRAST].map((q) => window.matchMedia?.(q));
+    for (const m of system) m?.addEventListener?.('change', fn);
     const root = document.documentElement;
     const watch = new MutationObserver((list) => {
       const now = themeClasses(root.className);
@@ -448,7 +490,7 @@ window.GB = window.GB || {};
     });
     watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'], attributeOldValue: true });
     return () => {
-      system?.removeEventListener?.('change', fn);
+      for (const m of system) m?.removeEventListener?.('change', fn);
       watch.disconnect();
     };
   };

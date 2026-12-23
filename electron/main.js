@@ -22,6 +22,8 @@ const { pathToFileURL } = require('node:url');
 const local = require('./git');
 const token = require('./token');
 const webhooks = require('./webhooks');
+const pinned = require('./pinned'); // a un servidor elegido por otro, por la IP que se comprobó y no por la que diga el DNS después
+const { isCloneLink } = require('./clone-link'); // los de «Clonar o abrir» (ítem 266)
 const gerrit = require('./gerrit'); // un servidor Gerrit (ítem 240): lo consulta este proceso, sin credenciales ni red interna
 const sentry = require('./sentry'); // el reporte de errores opcional: sin DSN, y mientras no se prenda, no hace nada
 const spend = require('../js/spend.js'); // el gasto de los servicios de IA: el mismo código que la web, sin CORS aquí
@@ -182,21 +184,22 @@ const isApp = (url) => {
   }
 };
 
-/** Los enlaces a GitHub (commits, PRs, archivos) se abren en el navegador del sistema. */
+/** Los enlaces a GitHub (commits, PRs, archivos) se abren en el navegador del sistema; los de «Clonar o abrir», en su programa. */
 function openOutside(url) {
   try {
-    if (new URL(url).protocol === 'https:') shell.openExternal(url);
+    if (new URL(url).protocol === 'https:' || isCloneLink(url)) shell.openExternal(url).catch(() => {}); // sin el programa instalado
   } catch {
     /* URL inválida: se ignora */
   }
 }
 
-/** Las imágenes y los videos que guarda la página (Guardar imagen y grabar el Replay, js/snapshot.js)
-    van a la carpeta de descargas sin preguntar, como en un navegador, y sin pisar otro con el mismo
-    nombre. Cualquier otra descarga se cancela: la página no tiene por qué bajar nada más. */
+/** Las imágenes (PNG y SVG) y los videos que guarda la página (Guardar imagen y grabar el Replay, js/snapshot.js), los commits en
+    .csv (js/csv.js, que deja como texto las celdas que serían fórmulas), los hitos en .ics, un commit en .patch, los releases
+    en .opml y los textos en .md y .json (la bitácora, el resumen, el diagrama Mermaid) van a la carpeta de descargas sin preguntar, como
+    en un navegador, y sin pisar otro con el mismo nombre. Cualquier otra descarga se cancela: la página no tiene por qué bajar nada más. */
 function saveDownload(ev, item) {
   const name = item.getFilename();
-  if (!item.getURL().startsWith(`blob:${ORIGIN}/`) || !/^[\w.-]+\.(png|webm|mp4)$/.test(name)) return item.cancel();
+  if (!item.getURL().startsWith(`blob:${ORIGIN}/`) || !/^[\w.-]+\.(png|svg|webm|mp4|csv|gv|ics|md|json|patch|opml)$/.test(name)) return item.cancel();
   const dir = app.getPath('downloads');
   const ext = path.extname(name);
   let file = path.join(dir, name);
@@ -325,16 +328,18 @@ if (!app.requestSingleInstanceLock()) {
     });
     // avisos a Slack, Discord y Teams (electron/webhooks.js): la URL no sale del proceso principal
     const testPrefix = app.isPackaged ? '' : process.env.GB_WEBHOOK_TEST_PREFIX || '';
+    const pinnedFor = (ses, fetch) => pinned.create({ fetch, resolveProxy: (url) => ses.resolveProxy(url) });
+    const webhookFetch = pinnedFor(session.defaultSession, net.fetch);
     ipcMain.handle('webhook:send', async (ev, service, event) => {
       fromApp(ev, service);
       if (!webhooks.SERVICES.includes(service)) throw new Error('servicio desconocido');
-      return webhooks.send(service, await token.read(service), event, net.fetch, testPrefix);
+      return webhooks.send(service, await token.read(service), event, webhookFetch, testPrefix);
     });
     // un servidor Gerrit (electron/gerrit.js): el host es libre, así que este proceso valida el host y la ruta, mira que
     // el host no sea de la red interna y consulta desde una sesión aparte, en memoria (sin cookies ni caché de la ventana)
     const gerritSession = session.fromPartition('gerrit-anon', { cache: false });
     const gerritBase = app.isPackaged ? '' : process.env.GB_GERRIT_TEST_PREFIX || ''; // un Gerrit de prueba, solo sin empaquetar
-    const gerritGet = gerrit.create({ fetch: (url, opts) => gerritSession.fetch(url, opts), base: gerritBase });
+    const gerritGet = gerrit.create({ fetch: pinnedFor(gerritSession, (url, opts) => gerritSession.fetch(url, opts)), base: gerritBase });
     ipcMain.handle('gerrit:get', async (ev, host, apiPath) => {
       if (!isApp(ev.senderFrame?.url)) throw new Error('origen no permitido');
       return gerritGet(String(host), String(apiPath));
@@ -406,10 +411,22 @@ if (!app.requestSingleInstanceLock()) {
       const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
       return r.canceled || !r.filePaths[0] ? null : local.allow(r.filePaths[0]);
     }));
-    ipcMain.handle('git:branches', guard((id) => local.branches(id)));
+    ipcMain.handle('git:branches', guard((id, marks) => local.branches(id, marks !== false)));
     ipcMain.handle('git:log', guard((id, sha, exclude, n) => local.log(id, sha, exclude, n)));
     ipcMain.handle('git:ancestor', guard((id, a, b) => local.isAncestor(id, a, b)));
+    ipcMain.handle('git:ahead', guard((id, from, to) => local.ahead(id, from, to)));
+    ipcMain.handle('git:upstream', guard((id, name) => local.upstream(id, name)));
+    ipcMain.handle('git:pathLog', guard((id, sha, file, n) => local.pathLog(id, sha, file, n)));
+    ipcMain.handle('git:blame', guard((id, sha, file) => local.blame(id, sha, file)));
     ipcMain.handle('git:files', guard((id, sha, base) => local.files(id, sha, base)));
+    ipcMain.handle('git:ages', guard((id, sha, base) => local.ages(id, sha, base))); // cuándo cambió cada archivo (ítem 241)
+    ipcMain.handle('git:people', guard((id, sha) => local.people(id, sha))); // quién sostuvo el proyecto (ítem 352)
+    ipcMain.handle('git:year', guard((id, sha) => local.year(id, sha))); // el calendario del año (ítem 353)
+    ipcMain.handle('git:lines', guard((id, sha) => local.lines(id, sha))); // líneas por semana (ítem 354)
+    ipcMain.handle('git:stashes', guard((id) => local.stashes(id))); // ítem 361
+    ipcMain.handle('git:worktrees', guard((id) => local.worktrees(id))); // ítem 362
+    ipcMain.handle('git:unpushed', guard((id) => local.unpushed(id))); // ítem 363
+    ipcMain.handle('git:sizes', guard((id, sha) => local.sizes(id, sha))); // bytes por extensión, para los lenguajes (ítem 355)
     ipcMain.handle('git:diff', guard((id, sha) => local.diff(id, sha)));
     ipcMain.handle('git:codeowners', guard((id) => local.codeOwners(id))); // el CODEOWNERS de HEAD (ítem 246): solo el id
     ipcMain.handle('git:watch', guard((id) => watchRepo(id)));

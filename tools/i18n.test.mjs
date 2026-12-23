@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** i18n.js aislado, con los scripts de idioma en espera: `soltar(código)` los termina de cargar. */
-function cargar() {
+function cargar(extra = {}) {
   const pendientes = new Map();
   const ctx = vm.createContext({
+    ...extra,
     console,
     setTimeout,
     clearTimeout,
@@ -70,6 +71,23 @@ test('fmtWeeksAgo y fmtList: la semana de cada cifra y el separador de lista, en
   assert.ok(i18n.fmtList(['1', '2', '3']).includes('،'), 'en árabe, la coma árabe');
 });
 
+test('dayLabel reconoce ayer tras el salto al horario de verano', async () => {
+  const tz = process.env.TZ;
+  process.env.TZ = 'America/New_York';
+  try {
+    class FixedDate extends Date {
+      static now() { return new Date('2026-03-09T04:30:00Z').getTime(); }
+    }
+    const { i18n, soltar } = cargar({ Date: FixedDate });
+    soltar('en');
+    await i18n.ready;
+    assert.equal(i18n.dayLabel(Date.parse('2026-03-08T16:00:00Z')), 'yesterday');
+  } finally {
+    if (tz === undefined) delete process.env.TZ;
+    else process.env.TZ = tz;
+  }
+});
+
 test('cada tipo del panel de actividad (GB.Feed.KINDS) tiene su rótulo kind.* en inglés', () => {
   const feed = readFileSync(join(root, 'js', 'feed.js'), 'utf8');
   const bloque = feed.slice(feed.indexOf('const KINDS = {'), feed.indexOf('};', feed.indexOf('const KINDS = {')));
@@ -94,4 +112,18 @@ test('la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ni
     assert.ok(!fuente.includes(boton) && !boton.includes(fuente), `${f}: «${dict['status.demoLive']}» y «${dict['follow.live']}» se confunden`);
     assert.notEqual(boton, estado, `${f}: el botón «${dict['follow.live']}» se llama como el estado de la conexión`);
   }
+});
+
+test('el reloj de un tablero no arma un formato de fecha nuevo cada segundo', () => {
+  let nuevos = 0;
+  const contado = (O) => new Proxy(O, { construct: (T, args) => (nuevos++, new T(...args)) });
+  const { i18n } = cargar({ Intl: { DateTimeFormat: contado(Intl.DateTimeFormat), NumberFormat: contado(Intl.NumberFormat), PluralRules: Intl.PluralRules, RelativeTimeFormat: Intl.RelativeTimeFormat, ListFormat: Intl.ListFormat } });
+  const t0 = new Date(2026, 0, 5, 10, 0, 0).getTime(); // un lunes
+  assert.match(i18n.fmtDayClock(t0), /^Mon 10:00:00/);
+  const antes = nuevos;
+  assert.ok(antes > 0, 'la cuenta mira lo que se usa');
+  for (let i = 1; i <= 60; i++) i18n.fmtDayClock(t0 + i * 1000);
+  assert.match(i18n.fmtDayClock(t0 + 61000), /10:01:01/);
+  assert.equal(nuevos, antes);
+  assert.equal(i18n.fmtPct(0.256), '26%');
 });

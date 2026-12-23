@@ -17,7 +17,8 @@ resume.
   arregla eso y se repite; no se fusiona sin ella.
 - **La guardia** (`.claude/hooks/guardia.py`, vendorizada; las ramas en `.claude/hooks/guardia.json`) es un
   hook PreToolUse de `.claude/settings.json`: frena el push forzado (salvo `--force-with-lease` a una rama no
-  protegida), el push a `dev`, `master` o `main` (también borrarlas o `--all`), saltarse los hooks de git
+  protegida), el push a `dev`, `master` o `main` (también borrarlas, `--all`, o tras cambiar a una de ellas
+  en el mismo comando: `git switch master && git push`), saltarse los hooks de git
   (`--no-verify`, `commit -n`, `core.hooksPath`), `rm -r` de `/`, `~` o `.git`, y escribir con el MCP de GitHub
   en esas ramas. Sale 2 con el motivo: no se rodea; lo que pide va a Para Benjamin. Los push de esta skill
   (`loop/N`) pasan, y los de `--reclamar` y `--limpiar` corren dentro de node, donde no mira. Rige en las

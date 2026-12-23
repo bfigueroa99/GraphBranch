@@ -129,6 +129,8 @@
     return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k];
   }
 
+  const CO_MAX = 5; // coautores que nombra la ficha; un PR aplastado puede traer decenas
+
   /** Contenido del detalle de un commit (lo usan las vistas 2D y 3D). */
   function tipHTML(node, ctx, { pin = false, branchName = null, ghostNames = null, notes = null } = {}) {
     const c = node.commit;
@@ -138,6 +140,9 @@
     // de un agente (Claude Code, Copilot, un bot…): cuál, con su modelo y su sesión si el commit los firma (js/agents.js)
     const agent = GB.agents?.of(c);
     if (agent) rows.push(`<span class="tip-agent">${U.esc(tr('tip.agent', { name: [agent.name, agent.model, agent.session ? tr('agents.session', { id: GB.agents.shortSession(agent.session) }) : ''].filter(Boolean).join(' · ') }))}</span>`);
+    // quienes lo firman con su autor (ítem 307): las primeras y cuántas más
+    const co = GB.agents?.withOf(c) || [];
+    if (co.length) rows.push(`<span class="tip-with">${U.esc(tr('tip.with', { list: co.slice(0, CO_MAX).map((p) => p.name).join(', ') + (co.length > CO_MAX ? ` +${U.fmtNum(co.length - CO_MAX)}` : '') }))}</span>`);
     // su firma (ítem 230), si la fuente la dio: verificada, sin firma o firmado sin verificar, con el motivo que da GitHub.
     // Solo la marca va en color (el verde de --good no llega a 4,5:1 como texto chico sobre la ficha clara); lo dice el texto
     const sig = c.sig;
@@ -157,6 +162,9 @@
     }
     const mk = ctx.refs?.get(c.sha);
     if (mk?.tags.length) rows.push(`<span class="tip-tags">${U.esc(tr('tip.tags'))} ${mk.tags.map((t) => `<code>${U.esc(t)}</code>`).join(' ')}</span>`);
+    // ítem 324: en qué versión salió, solo con la ficha abierta (recorre lo cargado); con un tag propio, ya lo dice la línea de arriba
+    const rel = pin && !mk?.tags.length ? ctx.releasedIn?.(c.sha) : null;
+    if (rel) rows.push(`<span class="tip-release">${rel.tag ? i18n.html('tip.release', { tag: U.truncate(rel.tag, 60) }) : U.esc(tr('tip.releaseNone'))}</span>`);
     if (mk?.envs.length) rows.push(`<span class="tip-envs">${U.esc(tr('tip.envs'))} ${mk.envs.map((e) => `<code>${U.esc(e)}</code>`).join(' ')}</span>`);
     const branch = branchName || heads[0];
     if (branch) {
@@ -166,9 +174,19 @@
       const stack = ctx.stacks?.get(branch);
       if (stack) rows.push(`<span class="tip-stack">${i18n.html('tip.stacked', { num: stack.parentNum, parent: stack.parent })}</span>`);
       if (pr) rows.push(`<span>${i18n.html(prKey(pr, pr.draft ? 'tip.prDraft' : 'tip.pr'), { num: pr.number, base: pr.base })}${U.safeUrl(pr.url) ? ` · <a href="${U.esc(U.safeUrl(pr.url))}" target="_blank" rel="noopener">${U.esc(tr(prKey(pr, 'tip.viewPr')))}</a>` : ''}</span>`);
+      if (pr?.conflict) rows.push(`<span class="tip-conflict">${i18n.html('tip.conflict', { base: U.truncate(pr.base, 28) })}</span>`); // ítem 268
+      const closes = U.prCloses(pr?.closes); // ítem 283
+      if (closes) rows.push(`<span class="tip-closes">${closesHTML(closes)}</span>`);
+      // ítem 301: en GitLab no vienen con la lista de MRs, se piden con la ficha abierta; escondida hasta saberlo (ver fillCloses)
+      else if (pin && pr && ctx.canCloses?.(pr)) rows.push(`<span class="tip-closes" role="status" data-pr="${Number(pr.number)}"></span>`);
+      if (pr?.size) rows.push(`<span class="tip-prsize">${U.esc(tr('pr.size', { size: U.prSizeText(pr.size) }))}</span>`); // ítem 254
       // claves de Jira (ítem 244) del nombre de la rama y del título de su PR que el mensaje no trae ya enlazadas
       const jiraKeys = ctx.jira && GB.jira ? GB.jira.keys(branch, pr?.title).filter((k) => !GB.jira.keys(U.firstLine(c.message)).includes(k)) : [];
-      if (jiraKeys.length) rows.push(`<span class="tip-jira">Jira: ${GB.jira.links(jiraKeys, ctx.jira, (k) => tr('jira.open', { key: k }))}</span>`);
+      if (jiraKeys.length) rows.push(`<span class="tip-jira">${U.esc(GB.jira.tracker(ctx.jira) || 'Jira')}: ${GB.jira.links(jiraKeys, ctx.jira, GB.jira.opens(ctx.jira, tr))}</span>`);
+      // ítem 260: con la ficha abierta (no al pasar el puntero), una consulta dice por delante y por detrás; ver fillAhead
+      if (pin && ctx.canAhead?.(branch)) rows.push(`<span class="tip-ahead" role="status" data-branch="${U.esc(branch)}">${U.esc(tr('tip.aheadBusy'))}</span>`);
+      // ítem 261: en la de la rama por defecto, qué la protege; escondida hasta saberlo, porque muchas no tienen reglas (ver fillRules)
+      if (pin && ctx.canRules?.(branch)) rows.push(`<span class="tip-rules" role="status" data-branch="${U.esc(branch)}"></span>`);
       const queue = queueText(pr?.queue);
       if (queue) rows.push(`<span class="tip-queue">${U.esc(queue)}</span>`);
       if (pr?.reviewers?.length) {
@@ -177,17 +195,27 @@
         rows.push(`<span class="tip-reviewers">${U.esc(tr('tip.reviewers', { list }))}</span>`);
       }
     }
+    // ítem 320: solo donde el navegador trae traductor; si ya se tradujo, la ficha rehecha lo conserva
+    const prUrl = (pin && branch && ctx.openPr?.(branch)) || ''; // recorre la historia cargada: una vez
+    const canTr = pin && !!GB.translate?.can() && !!U.firstLine(c.message);
+    const translated = canTr ? GB.translate.known(U.firstLine(c.message), i18n.locale) : null;
     return `
       <div class="tip-head">${U.avatarHTML(c.author, 22)}<span class="tip-author">${U.esc(c.author.name || tr('author.unknown'))}</span><span class="tip-time" title="${U.esc(U.fmtDateTime(c.date))}">${U.timeAgo(c.date)}</span></div>
-      <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, (k) => tr('jira.open', { key: k })) : U.esc(U.firstLine(c.message))}</p>
+      <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, GB.jira.opens(ctx.jira, tr)) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || (branch && (ctx.canPin || ctx.canHide || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
+        ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
+        ${canTr ? `<button type="button" class="tip-translate" title="${U.esc(tr('tip.translateHelp'))}">${U.esc(tr('tip.translate'))}</button><span class="tip-more-note" role="status" dir="auto">${U.esc(translated || '')}</span>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
+        ${prUrl ? `<a class="tip-link tip-openpr" href="${U.esc(U.safeUrl(prUrl))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.openPrHelp'))}">${U.esc(tr('tip.openPr'))} ↗</a>` : ''}
+        ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
+        ${branch && U.safeUrl(ctx.codespace?.(branch)) ? `<a class="tip-link tip-codespace" href="${U.esc(U.safeUrl(ctx.codespace(branch)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.codespaceHelp'))}">${U.esc(tr('tip.codespace'))} ↗</a>` : ''}
+        ${branch && U.safeUrl(ctx.webEditor?.(branch, ctx.prs?.get(branch)?.number)) ? `<a class="tip-link tip-webeditor" href="${U.esc(U.safeUrl(ctx.webEditor(branch, ctx.prs?.get(branch)?.number)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.webEditorHelp'))}">${U.esc(tr('tip.webEditor'))} ↗</a>` : ''}
         ${branch && ctx.canPin ? pinButtonHTML(branch, !!ctx.pins?.has(branch)) : ''}
-        ${branch && ctx.canHide ? viewButtonsHTML(branch) : ''}
+        ${branch && ctx.canHide ? viewButtonsHTML(branch, ctx) : ''}
         ${branch && ctx.hasMore?.(branch) ? `<button type="button" class="tip-more" data-branch="${U.esc(branch)}">${i18n.html('tip.more', { branch: U.truncate(branch, 28) })}</button><span class="tip-more-note" role="status"></span>` : ''}
       </div>` : ''}`;
   }
@@ -215,10 +243,13 @@
     return `<button type="button" class="tip-pin" data-branch="${U.esc(branch)}" data-on="${on}">${pinLabel(branch, on)}</button>`;
   }
 
-  /** «Ocultar» y «Solo esta» de la ficha de una rama (el grafo muestra menos ramas; ver search.byBranches). */
-  function viewButtonsHTML(branch) {
+  /** «Plegar», «Ocultar» y «Solo esta» de la ficha de una rama (el grafo muestra menos ramas; ver search.byBranches). */
+  function viewButtonsHTML(branch, ctx) {
     const name = U.truncate(branch, 28);
-    return `<button type="button" class="tip-view tip-hide" data-branch="${U.esc(branch)}">${i18n.html('tip.hide', { branch: name })}</button>
+    const fold = ctx.foldOf?.(branch); // las de su prefijo en una sola línea (ítem 290), si hay al menos dos
+    const on = fold && ctx.folds?.has(fold.top); // por prefijo: la fijada o la por defecto que lo comparten también lo dicen
+    return `${fold ? `<button type="button" class="tip-view tip-fold" data-branch="${U.esc(branch)}">${i18n.html(on ? 'tip.unfold' : 'tip.fold', { prefix: U.truncate(fold.prefix, 28), n: U.fmtNum(fold.n) })}</button>
+        ` : ''}<button type="button" class="tip-view tip-hide" data-branch="${U.esc(branch)}">${i18n.html('tip.hide', { branch: name })}</button>
         <button type="button" class="tip-view tip-solo" data-branch="${U.esc(branch)}">${i18n.html('tip.solo', { branch: name })}</button>`;
   }
 
@@ -241,6 +272,18 @@
     if (shown !== h.name) out.push(h.name);
     return out;
   };
+
+  /** Lo que se ve en la línea de un prefijo plegado (`dependabot/… ×80`) y su nombre accesible, que empieza igual. Si no
+      entra (`fits`), se recorta el prefijo y no la cuenta. */
+  const foldName = (fold, fits) => {
+    let p = fold.prefix;
+    const text = () => `${p}… ×${U.fmtNum(fold.n)}`;
+    while (p.length > 1 && !fits(text())) p = p.slice(0, -1);
+    return text();
+  };
+  /** La rama que se ve en lugar de `name`: ella misma o la que representa a su prefijo plegado. */
+  const shownFor = (heads, ctx, name) => heads.get(name) || heads.get([...(ctx?.folds?.values() || [])].find((f) => String(name).startsWith(f.prefix))?.top);
+  const foldAria = (fold, shown) => tr('branch.foldAria', { name: shown, n: U.fmtNum(fold.n) });
 
   /** Abierta con el teclado, la ficha recibe el foco: sus botones quedan a un Tab, y no detrás de
       todas las etiquetas del grafo. Al cerrarse, el foco vuelve a quien la abrió (ver returnFocus). */
@@ -268,20 +311,63 @@
     });
   }
 
+  /** Conecta los botones de la ficha que copian: «Copiar git switch» de una rama (js/clone.js) y «Copiar enlace a este
+      commit» (ítem 269; `linkTo` da la dirección). Sin permiso del portapapeles, la nota da el texto para copiarlo a mano;
+      `moved` avisa de que la ficha cambió de tamaño. */
+  function wireCopyButtons(tip, linkTo, moved) {
+    tip.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('.tip-switch, .tip-copylink');
+      if (!b) return;
+      const cmd = b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
+      const note = b.nextElementSibling;
+      note.textContent = '';
+      try {
+        await navigator.clipboard.writeText(cmd);
+        note.textContent = tr('digest.copied');
+      } catch {
+        note.innerHTML = `<code dir="ltr">${U.esc(cmd)}</code>`;
+      }
+      moved?.();
+    });
+  }
+
+  /** Conecta «Traducir» de la ficha de un commit (js/translate.js): la nota de al lado dice la traducción, que ya está en su idioma o
+      que el navegador no puede. Escribe el texto de la ficha, nunca HTML. */
+  function wireTranslate(tip, moved) {
+    const SAY = { same: 'tip.translateSame', again: 'tip.translateAgain', none: 'tip.translateNone' };
+    tip.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('.tip-translate');
+      if (!b || b.getAttribute('aria-busy') === 'true') return;
+      const note = b.nextElementSibling;
+      const text = tip.querySelector('.tip-msg').textContent;
+      b.setAttribute('aria-busy', 'true');
+      note.textContent = tr('tip.translateBusy');
+      moved?.();
+      const { locale } = i18n;
+      const got = await GB.translate.run(text, locale);
+      b.removeAttribute('aria-busy');
+      // si la ficha se rehízo mientras tanto, la nota es otra; si ya muestra otro commit, o la página cambió de idioma, no se escribe
+      const now = note.isConnected ? note : tip.querySelector('.tip-msg')?.textContent === text && tip.querySelector('.tip-translate')?.nextElementSibling;
+      if (now && locale === i18n.locale) now.textContent = got.state === 'ok' ? got.text : tr(SAY[got.state]);
+      moved?.();
+    });
+  }
+
   /** El cuerpo de la vista de un PR (descripción y últimos comentarios) como HTML: todo texto de afuera, escapado. */
-  function prBodyHTML(d) {
+  function prBodyHTML(d, { size: withSize = true } = {}) {
     const body = String(d.body || '').trim();
     const comments = (d.comments || [])
       .map((c) => `<li><span class="pv-who">${U.avatarHTML(c.user, 16)}<b>${U.esc(c.user?.login || tr('author.unknown'))}</b>${c.date ? ` <span class="pv-time">${U.esc(U.timeAgo(c.date))}</span>` : ''}</span><p>${U.esc(U.truncate(String(c.body).trim(), 400))}</p></li>`)
       .join('');
-    return `<p class="pv-body">${body ? U.esc(U.truncate(body, 1200)) : `<i>${U.esc(tr('prview.noBody'))}</i>`}</p>
+    const size = withSize && U.prSize(d.size?.add, d.size?.del, d.size?.files); // ítem 254: por REST llega aquí, con la vista
+    return `${size ? `<p class="pv-size">${U.esc(tr('pr.size', { size: U.prSizeText(size) }))}</p>` : ''}<p class="pv-body">${body ? U.esc(U.truncate(body, 1200)) : `<i>${U.esc(tr('prview.noBody'))}</i>`}</p>
       <p class="pv-head">${U.esc(tr('prview.comments'))}</p>
       ${comments ? `<ul class="pv-list">${comments}</ul>` : `<p class="pv-none">${U.esc(tr('prview.noComments'))}</p>`}`;
   }
 
   /** Conecta el botón de la vista del PR de la ficha de una rama: `load(número)` da {body, comments}; una consulta,
-      solo al pulsarlo, y pulsarlo otra vez esconde la vista. */
-  function wirePrButton(tip, load) {
+      solo al pulsarlo, y pulsarlo otra vez esconde la vista. `moved`: la ficha cambió de alto y hay que volver a ubicarla. */
+  function wirePrButton(tip, load, moved) {
     tip.addEventListener('click', async (ev) => {
       const b = ev.target.closest('.tip-prview');
       if (!b || !load || b.dataset.busy) return;
@@ -289,6 +375,7 @@
       if (box && b.getAttribute('aria-expanded') === 'true') {
         box.hidden = true;
         b.setAttribute('aria-expanded', 'false');
+        moved?.();
         return;
       }
       if (!box) {
@@ -301,22 +388,113 @@
       }
       box.hidden = false;
       b.setAttribute('aria-expanded', 'true');
-      if (box.dataset.pr === b.dataset.pr && box.dataset.ok) return;
+      if (box.dataset.pr === b.dataset.pr && box.dataset.ok) {
+        moved?.();
+        return;
+      }
       box.dataset.pr = b.dataset.pr;
       delete box.dataset.ok;
       box.textContent = tr('prview.busy');
+      moved?.();
       b.dataset.busy = '1';
       try {
         const d = await load(Number(b.dataset.pr));
         if (box.dataset.pr !== b.dataset.pr) return;
-        box.innerHTML = prBodyHTML(d || {});
+        box.innerHTML = prBodyHTML(d || {}, { size: !tip.querySelector('.tip-prsize') }); // si la ficha ya lo dice, no se repite
         box.dataset.ok = '1';
       } catch (e) {
         box.textContent = tr('prview.fail');
       } finally {
         delete b.dataset.busy;
+        moved?.();
       }
     });
+  }
+
+  /** Una lista de reglas (`branchRules` de la fuente) en palabras, como HTML. De los checks, los tres primeros y cuántos más. */
+  function rulesHTML(list) {
+    const said = list.map(({ rule, n, names }) => {
+      if (rule === 'pr') return U.esc(n ? tr('rule.prReviews', { n: U.fmtNum(n) }) : tr('rule.pr'));
+      if (rule !== 'checks') return U.esc(tr('rule.' + rule));
+      const some = names.slice(0, 3).map((x) => `<code>${U.esc(U.truncate(x, 28))}</code>`).join(', ') + (names.length > 3 ? ` +${U.fmtNum(names.length - 3)}` : '');
+      const [a, b = ''] = tr('rule.checks', { list: '\u0001' }).split('\u0001');
+      return U.esc(a) + some + U.esc(b);
+    });
+    const [a, b = ''] = tr('tip.rules', { list: '\u0001' }).split('\u0001');
+    return U.esc(a) + said.join(' · ') + U.esc(b);
+  }
+
+  /** Llena las reglas de la rama por defecto en su ficha recién abierta (ítem 261). Sin reglas, sin permiso o con un fallo,
+      la línea se va: no saberlo no es que no esté protegida, y no se dice ni una cosa ni la otra. */
+  async function fillRules(view, load) {
+    const row = view.tip.querySelector('.tip-rules');
+    if (!row) return;
+    let list = [];
+    try {
+      list = (await load?.(row.dataset.branch)) || [];
+    } catch (e) {
+      console.warn('No se pudieron leer las reglas de la rama:', e?.message || e);
+    }
+    if (!row.isConnected) return;
+    if (list.length) row.innerHTML = rulesHTML(list);
+    else row.remove();
+    view.tipBox = null;
+    if (!view.tip.hidden) view.placeTip();
+  }
+
+  /** «Cierra: #12 Su título · otro/repo#3 …», cada uno con su enlace, desde lo que da `U.prCloses`. */
+  function closesHTML(closes) {
+    const each = closes.list.map((i) => `${U.safeUrl(i.url) ? `<a href="${U.esc(U.safeUrl(i.url))}" target="_blank" rel="noopener noreferrer"><bdi>${U.esc(i.ref)}</bdi></a>` : `<bdi>${U.esc(i.ref)}</bdi>`} <bdi>${U.esc(U.truncate(i.title, 60))}</bdi>`);
+    if (closes.more) each.push(`+${U.esc(U.fmtNum(closes.more))}`);
+    return U.esc(tr('pr.closes', { list: '\u0000' })).replace('\u0000', () => each.join(' · '));
+  }
+
+  /** Llena los issues que cierra la MR de la ficha recién abierta (ítem 301): `load(número)` da `{ list, total }` o null. Sin
+      ninguno, o si la consulta falla, la línea se va: es un dato de más y la ficha no avisa que faltó. */
+  async function fillCloses(view, load) {
+    const row = view.tip.querySelector('.tip-closes[data-pr]');
+    if (!row) return;
+    let closes = null;
+    try {
+      closes = U.prCloses(await load?.(Number(row.dataset.pr)));
+    } catch (e) {
+      console.warn('No se pudo leer qué issues cierra la MR:', e?.message || e);
+    }
+    if (!row.isConnected) return;
+    if (closes) row.innerHTML = closesHTML(closes);
+    else row.remove();
+    view.tipBox = null;
+    if (!view.tip.hidden) view.placeTip();
+  }
+
+  /** Llena «por delante y por detrás» de la ficha recién abierta (ítem 260): `load(nombre)` da `{ base, ahead, behind }` o
+      null (la línea se va). Si mientras tanto se abrió otra ficha, la línea ya no está en la página y no se toca nada. */
+  function aheadHTML(r) {
+    if (r.none) return U.esc(tr('tip.upstreamNone'));
+    const base = U.truncate(r.base, 28);
+    const count = (n) => U.fmtNum(n) + (n >= r.cap ? '+' : ''); // `cap`: hasta dónde contó el servicio (ítem 343)
+    return r.gone ? i18n.html('tip.upstreamGone', { base }) : i18n.html('tip.ahead', { base, ahead: count(r.ahead), behind: count(r.behind) });
+  }
+
+  async function fillAhead(view, load) {
+    const row = view.tip.querySelector('.tip-ahead');
+    if (!row) return;
+    let html = '';
+    try {
+      const r = await load?.(row.dataset.branch);
+      // sin nada por delante no hay PR que abrir: la rama se fusionó antes de lo que está cargado
+      if (r?.ahead === 0) view.tip.querySelector('.tip-openpr')?.remove();
+      // una carpeta local da dos: frente a la rama por defecto y frente a la remota que sigue (ítem 366)
+      html = [r].flat().filter(Boolean).map(aheadHTML).join('<br>');
+    } catch (e) {
+      console.warn('No se pudo comparar la rama:', e?.message || e);
+      html = U.esc(tr('tip.aheadFail'));
+    }
+    if (!row.isConnected) return;
+    if (html) row.innerHTML = html;
+    else row.remove();
+    view.tipBox = null; // cambió de tamaño: se vuelve a medir y a ubicar
+    if (!view.tip.hidden) view.placeTip();
   }
 
   /** Conecta el botón "Fijar" de un tooltip con la acción de la app. */
@@ -365,11 +543,11 @@
     });
   }
 
-  /** Conecta «Ocultar» y «Solo esta» de un tooltip con la acción de la app: (nombre, 'hide' | 'solo'). */
+  /** Conecta «Plegar», «Ocultar» y «Solo esta» de un tooltip con la acción de la app: (nombre, 'fold' | 'hide' | 'solo'). */
   function wireViewButtons(tip, onBranchView) {
     tip.addEventListener('click', (ev) => {
-      const b = ev.target.closest('.tip-hide, .tip-solo');
-      if (b) onBranchView?.(b.dataset.branch, b.classList.contains('tip-solo') ? 'solo' : 'hide');
+      const b = ev.target.closest('.tip-fold, .tip-hide, .tip-solo');
+      if (b) onBranchView?.(b.dataset.branch, b.classList.contains('tip-solo') ? 'solo' : b.classList.contains('tip-fold') ? 'fold' : 'hide');
     });
   }
 
@@ -497,7 +675,10 @@
         if (!ev.target.closest('.node, .head')) this.unpin();
       });
       wirePinButton(this.tip, (name) => this.opts.onTogglePin?.(name));
-      wireViewButtons(this.tip, (name, how) => this.opts.onBranchView?.(name, how));
+      wireViewButtons(this.tip, (name, how) => {
+        if (how === 'fold') this.unpin(); // la rama puede seguir ahí, con otro rótulo: su ficha ya no dice la verdad
+        this.opts.onBranchView?.(name, how);
+      });
       // la nota de «Cargar más» cambia el tamaño de la ficha: se vuelve a medir para ubicarla
       wireMoreButton(this.tip, async (name) => {
         try {
@@ -507,7 +688,12 @@
         }
       });
       wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
-      wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
+      wirePrButton(this.tip, (n) => this.opts.onPrView?.(n), () => {
+        this.tipBox = null;
+        if (!this.tip.hidden) this.placeTip();
+      });
+      wireCopyButtons(this.tip, (sha) => this.ctx.linkTo(sha), () => (this.tipBox = null));
+      wireTranslate(this.tip, () => (this.tipBox = null));
       this.bindGroups();
       this.bindKeys();
       this.bindMini();
@@ -524,6 +710,10 @@
         + y - para el zoom. Con Mayús, pasos más largos. */
     bindKeys() {
       this.wrap.tabIndex = 0;
+      // el que recibe el foco es el contenedor: sin rol ni nombre, un lector de pantalla no decía dónde se estaba
+      this.wrap.setAttribute('role', 'group');
+      this.wrap.setAttribute('aria-label', tr('graph.aria2d'));
+      this.svg.removeAttribute('aria-label'); // si no, lo diría dos veces
       this.wrap.addEventListener('pointerdown', (ev) => {
         if (!this.wrap.contains(document.activeElement) && !ev.target.closest('.tip')) this.wrap.focus({ preventScroll: true });
       });
@@ -778,6 +968,7 @@
 
     exit(el) {
       if (!el) return;
+      if (el === document.activeElement) this.wrap.focus({ preventScroll: true }); // el foco no se va con ella
       el.classList.add('exit');
       el.style.pointerEvents = 'none';
       setTimeout(() => el.remove(), 450);
@@ -1115,24 +1306,25 @@
     /** Etiqueta de rama: se rehace solo si cambió lo que muestra (en cada sondeo llegan las mismas ramas). */
     buildHead(it, h, ctx) {
       const g = it.el;
-      const pr = ctx.prs?.get(h.name);
+      const fold = ctx.folds?.get(h.name); // representa a las de su prefijo: ni PR ni CI, que serían los de una sola
+      const pr = fold ? null : ctx.prs?.get(h.name);
       const pinned = !!ctx.pins?.has(h.name);
       const hl = g.classList.contains('hl') ? ' hl' : '';
       const keep = ['moved', 'enter'].filter((c) => g.classList.contains(c)).map((c) => ' ' + c).join('');
       g.setAttribute('class', `head ${h.color}${h.isDefault ? ' default' : ''}${h.own ? '' : ' pointer-head'}${keep}${hl}`);
-      const ci = ctx.ci?.get(h.name) || '';
-      const key = `${h.name}\n${h.isDefault}\n${pinned}\n${ci}\n${pr ? `${prRef(pr)}:${pr.draft}:${pr.base}` : ''}\n${i18n.locale}`;
+      const ci = (!fold && ctx.ci?.get(h.name)) || '';
+      const key = `${h.name}\n${fold ? fold.n : ''}\n${h.isDefault}\n${pinned}\n${ci}\n${pr ? `${prRef(pr)}:${pr.draft}:${pr.base}` : ''}\n${i18n.locale}`;
       if (it.key === key) return;
       it.key = key;
       g.textContent = '';
       const bg = mk('rect', { class: 'h-bg', x: 0, y: -12, height: 24, rx: 12 }, g);
       mk('circle', { class: 'h-dot', cx: 11, cy: 0, r: 3.5 }, g);
       let x = 20;
-      const name = fitText(h.name, LABEL_FONT, 210);
+      const name = fold ? foldName(fold, (s) => measure(s, LABEL_FONT) <= 210) : fitText(h.name, LABEL_FONT, 210);
       const t = mk('text', { class: 'h-name', x, y: 0, dy: '0.35em' }, g);
       t.textContent = name;
       x += measure(name, LABEL_FONT) + 8;
-      const aria = headAria(h, name, pr);
+      const aria = fold ? [foldAria(fold, name)] : headAria(h, name, pr);
       if (pinned) {
         const pg = mk('g', { class: 'h-pin', transform: `translate(${x + 4},0)` }, g);
         mk('path', { d: 'M0,-4L4,0L0,4L-4,0Z' }, pg);
@@ -1163,7 +1355,8 @@
       const g = it.el;
       const hl = g.classList.contains('hl') ? ' hl' : '';
       g.setAttribute('class', `legend-item ${r.color}${r.ghost ? ' ghost-row' : ''}${hl}`);
-      const name = r.ghost ? tr('legend.merged') : r.name;
+      const fold = !r.ghost && this.ctx?.folds?.get(r.name);
+      const name = r.ghost ? tr('legend.merged') : fold ? foldName(fold, (s) => measure(s, SMALL_FONT) <= this.legendW - 26) : r.name;
       const key = `${name}\n${r.ghost}\n${this.legendW}`;
       if (it.key === key) return;
       it.key = key;
@@ -1175,18 +1368,18 @@
       } else {
         g.setAttribute('tabindex', '0');
         g.setAttribute('role', 'button');
-        g.setAttribute('aria-label', tr('branch.aria', { name: r.name }));
+        g.setAttribute('aria-label', fold ? foldAria(fold, name) : tr('branch.aria', { name: r.name }));
       }
       mk('rect', { class: 'l-bg', x: 0, y: -12, height: 24, rx: 12, width: this.legendW }, g);
       mk('circle', { class: 'l-dot', cx: 10, cy: 0, r: 3.5 }, g);
       const t = mk('text', { class: 'l-name', x: 19, y: 0, dy: '0.35em' }, g);
       t.textContent = fitText(name, SMALL_FONT, this.legendW - 26);
-      if (!r.ghost) mk('title', null, g).textContent = r.name;
+      if (!r.ghost) mk('title', null, g).textContent = fold ? foldAria(fold, name) : r.name;
     }
 
     /** Cambio de idioma: etiquetas accesibles, días del eje y rótulos de las ramas. */
     relocalize() {
-      this.svg.setAttribute('aria-label', tr('graph.aria2d'));
+      (this.wrap.hasAttribute('role') ? this.wrap : this.svg).setAttribute('aria-label', tr('graph.aria2d'));
       this.tip.setAttribute('aria-label', tr('tip.aria'));
       this.miniEl.title = tr('minimap.title');
       this.unpin();
@@ -1218,7 +1411,7 @@
     requestDraw(full = true) {
       if (full) this.full = true;
       if (this.raf) return;
-      this.raf = requestAnimationFrame(() => {
+      this.raf = GB.pip.frame(() => {
         this.raf = 0;
         const now = performance.now();
         let more = false;
@@ -1588,7 +1781,7 @@
     }
 
     focusBranch(name) {
-      const h = this.heads.get(name);
+      const h = shownFor(this.heads, this.ctx, name);
       if (!h) return false;
       this.focusSha(h.data.sha);
       this.mark(h, 'moved', 1800);
@@ -1668,7 +1861,7 @@
       let hex = this.colors[key];
       if (!hex) {
         const n = Number(/^c(\d+)$/.exec(key)?.[1]);
-        hex = this.colors[key] = n > GB.palette.base ? GB.palette.hex(n, this.dark) : this.colors.ghost;
+        hex = this.colors[key] = n > GB.palette.base ? GB.palette.hex(n, this.dark, GB.U.moreContrast()) : this.colors.ghost;
       }
       return hex;
     }
@@ -2238,18 +2431,25 @@
       if (!it) return;
       this.tip.innerHTML = tipHTML(it.data, this.ctx || {}, { pin, branchName, ghostNames: this.ghostNames, notes: this.ag?.notes?.get(sha) });
       this.tip.hidden = false;
+      if (this.tipSha !== sha) this.tip.scrollTop = 0; // la de otro commit empieza por arriba
       this.tipBox = null;
       this.tip.classList.toggle('pinned', !!pin);
       this.tipSha = sha;
       if (pin) this.pinned = { sha };
       this.placeTip();
+      if (pin) {
+        fillAhead(this, this.opts.onAhead);
+        fillRules(this, this.opts.onRules);
+        fillCloses(this, this.opts.onCloses);
+      }
     }
 
     placeTip() {
       const it = this.nodes.get(this.tipSha);
       if (!it) return this.hideTip();
-      // el tamaño se mide una vez por contenido y ancho: leerlo por cuadro fuerza la maquetación
-      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
+      // el tamaño se mide una vez por contenido y tamaño del grafo (el alto le pone tope): leerlo por cuadro fuerza la maquetación
+      if (this.tipBox?.H !== this.H) this.tipBox = null; // con otro alto, la ficha puede medir menos
+      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, H: this.H, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
       const { w, h } = this.tipBox;
       let left = it.px + 16;
       let top = it.py - h - 12;
@@ -2299,5 +2499,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

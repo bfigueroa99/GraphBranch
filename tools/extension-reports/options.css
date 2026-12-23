@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+main {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+h1 {
+  font-size: 1.4rem;
+}
+label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 24px;
+  font-weight: 600;
+}
+input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}

@@ -44,6 +44,7 @@ function load(bb) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/bitbucket.js'), ctx, { filename: 'sources/bitbucket.js' });
   return ctx.GB;
@@ -113,6 +114,7 @@ function fakeBitbucket() {
     const p = u.pathname.replace('/2.0', '');
     const q = u.searchParams;
     if (p === REPO) return { body: { slug: 'api', name: 'API', workspace: { slug: 'ana' }, mainbranch: { name: 'main' }, links: { html: { href: WEB } }, is_private: bb.private, description: 'un repo' } };
+    if (p === REPO + '/refs/tags') return { body: { values: bb.tags || [] } };
     if (p === REPO + '/refs/branches') {
       const all = [...bb.branches]
         .map(([name, hash]) => ({ name, target: { hash, date: bb.commits.get(hash).date } }))
@@ -419,4 +421,54 @@ test('mapPull: un repo renombrado sigue marcando sus PRs de la misma repo', () =
   const pr = (from) => ({ id: 1, title: 't', source: { branch: { name: 'f' }, repository: { full_name: from } }, destination: { branch: { name: 'main' }, repository: { full_name: 'Nuevo/Nombre' } }, author: { display_name: 'ana' }, created_on: '2026-10-01T00:00:00Z' });
   assert.equal(src.mapPull(pr('nuevo/nombre')).sameRepo, true);
   assert.equal(src.mapPull(pr('ana/nombre')).sameRepo, false);
+});
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors, GB } = connect(fakeBitbucket());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});
+
+test('quién tocó un archivo y el filtro por ruta (ítem 341): los commits que lo cambiaron, sin blame', async () => {
+  const bb = repo();
+  const { src } = connect(bb);
+  await src.cycle();
+  const head = src.data.branches.get('main').sha;
+  bb.override = (path) => (path.includes('?path=') ? { body: { values: [bb.commits.get(head), { hash: 'otro', date: '2026-01-02T03:04:05Z', message: 'viejo\n', author: { raw: 'Beto <b@example.com>' } }] } } : null);
+  const log = JSON.parse(JSON.stringify(await src.fileLog('/src/a b.js', head)));
+  assert.deepEqual(log.map((c) => [c.sha, c.author, c.message]), [[head, 'Ana Pérez', `commit ${head}`], ['otro', 'Beto', 'viejo']], 'el nombre sin el correo');
+  assert.equal(bb.calls.at(-1), `${REPO}/commits/${head}?path=src%2Fa%20b.js&pagelen=8`);
+  assert.deepEqual([...(await src.commitsByPath('src'))], [head]);
+  const antes = bb.calls.length;
+  assert.equal(await src.fileBlame('a.js', head), null);
+  assert.equal(bb.calls.length, antes, 'sin gastar una consulta');
+});
+
+test('por delante y por detrás en Bitbucket (ítem 344): los commits de cada lado, hasta cien', async () => {
+  const bb = repo();
+  const { src } = connect(bb);
+  await src.cycle();
+  const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
+  bb.override = (path) => (path.includes(`/commits/${f}?exclude=${m}`) ? { body: { values: Array(100).fill({}) } } : path.includes(`/commits/${m}?exclude=${f}`) ? { body: { values: [{}] } } : null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 100, behind: 1, cap: 100 });
+});
+
+test('los tags de un repo de Bitbucket (ítem 350): sobre su commit, una consulta por vez, y sin ellos el grafo sigue', async () => {
+  const bb = repo();
+  bb.tags = [{ name: 'v2.0', target: { hash: 'm3' } }, { name: 'v1.0', target: { hash: 'm1' } }, { name: 'roto' }];
+  const { src, errors } = connect(bb);
+  await src.cycle();
+  const plain = () => JSON.parse(JSON.stringify([...src.data.tags]));
+  const asked = () => bb.calls.filter((c) => c.includes('/tags')).length;
+  assert.deepEqual(plain(), [['m3', ['v2.0']], ['m1', ['v1.0']]]);
+  await src.cycle();
+  assert.equal(asked(), 1, 'no vuelve a pedirlos en cada ciclo');
+  bb.override = (path) => (path.includes('/tags') ? { status: 403, body: {} } : null);
+  src.lastPoll.marks = 0;
+  await src.cycle();
+  assert.deepEqual([asked(), plain().length, errors.length], [2, 2, 0], 'si falla, quedan los de antes');
+  await connect(bb, { marks: false }).src.cycle();
+  assert.equal(asked(), 2, 'apagados en Ajustes no se piden');
 });

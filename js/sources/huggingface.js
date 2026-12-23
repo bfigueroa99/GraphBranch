@@ -15,7 +15,10 @@
      `Link` entre las cabeceras expuestas; comprobado el 2026-12-07), así que la web lo lee directo, sin la app de
      escritorio. Cada consulta va sin cookies (`credentials: 'omit'`) y sin referer: la URL de la página no sale.
    - Sin token: solo repos públicos. Uno privado, uno que no existe y uno de acceso restringido (gated) responden
-     401; los tres se dicen como «no se encontró», que nombra a los tres.
+     401; los tres se dicen como «no se encontró», que nombra a los tres. Con el token de Ajustes (uno de lectura; ítem
+     235) se leen los privados y los de acceso ya concedido: va como `Authorization: Bearer` en cada consulta, solo a
+     huggingface.co, y entonces un 401 (salvo el de un repo restringido) es un token rechazado. En un repo público el
+     Hub no mira el token: con uno inválido responde 200 (comprobado el 2026-12-23).
    - Las ramas y los tags salen de una sola consulta, `refs` (la que usa `list_repo_refs` del cliente de Python),
      en cada ciclo; sin los `refs/pr/N` de las discusiones, que la API solo da si se le piden. La rama por defecto
      es `main` (la del Hub); si el repo no la tiene, la primera por orden alfabético.
@@ -60,14 +63,19 @@
   const SHA = /^[0-9a-f]{40}$/; // los commits del Hub son de git (SHA-1): lo demás no entra al grafo
   /** Un nombre de rama o de tag que se puede mostrar: texto, sin controles y de largo razonable. */
   const refName = (s) => (typeof s === 'string' && s.length > 0 && s.length <= 255 && !/[\u0000-\u001f\u007f]/.test(s) ? s : '');
+  /** Un token que cabe en una cabecera: ASCII visible, sin espacios. Con otra cosa (un pegado con un salto en medio)
+      `fetch` lanza un error que parece de red. */
+  const TOKEN = /^[\x21-\x7e]{1,500}$/;
   /** El enlace `rel="next"` de la cabecera `Link`, o ''. */
   const nextLink = (link) => /<([^>]+)>\s*;\s*rel="?next"?/.exec(String(link || ''))?.[1] || '';
 
   class HuggingFaceSource extends GB.GitHubSource {
     /** `owner` es el usuario u organización del Hub, con `datasets/` o `spaces/` delante si el repo no es un modelo;
-        `name`, el repo. Sin token: el de GitHub no va nunca al Hub. */
-    constructor({ owner, name, depth = 40, filter = '', pins = [], marks = true }) {
+        `name`, el repo; `token`, el de Hugging Face. Queda aparte de `this.token`, que es el de GitHub y no va nunca al Hub
+        (y que, si estuviera, prendería lo que solo da GitHub). */
+    constructor({ owner, name, token = '', depth = 40, filter = '', pins = [], marks = true }) {
       super({ owner, name, token: '', depth, filter, pins, marks });
+      this.hfToken = String(token || '').trim();
       const [first, ...rest] = String(owner).split('/');
       const kind = rest.length === 1 && KINDS.has(first) ? first : '';
       /** `models`, `datasets` o `spaces`: la ruta de la API; y lo que va delante del dueño en la web y en el nombre. */
@@ -80,7 +88,7 @@
       this.data.repo.host = 'huggingface';
       this.data.repo.private = false;
       // lo que el Hub no da (o esta entrega todavía no lee): la app ve que no está y no lo ofrece ni lo consulta
-      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncMilestones', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
+      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncWanted', 'syncOrigin', 'syncWaiting', 'syncCache', 'syncReplies', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncMilestones', 'syncCiTimes', 'syncLanguages', 'syncStarters', 'syncParents', 'syncSubs', 'syncCommunity', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
     }
 
     /** El dueño y el nombre como los escribe el Hub una vez cargado el repo (así ninguna consulta pasa por su
@@ -107,10 +115,13 @@
     /* ---------- HTTP ---------- */
 
     /** Una consulta a la API del Hub: `path` desde la raíz de huggingface.co o una URL entera que ya cuelga de él (la
-        página siguiente de `Link`, ya comprobada). Sin cookies, sin referer y sin token. */
+        página siguiente de `Link`, ya comprobada). Sin cookies y sin referer; con el token de Hugging Face, si hay. */
     async api(path, { allow = [] } = {}) {
       const url = path.startsWith(WEB + '/') ? path : WEB + path;
-      const { res, body } = await this.request(url, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (this.hfToken && !TOKEN.test(this.hfToken)) throw this.rejected();
+      if (new URL(url).origin !== WEB) throw this.notFound(); // el token no sale nunca hacia otro servidor, venga como venga la ruta
+      const headers = { Accept: 'application/json', ...(this.hfToken && { Authorization: `Bearer ${this.hfToken}` }) };
+      const { res, body } = await this.request(url, { headers, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
       this.cost++;
       this.readQuota(res);
       if (allow.includes(res.status)) return { data: null, status: res.status, headers: res.headers };
@@ -123,7 +134,13 @@
       return new ApiError(M('err.notFoundHf', { repo: `${this.owner}/${this.name}` }), { status: 404, kind: 'notfound' });
     }
 
+    rejected() {
+      return new ApiError(M('err.authHf'), { status: 401, kind: 'auth' });
+    }
+
     toError(res, body) {
+      // con token, un 401 lo rechaza; salvo que el Hub diga que el repo es de acceso restringido: ahí el token vale y falta el acceso
+      if (res.status === 401 && this.hfToken && res.headers.get('X-Error-Code') !== 'GatedRepo') return this.rejected();
       // privado, inexistente o de acceso restringido: el Hub responde 401 a los tres (sin decir cuál), y 403 o 404 a veces
       if ([401, 403, 404].includes(res.status)) return this.notFound();
       if (res.status === 429) return new ApiError(M('err.rateForge'), { status: 429, kind: 'rate', resetAt: Date.now() + WAIT_429 });
@@ -179,7 +196,7 @@
       this.cost = 0;
       this.bulkCost = 0;
       this.calm = false;
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -219,7 +236,10 @@
         if (name && SHA.test(r?.targetCommit) && !remote.has(name)) remote.set(name, { sha: r.targetCommit, protected: false });
       }
       const names = [...remote.keys()].sort();
-      if (!this.data.repo.defaultBranch || !remote.has(this.data.repo.defaultBranch)) this.data.repo.defaultBranch = remote.has('main') ? 'main' : names[0] || null;
+      // main, aunque aparezca después de otra; sin main, la que ya estaba mientras siga (una rama nueva que va antes por
+      // orden alfabético no le quita el tronco al grafo)
+      const def = this.data.repo.defaultBranch;
+      this.data.repo.defaultBranch = remote.has('main') ? 'main' : remote.has(def) ? def : names[0] || null;
       // con más de MAX_BRANCHES, la por defecto y las fijadas siempre, y después por orden alfabético
       if (remote.size > MAX_BRANCHES) {
         const keep = new Set([this.data.repo.defaultBranch, ...this.pins].filter((n) => remote.has(n)));
@@ -237,6 +257,7 @@
         (byCommit.get(t.targetCommit) || byCommit.set(t.targetCommit, []).get(t.targetCommit)).push(name);
       }
       this.data.tags = byCommit;
+      this.data.tagsMore = n > MAX_TAGS;
     }
 
     /* ---------- commits ---------- */

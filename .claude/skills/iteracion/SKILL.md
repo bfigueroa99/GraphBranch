@@ -24,7 +24,7 @@ el archivo con ese número); Mantenimiento, si la iteración es de mantenimiento
 bitácora (el formato). Los ítems hechos (`docs/HOJA.md`) y las entradas viejas (`docs/BITACORA.md`) son historia:
 se buscan con `grep` y no se leen enteros. Del README, solo las secciones que el cambio toca. Siete protocolos de
 esta skill viven aparte, en su carpeta, y se leen solo cuando su paso lo dice:
-`GUIAS.md` (la skill del repo de cada paso), `CONSTRUIR.md` (skills de afuera, plan por consenso y arena),
+`GUIAS.md` (la skill del repo de cada paso), `CONSTRUIR.md` (skills de skillsf99 y de afuera, plan por consenso y arena),
 `MANTENIMIENTO.md` (el de cada subtipo), `REANUDAR.md` (una iteración vencida), `REPONER.md` (la hoja de ruta),
 `ISSUES.md` (los issues de GitHub) y `ARNES.md` (la frontera y la guardia).
 
@@ -78,8 +78,8 @@ clon sigue superficial, `--check` lo avisa en R3 y `--salud` y `--reclamar` lo c
   iteración pasa a arreglarlo (como un pendiente Alta, `[Errores]` o `[Deuda]`) y lo dice la bitácora.
 - El prompt: solo si abrió la sesión la Routine (pausada: «Programador»), su primer mensaje se compara con
   `.claude/skills/iteracion/PROMPT.md` (el salto de línea final no cuenta) y, si difiere, va a Para Benjamin, una
-  vez (no se corrige sola); con la rotación, a mano o en OpenCode no hay nada que comparar. Que falten disparos
-  lo mide `--salud`, no la sesión.
+  vez (no se corrige sola); con la rotación, a mano o en OpenCode no hay nada que comparar. Una corrida que murió
+  la mide `--salud` («Vencida», «Corridas muertas»), no la sesión.
 
 ## 1. Reclamar
 
@@ -108,6 +108,9 @@ código de salida:
 
 ## 2. Construir
 
+**Skill de turno.** Cada iteración suma una del catálogo, la que hace más que no se usa: `CONSTRUIR.md`,
+«Skill de turno», dice cómo se pide, para qué se usa y dónde queda.
+
 Una capacidad o un arreglo por PR, nunca dos mezclados. Se commitea y se empuja seguido
 (`git push origin loop/N`): cada push renueva el reclamo (la edad se mide en origin), y más de `RECLAMO_H`
 horas sin un push (una arena, un plan por consenso o una pasada de Replica larga) dejan que el disparo
@@ -116,16 +119,20 @@ siguiente la releve.
 ### Antes de escribir el código: tres preguntas
 
 Con el ítem o el pendiente elegido, `.claude/skills/iteracion/GUIAS.md` dice qué skill del repo sirve en cada paso de
-la iteración y cuándo no; las que se leen van a `- Guías:`. Después, en este orden (en mantenimiento, la arena va después de la
-reproducción). Cada una se responde con su criterio: si aplica, su protocolo se lee entero en
-`.claude/skills/iteracion/CONSTRUIR.md` (la sección con su nombre) antes de usarla; si no, la bitácora dice por
-qué. Ninguna bloquea la iteración.
+la iteración y cuándo no; las que se leen van a `- Guías:`. Después, en este orden, con el protocolo de cada una en
+`.claude/skills/iteracion/CONSTRUIR.md` (la sección con su nombre). Ninguna bloquea la iteración.
 
-- **Skills de afuera** (`find-skills`, una búsqueda por iteración): aplica si la tarea entra en un dominio
-  donde una guía experta ahorra errores (WebGL o three.js, Electron, una PWA, accesibilidad, Playwright, la API
-  de un servicio nuevo…) que el repo no cubre ya con sus reglas o sus skills. No aplica en un arreglo de una
-  línea, una renumeración o lo que ya cubren la directiva, el Protocolo de QA o una skill del repo; sin red,
-  tampoco. Bitácora: `- Skills: …`.
+- **Skills**, siempre, primero en el catálogo de la cuenta (`CLAUDE.md`: skillsf99 va primero):
+
+  ```sh
+  node tools/loop.mjs --skills <2 a 4 palabras del ítem, en inglés o en español>
+  ```
+
+  Busca sin red, con una consulta de control. Sale 0 con candidatas: la que calza se lee entera por su ruta y se
+  consulta; si ninguna calza (el buscador devuelve también coincidencias flojas), se descartan con su porqué. Sale
+  5 sin el catálogo o sin comprobar. Si sale 1, o ninguna calzó: **Skills de afuera** (`find-skills`),
+  que aplica si la tarea entra en un dominio donde una guía experta ahorra errores y hay red. Imprime la forma
+  de la viñeta `- Skills: …`.
 - **Plan por consenso** (receta 1 de `.claude/skills/omc/SKILL.md`): solo en una **expansión grande** (su ítem
   tiene esfuerzo 3, el `e` de su `a×i/e`, o la entrega toca la web y el escritorio a la vez: `js/` y
   `electron/`) o en algo **difícil de deshacer**, en cualquier iteración: un servidor nuevo en la CSP, un token
@@ -133,9 +140,9 @@ qué. Ninguna bloquea la iteración.
   de `electron/`, el formato de lo que ya se guarda en el navegador o en el llavero, un parámetro de la URL que
   ya existe, o el candado y la puerta del loop (`tools/loop.mjs`, `tools/check.mjs`). Lo demás no lo necesita:
   una entrega de esfuerzo 1 o 2 en un solo frente, y el mantenimiento que no cae en esa lista.
-- **Arena** (una como máximo): aplica si la implementación admite enfoques genuinamente distintos (dónde vive
-  el estado, qué algoritmo, qué API o consulta, cómo se reparte entre la web y el escritorio). Con una sola
-  forma obvia, o sin la herramienta de subagentes (Agent o Task), no aplica. Bitácora: `- Arena: …`.
+- **Arena**, a mano: corre si Benjamin la pide o el plan deja enfoques genuinamente distintos (dónde vive el
+  estado, qué algoritmo, qué API). Como pregunta de cada iteración no corrió en ninguna de 221: `- Arena: …` va
+  solo si corrió.
 
 ### Expansión
 
@@ -240,8 +247,7 @@ Al final de la bitácora de `IMPROVEMENTS.md`, con la plantilla exacta que exige
 - **Pruebas que fallan sin la capacidad:** …              (o `sin el arreglo`)
 - README: …
 - QA: <las filas del Protocolo de QA que tocó el cambio y cómo se miraron>; auditoría: <su resultado o «no toca la página»>
-- Skills: "<consulta>" → <dueño/repo>@<skill>, consultada (<qué se tomó>)     (o `instalada (…)`, `→ descartadas: …`, `no aplica: <por qué>`)
-- Arena: N 4, seed <s>, <r> rondas; ganador <id> (<carta>), <total> a <total>      (o `no aplica: <por qué>`)
+- Skills: "<consulta>" → bfigueroa99/skillsf99@<skill>, consultada (<qué se tomó>)     (la línea `Bitácora:` de `--skills`)
 - Guías: <skill> (<para qué>), …     (o `ninguna: <por qué>`)
 - Sentry: sin acceso     (Errores y QA: «Sentry» en MANTENIMIENTO.md)
 - OMC: plan=<APPROVE|ITERATE|REJECT|—> · revisión=<n hallazgos (m arreglados)|—> · verificación=<PASS|FAIL|INCOMPLETE|—>     (o `no disponible (<motivo>)`)
@@ -351,18 +357,15 @@ capacidades en un PR.
 
 ## Programador
 
-Desde el 2026-11-16 (pedido de Benjamin) cada iteración la lanza como subagente la tarea programada «Rotación cada
-12 h» de seis proyectos, a las 3 y a las 15 h de Santiago, en un solo
-contenedor (con la CPU compartida, la puerta tarda más). Su
-prompt es de los seis y marca lo propio de la rotación; en lo demás manda esta skill. La Routine «GraphBranch:
-iteración del loop (sesión nueva por disparo)», id `trig_01LHabndgZv5AWjKwQvp14Ho`, cron `3 */2 * * *` (UTC), quedó
-pausada; su prompt es `.claude/skills/iteracion/PROMPT.md` (paso 0). Para mirarla,
-`mcp__claude-code-remote__get_trigger` con ese id (de lectura); nunca `list_triggers`: devuelve la cuenta entera
-(más de 40 KB), paginada, y de no verla en la primera página salió un «El loop no tiene quién lo dispare» falso.
-Que falten disparos (`Hueco` en `--salud`, que mide cada tramo de `CADENCIAS` con su intervalo) tampoco prueba que
-falte el programador (el del 2026-11-06 al 09 fue el límite de uso de la cuenta): va a Para Benjamin
-solo si `--salud` lo da como `Acción:`. `--check` (R8) vigila que la skill y sus protocolos nombren lo que existe y
-entren en una lectura, y que el prompt no lleve hechos que se pudren.
+Quién dispara y cada cuánto no se copia aquí: lo dice la ficha de la rotación de turnos de la cuenta, `TAREA.md` de
+`bfigueroa99/turnos-loops`. Desde el 2026-12-09 esa rotación elige cada hora qué proyecto corre, según el peso que
+Benjamin le da en PantherIA, y abre una sesión nueva por iteración (con subagentes: la iteración no es un subagente).
+Su prompt manda en lo propio de la rotación (tomar el turno, su resumen); en lo demás, esta skill. Que pasen días
+sin fusionar es que no le tocó turno: `--salud` lo dice sin `Acción:`. La Routine del proyecto
+(`trig_01LHabndgZv5AWjKwQvp14Ho`) quedó pausada; su prompt es `.claude/skills/iteracion/PROMPT.md` (paso 0) y,
+para mirarla, `mcp__claude-code-remote__get_trigger` con ese id, nunca `list_triggers` (devuelve la cuenta entera).
+`--check` (R8) vigila que la skill y sus protocolos nombren lo que existe y entren en una lectura, y que el prompt no
+lleve hechos que se pudren.
 
 La otra vía de disparo es OpenCode, con un modelo detrás de OmniRoute: `node tools/opencode.mjs` deja un
 worktree limpio en `origin/dev` (lo que es una sesión nueva) y corre el comando `/iteracion` de

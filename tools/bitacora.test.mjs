@@ -97,6 +97,7 @@ test('hallazgos: CI en rojo, PRs rojos y esperando, force-push, ramas borradas s
     [3, { number: 3, title: 'Viejo', head: 'old', sameRepo: true, createdAt: ago(20) }],
     [4, { number: 4, title: 'Rojo', head: 'wip', sameRepo: true, createdAt: ago(1) }],
     [6, { number: 6, title: 'Borrador viejo', head: 'x', sameRepo: true, draft: true, createdAt: ago(30) }],
+    [7, { number: 7, title: 'Choca', head: 'wip', sameRepo: true, conflict: true, createdAt: ago(20) }],
   ]);
   const data = repo({ pulls, ci: new Map([['main', 'failure'], ['wip', 'failure']]) });
   data.branches.set('lost', { name: 'lost', sha: 'a' });
@@ -110,12 +111,13 @@ test('hallazgos: CI en rojo, PRs rojos y esperando, force-push, ramas borradas s
   assert.equal(by['ci-main'].sev, 'alto');
   assert.deepEqual(plain(by['prs-red'].rows.map((r) => r.number)), [4]);
   assert.deepEqual(plain(by['prs-wait'].rows.map((r) => r.number)), [3], 'el borrador no espera revisión');
+  assert.deepEqual(plain(by['prs-conflict'].rows.map((r) => r.number)), [7], 'el que choca con su base (ítem 268), aparte: ni en rojo ni esperando');
   assert.equal(by.force.n, 2, 'dos force-push, en una sola rama');
   assert.equal(by.force.rows.length, 1);
   assert.equal(by.deleted.n, 1);
   assert.deepEqual(plain(by.stale.rows.map((r) => r.text)), ['lost'], 'old tiene PR abierto: no está olvidada');
-  // la salud resta 20 + 10 + 10 + 10 + 4 + 4
-  assert.equal(b.score.dims.salud.v, 100 - 58);
+  // la salud resta 20 + 10 + 10 + 10 + 10 + 4 + 4
+  assert.equal(b.score.dims.salud.v, 100 - 68);
   assert.equal(b.next[0].id, 'ci-main', 'lo más grave va primero en qué sigue');
 });
 
@@ -148,6 +150,16 @@ test('cerrar la bitácora: la siguiente empieza ahí, compara la nota y sigue lo
   const st = Object.fromEntries(b.follow.map((x) => [x.id, x.state]));
   assert.deepEqual(plain(st), { 'ci-main': 'arreglado', 'prs-red': 'sigue', stale: 'sigue', force: 'nuevo', quiet: 'nuevo' }, 'en esos dos días no hubo commits');
   assert.equal(b.findings.find((x) => x.id === 'prs-red').desde, NOW, 'el hallazgo que sigue conserva su fecha de origen');
+});
+
+test('cerrar y repintar en el mismo milisegundo no vuelve a contar la ventana cerrada', () => {
+  const first = B.compute(repo(), acts(), { now: NOW });
+  const prev = B.append([], B.closeEntry(first, 'Primera'));
+  const next = B.compute(repo(), acts(), { now: NOW, prev });
+  assert.equal(next.n, 2);
+  assert.equal(next.since, NOW);
+  assert.equal(next.commits, 0);
+  assert.equal(next.merged.length, 0);
 });
 
 test('a medias: un hallazgo que bajó pero no se cerró', () => {

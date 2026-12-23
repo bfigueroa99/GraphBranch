@@ -164,7 +164,7 @@
       this.cost = 0;
       this.bulkCost = 0;
       this.calm = false;
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -235,6 +235,7 @@
         (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(name);
       }
       this.data.tags = byCommit;
+      this.data.tagsMore = data.value.length >= MAX_TAGS;
     }
 
     /* ---------- commits ---------- */
@@ -292,6 +293,15 @@
       return data ? (data.value || []).length : null;
     }
 
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 344): Azure los cuenta en una consulta. */
+    async askAhead(from, to) {
+      const name = [...this.data.branches].find(([, b]) => b.sha === to)?.[0];
+      const { data } = await this.api(`${this.base}/stats/branches?name=${enc(name || '')}&baseVersionDescriptor.versionType=commit&baseVersionDescriptor.version=${enc(from)}`);
+      if (!Number.isInteger(data?.aheadCount) || !Number.isInteger(data?.behindCount)) throw new Error('/stats/branches sin aheadCount ni behindCount');
+      if (data.commit?.commitId && data.commit.commitId !== to) throw new Error('la rama se movió: la cifra es de otra punta'); // no se guarda: se pide otra vez al abrir la ficha
+      return { ahead: data.aheadCount, behind: data.behindCount };
+    }
+
     async branchMoved(name, from, to) {
       const { commits } = this.data;
       const head = commits.get(to);
@@ -337,6 +347,11 @@
       return { login: u.uniqueName || u.displayName || null, name: u.displayName || u.uniqueName || '', avatar: null };
     }
 
+    /** Los PRs traen el voto de cada revisor: se sabe cuáles nadie revisó, aunque la actividad no diga cuándo. */
+    givesVotes() {
+      return true;
+    }
+
     /** Los revisores de un PR con su voto: 10 y 5 aprobaron, -5 espera al autor, -10 rechazó, 0 aún nada.
         Los grupos (equipos) no son personas y se dejan; hasta MAX_REVIEWERS. */
     reviewersOf(p) {
@@ -353,6 +368,7 @@
     }
 
     mapPull(p) {
+      const was = this.data.pulls?.get(p.pullRequestId);
       return {
         reviewers: this.reviewersOf(p),
         number: p.pullRequestId,
@@ -362,6 +378,8 @@
         sameRepo: !p.forkSource,
         url: `${this.data.repo.url}/pullrequest/${p.pullRequestId}`,
         draft: !!p.isDraft,
+        // ¿choca con su rama de destino (ítem 268)? Mientras lo recalcula (`queued`, `notSet`), vale lo último que dijo
+        conflict: p.mergeStatus === 'conflicts' || (['queued', 'notSet'].includes(p.mergeStatus) && !!was?.conflict && was.base === branchOf(p.targetRefName)),
         user: this.person(p.createdBy),
         createdAt: Date.parse(p.creationDate) || Date.now(),
       };
@@ -392,6 +410,16 @@
     /** Todavía sin edición de archivos. */
     canEdit() {
       return false;
+    }
+
+    /** Los últimos commits que cambiaron una ruta (ítem 342): «Quién lo tocó» y el filtro por ruta. Azure no da el blame por su API. */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/commits?searchCriteria.itemVersion.version=${enc(sha)}&searchCriteria.itemVersion.versionType=commit&searchCriteria.itemPath=${enc('/' + path)}&searchCriteria.$top=${n}`, { allow: [404] });
+      return (data?.value || []).map((c) => ({ sha: c.commitId, author: c.author?.name || '', date: Date.parse(c.committer?.date || c.author?.date) || 0, message: U.firstLine(c.comment || '') }));
+    }
+
+    async fileBlame() {
+      return null;
     }
 
     /** Los archivos que cambió un commit (`commits/{id}/changes`): Azure da la lista y el tipo de cambio, no los

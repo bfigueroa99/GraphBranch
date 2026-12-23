@@ -57,6 +57,12 @@ test('quién aportó: orden por commits y empate por nombre', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(d.people.rows)), [{ name: 'beto', commits: 3 }, { name: 'ana', commits: 2 }]);
 });
 
+test('un commit sin fecha válida no deja de considerar nuevo a un autor', () => {
+  const d = repo();
+  d.commits.set('sin-fecha', { sha: 'sin-fecha', date: 'sin fecha', parents: [], author: { login: 'beto' } });
+  assert.equal(compute(d, acts, NOW).newcomers, 1);
+});
+
 test('la rama más activa es la que alcanza más commits de la semana', () => {
   const d = compute(repo(), acts, NOW);
   assert.equal(d.branch.name, 'main');
@@ -79,6 +85,13 @@ test('Markdown: escapa el texto de afuera y no enlaza esquemas raros', () => {
   assert.match(out, /- v1\.2\.0\n/); // javascript: no se vuelve enlace
   assert.doesNotMatch(out, /javascript:/);
   assert.match(out, /Commits: 5/);
+});
+
+test('Markdown: una dirección con paréntesis no abre otro enlace, y una @ escrita como entidad no llega como mención', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const commits = new Map([['abc1234', { sha: 'abc1234', parents: [], date: NOW - 36e5, author: { login: 'ana', name: 'ana' }, message: 'Gracias &#64;pepe &amp; R&D', url: 'https://g.example/a)[c](http://evil.example' }]]);
+  const text = toMarkdownStandup(standup([{ repo: 'o/r', data: { repo: {}, branches: new Map(), commits } }], NOW), 'o/r', { title: 'T', short: '', opened: '', merged: '', reviewed: '' });
+  assert.match(text, /\(https:\/\/g\.example\/a%29\[c\]%28http:\/\/evil\.example\) Gracias &amp;#64;pepe &amp;amp; R&D/);
 });
 
 test('los títulos que llegan como mensajes por traducir se pasan a texto, y sin número no sobra «#»', () => {
@@ -610,6 +623,100 @@ test('quién cerró más issues: cuenta los issues cerrados de la semana por qui
 /* ---------- borrador de notas de la versión (releaseNotes, toMarkdownNotes) ---------- */
 
 const { releaseNotes, toMarkdownNotes } = ctx.window.GB.digest;
+
+test('la versión que sigue (ítem 319): según los tipos de los commits desde el último tag', () => {
+  const { unreleased } = ctx.window.GB.digest;
+  const next = (tag, ...messages) => {
+    const commits = new Map([['t', { sha: 't', date: 1, parents: [], message: 'feat: lo publicado' }]]);
+    messages.forEach((m, i) => commits.set(`c${i}`, { sha: `c${i}`, date: i + 2, parents: [i ? `c${i - 1}` : 't', ...(String(m).startsWith('Merge') ? ['t'] : [])], ...(typeof m === 'string' ? { message: m } : m) }));
+    const data = { repo: { defaultBranch: 'main' }, branches: new Map([['main', { sha: messages.length ? `c${messages.length - 1}` : 't' }]]), commits, tags: new Map([['t', [tag]], ['en-otra-rama', ['v3.1.0']]]) };
+    return JSON.parse(JSON.stringify(unreleased(data).next));
+  };
+  assert.deepEqual(next('v1.4.2', 'fix: uno', 'docs: dos', 'fix(ui): tres'), { tag: 'v1.4.3', breaking: 0, feat: 0, fix: 2 });
+  assert.equal(next('1.4.2', 'fix: uno', 'feat: dos').tag, '1.5.0', 'sin la v, sigue sin ella');
+  assert.deepEqual(next('v1.9.2', 'feat!: uno', 'fix: dos'), { tag: 'v2.0.0', breaking: 1, feat: 0, fix: 1 });
+  assert.equal(next('v1.9.2', 'chore: x\n\nCuerpo\n\nBREAKING CHANGE: cambia la API').tag, 'v2.0.0', 'el pie rompe con cualquier tipo');
+  assert.equal(next('v1.9.2', { message: 'fix: uno', breaking: true }).tag, 'v2.0.0', 'con token el pie llega aparte: el mensaje es solo el título');
+  assert.deepEqual(next('v1.0.0', 'feat: uno\r\n\r\nCuerpo', ' fix: dos'), { tag: 'v1.1.0', breaking: 0, feat: 1, fix: 1 }, 'con saltos de Windows o un espacio delante');
+  assert.equal(next('v0.3.1', 'feat!: uno').tag, 'v0.4.0', 'antes de 1.0.0 no se salta a 1.0.0');
+  assert.equal(next('v1.0.0', 'Merge pull request #1 from o/x', 'Merge branch main', 'fix: uno').tag, 'v1.0.1', 'los merges no cuentan en contra');
+  for (const [porque, ...caso] of [
+    ['ninguno pide versión', 'v1.0.0', 'docs: x', 'chore: y'],
+    ['la mitad no sigue la convención', 'v1.0.0', 'feat: x', 'Arreglo suelto'],
+    ['no son tres números', 'v1.4', 'feat: x'],
+    ['una versión de prueba', 'v1.4.0-rc.1', 'feat: x'],
+    ['el tag de un paquete', 'app@1.4.0', 'feat: x'],
+    ['nada desde el tag', 'v1.4.0'],
+    ['una fecha', 'v2026.01.05', 'fix: x'],
+    ['ya publicada en otra rama', 'v3.0.4', 'feat: x'],
+    ['ya publicada, sin la v', '3.0.4', 'feat: x'],
+  ]) assert.equal(next(...caso), null, porque);
+});
+
+test('en qué versión salió un commit (ítem 324): el primer tag que lo incluye, que todavía no salió, o nada si no se puede saber', () => {
+  const { releasedIn } = ctx.window.GB.digest;
+  const c = (sha, date, ...parents) => [sha, { sha, date, parents, message: sha }];
+  // 0 ← t1 (v1) ← a ← t2 (v2) ← n; la rama r sale de 0 y entra en t2
+  const data = { commits: new Map([c('0', 1), c('t1', 2, '0'), c('a', 4, 't1'), c('r', 3, '0'), c('t2', 5, 'a', 'r'), c('n', 6, 't2')]), tags: new Map([['t1', ['v1.0']], ['t2', ['v2.0-rc.1', 'v2.0', 'latest']], ['vacio', []]]) };
+  const de = (sha) => JSON.parse(JSON.stringify(releasedIn(data, sha)));
+  assert.deepEqual(['0', 'a', 'r', 'n'].map((s) => de(s)?.tag), ['v1.0', 'v2.0', 'v2.0', null]);
+  assert.equal(de('no-esta'), null);
+  data.tagsMore = true; // hay tags sin pedir: v1.0 es el más viejo que se ve y quizá hubo uno antes; v2.0 no lo es
+  assert.deepEqual([de('0'), de('a'), de('n')], [null, { tag: 'v2.0' }, null]);
+  data.tagsMore = false;
+  data.tags.set('sin-cargar', ['v0.9']);
+  assert.equal(de('0'), null, 'un tag de un commit sin cargar vale lo mismo');
+  data.tags.delete('sin-cargar');
+  data.commits.get('t1').parents = ['no-cargado', '0'];
+  assert.deepEqual([de('a'), de('r')], [{ tag: 'v2.0' }, { tag: 'v2.0' }], 'el hueco de v1.0 es más viejo que los dos');
+  data.commits.get('t1').date = 3.5;
+  assert.equal(de('r'), null, 'y aquí es más nuevo que «r»: quizá ya estaba en v1.0');
+  data.commits.get('t1').date = 2;
+  data.commits.get('t1').parents = ['0'];
+  data.commits.get('t2').parents = ['a', 'no-cargado'];
+  assert.equal(de('r'), null, 'a la historia de v2.0 le falta un tramo más nuevo que «r»');
+  assert.deepEqual(de('n'), { tag: null }, 'pero «n» es más nuevo que ese hueco');
+  data.commits.get('t2').parents = ['a', 'r'];
+  data.tags = new Map([['t2', ['4.2.0', 'latest']], ['a', ['nightly']]]);
+  assert.deepEqual(de('a'), { tag: '4.2.0' }, 'un tag que se mueve no es una versión');
+  data.tags = new Map([['t2', ['estable']]]);
+  assert.deepEqual(de('a'), { tag: 'estable' }, 'si ninguno lleva número, sí');
+  data.tags = new Map();
+  assert.equal(de('a'), null, 'sin tags no se dice nada');
+});
+
+test('unreleased (ítem 284): los commits de la rama por defecto desde su último tag, los de un merge incluidos, y si falta historia lo dice', () => {
+  const { unreleased } = ctx.window.GB.digest;
+  const day = 86400000;
+  const c = (sha, d, ...parents) => [sha, { sha, date: d * day, parents, message: sha }];
+  // t (v1) ← a ← m; la rama r sale de antes del tag y entra con m
+  const commits = new Map([c('0', 1), c('t', 5, '0'), c('a', 6, 't'), c('r', 3, '0'), c('m', 7, 'a', 'r'), c('x', 9, 't')]);
+  const data = { repo: { defaultBranch: 'main' }, branches: new Map([['main', { sha: 'm' }], ['x', { sha: 'x' }]]), commits, tags: new Map([['0', ['v0']], ['t', ['v1-rc', 'v1']], ['x', ['v9']]]) };
+  const at = () => JSON.parse(JSON.stringify(unreleased(data)));
+  assert.deepEqual(at(), { branch: 'main', tag: { name: 'v1', sha: 't', time: 5 * day }, commits: 3, next: null, oldest: 3 * day, partial: false }, 'el tag de otra rama no cuenta');
+  commits.get('t').parents = ['no-cargado'];
+  assert.deepEqual([at().commits, at().partial], [4, true], 'la historia del tag está cortada: «0» y «r», más viejos, quizá ya se publicaron');
+  commits.get('t').parents = ['0'];
+  commits.get('r').parents = ['no-cargado'];
+  assert.equal(at().partial, true);
+  data.branches.get('main').sha = 't';
+  assert.deepEqual([at().commits, at().oldest, at().partial], [0, null, false], 'recién publicado');
+  const latest = (...names) => ((data.tags = new Map([['t', names]])), releaseNotes(data).tag.name);
+  assert.equal(latest('v1.4', 'v1.4-rc.2', 'v1.4-rc.10'), 'v1.4', 'en las notas también: la versión publicada va después de sus pruebas');
+  assert.equal(latest('app2-v1.4-rc', 'app2-v1.4'), 'app2-v1.4');
+  assert.equal(latest('v1.9', 'v1.10-beta'), 'v1.10-beta');
+  assert.equal(latest('2026-12-01', '2026-12-02'), '2026-12-02');
+  data.tags = new Map();
+  assert.equal(unreleased(data), null, 'sin tags no hay desde dónde contar');
+  // para comparar repos: con tags fuera de la historia cargada, al menos todo lo cargado; sin tags, nada
+  const { pending } = ctx.window.GB.digest;
+  assert.equal(pending(data), null);
+  const all = data.commits.size;
+  data.tags = new Map([['0'.repeat(40), ['v0.9']]]);
+  assert.equal(unreleased(data), null);
+  const far = pending(data);
+  assert.ok(far.partial && far.tag === null && far.branch === 'main' && far.commits > 0 && far.commits <= all);
+});
 const NOTES_T = { head: 'Notas de {repo}', since: 'Desde {tag} ({date}) en {branch}', noTag: 'Sin tags en {branch}', prs: 'PRs fusionados', people: 'Quienes contribuyeron' };
 
 /** Un repo con un tag v1.0 en la rama por defecto y, después, dos PRs (uno con commit de merge y uno aplastado),
@@ -724,6 +831,19 @@ test('notas de la versión en Markdown: encabezado, desde qué tag, cada PR con 
   assert.ok(oddMd.includes("`ma'in`") && oddMd.includes('(Eva Pérez)') && oddMd.includes('- Eva Pérez (1)'), oddMd);
 });
 
+test('notas de la versión: quien firma commits sin su cuenta sale una sola vez, con su cuenta', () => {
+  const data = tagged();
+  data.commits.get('s').author = { name: 'Bob Smith', login: 'bob' };
+  data.commits.get('f1').author = { name: 'bob smith ', login: null };
+  const gente = () => [...releaseNotes(data, []).people.rows].map((p) => `${p.at ? '@' : ''}${p.name} ${p.commits}`);
+  assert.deepEqual([...gente()], ['@bob 2', '@ana 1', '@dani 1']);
+  data.commits.get('f2').author = { name: 'Bob Smith', login: null };
+  assert.equal(releaseNotes(data, []).prs.rows.find((r) => r.number === 12).author, 'bob', 'también como autor de su PR');
+  // dos cuentas con el mismo nombre: no se adivina cuál es
+  data.commits.get('d1').author = { name: 'Bob Smith', login: 'otro-bob' };
+  assert.ok(gente().includes('bob smith  1'));
+});
+
 test('notas de la versión: un PR que ya está en el tag no vuelve por la actividad; solo cuentan los mensajes del primer padre; lo cortado se dice', () => {
   const data = tagged();
   // el sondeo vio el merge del #3 después de etiquetar (sin su commit en la actividad): su commit está detrás del tag
@@ -776,4 +896,192 @@ test('organización: suma quién cerró más issues entre los repos seguidos (la
   assert.doesNotMatch(toMarkdownOrg(sin, 'a', t), /Quién cerró más/);
   assert.doesNotMatch(imageLinesOrg(sin, 'a', t).map((l) => l.text).join('\n'), /Quién cerró más/);
   assert.doesNotMatch(toMarkdownOrg(o, 'acme', { ...t, closers: '' }), /Quién cerró más/);
+});
+
+test('notas de la versión por secciones (ítem 257): con Conventional Commits, los PRs van a las de Keep a Changelog; si la mayoría no la sigue, como antes', () => {
+  const { conventional } = ctx.window.GB.digest;
+  // el título de cada forma
+  assert.deepEqual(JSON.parse(JSON.stringify(conventional('feat(parser): arrays nuevos'))), { section: 'added', scope: 'parser', text: 'arrays nuevos' });
+  assert.equal(conventional('fix: un error').section, 'fixed');
+  assert.equal(conventional('FIX: en mayúsculas').section, 'fixed');
+  assert.equal(conventional('refactor!: la API').section, 'breaking', 'con ! rompe, sea del tipo que sea');
+  assert.equal(conventional('docs: guía').section, 'other');
+  assert.equal(conventional('Nota: algo'), null, 'un tipo que no es de la lista no cuenta');
+  assert.equal(conventional('feat:sin espacio'), null);
+  assert.equal(conventional('Arregla el tema oscuro'), null);
+  assert.equal(conventional('Revert "feat: modo oscuro"').section, 'changed', 'el título que pone GitHub al revertir');
+  // un repo con un tag y cinco PRs aplastados después: cuatro siguen la convención
+  const cm = (sha, d, parents, message) => [sha, { sha, date: ago(d), parents, message, author: { login: 'ana', name: 'ana' } }];
+  const data = (titles) => ({
+    repo: { defaultBranch: 'main' },
+    commits: new Map([cm('t', 20, [], 'v1'), ...titles.map((title, i) => cm(`c${i}`, 10 - i, [i ? `c${i - 1}` : 't'], `${title} (#${30 + i})`))]),
+    branches: new Map([['main', { name: 'main', sha: `c${titles.length - 1}` }]]),
+    tags: new Map([['t', ['v1.0']]]),
+  });
+  const n = releaseNotes(data(['feat(ui): modo oscuro', 'fix: el login', 'refactor!: la API de fuentes', 'docs: README', 'Arregla una errata']), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(n.sections.map((x) => [x.key, x.rows.map((r) => r.title)]))), [
+    ['breaking', ['la API de fuentes']],
+    ['added', ['ui: modo oscuro']],
+    ['fixed', ['el login']],
+    ['other', ['Arregla una errata', 'README']], // dentro de cada sección, los más nuevos primero, como siempre
+  ]);
+  const T = { ...NOTES_T, breaking: 'Cambios que rompen', added: 'Agregado', changed: 'Cambiado', fixed: 'Arreglado', other: 'Otros' };
+  const md = toMarkdownNotes(n, 'o/r', T);
+  assert.match(md, /## PRs fusionados \(5\)\n\n### Cambios que rompen \(1\)\n\n- #32 la API de fuentes \(@ana\)\n\n### Agregado \(1\)\n\n- #30 ui: modo oscuro/);
+  assert.ok(md.indexOf('### Arreglado') < md.indexOf('### Otros'));
+  // sin las etiquetas de las secciones, la lista de siempre
+  assert.doesNotMatch(toMarkdownNotes(n, 'o/r', NOTES_T), /###/);
+  // la mitad justa no es la mayoría
+  assert.equal(releaseNotes(data(['feat: una', 'Arregla otra']), []).sections, null);
+  // los que no entran (más de 200) van en su línea aparte, no dentro de la última sección
+  const many = toMarkdownNotes({ ...n, prs: { ...n.prs, total: n.prs.total + 3 } }, 'o/r', T);
+  assert.match(many, /\n\n… \+3\n\n## Quienes contribuyeron/);
+  // si la mayoría no sigue la convención, sin secciones
+  const plain = releaseNotes(data(['feat: una', 'Arregla otra', 'Mejora una tercera']), []);
+  assert.equal(plain.sections, null);
+  assert.doesNotMatch(toMarkdownNotes(plain, 'o/r', T), /###/);
+  // un título hostil con la convención sigue sin mencionar a nadie
+  const hostile = releaseNotes(data(['feat: hola @todos']), []);
+  assert.match(toMarkdownNotes(hostile, 'o/r', T), /hola @\u200btodos/);
+});
+
+test('el resumen de 14 o 30 días (ítem 294): suma lo de esos días y dice desde cuándo está todo cargado', () => {
+  const con = (over = {}) => ({ ...repo(), repo: { defaultBranch: 'main' }, ...over });
+  const semana = compute(con(), acts, NOW, 7);
+  const mes = compute(con(), acts, NOW, 30);
+  assert.equal(mes.perDay.length, 30);
+  assert.equal(mes.perDay.reduce((a, b) => a + b, 0), mes.commits);
+  assert.ok(mes.merged.total >= semana.merged.total);
+  assert.equal(mes.from, null, 'la historia llega entera y los eventos también: sin aviso, aunque la actividad sea reciente');
+  // la página de eventos llegó llena y el más viejo es de hace 12 días: lo de antes puede faltar
+  assert.equal(compute(con({ eventsFrom: ago(12) }), acts, NOW, 30).from, ago(12));
+  assert.equal(compute(con({ eventsFrom: ago(12) }), acts, NOW, 7).from, null, 'cubre la semana');
+  // también en un repo nuevo, con su primer commit dentro del período
+  const nuevo = con({ eventsFrom: ago(2) });
+  nuevo.commits.get('b').parents = [];
+  assert.equal(compute(nuevo, acts, NOW, 30).from, ago(2));
+  // la historia de la rama por defecto quedó cortada: el padre de «b» no llegó
+  const cortada = con({ eventsFrom: ago(50) });
+  cortada.commits.delete('a');
+  assert.equal(compute(cortada, acts, NOW, 30).from, ago(6));
+  assert.equal(compute(repo(), acts, NOW, 30).from, null, 'sin saber cuál es la rama por defecto no dice nada');
+  // en el Markdown y en la imagen, entero: el aviso y los 30 días, en las líneas que hagan falta
+  const texto = 'Puede faltar lo de antes del {date}: no estaba cargado, y esta frase es más larga que una línea de la imagen.';
+  const labels = { head: 'Resumen · {repo}', commits: 'Commits: {n}', perday: 'Commits por día: {n}', merged: 'M', releases: 'R', people: 'P', branch: 'B', short: texto };
+  const d = compute(cortada, acts, NOW, 30);
+  assert.match(toMarkdown(d, 'o/r', labels), /\n\n> Puede faltar lo de antes del 2026-10-08: .*\.\n\n- Commits: /);
+  const L = [...imageLines(d, 'o/r', labels)];
+  assert.ok(L.every((l) => l.text.length <= 70));
+  const todo = L.map((l) => l.text).join(' ');
+  assert.ok(todo.includes(texto.replace('{date}', '2026-10-08')), todo);
+  assert.ok(todo.includes(`Commits por día: ${d.perDay.join(' · ')}`), todo);
+  // un texto sin espacios también se parte
+  assert.deepEqual([...imageLines(d, 'o/r', { ...labels, short: '文'.repeat(150) })].filter((l) => l.kind === 'sub').slice(1).map((l) => l.text.length), [70, 70, 10]);
+  assert.doesNotMatch(toMarkdown(mes, 'o/r', labels), /Puede faltar/);
+});
+
+test('releaseNotes: quien firma un commit como coautor también contribuyó (ítem 307)', () => {
+  ctx.window.GB.agents = { withOf: (c) => c.co || [] };
+  const commits = new Map([
+    ['a', { sha: 'a', message: 'Uno', date: 1, parents: [], author: { name: 'Ana' }, co: [{ name: 'Beto Soto', login: null }] }],
+    ['b', { sha: 'b', message: 'Dos', date: 2, parents: ['a'], author: { name: 'Beto Soto' } }],
+  ]);
+  const data = { repo: { defaultBranch: 'main' }, branches: new Map([['main', { sha: 'b' }]]), commits, tags: new Map(), pulls: new Map() };
+  assert.deepEqual(plainRows(ctx.window.GB.digest.releaseNotes(data)), [['Beto Soto', 2], ['Ana', 1]]);
+  // la cuenta del coautor es de github.com: solo ahí se menciona; y quien sale dos veces en un commit cuenta una
+  commits.get('a').author = { name: 'beto', login: 'beto' };
+  commits.get('a').co = [{ name: 'Beto Soto', login: 'beto' }];
+  const quienes = (url) => plainRows(ctx.window.GB.digest.releaseNotes({ ...data, repo: { defaultBranch: 'main', url } }));
+  assert.deepEqual(quienes('https://github.com/o/r'), [['Beto Soto', 1], ['beto', 1]]);
+  assert.deepEqual(quienes('https://gitlab.com/o/r'), [['Beto Soto', 2], ['beto', 1]], 'fuera de GitHub cuenta por su nombre');
+  delete ctx.window.GB.agents;
+});
+function plainRows(n) {
+  return JSON.parse(JSON.stringify(n.people.rows)).map((p) => [p.name, p.commits]);
+}
+
+test('la reunión diaria mira desde el último día hábil: un lunes o un fin de semana, el viernes (ítem 309)', () => {
+  const { lastWorkday } = ctx.window.GB.digest;
+  const day = (d, h = 9) => new Date(2026, 9, d, h).getTime(); // octubre de 2026: el 12 es lunes
+  assert.equal(lastWorkday(day(12)), day(9, 0));
+  assert.equal(lastWorkday(day(12, 0)), day(9, 0), 'a medianoche ya es lunes');
+  assert.equal(lastWorkday(day(11, 23)), day(9, 0), 'domingo');
+  assert.equal(lastWorkday(day(10)), day(9, 0), 'sábado');
+  assert.equal(lastWorkday(day(13)), day(12, 0));
+  assert.equal(lastWorkday(day(16)), day(15, 0));
+});
+
+test('la reunión diaria junta por persona los commits y PRs de uno o varios repos (ítem 309)', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const now = new Date(2026, 9, 12, 10).getTime(); // un lunes
+  const on = (d, h) => new Date(2026, 9, d, h).getTime();
+  const cm = (sha, time, author, message = sha, parents = ['p']) => [sha, { sha, date: time, parents, author, message, url: `https://github.com/acme/api/commit/${sha}` }];
+  const ana = { login: 'ana', name: 'Ana Paz' };
+  const data = (list) => ({ repo: { url: 'https://github.com/acme/api', defaultBranch: 'main' }, commits: new Map(list), branches: new Map() });
+  const api = data([
+    cm('aaaaaaa1', on(9, 0), ana, 'Arregla el *login* de @beto\n\ncuerpo'),
+    cm('aaaaaaa2', on(10, 12), { login: null, name: 'ana paz' }, 'En sábado, sin cuenta'),
+    cm('aaaaaaa3', on(12, 9), { login: 'beto', name: 'Beto' }, 'De hoy'),
+    cm('aaaaaaa4', on(8, 23), ana, 'Del jueves: no'),
+    cm('aaaaaaa5', on(12, 9), ana, 'Une ramas', ['p', 'q']),
+    cm('aaaaaaa6', on(12, 11), ana, 'Con la hora adelantada: no'),
+    cm('aaaaaaa7', on(12, 8), { login: 'dependabot[bot]', name: 'dependabot[bot]' }, 'Sube x'),
+  ]);
+  const acts = [
+    { id: '1', kind: 'pr-open', time: on(9, 10), number: 5, detail: 'Nuevo login', actor: { login: 'Ana' }, url: 'https://github.com/acme/api/pull/5' },
+    { id: '2', kind: 'pr-open', time: on(12, 8), number: 5, detail: 'Nuevo login', actor: { login: 'ana' }, url: 'https://github.com/acme/api/pull/5' },
+    { id: '3', kind: 'pr-merge', time: on(12, 9), number: 4, detail: 'Otro', actor: { login: 'ana' }, mergedBy: { login: 'caro' } },
+    { id: '4', kind: 'review-ok', time: on(12, 9), number: 4, detail: 'Otro', actor: { login: 'caro' } },
+    { id: '5', kind: 'review', request: true, time: on(12, 9), number: 6, actor: { login: 'dani' } },
+    { id: '6', kind: 'pr-open', time: on(8, 10), number: 3, actor: { login: 'dani' } },
+  ];
+  const one = standup([{ repo: 'acme/api', data: api, acts }], now);
+  assert.equal(one.since, on(9, 0));
+  assert.deepEqual([...one.people].map((p) => [p.name, p.commits.length, p.opened.length, p.merged.length, p.reviewed.length]), [['ana', 2, 1, 0, 0], ['caro', 0, 0, 1, 1], ['beto', 1, 0, 0, 0]]);
+  const t = { title: 'Qué hizo', short: 'Falta antes del {date}', opened: 'Abiertos', merged: 'Fusionados', reviewed: 'Revisados' };
+  const text = toMarkdownStandup(one, 'acme/api', t);
+  assert.match(text, /^# Qué hizo · acme\/api\n/);
+  assert.match(text, /## ana\n\n- \[aaaaaaa\]\(https:[^)]+aaaaaaa2\) En sábado, sin cuenta\n- \[aaaaaaa\]\([^)]+\) Arregla el \\\*login\\\* de @\u200bbeto\n- Abiertos: \[#5 Nuevo login\]/);
+  assert.match(text, /## caro\n\n- Fusionados: #4 Otro\n- Revisados: #4 Otro\n/);
+  assert.doesNotMatch(text, /acme\/api: |dani|dependabot|jueves/);
+  // en varios repos: cada fila dice de cuál es, y un commit que está en los dos (un fork) cuenta una vez
+  const web = data([cm('aaaaaaa3', on(12, 9), { login: 'beto', name: 'Beto' }, 'De hoy'), cm('bbbbbbb1', on(9, 15), { login: 'beto', name: 'Beto' }, 'En la web')]);
+  const two = standup([{ repo: 'acme/api', data: api, acts }, { repo: 'acme/web', data: web, acts: [{ ...acts[0], id: '9' }] }], now);
+  assert.deepEqual([...two.people].map((p) => [p.name, p.commits.length, p.opened.length]), [['ana', 2, 2], ['beto', 2, 0], ['caro', 0, 0]]);
+  assert.match(toMarkdownStandup(two, 'Todos', t), /- acme\/web: \[bbbbbbb\]\([^)]+\) En la web/);
+  assert.match(toMarkdownStandup(standup([{ repo: 'x', data: data([]) }], now), 'x', t), /\n\n—\n$/);
+});
+
+test('la reunión diaria avisa si no está cargado todo el tramo, y corta las listas largas (ítem 309)', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const now = new Date(2026, 9, 13, 18).getTime();
+  const list = Array.from({ length: 13 }, (_, i) => [`s${i}`, { sha: `s${i}`, date: now - i * 6e5, parents: [`s${i + 1}`], author: { login: 'ana' }, message: `c${i}` }]);
+  const s = standup([{ repo: 'r', data: { repo: { defaultBranch: 'main' }, commits: new Map(list), branches: new Map([['main', { sha: 's0' }]]) } }], now);
+  assert.equal(s.from, now - 12 * 6e5);
+  const text = toMarkdownStandup(s, 'r', { title: 'T', short: 'Falta antes del {date}' });
+  assert.match(text, /\n> Falta antes del 2026-/);
+  assert.match(text, /s9 c9\n- … \+3\n/);
+});
+
+test('la reunión diaria no confunde bots, títulos ni quién abrió cada PR (ítem 309)', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const now = new Date(2026, 9, 13, 18).getTime();
+  const h = (n) => now - n * 36e5;
+  const pull = (number, login, name, createdAt, title) => [number, { number, title, user: { login, name }, createdAt, url: `https://x.example/${number}` }];
+  const data = {
+    repo: { defaultBranch: 'main' }, branches: new Map(),
+    commits: new Map([['g1', { sha: 'g1', date: h(3), parents: [], author: { login: null, name: 'Ana Paz' }, message: 'De GitLab' }], ['g2', { sha: 'g2', date: h(3), parents: [], author: { login: null, name: 'Alex' }, message: 'De quién' }]]),
+    pulls: new Map([pull(5, 'apaz', 'Ana Paz', h(2), 'El título'), pull(6, 'alex1', 'Alex', h(90), 'Viejo'), pull(7, 'alex2', 'Alex', h(90), 'Otro')]),
+  };
+  const act = (id, kind, number, login, more) => ({ id, kind, number, time: h(1), actor: { login }, ...more });
+  const acts = [
+    act('1', 'pr-open', 8, 'dependabot', { actor: { login: 'dependabot', bot: true } }),
+    act('2', 'pr-merge', 9, 'x', { mergedBy: { login: 'github-actions[bot]' }, detail: 'Bot' }),
+    act('3', 'review-ok', 5, 'beto', { detail: 'Queda bien, gracias' }),
+    act('4', 'review', 5, 'apaz', { detail: 'Respondo' }),
+    act('5', 'pr-open', 6, 'beto', { detail: 'Lo reabre' }),
+  ];
+  const s = standup([{ repo: 'a/b', data, acts }, { repo: 'a/b', data: { ...data, commits: new Map() }, acts: [] }], now);
+  assert.deepEqual([...s.people].map((p) => [p.name, p.commits.length, p.opened.length, p.merged.length, p.reviewed.length]), [['apaz', 1, 2, 0, 0], ['Alex', 1, 0, 0, 0], ['beto', 0, 0, 0, 1]]);
+  assert.match(toMarkdownStandup(s, 'x', { title: 'T', reviewed: 'Revisados', opened: 'Abiertos' }), /Revisados: a\/b: \[#5 El título\]/);
 });

@@ -24,6 +24,7 @@ const SECRETOS = {
   token: 'ghp_FAKE0123456789abcdefABCDEF0123456789',
   pat: 'github_pat_11FAKE0123456789_abcdefABCDEF',
   glpat: 'glpat-FAKEabcdef0123456789xyz',
+  hf: 'hf_FAKEabcdefghijklmnopqrstuvwx', // solo letras: la regla general de los secretos largos pide un dígito
   bearer: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ5byJ9.c2lnbmF0dXJlZmFrZQ',
   url: 'https://api.github.com/repos/acme-secreta/proyecto-x/branches?per_page=100',
   page: 'app://graphbranch/index.html?repo=acme-secreta/proyecto-x&lang=es',
@@ -41,7 +42,7 @@ const NOMBRES = ['acme-secreta', 'proyecto-x', 'feature/clientes-nuevos', 'juani
 
 const mensajeConTodo = () =>
   `fallo al leer ${SECRETOS.repo} (rama ${SECRETOS.branch}) de @${SECRETOS.user} — ${SECRETOS.person} <${SECRETOS.mail}> ` +
-  `con Authorization: token ${SECRETOS.token} y Bearer ${SECRETOS.bearer}, ${SECRETOS.pat}, ${SECRETOS.glpat}, ` +
+  `con Authorization: token ${SECRETOS.token} y Bearer ${SECRETOS.bearer}, ${SECRETOS.pat}, ${SECRETOS.glpat}, ${SECRETOS.hf}, ` +
   `desde ${SECRETOS.url} en ${SECRETOS.page}; carpeta ${SECRETOS.home} y ${SECRETOS.win}, commit ${SECRETOS.sha}, ` +
   `rama '${SECRETOS.branch}' y "${SECRETOS.user}"`;
 
@@ -88,7 +89,7 @@ test('solo se acepta un DSN https de Sentry con su clave y su proyecto; http sol
 test('el texto de un error sale sin tokens, cabeceras, URLs, correos, rutas, commits ni los nombres que conoce la página', () => {
   const out = sentry.scrubText(mensajeConTodo(), NOMBRES);
   for (const [k, v] of Object.entries(SECRETOS)) assert.equal(out.includes(v), false, `${k} quedó en «${out}»`);
-  for (const parte of ['acme-secreta', 'proyecto-x', 'clientes-nuevos', 'juanita', 'Pérez', 'ghp_', 'github_pat_', 'glpat-', 'eyJ', 'api.github.com', '/home/', 'Users']) {
+  for (const parte of ['acme-secreta', 'proyecto-x', 'clientes-nuevos', 'juanita', 'Pérez', 'ghp_', 'github_pat_', 'glpat-', 'hf_', 'eyJ', 'api.github.com', '/home/', 'Users']) {
     assert.equal(out.includes(parte), false, `${parte} quedó en «${out}»`);
   }
   // lo que sirve para entender el fallo sigue ahí

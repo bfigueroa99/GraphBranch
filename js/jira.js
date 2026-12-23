@@ -1,6 +1,8 @@
 /* GraphBranch — claves de Jira (ítem 244): con la dirección del sitio de Jira de un repo, cada clave con forma de Jira
    (`ABC-123`) en el mensaje de un commit, en el título de un PR o en el nombre de una rama se vuelve un enlace a su
    issue. Sin consultas ni token: solo se arma la dirección `<sitio>/browse/<clave>`. Sin dirección no cambia nada.
+   Linear, YouTrack y otros usan claves con la misma forma y otra dirección (ítem 131): se pega la de cualquiera de sus
+   issues (`https://linear.app/equipo/issue/ENG-12/titulo`), se guarda hasta su clave, y esa es la que se reemplaza.
    La dirección es de cada repo y vive en este navegador (`graphbranch:jira:<repo>`). */
 (function (GB) {
   'use strict';
@@ -13,6 +15,9 @@
   /* Lo que tiene la forma y casi nunca es una clave: codificaciones, normas, algoritmos, husos horarios. Un proyecto
      de Jira con uno de estos nombres no se enlaza (Límites conocidos del README). */
   const NOT_KEYS = new Set(['UTF', 'ISO', 'SHA', 'MD', 'AES', 'RSA', 'RFC', 'CVE', 'CWE', 'GHSA', 'GPL', 'LGPL', 'AGPL', 'TLS', 'SSL', 'HTTP', 'IPV', 'WCAG', 'ECMA', 'ES', 'IEEE', 'PEP', 'UTC', 'GMT', 'CET', 'EST', 'PST', 'COVID']);
+
+  /** La clave de ejemplo con que termina la dirección de un rastreador que no es Jira. */
+  const SAMPLE = /\/[A-Z][A-Z0-9_]{1,9}-[1-9]\d{0,6}$/;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -39,8 +44,8 @@
   }
 
   /** La dirección de un sitio de Jira como se guarda: https, sin usuario ni contraseña, sin consulta ni fragmento y
-      sin la barra final (un Jira propio puede vivir bajo una ruta, `https://jira.equipo.com/jira`). Lo que no es una
-      dirección así da null. */
+      sin la barra final (un Jira propio puede vivir bajo una ruta, `https://jira.equipo.com/jira`). La de una issue de
+      otro rastreador queda hasta su clave; la de una de Jira, en su sitio. Lo que no es una dirección así da null. */
   function site(raw) {
     const s = String(raw ?? '').trim();
     if (!s) return null;
@@ -51,12 +56,19 @@
       return null;
     }
     if (u.protocol !== 'https:' || u.username || u.password || !u.hostname.includes('.')) return null;
-    const path = u.pathname.replace(/\/+$/, '').replace(/\/browse$/, '');
-    return u.origin + path;
+    const parts = u.pathname.split('/');
+    const at = parts.findIndex((p) => SAMPLE.test('/' + p));
+    const path = (at < 0 ? u.pathname : parts.slice(0, at + 1).join('/')).replace(/\/+$/, '');
+    return u.origin + path.replace(/\/browse(\/[^/]+)?$/, '');
   }
 
   /** La dirección de una issue en un sitio ya normalizado. */
-  const url = (where, key) => `${where}/browse/${encodeURIComponent(key)}`;
+  const url = (where, key) => `${where.replace(SAMPLE, '') + (SAMPLE.test(where) ? '' : '/browse')}/${encodeURIComponent(key)}`;
+  /** De quién es un sitio, para nombrarlo: null si es un Jira, o el servidor del otro rastreador (`linear.app`). */
+  const tracker = (where) => (SAMPLE.test(where) ? new URL(where).host : null);
+
+  /** El texto de cada enlace: adónde lleva («Abrir ABC-1 en Jira», «ENG-12 · linear.app»). `t` es la de los idiomas. */
+  const opens = (where, t) => (key) => (tracker(where) ? `${key} · ${tracker(where)}` : t('jira.open', { key }));
 
   /** HTML de un texto con sus claves como enlaces al sitio (todo lo demás, escapado). Sin sitio, el texto escapado. */
   function html(text, where, label = (k) => k) {
@@ -82,5 +94,5 @@
     return s;
   }
 
-  GB.jira = { split, keys, site, url, html, links, siteFor, setSite, NOT_KEYS };
+  GB.jira = { split, keys, site, url, html, links, siteFor, setSite, tracker, opens, NOT_KEYS };
 })(window.GB = window.GB || {});

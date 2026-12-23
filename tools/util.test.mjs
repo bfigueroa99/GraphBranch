@@ -126,6 +126,7 @@ test('statusKey: un 404 o la cuota agotada no se rotulan «Sin conexión»', () 
   assert.equal(U.statusKey({ state: 'error', error: { kind: 'empty' } }), 'status.errorEmpty'); // un repo sin commits no es «Sin conexión»
   // un 500, 502 o 409 llegó por la red: falla el servicio, no la wifi (pendiente 13 de la iteración 303)
   assert.equal(U.statusKey({ state: 'error', error: { kind: 'http' } }), 'status.errorService');
+  assert.equal(U.statusKey({ state: 'error', error: { kind: 'http', git: true } }), 'status.errorGit', 'un repo de esta máquina no tiene servicio');
   assert.equal(U.statusKey({ state: 'error', error: { kind: 'graphql' } }), 'status.errorService');
   // salvo el 407 del proxy y el 511 del portal cautivo: ahí sí falla la red de la persona
   assert.equal(U.statusKey({ state: 'error', error: { kind: 'http', status: 407 } }), 'status.error');
@@ -158,4 +159,34 @@ test('U.spreadRepos: «Mis repos» da primero una pestaña a cada dueño sin nin
   // listas vacías, rotas o sin fecha no rompen nada
   assert.deepEqual(names(U.spreadRepos([[], null, [{ owner: 'x', name: 'y', pushedAt: null }, null]], 5)), ['x/y']);
   assert.deepEqual(names(U.spreadRepos(null, 5)), []);
+  const listedTwice = [
+    [{ owner: 'Acme', name: 'Core', pushedAt: '2026-10-10' }],
+    [{ owner: 'acme', name: 'core', pushedAt: '2026-10-09' }, { owner: 'acme', name: 'docs', pushedAt: '2026-10-08' }],
+  ];
+  assert.deepEqual(names(U.spreadRepos(listedTwice, 2)), ['Acme/Core', 'acme/docs']);
+});
+
+test('U.prSize y U.prSizeText (ítem 254): solo tres enteros de 0 en adelante, y «+N −M» aislado de izquierda a derecha', () => {
+  const U = load({});
+  U.fmtNum = String; // sin el i18n de la página: lo que se prueba es la forma, no el formato del idioma
+  const ctxGB = { i18n: { t: (k, p) => `${p.n} files` } };
+  assert.deepEqual(JSON.parse(JSON.stringify(U.prSize(120, 8, 4))), { add: 120, del: 8, files: 4 });
+  for (const bad of [['1', 0, 1], [-1, 0, 1], [1.5, 0, 1], [1, 0, undefined], [1, null, 1]]) assert.equal(U.prSize(...bad), null, JSON.stringify(bad));
+  const text = vm.runInNewContext(`(${readFileSync(join(root, 'js', 'util.js'), 'utf8').match(/U\.prSizeText = (\(size\) => [^\n]+);/)[1]})`, { U, GB: ctxGB })({ add: 120, del: 8, files: 4 });
+  // en árabe o en hebreo los signos sin número delante se irían al otro lado: van entre U+2066 y U+2069
+  assert.equal(text, '\u2066+120 −8\u2069 · 4 files');
+});
+
+test('U.inHours: un horario del reloj del equipo, también si cruza la medianoche (ítem 305)', () => {
+  const U = load({});
+  const a = (h, m = 0) => new Date(2026, 11, 23, h, m);
+  const dentro = (from, to) => [0, 6, 8, 12, 21, 22, 23].filter((h) => U.inHours(from, to, a(h)));
+  assert.deepEqual(dentro('22:00', '08:00'), [0, 6, 22, 23], 'de noche, y a las 8 en punto ya avisa');
+  assert.deepEqual(dentro('08:00', '21:30'), [8, 12, 21]);
+  assert.equal(U.inHours('08:00', '21:30', a(21, 29)), true);
+  assert.equal(U.inHours('08:00', '21:30', a(21, 30)), false);
+  assert.deepEqual(dentro('00:00', '06:00'), [0]);
+  assert.deepEqual(dentro('22:00', '00:00'), [22, 23]);
+  assert.equal(dentro('22:00', '22:00').length, 7, 'de una hora a la misma, el día entero');
+  for (const [f, t] of [['', ''], [undefined, undefined], ['22:00', ''], ['25:00', '08:00'], ['9:00', '10:00'], [22, 8]]) assert.deepEqual(dentro(f, t), [], `${f}-${t}`);
 });

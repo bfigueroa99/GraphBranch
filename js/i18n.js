@@ -315,7 +315,16 @@ window.GB = window.GB || {};
   const fmtNum = (n) => intl('NumberFormat').format(Number(n));
   /** Dólares, como los cobran los servicios de IA: con centavos hasta 100, sin ellos desde ahí. */
   const fmtUsd = (n) => intl('NumberFormat', { style: 'currency', currency: 'USD', maximumFractionDigits: Math.abs(Number(n)) < 100 ? 2 : 0 }).format(Number(n) || 0);
+  /** Un porcentaje sin decimales. */
+  const fmtPct = (x) => intl('NumberFormat', { style: 'percent', maximumFractionDigits: 0 }).format(x);
+  /** La hora con segundos, y el día de la semana con ella (el reloj de un tablero). */
+  const fmtClock = (ms) => intl('DateTimeFormat', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(ms);
+  const fmtDayClock = (ms) => `${intl('DateTimeFormat', { weekday: 'short' }).format(ms)} ${fmtClock(ms)}`;
   const fmtDate = (ms) => intl('DateTimeFormat', { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
+  /** «14 días», con la palabra entera. */
+  const fmtDays = (n) => intl('NumberFormat', { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
+  /** Un día que es la medianoche UTC (los de /traffic): la misma fecha en cualquier zona horaria. */
+  const fmtDayUTC = (ms) => intl('DateTimeFormat', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(ms);
   const fmtDateTime = (ms) => intl('DateTimeFormat', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
   const fmtDayLong = (ms) => intl('DateTimeFormat', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
   const fmtTime = (ms) => intl('DateTimeFormat', { hour: '2-digit', minute: '2-digit' }).format(ms);
@@ -359,8 +368,11 @@ window.GB = window.GB || {};
     };
     const k = key(ms);
     const auto = () => intl('RelativeTimeFormat', { numeric: 'auto' });
-    if (k === key(Date.now())) return auto().format(0, 'day');
-    if (k === key(Date.now() - 864e5)) return auto().format(-1, 'day');
+    const now = Date.now();
+    if (k === key(now)) return auto().format(0, 'day');
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (k === key(yesterday)) return auto().format(-1, 'day');
     return fmtWeekdayDate(ms);
   }
 
@@ -438,7 +450,12 @@ window.GB = window.GB || {};
     text,
     fmtNum,
     fmtUsd,
+    fmtPct,
+    fmtClock,
+    fmtDayClock,
     fmtDate,
+    fmtDayUTC,
+    fmtDays,
     fmtDayLong,
     fmtDateTime,
     fmtTime,

@@ -1170,7 +1170,7 @@
       let hex = this.colors[key];
       if (!hex) {
         const n = Number(/^c(\d+)$/.exec(key || '')?.[1]);
-        hex = n > (GB.palette?.base || 8) && GB.palette?.hex ? GB.palette.hex(n, this.dark) : this.colors.ghost;
+        hex = n > (GB.palette?.base || 8) && GB.palette?.hex ? GB.palette.hex(n, this.dark, GB.U.moreContrast()) : this.colors.ghost;
       }
       this.colorObjs.set(key, (c = new THREE.Color(hex)));
       return c;

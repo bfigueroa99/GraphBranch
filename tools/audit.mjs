@@ -10,6 +10,7 @@
 
      node tools/audit.mjs                     auditoría completa (unos 2 min): hallazgos y medidas
      node tools/audit.mjs --langs             además los 40 idiomas en pantalla de celular
+     node tools/audit.mjs --escenario <nombre>  solo ese escenario (uno que no existe los lista)
      node tools/audit.mjs --puerta            lo estable, contra tools/audit-base.json (lo corre npm run check)
      node tools/audit.mjs --base              reescribe tools/audit-base.json con lo que ve --puerta (dos corridas)
      node tools/audit.mjs --json <ruta>       además guarda el informe entero en JSON
@@ -24,12 +25,14 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { conTarjeta } from './tarjeta.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BASE = join(root, 'tools', 'audit-base.json');
 
 const USO = `node tools/audit.mjs                     auditoría completa: hallazgos y medidas
 node tools/audit.mjs --langs             además los 40 idiomas en pantalla de celular
+node tools/audit.mjs --escenario <nombre>  solo ese escenario (uno que no existe los lista)
 node tools/audit.mjs --puerta            lo estable, contra tools/audit-base.json: sale 1 si un hallazgo
                                          nuevo aparece en dos corridas seguidas (lo corre npm run check)
 node tools/audit.mjs --base              reescribe tools/audit-base.json con lo que ve --puerta
@@ -168,7 +171,23 @@ export function presupuestos(medidas, presupuesto = PRESUPUESTO) {
 }
 
 /** Una línea por hallazgo, para la consola y para copiar a Mantenimiento. */
-export const linea = (h) => `${h.prioridad.padEnd(5)} [${h.subtipo}] ${h.tipo} · ${h.escenario} · ${h.donde}${h.n > 1 ? ` (×${h.n})` : ''}${h.detalle ? ` — ${h.detalle}` : ''}`;
+export const linea = (h) => `${h.prioridad.padEnd(5)} [${h.subtipo}] ${h.tipo} · ${h.escenario} · ${h.donde}${h.idiomas ? ` (× ${h.idiomas.length} idiomas: ${h.idiomas.slice(0, 6).join(', ')}${h.idiomas.length > 6 ? '…' : ''})` : h.n > 1 ? ` (×${h.n})` : ''}${h.detalle ? ` — ${h.detalle}` : ''}`;
+
+/** El mismo hallazgo (tipo y lugar) en varios idiomas de celular es una sola línea que los nombra en `idiomas`: una regla
+    CSS que desborda en todos se lee de una vez, y no 40. Los errores no se juntan, porque su lugar (la consola) no dice
+    cuál fue, ni uno conocido (`enBase`) con uno nuevo. */
+export function porIdioma(hallazgos, enBase = () => false) {
+  const por = new Map();
+  const de = (h) => /^(celular|practica-320)-([a-z]{2,3}(?:-\w+)?)$/.exec(h.escenario);
+  for (const h of hallazgos) {
+    const m = de(h);
+    const k = m ? `${m[1]}|${h.tipo}|${h.donde}|${enBase(h)}${h.tipo === 'error' ? `|${h.detalle}` : ''}` : clave(h);
+    const ya = por.get(k);
+    if (ya && m) ya.push(m[2]);
+    else por.set(k, Object.assign(m ? [m[2]] : [], { h }));
+  }
+  return [...por.values()].map((x) => (x.length > 1 ? { ...x.h, idiomas: [...x] } : x.h));
+}
 
 /* ------------------------------------------------------------ el navegador */
 
@@ -371,6 +390,12 @@ function revisar({ ambito, rtl }) {
     if (sobra > 1) out.push({ tipo: 'desborde', donde: 'html', detalle: `${sobra} px de más` });
     if (rtl && document.documentElement.dir !== 'rtl') out.push({ tipo: 'dir-rtl', donde: 'html', detalle: `dir=${document.documentElement.dir || '(nada)'}` });
   }
+  // las filas hechas para desplazarse de lado, por su nombre: un diálogo o un panel también tiene overflow auto, y lo que
+  // se sale de ellos sí es un corte
+  const enFila = (el, ancho) => {
+    const r = el.closest('.pr-cards')?.getBoundingClientRect();
+    return !!r && r.left >= -1 && r.right <= ancho + 1;
+  };
   // texto o controles que el borde corta, texto cortado y texto a medio armar
   for (const el of raiz.querySelectorAll('*')) {
     if (!visible(el, 3)) continue;
@@ -381,7 +406,8 @@ function revisar({ ambito, rtl }) {
     // las etiquetas de los grafos entran y salen de la vista al moverse la cámara: eso no es un corte
     const ancho = document.documentElement.clientWidth;
     const corta = (r.left < ancho - 1 && r.right > ancho + 1) || (r.right > 1 && r.left < -1);
-    if (corta && st.position !== 'fixed' && !el.closest('#graph3d, #graph')) out.push({ tipo: 'borde', donde: firma(el) });
+    // ni lo que está en una fila que se desplaza de lado dentro de la pantalla (las cartas de la práctica): se llega con ella
+    if (corta && !enFila(el, ancho) && st.position !== 'fixed' && !el.closest('#graph3d, #graph')) out.push({ tipo: 'borde', donde: firma(el) });
     if (!propio) continue;
     if (/hidden|clip/.test(st.overflowX) && st.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2) out.push({ tipo: 'texto-cortado', donde: firma(el), detalle: `${el.scrollWidth - el.clientWidth} px` });
     const t = [...el.childNodes]
@@ -799,16 +825,17 @@ export function escenarios({ langs = false, completa = false } = {}) {
   return lista;
 }
 
-const repro = (esc) => `node tools/audit.mjs${esc.puerta ? ' --puerta' : esc.nombre.startsWith('celular-') && esc.nombre !== 'celular-320' ? ' --langs' : ''} · escenario ${esc.nombre}: index.html${esc.url} a ${esc.contexto.viewport.width}×${esc.contexto.viewport.height}${esc.contexto.reducedMotion ? ', movimiento reducido' : ''}`;
+const repro = (esc) => `node tools/audit.mjs --escenario ${esc.nombre} · index.html${esc.url} a ${esc.contexto.viewport.width}×${esc.contexto.viewport.height}${esc.contexto.reducedMotion ? ', movimiento reducido' : ''}`;
 
 /** Corre los escenarios y devuelve {hallazgos, medidas}. */
-async function auditar({ browser, base, estado, soloPuerta, langs, completa, decir = (l) => process.stdout.write(l + '\n') }) {
+async function auditar({ browser, base, estado, soloPuerta, solo = null, langs, completa, decir = (l) => process.stdout.write(l + '\n') }) {
   const hallazgos = [];
   const medidas = {};
   for (const esc of escenarios({ langs, completa })) {
-    if (soloPuerta && !esc.puerta) continue;
+    if ((soloPuerta && !esc.puerta) || (solo && esc.nombre !== solo)) continue;
     const t0 = Date.now();
     const context = await browser.newContext({ reducedMotion: 'no-preference', ...esc.contexto });
+    await context.addInitScript(conTarjeta); // sin ella el 3D arrancaría en `low`, y las medidas no se compararían con las de antes
     const page = await context.newPage();
     const propios = [];
     const add = (lista) => propios.push(...lista.map((h) => ({ escenario: esc.nombre, ...h })));
@@ -889,7 +916,7 @@ async function auditar({ browser, base, estado, soloPuerta, langs, completa, dec
 /* --------------------------------------------------------------------- CLI */
 
 function opciones(argv) {
-  const o = { puerta: false, base: false, langs: false, json: null, comparar: null, repetir: 1, help: false };
+  const o = { puerta: false, base: false, langs: false, json: null, comparar: null, repetir: 1, escenario: null, help: false };
   const valor = (i, f) => {
     if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error(`${f} necesita un valor`);
     return argv[i + 1];
@@ -899,6 +926,7 @@ function opciones(argv) {
     if (a === '--puerta') o.puerta = true;
     else if (a === '--base') o.base = true;
     else if (a === '--langs') o.langs = true;
+    else if (a === '--escenario') o.escenario = valor(i++, a);
     else if (a === '--json') o.json = valor(i++, a);
     else if (a === '--comparar') o.comparar = valor(i++, a);
     else if (a === '--repetir') o.repetir = Math.max(1, Number(valor(i++, a)) || 1);
@@ -920,6 +948,11 @@ async function main(argv) {
   if (o.help) {
     console.log(USO);
     return 0;
+  }
+  if (o.escenario) {
+    if (o.puerta || o.base || o.repetir > 1) throw new Error('--escenario va con la auditoría completa, sin --puerta, --base ni --repetir');
+    const nombres = escenarios({ langs: true, completa: true }).map((e) => e.nombre);
+    if (!nombres.includes(o.escenario)) throw new Error(`no hay un escenario «${o.escenario}». Son: ${nombres.join(', ')}`);
   }
   const pw = await cargarPlaywright();
   if (!pw) {
@@ -982,7 +1015,7 @@ async function puerta(o, env) {
     (la mejor de --repetir) y los presupuestos. Termina en 0: sus hallazgos van a Mantenimiento. */
 async function completa(o, env) {
   const t0 = Date.now();
-  const r = await auditar({ ...env, langs: o.langs, completa: true });
+  const r = await auditar({ ...env, langs: o.langs || !!o.escenario, solo: o.escenario, completa: true });
   for (let i = 1; i < o.repetir; i++) {
     const otra = await auditar({ ...env, soloPuerta: true, decir: () => {} });
     for (const [k, v] of Object.entries(otra.medidas)) {
@@ -992,7 +1025,7 @@ async function completa(o, env) {
   }
   r.medidas.cargaEquipo = Math.round((loadavg()[0] / availableParallelism()) * 10) / 10;
   const base = leerBase();
-  const todos = [...r.hallazgos, ...presupuestos(r.medidas)];
+  const todos = [...porIdioma(r.hallazgos, (h) => conocido(h, base)), ...presupuestos(r.medidas)];
   const orden = { Alta: 0, Media: 1, Baja: 2 };
   todos.sort((a, b) => orden[a.prioridad] - orden[b.prioridad] || a.subtipo.localeCompare(b.subtipo) || clave(a).localeCompare(clave(b)));
   console.log(`\nHallazgos (${todos.length}; * = ya en tools/audit-base.json):`);
@@ -1005,7 +1038,7 @@ async function completa(o, env) {
   }
   if (o.json) guardarInforme(o.json, { fecha: new Date().toISOString(), hallazgos: todos, medidas: r.medidas });
   const altas = todos.filter((h) => h.prioridad === 'Alta').length;
-  console.log(`\nAuditoría completa: ${todos.length} hallazgos (${altas} Alta), ${todos.filter((h) => !conocido(h, base)).length} fuera de la base (${Math.round((Date.now() - t0) / 1000)} s)`);
+  console.log(`\nAuditoría ${o.escenario ? `del escenario ${o.escenario}` : 'completa'}: ${todos.length} hallazgos (${altas} Alta), ${todos.filter((h) => !conocido(h, base)).length} fuera de la base (${Math.round((Date.now() - t0) / 1000)} s)`);
   return 0;
 }
 

@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apply as withSentryDsn } from './sentry-web.mjs';
+import { conTarjeta } from './tarjeta.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allLangs = process.argv.includes('--langs');
@@ -87,6 +88,12 @@ const browser = listar ? null : await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 
+/* La demo siembra su azar con la hora: un fallo que dependía de lo que la demo publicó no se podía repetir. Aquí
+   todas las cargas de una corrida comparten su semilla, que cambia en cada una y sale al empezar:
+   `GB_SMOKE_SEED=<número>` la repite. */
+const semilla = /^\d+$/.test(process.env.GB_SMOKE_SEED || '') ? Number(process.env.GB_SMOKE_SEED) : Date.now() % 100000;
+if (!listar) console.log(`Demo con la semilla ${semilla} (GB_SMOKE_SEED=${semilla} la repite)`);
+
 let failures = 0;
 const fail = (msg, paso = msg) => {
   failures++;
@@ -133,8 +140,12 @@ function sinContextos() {
 }
 
 /** Abre una pestaña que anota todo error y aísla la app de lo que no es suyo. */
-async function openPage(contextOptions = {}) {
+async function openPage({ software = false, ...contextOptions } = {}) {
   const context = await browser.newContext({ reducedMotion: 'no-preference', ...contextOptions });
+  await context.addInitScript((n) => { window.__gbDemoSeed = n; }, semilla);
+  // el Chromium de las pruebas dibuja WebGL con el procesador, y así la app baja el 3D a `low` (js/quality.js): aquí dice
+  // que tiene una tarjeta (tools/tarjeta.mjs), para probar el 3D entero; `software: true` lo deja como es
+  if (!software) await context.addInitScript(conTarjeta);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(`excepción: ${e.message}`));
@@ -548,6 +559,65 @@ if (seccion('Escritorio (1280×800)'))
     }
   });
 
+  await step(page, 'guarda el grafo 2D en SVG: abierto solo, fuera de la app, tiene cada commit en su lugar y de su color, sin nada de afuera', async () => {
+    await page.click('#pause-btn');
+    await page.waitForTimeout(1200);
+    const fuera = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(15000) }), page.click('#svg-btn')]);
+      const name = dl.suggestedFilename();
+      if (!/^graphbranch-demo-\d{4}-\d\d-\d\d-\d{4}\.svg$/.test(name)) throw new Error(`nombre inesperado: ${name}`);
+      if (!(await page.textContent('#snap-note')).includes(name)) throw new Error('no avisa que lo guardó');
+      const text = readFileSync(await dl.path(), 'utf8');
+      const raro = text.match(/<(?:script|image|use|style|a|foreignObject)\b|\s(?:href|class|style|on\w+)="|url\(|var\(/);
+      if (raro) throw new Error(`el archivo trae «${raro[0]}»`);
+      const color = [...text.matchAll(/\s(?:fill|stroke)="([^"]*)"/g)].find((m) => !/^(none|#[0-9a-f]{6})$/.test(m[1]));
+      if (color) throw new Error(`el archivo trae un color sin resolver: ${color[1]}`);
+      const dots = await page.evaluate(() => {
+        const r = document.querySelector('#graph svg.graph-svg').getBoundingClientRect();
+        return [...document.querySelectorAll('#graph .node:not(.merge) .dot')]
+          .map((d) => ({ b: d.getBoundingClientRect(), fill: getComputedStyle(d).fill }))
+          .map(({ b, fill }) => ({ x: b.left + b.width / 2 - r.left, y: b.top + b.height / 2 - r.top, fill }))
+          .filter((d) => d.x > r.width * 0.3 && d.x < r.width - 10 && d.y > 30 && d.y < r.height - 10);
+      });
+      if (dots.length < 5) throw new Error(`solo ${dots.length} commits a la vista para comparar`);
+      const p = await fuera.newPage();
+      const pedidos = [];
+      p.on('request', (r) => r.url().startsWith('data:') || pedidos.push(r.url()));
+      await p.goto('data:image/svg+xml;base64,' + Buffer.from(text).toString('base64'));
+      const mal = await p.evaluate((list) => list.filter((d) => !document.elementsFromPoint(d.x, d.y).some((e) => e.localName === 'circle' && getComputedStyle(e).fill === d.fill)), dots);
+      if (mal.length) throw new Error(`${mal.length} de ${dots.length} commits no están en su lugar o con su color: ${JSON.stringify(mal[0])}`);
+      if (pedidos.length) throw new Error(`el archivo pide ${pedidos[0]}`);
+      // un mensaje con HTML y caracteres de control sale como texto, y el archivo sigue siendo XML
+      const sucio = await page.evaluate(() => {
+        const svg = document.querySelector('#graph svg.graph-svg');
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('y', '20');
+        t.textContent = '<script>x</script>&\u0001"';
+        svg.append(t);
+        const doc = new DOMParser().parseFromString(GB.snapshot.toSvg(svg, { caption: '<b>\u0002' }), 'image/svg+xml');
+        t.remove();
+        // a media animación el navegador da los colores en oklab(), y una línea que se dibuja lleva un guion sobre su largo
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', 'M0 0H50');
+        p.setAttribute('pathLength', '1');
+        p.setAttribute('style', 'stroke:oklab(0.945072 -0.00591829 -0.014662);stroke-dasharray:1;stroke-dashoffset:0.4;stroke-width:3px;opacity:1');
+        svg.append(p);
+        const medio = GB.snapshot.toSvg(svg).match(/<path[^>]*d="M0 0H50"[^>]*>/)?.[0] ?? '';
+        p.remove();
+        return { medio, error: !!doc.querySelector('parsererror'), script: !!doc.querySelector('script, b'), texto: [...doc.querySelectorAll('text')].some((e) => e.textContent === '<script>x</script>&"') };
+      });
+      if (sucio.error || sucio.script || !sucio.texto) throw new Error(`un texto con HTML: ${JSON.stringify(sucio)}`);
+      if (!/stroke="#e5eef7"/.test(sucio.medio) || /dash/.test(sucio.medio)) throw new Error(`una línea a media animación: ${sucio.medio}`);
+    } finally {
+      await fuera.close();
+      await page.click('#pause-btn');
+    }
+    await page.click('#view-3d');
+    if (await page.isVisible('#svg-btn')) throw new Error('el botón del SVG sale también en 3D');
+    await page.click('#view-2d');
+  });
+
   if (has3d) {
     await step(page, 'vuelve a 3D', async () => {
       await page.click('#view-3d');
@@ -910,8 +980,9 @@ if (seccion('Escritorio (1280×800)'))
     if (nweeks.split(': ').pop().split(' · ').some((n, i) => Number(n) > Number(aweeks.split(': ').pop().split(' · ')[i]))) throw new Error(`alguna semana tiene más autores nuevos que autores distintos: ${nweeks} frente a ${aweeks}`);
     // el factor de ausencia (ítem 202): una sola cifra, al menos 1 y no más que los autores, sin nombres de la demo
     const absence = await page.$eval('#hl-absence', (p) => p.textContent).catch(() => '');
-    const absN = absence.match(/:\s*(\d+)\D+(\d+)\D+(\d+)/);
-    if (!absN || Number(absN[1]) < 1 || Number(absN[1]) > Number(absN[2]) || Number(absN[2]) > Number(absN[3])) throw new Error(`el factor de ausencia no sale o no cuadra (personas ≤ autores ≤ commits): ${absence}`);
+    const absN = absence.match(/:\s*(\d(?:[\d.,\u00a0\u202f ]*\d)?)\D+(\d(?:[\d.,\u00a0\u202f ]*\d)?)\D+(\d(?:[\d.,\u00a0\u202f ]*\d)?)/)
+      ?.slice(1).map((n) => Number(n.replace(/\D/g, '')));
+    if (!absN || absN[0] < 1 || absN[0] > absN[1] || absN[1] > absN[2]) throw new Error(`el factor de ausencia no sale o no cuadra (personas ≤ autores ≤ commits): ${absence}`);
     // las líneas añadidas y borradas por semana (ítem 206): 8 cifras con el separador del idioma, alguna distinta de cero, y sin «calculando» en la demo
     const lines = {};
     for (const k of ['added', 'deleted']) {
@@ -928,6 +999,26 @@ if (seccion('Escritorio (1280×800)'))
     if (iweeks && (!/(\d+ · ){7}\d+$/.test(iweeks) || /^(0 · ){7}0$/.test(iweeks.split(': ').pop()))) throw new Error(`la tendencia de issues abiertos por semana no trae 8 cifras con algún issue: ${iweeks}`);
     const pcweeks = await page.$eval('#hl-prcloseweeks', (p) => [...p.childNodes].filter((n) => !n.classList?.contains('sr-only')).map((n) => n.textContent).join('')).catch(() => '');
     if (pcweeks && (!/(\d+ · ){7}\d+$/.test(pcweeks) || /^(0 · ){7}0$/.test(pcweeks.split(': ').pop()))) throw new Error(`la tendencia de PRs cerrados sin fusionar por semana no trae 8 cifras con algún PR: ${pcweeks}`);
+    // los commits por día y hora (ítem 258): 7 filas de 24 horas, la suma de los días igual a la línea de los días, y lo mismo para un lector de pantalla
+    const punch = await page.evaluate(() => {
+      const num = (x) => Number(x.replace(/\D/g, ''));
+      const cells = [...document.querySelectorAll('#hl-hours .hl-pgrid i')];
+      const dias = document.querySelector('#hl-weekdays .hl-vals')?.textContent.split(' · ').map(num);
+      const leido = [...document.querySelectorAll('#hl-hours .sr-only li')].map((li) => li.textContent);
+      return {
+        cells: cells.length,
+        porDia: [0, 1, 2, 3, 4, 5, 6].map((d) => cells.slice(d * 24, d * 24 + 24).reduce((a, i) => a + (i.title ? num(i.title.split(': ').pop()) : 0), 0)),
+        dias,
+        leido: leido.length,
+        peak: document.querySelector('#hl-peak')?.textContent || '',
+        con: document.querySelectorAll('#hl-hours i[class]').length,
+        texto: document.querySelector('#hl-hours')?.textContent || '',
+      };
+    });
+    if (punch.cells !== 168 || String(punch.porDia) !== String(punch.dias) || punch.leido !== punch.dias.filter(Boolean).length || !punch.con || !/^(Hora con más commits: .+ \d+:00 \(\d+\))?$/.test(punch.peak) || /undefined|NaN|health\./.test(punch.texto)) throw new Error(`los commits por día y hora: ${JSON.stringify(punch)}`);
+    // los tipos de commit (ítem 256): los títulos de la demo siguen Conventional Commits, así que salen con su cifra
+    const types = await page.$eval('#hl-types', (p) => [p.querySelector('.hl-vals').textContent, p.querySelector('.sr-only').textContent]).catch(() => null);
+    if (!types || !/\bfeat [\d.]+( · |$)/.test(types[0]) || !/\bfix [\d.]+( · |$)/.test(types[0]) || !/\bfeat: [\d.]+/.test(types[1])) throw new Error(`los tipos de commit de la demo no salen en la salud: ${JSON.stringify(types)}`);
     // los forks nuevos por semana (ítem 195): la demo trae un fork de hace unos días, así que la serie sale con 8 cifras y alguna distinta de cero
     const fkweeks = await page.$eval('#hl-forkweeks', (p) => [...p.childNodes].filter((n) => !n.classList?.contains('sr-only')).map((n) => n.textContent).join('')).catch(() => '');
     if (!/^Forks nuevos por semana: (\d+ · ){7}\d+$/.test(fkweeks) || /^(0 · ){7}0$/.test(fkweeks.split(': ').pop())) throw new Error(`los forks nuevos por semana no traen 8 cifras con algún fork: «${fkweeks}»`);
@@ -944,7 +1035,7 @@ if (seccion('Escritorio (1280×800)'))
     const ciLines = await page.$$eval('#hl-ci .hl-line', (ps) => ps.map((p) => p.textContent));
     if (!ciLines.length || ciLines.some((l) => !/\d/.test(l))) throw new Error(`la tasa de fallos de CI no sale en la salud: ${ciLines.join(' | ')}`);
     // el último despliegue de cada entorno de la demo (producción en main y staging, que sigue a develop), con su estado
-    const deploys = await page.$$eval('#hl-deploys .hl-list .hl-row', (rs) => rs.map((r) => [r.querySelector('.hl-main').textContent, r.querySelector('.hl-aside').textContent, r.matches('[data-go]')]));
+    const deploys = await page.$$eval('#hl-deploys .hl-list .hl-row', (rs) => rs.map((r) => [r.querySelector('.hl-main').textContent, r.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, ''), r.matches('[data-go]')]));
     const envs = deploys.map(([e]) => e).sort().join(',');
     if (envs !== 'production,staging') throw new Error(`los despliegues por entorno no son los de la demo: ${JSON.stringify(deploys)}`);
     const stg = deploys.find(([e]) => e === 'staging');
@@ -964,7 +1055,8 @@ if (seccion('Escritorio (1280×800)'))
     // la demo trae un fork de hace unos días (y suma otros en vivo): los forks nuevos de la semana frente a la anterior
     const forkTrend = await page.$eval('#hl-forks-trend', (p) => p.textContent).catch(() => '');
     // la semana anterior se compara solo si la actividad cargada llega entera a ella; si no, el panel lo dice
-    const fm = /^Forks nuevos: (\d+) esta semana(?: · (\d+) la anterior \(([+−]\d+|±0)\)| \(la anterior no está cargada entera\))$/.exec(forkTrend);
+    // la demo trae tres días de actividad: ni la semana actual está entera, así que su cifra es un mínimo («≥»)
+    const fm = /^Forks nuevos: ≥ (\d+) esta semana \(la anterior no está cargada entera\)$/.exec(forkTrend);
     if (!fm || Number(fm[1]) < 1) throw new Error(`los forks nuevos de la demo no salen en la salud: «${forkTrend}»`);
     await page.click('#hl-forks-toggle');
     const hidden = await page.$$eval('#hl-forks a.hl-row', (as) => as.length);
@@ -978,7 +1070,7 @@ if (seccion('Escritorio (1280×800)'))
     if (/undefined|NaN|health\./.test(info.text)) throw new Error('texto sin resolver en el panel: ' + info.text.slice(0, 120));
     // la demo trae una estrella de hace unos días (y suma otras en vivo): la semana actual frente a la anterior
     const stars = await page.$eval('#hl-stars', (s) => s.querySelector('.hl-line')?.textContent || '');
-    const sm = /^(\d+) esta semana(?: · (\d+) la anterior \(([+−]\d+|±0)\)| \(la anterior no está cargada entera\))$/.exec(stars);
+    const sm = /^≥ (\d+) esta semana \(la anterior no está cargada entera\)$/.exec(stars);
     if (!sm || Number(sm[1]) < 1) throw new Error(`las estrellas nuevas de la demo no salen en la salud: «${stars}»`);
     if (info.overflow > 1) throw new Error(`el panel se desborda ${info.overflow}px`);
     await page.click('#hl-clash-go');
@@ -995,6 +1087,23 @@ if (seccion('Escritorio (1280×800)'))
     if (cmp.opts < 2 || cmp.same) throw new Error(`comparar ramas: ${cmp.opts} opciones, mismas ramas elegidas: ${cmp.same}`);
     if (cmp.rows < 4) throw new Error(`comparar ramas: ${cmp.rows} filas de resultado, se esperaban al menos 4: ${cmp.text.slice(0, 120)}`);
     if (/undefined|NaN|cmp\./.test(cmp.text)) throw new Error('texto sin resolver al comparar ramas: ' + cmp.text.slice(0, 120));
+    // rehacer el panel (llegó otro dato, o esta casilla) no borra lo que ya se pidió en él ni las ramas elegidas
+    const antesDeRehacer = await page.evaluate(() => {
+      const [a, b] = ['#cmp-a', '#cmp-b'].map((id) => document.querySelector(id));
+      a.value = 'develop';
+      b.value = 'main';
+      const lee = () => [...['#cmp-out', '#hl-clash-out'].map((id) => document.querySelector(id).textContent), document.querySelector('#cmp-a').value, document.querySelector('#cmp-b').value];
+      const antes = lee();
+      for (let i = 0; i < 2; i++) document.querySelector('#hl-forks-toggle').click();
+      return { antes, despues: lee(), listos: !document.querySelector('#cmp-go').disabled && !document.querySelector('#hl-clash-go').disabled };
+    });
+    if (!antesDeRehacer.antes[0] || JSON.stringify(antesDeRehacer.antes) !== JSON.stringify(antesDeRehacer.despues) || !antesDeRehacer.listos) throw new Error(`rehacer la salud borró lo pedido: ${JSON.stringify(antesDeRehacer).slice(0, 400)}`);
+    // ni pierde la respuesta de una comparación que sigue en camino
+    await page.evaluate(() => {
+      document.querySelector('#cmp-go').click();
+      for (let i = 0; i < 2; i++) document.querySelector('#hl-forks-toggle').click();
+    });
+    await page.waitForFunction(() => !document.querySelector('#cmp-go').disabled && document.querySelectorAll('#cmp-out .hl-list').length > 0, null, { timeout: T(8000) });
     await page.evaluate(async () => {
       document.querySelector('#cmp-a').value = 'main';
       document.querySelector('#cmp-b').value = 'develop';
@@ -1066,6 +1175,16 @@ if (seccion('Escritorio (1280×800)'))
     const pngPath = await png.path();
     const head = pngPath ? readFileSync(pngPath).subarray(0, 8).toString('hex') : '';
     if (head !== '89504e470d0a1a0a') throw new Error('la imagen del resumen no es un PNG: ' + head);
+    // el resumen de 14 o 30 días (ítem 294): se elige en el panel, cambia el título, los días y el nombre del archivo, y se recuerda
+    const resumen = () => page.evaluate(() => ({ h3: document.querySelector('#hl-digest h3').textContent, md: document.querySelector('#digest-md').textContent, foco: document.activeElement?.id, guardado: localStorage.getItem('graphbranch:digest-days') }));
+    const [semana, titulos] = [await resumen(), await page.evaluate(() => ['digest.title', 'digest.titleAny'].map((k) => GB.i18n.t(k)))];
+    await page.selectOption('#digest-days', '30');
+    const mes = await resumen();
+    if (semana.h3 !== titulos[0] || mes.h3 !== titulos[1] || !mes.md.startsWith(`# ${titulos[1]} · `) || !/\d( · \d+){29}\n/.test(mes.md) || mes.foco !== 'digest-days' || mes.guardado !== '30') throw new Error(`el resumen de 30 días (ítem 294): ${JSON.stringify({ ...mes, md: mes.md.slice(0, 200) })}`);
+    const [dl30] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#digest-save')]);
+    if (!/^graphbranch-.*-30-dias-.*\.md$/.test(dl30.suggestedFilename())) throw new Error('nombre del resumen de 30 días: ' + dl30.suggestedFilename());
+    await page.selectOption('#digest-days', '7');
+    if ((await resumen()).h3 !== titulos[0]) throw new Error('el resumen no vuelve a la semana');
     // el borrador de notas de la versión (ítem 220): la demo fusiona en main el #33 después del tag v1.4.0; los #31 y #34 son de antes
     const notes = await page.evaluate(() => ({ md: document.querySelector('#notes-md')?.textContent || '', hidden: document.querySelector('#hl-notes')?.hidden, h3: document.querySelector('#hl-notes h3')?.textContent || '' }));
     if (notes.hidden !== false || !notes.h3 || /notes\./.test(notes.h3)) throw new Error('notas de la versión: la sección no sale en la demo: ' + JSON.stringify(notes).slice(0, 200));
@@ -1081,6 +1200,21 @@ if (seccion('Escritorio (1280×800)'))
       open: document.querySelectorAll('#health .hl-list[data-list="prs"] li').length,
     }));
     if (!states.groups.length || states.inGroups !== states.open || states.groups.some((x) => /undefined|NaN|health\./.test(x))) throw new Error('PRs por estado en la demo: ' + JSON.stringify(states));
+    // por tamaño (ítem 265): la demo trae el de cada PR, así que los tramos suman los abiertos; la lista, sin los chicos y de más a menos
+    const sizes = await page.evaluate(() => {
+      const box = document.querySelector('#hl-prsizes');
+      const prs = document.querySelector('#health .hl-list[data-list="prs"]').closest('section').querySelector('.hl-n').textContent;
+      return box && { line: box.querySelector('.hl-line').textContent, n: Number(box.querySelector('.hl-n').textContent), prs: Number(prs), none: !!box.querySelector('.hl-none'), rows: [...box.querySelectorAll('li .hl-aside')].map((e) => e.textContent.replace(/[\u2066\u2069]/g, '')) };
+    });
+    const tiers = /^Chicos \(menos de 200 líneas\): (\d+) · medianos \(menos de 500\): (\d+) · grandes: (\d+)$/.exec(sizes?.line || '')?.slice(1).map(Number);
+    const cambios = (sizes?.rows || []).map((x) => /^\+(\d+) −(\d+) · \d+ archivos?$/.exec(x)).map((m) => (m ? Number(m[1]) + Number(m[2]) : NaN));
+    if (!tiers || tiers[0] + tiers[1] + tiers[2] !== sizes.prs || sizes.n !== sizes.prs || sizes.none || cambios.length !== Math.min(8, tiers[1] + tiers[2]) || (tiers[2] > 0 && !(cambios[0] >= 500)) || cambios.some((x, i) => !(x >= 200) || x > (cambios[i - 1] ?? Infinity))) throw new Error('PRs por tamaño en la demo: ' + JSON.stringify(sizes));
+    // quién revisa (ítem 267): en la historia de la demo revisan dos personas, y los bots no salen en la lista
+    const revs = await page.evaluate(() => {
+      const box = document.querySelector('#hl-reviewers');
+      return box && { line: box.querySelector('.hl-line').textContent, rows: [...box.querySelectorAll('li')].map((e) => [e.querySelector('.hl-main').textContent, e.querySelector('.hl-aside').textContent]) };
+    });
+    if (!/^Pull requests revisados en las últimas 4 semanas, según la actividad cargada: [1-9]\d*$/.test(revs?.line || '') || revs.rows.length < 2 || revs.rows.some(([who, n]) => !who || /\[bot\]/.test(who) || !/^revisados: \d+ · pendientes: \d+$/.test(n))) throw new Error('quién revisa los PRs en la demo: ' + JSON.stringify(revs));
     // PRs sin revisión hace más de 7 días: los de la demo son de hace 3, así que la lista sale vacía y con su total en 0
     const unrev = await page.evaluate(() => {
       const box = document.querySelector('#hl-unreviewed');
@@ -1102,6 +1236,11 @@ if (seccion('Escritorio (1280×800)'))
     if (bad.length) throw new Error(`las etapas del tiempo de ciclo de la demo no salen con su mediana y al menos 2 PRs: ${cycle.stages.join(' | ')}`);
     if (!(/^Fusionados sin revisión: (\d+) · revisados y fusionados sin aprobación: \d+$/.exec(cycle.skipped)?.[1] >= 1)) throw new Error(`el PR de Dependabot, fusionado sin revisión, no se cuenta aparte: «${cycle.skipped}»`);
     if (cycle.early || cycle.noReviews) throw new Error(`la demo dice que le faltan revisiones: ${JSON.stringify(cycle)}`);
+    // una fila de cada lista salta a su rama y cierra el panel; la de tamaños, con su propia lista
+    await page.click('#health .hl-list[data-list="prSizes"] [data-go]');
+    await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
+    await page.evaluate(() => document.querySelector('#health-btn').click());
+    await page.waitForSelector('#health[open] .hl-list[data-list="prs"] [data-go]', { timeout: T(3000) });
     await page.click('#health .hl-list[data-list="prs"] [data-go]');
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   });
@@ -1178,6 +1317,11 @@ if (seccion('Escritorio (1280×800)'))
     await page.uncheck('#game-strip-show');
     await page.keyboard.press('Escape');
     if (await franja()) throw new Error('desmarcar la casilla no esconde la franja');
+  });
+
+  await step(page, 'la demo no se clona: «Clonar o abrir» no se ofrece', async () => {
+    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch, .tip-codespace, .tip-webeditor'))) throw new Error('la demo ofrece clonar un repo que no existe');
+    if (!(await page.$eval('#qr-btn', (b) => b.hidden))) throw new Error('la demo ofrece un QR de un repo que no existe');
   });
 
   await step(page, 'menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera', async () => {
@@ -1567,16 +1711,17 @@ if (seccion('Escritorio (1280×800)'))
   await step(page, 'avisos en mazo: el más nuevo entero y los anteriores asomando detrás, desplegados con el puntero', async () => {
     await page.mouse.move(5, 5);
     await page.evaluate(() => document.activeElement?.blur());
-    // la demo trae actividad cada 3 a 7 s y un aviso común dura 6: se espera a tener dos a la vez
-    await page.waitForFunction(() => document.querySelectorAll('#toasts .toast:not(.leaving)').length >= 2, null, { timeout: T(45000) });
-    // el aviso de atrás se pliega con una transición de max-height (0,25 s): bajo carga se medía a medio plegar
-    await page.waitForFunction(() => [...document.querySelectorAll('#toasts .toast:not(.leaving)')].every((t) => t.dataset.depth === '0' || t.getBoundingClientRect().height <= 20), null, { timeout: T(2000) }).catch(() => {});
-    const deck = await page.evaluate(() => {
-      const ts = [...document.querySelectorAll('#toasts .toast:not(.leaving)')];
-      return { depths: ts.map((t) => t.dataset.depth), back: ts.filter((t) => t.dataset.depth !== '0').map((t) => Math.round(t.getBoundingClientRect().height)), front: Math.round(ts.find((t) => t.dataset.depth === '0')?.getBoundingClientRect().height || 0) };
+    // la demo trae actividad cada 3 a 7 s y un aviso común dura 6: se espera a ver, en un mismo cuadro, dos o más avisos con uno
+    // solo entero al frente y los demás plegados. Mirarlo en dos momentos falla sin que nada esté mal: entre uno y otro llega un
+    // aviso nuevo y el que estaba al frente todavía se está plegando (0,25 s)
+    await page.waitForFunction(() => {
+      const ts = [...document.querySelectorAll('#toasts .toast:not(.leaving)')].map((t) => ({ depth: t.dataset.depth, h: Math.round(t.getBoundingClientRect().height) }));
+      if (ts.length >= 2) window.__mazo = ts;
+      const [front, back] = [ts.filter((t) => t.depth === '0'), ts.filter((t) => t.depth !== '0')];
+      return front.length === 1 && front[0].h >= 40 && back.length > 0 && back.every((t) => t.h <= 20);
+    }, null, { timeout: T(45000) }).catch(async () => {
+      throw new Error(`el mazo no se pliega: ${JSON.stringify(await page.evaluate(() => window.__mazo || 'no hubo dos avisos a la vez'))}`);
     });
-    if (deck.depths.filter((d) => d === '0').length !== 1) throw new Error(`profundidades: ${deck.depths.join(',')} (se espera un solo aviso al frente)`);
-    if (deck.front < 40 || deck.back.some((h) => h > 20)) throw new Error(`el mazo no se pliega: al frente ${deck.front} px, detrás ${deck.back.join(', ')} px`);
     await page.hover('#toasts .toast[data-depth="0"]');
     // desplegado: los de atrás vuelven a su alto (o ya se fueron, que también vale)
     await page.waitForFunction(() => [...document.querySelectorAll('#toasts .toast:not(.leaving):not([data-depth="0"])')].every((t) => t.getBoundingClientRect().height > 30), null, { timeout: T(3000) });
@@ -1700,7 +1845,10 @@ if (seccion('Escritorio (1280×800)'))
     await page.waitForSelector('#textview:not([open])', { state: 'attached', timeout: T(3000) });
   }));
 
-  await step(page, 'filtro por ruta: atenúa los commits que no la tocaron, lo dice y se quita', async () => {
+  await step(page, 'filtro por ruta: atenúa los commits que no la tocaron, lo dice y se quita', () => quieta(page, async () => {
+    // si «salud del repo…» falló a mitad, su comparación de ramas sigue marcada y atenúa lo que no es de ella: con el filtro
+    // encima quedaba todo atenuado, y sin él también. Era la mitad del pendiente 1: las dos fallaban siempre juntas
+    await page.evaluate(() => [...document.querySelectorAll('#cmp-out .hl-row')].find((b) => /Quitar el resaltado|Clear the highlight/.test(b.textContent))?.click());
     await page.click('#view-2d');
     await page.click('#search-btn');
     await page.waitForSelector('#search[open]', { timeout: T(3000) });
@@ -1732,7 +1880,7 @@ if (seccion('Escritorio (1280×800)'))
     if (off.dim || off.mark) throw new Error('quitar el filtro no deja el grafo como estaba');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#search:not([open])', { state: 'attached', timeout: T(3000) });
-  });
+  }));
 
   await step(page, 'filtro por ruta: el grafo 3D también recibe la ruta y la suelta al quitarla', async () => {
     await page.click('#view-2d');
@@ -1838,8 +1986,8 @@ if (seccion('Escritorio (1280×800)'))
         const after = await count();
         if (after !== before + 6) throw new Error(`vuelta ${round}: se dibujaron ${after - before} commits más, no 6`);
         const r = await page.evaluate(() => ({
-          note: document.querySelector('#graph .tip .tip-more-note')?.textContent || '',
-          role: document.querySelector('#graph .tip .tip-more-note')?.getAttribute('role'),
+          note: [...document.querySelectorAll('#graph .tip .tip-more-note')].at(-1)?.textContent || '',
+          role: [...document.querySelectorAll('#graph .tip .tip-more-note')].at(-1)?.getAttribute('role'), // la última: «Traducir» y los de copiar tienen la suya
           btn: !!document.querySelector('#graph .tip .tip-more'),
           focus: document.activeElement?.className || '',
         }));
@@ -1853,7 +2001,7 @@ if (seccion('Escritorio (1280×800)'))
     });
   });
 
-  await step(page, 'vista de un PR: la ficha de una rama con PR muestra su descripción y comentarios al pulsar, sin consultar api.github.com', () => quietaConPr(page, async () => {
+  await step(page, 'vista de un PR: la ficha de una rama con PR dice su tamaño y muestra su descripción y comentarios al pulsar, sin consultar api.github.com', () => quietaConPr(page, async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');
     const seen = []; // de cada punta, su rama y qué botones trae su ficha: si falla, el error dice dónde (pendiente 1)
@@ -1878,14 +2026,56 @@ if (seccion('Escritorio (1280×800)'))
       body: document.querySelector('.tip-prbody .pv-body').textContent,
       n: document.querySelectorAll('.tip-prbody .pv-list li').length,
       focus: document.activeElement?.className,
+      size: document.querySelector('#graph .tip .tip-prsize')?.textContent || '', // ítem 254: el tamaño del PR, en la ficha
+      num: Number(document.querySelector('#graph .tip').textContent.match(/PR #(\d+)(?: \([^)]*\))? → /)?.[1] || 0),
+      closes: document.querySelector('#graph .tip .tip-closes')?.textContent || '', // ítem 283: qué issues cierra
+      viewSize: document.querySelector('.tip-prbody .pv-size')?.textContent || '', // su vista no lo repite
+      fuera: Math.round(document.querySelector('#graph .tip').getBoundingClientRect().bottom - document.querySelector('#graph').getBoundingClientRect().bottom), // creció: se vuelve a ubicar dentro del grafo
     }));
+    if (r.fuera > 1) throw new Error(`con la vista del PR la ficha se sale ${r.fuera} px del grafo`);
     if (r.expanded !== 'true' || !r.body.trim() || !r.n || r.focus !== 'tip-prview') throw new Error('vista del PR rota: ' + JSON.stringify(r));
+    const sized = /^(Size|Tamaño): \u2066\+\d+ −\d+\u2069 · \d+ (file|files|archivo|archivos)$/; // «+N −M» aislado de izquierda a derecha
+    if (!sized.test(r.size) || r.viewSize) throw new Error(`el tamaño del PR (ítem 254): ficha «${r.size}», y la vista no lo repite: «${r.viewSize}»`);
+    // en la demo, uno de cada tres PRs no cierra ninguno (demoCloses)
+    if (r.num % 3 ? !/^(Closes|Cierra): #\d+ \S.*/.test(r.closes) : r.closes) throw new Error(`los issues que cierra el PR (ítem 283): «${r.closes}» en el #${r.num}`);
     if (/undefined|NaN|prview\./.test(r.body)) throw new Error('texto sin resolver: ' + r.body);
     await page.keyboard.press('Enter');
     const hidden = await page.$eval('.tip-prbody', (b) => b.hidden);
     if (!hidden) throw new Error('pulsarlo otra vez no esconde la vista del PR');
     await page.keyboard.press('Escape');
   }));
+
+  await step(page, 'por delante y por detrás (ítem 260): la ficha abierta de una rama lo dice frente a main', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    const row = await openBranchTip(page, '.tip-ahead');
+    await page.waitForFunction(() => /\d/.test(document.querySelector('#graph .tip .tip-ahead')?.textContent || ''), null, { timeout: T(3000) });
+    const said = (await row.textContent()).trim();
+    if (!/^Frente a main: [\d.]+ por delante · [\d.]+ por detrás$/.test(said)) throw new Error(`la ficha de una rama dice «${said}»`);
+    await page.keyboard.press('Escape');
+  });
+
+  await step(page, 'qué protege la rama por defecto (ítem 261): su ficha 2D lo dice en la demo', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    // en pausa, para que la demo no redibuje la etiqueta a mitad; y Enter despachado en ella, como en «Cargar más»: si main
+    // no se movió hace rato queda fuera de la vista (`display: none`), y una etiqueta así no recibe el foco
+    await quieta(page, async () => {
+      await page.evaluate(() => document.querySelector('#graph svg .head.default[role=button]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+      await page.waitForFunction(() => document.querySelector('#graph .tip .tip-rules')?.textContent.trim(), null, { timeout: T(3000) }).catch(async (err) => {
+        // ha fallado bajo carga y no se ha podido repetir: que el error diga dónde estaba el foco y qué ficha había
+        const st = await page.evaluate(() => ({
+          foco: document.activeElement?.outerHTML.slice(0, 160),
+          ficha: document.querySelector('#graph .tip')?.hidden ? 'cerrada' : document.querySelector('#graph .tip')?.textContent.slice(0, 200),
+          main: (({ display, visibility, opacity }) => [display, visibility, opacity].join(' '))(getComputedStyle(document.querySelector('#graph svg .head.default') || document.body)),
+        }));
+        throw new Error(`la ficha de main no dijo sus reglas: ${JSON.stringify(st)}`, { cause: err });
+      });
+      const said = (await page.$eval('#graph .tip .tip-rules', (r) => r.textContent)).trim();
+      if (said !== 'Protegida: pide un PR con aprobaciones: 1 · checks obligatorios: test, lint · sin force-push · no se puede borrar') throw new Error(`la ficha de main dice «${said}»`);
+    });
+    await page.keyboard.press('Escape');
+  });
 
   await step(page, 'firma de los commits: la ficha de un commit dice su firma, y la salud cuenta los de main sin firma verificada y lleva a cada uno', async () => {
     // la demo firma cada commit como lo diría GitHub (ítem 230): verificada, sin firma o firmado sin verificar con su motivo
@@ -1975,6 +2165,18 @@ if (seccion('Escritorio (1280×800)'))
     if (!closed.hidden || closed.feed === 'none') throw new Error('Esc no cerró el panel ni devolvió el de actividad');
     if (!closed.inGraph) throw new Error('al cerrar, el foco no volvió al grafo');
     if (closed.sel) throw new Error('al cerrar, el grafo sigue marcando el commit');
+  });
+
+  await step(page, 'el grafo 2D, que recibe el foco del teclado, tiene rol y nombre, también al cambiar de idioma', async () => {
+    const name = () => page.evaluate(() => {
+      const w = document.querySelector('#graph');
+      return [w.tabIndex, w.getAttribute('role'), w.getAttribute('aria-label'), w.querySelector('.graph-svg').getAttribute('aria-label')].join('|');
+    });
+    if ((await name()) !== '0|group|Grafo de ramas y commits|') throw new Error(`el contenedor del grafo dice ${await name()}`);
+    await page.evaluate(() => GB.i18n.setLocale('en'));
+    await page.waitForFunction(() => document.querySelector('#graph').getAttribute('aria-label') !== 'Grafo de ramas y commits', null, { timeout: T(5000) });
+    await page.evaluate(() => GB.i18n.setLocale('es'));
+    await page.waitForFunction(() => document.querySelector('#graph').getAttribute('aria-label') === 'Grafo de ramas y commits', null, { timeout: T(5000) });
   });
 
   await step(page, 'historial de un archivo: un botón del diff aplica el filtro por ruta a ese archivo y lo deja en la URL', async () => {
@@ -2385,8 +2587,11 @@ const lowContrast = (page) =>
 function fakeGitHub() {
   const repos = new Map();
   const orgs = new Set(); // los dueños que son organizaciones (los demás, usuarios)
+  let orgPage = 100; // cuántos repos trae cada página de la lista de un dueño (`orgPage(n)` la achica, para que haya dos)
   let viewer = null; // el usuario del token (/user), para «Mis repos»: sin él, /user responde 401
   const t0 = Date.now(); // la fecha de los pushes en las listas: la misma en cada consulta, así dos listas se comparan («Mis repos»)
+  let quedan = 4900;
+  let renueva = Math.floor(Date.now() / 1000) + 3600; // la hora de cuota es fija, como en GitHub
   const calls = [];
   // las escrituras aparte: `calls` anota también los GET del sondeo en vivo, y una lectura en la ventana de un
   // paso parecía una escritura (falló así «editar sin token» en la 172 y el 2026-11-01, a carga 7 a 12 en 4 CPU)
@@ -2432,7 +2637,10 @@ function fakeGitHub() {
       // como GitHub: la de un usuario trae solo sus públicos, aunque haya token; la de una organización, también los privados
       const [, kind, who] = own;
       const found = kind === 'orgs' ? orgs.has(who) : !orgs.has(who) && listed(who, true).length > 0;
-      return found ? { body: listed(who, kind === 'orgs') } : { status: 404, body: { message: 'Not Found' } };
+      const all = found ? listed(who, kind === 'orgs') : [];
+      const at = Number(q.get('page') || 1);
+      const next = all.length > at * orgPage ? { headers: { Link: `<https://api.github.com/organizations/1/repos?page=${at + 1}>; rel="next"` } } : {};
+      return found ? { body: all.slice((at - 1) * orgPage, at * orgPage), ...next } : { status: 404, body: { message: 'Not Found' } };
     }
     // «Mis repos»: quién es el token, sus organizaciones y los repos a los que llega (affiliation=owner o organization_member)
     if (/^\/user(\/orgs|\/repos)?$/.test(path) && !viewer) return { status: 401, body: { message: 'Requires authentication' } };
@@ -2445,19 +2653,43 @@ function fakeGitHub() {
     }
     const evs = path.match(/^\/orgs\/([^/]+)\/events$/);
     if (evs && orgs.has(evs[1])) return { body: orgEvents };
+    if (path === '/search/issues') {
+      // al abrir la salud: los issues con más 👍 (ítem 315); los enlaces y el título los escribe cualquiera
+      return { body: { total_count: 1, items: (q.get('q') || '').includes('repo:o/m ') ? [{ number: 50, title: '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', created_at: '2026-01-01T00:00:00Z', reactions: { '+1': 1500 } }] : [] } };
+    }
     const m = path.match(/^\/repos\/([^/]+\/[^/]+)(\/.*)?$/);
     if (!m || !repos.has(m[1])) return { status: 404, body: { message: 'Not Found' } };
     const r = repos.get(m[1]);
     const [owner, name] = m[1].split('/');
     const rest = m[2] || '';
-    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0 } }; // GitHub cuenta issues y PRs juntos
+    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos
     if (rest === '/branches') return { body: [...r.branches].map(([b, s]) => ({ name: b, commit: { sha: s }, protected: false })) };
     if (rest === '/pulls' && m[1] === 'o/b') {
       const pr = (number, title, draft, extra = {}) => ({ number, title, html_url: `https://github.com/o/b/pull/${number}`, state: 'open', draft, head: { ref: 'main', repo: { full_name: 'o/b' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date(Date.now() - number * 60000).toISOString(), ...extra });
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
-    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
+    if (rest === '/releases') return { body: [{ tag_name: '<img src=x>', published_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/r', assets: [{ download_count: 7 }, { download_count: 5 }] }] }; // las descargas de los releases
+    if (rest === '/languages') return { body: { JavaScript: 900, '<b>CSS</b>': 100 } }; // al abrir la salud: de qué está hecho el repo
+    if (rest === '/issues' && q.get('labels') === 'good first issue') {
+      // al abrir la salud: los issues para empezar; la API mezcla los PRs, y el título lo escribe cualquiera
+      return { body: m[1] === 'o/m' ? [{ number: 31, title: 'Un PR que no va', created_at: '2026-01-02T00:00:00Z', pull_request: {} }, ...Array.from({ length: 9 }, (_, i) => ({ number: 30 - i, title: i ? `Arreglo ${i}` : '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', created_at: '2026-01-01T00:00:00Z' }))] : [] };
+    }
+    if (rest === '/issues' && q.get('sort') === 'updated') {
+      // al abrir la salud: los issues con sub-issues (ítem 314), mezclados con los PRs y con los que no tienen
+      return { body: m[1] === 'o/m' ? [{ number: 41, title: 'Un PR', pull_request: {}, sub_issues_summary: { total: 2, completed: 1 } }, { number: 42, title: '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', labels: [{ name: '<b>raro</b>' }, { name: 'área: ui' }], sub_issues_summary: { total: 2, completed: 1 } }, { number: 43, title: 'Sin partes', sub_issues_summary: { total: 0, completed: 0 } }] : [] };
+    }
+    if (rest === '/issues/42/sub_issues') return { body: [{ number: 44, title: 'Parte <b>lista</b>', state: 'closed', html_url: 'https://evil.example/x' }, { number: 7, title: 'Parte en otro repo', state: 'open', repository_url: 'https://api.github.com/repos/o/b' }] };
+    if (rest === '/issues/comments') return { body: [] }; // al abrir la salud con token (ítem 322)
+    if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
+    if (rest === '/actions/runs' && q.get('status') === 'waiting') return { body: { total_count: 1, workflow_runs: m[1] === 'o/m' ? [{ id: 77, status: 'waiting', name: 'Deploy', display_title: '<img src=x onerror="document.body.dataset.pwned=1">', head_branch: 'main', created_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/x' }] : [] } }; // al abrir la salud (ítem 321)
+    if (rest === '/actions/cache/usage') return { body: m[1] === 'o/m' ? { active_caches_size_in_bytes: 3 * 1024 ** 2, active_caches_count: 2 } : { active_caches_size_in_bytes: 0, active_caches_count: 0 } }; // al abrir la salud (ítem 328)
+    if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
+    if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
+    if (rest.startsWith('/compare/original%3Amain...')) return { body: { ahead_by: 4, behind_by: 7 } }; // al abrir la salud de un fork (ítem 318)
+    if (rest.startsWith('/compare/')) return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, commits: [], files: [] } }; // y la de otra
+    if (rest === '/tags') return { body: r.tags || [] };
+    if (rest === '/events' || rest === '/pulls' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/stats/commit_activity' || rest === '/stats/contributors' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
       let s = r.branches.get(q.get('sha')) || q.get('sha');
       const out = [];
@@ -2481,6 +2713,8 @@ function fakeGitHub() {
     writes,
     repo,
     org: (name) => orgs.add(name),
+    orgPage: (n) => (orgPage = n),
+    repos: () => repos,
     me: (login) => (viewer = login),
     repoEvent: (full, ev) => {
       if (!repoEvents.has(full)) repoEvents.set(full, []);
@@ -2494,7 +2728,7 @@ function fakeGitHub() {
       calls.push(u.pathname);
       const method = r.request().method();
       if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) writes.push(`${method} ${u.pathname}`);
-      const { status = 200, body } = route(u.pathname, u.searchParams);
+      const { status = 200, body, headers = {} } = route(u.pathname, u.searchParams);
       return r.fulfill({
         status,
         contentType: 'application/json',
@@ -2502,12 +2736,18 @@ function fakeGitHub() {
           'access-control-allow-origin': '*',
           'access-control-expose-headers': 'ETag, Link, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Resource',
           'x-ratelimit-limit': '5000',
-          'x-ratelimit-remaining': '4900',
-          'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600),
+          'x-ratelimit-remaining': String(quedan),
+          'x-ratelimit-reset': String(renueva),
           'x-ratelimit-resource': 'core',
+          ...headers,
         },
         body: JSON.stringify(body),
       });
+    },
+    /** Cuántas consultas dice la API que quedan, y en cuántos segundos se renuevan. */
+    left: (n, seconds = 3600) => {
+      quedan = n;
+      renueva = Math.floor(Date.now() / 1000) + seconds;
     },
   };
 }
@@ -2688,7 +2928,9 @@ if (seccion('Varios repos a la vez'))
       saved: localStorage.getItem('graphbranch:all'),
       sum: document.querySelector('#all-sum').textContent,
       label: document.querySelector('#all-tab').getAttribute('aria-label'),
+      named: [...document.querySelectorAll('.rc-card .rc-graph')].map((g) => `${g.getAttribute('role')}|${g.getAttribute('aria-label')}`),
     }));
+    if (on.named.some((n, i) => !n.startsWith('group|') || !n.includes(on.cards[i].name))) throw new Error('el grafo de cada tarjeta no dice de qué repo es: ' + on.named.join(' · '));
     if (on.pressed !== 'true' || on.graph !== 'none' || on.stats !== 'none') throw new Error('«Todos» no tomó el lugar del grafo: ' + JSON.stringify(on));
     if (on.cards.map((c) => c.name).join(' ') !== 'o/a o/b' || on.cards.some((c) => !c.nodes)) throw new Error('tarjetas: ' + JSON.stringify(on.cards));
     if (on.cards.some((c) => !/\d/.test(c.stats) || /\{|undefined|NaN/.test(c.stats)) || /\{|undefined|NaN/.test(on.sum + on.label)) throw new Error('texto sin resolver: ' + JSON.stringify(on));
@@ -3230,7 +3472,7 @@ if (seccion('Varios repos a la vez'))
     if ((await lab.evaluate(() => document.activeElement?.className)) !== 'pr-input') throw new Error('el foco no quedó en la línea de comandos');
     const nodes = () => lab.locator('#graph svg .node').count();
     const before = await nodes();
-    for (const c of ['checkout -b feature', 'commit -m uno', 'git commit -m "dos <img src=x onerror=alert(1)>"', 'bisect start']) {
+    for (const c of ['checkout -b feature', 'commit -m uno', 'git commit -m "dos <img src=x onerror=alert(1)>"', 'submodule status']) {
       await lab.fill('.pr-input', c);
       await lab.press('.pr-input', 'Enter');
     }
@@ -3297,6 +3539,11 @@ if (seccion('Varios repos a la vez'))
       // lo guardado vuelve a Ajustes normalizado, y borrarlo quita los enlaces
       await lab.click('#settings-btn');
       if ((await lab.inputValue('#jira-input')) !== 'https://equipo.atlassian.net') throw new Error(`Ajustes muestra «${await lab.inputValue('#jira-input')}»`);
+      // otro rastreador (ítem 131): la dirección de una de sus issues, y los enlaces van a él, con su nombre
+      await lab.fill('#jira-input', 'https://linear.app/equipo/issue/ENG-1/un-titulo');
+      await lab.click('#settings-form button[type=submit]');
+      await lab.waitForFunction(() => [...document.querySelectorAll('#feed .act-jira a')].some((a) => a.href === 'https://linear.app/equipo/issue/PAY-12' && a.title === 'PAY-12 · linear.app'), null, { timeout: T(5000) });
+      await lab.click('#settings-btn');
       await lab.fill('#jira-input', '');
       await lab.click('#settings-form button[type=submit]');
       await lab.waitForFunction(() => !document.querySelector('#settings').open && !document.querySelector('#feed a.jira-key'), null, { timeout: T(5000) });
@@ -3510,6 +3757,28 @@ if (seccion('Varios repos a la vez'))
     await send('branch -m nope x');
     await lab.waitForFunction(() => (document.querySelector('.pr-log')?.textContent || '').includes("fatal: no branch named 'nope'"), null, { timeout: T(5000) });
   });
+  await step(lab, 'en árabe, los comandos y la salida de git de la práctica se leen de izquierda a derecha', async () => {
+    await lab.goto(`${base}/index.html?lang=ar`);
+    await loaded(lab);
+    await lab.click('#practice-btn');
+    await lab.waitForSelector('.pr-input', { state: 'visible', timeout: T(15000) });
+    await lab.selectOption('.pr-ex', '1');
+    // con el mensaje en árabe, que por sí solo daría vuelta la línea
+    for (const c of ['commit -m "مرحبا"', 'log', 'log --oneline']) {
+      await lab.fill('.pr-input', c);
+      await lab.press('.pr-input', 'Enter');
+    }
+    await lab.waitForFunction(() => {
+      const de = (e) => getComputedStyle(e).direction;
+      const filas = [...document.querySelectorAll('.pr-log .pr-row:not(.pr-note)')];
+      const nota = document.querySelector('.pr-log .pr-note');
+      return document.documentElement.dir === 'rtl' && filas.some((e) => /^\s+مرحبا$/.test(e.textContent)) && filas.every((e) => de(e) === 'ltr') && nota && de(nota) === 'rtl' && ['.pr-line', '.pr-input', '.pr-m-setup'].every((q) => de(document.querySelector(q)) === 'ltr');
+    }, null, { timeout: T(5000) });
+    await lab.goto(`${base}/index.html?lang=es`);
+    await loaded(lab);
+    await lab.click('#practice-btn');
+    await lab.waitForSelector('.pr-make', { state: 'visible', timeout: T(15000) });
+  });
   await step(lab, 'un ejercicio propio se crea, se comparte por URL y la URL lo abre y se resuelve', async () => {
     await lab.click('.pr-make summary');
     await lab.fill('.pr-m-title', 'Fusiona <b>ya</b>');
@@ -3656,6 +3925,177 @@ if (seccion('Varios repos a la vez'))
     await lab.press('.pr-input', 'Enter');
     await lab.waitForFunction(() => document.querySelector('.pr-log')?.textContent.includes('Revert "Break checkout totals"'), null, { timeout: T(5000) });
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
+  await step(lab, 'el ejercicio de rebase --onto: solo los dos commits de la rama pasan a main, y la terminal lo cuenta con un rango', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=19`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('rebase --onto'), null, { timeout: T(5000) });
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('el ejercicio parte resuelto');
+    const run = async (cmd) => {
+      const antes = await lab.evaluate(() => document.querySelector('.pr-log').textContent.length);
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((n) => document.querySelector('.pr-log').textContent.length > n + 40, antes, { timeout: T(5000) });
+      return lab.evaluate((n) => document.querySelector('.pr-log').textContent.slice(n), antes);
+    };
+    const lleva = (txt) => ['Add profile page', 'Add profile avatar', 'Escape the search box', 'Test the search box'].filter((m) => txt.includes(m)).length;
+    if (lleva(await run('log --oneline main..fix')) !== 4) throw new Error('fix no parte con los cuatro commits');
+    if (!(await run('rebase --onto main feature fix')).includes('Successfully rebased and updated refs/heads/fix.')) throw new Error('rebase --onto no lo dijo');
+    if (lleva(await run('log --oneline main..fix')) !== 2) throw new Error('fix no quedó con lo suyo');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
+  await step(lab, 'el ejercicio de rebase --autosquash: el arreglo entra en el segundo commit y quedan los tres de antes', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=20`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('--autosquash'), null, { timeout: T(5000) });
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('el ejercicio parte resuelto');
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log').textContent.includes(s), sale, { timeout: T(5000) }).catch(() => {
+        throw new Error(`«${cmd}» no dijo «${sale}»`);
+      });
+    };
+    await run('add .', 'add .');
+    await run('commit --fixup HEAD~1', 'fixup! Add cart totals');
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('con el arreglo suelto ya sale resuelto');
+    await run('rebase -i --autosquash main', 'Successfully rebased and updated refs/heads/feature.');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
+  await step(lab, 'el ejercicio de git worktree: main sale en otra carpeta, la línea dice en cuál se está y lo que estaba a medias no se toca', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=21`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('worktree add'), null, { timeout: T(5000) });
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('el ejercicio parte resuelto');
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log').textContent.includes(s), sale, { timeout: T(5000) }).catch(() => {
+        throw new Error(`«${cmd}» no dijo «${sale}»`);
+      });
+    };
+    const linea = () => lab.textContent('.pr-prompt');
+    const arbol = () => lab.textContent('.pr-area[data-area="work"] ul');
+    const antes = await arbol();
+    if (!antes.includes('profile.js') || !antes.includes('avatar.js')) throw new Error('no parte con lo que estaba a medias');
+    await run('worktree add ../fix main', "Preparing worktree (checking out 'main')");
+    await run('cd ../fix', '$ cd ../fix');
+    if ((await linea()) !== 'fix $ git') throw new Error(`la línea no dice en qué carpeta se está: «${await linea()}»`);
+    if ((await arbol()).includes('profile.js')) throw new Error('el árbol nuevo muestra los cambios del otro');
+    await run('commit -m "Fix login redirect"', 'fix $ git commit');
+    await run('cd ../app', 'fix $ cd ../app');
+    if ((await linea()) !== '$ git') throw new Error('de vuelta, la línea sigue con la otra carpeta');
+    if ((await arbol()) !== antes) throw new Error('lo que estaba a medias cambió');
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('sale resuelto antes de quitar la carpeta');
+    await run('worktree remove ../fix', '$ git worktree remove ../fix');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    // el de rebase con conflicto (ítem 292): el archivo que choca se ve en la columna, y --continue lo da por resuelto
+    await lab.goto(`${base}/index.html?lang=es&practice=22`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('rebase --continue'), null, { timeout: T(5000) });
+    await run('rebase main', 'CONFLICT (content): Merge conflict in login.js');
+    if (!/login\.js/.test(await lab.textContent('#practice [data-state="C"]'))) throw new Error('el archivo que choca no se ve en conflicto');
+    await run('add login.js', '$ git add login.js');
+    await run('rebase --continue', 'Successfully rebased and updated refs/heads/feature.');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    // el de describe (ítem 304): el nombre de versión de cada commit, y la rama en el que se busca
+    await lab.goto(`${base}/index.html?lang=es&practice=23`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('describe HEAD~2'), null, { timeout: T(5000) });
+    await run('describe', 'v1.0-4-g');
+    await run('describe HEAD~2', 'v1.0-2-g');
+    await run('branch fix HEAD~2', '$ git branch fix HEAD~2');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    // el de .gitignore (ítem 308): la línea deja fuera lo nuevo, y lo que ya se seguía hay que sacarlo
+    await lab.goto(`${base}/index.html?lang=es&practice=24`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('git rm --cached .env'), null, { timeout: T(5000) });
+    if (!/node_modules/.test(await lab.textContent('#practice [data-state="U"]'))) throw new Error('node_modules/ no se ve sin seguir al empezar');
+    await run('echo ".env" >> .gitignore', '$ echo ".env" >> .gitignore');
+    await run('echo "node_modules/" >> .gitignore', '$ echo "node_modules/"');
+    await run('status --ignored', 'Ignored files:');
+    const sueltos = await lab.$$eval('#practice [data-state="U"]', (els) => els.map((e) => e.textContent.trim()).join(' '));
+    if (/node_modules/.test(sueltos) || !/\.gitignore/.test(sueltos)) throw new Error(`con node_modules/ ignorado, sin seguir se ve «${sueltos}»`);
+    await run('git rm --cached .env', "rm '.env'");
+    await run('add .gitignore', '$ git add .gitignore');
+    await run('commit -m "Ignore the settings"', 'Ignore the settings');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
+  await step(lab, 'el ejercicio de merge --squash: lo de la rama queda preparado sin mover el grafo, y un commit de un solo padre lo guarda', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=18`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('merge --squash'), null, { timeout: T(5000) });
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('el ejercicio parte resuelto');
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log')?.textContent.includes(s), sale, { timeout: T(5000) });
+    };
+    const head = async () => {
+      const antes = await lab.evaluate(() => document.querySelector('.pr-log').textContent.length);
+      await lab.fill('.pr-input', 'log --oneline');
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((n) => document.querySelector('.pr-log').textContent.slice(n).includes('HEAD -> main'), antes, { timeout: T(5000) });
+      return lab.evaluate((n) => /([0-9a-f]{7}) \(HEAD -> main/.exec(document.querySelector('.pr-log').textContent.slice(n))[1], antes);
+    };
+    const antes = await head();
+    await run('merge --squash feature', 'Squash commit -- not updating HEAD');
+    await run('status', 'new file:   profile.js');
+    if ((await head()) !== antes) throw new Error('merge --squash movió HEAD');
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('se resolvió sin el commit');
+    await run('commit -m "Add profile page"', '] Add profile page');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    await run('branch -d feature', 'not fully merged');
+  });
+  await step(lab, 'el ejercicio de bisect: npm test dice si fallan, git salta a la mitad en el grafo y nombra al commit que rompió las pruebas', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=17`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('bisect'), null, { timeout: T(5000) });
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log')?.textContent.includes(s), sale, { timeout: T(5000) });
+    };
+    await run('npm test', '1 failed');
+    await run('bisect start', 'waiting for both good and bad commits');
+    await run('bisect bad', 'waiting for good commit(s)');
+    await run('bisect good HEAD~10', 'Bisecting:');
+    // el grafo sigue a HEAD: ya no está en la punta de main
+    await run('status', 'You are currently bisecting');
+    for (let i = 0; i < 6; i++) {
+      const antes = await lab.evaluate(() => document.querySelector('.pr-log').textContent.length);
+      await lab.fill('.pr-input', 'npm test');
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((n) => /(FAIL|PASS)/.test(document.querySelector('.pr-log').textContent.slice(n)), antes, { timeout: T(5000) });
+      const falla = await lab.evaluate((n) => document.querySelector('.pr-log').textContent.slice(n).includes('FAIL'), antes);
+      await run(`bisect ${falla ? 'bad' : 'good'}`, 'Bisecting:');
+      if (await lab.evaluate(() => document.querySelector('.pr-log').textContent.includes('is the first bad commit'))) break;
+    }
+    const log = await lab.textContent('.pr-log');
+    if (!/is the first bad commit[\s\S]*Cache the session/.test(log)) throw new Error(`bisect no nombró al commit: «${log.slice(-300)}»`);
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('se resolvió sin volver a main');
+    await lab.fill('.pr-input', 'bisect reset');
+    await lab.press('.pr-input', 'Enter');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+  });
+  await step(lab, 'log --graph dibuja las ramas en la terminal y status -s resume los archivos', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=1`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    const run = async (cmd) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+    };
+    for (const c of ['checkout -b rama', 'commit -m "en la rama"', 'checkout main', 'commit -m "en main"', 'merge rama', 'touch --new nota.md']) await run(c);
+    await run('log --graph --oneline');
+    await run('status -s');
+    await lab.waitForFunction(() => document.querySelector('.pr-log')?.textContent.includes('?? nota.md'), null, { timeout: T(5000) });
+    const { text, white } = await lab.evaluate(() => {
+      const log = document.querySelector('.pr-log');
+      return { text: log.textContent, white: getComputedStyle(log.lastElementChild).whiteSpace };
+    });
+    // la fusión abre una columna a la derecha y las dos vuelven a la de main
+    if (!/\*   [0-9a-f]{7} \(HEAD -> main\)[\s\S]*\|\\[\s\S]*\| \* [0-9a-f]{7} \(rama\) en la rama[\s\S]*\* \| [0-9a-f]{7} en main[\s\S]*\|\//.test(text)) throw new Error(`log --graph no dibujó la fusión: «${text.slice(-500)}»`);
+    if (!/pre/.test(white)) throw new Error(`la terminal junta los espacios del dibujo (${white})`);
   });
   await step(lab, 'el ejercicio de stash: con cambios a medias checkout falla, stash los guarda y stash pop los devuelve', async () => {
     await lab.goto(`${base}/index.html?lang=es&practice=7`);
@@ -3910,6 +4350,40 @@ if (seccion('Varios repos a la vez'))
           await rec.selectOption('#constellation-order', 'recent');
           const recentSaid = await rec.$eval('#constellation-status', (e) => e.textContent.trim());
           if (!/Último commit/.test(recentSaid) || /undefined|constellation\./.test(recentSaid)) throw new Error('el orden por último commit no se anuncia: ' + recentSaid);
+          // ?order=release (ítem 303): dos lleva un commit desde su tag, tres está al día y uno no tiene tags
+          await rec.route(/\/repos\/rec\/(dos|tres)\/tags/, (r) => {
+            const R = gh.repo(r.request().url().match(/rec\/\w+/)[0]);
+            const tip = R.branches.get('main');
+            const sha = /dos/.test(r.request().url()) ? R.commits.get(tip).parents[0].sha : tip;
+            return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ name: 'v1.0.0', commit: { sha } }]) });
+          });
+          gh.repo('rec/uno').private = true; // para el .opml (ítem 316)
+          await rec.goto(`${base}/index.html?lang=es&order=release&repo=rec/uno&repo=rec/tres&repo=rec/dos`);
+          await rec.waitForFunction(() => { const t = [...document.querySelectorAll('#repo-tabs .rt')]; return t.length === 3 && t.every((x) => x.dataset.state === 'live'); }, null, { timeout: T(15000) });
+          await clickMas(rec, '#constellation-btn');
+          await rec.waitForSelector('#constellation[open]', { timeout: T(3000) });
+          const porPublicar = await rec.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => [b.dataset.key, b.title]));
+          if (porPublicar.map(([k]) => k).join(' ') !== 'rec/dos rec/tres rec/uno' || !/ · 1 commit en main desde v1\.0\.0 \(/.test(porPublicar[0][1]) || porPublicar.slice(1).some(([, title]) => /desde/.test(title))) throw new Error('?order=release: ' + JSON.stringify(porPublicar));
+          await rec.selectOption('#constellation-order', 'release');
+          const releaseSaid = await rec.$eval('#constellation-status', (e) => e.textContent.trim());
+          if (releaseSaid !== 'Ordenadas por Lo que falta publicar') throw new Error('el orden por lo que falta publicar no se anuncia: ' + releaseSaid);
+          // los repos en un .csv (ítem 306), en el orden que se ve y sin otra consulta
+          let consultas = 0;
+          const contar = () => consultas++;
+          rec.on('request', contar);
+          const [bajada] = await Promise.all([rec.waitForEvent('download', { timeout: T(5000) }), rec.click('#constellation-csv')]);
+          rec.off('request', contar);
+          const filas = readFileSync(await bajada.path(), 'utf8').split('\r\n');
+          if (!/^graphbranch-repos-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 5 || !filas[0].startsWith('\ufeffrepository,url,') || filas.slice(1, 4).map((f) => f.split(',')[0]).join(' ') !== 'rec/dos rec/tres rec/uno' || !/,v1\.0\.0,1,no,$/.test(filas[1]) || !/,v1\.0\.0,0,no,$/.test(filas[2]) || !/,,,,$/.test(filas[3])) throw new Error('el .csv de los repos: ' + JSON.stringify([bajada.suggestedFilename(), filas]));
+          const guardados = await rec.$eval('#constellation-csv-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+          if (!/^Repos guardados \(3\): graphbranch-repos-.*\.csv$/.test(guardados) || consultas) throw new Error(`al guardar los repos dice «${guardados}», con ${consultas} consulta(s)`);
+          // sus releases para un lector de noticias (ítem 316): una fuente por repo público, y dice cuántos quedaron afuera
+          const [opml] = await Promise.all([rec.waitForEvent('download', { timeout: T(5000) }), rec.click('#constellation-opml')]);
+          const fuentes = readFileSync(await opml.path(), 'utf8').match(/xmlUrl="[^"]+"/g) || [];
+          if (!/^graphbranch-releases-.*\.opml$/.test(opml.suggestedFilename()) || fuentes.sort().join(' ') !== ['dos', 'tres'].map((r) => `xmlUrl="https://github.com/rec/${r}/releases.atom"`).join(' ')) throw new Error(`el .opml «${opml.suggestedFilename()}» trae ${fuentes.join(' ')}`);
+          const afuera = await rec.$eval('#constellation-csv-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+          if (!/^Repos guardados \(2\): \S+\.opml Quedaron afuera 1: privados/.test(afuera)) throw new Error(`al guardar el .opml dice «${afuera}»`);
+          gh.repo('rec/uno').private = false;
         } finally {
           await rec.context().close();
         }
@@ -4094,6 +4568,23 @@ if (seccion('Una organización o un usuario entero'))
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   });
 
+  await step(page, 'qué hizo cada quien desde el último día hábil, en el repo o en todos, para pegar en la reunión (ítem 309)', async () => {
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#health[open] #standup-md', { timeout: T(5000) });
+    const read = () => page.evaluate(() => ({ md: document.querySelector('#standup-md').textContent, foco: document.activeElement?.id, h3: document.querySelector('#hl-standup h3').textContent }));
+    const uno = await read();
+    if (!uno.md.startsWith(`# ${uno.h3} · `) || !/\n## [^\n]+\n\n- /.test(uno.md) || /undefined|NaN|standup\./.test(uno.md)) throw new Error('reunión diaria de un repo: ' + JSON.stringify(uno.md.slice(0, 400)));
+    await page.selectOption('#standup-repos', 'all');
+    const todos = await read();
+    if (todos.foco !== 'standup-repos' || !/\n- acme\/(api|web|viejo): \[/.test(todos.md)) throw new Error('reunión diaria de todos los repos: ' + JSON.stringify([todos.foco, todos.md.slice(0, 400)]));
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#standup-save')]);
+    if (!/^graphbranch-repos-dia-habil-.*\.md$/.test(dl.suggestedFilename()) || readFileSync(await dl.path(), 'utf8') !== todos.md) throw new Error('archivo de la reunión diaria: ' + dl.suggestedFilename());
+    await page.selectOption('#standup-repos', 'one');
+    if ((await read()).md !== uno.md) throw new Error('al volver a un solo repo el texto cambió');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
+  });
+
   await step(page, 'el resumen de la semana de la organización junta sus repos abiertos', async () => {
     await clickMas(page, '#health-btn');
     await page.waitForSelector('#digest-org-md', { timeout: T(5000) });
@@ -4156,6 +4647,42 @@ if (seccion('Una organización o un usuario entero'))
     // se cierra otra vez: los pasos que siguen cuentan las pestañas de acme sin ella
     await page.locator('.rt', { hasText: 'acme/viejo' }).locator('.rt-close').click();
     await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 3, null, { timeout: T(5000) });
+  });
+
+  await step(page, 'una organización con más páginas de repos: el botón de la constelación trae la siguiente con una consulta y sus repos no se abren solos (ítem 221)', async () => {
+    const pages = () => gh.calls.filter((c) => c === '/orgs/acme/repos').length;
+    const urls = [];
+    const note = (r) => { if (r.url().includes('/orgs/acme/repos')) urls.push(new URL(r.url()).searchParams.get('page')); };
+    page.on('request', note);
+    gh.repo('acme/hondo');
+    gh.repo('acme/hondo').pushed = -1; // el de push más viejo: nunca estuvo en la primera página
+    gh.orgPage([...gh.repos().keys()].filter((k) => k.startsWith('acme/')).length - 1);
+    const n = pages();
+    for (let i = 0; pages() < n + 2 && i < 100; i++) await page.waitForTimeout(100); // la lista se renovó con las dos páginas
+    await clickMas(page, '#constellation-btn');
+    const more = page.locator('#constellation-more button');
+    await more.waitFor({ timeout: T(3000) });
+    if ((await more.innerText()).replace(/[\u2068\u2069]/g, '') !== 'Traer más repositorios de acme') throw new Error('el botón dice: ' + (await more.innerText()));
+    if (await page.$('#constellation .cs-gx[data-key="acme/hondo"]')) throw new Error('hondo salió sin pedir su página');
+    if (urls.some(Boolean)) throw new Error('se pidió otra página sola: ' + urls);
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#constellation .cs-gx[data-key="acme/hondo"][data-state="ghost"]', { timeout: T(5000) });
+    if (urls.filter(Boolean).join() !== '2') throw new Error('páginas pedidas: ' + JSON.stringify(urls));
+    const said = (await page.$eval('#constellation-more-out', (e) => e.textContent)).replace(/[\u2068\u2069]/g, '');
+    if (said !== 'Repositorios sumados de acme: 1') throw new Error('el aviso dice: ' + said);
+    const after = await page.evaluate(() => ({ hidden: document.querySelector('#constellation-more').hidden, foco: document.activeElement?.dataset.key }));
+    if (!after.hidden || after.foco !== 'acme/hondo') throw new Error('sin más páginas: ' + JSON.stringify(after));
+    if (gh.calls.some((c) => c.startsWith('/repos/acme/hondo'))) throw new Error('la galaxia tenue consultó su repo');
+    await page.keyboard.press('Escape');
+    gh.push('acme/hondo', 'main', 'vuelve a la primera página'); // la renovación lo ve arriba, y ya se había visto
+    const m = pages();
+    for (let i = 0; pages() < m + 2 && i < 100; i++) await page.waitForTimeout(100);
+    await page.waitForTimeout(300);
+    if ((await names()).includes('acme/hondo')) throw new Error(`la renovación abrió un repo de la segunda página: ${await names()}`);
+    page.off('request', note);
+    gh.repos().delete('acme/hondo'); // los pasos que siguen cuentan los repos de acme sin él
+    gh.orgPage(100);
   });
 
   await step(page, 'al cerrar el último repo de la organización deja de seguirse', async () => {
@@ -4709,7 +5236,10 @@ function fakeGitLab() {
       const old = reach(from);
       return { body: { commit: commits.get(to), commits: [...reach(to)].filter((s) => !old.has(s)).map((s) => commits.get(s)), diffs: [], compare_timeout: false } };
     }
+    if (rest === '/repository/tags') return { body: [{ name: 'v1.0-gitlab', commit: { id: branches.get('main') } }] };
     if (rest === '/repository/merge_base') return { body: { id: resolve(q.getAll('refs[]')[0]) } };
+    if (rest === '/issues') return { body: [{ iid: 9, title: 'Modo oscuro', upvotes: 12, created_at: '2026-01-01T00:00:00Z' }] }; // al abrir la salud: los issues con más 👍 (ítem 315)
+    if (rest === '/languages') return { body: { TypeScript: 74.9, Vue: 15.09 } }; // porcentajes de los que más pesan: el resto no lo nombra
     if (rest === '/events') {
       const author = { username: 'ana', name: 'Ana', avatar_url: 'https://secure.gravatar.com/avatar/x' };
       return { body: [{ id: 1, action_name: 'opened', target_type: 'Issue', target_iid: 9, target_title: 'Falla al abrir', created_at: new Date().toISOString(), author }] };
@@ -4720,6 +5250,10 @@ function fakeGitLab() {
       return { body: sha ? [{ id: 1, ref, sha, status: ref === 'main' ? 'success' : 'running' }] : [] };
     }
     if (rest === '/merge_requests') return { body: mrs.filter((m) => q.get('state') === 'all' || m.state === q.get('state')) };
+    if (rest === '/merge_requests/5/closes_issues') {
+      const issue = (iid, title, repo = 'g/sub/p', state = 'opened') => ({ id: iid, iid, title, state, web_url: `https://gitlab.com/${repo}/-/work_items/${iid}` });
+      return { body: [issue(9, 'Falla <img src=x onerror="document.body.dataset.pwned=1">'), issue(4, 'Ya cerrado', 'g/sub/p', 'closed'), issue(2, 'En otro', 'g/otro')] };
+    }
     return { status: 404, body: { message: '404 Not Found' } };
   };
   return {
@@ -4811,9 +5345,42 @@ if (seccion('GitLab'))
     if (!aria.includes('MR !5')) throw new Error(`etiquetas: ${aria}`);
   });
 
+  await step(page, 'la ficha de la rama de una MR dice qué issues cierra, con una consulta que solo sale al abrirla (ítem 301)', async () => {
+    const pedidas = () => gl.calls.filter((c) => c.includes('/closes_issues')).length;
+    if (pedidas()) throw new Error('los pidió sin abrir la ficha');
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('Escape');
+      const head = await page.waitForFunction(() => [...document.querySelectorAll('#graph svg .head[role=button]:not(.exit)')].find((h) => h.querySelector('.h-pr')?.textContent === '!5'), null, { timeout: T(10000) });
+      await head.asElement().focus();
+      await page.keyboard.press('Enter');
+      const dice = await page.waitForFunction(() => {
+        const e = document.querySelector('#graph .tip:not([hidden]) .tip-closes');
+        return e?.textContent && { texto: e.textContent, enlaces: [...e.querySelectorAll('a')].map((a) => a.href) };
+      }, null, { timeout: T(5000) }).then((h) => h.jsonValue());
+      if (!/^Cierra: #9 Falla <img src=x .* · g\/otro#2 En otro$/.test(dice.texto) || dice.enlaces.join() !== 'https://gitlab.com/g/sub/p/-/work_items/9,https://gitlab.com/g/otro/-/work_items/2') throw new Error(`la ficha dice ${JSON.stringify(dice)}`);
+    }
+    if (pedidas() !== 1) throw new Error(`${pedidas()} consultas al abrir la ficha dos veces`);
+    await page.keyboard.press('Escape');
+  });
+
   await step(page, 'CI de GitLab: la rama por defecto lleva la marca de su último pipeline', async () => {
     await page.waitForSelector('.h-ci.ci-success, .h3-ci.ci-success', { state: 'attached', timeout: T(15000) }); // la vista 2D de este paso puede estar fuera del cuadro
     if (!gl.calls.some((c) => c.startsWith('/api/v4/projects/g%2Fsub%2Fp/pipelines?ref=main'))) throw new Error('no preguntó por los pipelines de main');
+  });
+
+  await step(page, 'la salud dice los lenguajes del proyecto, con una consulta que solo sale al abrirla (ítem 295)', async () => {
+    const pedidas = () => gl.calls.filter((c) => c === '/api/v4/projects/g%2Fsub%2Fp/languages').length;
+    if (pedidas()) throw new Error('los pidió sin abrir la salud');
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#hl-languages .hl-lang', { timeout: T(8000) });
+    const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+    if (langs.join(' | ') !== 'TypeScript 74,9 % | Vue 15,1 % | Otros 10 %') throw new Error(`los lenguajes de un proyecto de GitLab: «${langs.join(' | ')}»`);
+    if (pedidas() !== 1) throw new Error(`${pedidas()} consultas`);
+    await page.waitForSelector('#hl-wanted a.hl-row', { timeout: T(8000) }); // ítem 315
+    const pedido = await page.$eval('#hl-wanted a.hl-row', (e) => `${e.textContent} ${e.getAttribute('href')}`);
+    if (!/^Modo oscuro👍 \+1: 12 · #9 · .*\/g\/sub\/p\/-\/issues\/9$/.test(pedido)) throw new Error(`lo que más pide la gente, en GitLab: «${pedido}»`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#health').open, null, { timeout: T(5000) });
   });
 
   await step(page, 'lo nuevo llega al panel: un push y la MR fusionada', async () => {
@@ -4823,6 +5390,12 @@ if (seccion('GitLab'))
     gl.merge();
     await page.waitForFunction(() => [...document.querySelectorAll('#feed li')].some((li) => li.textContent.includes('MR !5 fusionado en main')), null, { timeout: T(15000) });
     if (gl.calls.some((c) => /\/repository\/commits\?/.test(c))) throw new Error('pidió el listado de commits, que gitlab.com bloquea sin token');
+    // la caja del repo lo nombra con su servicio: pulsar «Conectar» sin tocarla abre este, y no el de GitHub de ese nombre
+    const caja = await page.evaluate(() => [document.querySelector('#repo-input').value, document.querySelector('.repo-prefix').offsetParent === null]);
+    if (!/^gitlab:/.test(caja[0]) || !caja[1]) throw new Error(`la caja dice ${JSON.stringify(caja)}`);
+    const pestanas = await page.locator('.rt').count();
+    await page.press('#repo-input', 'Enter');
+    if ((await page.locator('.rt').count()) !== pestanas) throw new Error('conectar lo que ya está a la vista abrió otra pestaña');
   });
 
   await step(page, 'un proyecto que no existe lo dice, y ofrece Ajustes por si es privado', async () => {
@@ -4957,7 +5530,7 @@ function fakeCodeberg() {
     const sha = createHash('sha1').update(`cb:${++n}`).digest('hex');
     const parent = branches.get(branch);
     const date = new Date(Date.now() - 3600e3 + n * 1000).toISOString();
-    commits.set(sha, { sha, html_url: `${WEB}/commit/${sha}`, parents: parent ? [{ sha: parent }] : [], commit: { message: title, author: { name: 'Bea', date }, committer: { date } }, author: { login: 'bea', avatar_url: null } });
+    commits.set(sha, { sha, html_url: `${WEB}/commit/${sha}`, parents: parent ? [{ sha: parent }] : [], commit: { message: title, author: { name: 'Bea', date }, committer: { date }, verification: { verified: branch === 'main', reason: branch === 'main' ? 'Bea / 3AA5C34371567BD2' : 'gpg.error.no_gpg_keys_found', signature: 'x', payload: 'x' } }, author: { login: 'bea', avatar_url: null } });
     branches.set(branch, sha);
   };
   for (let i = 0; i < 4; i++) commit('main', `inicio ${i}`);
@@ -4982,10 +5555,18 @@ function fakeCodeberg() {
       if (p === '/repos/ana/api') return route.fulfill(json({ name: 'api', owner: { login: 'ana' }, default_branch: 'main', html_url: WEB, private: false, description: 'Un repo de Codeberg' }));
       if (p === '/repos/ana/api/branches') return route.fulfill(json([...branches].map(([name, sha]) => ({ name, commit: { id: sha }, protected: name === 'main' }))));
       if (p === '/repos/ana/api/commits') return route.fulfill(json(chain(u.searchParams.get('sha')).slice(0, Number(u.searchParams.get('limit') || 30))));
+      const st = /^\/repos\/ana\/api\/commits\/([0-9a-f]{40})\/status$/.exec(p);
+      if (st) return route.fulfill(json({ sha: st[1], state: st[1] === branches.get('main') ? 'success' : 'failure', total_count: 1, statuses: [{}] }));
       if (p === '/repos/ana/api/pulls') {
         const pr = { number: 3, title: 'Agrega la función x', html_url: `${WEB}/pulls/3`, state: 'open', head: { ref: 'feature/x', repo: { full_name: 'ana/api' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date().toISOString() };
         return route.fulfill(json(u.searchParams.get('state') === 'open' ? [pr] : []));
       }
+      if (p.startsWith('/repos/ana/api/compare/')) return route.fulfill(json({ total_commits: 2, commits: [] }));
+      if (p === '/repos/ana/api/tags') return route.fulfill(json([{ name: 'v1.0', commit: { sha: branches.get('main') } }]));
+      if (p === '/repos/ana/api/languages') return route.fulfill(json({ Shell: 100, Go: 300 }));
+      if (p === '/repos/ana/api/releases') return route.fulfill(json([{ tag_name: 'v1.0', draft: false, published_at: '2026-01-02T00:00:00Z', assets: [{ download_count: 21 }] }]));
+      if (p === '/repos/ana/api/milestones') return route.fulfill(json(Array.from({ length: 12 }, (_, i) => ({ id: 70 + i, title: `Hito ${i}`, state: 'open', open_issues: 1, closed_issues: 3, due_on: null }))));
+      if (p === '/repos/ana/api/issues') return route.fulfill(json(Array.from({ length: 10 }, (_, i) => ({ number: 20 + i, title: `<b>Issue</b> ${i}`, created_at: '2026-01-02T00:00:00Z', labels: [{ id: 5, name: 'good first issue' }] }))));
       return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"not found"}' });
     },
   };
@@ -5021,6 +5602,23 @@ if (seccion('Codeberg'))
     if (!names.includes('feature/x') || !names.includes('main')) throw new Error(`ramas: ${names}`);
   });
 
+  await step(page, 'un tag de Codeberg lleva su banderín en el grafo (ítem 349)', async () => {
+    await page.waitForFunction(() => [...document.querySelectorAll('.tag-text')].some((e) => e.textContent === 'v1.0'), null, { timeout: T(5000) });
+  });
+  await step(page, 'CI de Codeberg: cada rama lleva la marca del estado de su último commit, con una consulta por rama (ítem 233)', async () => {
+    await page.waitForSelector('#graph .h-ci.ci-success', { state: 'attached', timeout: T(15000) });
+    await page.waitForSelector('#graph .h-ci.ci-failure', { state: 'attached', timeout: T(15000) });
+    const n = cb.calls.filter((c) => c.endsWith('/status')).length;
+    if (n !== 2) throw new Error(`${n} consultas de estado para dos ramas`);
+  });
+
+  await step(page, 'la ficha de una rama de Codeberg dice la firma de su último commit, con el motivo de GitHub (ítem 247)', async () => {
+    const said = (await (await openBranchTip(page, '.tip-sig')).textContent()).trim();
+    if (!['✓ Firma verificada', '✗ Firma sin verificar (UNKNOWN_KEY)'].includes(said)) throw new Error(`dice «${said}»`);
+    if (cb.calls.some((c) => /verification=false/.test(c))) throw new Error('pidió los commits sin su firma');
+    await page.keyboard.press('Escape');
+  });
+
   // ítem 217: Codeberg no da las revisiones de sus PRs, así que la salud no parte el tiempo de ciclo en etapas y lo dice
   // (los 404 son los forks y las líneas por semana, que el GitHub simulado de Codeberg no sirve)
   await step(page, 'la salud dice que Codeberg no da revisiones para partir el tiempo de ciclo', async () => {
@@ -5028,6 +5626,26 @@ if (seccion('Codeberg'))
     await page.waitForSelector('#health[open] #hl-cycle', { timeout: T(5000) });
     const cycle = await page.evaluate(() => ({ text: document.querySelector('#hl-cycle-noreviews')?.textContent || '', stages: document.querySelectorAll('#hl-cycle .hl-line').length }));
     if (!/^Esta fuente no da las revisiones de sus pull requests/.test(cycle.text) || cycle.stages) throw new Error(`el tiempo de ciclo de Codeberg: ${JSON.stringify(cycle)}`);
+    await page.click('#health-close');
+    await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
+  }, { allow: /404/ });
+
+  await step(page, 'la salud de un repo de Codeberg trae sus lenguajes y sus descargas (ítem 345)', async () => {
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#health[open] #hl-downloads', { timeout: T(5000) });
+    const got = await page.evaluate(() => [document.querySelector('#hl-languages')?.textContent || '', document.querySelector('#hl-downloads a')?.href]);
+    if (!/Go.*75/.test(got[0]) || got[1] !== 'https://codeberg.org/ana/api/releases/tag/v1.0') throw new Error(JSON.stringify(got));
+  }, { allow: /404/ });
+  await step(page, 'la salud de un repo de Codeberg trae sus hitos, cada uno a su página, sin nombrar a GitHub (ítem 346)', async () => {
+    await page.waitForSelector('#hl-milestones a', { timeout: T(5000) });
+    const got = await page.evaluate(() => [document.querySelector('#hl-milestones a').href, document.querySelector('#hl-milestones-more')?.textContent]);
+    if (got[0] !== 'https://codeberg.org/ana/api/milestone/70' || got[1] !== '10 de 12 abiertos, primero los de fecha más cercana.') throw new Error(JSON.stringify(got));
+  }, { allow: /404/ });
+  await step(page, 'la salud de un repo de Codeberg lista sus issues para empezar, con el enlace a todos (ítem 347)', async () => {
+    await page.waitForSelector('#hl-starters a', { timeout: T(5000) });
+    const got = await page.evaluate(() => [document.querySelector('#hl-starters a').href, document.querySelector('#hl-starters bdi').textContent, document.querySelector('#hl-starters-all')?.href, document.querySelector('#hl-starters-all')?.textContent]);
+    if (got[0] !== 'https://codeberg.org/ana/api/issues/29' && got[0] !== 'https://codeberg.org/ana/api/issues/20') throw new Error(JSON.stringify(got));
+    if (!got[1].startsWith('<b>') || got[2] !== 'https://codeberg.org/ana/api/issues?state=open&labels=5' || got[3] !== 'Verlos todos') throw new Error(JSON.stringify(got));
     await page.click('#health-close');
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   }, { allow: /404/ });
@@ -5100,6 +5718,7 @@ function fakeBitbucket() {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
       if (p === '/repositories/ana/api') return route.fulfill(json({ slug: 'api', workspace: { slug: 'ana' }, mainbranch: { name: 'main' }, links: { html: { href: WEB } }, is_private: false, description: 'Un repo de Bitbucket' }));
       if (p === '/repositories/ana/api/refs/branches') return route.fulfill(json({ size: branches.size, values: [...branches].map(([name, hash]) => ({ name, target: { hash, date: commits.get(hash).date } })) }));
+      if (p === '/repositories/ana/api/refs/tags') return route.fulfill(json({ values: [{ name: 'v1.0-bitbucket', target: { hash: branches.get('main') } }] }));
       const log = p.match(/^\/repositories\/ana\/api\/commits\/(\w+)$/);
       if (log) return route.fulfill(json({ values: chain(log[1]).slice(0, Number(u.searchParams.get('pagelen') || 10)) }));
       if (p === '/repositories/ana/api/pullrequests') {
@@ -5216,6 +5835,7 @@ function fakeAzure() {
         const list = chain(u.searchParams.get('searchCriteria.itemVersion.version')).slice(0, Number(u.searchParams.get('searchCriteria.$top') || 100)).map(({ parents, ...c }) => c);
         return route.fulfill(json({ count: list.length, value: list }));
       }
+      if (p === `${REPO}/stats/branches`) return route.fulfill(json({ name: u.searchParams.get('name'), aheadCount: 2, behindCount: 0, isBaseVersion: false, commit: { commitId: branches.get(u.searchParams.get('name')) } })); // ítem 344
       const chg = p.match(/\/repositories\/api\/commits\/(\w+)\/changes$/);
       if (chg && commits.has(chg[1])) return route.fulfill(json({ changes: [{ changeType: 'edit', item: { path: '/src/azure-cambio.js' } }, { changeType: 'add', item: { path: '/docs/nuevo.md' } }], allChangesIncluded: true }));
       const one = p.match(/\/repositories\/api\/commits\/(\w+)$/);
@@ -5369,7 +5989,7 @@ function fakeHub() {
       auths.push(route.request().headers().authorization || null);
       calls.push(u.pathname + u.search);
       const p = u.pathname;
-      const rest = API.test(p) ? p.replace(API, '') : null;
+      const rest = API.test(p) && !/vencido/.test(route.request().headers().authorization || '') ? p.replace(API, '') : null;
       if (rest === '') return route.fulfill(json({ _id: 'x', id: 'ana/modelo', private: false }));
       if (rest === '/refs') return route.fulfill(json({ tags: [{ name: 'v1.0-hf', ref: 'refs/tags/v1.0-hf', targetCommit: tagged }], branches: [...branches].map(([name, targetCommit]) => ({ name, ref: `refs/heads/${name}`, targetCommit })), converts: [] }));
       const m = rest?.match(/^\/commits\/([^/]+)$/);
@@ -5443,9 +6063,143 @@ if (seccion('Hugging Face'))
     await page.press('#repo-input', 'Enter');
     await page.waitForSelector('#overlay[data-kind=error]:not([hidden])', { timeout: T(15000) });
     const text = await page.textContent('#overlay');
-    if (!text.includes('No se encontró ana/nada en Hugging Face. Solo se leen repos públicos, sin acceso restringido.')) throw new Error(`el aviso dice ${text}`);
-    if (await page.$('#overlay [data-ov=settings]')) throw new Error('ofrece abrir Ajustes, donde no hay nada del Hub que cambiar');
-    if (!(await page.$('#overlay [data-ov=retry].btn-primary'))) throw new Error('«Reintentar» no es la acción principal');
+    if (!text.includes('No se encontró ana/nada en Hugging Face. Si es privado o de acceso restringido, pon en Ajustes un token que lo vea.')) throw new Error(`el aviso dice ${text}`);
+    await page.click('#overlay [data-ov=settings]');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    const id = await page.evaluate(() => document.activeElement?.id);
+    if (id !== 'hf-token-input') throw new Error(`Ajustes se abre en ${id}, no en el token de Hugging Face`);
+    await page.keyboard.press('Escape');
+  }, { allow: /401/ });
+
+  await step(page, 'el token de Hugging Face de Ajustes va en cada consulta como Bearer, solo a huggingface.co, y si lo rechaza el aviso lo dice (ítem 235)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=huggingface:ana/modelo`);
+    await loaded(page);
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    await page.fill('#hf-token-input', 'hf_smoke0123');
+    const from = hf.auths.length;
+    await page.click('#settings-form button[type=submit]');
+    for (let i = 0; i < 100 && hf.auths.length === from; i++) await page.waitForTimeout(100);
+    await page.waitForFunction(() => document.querySelector('#overlay').hidden && document.querySelector('#repo-link')?.textContent === 'ana/modelo', null, { timeout: T(15000) });
+    const sent = hf.auths.slice(from);
+    if (!sent.length) throw new Error('al guardar el token no se reconectó el repo');
+    if (sent.some((a) => a !== 'Bearer hf_smoke0123')) throw new Error(`al Hub fue ${[...new Set(sent)]}`);
+    const saved = await page.evaluate(() => [localStorage.getItem('graphbranch:hfToken'), localStorage.getItem('graphbranch:token')]);
+    if (saved[0] !== JSON.stringify('hf_smoke0123') || saved[1] !== null) throw new Error(`se guardó ${saved}`);
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    await page.fill('#hf-token-input', 'hf_vencido');
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForSelector('#overlay[data-kind=error]:not([hidden])', { timeout: T(15000) });
+    const text = await page.textContent('#overlay');
+    if (!text.includes('El token de Hugging Face no es válido')) throw new Error(`el aviso dice ${text}`);
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    await page.click('#token-clear');
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#overlay').hidden && document.querySelector('#repo-link')?.textContent === 'ana/modelo', null, { timeout: T(15000) });
+    if (await page.evaluate(() => localStorage.getItem('graphbranch:hfToken'))) throw new Error('quitar el token no lo borró');
+  }, { allow: /401/ });
+  await page.context().close();
+}
+
+if (seccion('Perfiles'))
+{
+  // con el Hub simulado, y con un token de GitHub: si un perfil nuevo importara la cuenta, la consulta a api.github.com
+  // quedaría en los errores de la página
+  const hf = fakeHub();
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.route('https://huggingface.co/**', hf.handle);
+  const stored = (p) => p.evaluate(() => ({ repos: localStorage.getItem('graphbranch:repos'), profiles: JSON.parse(localStorage.getItem('graphbranch:profiles')) }));
+  const settings = async (p) => {
+    await p.click('#settings-btn');
+    await p.waitForSelector('#settings[open]', { timeout: T(3000) });
+  };
+
+  await step(page, 'crear un perfil en Ajustes guarda los repos de ahora en «Principal» y abre el nuevo vacío, sin importar la cuenta (ítem 215)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=huggingface:ana/modelo&repo=huggingface:datasets/ana/modelo`);
+    await loaded(page);
+    await page.evaluate(() => localStorage.setItem('graphbranch:token', JSON.stringify('ghp_smoke')));
+    await settings(page);
+    if (await page.locator('#profiles-list').isVisible()) throw new Error('hay una lista de perfiles sin haber creado ninguno');
+    await page.fill('#profile-name', '  ');
+    await page.click('#profile-add');
+    const vacio = await page.$eval('#profile-name', (n) => [n.validationMessage, document.activeElement === n]);
+    if (vacio.join() !== 'Escribe un nombre para el perfil.,true') throw new Error('sin nombre no dice qué falta: ' + vacio);
+    await page.fill('#profile-name', 'Trabajo');
+    if (await page.$eval('#profile-name', (n) => !n.checkValidity())) throw new Error('con el nombre puesto sigue el aviso');
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.press('#profile-name', 'Enter')]);
+    await loaded(page);
+    const url = new URL(page.url());
+    if (url.searchParams.has('repo') || url.searchParams.get('lang') !== 'es') throw new Error(`la dirección quedó en ${url.search}`);
+    const s = await stored(page);
+    if (s.repos !== null) throw new Error(`el perfil nuevo no está vacío: ${s.repos}`);
+    const [main, work] = s.profiles.list;
+    if (main.name !== 'Principal' || main.repos.length !== 2 || work.name !== 'Trabajo' || s.profiles.active !== work.id) throw new Error(`se guardó ${JSON.stringify(s.profiles)}`);
+    if (JSON.stringify(s.profiles).includes('ghp_')) throw new Error('un token entró en los perfiles');
+    // desde aquí, la cuenta ya importada: el principal, que sí la importa, no consulta GitHub
+    await page.evaluate(() => localStorage.setItem('graphbranch:mine', JSON.stringify({ owners: [] })));
+  });
+
+  await step(page, 'cada perfil abre sus propias pestañas, desde Ajustes y desde la paleta de comandos', async () => {
+    await page.fill('#repo-input', 'huggingface:spaces/ana/otro');
+    await page.press('#repo-input', 'Enter');
+    await page.waitForFunction(() => /spaces/.test(localStorage.getItem('graphbranch:repos') || ''), null, { timeout: T(15000) });
+    await settings(page);
+    const rows = await page.$$eval('#profiles-list li', (ls) => ls.map((l) => `${l.querySelector('input').value}:${[...l.querySelectorAll('button')].map((b) => b.textContent + (b.disabled ? '*' : '')).join(',')}`).join(' '));
+    if (rows !== 'Principal:Usar Trabajo:En uso*') throw new Error(`las filas dicen ${rows}`);
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.click('#profiles-list li:first-child .profile-use')]);
+    await loaded(page);
+    const got = (await stored(page)).repos;
+    if (got !== '["huggingface:ana/modelo","huggingface:datasets/ana/modelo"]') throw new Error(`volvió con ${got}`);
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 2, null, { timeout: T(5000) });
+    await page.keyboard.press('Control+k');
+    await page.fill('#cmdk-input', 'perfil trab');
+    if ((await page.textContent('#cmdk-list .ck-opt')) !== 'Perfil: Trabajo') throw new Error('la paleta no ofrece el otro perfil');
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.keyboard.press('Enter')]);
+    await page.waitForSelector('#settings-btn', { timeout: T(15000) });
+    await page.waitForFunction(() => localStorage.getItem('graphbranch:repos') === '["huggingface:spaces/ana/otro"]', null, { timeout: T(5000) });
+  }, { allow: /401/ });
+
+  await step(page, 'con dos ventanas, la que quedó en el perfil anterior no le escribe sus repos al nuevo, y lo dice', async () => {
+    const other = await page.context().newPage();
+    await other.route('https://huggingface.co/**', hf.handle);
+    await other.route('https://api.github.com/**', (r) => (page.errors.push(`se consultó ${r.request().url()}`), r.abort()));
+    await other.goto(`${base}/index.html?lang=es`);
+    await other.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'spaces/ana/otro', null, { timeout: T(15000) });
+    await settings(page);
+    await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.click('#profiles-list li:first-child .profile-use')]);
+    await loaded(page);
+    await other.waitForFunction(() => /Se cambió de perfil en otra ventana/.test(document.body.textContent) && !new URL(location.href).searchParams.has('repo'), null, { timeout: T(5000) });
+    await other.fill('#repo-input', 'huggingface:ana/modelo');
+    await other.press('#repo-input', 'Enter');
+    await other.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'ana/modelo', null, { timeout: T(15000) });
+    const s = await stored(page);
+    if (s.repos !== '["huggingface:ana/modelo","huggingface:datasets/ana/modelo"]') throw new Error(`la otra ventana escribió ${s.repos}`);
+    if (s.profiles.list[1].repos.join() !== 'huggingface:spaces/ana/otro') throw new Error(`Trabajo quedó en ${s.profiles.list[1].repos}`);
+    await other.reload();
+    await other.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 2, null, { timeout: T(15000) });
+    await other.close();
+  }, { allow: /401/ });
+
+  await step(page, 'el nombre se cambia en su fila, y al quitar el que sobra el principal sigue guardando lo que se sigue', async () => {
+    await settings(page);
+    await page.fill('#profiles-list li:last-child .profile-rename', 'Oficina');
+    await page.press('#profiles-list li:last-child .profile-rename', 'Enter');
+    if (!(await page.locator('#settings').evaluate((d) => d.open))) throw new Error('Intro en el nombre guardó Ajustes');
+    if ((await stored(page)).profiles.list[1].name !== 'Oficina') throw new Error('el nombre no se guardó');
+    let asked = '';
+    page.once('dialog', (d) => ((asked = d.message()), d.accept()));
+    await page.click('#profiles-list li:last-child .profile-remove');
+    if (!asked.includes('Oficina')) throw new Error(`preguntó «${asked}»`);
+    const s = await stored(page);
+    if (s.profiles.list.length !== 1 || !/datasets/.test(s.repos)) throw new Error(`quedó ${JSON.stringify(s)}`);
+    await page.click('#settings-cancel');
+    await page.fill('#repo-input', 'huggingface:spaces/ana/otro');
+    await page.press('#repo-input', 'Enter');
+    await page.waitForFunction(() => /spaces/.test(localStorage.getItem('graphbranch:repos') || ''), null, { timeout: T(15000) });
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 3, null, { timeout: T(15000) });
   }, { allow: /401/ });
   await page.context().close();
 }
@@ -5810,6 +6564,43 @@ if (seccion('Diagrama Mermaid'))
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.__copied.length === 2, null, { timeout: T(3000) });
   });
+  await step(page, 'commits en CSV: la vista de texto guarda los que dejan los filtros, y la paleta de comandos tiene la acción', async () => {
+    const filas = async (dl) => {
+      const name = dl.suggestedFilename();
+      if (!/^graphbranch-demo-commits-\d{4}-\d\d-\d\d-\d{4}\.csv$/.test(name)) throw new Error(`nombre inesperado: ${name}`);
+      const body = (await readFile(await dl.path(), 'utf8')).toString();
+      if (!body.startsWith('\ufeffsha,date,author,branch,parents,title\r\n') || !body.endsWith('\r\n')) throw new Error('el .csv no empieza con su cabecera: ' + JSON.stringify(body.slice(0, 80)));
+      return { name, rows: body.split('\r\n').slice(1, -1) };
+    };
+    await page.click('#textview-btn');
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#textview-csv')]);
+    const todo = await filas(dl);
+    if (todo.rows.length < 20 || !todo.rows.every((r) => /^[0-9a-f]{40},\d{4}-\d\d-\d\dT[\d:.]+Z,/.test(r))) throw new Error(`faltan filas, o las hay sin sha o sin fecha (${todo.rows.length})`);
+    const note = await page.textContent('#textview-csv-note');
+    if (!note.startsWith('Commits guardados (') || !note.endsWith(todo.name)) throw new Error('no dice qué guardó: ' + note);
+    const [gv] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#textview-dot')]);
+    const dot = (await readFile(await gv.path(), 'utf8')).toString();
+    if (!/^graphbranch-demo-graphviz-[\d-]+\.gv$/.test(gv.suggestedFilename()) || !dot.startsWith('digraph GraphBranch {') || !dot.includes('"branch:main" -> ')) throw new Error('el .gv no trae el grafo: ' + gv.suggestedFilename());
+    // con una sola rama a la vista, solo los commits de su historia; desde la paleta, el aviso sale sobre el grafo
+    await page.goto(`${base}/index.html?lang=es&view=2d&solo=main`);
+    await loaded(page);
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('#cmdk[open]', { timeout: T(3000) });
+    await page.fill('#cmdk-input', 'csv');
+    const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.keyboard.press('Enter')]);
+    const otra = await filas(dl2);
+    const ramas = new Set(otra.rows.map((r) => r.split(',')[3]));
+    const padres = new Map(otra.rows.map((r) => [r.slice(0, 40), r.split(',')[4].split(' ').filter(Boolean)]));
+    const alcanza = new Set();
+    for (const cola = [otra.rows.find((r) => r.split(',')[3] === 'main')?.slice(0, 40)]; cola.length; ) {
+      const sha = cola.pop();
+      if (alcanza.has(sha) || !padres.has(sha)) continue;
+      alcanza.add(sha);
+      cola.push(...padres.get(sha));
+    }
+    if ([...ramas].some((b) => b && b !== 'main') || !alcanza.size || alcanza.size !== otra.rows.length) throw new Error(`con solo main salen ${otra.rows.length} commits y desde su punta se llega a ${alcanza.size}: ${[...ramas].join(', ')}`);
+    await page.waitForFunction((n) => document.querySelector('#snap-note').textContent.endsWith(n), otra.name, { timeout: T(3000) });
+  });
   await page.context().close();
 }
 
@@ -5934,10 +6725,22 @@ if (seccion('Fijar una rama con el teclado'))
 {
   const gh = fakeGitHub();
   gh.repo('o/f');
+  gh.push('o/f', 'feat', 'lo de antes');
   gh.push('o/f', 'feat', 'una rama para fijar');
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   await page.unroute('https://api.github.com/**');
   await page.route('https://api.github.com/**', gh.handle);
+  // las reglas de main (ítem 261), desde antes de la primera ficha: la fuente las recuerda 15 minutos
+  const reglas = [];
+  await page.route('**/repos/o/f/rules/branches/**', (route) => {
+    reglas.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([
+      { type: 'pull_request', parameters: { required_approving_review_count: 2 } },
+      { type: 'required_status_checks', parameters: { required_status_checks: ['<img src=x>', 'lint', 'e2e', 'docs'].map((context) => ({ context })) } },
+      { type: 'non_fast_forward' },
+      { type: 'commit_message_pattern', parameters: { operator: 'starts_with', pattern: 'x' } },
+    ]) });
+  });
   await step(page, 'el botón Fijar de la ficha conserva el foco', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/f`);
     await loaded(page);
@@ -6025,9 +6828,402 @@ if (seccion('Fijar una rama con el teclado'))
     const back = await where();
     if (!back.head) throw new Error(`${view}: tras Esc, el foco quedó en ${back.tag}`);
   };
+  await step(page, 'en una pantalla baja la ficha cabe en el grafo, sus botones se ven iguales y se llega al último', async () => {
+    const vistas = [['2d', '#graph', '#graph svg .head[role=button]']];
+    if (await page.locator('#graph3d canvas').count()) vistas.push(['3d', '#graph3d', '#graph3d .g3-head']);
+    try {
+      for (const [vista, raiz, etiqueta] of vistas) {
+        await page.keyboard.press('Escape');
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.click(`#view-${vista}`);
+        const head = await page.waitForSelector(etiqueta, { timeout: T(10000) });
+        await head.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForSelector(`${raiz} .tip.pinned:not([hidden]) .tip-solo`, { timeout: T(5000) });
+        // la ventana se achica con la ficha abierta: se vuelve a medir y a poner
+        await page.setViewportSize({ width: 320, height: 640 });
+        const mide = () => page.evaluate((donde) => {
+          const tip = document.querySelector(`${donde} .tip.pinned:not([hidden])`);
+          if (!tip) return { dentro: false, sin: 'ficha' };
+          const caja = tip.offsetParent.getBoundingClientRect();
+          const b = tip.getBoundingClientRect();
+          return { dentro: b.top >= caja.top - 1 && b.bottom <= caja.bottom + 1, alto: Math.round(b.height), caja: Math.round(caja.height), recorre: tip.scrollHeight > tip.clientHeight };
+        }, raiz);
+        let r = await mide();
+        for (let i = 0; i < 30 && !(r.dentro && r.recorre); i++) {
+          await page.waitForTimeout(100);
+          r = await mide();
+        }
+        if (!r.dentro || !r.recorre) throw new Error(`${vista}: la ficha no cabe en el grafo: ${JSON.stringify(r)}`);
+        const ultimo = await page.evaluate((donde) => {
+          const tip = document.querySelector(`${donde} .tip.pinned:not([hidden])`);
+          const botones = [...tip.querySelectorAll('.tip-actions button')];
+          const el = botones[botones.length - 1];
+          el.scrollIntoView({ block: 'nearest' });
+          const c = el.getBoundingClientRect();
+          return { toca: el.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)), iguales: getComputedStyle(tip.querySelector('.tip-diff')).borderRadius === getComputedStyle(tip.querySelector('.tip-copylink')).borderRadius };
+        }, raiz);
+        if (!ultimo.toca || !ultimo.iguales) throw new Error(`${vista}: ${JSON.stringify(ultimo)}`);
+        // la ficha es siempre el mismo elemento: cerrada abajo, la que sigue se abre por arriba
+        await page.keyboard.press('Escape');
+        const arriba = await page.evaluate((s) => {
+          const h = [...document.querySelectorAll(s)].find((x) => x.checkVisibility?.() ?? true);
+          h.focus();
+          if (h instanceof HTMLElement) h.click();
+          else h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          const tip = document.querySelector(`${s.split(' ')[0]} .tip`);
+          return tip.hidden ? 'cerrada' : tip.scrollTop;
+        }, etiqueta);
+        if (arriba !== 0) throw new Error(`${vista}: la ficha se abrió desplazada: ${arriba}`);
+      }
+    } finally {
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.click('#view-2d');
+    }
+  });
+
   await step(page, 'Enter en una etiqueta lleva el foco a su ficha (2D), y Esc lo devuelve', () => focusRoundTrip('2d', '#graph svg .head[role=button]'));
-  if (await page.locator('#graph3d canvas').count())
+  if (await page.locator('#graph3d canvas').count()) {
     await step(page, 'Enter en una etiqueta lleva el foco a su ficha (3D), y Esc lo devuelve', () => focusRoundTrip('3d', '#graph3d .g3-head'));
+    await step(page, 'por delante y por detrás (ítem 260) y qué protege la rama por defecto (ítem 261): en la ficha 3D, con lo que dice GitHub y sin preguntar dos veces', async () => {
+      const asked = [];
+      let falla = false;
+      const responder = (route) => {
+        asked.push(route.request().url());
+        // sin las cuentas también es un fallo, y no deja un error de red en la consola
+        if (falla) return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ahead_by: 312, behind_by: 45, commits: [] }) });
+      };
+      await page.route('**/repos/o/f/compare/**', responder);
+      try {
+        await page.waitForSelector('#graph3d .g3-head:not(.default)', { state: 'attached', timeout: T(5000) });
+        await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+        await page.waitForTimeout(300);
+        if (asked.length || (await page.$('#graph3d .tip-ahead'))) throw new Error('al pasar el puntero, sin abrir la ficha, ya compara');
+        await page.waitForSelector('#graph3d .g3-head.default', { state: 'attached', timeout: T(5000) });
+        await page.$eval('#graph3d .g3-head.default', (h) => h.click());
+        const deMain = await page.evaluate(() => ({ ficha: !!document.querySelector('#graph3d .tip:not([hidden]) .tip-actions'), linea: !!document.querySelector('#graph3d .tip-ahead') }));
+        // qué protege la rama por defecto (ítem 261): en palabras, con los nombres de los checks escapados
+        await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-rules')?.textContent === 'Protegida: pide un PR con aprobaciones: 2 · checks obligatorios: <img src=x>, lint, e2e +1 · sin force-push', null, { timeout: T(3000) }).catch(async () => {
+          throw new Error(`las reglas de main: «${await page.evaluate(() => document.querySelector('#graph3d .tip-rules')?.textContent)}»`);
+        });
+        const antes = reglas.length;
+        await page.keyboard.press('Escape');
+        await page.$eval('#graph3d .g3-head.default', (h) => h.click());
+        await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-rules')?.textContent, null, { timeout: T(3000) });
+        if (reglas.length !== antes || reglas.some((r) => r !== '/repos/o/f/rules/branches/main')) throw new Error(`consultas de las reglas: ${reglas}`);
+        if (!deMain.ficha || deMain.linea || asked.length) throw new Error(`la ficha de main: ${JSON.stringify(deMain)}, ${asked.length} consultas`);
+        await page.keyboard.press('Escape');
+        // un fallo se dice en la ficha y no queda guardado: la siguiente vez se pregunta de nuevo
+        falla = true;
+        await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.click());
+        await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-ahead')?.textContent === GB.i18n.t('tip.aheadFail'), null, { timeout: T(8000) });
+        await page.keyboard.press('Escape');
+        falla = false;
+        asked.length = 0;
+        for (let i = 0; i < 2; i++) {
+          await page.$eval('#graph3d .g3-head:not(.default)', (h) => h.click());
+          await page.waitForFunction(() => document.querySelector('#graph3d .tip:not([hidden]) .tip-ahead')?.textContent === 'Frente a main: 312 por delante · 45 por detrás', null, { timeout: T(3000) }).catch(async () => {
+            throw new Error(`la ficha 3D dice «${await page.evaluate(() => document.querySelector('#graph3d .tip')?.textContent.replace(/\s+/g, ' ').trim())}»`);
+          });
+          await page.keyboard.press('Escape');
+        }
+      } finally {
+        await page.unroute('**/repos/o/f/compare/**', responder);
+      }
+      if (asked.length !== 1) throw new Error(`abrir dos veces la misma ficha preguntó ${asked.length} veces: ${asked.join(' ')}`);
+    });
+  }
+  await step(page, 'clonar o abrir en otro programa (ítem 266): la dirección, el comando y los enlaces, y el git switch de una rama', async () => {
+    await page.evaluate(() => {
+      window.__copiado = [];
+      window.__niega = false;
+      const clip = { writeText: async (x) => (window.__niega ? Promise.reject(new Error('no')) : void window.__copiado.push(x)) };
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => clip });
+    });
+    await clickMas(page, '#clone-btn');
+    await page.waitForSelector('#clone[open]', { timeout: T(3000) });
+    await page.click('#cl-url-copy');
+    await page.click('#cl-cmd-copy');
+    await page.waitForFunction(() => window.__copiado.length === 2 && document.querySelector('#cl-out').textContent, null, { timeout: T(3000) });
+    const d = await page.evaluate(() => ({ copiado: window.__copiado.splice(0), hrefs: [...document.querySelectorAll('#cl-links a')].map((x) => x.getAttribute('href')), sobra: document.querySelector('#clone').scrollWidth - document.querySelector('#clone').clientWidth }));
+    if (d.copiado.join(' | ') !== 'https://github.com/o/f.git | git clone https://github.com/o/f.git') throw new Error('copió ' + d.copiado.join(' | '));
+    if (d.hrefs.length !== 3 || d.hrefs.some((h) => !h.endsWith('https%3A%2F%2Fgithub.com%2Fo%2Ff.git'))) throw new Error('los enlaces: ' + d.hrefs.join(' '));
+    if (d.sobra > 0) throw new Error(`el diálogo se desborda ${d.sobra} px`);
+    await page.evaluate(() => (window.__niega = true)); // sin permiso del portapapeles, el campo queda seleccionado
+    await page.click('#cl-cmd-copy');
+    await page.waitForFunction(() => { const i = document.activeElement; return i?.id === 'cl-cmd' && i.selectionEnd - i.selectionStart === i.value.length && document.querySelector('#cl-out').textContent === GB.i18n.t('clone.copyFail'); }, null, { timeout: T(3000) });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#clone:not([open])', { state: 'attached', timeout: T(3000) });
+    await page.click('#view-2d');
+    await openBranchTip(page, '.tip-switch');
+    await page.click('#graph .tip .tip-switch'); // sin permiso, la nota da el comando
+    await page.waitForFunction(() => /^git fetch origin && git switch \S+$/.test(document.querySelector('#graph .tip .tip-switch + [role=status] code')?.textContent || ''), null, { timeout: T(3000) });
+    await page.evaluate(() => (window.__niega = false));
+    await page.click('#graph .tip .tip-switch');
+    await page.waitForFunction(() => window.__copiado.length === 1, null, { timeout: T(3000) });
+    const [cmd, rama] = await page.evaluate(() => [window.__copiado[0], document.querySelector('#graph .tip .tip-switch').dataset.branch]);
+    if (cmd !== `git fetch origin && git switch ${rama}`) throw new Error('copió ' + cmd);
+    const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
+    if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
+    const web = await page.evaluate(() => { const a = document.querySelector('#graph .tip .tip-webeditor'); return [a?.getAttribute('href'), a?.target, a?.rel]; }); // ítem 327: su PR, o el repo si es la rama por defecto
+    // ítem 331: la rama con un commit propio y sin PR enlaza a la página que lo abre; la por defecto, no
+    const pr = await page.evaluate(async () => {
+      const out = {};
+      for (const h of document.querySelectorAll('#graph svg .head[role=button]')) {
+        h.focus();
+        h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        const a = document.querySelector('#graph .tip .tip-openpr');
+        out[document.querySelector('#graph .tip .tip-switch')?.dataset.branch] = a && [a.getAttribute('href'), a.target, a.rel, a.title].join(' | ');
+      }
+      return out;
+    });
+    if (pr.main !== null || !/^https:\/\/github\.com\/o\/f\/compare\/main\.\.\.feat\?quick_pull=1 \| _blank \| noopener noreferrer \| \S/.test(pr.feat || '')) throw new Error('el enlace para abrir el pull request: ' + JSON.stringify(pr));
+    // y si GitHub dice que no tiene nada por delante (se fusionó antes de lo cargado), el enlace se va
+    const queda = await page.evaluate(async () => {
+      const h = [...document.querySelectorAll('#graph svg .head[role=button]')].find((x) => !/main/.test(x.getAttribute('aria-label')));
+      h.focus();
+      h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const tip = document.querySelector('#graph .tip');
+      const antes = !!tip.querySelector('.tip-openpr');
+      await GB.graphShared.fillAhead({ tip, placeTip() {} }, async () => ({ base: 'main', ahead: 0, behind: 9 }));
+      return [antes, !!tip.querySelector('.tip-openpr')].join();
+    });
+    if (queda !== 'true,false') throw new Error('sin nada por delante, el enlace al pull request: ' + queda);
+    if (web.join(' ') !== (rama === 'main' ? 'https://github.dev/o/f _blank noopener noreferrer' : '  ')) throw new Error(`el enlace a github.dev de ${rama}: ` + JSON.stringify(web));
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'un commit como parche (ítem 323): el botón de sus cambios baja lo que da GitHub, y un fallo se dice', async () => {
+    let falla = false;
+    const parche = `From ${'a'.repeat(40)} Mon Sep 17 00:00:00 2001\nSubject: [PATCH] ñ\n`;
+    const ruta = /\/repos\/o\/f\/commits\/[^/?]+$/;
+    const responde = (r) => {
+      const h = { 'access-control-allow-origin': '*' };
+      if (!/patch/.test(r.request().headers().accept || '')) return r.fulfill({ contentType: 'application/json', headers: h, body: '{"files":[]}' });
+      return r.fulfill(falla ? { contentType: 'text/plain', headers: h, body: 'cortado' } : { contentType: 'text/plain', headers: h, body: parche });
+    };
+    await page.route(ruta, responde);
+    try {
+      const btn = await openBranchTip(page, '.tip-diff');
+      await btn.click();
+      const guardar = await page.waitForSelector('#diff-panel .df-patch', { timeout: T(5000) });
+      const [baja] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), guardar.click()]);
+      if (!/^graphbranch-f-[0-9a-f]{7}-[\d-]+\.patch$/.test(baja.suggestedFilename())) throw new Error('se llama ' + baja.suggestedFilename());
+      const texto = readFileSync(await baja.path(), 'utf8');
+      if (texto !== parche) throw new Error('bajó ' + JSON.stringify(texto));
+      await page.waitForFunction(() => document.querySelector('.df-patchout').textContent === GB.i18n.t('diff.patchDone'), null, { timeout: T(3000) });
+      // J y K rehacen el encabezado: el foco sigue en el botón (o en el título), dentro del panel
+      await guardar.focus();
+      await page.keyboard.press('j');
+      await page.waitForFunction((b) => !b.isConnected, guardar, { timeout: T(3000) });
+      if (!(await page.evaluate(() => document.querySelector('#diff-panel').contains(document.activeElement)))) throw new Error('al pasar de commit con el foco en el botón, el foco se fue del panel');
+      falla = true;
+      await page.click('#diff-panel .df-patch');
+      await page.waitForFunction(() => /api\.github\.com/.test(document.querySelector('.df-patchout').textContent), null, { timeout: T(3000) });
+    } finally {
+      await page.unroute(ruta, responde);
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => document.querySelector('#diff-panel:not([hidden]) .df-close')?.click());
+      await page.keyboard.press('Escape');
+    }
+  });
+  await step(page, 'compartir el repo con otra app (ítem 325): sale solo donde hay hoja de compartir, le da la dirección, cancelar no es un error y un fallo se dice', async () => {
+    const abre = async () => {
+      await clickMas(page, '#qr-btn');
+      await page.waitForSelector('#qr[open]', { timeout: T(3000) });
+      return page.$eval('#qr-share', (b) => b.hidden);
+    };
+    const hoja = (share, canShare) => page.evaluate(([s, c]) => {
+      window.__hoja = [];
+      const poner = (k, value) => Object.defineProperty(navigator, k, { configurable: true, value });
+      poner('share', s === null ? undefined : async (d) => {
+        window.__hoja.push(d);
+        if (s) throw new DOMException('no', s);
+      });
+      poner('canShare', c === null ? undefined : () => c);
+    }, [share, canShare]);
+    try {
+      for (const [share, puede] of [[null, null], ['', false]]) {
+        await hoja(share, puede);
+        if (!(await abre())) throw new Error('ofrece compartir donde el navegador no puede');
+        await page.keyboard.press('Escape');
+      }
+      for (const [share, dice] of [['', ''], ['AbortError', ''], ['NotAllowedError', 'qr.shareFail']]) {
+        await hoja(share, true);
+        if (await abre()) throw new Error('no ofrece compartir');
+        await page.click('#qr-share');
+        await page.waitForFunction((k) => window.__hoja.length === 1 && document.querySelector('#qr-out').textContent === (k ? GB.i18n.t(k) : ''), dice, { timeout: T(3000) });
+        const d = await page.evaluate(() => window.__hoja[0]);
+        if (d.url !== 'https://bfigueroa99.github.io/GraphBranch/?repo=o%2Ff' || d.title !== 'o/f · GraphBranch') throw new Error('compartió ' + JSON.stringify(d));
+        await page.keyboard.press('Escape');
+      }
+    } finally {
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => { delete navigator.share; delete navigator.canShare; });
+    }
+  });
+  await step(page, 'el código QR del repo a la vista (ítem 311): lleva a la web aunque la página esté en localhost, se lee sobre blanco y cabe en un teléfono', async () => {
+    const antes = page.viewportSize();
+    await clickMas(page, '#qr-btn');
+    await page.waitForSelector('#qr[open]', { timeout: T(3000) });
+    try {
+      // ítem 364: la insignia para el README lleva a la misma dirección, y su botón la copia
+      const chapa = await page.evaluate(() => [document.querySelector('#qr-badge').value, GB.qr.badge(document.querySelector('#qr-url').value)]);
+      if (chapa[0] !== chapa[1] || !chapa[0].startsWith('[![')) throw new Error('la insignia para el README: ' + chapa.join(' · '));
+      await page.click('#qr-badge-copy');
+      if ((await page.evaluate(() => window.__copiado.at(-1))) !== chapa[0]) throw new Error('el botón no copió la insignia');
+      await page.click('#qr-url-copy');
+      await page.waitForFunction(() => document.querySelector('#qr-out').textContent === GB.i18n.t('digest.copied'), null, { timeout: T(3000) });
+      const ver = () => page.evaluate(() => {
+        const svg = document.querySelector('#qr-code');
+        const caja = svg.getBoundingClientRect();
+        return { nombre: document.querySelector('#qr-name').textContent, copiado: window.__copiado.at(-1), url: document.querySelector('#qr-url').value, igual: svg.querySelector('path').getAttribute('d') === GB.qr.path(GB.qr.matrix(document.querySelector('#qr-url').value)), margen: svg.viewBox.baseVal.width - GB.qr.matrix(document.querySelector('#qr-url').value).length === 8, fondo: getComputedStyle(svg).backgroundColor, tinta: getComputedStyle(svg).fill, ancho: caja.width, alto: caja.height, sobra: document.querySelector('#qr').scrollWidth - document.querySelector('#qr').clientWidth };
+      });
+      const d = await ver();
+      if (d.url !== 'https://bfigueroa99.github.io/GraphBranch/?repo=o%2Ff' || d.copiado !== d.url) throw new Error(`el QR lleva a ${d.url} y copió ${d.copiado}`);
+      if (d.nombre !== 'o/f') throw new Error(`el diálogo dice que es de «${d.nombre}»`);
+      if (!d.igual || !d.margen) throw new Error('el dibujo no es el de la dirección que se lee debajo');
+      if (d.fondo !== 'rgb(255, 255, 255)' || d.tinta !== 'rgb(0, 0, 0)') throw new Error(`el QR se dibuja ${d.tinta} sobre ${d.fondo}`);
+      await page.setViewportSize({ width: 320, height: 640 });
+      const m = await ver();
+      if (m.ancho < 200 || Math.abs(m.ancho - m.alto) > 1 || m.sobra > 0) throw new Error(`a 320 px mide ${m.ancho}×${m.alto} y sobran ${m.sobra} px`);
+    } finally {
+      await page.setViewportSize(antes);
+      await page.keyboard.press('Escape');
+    }
+  });
+  await step(page, '«Traducir» en la ficha de un commit (ítem 320): sale solo si el navegador trae traductor, dice la traducción como texto y sigue ahí al rehacer la ficha', async () => {
+    await page.evaluate(() => {
+      window.__antes = [window.Translator, window.LanguageDetector];
+      window.Translator = window.LanguageDetector = undefined;
+    });
+    try {
+      await openBranchTip(page, '.tip-copylink');
+      if (await page.$('#graph .tip .tip-translate')) throw new Error('ofrece traducir sin traductor');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => {
+        window.LanguageDetector = { create: async () => ({ detect: async () => [{ detectedLanguage: 'en', confidence: 0.99 }] }) };
+        window.Translator = { availability: async () => 'available', create: async () => ({ translate: async (t) => `<b>traducido</b> ${t}` }) };
+      });
+      await openBranchTip(page, '.tip-translate');
+      await page.click('#graph .tip .tip-translate');
+      const lee = () =>
+        page.waitForFunction(() => {
+          const n = document.querySelector('#graph .tip .tip-translate + [role=status]');
+          return /traducido/.test(n?.textContent) && { texto: n.textContent, html: n.children.length, original: n.closest('.tip').querySelector('.tip-msg').textContent };
+        }, null, { timeout: T(3000) }).then((h) => h.jsonValue());
+      const nota = await lee();
+      if (nota.html || !nota.texto.includes('<b>traducido</b>') || /traducido/.test(nota.original)) throw new Error('la traducción: ' + JSON.stringify(nota));
+      await page.keyboard.press('Escape');
+      await openBranchTip(page, '.tip-translate');
+      if ((await lee()).texto !== nota.texto) throw new Error('al volver a abrir la ficha se perdió la traducción');
+      await page.keyboard.press('Escape');
+      await page.click('#view-3d'); // la misma ficha, con sus botones conectados aparte
+      await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) });
+      await page.focus('#graph3d .g3-head');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#graph3d .tip .tip-translate', { timeout: T(5000) });
+      await page.evaluate(() => document.querySelector('#graph3d .tip .tip-translate').click());
+      await page.waitForFunction(() => /traducido/.test(document.querySelector('#graph3d .tip .tip-translate + [role=status]')?.textContent), null, { timeout: T(5000) });
+      await page.keyboard.press('Escape');
+      await page.click('#view-2d');
+    } finally {
+      await page.evaluate(() => ([window.Translator, window.LanguageDetector] = window.__antes));
+    }
+  });
+  await step(page, 'el enlace a un commit (ítem 269): la ficha lo copia, abrirlo deja ese commit a la vista con su ficha, en 2D y en 3D, y uno que no está lo dice', async () => {
+    await page.evaluate(() => (window.__copiado = []));
+    await openBranchTip(page, '.tip-copylink');
+    await page.click('#graph .tip .tip-copylink');
+    await page.waitForFunction(() => window.__copiado.length === 1 && document.querySelector('#graph .tip .tip-copylink + [role=status]').textContent, null, { timeout: T(3000) });
+    const [enlace, sha] = await page.evaluate(() => [window.__copiado[0], document.querySelector('#graph .tip .tip-copylink').dataset.sha]);
+    if (enlace !== `${base}/index.html?repo=o%2Ff&commit=${sha}`) throw new Error('copió ' + enlace);
+    for (const [vista, boton] of [['#graph', '#view-2d'], ['#graph3d', '#view-3d']]) {
+      await page.click(boton); // la vista se recuerda
+      await page.goto(`${enlace.replace(sha, sha.slice(0, 7))}&lang=es`);
+      await loaded(page);
+      const v = await page.waitForFunction((s) => {
+        const tip = document.querySelector(`${s} .tip.pinned:not([hidden])`);
+        return tip && { sha: tip.querySelector('.tip-copylink')?.dataset.sha, foco: tip === document.activeElement };
+      }, vista, { timeout: T(15000) }).then((h) => h.jsonValue()).catch(() => null);
+      if (v?.sha !== sha || !v.foco) throw new Error(`${vista}: el enlace dejó ${JSON.stringify(v)} y era ${sha}`);
+    }
+    await page.click('#view-2d');
+    await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=0000000`);
+    await loaded(page);
+    await page.waitForFunction(() => /El commit 0000000 del enlace no está a la vista/.test(document.querySelector('#toasts')?.textContent || ''), null, { timeout: T(15000) }).catch(() => {
+      throw new Error('no avisó que el commit del enlace no está');
+    });
+    if (await page.$('#graph .tip.pinned:not([hidden])')) throw new Error('abrió la ficha de otro commit');
+    gh.repo('o/otro');
+    // con la vista conjunta recordada, el enlace muestra el commit con todas las acciones de su ficha, y lo recordado queda
+    await page.evaluate(() => localStorage.setItem('graphbranch:all', 'true'));
+    await page.goto(`${base}/index.html?lang=es&repo=o/f&repo=o/otro&commit=${sha}`);
+    await loaded(page);
+    await page.waitForSelector('#graph .tip.pinned:not([hidden]) .tip-copylink', { timeout: T(15000) }).catch(() => {
+      throw new Error('con «Todos» recordado, el enlace no abrió la ficha con sus acciones');
+    });
+    // en la extensión de VS Code la dirección de la página lleva la clave de su servidor local: se copia la de la web
+    await page.evaluate(() => { window.__copiado = []; window.__niega = false; window.GBSessionSecrets = true; Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ writeText: async (x) => void window.__copiado.push(x) }) }); });
+    await page.click('#graph .tip .tip-copylink');
+    await page.waitForFunction(() => window.__copiado.length === 1, null, { timeout: T(3000) });
+    const web = await page.evaluate(() => { delete window.GBSessionSecrets; return window.__copiado[0]; });
+    if (web !== `https://bfigueroa99.github.io/GraphBranch/?repo=o%2Ff&commit=${sha}`) throw new Error('en VS Code copió ' + web);
+    // al pasar a otro repo, el commit sale de la dirección y no se busca ahí
+    await page.click('#repo-tabs .rt:last-of-type .rt-main');
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has('commit'), null, { timeout: T(5000) });
+    const st = await page.evaluate(() => ({ all: localStorage.getItem('graphbranch:all'), aviso: document.querySelector('#toasts').textContent }));
+    if (st.all !== 'true' || /no está a la vista/.test(st.aviso)) throw new Error('después del enlace: ' + JSON.stringify(st));
+    await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
+  });
+  await step(page, 'en qué versión salió un commit (ítem 324): la ficha dice el tag que lo incluye, o que ninguno, en 2D y en 3D', async () => {
+    await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
+    const repo = gh.repo('o/f');
+    const id = repo.branches.get('main');
+    const padre = repo.commits.get(id).parents[0].sha;
+    try {
+      for (const [tag, ver, boton, vista, want] of [[id, padre, '#view-2d', '#graph', 'Publicado en v9<b>.0'], [padre, id, '#view-3d', '#graph3d', 'Ningún tag cargado lo incluye']]) {
+        repo.tags = [{ name: 'v9<b>.0', commit: { sha: tag } }];
+        await page.goto(`${base}/index.html?lang=es&repo=o/f`);
+        await loaded(page);
+        await page.click(boton);
+        await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=${ver}`);
+        await loaded(page);
+        const dice = await page.waitForSelector(`${vista} .tip.pinned:not([hidden]) .tip-release`, { timeout: T(15000) }).then((x) => x.textContent(), () => null);
+        if (dice?.replace(/[\u2068\u2069]/g, '') !== want) throw new Error(`${vista}: la ficha dice ${JSON.stringify(dice)}`);
+      }
+    } finally {
+      delete repo.tags;
+      await page.click('#view-2d');
+    }
+  });
+  await step(page, 'los coautores de un commit (ítem 307): la ficha los nombra en 2D y en 3D, sin el agente ni el correo, y @nombre lo encuentra', async () => {
+    await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
+    const [id, c] = [...gh.repo('o/f').commits].pop();
+    const antes = c.commit.message;
+    c.commit.message = `${antes}\n\nCo-authored-by: Pedro <b>Soto</b> <pedro@example.com>\nCo-authored-by: Claude <noreply@anthropic.com>\nCo-authored-by: Luz Díaz <7+luzd@users.noreply.github.com>`;
+    try {
+      for (const [vista, boton] of [['#graph', '#view-2d'], ['#graph3d', '#view-3d']]) {
+        await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=${id}`);
+        await loaded(page);
+        await page.click(boton);
+        await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=${id}`);
+        await loaded(page);
+        const dice = await page.waitForSelector(`${vista} .tip.pinned:not([hidden]) .tip-with`, { timeout: T(15000) }).then((x) => x.textContent(), () => null);
+        if (dice?.replace(/[\u2068\u2069]/g, '') !== 'Coautores: Pedro, Luz Díaz') throw new Error(`${vista}: la ficha dice ${JSON.stringify(dice)}`);
+      }
+      await page.click('#view-2d');
+      await page.click('#search-btn');
+      await page.fill('#search-input', '@luzd');
+      await page.waitForFunction((x) => [...document.querySelectorAll('#search-list button')].length === 1 && document.querySelector('#search-list button').getAttribute('aria-label').startsWith(x), antes.split('\n')[0], { timeout: T(3000) }).catch(() => {
+        throw new Error('@luzd no encontró el commit que firma como coautora');
+      });
+      await page.click('#search-close');
+    } finally {
+      c.commit.message = antes;
+    }
+  });
   await page.context().close();
 }
 
@@ -6035,23 +7231,48 @@ if (seccion('Celular angosto: etiquetas 3D pisadas'))
 {
   const page = await openPage({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
   await step(page, 'a 320 px, una etiqueta 3D tapada por otra no recibe el toque (sigue accesible con Tab)', async () => {
-    await page.goto(`${base}/index.html?lang=es`);
+    // el caso se arma, no se espera: la demo viva casi nunca deja una etiqueta tapada (de 0 a 8 muestras de 30 de un
+    // segundo, y con la máquina cargada a veces ninguna en 30 s: fallaba «el caso no se probó», pendiente 1). Un repo
+    // quieto con 30 ramas que salen de main, a 320 px, no les deja lugar libre a todas.
+    const gh = fakeGitHub();
+    const r = gh.repo('o/muchas');
+    const tip = r.branches.get('main');
+    for (let i = 0; i < 30; i++) {
+      r.branches.set(`feature/rama-${String(i).padStart(2, '0')}`, tip);
+      gh.push('o/muchas', `feature/rama-${String(i).padStart(2, '0')}`, `cambio ${i}`);
+    }
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', gh.handle);
+    await page.goto(`${base}/index.html?lang=es&repo=o/muchas`);
     await loaded(page);
+    await page.waitForFunction(() => document.querySelectorAll('#graph svg .head, #graph3d .g3-head').length > 0, null, { timeout: T(15000) });
+    if ((await page.getAttribute('#view-3d', 'aria-pressed')) !== 'true') await page.click('#view-3d');
+    await page.locator('#graph3d').scrollIntoViewIfNeeded(); // fuera de la pantalla el 3D no pone etiquetas
     await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) });
-    await page.locator('#graph3d').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(T(2500));
-    // la demo viva mueve las etiquetas: en un momento dado puede no haber ninguna tapada (2 de 60 muestras de un segundo,
-    // con la colocación que prueba 12 lugares), así que se espera a que haya una; lo que se comprueba no cambia
     await page
-      .waitForFunction(() => [...document.querySelectorAll('#graph3d .g3-head.tapada')].some((e) => getComputedStyle(e).display !== 'none'), null, { timeout: T(10000) })
+      .waitForFunction(() => [...document.querySelectorAll('#graph3d .g3-head.tapada')].some((e) => getComputedStyle(e).display !== 'none'), null, { timeout: T(15000) })
       .catch(() => {});
-    const r = await page.evaluate(() => {
+    const m = await page.evaluate(() => {
       const tapadas = [...document.querySelectorAll('#graph3d .g3-head.tapada')].filter((e) => getComputedStyle(e).display !== 'none');
-      return { tapadas: tapadas.length, tactiles: tapadas.filter((e) => getComputedStyle(e).pointerEvents !== 'none').map((e) => e.textContent.trim()), tab: tapadas.every((e) => e.tabIndex >= 0) };
+      return { tapadas: tapadas.length, tactiles: tapadas.filter((e) => getComputedStyle(e).pointerEvents !== 'none').map((e) => e.textContent.trim()), tab: tapadas.every((e) => e.tabIndex >= 0), etiquetas: document.querySelectorAll('#graph3d .g3-head').length };
     });
-    if (!r.tapadas) throw new Error('ninguna etiqueta quedó tapada: el caso no se probó');
-    if (r.tactiles.length) throw new Error(`etiquetas atenuadas que reciben el toque: ${r.tactiles.join(', ')}`);
-    if (!r.tab) throw new Error('una etiqueta tapada quedó fuera del orden de Tab');
+    if (!m.tapadas) throw new Error(`ninguna etiqueta quedó tapada: el caso no se probó (${m.etiquetas} etiquetas)`);
+    if (m.tactiles.length) throw new Error(`etiquetas atenuadas que reciben el toque: ${m.tactiles.join(', ')}`);
+    if (!m.tab) throw new Error('una etiqueta tapada quedó fuera del orden de Tab');
+  }).finally(async () => {
+    // los pasos que siguen miran la demo: sin el repo recordado y con la guarda de siempre (la demo no consulta GitHub).
+    // Un fallo aquí no corta el smoke entero: los pasos que siguen lo dirán
+    try {
+      await page.evaluate(() => localStorage.clear()).catch(() => {});
+      await page.goto('about:blank'); // nada queda consultando el repo simulado
+      await page.unroute('https://api.github.com/**');
+      await page.route('https://api.github.com/**', (r) => {
+        page.errors.push(`la demo consultó ${r.request().url()}`);
+        return r.abort();
+      });
+    } catch (e) {
+      console.log(`  (no se pudo dejar la página como estaba: ${e.message.split('\n')[0]})`);
+    }
   });
   await step(page, 'a 320 px, las cifras ocupan tres columnas compactas y el grafo empieza antes', async () => {
     await page.goto(`${base}/index.html?lang=es`);
@@ -6292,6 +7513,34 @@ if (seccion('Calidad del 3D'))
     if (r?.antialias !== false) throw new Error(`el contexto del 3D en medium: ${JSON.stringify(r)}`);
   });
   await page.context().close();
+  const sinTarjeta = await openPage({ software: true });
+  /** Carga la demo y devuelve los niveles del 3D que se empezaron a armar, el guardado y si el botón 3D quedó apagado. */
+  const armado = async () => {
+    await sinTarjeta.goto(`${base}/index.html?lang=es`);
+    await loaded(sinTarjeta);
+    // su primer cuadro borra la marca de carga
+    await sinTarjeta.waitForFunction(() => window.__niveles?.length && localStorage.getItem('graphbranch:q3d-loading') === null, null, { timeout: T(15000) });
+    return sinTarjeta.evaluate(() => ({ niveles: window.__niveles.join(), q3d: localStorage.getItem('graphbranch:q3d'), boton: document.querySelector('#view-3d').disabled }));
+  };
+  await sinTarjeta.addInitScript(() => {
+    // antes de armar el 3D, la app anota su nivel en la marca de carga
+    window.__niveles = [];
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'graphbranch:q3d-loading' && v !== 'null') window.__niveles.push(v);
+      return real.call(this, k, v);
+    };
+  });
+  await step(sinTarjeta, 'sin tarjeta gráfica (WebGL lo dibuja el procesador), el 3D arranca en low y no lo recuerda como nivel del equipo', async () => {
+    const st = await armado();
+    const ctx = await lienzo(sinTarjeta.mainFrame());
+    if (st.niveles !== '"low"' || st.q3d !== null || st.boton || ctx?.antialias !== false) throw new Error(`el 3D sin tarjeta: ${JSON.stringify({ ...st, ctx })}`);
+    // con un nivel ya guardado de cuando sí había tarjeta: arranca igual en low y lo guardado queda como estaba
+    await sinTarjeta.evaluate(() => localStorage.setItem('graphbranch:q3d', '"high"'));
+    const otra = await armado();
+    if (otra.niveles !== '"low"' || otra.q3d !== '"high"') throw new Error(`con high guardado y sin tarjeta: ${JSON.stringify(otra)}`);
+  });
+  await sinTarjeta.context().close();
 }
 
 if (seccion('Galaxias: cortar un salto hiperespacial'))
@@ -6333,6 +7582,33 @@ if (seccion('Galaxias: cortar un salto hiperespacial'))
     if (Math.abs(after - fov0) > 0.01) throw new Error(`el campo de visión quedó en ${after.toFixed(1)}° (era ${fov0.toFixed(1)}°)`);
   });
 
+  await step(page, 'las etiquetas del 3D reservan el ancho y el alto que ocupan (iteración 439)', async () => {
+    if (!(await page.locator('#graph3d canvas').count())) return;
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForFunction(() => [...(window.__g3?.heads.values() || [])].filter((it) => it.el?.querySelector('.h3-ci') && it.el.offsetWidth).length > 2, null, { timeout: T(15000) });
+    const cortas = await page.evaluate(async () => {
+      await document.fonts.ready;
+      window.__g3.onFonts();
+      // de cada una se mide una copia a la vista: la cámara esconde etiquetas, y la de la rama por defecto solo se medía a veces
+      const medir = (it) => {
+        const c = it.el.cloneNode(true);
+        c.hidden = false;
+        c.style.display = '';
+        it.el.after(c);
+        const r = [it.data.name, it.w, Math.round(c.getBoundingClientRect().width * 10) / 10, c.offsetHeight];
+        c.remove();
+        return r;
+      };
+      const heads = [...window.__g3.heads.values()];
+      for (const it of heads) if (!it.el) window.__g3.makeHead(it);
+      if (!heads.some((it) => it.parts.isDefault)) return ['falta la rama por defecto'];
+      const todas = heads.map(medir);
+      return todas.filter(([, w, real, alto]) => Math.abs(real - w) > 2 || alto !== 24);
+    });
+    if (cortas.length) throw new Error(`reservado y real no coinciden: ${JSON.stringify(cortas)}`);
+  });
+
   await step(page, 'al llegar a una galaxia, el lector de pantalla oye el nombre una vez y sin glifos', async () => {
     if (!(await page.locator('#graph3d canvas').count())) return;
     await page.click('#galaxy-btn');
@@ -6352,17 +7628,78 @@ if (seccion('Galaxias: cortar un salto hiperespacial'))
       });
       mo.observe(g.wrap, { subtree: true, childList: true, characterData: true });
       const name = [...g.gx.gals.keys()].find((n) => n !== g.gx.focus?.name);
-      g.focusBranch(name);
-      await new Promise((r) => setTimeout(r, 4000));
+      // con el reloj de la app corriendo un día por segundo, la edad del último commit cambia mientras el rótulo está a la vista
+      const ago = GB.i18n.timeAgo;
+      const t0 = Date.now();
+      GB.i18n.timeAgo = (ms, now = Date.now()) => ago(ms, now + 86400 * (now - t0));
+      const tick = setInterval(() => g.gx.renderArrival(), 200);
+      try {
+        g.focusBranch(name);
+        await new Promise((r) => setTimeout(r, 4000));
+      } finally {
+        clearInterval(tick);
+        GB.i18n.timeAgo = ago;
+      }
       mo.disconnect();
-      return { name, out };
+      return { name, out: out.filter((t) => t.includes(name)), otras: out.filter((t) => !t.includes(name)), todo: out }; // la cámara puede pasar antes por otra galaxia
     });
     await page.click('#galaxy-btn');
-    const glyphs = said.out.filter((t) => /[▓▒░]/.test(t));
+    const glyphs = said.todo.filter((t) => /[▓▒░]/.test(t));
     if (glyphs.length) throw new Error(`se leyeron ${glyphs.length} versiones a medio descifrar, como «${glyphs[0]}»`);
     // una vez al llegar; puede sumar los planetas cuando llegan los archivos de la rama
     if (said.out.length > 3) throw new Error(`lo que se lee cambió ${said.out.length} veces: ${said.out.map((t) => `«${t}»`).join(', ')}`);
-    if (!said.out.some((t) => t.includes(said.name))) throw new Error(`no se lee el nombre de la galaxia (${said.name})`);
+    if (!said.out.length) throw new Error(`no se lee el nombre de la galaxia (${said.name}); se oyó: ${said.otras.join(', ')}`);
+  });
+
+  await step(page, 'color por antigüedad: los planetas toman el color de su último cambio, con su leyenda, y se recuerda (ítem 241)', async () => {
+    if (!(await page.locator('#graph3d canvas').count())) return;
+    await page.click('#galaxy-btn');
+    await page.waitForTimeout(2500); // la cámara termina de entrar al espacio
+    await page.evaluate(() => window.__g3.focusBranch(window.__g3.gx.gals.has('main') ? 'main' : [...window.__g3.gx.gals.keys()][0]));
+    await page.waitForFunction(() => window.__g3.gx.sys?.aged && window.__g3.gx.focus?.name === 'main', null, { timeout: T(10000) });
+    await page.evaluate(() => window.__g3.gx.setSysOpen(true));
+    const read = () => page.evaluate(() => {
+      const gx = window.__g3.gx;
+      const card = document.querySelector('.gx-card');
+      return {
+        hex: [...new Set(gx.sys.planets.map((p) => p.hex))].length,
+        ok: gx.sys.planets.every((p) => p.hex === GB.Galaxy.ageOf(p)?.hex),
+        kinds: [...card.querySelectorAll('.gx-w-kind')].map((e) => e.textContent),
+        press: card.querySelector('.gx-age-btn').getAttribute('aria-pressed'),
+        key: [...card.querySelectorAll('.gx-age-key:not([hidden]) li')].map((e) => e.textContent.replace(/\s/g, ' ')),
+        saved: localStorage.getItem('graphbranch:galaxyAge'),
+      };
+    });
+    const antes = await read();
+    if (antes.press !== 'false' || antes.key.length || antes.ok) throw new Error('sin pulsar: ' + JSON.stringify(antes));
+    await page.click('.gx-age-btn');
+    const con = await read();
+    if (con.press !== 'true' || !con.ok || con.hex < 4 || con.saved !== 'true') throw new Error('por antigüedad: ' + JSON.stringify(con));
+    if (con.key.join() !== '≤ 7 d,≤ 30 d,≤ 90 d,≤ 365 d,> 365 d') throw new Error('la leyenda dice: ' + con.key.join());
+    if (!con.kinds.length || !con.kinds.every((k) => /^hace |^ahora$|^\d+ [a-z]{3}( \d{4})?$/.test(k))) throw new Error('la lista no dice cuándo cambió cada uno: ' + con.kinds.join());
+    // las edades que llegan aparte (una carpeta) y lo que no se sabe: ni fecha ni un tramo inventado
+    const poco = await page.evaluate(async () => {
+      const gx = window.__g3.gx;
+      const { sys, focus } = gx;
+      const was = sys.data.files.map((f) => f.at);
+      const opts = window.__g3.opts;
+      const load = opts.loadAges;
+      for (const x of [...sys.planets, ...sys.data.files]) delete x.at;
+      opts.loadAges = () => ({ at: new Map([[sys.worlds[0].path, Date.now()]]), before: Date.now() - 40 * 864e5 });
+      await gx.ensureAges(focus, sys.data);
+      const w = [...document.querySelectorAll('.gx-w-kind')].map((e) => e.textContent);
+      const out = { first: sys.worlds[0].hex, other: sys.worlds[1].hex, kinds: w.slice(0, 2), key: document.querySelector('.gx-age-key li:last-child').textContent };
+      const old = GB.Galaxy.ageOf({ before: Date.now() - 400 * 864e5 })?.days === Infinity;
+      opts.loadAges = () => ({ at: new Map(sys.data.files.map((f, i) => [f.path, was[i]])), before: null });
+      await gx.ensureAges(focus, sys.data);
+      opts.loadAges = load;
+      return { ...out, old };
+    });
+    if (poco.first !== '#ffe08a' || poco.other !== '#8b9390' || poco.kinds[1] !== 'Fecha desconocida' || poco.key !== 'Fecha desconocida' || !poco.old) throw new Error('sin fecha: ' + JSON.stringify(poco));
+    await page.click('.gx-age-btn');
+    const sin = await read();
+    if (sin.ok || sin.key.length || sin.saved !== null || sin.kinds.join() !== antes.kinds.join()) throw new Error('al soltarlo: ' + JSON.stringify(sin));
+    await page.click('#galaxy-btn');
   });
 
   await step(page, 'cambiar de repo mientras cargan los archivos de una galaxia no los deja en el nuevo', async () => {
@@ -6426,6 +7763,272 @@ if (seccion('Efectos 3D con la vista 2D'))
     const q = await page.evaluate(() => ({ pending: window.__g3.pending.length, dying: window.__g3.dying.length }));
     await page.click('#view-3d');
     if (q.pending || q.dying) throw new Error(`la vista 3D escondida acumuló ${q.pending} efectos y ${q.dying} commits por desvanecer`);
+  });
+  await page.context().close();
+}
+
+if (seccion('El grafo en una ventana flotante'))
+{
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  // lo que muestra la ventana flotante: su dibujo, la línea de abajo y el título
+  const flotante = () =>
+    page.evaluate(() => {
+      const w = window.documentPictureInPicture.window;
+      const img = w?.document.querySelector('img');
+      return w && { title: w.document.title, lang: w.document.documentElement.lang, nota: w.document.querySelector('p')?.textContent, alt: img?.alt, ancho: img?.naturalWidth || 0, src: img?.src || '', scripts: w.document.querySelectorAll('script').length };
+    });
+  const dibujada = (antes = '') =>
+    page.waitForFunction((src) => {
+      const img = window.documentPictureInPicture.window?.document.querySelector('img');
+      return img?.complete && img.naturalWidth && img.src !== src;
+    }, antes, { timeout: T(40000) });
+  await step(page, 'la ventana lleva el grafo 2D, el repo y lo último que pasó, y el botón queda apretado', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.click('#view-3d');
+    if (await page.isVisible('#pip-btn')) throw new Error('el botón sale en 3D');
+    await page.click('#view-2d');
+    await page.click('#pip-btn');
+    await dibujada();
+    const v = await flotante();
+    if (!/ · GraphBranch$/.test(v.title) || v.lang !== 'es' || !/^Vista 2D de .+/.test(v.alt) || !v.nota || v.ancho < 300 || v.scripts) throw new Error(JSON.stringify({ ...v, src: '' }));
+    const dibujo = decodeURIComponent(v.src.slice(v.src.indexOf(',') + 1));
+    const puntos = (dibujo.match(/<circle/g) || []).length;
+    if (puntos < 10) throw new Error(`el dibujo solo tiene ${puntos} puntos`);
+    if ((await page.getAttribute('#pip-btn', 'aria-pressed')) !== 'true') throw new Error('el botón no quedó apretado');
+  });
+  await step(page, 'con la pestaña tapada (sin cuadros de dibujo) el grafo se sigue poniendo al día, y el tema llega a la ventana', async () => {
+    // una pestaña tapada no recibe cuadros del navegador
+    await page.evaluate(() => {
+      window.__raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+    });
+    try {
+      const nodos = () => page.evaluate(() => document.querySelectorAll('#graph .node').length + ' ' + document.querySelector('#graph svg').innerHTML.length);
+      const antes = [await nodos(), (await flotante()).src];
+      await page.waitForFunction(([n]) => document.querySelectorAll('#graph .node').length + ' ' + document.querySelector('#graph svg').innerHTML.length !== n, antes, { timeout: T(30000) });
+      await dibujada(antes[1]);
+      const claro = await page.evaluate(() => window.documentPictureInPicture.window.document.body.style.background);
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'));
+      await page.waitForFunction((c) => window.documentPictureInPicture.window.document.body.style.background !== c, claro, { timeout: T(10000) });
+    } finally {
+      await page.evaluate(() => {
+        window.requestAnimationFrame = window.__raf;
+        document.documentElement.removeAttribute('data-theme');
+      });
+    }
+  });
+  await step(page, 'se cierra con el mismo botón, al pasar a 3D o a los agentes y desde la propia ventana, y se puede volver a abrir', async () => {
+    const cerrada = async (como) => {
+      await page.waitForFunction(() => !window.documentPictureInPicture.window, null, { timeout: T(5000) }).catch(() => Promise.reject(new Error(`sigue abierta: ${como}`)));
+      if ((await page.getAttribute('#pip-btn', 'aria-pressed')) !== 'false') throw new Error(`el botón sigue apretado: ${como}`);
+    };
+    const abrir = async () => {
+      await page.click('#pip-btn');
+      await dibujada();
+    };
+    await page.click('#pip-btn');
+    await cerrada('con el botón');
+    await abrir();
+    await page.click('#view-3d');
+    await cerrada('al pasar a 3D');
+    await page.click('#view-2d');
+    await abrir();
+    await page.click('#view-agents');
+    await cerrada('al pasar a los agentes');
+    await page.click('#view-2d');
+    await abrir();
+    await page.evaluate(() => window.documentPictureInPicture.window.close());
+    await cerrada('desde la ventana');
+  });
+  await step(page, 'al pasar a otro repo la ventana muestra el nuevo, y con todos a la vez se cierra', async () => {
+    const gh = fakeGitHub();
+    for (const r of ['o/a', 'o/b']) gh.repo(r);
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', gh.handle);
+    await page.goto(`${base}/index.html?lang=es&repo=o/a&repo=o/b`);
+    await loaded(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('#repo-tabs .rt')].filter((t) => t.dataset.state === 'live').length === 2, null, { timeout: T(15000) });
+    await page.click('#view-2d');
+    const titulo = (de) => page.waitForFunction((r) => window.documentPictureInPicture.window?.document.title === `${r} · GraphBranch`, de, { timeout: T(15000) });
+    await page.click('#repo-tabs .rt:nth-of-type(1) .rt-main');
+    await page.click('#pip-btn');
+    await dibujada();
+    await titulo('o/a');
+    await page.click('#repo-tabs .rt:nth-of-type(2) .rt-main');
+    await titulo('o/b');
+    await page.click('#all-tab');
+    await page.waitForFunction(() => !window.documentPictureInPicture.window, null, { timeout: T(10000) });
+    await page.click('#all-tab');
+  });
+  await step(page, 'si el navegador no la abre lo dice, y sin esa función el botón no sale', async () => {
+    await page.evaluate(() => (window.documentPictureInPicture.requestWindow = () => Promise.reject(new DOMException('no', 'NotAllowedError'))));
+    page.errors.length = 0;
+    await page.click('#pip-btn');
+    await page.waitForFunction(() => document.querySelector('#snap-note').textContent === 'El navegador no abrió la ventana flotante.', null, { timeout: T(5000) });
+    page.errors.length = 0; // el rechazo se anota en la consola a propósito
+    await page.addInitScript(() => delete window.documentPictureInPicture);
+    await page.reload();
+    await loaded(page);
+    await page.click('#view-2d');
+    if (!(await page.isVisible('#svg-btn')) || (await page.isVisible('#pip-btn'))) throw new Error('el botón sale sin la función del navegador');
+  });
+  await page.context().close();
+}
+
+if (seccion('Avisos en voz alta'))
+{
+  // ítem 300: la voz se reemplaza por una que anota lo que se le pide decir
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(() => {
+    window.__dicho = [];
+    window.__voces = [{ name: 'Local', lang: 'es-ES', localService: true, default: true }, { name: 'De la red', lang: 'en-US', localService: false, default: false }];
+    const synth = Object.assign(new EventTarget(), {
+      getVoices: () => window.__voces,
+      speak(u) {
+        window.__dicho.push([u.voice.name, u.lang, u.text]);
+        setTimeout(() => u.onend?.(), 50);
+      },
+      cancel() {},
+    });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => synth });
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) {
+        this.text = text;
+      }
+    };
+  });
+  const dicho = () => page.evaluate(() => window.__dicho);
+  await step(page, 'apagada no dice nada; encendida en Ajustes, dice cómo suena y cada aviso nuevo con la voz del equipo', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForSelector('#toasts .toast', { timeout: T(40000) }); // ya hubo un aviso
+    if ((await dicho()).length) throw new Error(`habló apagada: ${JSON.stringify(await dicho())}`);
+    await clickMas(page, '#settings-btn');
+    if (await page.isChecked('#voice')) throw new Error('viene encendida');
+    const ayuda = await page.textContent('#voice-help');
+    if (!/^Dice cada aviso con una voz instalada en este equipo/.test(ayuda)) throw new Error(`la ayuda dice «${ayuda}»`);
+    await page.check('#voice');
+    await page.click('#settings-form [type=submit]');
+    await page.waitForFunction(() => window.__dicho.length >= 1, null, { timeout: T(5000) });
+    const [primera] = await dicho();
+    if (JSON.stringify(primera) !== JSON.stringify(['Local', 'es-ES', 'Así se van a oír los avisos.'])) throw new Error(JSON.stringify(primera));
+    await page.waitForFunction(() => window.__dicho.length >= 2, null, { timeout: T(40000) });
+    const aviso = (await dicho())[1][2];
+    // la voz no dice los signos (js/voice.js): «PR #36» se oye «PR 36»
+    const panel = (await page.$$eval('#feed .act', (els) => els.map((e) => e.textContent).join(' '))).replace(/[\u2066-\u2069\u200e\u200f`*_#<>|]/g, ' ').replace(/\s+/g, ' ');
+    if (!aviso || !panel.includes(aviso.split('. ')[0].slice(0, 12))) throw new Error(`dijo «${aviso}», que no está en el panel`);
+  });
+  await step(page, 'en modo TV calla, y habla si ahí se enciende el sonido', async () => {
+    await page.click('#tv-btn');
+    const antes = (await dicho()).length;
+    const panel = await page.$eval('#feed .act', (e) => e.textContent);
+    await page.waitForFunction((t) => document.querySelector('#feed .act').textContent !== t, panel, { timeout: T(40000) });
+    await page.waitForTimeout(300);
+    if ((await dicho()).length !== antes) throw new Error(`en modo TV habló: ${JSON.stringify((await dicho()).slice(antes))}`);
+    await page.mouse.move(400, 300);
+    await page.click('#tv-sound');
+    await page.waitForFunction((n) => window.__dicho.length > n, antes, { timeout: T(40000) });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'en las horas sin avisos (ítem 305) no habla ni notifica, y lo que llega queda en el panel; vacías, vuelve', async () => {
+    const hora = (min) => page.evaluate((m) => new Date(Date.now() + m * 60000).toTimeString().slice(0, 5), min);
+    await clickMas(page, '#settings-btn');
+    await page.fill('#quiet-from', await hora(-60));
+    await page.click('#settings-form [type=submit]');
+    if (!(await page.$('#settings[open]')) || !(await page.$('#quiet-to:invalid'))) throw new Error('con una sola hora, guarda igual');
+    await page.fill('#quiet-to', await hora(60));
+    await page.click('#settings-form [type=submit]');
+    const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('graphbranch:quiet')));
+    if (!/^\d\d:\d\d$/.test(guardado?.from) || !/^\d\d:\d\d$/.test(guardado?.to)) throw new Error(`guardó ${JSON.stringify(guardado)}`);
+    await page.waitForTimeout(500); // lo que ya estaba dicho
+    const antes = (await dicho()).length;
+    const primero = () => page.$eval('#feed .act', (e) => e.textContent);
+    const panel = await primero();
+    await page.waitForFunction((t) => document.querySelector('#feed .act').textContent !== t, panel, { timeout: T(40000) });
+    await page.waitForTimeout(300);
+    if ((await dicho()).length !== antes) throw new Error(`habló en las horas sin avisos: ${JSON.stringify((await dicho()).slice(antes))}`);
+    await clickMas(page, '#settings-btn');
+    if ((await page.inputValue('#quiet-from')) !== guardado.from) throw new Error('Ajustes no recuerda la hora');
+    await page.fill('#quiet-from', '');
+    await page.fill('#quiet-to', '');
+    await page.click('#settings-form [type=submit]');
+    if (await page.evaluate(() => localStorage.getItem('graphbranch:quiet'))) throw new Error('vacías, no se olvidan');
+    await page.waitForFunction((n) => window.__dicho.length > n, antes, { timeout: T(40000) });
+  });
+  await step(page, 'se recuerda al recargar, y sin una voz del equipo en el idioma de la app no habla y Ajustes lo dice', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForFunction(() => window.__dicho.length >= 1, null, { timeout: T(40000) });
+    await page.goto(`${base}/index.html?lang=en`); // en inglés solo hay una voz que manda el texto por la red
+    await loaded(page);
+    await page.waitForSelector('#toasts .toast', { timeout: T(40000) });
+    if ((await dicho()).length) throw new Error(`habló con una voz de la red: ${JSON.stringify(await dicho())}`);
+    await clickMas(page, '#settings-btn');
+    if (!/^This computer has no voice installed/.test(await page.textContent('#voice-help'))) throw new Error('no dice que falta la voz');
+    await page.uncheck('#voice'); // encendida, se puede apagar
+    await page.click('#settings-form [type=submit]');
+    await clickMas(page, '#settings-btn');
+    await page.click('#voice', { force: true });
+    if (await page.isChecked('#voice')) throw new Error('sin voz, se puede encender');
+    await page.focus('#voice');
+    if (!(await page.evaluate(() => document.activeElement.id === 'voice' && document.activeElement.getAttribute('aria-disabled') === 'true'))) throw new Error('sin voz, no se llega a la casilla con el teclado');
+    await page.evaluate(() => {
+      window.__voces.push({ name: 'Nueva', lang: 'en-GB', localService: true, default: false });
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    });
+    await page.check('#voice'); // la voz recién llegada la habilita
+    await page.click('#settings-cancel');
+  });
+  await page.context().close();
+}
+
+if (seccion('La cuenta en el ícono de la app'))
+{
+  // ítem 285: el ícono se reemplaza por uno que anota lo que se le pide, y la ventana se da por oculta sin ocultarla
+  const page = await openPage({ viewport: { width: 1280, height: 800 }, permissions: ['notifications'] });
+  await page.addInitScript(() => {
+    window.__icono = [];
+    navigator.setAppBadge = async (n) => void window.__icono.push(n);
+    navigator.clearAppBadge = async () => void window.__icono.push(0);
+    window.Notification = class {
+      static permission = 'granted';
+      close() {}
+    };
+    let oculta = false;
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => oculta });
+    window.__ocultar = (v) => {
+      oculta = v;
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+  });
+  await step(page, 'con las notificaciones encendidas y la ventana oculta, el ícono lleva la cuenta del título, y al volver se borra', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    const icono = () => page.evaluate(() => window.__icono);
+    if (JSON.stringify(await icono()) !== '[0]') throw new Error(`al abrir no borra la cuenta de antes: ${JSON.stringify(await icono())}`);
+    const titulo = () => page.waitForFunction(() => /^\(\d+\)/.test(document.title), null, { timeout: T(40000) });
+    // apagadas: el título cuenta y el ícono no
+    await page.evaluate(() => window.__ocultar(true));
+    await titulo();
+    if ((await icono()).length !== 1) throw new Error('con las notificaciones apagadas toca el ícono');
+    await page.evaluate(() => window.__ocultar(false));
+    await clickMas(page, '#notify-btn');
+    await page.evaluate(() => window.__ocultar(true));
+    await titulo();
+    const [n, enTitulo] = await page.evaluate(() => [window.__icono.at(-1), Number(/^\((\d+)\)/.exec(document.title)[1])]);
+    if (!n || n !== enTitulo) throw new Error(`el ícono dice ${n} y el título ${enTitulo}`);
+    await page.evaluate(() => window.__ocultar(false));
+    if ((await icono()).at(-1) !== 0) throw new Error('al volver no se borra');
+    // otra ventana de la app pudo dejar su cuenta: volver la borra aunque esta no haya puesto ninguna
+    const antes = (await icono()).length;
+    await page.evaluate(() => (window.__ocultar(true), window.__ocultar(false)));
+    const despues = await icono();
+    if (despues.length <= antes || despues.at(-1) !== 0) throw new Error('al volver no borra la cuenta de otra ventana');
+    await page.evaluate(() => window.__ocultar(true));
+    await titulo();
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    if ((await icono()).at(-1) !== 0) throw new Error('al cerrar con la cuenta puesta no se borra');
   });
   await page.context().close();
 }
@@ -6577,6 +8180,91 @@ for (const colorScheme of ['light', 'dark']) {
   await page.context().close();
 }
 
+if (seccion('Colores para daltonismo'))
+{
+  // ítem 291: se elige en Ajustes, cambia las ramas y los estados en el grafo y se recuerda
+  const page = await openPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
+  await step(page, 'elegidos en Ajustes, las ramas y los estados cambian de color sin recargar, se recuerdan y se apagan', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await clickMas(page, '#view-2d');
+    // el color con que se pinta de verdad la rama main (el punto de su etiqueta) y el de «está bien»
+    const colores = async () => {
+      await page.waitForTimeout(600); // el color de una rama cambia con una transición
+      return page.evaluate(() => {
+        const h = [...document.querySelectorAll('#graph svg .head:not(.exit)')].find((x) => x.__name === 'main');
+        return [getComputedStyle(h.querySelector('.h-dot')).fill, getComputedStyle(document.documentElement).getPropertyValue('--good').trim()].join(' ');
+      });
+    };
+    const elegir = async (on) => {
+      await page.click('#settings-btn');
+      await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+      if ((await page.isChecked('#cvd')) === on) throw new Error('la casilla no dice cómo está');
+      await page.setChecked('#cvd', on);
+      await page.click('#settings-form button[type=submit]');
+      await page.waitForSelector('#settings:not([open])', { state: 'attached', timeout: T(3000) });
+    };
+    const antes = await colores();
+    await elegir(true);
+    const con = await colores();
+    if (con !== 'rgb(68, 170, 255) #4da3ff') throw new Error(`con los colores elegidos, main y lo que está bien se pintan «${con}» (antes «${antes}»)`);
+    const bajos = await lowContrast(page);
+    if (bajos.length) throw new Error(`${bajos.length} textos con poco contraste, como ${bajos.slice(0, 3).join(', ')}`);
+    await page.reload();
+    await loaded(page);
+    if ((await colores()) !== con) throw new Error('al recargar no se recuerdan');
+    await elegir(false);
+    if ((await colores()) !== antes) throw new Error('al apagarlos no vuelven los de siempre');
+  });
+  await step(page, 'valen en cada tema, al imprimir la salud y desde otra ventana', async () => {
+    const mira = () => page.evaluate(() => { // `.space` es la escena 3D: oscura también con el tema claro
+      const de = (el) => ['--good', '--s1'].map((v) => getComputedStyle(el).getPropertyValue(v).trim()).join(' ');
+      const d = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'space' }));
+      const out = [de(document.documentElement), de(d)];
+      d.remove();
+      return out.join(' · ');
+    });
+    await page.evaluate(() => document.documentElement.classList.add('cvd'));
+    const claro = '#0047c2 #0066cc', oscuro = '#4da3ff #44aaff';
+    for (const [sistema, tema, espera] of [['light', '', claro], ['dark', '', oscuro], ['dark', 'light', claro], ['light', 'dark', oscuro]]) {
+      await page.emulateMedia({ colorScheme: sistema });
+      await page.evaluate((t) => (t ? (document.documentElement.dataset.theme = t) : delete document.documentElement.dataset.theme), tema);
+      if ((await mira()) !== `${espera} · ${oscuro}`) throw new Error(`sistema ${sistema}, tema «${tema}»: ${await mira()}`);
+    }
+    await page.evaluate(() => delete document.documentElement.dataset.theme);
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#health[open]', { timeout: T(5000) });
+    await page.emulateMedia({ media: 'print' });
+    const papel = await page.$eval('#health', (e) => getComputedStyle(e).getPropertyValue('--good').trim());
+    await page.emulateMedia({ media: 'screen' });
+    if (papel !== '#0040b0') throw new Error(`impresa, la salud sale con ${papel}`);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: null }))); // otra ventana borró todo
+    if (await page.evaluate(() => document.documentElement.classList.contains('cvd'))) throw new Error('borrado desde otra ventana, siguen puestos');
+  });
+  await step(page, 'elegirlos no pide nada a GitHub ni borra la actividad, y sin almacenamiento valen para esta visita', async () => {
+    const gh = fakeGitHub();
+    gh.repo('o/c');
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', gh.handle);
+    await page.goto(`${base}/index.html?lang=es&repo=o/c`);
+    await loaded(page);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => (Storage.prototype.setItem = () => { throw new Error('bloqueado'); }));
+    const antes = gh.calls.length;
+    await page.click('#settings-btn');
+    await page.setChecked('#cvd', true);
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForTimeout(1500);
+    if (gh.calls.length !== antes) throw new Error(`guardar solo los colores pidió ${gh.calls.slice(antes).join(', ')}`);
+    if (!(await page.evaluate(() => document.documentElement.classList.contains('cvd')))) throw new Error('sin poder guardarlos, no se ven');
+    await page.click('#settings-btn');
+    if (!(await page.isChecked('#cvd'))) throw new Error('la casilla reaparece apagada');
+    await page.keyboard.press('Escape');
+  });
+  await page.context().close();
+}
+
 if (seccion('Foco de los campos de texto y colores forzados (Contraste alto)'))
 {
   /** El fondo que de verdad se ve detrás de un elemento: el suyo o el del primer ancestro que tenga uno. */
@@ -6616,6 +8304,48 @@ if (seccion('Foco de los campos de texto y colores forzados (Contraste alto)'))
         if (r.estilo !== 'solid' || r.ancho < 2) throw new Error(`${input} con el foco: su caja queda con contorno «${r.estilo} ${r.ancho}px»`);
       }
     });
+    if (forcedColors === 'none')
+      await step(page, 'con más contraste en el sistema (prefers-contrast: more), el texto secundario, los bordes y las ramas del 2D contrastan más, en claro y en oscuro, sin recargar', async () => {
+        await page.goto(`${base}/index.html?lang=es`);
+        await loaded(page);
+        await page.click('#view-2d');
+        await page.waitForFunction(() => [...document.querySelectorAll('svg .edge')].some((e) => e.checkVisibility()), null, { timeout: T(20000) });
+        const mide = async (media) => {
+          await page.emulateMedia(media);
+          await transitionsDone(page);
+          return page.evaluate(() => {
+            const cv = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+            const lum = (c) => {
+              cv.fillStyle = c;
+              cv.fillRect(0, 0, 1, 1);
+              const [r, g, b] = [...cv.getImageData(0, 0, 1, 1).data].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const raiz = getComputedStyle(document.documentElement);
+            const v = (n) => raiz.getPropertyValue(n).trim();
+            const razon = (a, b) => ((x, y) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05))(lum(a), lum(b));
+            const peor = (nombres) => Math.min(...nombres.flatMap((n) => ['--bg', '--surface', '--surface-2'].map((f) => razon(v(n), v(f)))));
+            const trazos = new Set([...document.querySelectorAll('svg .edge')].map((e) => getComputedStyle(e).stroke));
+            GB.palette.ensure(24);
+            const p = document.body.appendChild(document.createElement('i'));
+            const nuevos = Array.from({ length: 16 }, (_, i) => ((p.className = `c${i + 9}`), getComputedStyle(p).getPropertyValue('--c').trim()));
+            p.remove();
+            return {
+              texto: peor(['--ink-2', '--ink-3']),
+              borde: peor(['--line', '--line-strong', '--ghost']),
+              ramas: peor([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--s${n}`)),
+              trofeos: ((cs) => razon(cs.color, cs.backgroundColor))(getComputedStyle(document.querySelector('.trophy-count'))),
+              grafo: Math.min(...[...trazos].map((c) => razon(c, v('--surface')))),
+              nuevos: Math.min(...nuevos.map((c) => razon(c, v('--surface')))),
+            };
+          });
+        };
+        for (const colorScheme of ['light', 'dark']) {
+          const [antes, mas] = [await mide({ colorScheme, contrast: 'no-preference' }), await mide({ colorScheme, contrast: 'more' })];
+          if (!(antes.borde < 2 && mas.texto >= 7 && mas.borde >= 3 && mas.ramas >= 4 && mas.grafo >= 3 && mas.nuevos >= 4 && mas.trofeos >= 4.5)) throw new Error(`${colorScheme}: antes ${JSON.stringify(antes)}, con más contraste ${JSON.stringify(mas)}`);
+        }
+        await page.emulateMedia({ colorScheme: null, contrast: null });
+      });
     if (forcedColors === 'active')
       await step(page, 'con colores forzados: la vista elegida y un botón pulsado se distinguen de los de al lado', async () => {
         await page.evaluate(() => document.querySelector('#pause-btn').getAttribute('aria-pressed') !== 'true' && document.querySelector('#pause-btn').click());
@@ -6633,6 +8363,55 @@ if (seccion('Foco de los campos de texto y colores forzados (Contraste alto)'))
           if (!p.hay) throw new Error(`no están a la vista ${p.on} y ${p.off}`);
           if (p.fondoOn === p.fondoOff) throw new Error(`${p.on} se ve igual que ${p.off}: los dos sobre ${p.fondoOn}`);
         }
+      });
+    if (forcedColors === 'active')
+      await step(page, 'con colores forzados: las barras, los puntos de estado y las muestras de color se siguen viendo, y un logro tapa lo de atrás', async () => {
+        /** De cada selector, los que quedan del color de su fondo (o no están). */
+        const borradas = (sels) =>
+          page.evaluate((sels) => {
+            const fondo = (el) => {
+              const c = getComputedStyle(el).backgroundColor;
+              return !/^rgba.*, 0\)$/.test(c) || !el.parentElement ? c : fondo(el.parentElement);
+            };
+            return sels.filter((s) => {
+              const el = [...document.querySelectorAll(s)].find((e) => e.checkVisibility());
+              return !el || fondo(el) === fondo(el.parentElement);
+            });
+          }, sels);
+        await page.goto(`${base}/index.html?lang=es&health=1`);
+        await loaded(page);
+        await page.waitForSelector('#health[open] #hl-languages .hl-lang-bar', { timeout: T(8000) });
+        let mal = await borradas(['.status[data-state="live"] .status-dot', '#hl-languages .hl-lang-bar > span']);
+        if (mal.length) throw new Error(`en la portada y la salud no se distinguen de su fondo: ${mal.join(' · ')}`);
+        await page.goto(`${base}/index.html?lang=es&agents=1`);
+        await loaded(page);
+        await page.waitForSelector('.sw-bar-fill', { state: 'attached', timeout: T(15000) });
+        mal = await borradas(['.agk-sw', '.sw-bar-fill', '.sw-ci-success', '.sp-sw', '.ag-key-agent']);
+        if (mal.length) throw new Error(`en los agentes no se distinguen de su fondo: ${mal.join(' · ')}`);
+        // lo que no está a la vista en la demo (las pestañas, la pared, la misión, la bitácora): una muestra de cada uno
+        const sueltas = await page.evaluate(() => {
+          const caja = document.body.appendChild(document.createElement('div'));
+          caja.style.cssText = 'background: Canvas; --c: #c55; --agc: #c55; --spc: #c55';
+          const lienzo = getComputedStyle(caja).backgroundColor;
+          const mal = ['live-dot', 'rt-dot', 'rc-dot', 'as-dot', 'more-dot', 'h3-dot', 'gx-dot', 'gx-w-dot', 'tip-fdot', 'gs-fill', 'rp-mark', 'bt-bar-in', 'bt-key'].filter((c) => {
+            caja.innerHTML = `<i class="${c}"></i>`;
+            return getComputedStyle(caja.firstChild).backgroundColor === lienzo;
+          });
+          caja.innerHTML = '<i class="bt-bar-out"></i>';
+          if (getComputedStyle(caja.firstChild).outlineStyle !== 'solid') mal.push('bt-bar-out');
+          caja.innerHTML = '<i class="rt" data-state="loading"><i class="rt-dot"></i></i>';
+          if (getComputedStyle(caja.querySelector('.rt-dot')).outlineStyle !== 'none') mal.push('rt-dot cargando');
+          caja.remove();
+          return mal;
+        });
+        if (sueltas.length) throw new Error(`se borran con los colores forzados: ${sueltas.join(' · ')}`);
+        const logro = await page.evaluate(() => {
+          const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'toast toast-ach' }));
+          const c = getComputedStyle(el).backgroundColor;
+          el.remove();
+          return c;
+        });
+        if (/^rgba/.test(logro)) throw new Error(`el aviso de un logro deja ver lo de atrás: fondo ${logro}`);
       });
     await page.context().close();
   }
@@ -6999,7 +8778,8 @@ if (seccion('Búsqueda desde la URL (?q=)'))
     await page.click('#search-btn');
     await page.waitForSelector('#search[open]', { timeout: T(3000) });
     const word = await page.evaluate(() => {
-      const msg = document.querySelector('#search .sr-hit .tv-msg')?.textContent || '';
+      // el más viejo de la lista: el primero puede ser uno que la demo acaba de publicar, y la segunda carga todavía no lo tiene
+      const msg = [...document.querySelectorAll('#search .sr-hit .tv-msg')].pop()?.textContent || '';
       return msg.split(/[^\p{L}\p{N}]+/u).sort((a, b) => b.length - a.length)[0] || '';
     });
     if (!word) throw new Error('no hay un mensaje del que sacar una búsqueda');
@@ -7210,8 +8990,14 @@ if (seccion('Columnas de SHA, autor y fecha en el 3D'))
     await page.click('#search-btn');
     await page.waitForSelector('#search[open]', { timeout: T(3000) });
     await page.uncheck('#graph-columns');
-    await page.waitForFunction(() => ![...document.querySelectorAll('#graph3d .g3-note')].some((n) => getComputedStyle(n).display !== 'none' && n.querySelector('.g3-meta:not([hidden])')), null, { timeout: T(5000) });
-    if (!(await notes()).length) throw new Error('al apagar las columnas también se fueron los mensajes de los commits');
+    // en un mismo cuadro: mensajes a la vista y ninguno con columna (la demo sigue, y un rótulo puede ocultarse un momento)
+    await page.waitForFunction(() => {
+      const vistos = [...document.querySelectorAll('#graph3d .g3-note')].filter((n) => getComputedStyle(n).display !== 'none');
+      return vistos.length > 0 && !vistos.some((n) => n.querySelector('.g3-meta:not([hidden])'));
+    }, null, { timeout: T(5000) }).catch(async () => {
+      const quedan = await notes();
+      throw new Error(quedan.length ? `al apagar las columnas, ${quedan.filter((n) => n.meta).length} siguen` : 'al apagar las columnas también se fueron los mensajes de los commits');
+    });
   });
   await page.context().close();
 }
@@ -7286,6 +9072,127 @@ if (seccion('Ramas ocultas o solas desde la URL (?solo=, ?ocultar=)'))
     const after = await page.evaluate(() => location.search);
     if (/solo=|ocultar=/.test(after)) throw new Error('«Ver todas» deja la rama en la URL: ' + after);
   });
+
+  await step(page, 'plegar las ramas de un prefijo: una sola línea con su cuenta, en la URL, y la misma ficha las despliega', async () => {
+    const heads = () => page.evaluate(() => [...document.querySelectorAll('#graph svg .head:not(.exit)')].map((h) => ({ name: h.__name, text: h.querySelector('.h-name').textContent, aria: h.getAttribute('aria-label') })));
+    const pulsa = async (name, rotulo) => {
+      await page.evaluate((n) => {
+        const h = [...document.querySelectorAll('#graph svg .head[role=button]:not(.exit)')].find((x) => x.__name === n);
+        h.focus();
+        h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      }, name);
+      const boton = page.locator('#graph .tip-fold');
+      await boton.waitFor({ timeout: T(3000) });
+      const dice = await boton.textContent();
+      if (!rotulo.test(dice)) throw new Error(`la ficha de ${name} dice «${dice}»`);
+      await boton.click();
+      await page.waitForFunction(() => document.querySelector('#graph .tip-fold')?.offsetParent == null, null, { timeout: T(3000) });
+    };
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await clickMas(page, '#view-2d');
+    await quieta(page, async () => {
+      const antes = await heads();
+      const juntas = antes.filter((h) => h.name.startsWith('feature/'));
+      if (juntas.length < 2) throw new Error('la demo no trae dos ramas feature/: ' + antes.map((h) => h.name).join(', '));
+      await pulsa(juntas[0].name, new RegExp(`^Plegar feature/ \\(${juntas.length}\\)$`));
+      await page.waitForFunction((n) => document.querySelectorAll('#graph svg .head:not(.exit)').length === n, antes.length - juntas.length + 1, { timeout: T(5000) });
+      const una = (await heads()).filter((h) => h.name.startsWith('feature/'));
+      if (una.length !== 1 || una[0].text !== `feature/… ×${juntas.length}` || una[0].aria !== `feature/… ×${juntas.length}, ramas plegadas: ${juntas.length}`) throw new Error('el pliegue no se lee: ' + JSON.stringify(una));
+      // la que no representa al grupo se va: el foco no se pierde con su etiqueta, y saltar a ella lleva a la línea plegada
+      await page.waitForTimeout(600);
+      if (await page.evaluate(() => document.activeElement === document.body)) throw new Error('plegar deja el foco en ninguna parte');
+      // al volver del Replay, el pliegue sigue con su rótulo
+      await clickMas(page, '#replay-btn');
+      await page.waitForSelector('#replay-btn[aria-pressed=true]', { timeout: T(5000) });
+      await clickMas(page, '#replay-btn');
+      await page.waitForFunction((t) => [...document.querySelectorAll('#graph svg .head:not(.exit) .h-name')].some((n) => n.textContent === t), una[0].text, { timeout: T(5000) }).catch(() => {
+        throw new Error('al salir del Replay el pliegue pierde su rótulo');
+      });
+      if (!(await page.evaluate(() => new URLSearchParams(location.search).get('plegar') === 'feature/'))) throw new Error('la URL no lleva plegar');
+      await pulsa(una[0].name, new RegExp(`^Desplegar feature/ \\(${juntas.length}\\)$`));
+      await page.waitForFunction((n) => document.querySelectorAll('#graph svg .head:not(.exit)').length === n, antes.length, { timeout: T(5000) });
+      if (/plegar=/.test(await page.evaluate(() => location.search))) throw new Error('desplegar deja plegar en la URL');
+    });
+    // desde la URL
+    await page.goto(`${base}/index.html?lang=es&plegar=feature/`);
+    await loaded(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('#graph svg .head .h-name')].some((t) => /^feature\/… ×\d+$/.test(t.textContent)), null, { timeout: T(5000) });
+    // y en el 3D, si esta máquina lo dibuja
+    if (await page.evaluate(() => document.querySelector('#view-3d').disabled)) return;
+    await clickMas(page, '#view-3d');
+    await page.waitForFunction(() => [...document.querySelectorAll('.g3-head .h3-name')].some((t) => /^feature\/… ×\d+$/.test(t.textContent)), null, { timeout: T(10000) }).catch(() => {
+      throw new Error('el 3D no rotula el pliegue');
+    });
+  });
+  await page.context().close();
+}
+
+if (seccion('Esqueleto del grafo mientras carga la página'))
+{
+  // GB-7 del issue #438: con la red lenta, el escenario del grafo quedaba vacío hasta que cargaba el último script
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  let soltar;
+  const suelto = new Promise((ok) => (soltar = ok));
+  await page.route('**/js/app.js', async (route) => {
+    await suelto;
+    await route.continue();
+  });
+  await step(page, 'mientras no llega app.js, el escenario muestra el esqueleto; con el grafo, ya no está', async () => {
+    try {
+      await page.goto(`${base}/index.html?lang=es`, { waitUntil: 'commit' });
+      await page.locator('#graph-skel').waitFor({ state: 'visible', timeout: T(8000) });
+      const skel = await page.evaluate(() => {
+        const s = document.querySelector('#graph-skel');
+        const r = s.getBoundingClientRect();
+        const e = document.querySelector('.graph-stage').getBoundingClientRect();
+        return { w: r.width, h: r.height, dentro: r.left >= e.left - 1 && r.right <= e.right + 1 && r.top >= e.top - 1 && r.bottom <= e.bottom + 1, oculto: s.getAttribute('aria-hidden'), foco: s.getAttribute('focusable'), grafo: !document.querySelector('#graph3d').hidden || !document.querySelector('#graph').hidden };
+      });
+      if (skel.w < 200 || skel.h < 100 || !skel.dentro) throw new Error(`el esqueleto no ocupa el escenario: ${JSON.stringify(skel)}`);
+      if (skel.oculto !== 'true' || skel.foco !== 'false') throw new Error('el esqueleto es un adorno: va con aria-hidden y sin foco');
+      if (skel.grafo) throw new Error('el grafo ya estaba a la vista: el paso no probó la carga');
+    } finally {
+      soltar();
+    }
+    await page.locator('#graph3d, #graph').filter({ visible: true }).first().waitFor({ timeout: T(20000) });
+    if (await page.locator('#graph-skel').count()) throw new Error('el esqueleto sigue en la página con el grafo ya puesto');
+  });
+  await page.context().close();
+}
+
+if (seccion('Accesos directos del ícono de la app'))
+{
+  const gh = fakeGitHub();
+  for (const r of ['o/a', 'o/b']) gh.repo(r);
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', gh.handle);
+  await page.goto(`${base}/index.html?lang=es&repo=o/a&repo=o/b`);
+  await loaded(page);
+  const { shortcuts } = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  const abre = async (donde) => {
+    const s = shortcuts.find((x) => x.url === donde);
+    if (!s) throw new Error(`el manifiesto no trae ${donde}`);
+    await page.goto(new URL(s.url, `${base}/`).href);
+    await loaded(page);
+  };
+  await step(page, 'cada acceso directo del manifiesto abre lo que dice, con los repos que ya se siguen', async () => {
+    await abre('./?all=1');
+    await page.waitForFunction(() => document.querySelector('#all-tab').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('#repo-tabs .rt').length === 2, null, { timeout: T(15000) });
+    // con la vista conjunta recordada, que taparía el tablero
+    await page.evaluate(() => localStorage.setItem('graphbranch:all', 'true'));
+    await abre('./?agents=all');
+    await page.waitForFunction(() => document.querySelector('#agents-btn').getAttribute('aria-pressed') === 'true' && document.querySelector('#agents-all').checked && document.querySelector('#agents').checkVisibility(), null, { timeout: T(15000) });
+    // la práctica abre el primer ejercicio sin resolver, como su botón
+    const ids = await page.evaluate(() => GB.gitsim.EXERCISES.map((e) => e.id));
+    await page.evaluate((hechos) => localStorage.setItem('graphbranch:practice', JSON.stringify(hechos)), ids.slice(0, 3));
+    await abre('./?practice=next');
+    await page.waitForSelector('#practice:not([hidden]) .pr-input', { timeout: T(15000) });
+    const ex = await page.$eval('.pr-ex', (e) => e.value);
+    if (ex !== '3') throw new Error(`abrió el ejercicio ${ex}, y el primero sin resolver es el 3 (desde 0)`);
+    const saved = await page.evaluate(() => localStorage.getItem('graphbranch:repos'));
+    if (saved !== '["o/a","o/b"]') throw new Error(`los repos seguidos cambiaron: ${saved}`);
+  });
   await page.context().close();
 }
 
@@ -7336,6 +9243,62 @@ if (seccion('Modo TV directo (?tv=1)'))
     await page.waitForTimeout(4000);
     if (!(await page.locator('#graph3d').isVisible())) throw new Error('el modo TV no muestra la vista 3D');
   });
+  await step(page, 'a 320 px, todos los botones de la barra del modo TV caben, y el de salir conserva su nombre', async () => {
+    const chico = await openPage({ viewport: { width: 320, height: 844 } });
+    try {
+      for (const lang of ['es', 'el', 'ta', 'ar']) {
+        await chico.goto(`${base}/index.html?lang=${lang}&tv=1`);
+        await loaded(chico);
+        await chico.waitForSelector('html.tv #tv-exit', { timeout: T(5000) });
+        const r = await chico.evaluate(() => ({
+          fuera: [...document.querySelectorAll('#tv-bar button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().left < 0 || b.getBoundingClientRect().right > document.documentElement.clientWidth)).map((b) => b.id),
+          nombre: document.querySelector('#tv-exit').textContent.trim(),
+        }));
+        if (r.fuera.length || !r.nombre) throw new Error(`${lang}: ${JSON.stringify(r)}`);
+      }
+    } finally {
+      await chico.context().close();
+    }
+  });
+  await step(page, 'el foco en una rama del 3D frena al director y no cae a <body> cuando su etiqueta sale de cuadro (WCAG 2.4.3)', async () => {
+    await page.evaluate(() => {
+      const proto = GB.Graph3D.prototype;
+      const real = proto.placeLabels;
+      proto.placeLabels = function () {
+        window.__g3 = this;
+        return real.call(this);
+      };
+    });
+    await page.waitForFunction(() => window.__g3?.director.rolling && [...document.querySelectorAll('.g3-head')].some((h) => h.style.display !== 'none'), null, { timeout: T(10000) });
+    // el director sigue filmando: si justo no había ninguna etiqueta a la vista, se vuelve a entrar
+    for (let i = 0; i < 5 && !(await page.evaluate(() => document.activeElement.matches('.g3-head'))); i++) {
+      if (i) await page.waitForTimeout(500);
+      await page.focus('#graph3d');
+      await page.keyboard.press('Tab');
+    }
+    // en la misma tarea que mira el foco: el director sigue filmando y no hay que esperar a que la saque él
+    const at = await page.evaluate((tope) => {
+      const g = window.__g3;
+      const h = document.activeElement;
+      if (!h?.matches('.g3-head') || !g.heads.has(h.__name)) return { foco: h?.id || h?.tagName };
+      const cedida = !g.director.rolling;
+      const punta = g.heads.get(h.__name).curV;
+      const cam = g.camera.position;
+      g.fly = null;
+      g.controls.target.copy(cam).add(cam.clone().sub(punta)); // la cámara le da la espalda a la rama
+      g.needsRender = true;
+      return new Promise((ok) => {
+        const t0 = performance.now();
+        const mira = () => {
+          if (h.style.display === 'none' || !h.isConnected) requestAnimationFrame(() => ok({ cedida, oculta: true, foco: document.activeElement.id || document.activeElement.tagName }));
+          else if (performance.now() - t0 > tope) ok({ cedida, oculta: false });
+          else requestAnimationFrame(mira);
+        };
+        mira();
+      });
+    }, T(8000));
+    if (!at.cedida || !at.oculta || at.foco !== 'graph3d') throw new Error(JSON.stringify(at));
+  });
   await page.context().close();
 }
 
@@ -7366,6 +9329,25 @@ if (seccion('Modo TV de un repo sin actividad (GitHub simulado)'))
 if (seccion('Salud del repo directa (?health=1)'))
 {
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await step(page, 'a 390 px y con más espacio entre letras y palabras, la salud y el tablero de agentes no cortan ningún nombre con «…»', async () => {
+    const chico = await openPage({ viewport: { width: 390, height: 844 } });
+    try {
+      for (const [url, filas] of [['?lang=de&health=1', '#health .hl-main'], ['?lang=es&agents=1', '#agents .hl-main, .sw-bar-name > span:last-child, .sw-log-who, .sw-msg-head b, .sw-insp dd']]) {
+        await chico.goto(`${base}/index.html${url}`);
+        await loaded(chico);
+        await chico.waitForFunction((q) => document.querySelectorAll(q).length > 3, filas, { timeout: T(10000) });
+        // lo que pide WCAG 1.4.12: quien agranda el espacio del texto no pierde nada
+        await chico.evaluate(() => document.querySelectorAll('.hl-main, .hl-aside, .sw-bar-name, .sw-log-who, .sw-msg-head, .sw-insp dd').forEach((e) => (e.style.cssText += 'line-height:1.5;letter-spacing:.12em;word-spacing:.16em')));
+        const mal = await chico.evaluate(
+          (q) => [...document.querySelectorAll(q)].filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis' || (e.closest('.hl-row')?.scrollWidth ?? 0) > (e.closest('.hl-row')?.clientWidth ?? 0) + 1)).map((e) => e.textContent.slice(0, 40)),
+          filas
+        );
+        if (mal.length) throw new Error(`${url}: se corta «${mal.join('», «')}»`);
+      }
+    } finally {
+      await chico.context().close();
+    }
+  });
   await step(page, 'abre la demo con el panel de salud ya desplegado y con sus secciones', async () => {
     await page.goto(`${base}/index.html?lang=es&health=1`);
     await loaded(page);
@@ -7379,9 +9361,50 @@ if (seccion('Salud del repo directa (?health=1)'))
     if (await page.evaluate(() => document.querySelector('#health').open)) throw new Error('el panel no se cierra');
     if ((await page.evaluate(() => location.search)).includes('health=')) throw new Error('cerrar el panel deja health= en la URL');
   });
+  await step(page, 'imprimir con la salud abierta saca solo ese panel, entero, en claro y sin botones; cerrada, la página de siempre', async () => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open]', { timeout: T(5000) });
+    // con dos ramas comparadas, su resultado sale en el papel y «Quitar el resaltado» no
+    await page.evaluate(() => document.querySelector('#cmp-go').click());
+    await page.waitForSelector('#cmp-out .hl-ctl', { timeout: T(5000) });
+    // el botón del panel pide imprimir, y el papel dice de qué repo es
+    const [sello, veces] = await page.evaluate(() => {
+      let n = 0;
+      window.print = () => n++;
+      document.querySelector('#health-print-go').click();
+      return [document.querySelector('#health-print').textContent, n];
+    });
+    if (veces !== 1 || !/ · .*\b20\d\d, \d/.test(sello)) throw new Error(`el botón de imprimir: ${JSON.stringify([sello, veces])}`);
+    await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+    const r = await page.evaluate(() => {
+      const visto = (e) => !!e && e.checkVisibility();
+      const salud = document.querySelector('#health');
+      const wrap = salud.querySelector('.tr-wrap');
+      const luz = getComputedStyle(salud).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+      return {
+        ajenos: [...document.body.children].filter((e) => e !== salud && visto(e)).map((e) => e.id || e.className || e.tagName),
+        controles: [...salud.querySelectorAll('.btn, .icon-btn, .hl-ctl, select, input')].filter(visto).length,
+        comparadas: [...salud.querySelectorAll('#cmp-out .hl-row')].filter(visto).length,
+        cortado: wrap.scrollHeight - wrap.clientHeight,
+        filas: [...salud.querySelectorAll('.hl-main')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).whiteSpace === 'nowrap').length,
+        claro: Math.min(...luz) > 240,
+        sello: visto(document.querySelector('#health-print')),
+        vacias: ['#hl-clash'].filter((q) => visto(document.querySelector(q))),
+      };
+    });
+    if (r.ajenos.length || r.controles || r.cortado > 1 || r.filas || !r.claro || !r.sello || r.comparadas < 2 || r.vacias.length) throw new Error(`el papel de la salud: ${JSON.stringify(r)}`);
+    const hojas = (pdf) => (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
+    const n = hojas(await page.pdf({ format: 'A4' }));
+    if (n < 2) throw new Error(`el PDF de la salud tiene ${n} hojas: el panel sale cortado`);
+    await page.evaluate(() => document.querySelector('#health').close());
+    if (!(await page.evaluate(() => document.querySelector('.main').checkVisibility()))) throw new Error('con la salud cerrada, imprimir no saca la página');
+    await page.emulateMedia({ media: null, colorScheme: null });
+  });
   await step(page, 'a 320 px el panel de salud no se desborda hacia el lado (en español y en tamil)', async () => {
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const lang of ['es', 'ta']) {
+    for (const lang of ['es', 'ta', 'de']) {
       await page.goto(`${base}/index.html?lang=${lang}&health=1`);
       await loaded(page);
       await page.waitForSelector('#health[open]', { timeout: T(5000) });
@@ -7417,6 +9440,92 @@ if (seccion('Salud del repo directa (?health=1)'))
     if (await page.evaluate(() => document.querySelector('#health').open)) throw new Error('health=0 abrió el panel');
   });
   await page.context().close();
+
+  const gh = fakeGitHub();
+  gh.repo('o/calc');
+  const p2 = await openPage({ viewport: { width: 1280, height: 800 } });
+  await p2.unroute('https://api.github.com/**');
+  await p2.route('https://api.github.com/**', gh.handle);
+  await step(p2, 'los commits por día del último año: se calculan, llegan y se leen por mes (ítem 310)', async () => {
+    const pattern = 'https://api.github.com/repos/o/calc/stats/commit_activity';
+    const sunday = Date.UTC(2026, 0, 4) / 1000 + Math.floor((Date.now() / 1000 - Date.UTC(2026, 0, 4) / 1000) / 604800) * 604800;
+    let ready = false;
+    await p2.route(pattern, (r) =>
+      r.fulfill({ status: ready ? 200 : 202, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: ready ? JSON.stringify(Array.from({ length: 52 }, (_, i) => ({ week: sunday - (51 - i) * 604800, total: i === 50 ? 9 : 0, days: i === 50 ? [0, 2, 7, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 0, 0] }))) : '{}' }));
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForSelector('#health[open] #hl-yearpending', { state: 'attached', timeout: T(10000) });
+      const dicho = await p2.$eval('#health-live', (e) => e.textContent);
+      if (!/commits del año/.test(dicho)) throw new Error(`no se anuncia que se calcula: «${dicho}»`);
+      ready = true;
+      await p2.reload();
+      await p2.waitForSelector('#health[open] #hl-year', { state: 'attached', timeout: T(10000) });
+      const v = await p2.evaluate(() => ({ head: document.querySelector('#hl-year-head').textContent, line: document.querySelector('#hl-year-line').textContent, dias: document.querySelectorAll('.hl-ydays i:not(.y0)').length, celdas: document.querySelectorAll('.hl-ydays > *').length, meses: document.querySelectorAll('#hl-year .sr-only li').length, alto: document.querySelector('.hl-ydays').getBoundingClientRect().height }));
+      if (!/: 9$/.test(v.head) || !/1 de 52 · .*\(7\)$/.test(v.line) || v.dias !== 2 || v.celdas !== 364 || v.meses < 12 || v.alto < 40) throw new Error('calendario del año: ' + JSON.stringify(v));
+    } finally {
+      await p2.unroute(pattern);
+    }
+  });
+  await step(p2, 'quién sostuvo el proyecto en toda su historia: por persona, sus fechas y sus barras (ítem 313)', async () => {
+    const pattern = 'https://api.github.com/repos/o/calc/stats/contributors';
+    const week = (ago, c) => ({ w: Math.floor(Date.now() / 1000) - ago * 604800, a: 0, d: 0, c });
+    await p2.route(pattern, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ author: { login: 'fuga', type: 'User' }, total: 3, weeks: [week(300, 3)] }, { author: { login: 'ana', type: 'User' }, total: 1200, weeks: [week(200, 1100), week(1, 100)] }, { author: { login: 'x[bot]', type: 'Bot' }, total: 9, weeks: [week(1, 9)] }]) }));
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForSelector('#health[open] #hl-history .hl-row', { state: 'attached', timeout: T(10000) });
+      const v = await p2.evaluate(() => ({ line: document.querySelector('#hl-history .hl-line').textContent, filas: [...document.querySelectorAll('#hl-history a.hl-row')].map((e) => `${e.textContent} ${e.getAttribute('href')}`), barras: [...document.querySelectorAll('#hl-history .hl-spark')].map((e) => [...e.children].filter((i) => i.getBoundingClientRect().height > 0).length) }));
+      if (!/: 1 de 2$/.test(v.line) || v.filas.length !== 2 || !/^ana.*1[.\s]?200.*https:\/\/github\.com\/o\/calc\/commits\?author=ana$/.test(v.filas[0]) || !v.filas[1].startsWith('fuga') || String(v.barras) !== '2,1') throw new Error('quién sostuvo el proyecto: ' + JSON.stringify(v));
+      if (!/: 1 de 2$/.test(await p2.textContent('#hl-half'))) throw new Error('la mitad de los commits: ' + (await p2.textContent('#hl-half')));
+      const [dl] = await Promise.all([p2.waitForEvent('download', { timeout: T(5000) }), p2.click('#hl-people-csv')]);
+      const csv = (await readFile(await dl.path(), 'utf8')).split('\r\n');
+      if (!/contributors-[\d-]+\.csv$/.test(dl.suggestedFilename()) || csv.length !== 4 || !csv[1].startsWith('ana,1200,') || !(await p2.textContent('#hl-people-out')).endsWith(dl.suggestedFilename())) throw new Error('el .csv de quienes contribuyeron: ' + JSON.stringify(csv));
+    } finally {
+      await p2.unroute(pattern);
+    }
+  });
+  await step(p2, 'si GitHub calcula las tres estadísticas, se anuncian todas (iteración 434)', async () => {
+    const pattern = 'https://api.github.com/repos/o/calc/stats/*';
+    await p2.route(pattern, (r) => r.fulfill({ status: 202, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForFunction(() => document.querySelector('#hl-yearpending') && document.querySelector('#hl-codepending') && document.querySelector('#hl-historypending'), null, { timeout: T(10000) });
+      const dicho = await p2.$eval('#health-live', (e) => e.textContent);
+      if (!/commits del año/.test(dicho) || !/líneas añadidas/.test(dicho) || !/historia de quienes/.test(dicho)) throw new Error(`se anuncia solo «${dicho}»`);
+    } finally {
+      await p2.unroute(pattern);
+    }
+  });
+  await step(p2, 'que GitHub todavía calcula las líneas por semana se anuncia aunque llegue con la salud abierta (WCAG 4.1.3)', async () => {
+    let release;
+    const held = new Promise((r) => (release = r));
+    const pattern = 'https://api.github.com/repos/o/calc/stats/code_frequency';
+    await p2.route(pattern, async (r) => {
+      await held;
+      await r.fulfill({ status: 202, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    });
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForSelector('#health[open]', { timeout: T(10000) });
+      // la región viva tiene que existir, vacía, antes de lo que anuncia
+      const antes = await p2.evaluate(() => [...document.querySelectorAll('#health [role=status]')].filter((e) => !e.closest('#health-body')).map((e) => e.textContent));
+      if (antes.length !== 1 || antes[0]) throw new Error(`regiones vivas fuera del cuerpo al abrir: ${JSON.stringify(antes)}`);
+      release();
+      await p2.waitForSelector('#hl-codepending', { state: 'attached', timeout: T(8000) });
+      const [visto, dicho] = await p2.evaluate(() => ['#hl-codepending', '#health-live'].map((q) => document.querySelector(q)?.textContent));
+      if (!visto || dicho !== visto) throw new Error(`se ve «${visto}» y se anuncia «${dicho}»`);
+      // al abrirlo otra vez con el aviso ya puesto se lee en su lugar: ni al abrir ni al cambiar otra cosa se anuncia
+      await p2.keyboard.press('Escape');
+      await clickMas(p2, '#health-btn');
+      await p2.waitForSelector('#health[open] #hl-codepending', { state: 'attached', timeout: T(5000) });
+      await p2.click('#hl-forks-toggle');
+      const otra = await p2.$eval('#health-live', (e) => e.textContent);
+      if (otra) throw new Error(`con el aviso ya puesto, marcar los forks vuelve a anunciar «${otra}»`);
+    } finally {
+      release();
+      await p2.unroute(pattern);
+    }
+  });
+  await p2.context().close();
 }
 
 if (seccion('OpenSSF Scorecard en la salud'))
@@ -7533,6 +9642,8 @@ if (seccion('Alertas de Dependabot en la salud'))
   gh.repo('o/x'); // el token no puede leerlas: 403
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   const asked = [];
+  const analisis = [];
+  const secretos = [];
   const alerta = (n, severity, state = 'open') => ({
     number: n,
     state,
@@ -7544,6 +9655,25 @@ if (seccion('Alertas de Dependabot en la salud'))
   await page.unroute('https://api.github.com/**');
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
+    if (u.pathname.startsWith('/repos/o/d/traffic/')) {
+      // visitas y clones (ítem 288): con permiso en o/d; en o/x, el repo simulado contesta 404 y la sección no sale
+      const uno = [{ timestamp: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`, count: 12, uniques: 5 }];
+      const body = u.pathname.endsWith('/views') ? { count: 12, uniques: 5, views: uno } : u.pathname.endsWith('/clones') ? { count: 0, uniques: 0, clones: [] } : [{ referrer: '<img src=x onerror="document.body.dataset.pwned=1">', count: 12, uniques: 5 }];
+      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    }
+    if (u.pathname === '/repos/o/d/code-scanning/alerts') {
+      // las del análisis del código (ítem 296); en o/x, el repo simulado contesta 404 sin decir por qué: sin permiso
+      analisis.push(u.search);
+      const una = (n, level, tool) => ({ number: n, state: 'open', rule: { id: 'regla-secreta', security_severity_level: level }, tool: { name: tool } });
+      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([una(1, 'high', 'CodeQL'), una(2, null, 'CodeQL'), una(3, 'low', '<img src=x onerror="document.body.dataset.pwned=1">')]) });
+    }
+    if (u.pathname === '/repos/o/d/secret-scanning/alerts') {
+      // las de secretos expuestos (ítem 297); en o/x, apagadas
+      secretos.push(u.search);
+      const una = (n, name, validity) => ({ number: n, state: 'open', secret: 'secreto-a-la-vista', secret_type_display_name: name, validity });
+      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(secretos.length > 1 ? [] : [una(1, 'Slack API Token', 'active'), una(2, '<img src=x onerror="document.body.dataset.pwned=1">', 'unknown')]) });
+    }
+    if (u.pathname === '/repos/o/x/secret-scanning/alerts') return r.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'Secret scanning is disabled on this repository.' }) });
     if (!u.pathname.endsWith('/dependabot/alerts')) return gh.handle(r);
     asked.push({ path: u.pathname + u.search, auth: r.request().headers().authorization || '' });
     const headers = { 'access-control-allow-origin': '*' };
@@ -7559,6 +9689,10 @@ if (seccion('Alertas de Dependabot en la salud'))
     });
     const got = [await text('#hl-dependabot h3'), await text('#hl-dependabot-count')];
     if (JSON.stringify(got) !== JSON.stringify(['Seguridad: alertas de Dependabot', 'Abiertas: 10 — críticas: 1, altas: 2, medias: 4, bajas: 3'])) throw new Error(`la sección dice ${JSON.stringify(got)}`);
+    const codigo = await page.$$eval('#hl-codeScanning .hl-line, #hl-codeScanning a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | '));
+    if (codigo !== 'Abiertas: 6 — críticas: 0, altas: 1, medias: 2, bajas: 0 | Sin gravedad de seguridad: 3 | Herramientas: CodeQL (5) y zizmor (1)') throw new Error(`las del análisis del código en la demo (ítem 296): «${codigo}»`);
+    const claves = await page.$$eval('#hl-secrets h3, #hl-secrets .hl-line, #hl-secrets a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | '));
+    if (claves !== 'Seguridad: alertas de secret scanning | Abiertas: 2 | Siguen funcionando, según GitHub: 1 | Clases: Slack API Token (1) y Stripe API Key (1)') throw new Error(`las de secretos expuestos en la demo (ítem 297): «${claves}»`);
     if (await page.$('#hl-dependabot-link')) throw new Error('la demo, que no es un repo de GitHub, lleva un enlace');
     if (asked.length) throw new Error(`la demo consultó las alertas: ${JSON.stringify(asked)}`);
     await page.keyboard.press('Escape');
@@ -7577,9 +9711,20 @@ if (seccion('Alertas de Dependabot en la salud'))
     if (count !== 'Abiertas: 5 — críticas: 1, altas: 2, medias: 1, bajas: 1') throw new Error(`la cuenta dice ${JSON.stringify(count)} (la arreglada no cuenta)`);
     const link = await page.$eval('#hl-dependabot-link', (a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel, text: a.textContent }));
     if (link.href !== 'https://github.com/o/d/security/dependabot' || link.target !== '_blank' || !/noopener/.test(link.rel) || !/noreferrer/.test(link.rel) || link.text !== 'Ver las alertas en GitHub') throw new Error(`el enlace: ${JSON.stringify(link)}`);
+    await page.waitForSelector('#hl-codeScanning-link', { timeout: T(5000) });
+    const codigo = (await page.$$eval('#hl-codeScanning h3, #hl-codeScanning .hl-line, #hl-codeScanning a', (els) => els.map((e) => e.getAttribute('href') || e.textContent.replace(/[\u2068\u2069]/g, '')))).join(' | ');
+    if (codigo !== 'Seguridad: alertas de code scanning | Abiertas: 3 — críticas: 0, altas: 1, medias: 0, bajas: 1 | Sin gravedad de seguridad: 1 | Herramientas: CodeQL (2) y <img src=x onerror="document.body.datase (1) | https://github.com/o/d/security/code-scanning' || analisis.join() !== '?state=open&per_page=100') throw new Error(`las alertas del análisis del código (ítem 296): «${codigo}», ${JSON.stringify(analisis)}`);
+    await page.waitForSelector('#hl-secrets-link', { timeout: T(5000) });
+    const claves = (await page.$$eval('#hl-secrets .hl-line, #hl-secrets a', (els) => els.map((e) => e.getAttribute('href') || e.textContent.replace(/[\u2068\u2069]/g, '')))).join(' | ');
+    if (!claves.startsWith('Abiertas: 2 | Siguen funcionando, según GitHub: 1 | Clases: Slack API Token (1) y <img src=x') || !claves.endsWith(' | https://github.com/o/d/security/secret-scanning') || secretos.join() !== '?state=open&hide_secret=true&per_page=100') throw new Error(`las alertas de secretos expuestos (ítem 297): «${claves}», ${JSON.stringify(secretos)}`);
+    if (!/^Los secretos genéricos/.test(await text('#hl-secrets-generic'))) throw new Error('la cuenta de secretos no dice que faltan los genéricos, que GitHub no manda');
+    await page.waitForSelector('#hl-traffic .hl-row', { timeout: T(5000) });
+    const visitas = (await page.$$eval('#hl-traffic .hl-line, #hl-traffic .hl-row', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')))).join(' | ');
+    const hoy = new Date().toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    if (!visitas.startsWith('Visitas: 12 · únicas: 5 | Por día: 0 · 0 · ') || !visitas.includes(`, 12 (${hoy}) | Clones: 0 · únicos: 0 | <img src=x`)) throw new Error(`las visitas y los clones (ítem 288) de un repo de GitHub: «${visitas}»`);
     if (asked.length !== 1 || asked[0].path !== '/repos/o/d/dependabot/alerts?state=open&per_page=100' || asked[0].auth !== 'Bearer ghp_dependabot0123') throw new Error(`consultas: ${JSON.stringify(asked)}`);
     const html = await page.$eval('#health', (e) => e.innerHTML);
-    if (/paquete-secreto|GHSA|security\/dependabot\/\d|<img/.test(html)) throw new Error('el paquete o el aviso entraron a la página');
+    if (/paquete-secreto|regla-secreta|secreto-a-la-vista|GHSA|security\/dependabot\/\d|<img/.test(html)) throw new Error('el paquete o el aviso entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('el aviso corrió código');
     await page.keyboard.press('Escape');
     await clickMas(page, '#health-btn');
@@ -7592,6 +9737,8 @@ if (seccion('Alertas de Dependabot en la salud'))
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(`${base}/index.html?lang=ar&repo=o/d&health=1`);
     await loaded(page);
+    // esta vez sin ninguna alerta: el cero también avisa que los genéricos no se cuentan
+    await page.waitForFunction(() => document.querySelector('#hl-secrets-zero') && document.querySelector('#hl-secrets-generic')?.textContent.trim(), null, { timeout: T(10000) });
     await page.waitForSelector('#health[open] #hl-dependabot-link', { timeout: T(10000) });
     const m = await page.evaluate(() => {
       const w = document.querySelector('#health .tr-wrap');
@@ -7609,6 +9756,9 @@ if (seccion('Alertas de Dependabot en la salud'))
     await page.goto(`${base}/index.html?lang=es&repo=o/x&health=1`);
     await loaded(page);
     const denied = await page.waitForSelector('#health[open] #hl-dependabot-denied', { timeout: T(10000) });
+    if (!/no puede leer las alertas de code scanning.+«Code scanning alerts»/.test(await page.waitForSelector('#hl-codeScanning-denied', { timeout: T(5000) }).then((e) => e.textContent()))) throw new Error('sin análisis o sin permiso (ítem 296) no lo dice');
+    if (!/^El secret scanning está apagado/.test(await page.waitForSelector('#hl-secrets-none', { timeout: T(5000) }).then((e) => e.textContent()))) throw new Error('con el secret scanning apagado (ítem 297) no lo dice');
+    if (await page.$('#hl-traffic')) throw new Error('sin permiso para las visitas (ítem 288), la sección salió igual');
     if (!/no puede leer las alertas de Dependabot.+«Dependabot alerts»/.test(await denied.textContent())) throw new Error(`sin permiso dice ${await denied.textContent()}`);
     if (asked.length !== before + 1 || asked.at(-1).path !== '/repos/o/x/dependabot/alerts?state=open&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
     await page.keyboard.press('Escape');
@@ -7623,6 +9773,7 @@ if (seccion('Alertas de Dependabot en la salud'))
     const hint = await page.waitForSelector('#health[open] #hl-dependabot-notoken', { timeout: T(10000) });
     if (!/^Con un token que pueda leer las alertas de Dependabot/.test(await hint.textContent())) throw new Error(`sin token dice ${await hint.textContent()}`);
     await page.waitForTimeout(500);
+    if (await page.$('#hl-codeScanning, #hl-secrets')) throw new Error('sin token, la sección del análisis del código salió igual');
     if (asked.length !== before + 1) throw new Error(`sin token se consultaron las alertas: ${JSON.stringify(asked.slice(before + 1))}`);
   }, { allow: /40[34]/ });
   await page.context().close();
@@ -7633,31 +9784,87 @@ if (seccion('Hitos de GitHub en la salud'))
   // ítem 236: al abrir la salud, una consulta de los hitos abiertos (también sin token) y hasta 10, el más cercano primero
   const gh = fakeGitHub();
   gh.repo('o/m'); // con hitos
+  gh.repo('o/copia', { parent: { owner: { login: 'original' }, name: 'm', default_branch: 'main' } }); // un fork de original/m (ítem 318)
   gh.repo('o/n'); // sin issues: 410
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   const asked = [];
   const now = Date.now();
   const hito = (n, title, open, closed, due) => ({ number: n, state: 'open', title, open_issues: open, closed_issues: closed, due_on: due ? new Date(due).toISOString() : null, description: 'descripcion-secreta', html_url: `https://evil.example/${n}` });
   await page.unroute('https://api.github.com/**');
+  const citas = [];
+  let cita = { body: 'esto no es JSON' }; // una respuesta que no se entiende
+  let despliegues = { body: '{"message":"no es una lista"}' }; // un 5xx dejaría su error en la consola
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
-    if (!u.pathname.endsWith('/milestones')) return gh.handle(r);
-    asked.push(u.pathname + u.search);
     const headers = { 'access-control-allow-origin': '*' };
+    if (u.pathname === '/repos/o/m/pulls') { // ítem 312: uno de un fork y uno del repo
+      const pr = (n, title, full) => ({ number: n, title, state: 'open', html_url: `https://github.com/o/m/pull/${n}`, head: { ref: 'main', repo: { full_name: full } }, base: { ref: 'main', repo: { full_name: 'o/m' } }, user: { login: 'zoe' }, created_at: new Date(now - 3 * 864e5).toISOString(), updated_at: new Date(now).toISOString() });
+      return r.fulfill({ body: JSON.stringify([pr(41, '<img src=x onerror="document.body.dataset.pwned=1">', 'zoe/m'), pr(42, 'del repo', 'o/m')]), contentType: 'application/json', headers });
+    }
+    if (u.pathname.endsWith('/contents/CITATION.cff')) { // ítem 326
+      citas.push(u.pathname + u.search);
+      return r.fulfill({ ...cita, contentType: 'application/json', headers });
+    }
+    if (u.pathname === '/repos/o/m/deployments') return r.fulfill({ ...despliegues, contentType: 'application/json', headers }); // iteración 415
+    if (u.pathname === '/repos/o/m/deployments/1/statuses') return r.fulfill({ contentType: 'application/json', headers, body: '[{"state":"failure"}]' });
+    if (u.pathname === '/repos/o/m/forks') return r.fulfill({ contentType: 'application/json', headers, body: '{"message":"no es una lista"}' }); // iteración 407: una respuesta que no sirve (un 5xx ensucia la consola)
+    if (!u.pathname.endsWith('/milestones') || u.pathname.startsWith('/repos/o/copia/')) return gh.handle(r);
+    asked.push(u.pathname + u.search);
     if (u.pathname === '/repos/o/m/milestones') return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify([hito(1, 'Sin fecha', 1, 1, null), hito(2, '<img src=x onerror="document.body.dataset.pwned=1">', 1, 3, now - 2 * 864e5), hito(3, 'Próximo', 4, 0, now + 9 * 864e5)]) });
     return r.fulfill({ status: 410, contentType: 'application/json', headers, body: JSON.stringify({ message: 'Issues are disabled for this repo' }) });
   });
   const rows = () => page.$$eval('#hl-milestones .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent, href: e.getAttribute('href'), overdue: !!e.querySelector('.hl-overdue') })));
   await step(page, 'la demo muestra sus hitos con su avance y su fecha, el vencido marcado, sin consultarlos ni enlace', async () => {
+    await page.addInitScript(() => localStorage.setItem('graphbranch:digest-days', '14')); // el resumen de 14 días (ítem 294), elegido en una visita anterior
     await page.goto(`${base}/index.html?lang=es&health=1`);
     await loaded(page);
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(5000) }).catch(() => {
       throw new Error('la salud de la demo no muestra los hitos');
     });
+    const resumen = await page.evaluate(() => [document.querySelector('#digest-days').selectedOptions[0].textContent, document.querySelector('#hl-digest h3').textContent]);
+    if (resumen.join(' | ') !== '14 días | Resumen de la actividad') throw new Error(`el resumen no recuerda los 14 días: ${resumen.join(' | ')}`);
     const got = await rows();
     if (got.length !== 4 || got[0].title !== 'v2.3 · login nuevo' || !got[0].overdue || !/^9 de 11 cerrados \(82 %\) · venció el /.test(got[0].aside)) throw new Error(`los hitos dicen ${JSON.stringify(got)}`);
     if (!got.some((r) => /^sin issues · vence el /.test(r.aside)) || !/· sin fecha$/.test(got[3].aside)) throw new Error(`falta el sin issues o el sin fecha: ${JSON.stringify(got)}`);
     if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
+    const ci = (await page.$$eval('#hl-citimes h3, #hl-citimes .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    if (ci !== 'Cuánto tarda el CI en main (mediana de las últimas corridas con éxito) | CI 12 min · antes 8 min | Deploy 3 min · antes 3 min | Lint 39 s') throw new Error(`cuánto tarda el CI (ítem 259) dice «${ci}»`);
+    const falla = (await page.$$eval('#hl-cifails h3, #hl-cifails .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    if (falla !== 'Cuánto falla el CI en main (últimas corridas) | CI fallidas: 3 de 11 (27 %) · pasaron al repetirse: 2') throw new Error(`cuánto falla el CI (ítem 277) dice «${falla}»`);
+    const falta = (await page.$$eval('#hl-unreleased h3, #hl-unreleased p', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').trim()))).join(' | ');
+    if (!/^Lo que falta publicar \| (\d+ commits? en main desde v1\.4\.0 \(.+\) \| El más antiguo: .+ \| Versión siguiente según los commits: v1\.\d\.\d \(.*(feat|fix): \d|Nada: main no tiene commits nuevos desde v1\.4\.0$)/.test(falta)) throw new Error(`lo que falta publicar (ítems 284 y 319) dice «${falta}»`);
+    const downs = (await page.$$eval('#hl-downloads h3, #hl-downloads .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()}`))).join(' | ');
+    if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 /.test(downs)) throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
+    const visitas = (await page.$$eval('#hl-traffic h3, #hl-traffic .hl-line, #hl-traffic h4, #hl-traffic .hl-row', (els) => els.map((e) => [...e.childNodes].map((x) => (x.classList?.contains('sr-only') ? '' : x.textContent)).join(' ').replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    if (visitas !== 'Visitas y clones, últimos 14 días | Visitas: 1508 · únicas: 389 | Por día: 82 · 75 · 31 · 28 · 90 · 104 · 97 · 88 · 79 · 35 · 30 · 412 · 236 · 121 | Clones: 119 · únicos: 64 | Por día: 9 · 7 · 2 · 0 · 11 · 8 · 12 · 6 · 9 · 1 · 3 · 24 · 17 · 10 | De dónde llegan | github.com Visitas: 502 · únicas: 168 | Google Visitas: 311 · únicas: 122 | news.ycombinator.com Visitas: 287 · únicas: 201 | dev.to Visitas: 44 · únicas: 31') throw new Error(`las visitas y los clones (ítem 288) dicen «${visitas}»`);
+    const espera = await page.$eval('#hl-waiting .hl-row', (e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()); // ítem 321
+    if (espera !== 'Deploy · Release v1.4.0 main · empezó hace 3 h') throw new Error(`las corridas en espera (ítem 321), en la demo: «${espera}»`);
+    const temas = await page.$$eval('#hl-labels h3, #hl-labels .hl-line, #hl-labels .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); // ítem 332
+    if (temas !== 'De qué hablan los issues abiertos | Issues abiertos: 8 | bug 4 · 50 % | good first issue 3 · 38 % | docs 1 · 13 % | Sin etiqueta 2 · 25 %') throw new Error(`las etiquetas de los issues (ítem 332), en la demo: «${temas}»`);
+    const cache = await page.$$eval('#hl-cache h3, #hl-cache .hl-line, #hl-cache a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 328
+    if (cache !== 'Caché de Actions | 9,7 GB · Cachés guardadas: 38 | Límite: 10 GB · ocupado: 97 % | Está casi llena: para guardar cachés nuevas, GitHub borra las que llevan más tiempo sin usarse.') throw new Error(`la caché de Actions (ítem 328), en la demo: «${cache}»`);
+    const primera = await page.$$eval('#hl-replies h3, #hl-replies .hl-line', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 322
+    if (!/^Primera respuesta a un issue \| La mitad tuvo respuesta en 1 d o menos \| Abiertos por gente de afuera desde el \d+ \S+ \d{4}: 7 · sin respuesta: 2$/.test(primera)) throw new Error(`la primera respuesta a un issue (ítem 322), en la demo: «${primera}»`);
+    // los issues con sub-issues (ítem 314): cuántos lleva cerrados, y su lista al abrir la fila, con el foco en ella
+    const padre = await page.$eval('#hl-parents [data-subs]', (b) => [b.innerText.replace(/\s+/g, ' ').trim(), b.getAttribute('aria-expanded'), document.querySelectorAll('#hl-parents .hl-subs').length]);
+    await page.click('#hl-parents [data-subs]');
+    const hijos = await page.evaluate(() => [document.activeElement?.dataset.subs, document.activeElement?.getAttribute('aria-expanded'), ...[...document.querySelectorAll('#hl-parents .hl-subs .hl-row')].map((e) => e.innerText.replace(/\s+/g, ' ').trim())]);
+    if (!/^Offline mode #921 · 3 de 4 cerrados \(75 %\)$/.test(padre[0]) || padre[1] !== 'false' || padre[2] || hijos.length !== 6 || hijos[0] !== '921' || hijos[1] !== 'true' || hijos[2] !== 'Sync when the network is back #922' || hijos[3] !== 'Cache the last graph #923 · cerrado') throw new Error(`los sub-issues (ítem 314) de la demo: ${JSON.stringify([padre, hijos])}`);
+    const pedidos = await page.$$eval('#hl-wanted .hl-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())); // ítem 315
+    if (pedidos.length !== 3 || !/^Offline mode 👍 \+1: 128 · #921 · \S/.test(pedidos[0])) throw new Error(`lo que más pide la gente (ítem 315), en la demo: «${pedidos.join(' | ')}»`);
+    const [issuesCsv] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-issues-csv')]); // ítem 330
+    const filasIssues = readFileSync(await issuesCsv.path(), 'utf8').split('\r\n');
+    if (!/^graphbranch-demo-issues-.*\.csv$/.test(issuesCsv.suggestedFilename()) || filasIssues.length !== 9 || !filasIssues[0].startsWith('\ufeffnumber,title,author,labels,') || !filasIssues[1].startsWith('921,Offline mode,')) throw new Error(`los issues de la demo en .csv: ${filasIssues.join(' | ')}`);
+    await page.click('#hl-parents [data-subs]');
+    if (await page.$('#hl-parents .hl-subs')) throw new Error('la fila de los sub-issues no se cierra');
+    if (!(await page.$eval('#hl-issues-out', (e) => e.textContent)).startsWith('Issues guardados (')) throw new Error('al rehacerse la salud se pierde qué archivo de issues se guardó');
+    const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
+    if (starters.length !== 3 || !/^SPAN Document the new filters #940 · hace 3 /.test(starters[0])) throw new Error(`los issues para empezar (ítem 272) de la demo: «${starters.join(' | ')}»`);
+    const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));
+    if (langs.join(' | ') !== 'TypeScript 71,5 % 71.5% | CSS 15,3 % 15.3% | Python 8 % 8% | HTML 3,8 % 3.8% | Shell 1,1 % 1.1% | Dockerfile 0,2 % 0.2% | Otros (2) 0,2 % 0.2%') throw new Error(`los lenguajes (ítem 271) dicen «${langs.join(' | ')}»`);
+    const com = (await page.$$eval('#hl-community .hl-line', (els) => els.map((e) => e.textContent))).join(' | ');
+    if (com !== 'GitHub lo da por completo al 71 %. | Tiene: README, licencia, guía para contribuir, plantilla de issue | GitHub no encontró: código de conducta y plantilla de pull request' || (await page.$('#hl-community-link'))) throw new Error(`el perfil de comunidad (ítem 262) dice «${com}»`);
+    if (await page.$('#hl-cite')) throw new Error('la demo, que no es un repo publicado, ofrece citarlo (ítem 326)');
     if (asked.length) throw new Error(`la demo consultó los hitos: ${JSON.stringify(asked)}`);
     await page.keyboard.press('Escape');
   });
@@ -7669,16 +9876,84 @@ if (seccion('Hitos de GitHub en la salud'))
     if (asked.length) throw new Error(`se consultaron los hitos sin abrir la salud: ${JSON.stringify(asked)}`);
     await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(8000) });
+    const forks = await page.waitForSelector('#hl-forks-error', { timeout: T(5000) }).then((e) => e.textContent(), () => 'nada');
+    if (!/^No se pudieron traer estos datos/.test(forks) || (await page.$('#hl-forks .hl-n'))) throw new Error(`con la consulta de los forks caída la sección dice «${forks}» en vez de avisarlo`);
+    const deploys = await page.waitForSelector('#hl-deploys-error', { timeout: T(5000) }).then((e) => e.textContent(), () => 'nada');
+    if (!/^No se pudieron traer estos datos/.test(deploys)) throw new Error(`con los despliegues caídos la salud dice «${deploys}»`);
+    // traer el PR de un fork (ítem 312): copia el comando y lo deja a la vista
+    const deFork = await page.$$eval('#hl-forkprs .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()));
+    if (deFork.length !== 1 || !/^#41 <img .+> zoe · 3 d$/.test(deFork[0])) throw new Error(`los PRs de un fork dicen «${deFork.join(' | ')}»`);
+    const traer = 'git fetch origin pull/41/head && git switch --detach FETCH_HEAD';
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => void (window.__copia = s) } }));
+    await page.click('#hl-forkprs .hl-row');
+    await page.waitForFunction((cmd) => window.__copia === cmd && document.querySelector('#hl-forkprs-out').textContent === `Copiado. ${cmd}`, traer, { timeout: T(3000) });
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+    await page.click('#hl-forkprs .hl-row');
+    await page.waitForFunction((cmd) => /^No se pudo copiar/.test(document.querySelector('#hl-forkprs-out').textContent) && String(getSelection()) === cmd, traer, { timeout: T(3000) });
     const got = await rows();
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
     if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);
+    await page.waitForSelector('#hl-starters .hl-row', { timeout: T(5000) });
+    // las fechas en un calendario (ítem 293): los dos con fecha, sin otra consulta
+    const [bajada] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-milestones-ics')]);
+    const ics = readFileSync(await bajada.path(), 'utf8');
+    const dia = (ms) => new Date(ms).toISOString().slice(0, 10).replaceAll('-', '');
+    if (!/^graphbranch-o-m-hitos-.*\.ics$/.test(bajada.suggestedFilename()) || ics.match(/BEGIN:VEVENT/g)?.length !== 2 || !ics.includes(`DTSTART;VALUE=DATE:${dia(now + 9 * 864e5)}`) || !ics.includes('URL:https://github.com/o/m/milestone/3')) throw new Error(`el calendario ${bajada.suggestedFilename()}: ${ics}`);
+    if (!/^Hitos guardados \(2\): /.test(await page.$eval('#hl-milestones-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, '')))) throw new Error('no dice qué guardó');
+    const starters = await page.$$eval('#hl-starters a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href')]));
+    if (starters.length !== 9 || starters[0][1] !== 'https://github.com/o/m/issues/30' || !starters[0][0].startsWith('<img') || starters[8][1] !== 'https://github.com/o/m/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22') throw new Error(`los issues para empezar (ítem 272): ${JSON.stringify(starters)}`);
+    await page.waitForSelector('#hl-wanted a.hl-row', { timeout: T(5000) });
+    const pedido = await page.$eval('#hl-wanted a.hl-row', (e) => `${e.textContent.replace(/[\u2068\u2069]/g, '')} ${e.getAttribute('href')}`);
+    if (!/^<img src=x .*👍 \+1: 1[.\s]?500 · #50 · .* https:\/\/github\.com\/o\/m\/issues\/50$/.test(pedido)) throw new Error(`lo que más pide la gente (ítem 315): «${pedido}»`);
+    await page.waitForSelector('#hl-waiting a.hl-row', { timeout: T(5000) });
+    const espera = await page.$eval('#hl-waiting', (e) => `${e.querySelector('h3').textContent} | ${e.querySelector('a').textContent.replace(/[\u2068\u2069]/g, '')} ${e.querySelector('a').getAttribute('href')}`);
+    if (!/^Corridas que esperan permiso para desplegar 1 \| Deploy · <img src=x .*main · .* https:\/\/github\.com\/o\/m\/actions\/runs\/77$/.test(espera)) throw new Error(`las corridas en espera (ítem 321): «${espera}»`);
+    await page.waitForSelector('#hl-parents [data-subs="42"]', { timeout: T(5000) });
+    await page.click('#hl-parents [data-subs="42"]');
+    await page.waitForSelector('#hl-parents .hl-subs a.hl-row', { timeout: T(5000) });
+    const partes = await page.$$eval('#hl-parents [data-subs], #hl-parents .hl-subs a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href'), document.activeElement === e]));
+    if (partes.length !== 4 || !partes[0][0].startsWith('<img') || !partes[0][2] || partes[1][1] !== 'https://github.com/o/b/issues/7' || partes[2][0] !== 'Parte <b>lista</b>' || partes[2][1] !== 'https://github.com/o/m/issues/44' || partes[3][1] !== 'https://github.com/o/m/issues/42') throw new Error(`los sub-issues de un repo de GitHub (ítem 314): ${JSON.stringify(partes)}`);
+    // abrir esa fila rehízo el panel entero: lo que dijo el botón del calendario sigue ahí, y también lo que diga un resumen
+    if (!/^Hitos guardados/.test(await page.textContent('#hl-milestones-out'))) throw new Error('al rehacerse el panel se perdió qué archivo se guardó');
+    await page.click('#notes-copy'); // sin portapapeles, como quedó arriba: no se calla
+    await page.waitForFunction(() => /^No se pudo copiar/.test(document.querySelector('#notes-out').textContent), null, { timeout: T(3000) });
+    const [md] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#notes-save')]);
+    if (!(await page.textContent('#notes-out')).endsWith(md.suggestedFilename())) throw new Error('guardar las notas no dice con qué nombre');
+    // y con el panel rehecho, el botón nuevo escribe en la línea que se ve
+    await page.click('#hl-parents [data-subs="42"]');
+    if (!(await page.textContent('#notes-out')).endsWith(md.suggestedFilename())) throw new Error('al rehacerse el panel se perdió con qué nombre se guardaron las notas');
+    await page.click('#notes-copy');
+    await page.waitForFunction(() => /^No se pudo copiar/.test(document.querySelector('#notes-out').textContent), null, { timeout: T(3000) }).catch(() => {
+      throw new Error('tras rehacerse el panel, copiar las notas no dice nada');
+    });
+    await page.click('#hl-parents [data-subs="42"]');
+    await page.waitForSelector('#hl-downloads .hl-row', { timeout: T(5000) });
+    const down = await page.$eval('#hl-downloads a.hl-row', (e) => `${e.querySelector('.hl-main').textContent} ${e.getAttribute('href')} ${e.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, '')}`);
+    if (!down.startsWith('<img src=x> https://github.com/o/m/releases/tag/%3Cimg%20src%3Dx%3E descargas: 12 · archivos: 2 · ')) throw new Error(`las descargas de un repo de GitHub: «${down}»`);
+    await page.waitForSelector('#hl-languages .hl-lang', { timeout: T(5000) });
+    const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+    if (langs.join(' | ') !== 'JavaScript 90 % | <b>CSS</b> 10 %') throw new Error(`los lenguajes de un repo de GitHub: «${langs.join(' | ')}»`);
+    await page.waitForSelector('#hl-community .hl-line', { timeout: T(5000) }); // el perfil de comunidad (ítem 262)
+    const com = await page.$eval('#hl-community', (e) => ({ texto: [...e.querySelectorAll('.hl-line')].map((x) => x.textContent).join(' | '), href: e.querySelector('a')?.getAttribute('href') }));
+    if (!/28 %\. \| Tiene: README \| GitHub no encontró: licencia, /.test(com.texto) || com.href !== 'https://github.com/o/m/community') throw new Error(`el perfil de comunidad: ${JSON.stringify(com)}`);
     if (asked.length !== 1 || asked[0] !== '/repos/o/m/milestones?state=open&sort=due_on&direction=asc&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked)}`);
     const html = await page.$eval('#health', (e) => e.innerHTML);
     if (/descripcion-secreta|evil\.example|<img/.test(html)) throw new Error('la descripción o el enlace de la API entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
     await page.keyboard.press('Escape');
+    despliegues = { body: JSON.stringify([{ id: 1, sha: 'a'.repeat(40), ref: 'main', environment: 'producción' }]) };
     await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(5000) });
+    await page.waitForSelector('#hl-deploys .hl-row', { timeout: T(5000) }).catch(() => {
+      throw new Error('al volver a abrir la salud no pidió otra vez los despliegues que habían fallado');
+    });
+    await page.waitForFunction(() => /falló/.test(document.querySelector('#hl-deploys')?.textContent), null, { timeout: T(5000) }).catch(() => {
+      throw new Error('los despliegues que llegaron al reintentar no dicen cómo terminaron');
+    });
+    const temas = await page.$$eval('#hl-labels a', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${decodeURIComponent(e.getAttribute('href'))}`).join(' | '));
+    if (temas !== '<b>raro</b> https://github.com/o/m/issues?q=is:issue is:open label:"<b>raro</b>" | área: ui https://github.com/o/m/issues?q=is:issue is:open label:"área: ui" | Sin etiqueta https://github.com/o/m/issues?q=is:issue is:open no:label') throw new Error(`las etiquetas de los issues (ítem 332): «${temas}»`);
+    const cache = await page.$eval('#hl-cache', (e) => `${[...e.querySelectorAll('.hl-line')].map((x) => x.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')} ${e.querySelector('a').getAttribute('href')}`);
+    if (cache !== '3 MB · Cachés guardadas: 2 https://github.com/o/m/actions/caches') throw new Error(`la caché de Actions (ítem 328), sin token: «${cache}»`);
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
     await page.keyboard.press('Escape');
@@ -7695,8 +9970,57 @@ if (seccion('Hitos de GitHub en la salud'))
     });
     if (m.sw > m.cw) throw new Error(`los hitos desbordan el panel: scrollWidth ${m.sw} > clientWidth ${m.cw}`);
     if (m.dir !== 'rtl') throw new Error(`los hitos no van de derecha a izquierda en árabe: ${m.dir}`);
+    // los selectores y las casillas de la salud (la casilla se marca con toda su fila) también se tocan con el dedo
+    const chicos = await page.$$eval('#health .sr-row select, #health .hl-switch', (els) => els.map((e) => [e.id || e.textContent.trim(), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h > 0 && h < 24));
+    if (chicos.length) throw new Error(`controles de la salud chicos para el dedo: ${JSON.stringify(chicos)}`);
     if (m.row[0] < 24 || m.row[1] < 24) throw new Error(`la fila es chica para pulsarla: ${m.row.join('×')} px`);
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'cómo citar el repo: lee su CITATION.cff solo al pedirlo, y sin él la cita sale del nombre y la dirección (ítem 326)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/m&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-cite-go', { timeout: T(5000) });
+    await page.waitForSelector('#hl-milestones .hl-row', { timeout: T(5000) });
+    if (citas.length) throw new Error('pidió el archivo sin que nadie lo pidiera');
+    await page.focus('#hl-cite-go');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#hl-cite-out')?.textContent.trim() && !/…$/.test(document.querySelector('#hl-cite-out').textContent), null, { timeout: T(5000) }).catch(() => {
+      throw new Error('un CITATION.cff que no se puede pedir no dice por qué');
+    });
+    if ((await page.evaluate(() => document.activeElement?.id)) !== 'hl-cite-go') throw new Error('tras el fallo el foco no vuelve al botón');
+    cita = { body: JSON.stringify({ type: 'file', encoding: 'base64', size: 90, sha: 'a', content: Buffer.from('cff-version: 1.2.0\ntitle: "<img src=x onerror=1> Ñandú"\nauthors:\n  - family-names: Pérez\n    given-names: Ana\ndate-released: 2025-03-02\n').toString('base64') }) };
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#cite-md', { timeout: T(5000) });
+    const propia = await page.evaluate(() => [document.activeElement?.id, document.querySelector('#hl-cite-from').textContent, document.querySelector('#cite-md').textContent]);
+    if (propia[0] !== 'cite-md' || propia[1] !== 'Sale del CITATION.cff del repositorio.' || !/^@software\{Perez_img_srcx_onerror1_2025,\n {2}author = \{Pérez, Ana\},\n {2}title = \{\{<img src=x onerror=1> Ñandú\}\},/.test(propia[2])) throw new Error(`la cita del archivo: ${JSON.stringify(propia)}`);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => (window.copiado = x) } }));
+    await page.click('#cite-copy');
+    await page.waitForFunction(() => document.querySelector('#cite-out').textContent.trim() && window.copiado === document.querySelector('#cite-md').textContent, null, { timeout: T(5000) });
+    if (citas.length !== 2 || citas[1] !== '/repos/o/m/contents/CITATION.cff?ref=main') throw new Error(`las consultas de la cita: ${JSON.stringify(citas)}`);
+    // sin archivo, en árabe y a 320 px: la cita genérica, de izquierda a derecha y sin ensanchar el panel
+    cita = { body: '[]' }; // una carpeta con ese nombre: como si no estuviera (un 404 ensucia la consola)
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/m&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-cite-go', { timeout: T(5000) });
+    await page.click('#hl-cite-go');
+    await page.waitForSelector('#cite-md', { timeout: T(5000) });
+    const generica = await page.evaluate(() => {
+      const w = document.querySelector('#health .tr-wrap');
+      const pre = document.querySelector('#cite-md');
+      return [pre.textContent, getComputedStyle(pre).direction, w.scrollWidth <= w.clientWidth];
+    });
+    if (!/^@software\{o_m,\n {2}author = \{\{o\}\},\n {2}title = \{\{m\}\},\n {2}url = \{https:\/\/github\.com\/o\/m\},\n {2}urldate = \{\d{4}-\d\d-\d\d\}\n\}\n$/.test(generica[0]) || generica[1] !== 'ltr' || !generica[2]) throw new Error(`la cita sin archivo: ${JSON.stringify(generica)}`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'un fork dice cuánto va por delante y por detrás de su original, y lleva a lo que le falta (ítem 318)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/copia&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-origin a.hl-row', { timeout: T(5000) });
+    const origen = await page.$eval('#hl-origin', (e) => `${e.querySelector('.hl-line').textContent.replace(/[\u2068\u2069]/g, '')} ${e.querySelector('a').getAttribute('href')}`);
+    if (origen !== 'Frente a original/m:main: 4 por delante · 7 por detrás https://github.com/o/copia/compare/main...original%3Amain') throw new Error(`el fork frente a su original (ítem 318): «${origen}»`);
     await page.keyboard.press('Escape');
   });
   await step(page, 'un repo sin issues (410) no muestra la sección ni vuelve a preguntar', async () => {
@@ -7712,6 +10036,126 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForTimeout(800);
     if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
   }, { allow: /410/ });
+  await step(page, 'sin token y con poca cuota, la salud no la gasta: dice cuántas consultas quedan y pide lo que falta con un botón (iteración 431)', async () => {
+    const before = asked.length;
+    gh.left(24);
+    try {
+      await page.goto(`${base}/index.html?lang=es&repo=o/m&health=1`);
+      await loaded(page);
+      await page.waitForSelector('#health[open] #hl-tight', { timeout: T(10000) }).catch(() => {
+        throw new Error('la salud no dice que queda poca cuota');
+      });
+      await page.waitForTimeout(800);
+      if (asked.length !== before || (await page.$('#hl-milestones'))) throw new Error(`pidió los hitos con poca cuota: ${JSON.stringify(asked.slice(before))}`);
+      const dice = (await page.textContent('#hl-tight p')).replace(/[\u2068\u2069]/g, '');
+      if (!dice.startsWith('Consultas a GitHub que quedan esta hora, sin token: 24.')) throw new Error('dice ' + dice);
+      await page.click('#hl-tight-go');
+      await page.waitForSelector('#hl-milestones .hl-row', { timeout: T(5000) }).catch(() => {
+        throw new Error('el botón no trajo los hitos');
+      });
+      if ((await page.$('#hl-tight')) || asked.length !== before + 1) throw new Error(`después del botón: ${asked.length - before} consultas de hitos, y el aviso ${(await page.$('#hl-tight')) ? 'sigue' : 'se fue'}`);
+      if (!(await page.evaluate(() => document.querySelector('#health').contains(document.activeElement)))) throw new Error('el foco salió del panel');
+      // sin pulsar nada, cuando la cuota se renueva se pide solo
+      gh.left(24, 15);
+      await page.goto(`${base}/index.html?lang=es&repo=o/m&health=1`);
+      await loaded(page);
+      await page.waitForSelector('#health[open] #hl-tight', { timeout: T(10000) });
+      await page.waitForSelector('#hl-milestones .hl-row', { timeout: T(30000) }).catch(() => {
+        throw new Error('con la cuota renovada y el panel abierto, no pidió lo que faltaba');
+      });
+      if (await page.$('#hl-tight')) throw new Error('la cuota se renovó y el aviso sigue');
+    } finally {
+      gh.left(4900);
+    }
+  });
+  await page.context().close();
+}
+
+if (seccion('Ramas ya fusionadas en la salud'))
+{
+  // ítem 302: las ramas que ya entraron en la rama por defecto y el comando que las borra, sin borrar nada desde la app
+  const gh = fakeGitHub();
+  const r = gh.repo('o/z');
+  const sha = (c) => c.repeat(40);
+  const tip = r.branches.get('main');
+  const add = (id, message, ...parents) => r.commits.set(id, { sha: id, parents: parents.map((x) => ({ sha: x })), commit: { message, author: { name: 'Ana', date: new Date().toISOString() }, committer: { date: new Date().toISOString() } }, html_url: `https://github.com/o/z/commit/${id}`, author: null });
+  add(sha('a'), 'la función', tip);
+  add(sha('c'), "Merge branch 'feature/login'", tip, sha('a'));
+  add(sha('e'), 'a medias', sha('c'));
+  for (const [name, at] of [['main', sha('c')], ['feature/login', sha('a')], ["raro';id;'", sha('a')], ['en-curso', sha('e')], ['develop', sha('a')]]) r.branches.set(name, at);
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.unroute('https://api.github.com/**');
+  // cada historia tarda más que el plazo del primer ciclo: el panel se abre con una rama y las demás llegan cuando todo lo que pidió ya respondió
+  await page.route('https://api.github.com/**', async (x) => {
+    if (/\/commits\?/.test(x.request().url())) await new Promise((r) => setTimeout(r, 1600));
+    return gh.handle(x);
+  });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => void (window.__copiado = x) } }));
+  await step(page, 'la salud dice qué ramas ya entraron en main y copia el comando que las borra, sin escribir en el repo', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/z&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-merged .hl-row', { timeout: T(10000) }).catch(() => {
+      throw new Error('la salud no muestra las ramas ya fusionadas');
+    });
+    const filas = await page.$$eval('#hl-merged .hl-main', (els) => els.map((e) => e.textContent));
+    if (filas.join(' | ') !== "feature/login | raro';id;'") throw new Error(`las ramas fusionadas son «${filas.join(' | ')}»`);
+    const texto = (await page.$eval('#hl-merged', (e) => e.innerText)).replace(/[\u2068\u2069]/g, '');
+    if (!/^Ramas ya fusionadas en main que siguen en el remoto/.test(texto) || !/Fuera del comando, por su nombre o porque no caben: 1$/.test(texto.trim())) throw new Error(`la sección dice «${texto}»`);
+    await page.click('#cleanup-copy');
+    await page.waitForFunction(() => document.querySelector('#cleanup-out').textContent === 'Copiado.', null, { timeout: T(3000) });
+    const cmd = await page.evaluate(() => window.__copiado);
+    if (cmd !== `git push origin --force-with-lease=refs/heads/feature/login:${sha('a')} :refs/heads/feature/login`) throw new Error(`se copió «${cmd}»`);
+    if (gh.writes.length) throw new Error(`se escribió en el repo: ${gh.writes.join(', ')}`);
+  });
+  await step(page, 'con la salud abierta, un push que fusiona otra rama la pone al día sin mover el foco', async () => {
+    await page.focus('#hl-merged .hl-row, #cleanup-copy');
+    const antes = await page.evaluate(() => document.activeElement.id || document.activeElement.dataset.key);
+    add(sha('f'), "Merge branch 'en-curso'", sha('c'), sha('e'));
+    r.branches.set('main', sha('f'));
+    await page.evaluate(() => document.querySelector('#refresh-btn').click()); // el ciclo que sigue, sin esperar el minuto
+    await page.waitForFunction(() => [...document.querySelectorAll('#hl-merged .hl-main')].some((e) => e.textContent === 'en-curso'), null, { timeout: T(20000) }).catch(async () => {
+      throw new Error(`la salud abierta sigue diciendo «${(await page.$$eval('#hl-merged .hl-main', (els) => els.map((e) => e.textContent))).join(' | ')}»`);
+    });
+    const despues = await page.evaluate(() => document.activeElement.id || document.activeElement.dataset.key);
+    if (despues !== antes) throw new Error(`el foco pasó de «${antes}» a «${despues}»`);
+  });
+  await step(page, 'lo que llega con la salud abierta no mueve lo que se está leyendo ni cierra una lista desplegada', async () => {
+    const nueva = async (name) => {
+      r.branches.set(name, sha('a'));
+      await page.evaluate(() => document.querySelector('#refresh-btn').click());
+    };
+    await page.focus('#hl-merged .hl-row');
+    const abajo = await page.evaluate(() => {
+      window.__panel = [document.querySelector('#health'), ...document.querySelectorAll('#health *')].find((e) => e.scrollHeight > e.clientHeight + 200 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+      if (!window.__panel) return 0;
+      window.__panel.scrollTop = 1e6;
+      return window.__panel.scrollTop;
+    });
+    if (!abajo) throw new Error('la salud no se desplaza: el paso no prueba nada');
+    await nueva('nueva-uno');
+    await page.waitForFunction(() => [...document.querySelectorAll('#cmp-a option')].some((o) => o.value === 'nueva-uno'), null, { timeout: T(20000) });
+    const queda = await page.evaluate(() => window.__panel.scrollTop);
+    if (Math.abs(queda - abajo) > 60) throw new Error(`el panel saltó de ${abajo} a ${queda}`);
+    await page.click('#cmp-a');
+    if (!(await page.evaluate(() => document.querySelector('#cmp-a').matches(':open')))) throw new Error('la lista no se abrió: el paso no prueba nada');
+    await page.evaluate(() => (window.__lista = document.querySelector('#cmp-a')));
+    await nueva('nueva-dos');
+    await page.waitForTimeout(4000);
+    if (!(await page.evaluate(() => window.__lista.isConnected && window.__lista.matches(':open')))) throw new Error('la lista desplegada se cerró sola');
+    await page.keyboard.press('Escape');
+    await page.focus('#health-close');
+    await page.evaluate(() => document.querySelector('#refresh-btn').click());
+    await page.waitForFunction(() => [...document.querySelectorAll('#cmp-a option')].some((o) => o.value === 'nueva-dos'), null, { timeout: T(20000) });
+  });
+  await step(page, 'a 320 px y en árabe, el comando no desborda el panel y se lee de izquierda a derecha', async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/z&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #cleanup-md', { timeout: T(10000) });
+    const m = await page.evaluate(() => ({ sw: document.querySelector('#health .tr-wrap').scrollWidth, cw: document.querySelector('#health .tr-wrap').clientWidth, dir: getComputedStyle(document.querySelector('#cleanup-md')).direction }));
+    if (m.sw > m.cw) throw new Error(`el comando desborda el panel: ${m.sw} > ${m.cw}`);
+    if (m.dir !== 'ltr') throw new Error('el comando va de derecha a izquierda');
+  });
   await page.context().close();
 }
 
@@ -7749,7 +10193,7 @@ if (seccion('Discusiones sin respuesta en la salud'))
         : { hasDiscussionsEnabled: false, discussions: { pageInfo: { hasNextPage: false }, nodes: [] } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' }, body: JSON.stringify({ data: { repository } }) });
   });
-  const rows = () => page.$$eval('#hl-discussions .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside')?.textContent || '', href: e.getAttribute('href') })));
+  const rows = () => page.$$eval('#hl-discussions .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: (e.querySelector('.hl-aside')?.textContent || '').replace(/[\u2068\u2069]/g, ''), href: e.getAttribute('href') })));
   const text = (sel) => page.$eval(sel, (e) => e.textContent).catch(() => null);
   await step(page, 'la demo muestra sus discusiones sin respuesta, las más viejas primero, sin consultarlas ni enlace', async () => {
     await page.goto(`${base}/index.html?lang=es&health=1`);
@@ -7849,7 +10293,43 @@ if (seccion('Avisos de seguridad publicados en la salud'))
     if (u.pathname === '/repos/o/t/security-advisories') return r.fulfill({ contentType: 'application/json', headers, body: '[]' });
     return r.fulfill({ status: 404, contentType: 'application/json', headers, body: JSON.stringify({ message: 'Not Found' }) });
   });
-  const rows = () => page.$$eval('#hl-advisories .hl-row', (els) => els.map((e) => ({ main: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent, href: e.getAttribute('href'), bold: getComputedStyle(e.querySelector('.hl-sev')).fontWeight })));
+  await step(page, 'en árabe, un título en otro idioma y el código junto a una fecha se leen en su orden, y el pie de la salud dice que consulta (iteración 443)', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${base}/index.html?lang=ar&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-discussions .hl-row', { timeout: T(5000) });
+    const x = await page.evaluate(() => {
+      const at = (sel, from) => {
+        const w = document.createTreeWalker(document.querySelector(sel), NodeFilter.SHOW_TEXT);
+        const r = document.createRange();
+        const n = w.nextNode();
+        r.setStart(n, n.data.indexOf(from));
+        r.setEnd(n, n.data.indexOf(from) + 1);
+        return r.getBoundingClientRect().x;
+      };
+      const cve = document.querySelector('#hl-advisories .hl-aside');
+      cve.id = 'aviso';
+      const day = cve.textContent.match(/(\d+) \D+\d{4}\u2069$/)[0];
+      const month = day.match(/[^\d\s]/)[0];
+      const n = [...document.createTreeWalker(cve, NodeFilter.SHOW_TEXT).nextNode().data];
+      const xs = (k) => {
+        const r = document.createRange();
+        const t = document.createTreeWalker(cve, NodeFilter.SHOW_TEXT).nextNode();
+        r.setStart(t, k);
+        r.setEnd(t, k + 1);
+        return r.getBoundingClientRect().x;
+      };
+      const start = n.join('').lastIndexOf(day);
+      return { abre: at('#hl-discussions .hl-main', '¿'), letra: at('#hl-discussions .hl-main', 'C'), dia: xs(start), mes: xs(n.join('').indexOf(month, start)), codigo: xs(n.join('').search(/CVE|GHSA/)) };
+    });
+    if (!(x.abre < x.letra)) throw new Error(`el «¿» de un título en español sale al otro lado: ${JSON.stringify(x)}`);
+    if (!(x.codigo > x.dia && x.dia > x.mes)) throw new Error(`el día se pega al código del aviso: ${JSON.stringify(x)}`);
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    const pie = await page.$eval('[data-i18n="health.help"]', (e) => e.textContent);
+    if (!/consultas que solo se hacen con este panel abierto/.test(pie)) throw new Error(`el pie de la salud: «${pie}»`);
+  });
+  const rows = () => page.$$eval('#hl-advisories .hl-row', (els) => els.map((e) => ({ main: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, ''), href: e.getAttribute('href'), bold: getComputedStyle(e.querySelector('.hl-sev')).fontWeight })));
   await step(page, 'la demo muestra sus avisos por gravedad y los últimos con su CVE, sin consultarlos ni enlace', async () => {
     await page.goto(`${base}/index.html?lang=es&health=1`);
     await loaded(page);
@@ -8063,10 +10543,11 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
   gh.push('o/q', 'feat/fuera', 'cambio fuera de la cola');
   gh.repo('o/a');
   const sent = [];
+  let faltan = 0; // PRs abiertos que la consulta cuenta y no trae
   const prs = {
     'o/q': [
       { number: 7, title: 'En la cola', head: 'feat/cola', entry: { position: 2, state: 'AWAITING_CHECKS', estimatedTimeToMerge: 1200 } },
-      { number: 8, title: 'Fuera de la cola', head: 'feat/fuera', entry: null },
+      { number: 8, title: 'Fuera de la cola', head: 'feat/fuera', entry: null, mergeable: 'CONFLICTING' },
     ],
   };
   const graphql = (r) => {
@@ -8083,18 +10564,20 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
         isCrossRepository: false, createdAt: new Date(Date.now() - 3600e3).toISOString(), author: { login: 'bea', avatarUrl: null }, reviewRequests: { nodes: [] }, assignees: { nodes: [] },
         commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] },
         ...(query.includes('mergeQueueEntry') ? { mergeQueueEntry: p.entry } : {}),
+        ...(query.includes('closingIssuesReferences') && p.number === 7 ? { closingIssuesReferences: { totalCount: 5, nodes: [{ number: 12, title: '<img src=x onerror="document.body.dataset.pwned=1">', state: 'OPEN', repository: { nameWithOwner: full } }, { number: 3, title: 'Otra', state: 'OPEN', repository: { nameWithOwner: 'o/a' } }] } } : {}),
+        ...(query.includes(' mergeable ') ? { mergeable: p.mergeable || 'MERGEABLE' } : {}),
       }));
       Object.assign(repository, {
         defaultBranchRef: { name: 'main', target: target(R.branches.get('main')) },
         all: { totalCount: R.branches.size },
-        pullRequests: { totalCount: nodes.length, nodes },
+        pullRequests: { totalCount: nodes.length + faltan, nodes },
       });
       if (query.includes('page: refs(')) repository.page = { totalCount: R.branches.size, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [...R.branches].map(([name, s]) => ({ name, target: target(s) })) };
     }
     for (const m of query.matchAll(/(t\d+): ref\(qualifiedName: "refs\/heads\/([^"]+)"\)/g)) repository[m[1]] = R.branches.has(m[2]) ? { target: target(R.branches.get(m[2])) } : null;
-    for (const m of query.matchAll(/(h\d+): object\(oid: "([0-9a-f]+)"\) \{ \.\.\. on Commit \{ history\(first: (\d+)\)/g)) {
+    for (const m of query.matchAll(/(h\d+): object\(oid: \$(o\d+)\) \{ \.\.\. on Commit \{ history\(first: (\d+)\)/g)) {
       const nodes = [];
-      for (let s = m[2]; s && R.commits.has(s) && nodes.length < Number(m[3]); s = R.commits.get(s).parents[0]?.sha) {
+      for (let s = variables[m[2]]; s && R.commits.has(s) && nodes.length < Number(m[3]); s = R.commits.get(s).parents[0]?.sha) {
         const c = R.commits.get(s);
         nodes.push({ oid: s, url: c.html_url, committedDate: c.commit.committer.date, messageHeadline: c.commit.message, messageBody: '', author: { name: 'Ana', email: '', user: null }, parents: { nodes: c.parents.map((p) => ({ oid: p.sha })) }, signature: null });
       }
@@ -8114,7 +10597,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     await head.asElement().focus();
     await page.keyboard.press('Enter');
     await page.waitForSelector('#graph .tip:not([hidden]) .tip-extra', { timeout: T(3000) });
-    return page.evaluate(() => ({ queue: document.querySelector('#graph .tip:not([hidden]) .tip-queue')?.textContent ?? null, extra: document.querySelector('#graph .tip:not([hidden]) .tip-extra')?.textContent || '' }));
+    return page.evaluate(() => ({ conflict: document.querySelector('#graph .tip:not([hidden]) .tip-conflict')?.textContent ?? null, queue: document.querySelector('#graph .tip:not([hidden]) .tip-queue')?.textContent ?? null, extra: document.querySelector('#graph .tip:not([hidden]) .tip-extra')?.textContent || '' }));
   };
   await step(page, 'con token, la ficha de la rama de un PR en la cola de fusión dice su lugar, su estado y cuánto falta; la de uno fuera de la cola, nada', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/q`);
@@ -8124,8 +10607,14 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     const cola = await tipOf('feat/cola');
     if (!/^En la cola de fusión: puesto 2 · esperando los checks · se fusionaría en unos (19|20) min$/.test(cola.queue || '')) throw new Error(`la ficha del PR en la cola dice ${JSON.stringify(cola)}`);
     if (!/PR #7/.test(cola.extra)) throw new Error(`la ficha no es la del PR #7: ${cola.extra}`);
+    // qué issues cierra (ítem 283): el título lo escribe cualquiera y va como texto; el enlace se arma con el repo
+    const cierra = await page.$eval('#graph .tip .tip-closes', (e) => ({ text: e.textContent, img: !!e.querySelector('img'), href: [...e.querySelectorAll('a')].map((a) => a.getAttribute('href')).join(' ') }));
+    if (!cierra.text.startsWith('Cierra: #12 <img src=x') || !cierra.text.endsWith(' · o/a#3 Otra · +3') || cierra.img || cierra.href !== 'https://github.com/o/q/issues/12 https://github.com/o/a/issues/3') throw new Error(`los issues que cierra el PR: ${JSON.stringify(cierra)}`);
     const fuera = await tipOf('feat/fuera');
+    if (await page.$('#graph .tip .tip-closes')) throw new Error('un PR que no cierra issues dice que cierra');
     if (fuera.queue !== null || !/PR #8/.test(fuera.extra)) throw new Error(`la ficha del PR fuera de la cola dice ${JSON.stringify(fuera)}`);
+    // el que choca con su base lo dice en su ficha (ítem 268), y el otro no
+    if (cola.conflict !== null || fuera.conflict !== 'Choca con main: hay que resolver los conflictos antes de fusionar') throw new Error(`los conflictos en la ficha: ${JSON.stringify([cola.conflict, fuera.conflict])}`);
     await page.keyboard.press('Escape');
     const cycle = sent.filter((q) => q.includes('pullRequests('));
     if (!cycle.length || cycle.some((q) => !q.includes('mergeQueueEntry { position state estimatedTimeToMerge }'))) throw new Error('la consulta de PRs no pide la entrada en la cola');
@@ -8170,14 +10659,19 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     await page.setViewportSize({ width: 1280, height: 800 });
   }, { allow: /404/ });
   await step(page, 'el Launchpad marca el PR en la cola con su lugar y su estado, también en su nombre accesible, y a 320 px en árabe no desborda', async () => {
+    await page.evaluate(() => localStorage.setItem('graphbranch:prsnooze', JSON.stringify({ 'o/q#99': 1 }))); // uno vencido hace mucho
     await page.goto(`${base}/index.html?lang=es&repo=o/q,o/a&all=1`);
     await loaded(page);
     const chip = await page.waitForSelector('#all-prs .ap-row[data-number="7"] .ap-queue', { timeout: T(20000) });
     const row = await page.$eval('#all-prs .ap-row[data-number="7"]', (b) => ({ label: b.getAttribute('aria-label'), group: b.closest('.ap-group').dataset.group }));
     if ((await chip.textContent()) !== 'En la cola de fusión: puesto 2 · esperando los checks') throw new Error(`la marca dice ${await chip.textContent()}`);
-    if (!row.label.endsWith('. En la cola de fusión: puesto 2 · esperando los checks') || row.group !== 'approved') throw new Error(`la fila: ${JSON.stringify(row)}`);
+    if (!row.label.replace(/[\u2066\u2069]/g, '').endsWith('. En la cola de fusión: puesto 2 · esperando los checks. Cierra: #12, o/a#3, +3') || row.group !== 'approved') throw new Error(`la fila: ${JSON.stringify(row)}`);
+    const pospuestos = await page.evaluate(() => localStorage.getItem('graphbranch:prsnooze'));
+    if (pospuestos !== null) throw new Error(`un PR pospuesto y vencido sigue guardado: ${pospuestos}`);
     if (await page.$('#all-prs .ap-row[data-number="8"] .ap-queue')) throw new Error('el PR fuera de la cola lleva la marca');
-    if (!(await page.$('#all-prs .ap-row[data-number="8"]'))) throw new Error('el PR fuera de la cola no está en el Launchpad');
+    // el que choca con su base va en su grupo, aunque esté aprobado (ítem 268)
+    const choca = await page.$eval('#all-prs .ap-row[data-number="8"]', (b) => [b.closest('.ap-group').dataset.group, b.closest('.ap-group').querySelector('.ap-gname').textContent]).catch(() => null);
+    if (choca?.[0] !== 'conflict' || !choca[1].startsWith('Con conflictos')) throw new Error(`el PR con conflictos en el Launchpad: ${JSON.stringify(choca)}`);
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(`${base}/index.html?lang=ar&repo=o/q,o/a&all=1`);
     await loaded(page);
@@ -8190,7 +10684,32 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     });
     if (!/^في قائمة انتظار الدمج: الموضع ٢ · بانتظار الفحوصات$/.test(m.text.replace(/[⁨⁩]/g, '')) && !/^في قائمة انتظار الدمج: الموضع 2 · بانتظار الفحوصات$/.test(m.text)) throw new Error(`en árabe la marca dice ${m.text}`);
     if (m.dir !== 'rtl' || !m.inside || !m.page) throw new Error(`a 320 px en árabe: ${JSON.stringify(m)}`);
+    const cortado = await page.$$eval('#all-prs .ap-t, #all-prs .ap-m', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis').map((e) => e.textContent));
+    if (cortado.length) throw new Error(`a 320 px el Launchpad corta «${cortado.join('», «')}»`);
     await page.setViewportSize({ width: 1280, height: 800 });
+  }, { allow: /404/ });
+  await step(page, 'la salud guarda los PRs abiertos en un .csv, sin otra consulta, y dice si hay más de los que trajo', async () => {
+    faltan = 118;
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-prs-csv', { timeout: T(10000) });
+    const [bajada] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-prs-csv')]);
+    const filas = readFileSync(await bajada.path(), 'utf8').split('\r\n');
+    if (!/^graphbranch-o-q-prs-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 4 || !filas[0].startsWith('\ufeffnumber,title,author,state,') || !/^7,En la cola,bea,approved,approved,success,.*,feat\/cola,main,.*,https:\/\/github\.com\/o\/q\/pull\/7$/.test(filas[1]) || !/^8,Fuera de la cola,bea,conflict,/.test(filas[2])) throw new Error(`el archivo ${bajada.suggestedFilename()}: ${JSON.stringify(filas)}`);
+    const dice = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+    if (!/^PRs guardados \(2\): graphbranch-o-q-prs-.*\.csv Hay 120 abiertos: el archivo trae los 2 que la página tiene cargados\.$/.test(dice)) throw new Error(`dice «${dice}»`);
+    // los issues abiertos (ítem 330) sí se piden, al pulsar; sin ninguno, lo dice y no baja un archivo vacío
+    await page.click('#hl-issues-csv');
+    await page.waitForFunction(() => document.querySelector('#hl-issues-out').textContent === GB.i18n.t('health.none'), null, { timeout: T(5000) });
+    // una fuente que no da el total (GitHub sin token, GitLab, Bitbucket, Azure) y una página llena: puede haber más
+    faltan = 0;
+    prs['o/q'].push(...Array.from({ length: 48 }, (_, i) => ({ number: 100 + i, title: `PR ${i}`, head: `x/${i}`, entry: null })));
+    await page.reload();
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-prs-csv', { timeout: T(10000) });
+    await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-prs-csv')]);
+    const llena = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+    if (!/^PRs guardados \(50\): .*\.csv Puede haber más: el archivo trae los 50 que la página tiene cargados\.$/.test(llena)) throw new Error(`con una página llena dice «${llena}»`);
   }, { allow: /404/ });
   await page.context().close();
 }
@@ -8406,7 +10925,7 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
     const back = page.url();
     await page.setViewportSize({ width: 320, height: 640 });
     try {
-      for (const lang of ['es', 'ta']) {
+      for (const lang of ['es', 'ta', 'de']) {
         await page.goto(`${base}/index.html?lang=${lang}&agents=1`);
         await loaded(page);
         await page.waitForSelector('#agents:not([hidden]) #sw-kpis', { timeout: T(5000) });
@@ -8418,6 +10937,59 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
       await page.goto(back);
       await loaded(page);
       await page.waitForSelector('#agents:not([hidden]) .ag-net', { timeout: T(5000) });
+    }
+  });
+  await step(page, 'en la corteza, un rótulo lejano se lee y el que se enfoca queda encima del que lo tapaba; a 320 px, la red que se desplaza recibe el foco con su nombre', async () => {
+    const r = await page.evaluate(() => {
+      const host = document.querySelector('#sw-cortex .sw-labels');
+      const mk = (cls, text) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sw-label ${cls}`;
+        b.innerHTML = `<b>${text}</b><span>escribe</span>`;
+        b.style.transform = 'translate(20px, 20px)';
+        b.style.transition = 'none';
+        host.append(b);
+        return b;
+      };
+      const oculto = mk('is-hidden is-far', 'Tapado');
+      const encima = mk('', 'El que lo tapa');
+      const at = () => {
+        const q = oculto.getBoundingClientRect();
+        return document.elementsFromPoint(q.left + 8, q.top + 8).find((x) => x.closest('.sw-label'))?.closest('.sw-label') === oculto;
+      };
+      host.scrollIntoView({ block: 'center' });
+      oculto.focus({ focusVisible: true, preventScroll: true });
+      oculto.style.pointerEvents = 'auto'; // escondido no recibe el puntero; aquí solo se mira quién queda arriba
+      const out = { arriba: at(), op: getComputedStyle(oculto).opacity };
+      oculto.blur();
+      const lejos = mk('is-far', 'Lejos');
+      out.lejos = getComputedStyle(lejos).opacity;
+      out.wide = document.querySelectorAll('#agents .ab-scroll[tabindex]').length;
+      for (const b of [oculto, encima, lejos]) b.remove();
+      return out;
+    });
+    if (!r.arriba || r.op !== '1') throw new Error('el rótulo enfocado quedó debajo de otro: ' + JSON.stringify(r));
+    if (r.lejos !== '1') throw new Error(`el texto de un rótulo lejano se atenúa al ${r.lejos}: su rol baja de 4,5:1`);
+    if (r.wide) throw new Error('lo que cabe entero no necesita una parada del tabulador');
+    await page.setViewportSize({ width: 320, height: 640 });
+    try {
+      await page
+        .waitForFunction(() => {
+          const b = document.querySelector('#ag-net .ab-scroll');
+          return b && b.tabIndex === 0 && b.getAttribute('role') === 'region' && !!b.getAttribute('aria-label');
+        }, null, { timeout: T(3000) })
+        .catch(() => {
+          throw new Error('a 320 px la red se desplaza de lado y el teclado no llega a ella');
+        });
+      const left = await page.evaluate(() => {
+        const b = document.querySelector('#ag-net .ab-scroll');
+        b.focus();
+        return document.activeElement === b && b.getAttribute('aria-label');
+      });
+      if (!left) throw new Error('la red no toma el foco');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 800 });
     }
   });
   await step(page, 'en modo TV el tablero de agentes entra entero en la pantalla: entrar desde la vista lo conserva, el robot de la barra y la A pasan al grafo y vuelven, y al salir queda la vista de antes sin guardar nada', async () => {
@@ -8688,7 +11260,19 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
     await page.click('#view-agents');
     await page.waitForSelector('#agents:not([hidden])', { timeout: T(3000) });
     await page.click('#agents-only');
+    // el grafo no se ve: la paleta no ofrece guardarlo; al volver a él, sí
+    const guardar = async () => {
+      await page.keyboard.press('Control+k');
+      await page.waitForSelector('#cmdk[open]', { timeout: T(3000) });
+      await page.fill('#cmdk-input', 'SVG');
+      const n = await page.evaluate(() => [...document.querySelectorAll('#cmdk .ck-opt')].filter((o) => /SVG/.test(o.textContent)).length);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#cmdk:not([open])', { state: 'attached', timeout: T(3000) });
+      return n;
+    };
+    if (await guardar()) throw new Error('con los agentes a la vista, la paleta ofrece guardar el grafo');
     await page.click('#view-2d');
+    if (!(await guardar())) throw new Error('de vuelta en el grafo, la paleta no ofrece guardarlo en SVG');
     const only = await page.evaluate(() => [...document.querySelectorAll('#graph .ag-arc title, #graph .ag-pin title')].map((x) => x.textContent.replace(/[⁨⁩]/g, '')));
     const both = /^(Claude Code|GitHub Copilot|Dependabot)\b.* (continuó|fusionó|revisó|comentó) .*(Claude Code|GitHub Copilot|Dependabot)/;
     if (!only.length || only.some((x) => !both.test(x))) throw new Error('solo entre agentes, en el grafo: ' + only.join(' | '));

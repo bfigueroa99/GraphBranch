@@ -51,6 +51,18 @@ test('Guardar imagen deja un PNG en la carpeta de descargas, sin pisar el anteri
     expect(png.toString('latin1', 1, 4)).toBe('PNG');
     expect(png.readUInt32BE(16)).toBeGreaterThan(300); // ancho
   }
+  // el grafo 2D en .svg también (ítem 279)
+  await page.click('#view-2d');
+  await page.click('#svg-btn');
+  await expect.poll(() => readdirSync(dir).filter((f) => /^graphbranch-demo-[\d-]+\.svg$/.test(f)), { timeout: 10_000 }).toHaveLength(1);
+  // los commits en .csv también se guardan
+  await page.click('#textview-btn');
+  await page.click('#textview-csv');
+  await expect(page.locator('#textview-csv-note')).toContainText('graphbranch-demo-commits-');
+  await expect.poll(() => readdirSync(dir).filter((f) => /^graphbranch-demo-commits-.*\.csv$/.test(f)).length, { timeout: 10_000 }).toBe(1);
+  // y lo demás que la página guarda como texto: un calendario, un informe y un estado
+  for (const ext of ['html', 'ics', 'md', 'json', 'patch', 'opml']) await page.evaluate((e) => GB.snapshot.download(new Blob(['x']), `prueba.${e}`), ext);
+  await expect.poll(() => readdirSync(dir).filter((f) => f.startsWith('prueba.')).sort(), { timeout: 10_000 }).toEqual(['prueba.ics', 'prueba.json', 'prueba.md', 'prueba.opml', 'prueba.patch']); // el .html, pedido primero, no
   expect(page.url()).toMatch(/^app:\/\/graphbranch\//); // la ventana no navegó al blob
   await app.close();
 });
@@ -116,6 +128,11 @@ test('los enlaces van al navegador del sistema y la ventana no navega a otro sit
   await page.evaluate(() => window.open('https://github.com/bfigueroa99/GraphBranch'));
   await page.evaluate(() => (location.href = 'https://example.com/')).catch(() => {});
   await expect.poll(() => app.evaluate(() => globalThis.opened)).toEqual(['https://github.com/bfigueroa99/GraphBranch', 'https://example.com/']);
+  // «Clonar o abrir» (ítem 266): los enlaces que arma la página abren su programa; otro del mismo esquema, no
+  const enlaces = await page.evaluate(() => [...GB.clone.apps('https://github.com/o/r.git').map((a) => a.href), 'vscode://file/etc/passwd']);
+  for (const href of enlaces) await page.evaluate((u) => Object.assign(document.createElement('a'), { href: u }).click(), href);
+  await page.evaluate(() => window.open('https://example.com/fin'));
+  await expect.poll(() => app.evaluate(() => globalThis.opened.slice(2))).toEqual([...enlaces.slice(0, 3), 'https://example.com/fin']);
   expect(page.url()).toMatch(/^app:\/\/graphbranch\//);
   await app.close();
 });
@@ -355,7 +372,7 @@ test('el gasto en IA: la clave de OmniRoute queda en el llavero y la consulta la
   }
 });
 
-test('los avisos a Slack, Discord, Teams y Mattermost: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
+test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat, Matrix y ntfy: la URL se guarda cifrada y la prueba llega al webhook', async ({}, testInfo) => {
   const got = [];
   const server = createServer((req, res) => {
     let body = '';
@@ -374,7 +391,7 @@ test('los avisos a Slack, Discord, Teams y Mattermost: la URL se guarda cifrada 
     await loaded(page);
     await page.click('#settings-btn');
     await expect(page.locator('#hooks-box')).toBeVisible();
-    await expect(page.locator('#hooks-box .hook')).toHaveCount(4);
+    await expect(page.locator('#hooks-box .hook')).toHaveCount(9);
     await page.fill('#hook-slack', `${base}/slack/${SECRET}`);
     await page.locator('#hooks-box .hook').nth(0).locator('.hook-test').click();
     await expect(page.locator('#hooks-box .hook-state').first()).toHaveText('Enviado.');
@@ -404,6 +421,50 @@ test('los avisos a Slack, Discord, Teams y Mattermost: la URL se guarda cifrada 
     expect(Object.keys(got[2].body)).toEqual(['text']);
     expect(got[2].body.text).toContain('GraphBranch');
     await page.fill('#hook-mattermost', '');
+    // Google Chat (ítem 251) recibe solo `text`, con la sintaxis de Chat, y su nombre en el campo
+    await expect(page.locator('label[for=hook-googlechat]')).toContainText('Google Chat');
+    await page.fill('#hook-googlechat', `${base}/gchat/v1/spaces/AAAA/messages?key=${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(4).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(4)).toHaveText('Enviado.');
+    expect(got).toHaveLength(4);
+    expect(got[3].url).toBe(`/gchat/v1/spaces/AAAA/messages?key=${SECRET}`);
+    expect(Object.keys(got[3].body)).toEqual(['text']);
+    expect(got[3].body.text).toContain('GraphBranch');
+    await page.fill('#hook-googlechat', '');
+    // Matrix (ítem 252) recibe `text` y `html`, sin username, y su nombre en el campo
+    await expect(page.locator('label[for=hook-matrix]')).toContainText('Matrix');
+    await page.fill('#hook-matrix', `${base}/webhook/${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(5).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(5)).toHaveText('Enviado.');
+    expect(got).toHaveLength(5);
+    expect(got[4].url).toBe(`/webhook/${SECRET}`);
+    expect(Object.keys(got[4].body)).toEqual(['text', 'html']);
+    expect(got[4].body.html).toContain('GraphBranch');
+    await page.fill('#hook-matrix', '');
+    // ntfy (ítem 286) recibe el JSON en la raíz del servidor, con el tema en el cuerpo, y su nombre en el campo
+    await expect(page.locator('label[for=hook-ntfy]')).toContainText('ntfy');
+    await page.fill('#hook-ntfy', `${base}/${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(6).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(6)).toHaveText('Enviado.');
+    expect(got).toHaveLength(6);
+    expect(got[5].url).toBe('/');
+    expect(got[5].body.topic).toBe(SECRET);
+    expect(got[5].body.title + got[5].body.message).toContain('GraphBranch');
+    // un tema de ntfy.sh fácil de adivinar se avisa bajo el campo; uno largo y al azar, no
+    await page.fill('#hook-ntfy', 'https://ntfy.sh/mi-equipo');
+    await page.locator('#hook-ntfy').blur();
+    await expect(page.locator('#hook-guess')).toContainText('adivine');
+    await page.fill('#hook-ntfy', 'https://ntfy.sh/a7Kq2-Zp91xWmT');
+    await page.locator('#hook-ntfy').blur();
+    await expect(page.locator('#hook-guess')).toBeEmpty();
+    await page.fill('#hook-ntfy', '');
+    // Gotify (ítem 356): el token viaja en su cabecera, no en la dirección
+    await page.fill('#hook-gotify', `${base}/message?token=${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(7).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(7)).toHaveText('Enviado.');
+    expect(got.at(-1).url).toBe('/message');
+    expect(got.at(-1).body.title + got.at(-1).body.message).toContain('GraphBranch');
+    await page.fill('#hook-gotify', '');
     // los eventos que se desmarcan quedan desmarcados al volver
     await page.locator('#hooks-box .hook').first().locator('[data-event=force]').uncheck();
     await page.fill('#hook-discord', '');
@@ -713,6 +774,23 @@ test('un repositorio de esta máquina se sigue sin GitHub: ve un commit y una ra
   await app.close();
 });
 
+test('los archivos que más cambian: el panel de salud de un repo de esta máquina los dice con su cifra (ítem 253)', async ({}, testInfo) => {
+  const repo = localRepo(testInfo);
+  repo.commit('a.txt', 'dos');
+  repo.commit('a.txt', 'tres');
+  repo.commit('b b.txt', 'cuatro'); // un archivo con espacio sigue siendo uno
+  const { app, page } = await launch(testInfo, { args: ['--lang=es', `--local=${repo.dir}`] });
+  await loaded(page);
+  await expect(page.locator('#st-commits')).toHaveText('4');
+  if (!(await page.locator('#health-btn').isVisible())) await page.click('#more-btn');
+  await page.click('#health-btn');
+  const list = page.locator('#hl-hotspots');
+  await expect(list.locator('#hl-hot-head')).toHaveText('Los archivos que más cambian, últimas 8 semanas');
+  await expect(list.locator('li')).toHaveText(['a.txt 3 commits', 'b b.txt 1 commit']);
+  await expect(list.locator('code').first()).toHaveAttribute('dir', 'ltr');
+  await app.close();
+});
+
 test('la bitácora en vivo de un repo de esta máquina: se cierra en la app de escritorio y sigue cerrada al reabrir', async ({}, testInfo) => {
   const repo = localRepo(testInfo);
   repo.commit('b.txt', 'segundo');
@@ -735,6 +813,40 @@ test('la bitácora en vivo de un repo de esta máquina: se cierra en la app de e
   await expect(page.locator('#st-bitacora-label')).toHaveText('Bitácora n.º 2');
   await page.click('#st-bitacora');
   await expect(page.locator('#bitacora [data-sec="history"] tbody tr')).toHaveText([/1\s*.*Primera semana/]);
+  await app.close();
+});
+
+test('en una carpeta de este equipo los planetas se pueden colorear por la antigüedad de su último cambio (ítem 241)', async ({}, testInfo) => {
+  const repo = localRepo(testInfo);
+  const when = String(Math.floor(Date.now() / 1000) - 200 * 86400) + ' +0000';
+  writeFileSync(join(repo.dir, 'viejo.md'), 'de hace 200 días');
+  repo.git('add', '-A');
+  execFileSync('git', ['commit', '-q', '-m', 'viejo'], { cwd: repo.dir, env: { ...process.env, GIT_AUTHOR_NAME: 'Ana', GIT_AUTHOR_EMAIL: 'ana@example.com', GIT_COMMITTER_NAME: 'Ana', GIT_COMMITTER_EMAIL: 'ana@example.com', GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when } });
+  repo.commit('nuevo.js', 'recién hecho');
+  const { app, page } = await launch(testInfo, { args: ['--lang=es', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--local=${repo.dir}`] });
+  await loaded(page);
+  await expect(page.locator('#st-commits')).toHaveText('3');
+  await expect(page.locator('#graph3d canvas').first()).toBeVisible();
+  await page.click('#galaxy-btn');
+  const head = page.locator('.gx-head');
+  // se acerca con la rueda hasta entrar en la única galaxia
+  await page.locator('#graph3d canvas').first().hover();
+  await expect(async () => {
+    await page.mouse.wheel(0, -400);
+    await expect(head).toContainText('main', { timeout: 500 });
+  }).toPass({ timeout: 25_000 });
+  await expect(head).toContainText('3 archivos', { timeout: 15_000 });
+  // el panel se abre y se cierra solo un rato al llegar: si no está abierto, se abre a mano
+  const btn = page.locator('.gx-age-btn');
+  await expect(async () => {
+    if (!(await btn.isVisible())) await head.click();
+    await btn.click({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(page.locator('.gx-age-btn')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.gx-age-key li')).toHaveCount(5);
+  const color = (name) => page.locator('.gx-world', { hasText: name }).evaluate((e) => e.style.getPropertyValue('--c'));
+  expect(await color('nuevo.js')).toBe('#ffe08a');
+  expect(await color('viejo.md')).toBe('#8a5cc2');
   await app.close();
 });
 
@@ -778,7 +890,7 @@ test('la página no puede pedir carpetas que el usuario no eligió', async ({}, 
   expect(bad).toContain('unknown'); // el id se comprueba antes que lo demás
   const diff = await page.evaluate(() => window.GBDesktop.git.diff('0123456789ab', '--output=/tmp/x').then(() => null, (e) => e.message));
   expect(diff).toContain('unknown');
-  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['branches', 'codeOwners', 'diff', 'files', 'isAncestor', 'log', 'onChange', 'pick', 'unwatch', 'watch']); // codeOwners: el CODEOWNERS de HEAD (ítem 246), solo con el id
+  expect(await page.evaluate(() => Object.keys(window.GBDesktop.git).sort())).toEqual(['ages', 'ahead', 'blame', 'branches', 'codeOwners', 'diff', 'files', 'isAncestor', 'lines', 'log', 'onChange', 'pathLog', 'people', 'pick', 'sizes', 'stashes', 'unpushed', 'unwatch', 'upstream', 'watch', 'worktrees', 'year']); // codeOwners: el CODEOWNERS de HEAD (ítem 246), solo con el id
   await app.close();
 });
 
@@ -805,6 +917,11 @@ test('--bitbucket-url suma solo ese host a las conexiones del CSP (sin avatares)
       await window.GBDesktop.setToken('az-e2e', 'azure');
       return (await window.GBDesktop.getToken('azure')).token;
     })).toBe('az-e2e');
+    // y el de Hugging Face ('huggingface'), igual
+    expect(await page.evaluate(async () => {
+      await window.GBDesktop.setToken('hf-e2e', 'huggingface');
+      return (await window.GBDesktop.getToken('huggingface')).token;
+    })).toBe('hf-e2e');
   } finally {
     await app.close();
   }
@@ -815,6 +932,7 @@ test('--bitbucket-url suma solo ese host a las conexiones del CSP (sin avatares)
     await expect(page.locator('#bbdc-token-field')).toBeVisible();
     await expect(page.locator('#bbdc-token-input')).toHaveValue('dc-e2e');
     await expect(page.locator('#azure-token-input')).toHaveValue('az-e2e');
+    await expect(page.locator('#hf-token-input')).toHaveValue('hf-e2e');
     await expect(page.locator('#bbdc-token-where')).toContainText('bb.example.com');
   } finally {
     await app.close();

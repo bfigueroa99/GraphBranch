@@ -116,7 +116,7 @@
       this.logFails = 0; // fallos seguidos de gitiles
       // las consultas van por el proceso principal de la app de escritorio, cortadas si la fuente se detiene
       this.fetcher = (url, opts) => this.viaDesktop(url, opts);
-      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncMilestones', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
+      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncWanted', 'syncOrigin', 'syncWaiting', 'syncCache', 'syncReplies', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncMilestones', 'syncCiTimes', 'syncLanguages', 'syncStarters', 'syncParents', 'syncSubs', 'syncCommunity', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
     }
 
     /** ¿Está la app de escritorio para hacer las consultas? */
@@ -234,7 +234,7 @@
       this.bulkCost = 0;
       this.calls = 0;
       this.calm = false;
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -327,6 +327,7 @@
         (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(name);
       }
       this.data.tags = byCommit;
+      this.data.tagsMore = data.length >= MAX_TAGS;
     }
 
     /* ---------- commits ---------- */

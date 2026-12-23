@@ -28,6 +28,8 @@
   const M = i18n.msg;
   const { ApiError } = GB.GitHubSource;
   const WEB = 'https://gitlab.com';
+  const CLOSES_MS = 5 * 60000; // cada cuánto se vuelve a preguntar qué issues cierra una MR (ítem 301)
+  const CLOSES_MAX = 3; // cuántos nombra la ficha; los demás, por su cuenta
   /** Las direcciones de un GitLab: el público o uno propio (`https://gitlab.miempresa.com`, también con una
       ruta si cuelga de una: `https://host/gitlab`). null si no es una URL https o lleva usuario. */
   const endpoints = (webUrl) => {
@@ -43,6 +45,7 @@
   };
   const POLL_MS = 15000; // entre ciclos
   const PULLS_MS = 30000; // entre consultas de MRs
+  const MARKS_MS = 15 * 60000; // entre consultas de tags
   const EVENTS_MS = 60000; // entre consultas del feed de eventos
   const FULL_MS = 3 * 60000; // entre listados enteros de ramas, con más de 100
   const MAX_PAGES = 10; // ramas listadas como mucho: 1.000, las actualizadas más recientemente
@@ -77,12 +80,30 @@
     return 'pending';
   };
 
+  /** Los merge trains (ítem 248): `GET /merge_trains?scope=active&sort=asc` da una MR por fila, de todos los trenes del
+      proyecto y sin decir su lugar; ordenadas por `id`, el lugar es el orden entre las de su misma rama de destino (lo dice
+      la documentación). Devuelve `iid -> { position, state, eta }`, con el puesto desde 1 y el estado en los de la cola de
+      fusión de GitHub, que ya tienen texto: su pipeline en verde es «listo», en rojo «no se puede fusionar», en curso
+      «esperando los checks» y, sin pipeline, «en espera». */
+  const trainsOf = (list) => {
+    const out = new Map();
+    const seats = new Map(); // rama de destino -> cuántas MRs van
+    const cars = (Array.isArray(list) ? list : []).filter((c) => Number.isInteger(c?.id) && Number.isInteger(c.merge_request?.iid) && !c.merged_at).sort((a, b) => a.id - b.id);
+    for (const c of cars) {
+      const seat = (seats.get(c.target_branch) || 0) + 1;
+      seats.set(c.target_branch, seat);
+      const ci = c.status === 'stale' ? null : pipelineState(c.pipeline?.status); // stale: el pipeline es de antes de que cambiara el tren
+      out.set(c.merge_request.iid, { position: seat, state: { success: 'MERGEABLE', failure: 'UNMERGEABLE', pending: 'AWAITING_CHECKS' }[ci] || 'QUEUED', eta: null });
+    }
+    return out;
+  };
+
   class GitLabSource extends GB.GitHubSource {
     /** `path`: grupo(s) y proyecto, como en su URL (`gitlab-org/gitlab-runner`, `grupo/sub/proyecto`).
         `token`: el de GitLab. No va en `this.token`, que es el de GitHub y decide cosas de GitHub. */
-    constructor({ path, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false }) {
+    constructor({ path, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false, marks = true }) {
       const cut = path.lastIndexOf('/');
-      super({ owner: path.slice(0, cut), name: path.slice(cut + 1), token: '', depth, filter, pins });
+      super({ owner: path.slice(0, cut), name: path.slice(cut + 1), token: '', depth, filter, pins, marks });
       this.host = 'gitlab';
       this.ep = endpoints(webUrl) || endpoints(''); // una dirección que no sea https no se usa: queda gitlab.com
       this.path = path;
@@ -158,7 +179,7 @@
     }
 
     due(name) {
-      const period = { pulls: PULLS_MS, events: EVENTS_MS }[name];
+      const period = { pulls: PULLS_MS, events: EVENTS_MS, marks: MARKS_MS }[name];
       return !!period && Date.now() - (this.lastPoll[name] || 0) >= period - 500;
     }
 
@@ -173,7 +194,7 @@
       this.cost = 0;
       this.bulkCost = 0;
       this.calm = false;
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -182,6 +203,7 @@
       await this.syncBranchList(acts, quiet);
       if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
       if (initial || this.due('events')) await this.syncGitlabEvents(acts, initial);
+      if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       const before = this.cost;
       await this.fillBacklog(deadline);
       this.bulkCost += this.cost - before;
@@ -240,6 +262,7 @@
       // OpenSSF Scorecard (ítem 225) solo se consulta de un proyecto que se sabe público: el que GitLab dice público o, si
       // la respuesta no trae la visibilidad, el que se pudo leer sin token (gitlab.com esconde los privados y los internos
       // tras un 404 a quien no inició sesión). Con token y sin visibilidad, podría ser privado: no se consulta.
+      this.hasTrains = p.merge_trains_enabled === true; // ítem 248: sin trenes, no se pregunta por ellos
       this.publicProject = p.visibility === 'public' || (!p.visibility && !this.gitlabToken);
     }
 
@@ -353,6 +376,19 @@
       return !!data;
     }
 
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 343): los commits de `from..to` y los
+        de `to..from`, hasta cien de cada lado, en dos consultas. Sin token va por `/compare`, que pesa más (trae el diff):
+        el listado de commits, gitlab.com se lo niega a un navegador anónimo. */
+    async askAhead(from, to) {
+      const count = async (a, b) => {
+        const { data } = await this.api(this.gitlabToken ? `${this.base}/repository/commits?ref_name=${encodeURIComponent(`${a}..${b}`)}&per_page=100` : `${this.base}/repository/compare?from=${a}&to=${b}&straight=false`);
+        const list = Array.isArray(data) ? data : data?.commits;
+        return Math.min(100, list?.length || 0);
+      };
+      const [ahead, behind] = await Promise.all([count(from, to), count(to, from)]);
+      return { ahead, behind, cap: 100 };
+    }
+
     /** Suma los commits de una comparación (con el de la cabeza); null si alguno de los dos no existe. */
     async compare(from, to, straight) {
       const q = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&straight=${straight}`;
@@ -375,7 +411,7 @@
         author: { name: c.author_name || '', login: null, avatar: null },
         date: Date.parse(c.committed_date || c.authored_date || c.created_at) || Date.now(),
         url: c.web_url || this.link('commit', c.id),
-        ...(GB.agents ? { agent: GB.agents.detect({ name: c.author_name, email: c.author_email }, c.message || c.title) } : {}), // js/agents.js
+        ...(GB.agents ? { agent: GB.agents.detect({ name: c.author_name, email: c.author_email }, c.message || c.title), co: GB.agents.peopleWith({ name: c.author_name, email: c.author_email }, c.message || c.title) } : {}), // js/agents.js
       });
       this.kids = null;
       return true;
@@ -437,6 +473,9 @@
         sameRepo: m.source_project_id === m.target_project_id,
         url: m.web_url,
         draft: !!(m.draft ?? m.work_in_progress),
+        // ¿choca con su rama de destino (ítem 268)? `has_conflicts` es false también mientras GitLab lo vuelve a calcular:
+        // entonces vale lo último que dijo, si la rama de destino es la misma
+        conflict: m.has_conflicts === true || (['unchecked', 'checking', 'cannot_be_merged_recheck'].includes(m.merge_status) && this.stillConflicts(m.iid, m.target_branch)),
         user: this.person(m.author),
         requested: (Array.isArray(m.reviewers) ? m.reviewers : []).map((u) => u?.username).filter((u) => typeof u === 'string' && u), // el filtro por persona del Launchpad
         assignees: (Array.isArray(m.assignees) ? m.assignees : []).map((u) => u?.username).filter((u) => typeof u === 'string' && u),
@@ -445,11 +484,83 @@
       };
     }
 
+    /** ¿Se puede preguntar qué issues cierra esta MR (ítem 301)? Todas las abiertas: GitLab no lo dice en su lista. */
+    givesCloses(pr) {
+      return !!pr?.mr && this.data.pulls.has(pr.number);
+    }
+
+    /** Los issues abiertos que la MR `n` cierra al fusionarse (`/closes_issues`), como los de un PR de GitHub: `{ list: [{ number,
+        title, repo, url }], total }`, con `repo` solo si es de otro proyecto, o null sin ninguno. Una consulta al abrir la
+        ficha de su rama, que vale CLOSES_MS; con las MRs o los issues cerrados al público (403, 404) también se guarda. Con un
+        gestor de afuera (Jira), GitLab manda solo un título, sin número ni enlace: esos no se muestran. */
+    async closesIssues(n) {
+      const pr = this.data.pulls.get(n);
+      if (!this.givesCloses(pr)) return null;
+      this.closes ??= new Map();
+      const kept = this.closes.get(n);
+      if (kept && Date.now() - kept.at < CLOSES_MS) return kept.ask;
+      const entry = { at: Date.now() };
+      entry.ask = this.api(`${this.base}/merge_requests/${n}/closes_issues?per_page=100`, { allow: [403, 404] }).then(({ data }) => {
+        // la ruta del proyecto como la da GitLab hoy (uno renombrado ya no es la que se escribió), y el enlace con el
+        // protocolo de la página: un GitLab propio detrás de un proxy puede darlo en http
+        const bare = (s) => String(s || '').replace(/^https?:/, '');
+        const root = `${bare(this.ep.web)}/`;
+        const home = `${this.data.repo.owner}/${this.data.repo.name}`.toLowerCase();
+        const all = (Array.isArray(data) ? data : [])
+          .filter((i) => Number.isInteger(i?.iid) && i.iid > 0 && i.state === 'opened' && bare(i.web_url).startsWith(root))
+          .map((i) => {
+            const rest = bare(i.web_url).slice(root.length);
+            const repo = rest.replace(/\/(?:-\/)?(?:issues|work_items)\/\d+$/, '');
+            return { number: i.iid, title: U.truncate(String(i.title || '').replace(/\s+/g, ' ').trim(), 120), repo: repo.toLowerCase() === home ? '' : repo, url: `${this.ep.web}/${rest}` };
+          });
+        return all.length ? { list: all.slice(0, CLOSES_MAX), total: all.length } : null;
+      });
+      this.closes.set(n, entry);
+      entry.ask.catch(() => this.closes.get(n) === entry && this.closes.delete(n));
+      return entry.ask;
+    }
+
+    /** ¿El PR abierto `n` ya estaba marcado con conflictos, con esta misma base? */
+    stillConflicts(n, base) {
+      const p = this.data.pulls?.get(n);
+      return !!p?.conflict && p.base === base;
+    }
+
+    /** Los tags del proyecto (ítem 348), los 100 de cambio más reciente: el commit de uno anotado viene ya resuelto. */
+    syncMarks() {
+      return this.readTags(`${this.base}/repository/tags?per_page=100`, (d) => (Array.isArray(d) ? d.map((t) => [t?.name, t?.commit?.id]) : null), 100);
+    }
+
     async syncPulls(acts, initial) {
-      const { data, fresh } = await this.api(`${this.base}/merge_requests?state=opened&order_by=updated_at&sort=desc&per_page=50`, { cacheKey: 'pulls' });
+      const { data, fresh } = await this.api(`${this.base}/merge_requests?state=opened&order_by=updated_at&sort=desc&per_page=50&with_merge_status_recheck=true`, { cacheKey: 'pulls' });
       this.lastPoll.pulls = Date.now();
-      if (!fresh && !initial) return;
-      await this.applyPulls(acts, initial, (data || []).map((m) => this.mapPull(m)), null);
+      if (fresh || initial) await this.applyPulls(acts, initial, (data || []).map((m) => this.mapPull(m)), null);
+      await this.syncTrains();
+    }
+
+    /** El lugar de cada MR abierta en su merge train (ítem 248), en el mismo `queue` que la cola de fusión de GitHub: una
+        consulta por vuelta de las MRs, solo si el proyecto dice que tiene trenes y hay token (GitLab los da desde el rol
+        Developer). Se pregunta aunque la lista de MRs no haya cambiado: el tren avanza sin tocarlas. Sin permiso o sin
+        licencia (401, 403, 404) no se vuelve a preguntar, y otro fallo no corta el ciclo. */
+    async syncTrains() {
+      if (!this.hasTrains || !this.gitlabToken) return;
+      const { pulls } = this.data;
+      let seats = this.trains || new Map();
+      if (pulls.size) {
+        try {
+          const { data } = await this.api(`${this.base}/merge_trains?scope=active&sort=asc&per_page=100`, { allow: [401, 403, 404] });
+          if (!data) this.hasTrains = false;
+          seats = trainsOf(data);
+        } catch {
+          // ni un 429: aquí las MRs ya se aplicaron, y cortar el ciclo perdería sus avisos. Quedan los lugares de antes
+        }
+      }
+      this.trains = seats;
+      for (const pr of pulls.values()) {
+        const seat = seats.get(pr.number);
+        if (seat) pr.queue = seat;
+        else delete pr.queue;
+      }
     }
 
     /** Qué pasó con las MRs que dejaron de estar abiertas: una consulta con las actualizadas hace poco. */
@@ -479,6 +590,7 @@
         const res = await this.api(`${this.base}/events?per_page=50`, { cacheKey: 'events' });
         this.lastPoll.events = Date.now();
         if (!res.fresh && !initial) return;
+        if (initial) this.data.eventsFrom = U.fullPageFrom(res.data, 50);
         const fresh = (Array.isArray(res.data) ? res.data : []).filter((ev) => ev && !this.seenEvents.has(ev.id)).reverse();
         for (const ev of fresh) {
           this.seenEvents.add(ev.id);
@@ -573,6 +685,27 @@
       return { kind: 'diff', base: def.name, files, truncated: !!data?.compare_timeout };
     }
 
+    /** Quién tocó un archivo y el filtro por ruta (ítem 340): los últimos commits que lo cambiaron… */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/repository/commits?ref_name=${encodeURIComponent(sha)}&path=${encodeURIComponent(path)}&per_page=${n}`, { allow: [404] });
+      return (data || []).map((c) => ({ sha: c.id, author: c.author_name || '', date: Date.parse(c.committed_date) || 0, message: c.title || U.firstLine(c.message || '') }));
+    }
+
+    /** …y quién escribió cada tramo de líneas, que GitLab da también sin token. null si no está o no se puede: entonces
+        se ven los commits. */
+    async fileBlame(path, sha, max = 400) {
+      const clean = String(path || '').trim().replace(/^\/+|\/+$/g, '');
+      if (!clean || !sha) return null;
+      const { data } = await this.api(`${this.base}/repository/files/${encodeURIComponent(clean)}/blame?ref=${encodeURIComponent(sha)}`, { allow: [400, 403, 404] });
+      if (!Array.isArray(data) || !data.length) return null;
+      let line = 1;
+      return data.slice(0, max).map(({ commit: c, lines }) => {
+        const from = line;
+        line += lines?.length || 0;
+        return { from, to: line - 1, sha: c?.id || '', author: c?.author_name || '', date: Date.parse(c?.committed_date) || 0, message: U.firstLine(c?.message || '') };
+      });
+    }
+
     /** Los cambios de un commit frente a su primer padre: la comparación de los dos (la misma consulta que ya
         sirve sin token); el primer commit del proyecto, sin padre, con su propio diff. */
     async commitDiff(sha) {
@@ -612,6 +745,11 @@
     /** Sus eventos traen las aprobaciones de cada MR con su hora (`approved`), no las demás revisiones: el panel de salud
         parte el tiempo de ciclo con ellas, y la primera revisión de una MR es su primera aprobación. */
     givesReviews() {
+      return true;
+    }
+
+    /** Quien ya revisó sigue en la lista de revisores del PR (en GitHub sale de ella). */
+    requestedStays() {
       return true;
     }
 

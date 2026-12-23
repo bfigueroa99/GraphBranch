@@ -44,6 +44,7 @@ function load(fetch) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/bitbucket-server.js'), ctx, { filename: 'sources/bitbucket-server.js' });
   return ctx.GB;
@@ -105,6 +106,7 @@ function fakeServer() {
     const q = u.searchParams;
     if (p === REPO) return { body: { slug: 'api', name: 'api', project: { key: 'ANA' }, public: true, description: 'un repo' } };
     if (p === REPO + '/default-branch') return { body: { displayId: 'main', id: 'refs/heads/main' } };
+    if (p === REPO + '/tags') return { body: { values: bb.tags || [] } };
     if (p === REPO + '/branches') {
       const all = [...bb.branches]
         .map(([displayId, latestCommit]) => ({ id: `refs/heads/${displayId}`, displayId, latestCommit }))
@@ -406,4 +408,52 @@ test('token de Bitbucket propio: se guarda atado a la dirección y otra no lo re
   bb.token = 'tok';
   const { src } = connect(bb, { webUrl: 'http://bb.example.com', serverToken: 'tok' });
   assert.equal(src.serverToken, '');
+});
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors, GB } = connect(fakeServer());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});
+
+test('quién tocó un archivo y el filtro por ruta (ítem 341): los commits que lo cambiaron', async () => {
+  const bb = repo();
+  const { src } = connect(bb);
+  await src.cycle();
+  const head = src.data.branches.get('main').sha;
+  bb.override = (path) => (path.includes('&path=') ? { body: { values: [bb.commits.get(head)], isLastPage: true } } : null);
+  const [c] = await src.fileLog('src/a b.js', head);
+  assert.deepEqual([c.sha, c.author, c.message, c.date], [head, 'Ana Pérez', `commit ${head}`, bb.commits.get(head).authorTimestamp]);
+  assert.match(bb.calls.at(-1), new RegExp(`/commits\\?until=${head}&path=src%2Fa%20b\\.js&limit=8$`));
+  assert.deepEqual([...(await src.commitsByPath('src'))], [head]);
+  assert.equal(await src.fileBlame('a.js', head), null);
+});
+
+test('por delante y por detrás en un Bitbucket propio (ítem 344): los commits de cada lado', async () => {
+  const bb = repo();
+  const { src } = connect(bb);
+  await src.cycle();
+  const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
+  bb.override = (path) => (path.includes(`until=${f}&since=${m}`) ? { body: { values: [{}, {}] } } : path.includes(`until=${m}&since=${f}`) ? { body: { values: [] } } : null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 2, behind: 0, cap: 100 });
+});
+
+test('los tags de un repo de Bitbucket propio (ítem 350): sobre su commit, una consulta por vez, y sin ellos el grafo sigue', async () => {
+  const bb = repo();
+  bb.tags = [{ displayId: 'v2.0', latesttag: 'objeto', latestCommit: 'm3' }, { displayId: 'v1.0', latestCommit: 'm1' }, { displayId: 'roto' }];
+  const { src, errors } = connect(bb);
+  await src.cycle();
+  const plain = () => JSON.parse(JSON.stringify([...src.data.tags]));
+  const asked = () => bb.calls.filter((c) => c.includes('/tags')).length;
+  assert.deepEqual(plain(), [['m3', ['v2.0']], ['m1', ['v1.0']]]);
+  await src.cycle();
+  assert.equal(asked(), 1, 'no vuelve a pedirlos en cada ciclo');
+  bb.override = (path) => (path.includes('/tags') ? { status: 403, body: {} } : null);
+  src.lastPoll.marks = 0;
+  await src.cycle();
+  assert.deepEqual([asked(), plain().length, errors.length], [2, 2, 0], 'si falla, quedan los de antes');
+  await connect(bb, { marks: false }).src.cycle();
+  assert.equal(asked(), 2, 'apagados en Ajustes no se piden');
 });

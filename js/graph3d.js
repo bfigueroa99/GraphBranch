@@ -37,6 +37,7 @@
   const HEAD_SCALE = 1.55;
   const NODE_GLOW_DARK = 0.36; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
   const LINE_GLOW_DARK = 0.26; // la de un tubo (era 0,42)
+  const LABEL_DIM = 0.8; // lo más tenue de una etiqueta con texto: con menos, su tinta baja de 4,5:1 (WCAG 1.4.3)
   const FAR_GLOW_DARK = 0.55; // de noche, la luz propia que gana lo que se mete en la niebla (ver FAR_GLOW_GLSL)
   const EDGE_DARK = 0.42; // cuánto se oscurece el borde de una esfera: separa dos commits que se tapan en la pantalla
   const OBSTACLE_PX = 1.5; // desde este radio en pantalla, un commit es un obstáculo para las etiquetas
@@ -66,6 +67,12 @@
     const big = clamp((1.25 - screen) / 0.8, 0.12, 1);
     return clamp((near - 1.1) / 1.2, 0, 1) * clamp(edgeOn * 3, 0.25, 1) * big;
   }
+  /** Cuánto se ve una etiqueta con texto (el nombre de una rama, la fecha de un día) según lo lejos que esté: más tenue
+      con la distancia, como lo que nombra en la bruma, pero no bajo LABEL_DIM, porque se sigue leyendo. Quien la llama solo
+      baja de ahí la que otra tapa y las que no son de la rama resaltada. */
+  function labelFade(dist, range) {
+    return clamp(1.15 - (dist - 30) / range, LABEL_DIM, 1);
+  }
   const GHOST_R = 0.035;
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
   const RADIAL_MID = 8; // con miles de tramos
@@ -73,6 +80,17 @@
   const LOST_FOG = 0.75; // con la punta tan metida en la niebla (de 0 a 1), su etiqueta ya no se muestra: un solo criterio
   const LABEL_TRIES = 12; // lugares que prueba la etiqueta de una rama antes de atenuarse: cuatro lados, a tres distancias
   const MIN_PX = 2; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
+  const HEAD_H = 24; // el alto de la etiqueta de una rama, el del CSS (.g3-head)
+  /** El ancho de la etiqueta de una rama, sumado sin medir el DOM (fuente monoespaciada, los rellenos y espacios de .g3-head):
+      sirve para ver cuáles se pisan, así que cuenta todo lo que la etiqueta muestra: nombre, PR, estado del CI y la marca de fijada. */
+  const headFont = (isDefault) => (isDefault ? GB.graphShared.LABEL_FONT.replace(/^\d+/, '600') : GB.graphShared.LABEL_FONT); // la rama por defecto va más gruesa (.g3-head.default)
+  function headWidth({ name, isDefault, pr, ci, pinned }) {
+    const { measure, SMALL_FONT, CI_MARK } = GB.graphShared;
+    const extra = (text) => (text ? 6 + measure(text, SMALL_FONT) : 0);
+    return Math.ceil(33 + measure(name, headFont(isDefault)) + extra(pr) + extra(CI_MARK[ci]) + (pinned ? 13 : 0));
+  }
+  /** El de la fecha de un día o el mensaje de un commit, con su relleno. */
+  const smallWidth = (text) => Math.ceil(GB.graphShared.measure(text, GB.graphShared.SMALL_FONT) + 12);
   /** A cuántos píxeles de su punta va una etiqueta (en la dirección `dx`, `dy`, unitaria) para que su caja (de alto `h`,
       anclada por el borde del lado hacia el que va, o centrada en alto) no toque el cuadrado inscrito de su esfera, de
       radio `rr` en la pantalla. Nunca menos que `base`. */
@@ -662,12 +680,26 @@
        `antialias`, el del nivel con que se va a armar (quality.js): el renderer se queda con este contexto. */
     static supported(antialias = true) {
       if (!window.THREE || !THREE.OrbitControls) return false;
+      const old = Graph3D.probe; // la prueba de otro nivel, si la hay: sirve si pide lo mismo, y si no, se suelta
+      if (old?.antialias === !!antialias && !old.context.isContextLost()) return true;
       try {
+        old?.context.getExtension('WEBGL_lose_context')?.loseContext();
         const canvas = document.createElement('canvas');
         const attrs = { alpha: true, depth: true, stencil: true, antialias: !!antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false };
         const context = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
-        Graph3D.probe = context ? { canvas, context } : null;
+        Graph3D.probe = context ? { canvas, context, antialias: !!antialias } : null;
         return !!context;
+      } catch {
+        return false;
+      }
+    }
+
+    /** El contexto que dejó `supported`, ¿lo dibuja el procesador? Si el navegador no dice con qué, no. */
+    static software() {
+      const gl = Graph3D.probe?.context;
+      try {
+        const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+        return !!gl && GB.quality.software(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       } catch {
         return false;
       }
@@ -712,10 +744,18 @@
       this.tip.setAttribute('aria-label', tr('tip.aria'));
       wrap.appendChild(this.tip);
       GB.graphShared.wirePinButton(this.tip, (name) => this.opts.onTogglePin?.(name));
-      GB.graphShared.wireViewButtons(this.tip, (name, how) => this.opts.onBranchView?.(name, how));
+      GB.graphShared.wireViewButtons(this.tip, (name, how) => {
+        if (how === 'fold') this.unpin(); // su ficha ya no diría la verdad (ver graph.js)
+        this.opts.onBranchView?.(name, how);
+      });
       GB.graphShared.wireMoreButton(this.tip, this.opts.onMore);
       GB.graphShared.wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
-      GB.graphShared.wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
+      GB.graphShared.wirePrButton(this.tip, (n) => this.opts.onPrView?.(n), () => {
+        this.tipBox = null;
+        if (!this.tip.hidden) this.placeTip();
+      });
+      GB.graphShared.wireCopyButtons(this.tip, (sha) => this.ctx.linkTo(sha), () => (this.tipBox = null));
+      GB.graphShared.wireTranslate(this.tip, () => (this.tipBox = null));
 
       /* vectores de trabajo: el cuadro a cuadro no crea objetos */
       this.Y = new THREE.Vector3(0, 1, 0);
@@ -932,6 +972,14 @@
 
       this.readTheme();
       this.offTheme = U.onThemeChange(() => this.readTheme());
+      // lo que se midió antes de que llegara la fuente (o las letras de otro alfabeto) se midió con otra: se suma de nuevo
+      this.onFonts = () => {
+        for (const it of this.heads.values()) if (it.parts) it.w = headWidth(it.parts);
+        for (const d of this.days.values()) if (d.text) d.w = smallWidth(d.text);
+        for (const it of this.nodes.values()) it.noteOf = null; // su mensaje se arma y se mide otra vez
+        this.needsRender = true;
+      };
+      document.fonts?.addEventListener?.('loadingdone', this.onFonts);
       this.onMotion = () => this.applyMotion();
       motionQuery?.addEventListener?.('change', this.onMotion);
 
@@ -1101,7 +1149,7 @@
       let hex = this.colors[key];
       if (!hex) {
         const n = Number(/^c(\d+)$/.exec(key)?.[1]);
-        hex = this.colors[key] = n > GB.palette.base ? GB.palette.hex(n, this.dark) : this.colors.ghost;
+        hex = this.colors[key] = n > GB.palette.base ? GB.palette.hex(n, this.dark, GB.U.moreContrast()) : this.colors.ghost;
       }
       return hex;
     }
@@ -1164,6 +1212,7 @@
     dispose() {
       this.setActive(false);
       this.offTheme?.();
+      document.fonts?.removeEventListener?.('loadingdone', this.onFonts);
       motionQuery?.removeEventListener?.('change', this.onMotion);
       window.removeEventListener('gamepadconnected', this.onPad);
       this.ro.disconnect();
@@ -1293,6 +1342,7 @@
         this.goneHeads.set(name, { pos: it.curV.clone(), color: it.liveColor || it.data.color, t: now });
         const el = it.el;
         if (el) {
+          this.keepFocus(el);
           el.classList.add('exit');
           setTimeout(() => el.remove(), 420);
         }
@@ -1329,17 +1379,18 @@
     /** Contenido de la etiqueta de una rama. Se arma como texto y se escribe en el DOM solo si cambió
         y la etiqueta existe (en cada sondeo llegan las mismas ramas). */
     buildHead(it, h, ctx) {
-      const pr = ctx.prs?.get(h.name);
+      const fold = ctx.folds?.get(h.name); // las de un prefijo en una (ver graph.js)
+      const pr = fold ? null : ctx.prs?.get(h.name);
       const pinned = ctx.pins?.has(h.name);
       it.cls = `g3-head ${h.color}${h.isDefault ? ' default' : ''}`;
       if (it.el) {
         const cls = it.cls + (it.el.classList.contains('moved') ? ' moved' : '') + (it.el.classList.contains('tapada') ? ' tapada' : '');
         if (it.el.className !== cls) it.el.className = cls;
       }
-      const { prRef, prKey, CI_MARK, ciText, headAria } = GB.graphShared;
-      const name = U.truncate(h.name, 34);
-      const aria = headAria(h, name, pr);
-      const ci = ctx.ci?.get(h.name);
+      const { prRef, prKey, CI_MARK, ciText, headAria, foldName, foldAria } = GB.graphShared;
+      const name = fold ? foldName(fold, (s) => s.length <= 34) : U.truncate(h.name, 34);
+      const aria = fold ? [foldAria(fold, name)] : headAria(h, name, pr);
+      const ci = fold ? '' : ctx.ci?.get(h.name);
       if (pr) aria.push(tr(prKey(pr, pr.draft ? 'branch.prDraftAria' : 'branch.prAria'), { num: pr.number, base: pr.base }));
       if (ci) aria.push(ciText(ci));
       if (pinned) aria.push(tr('branch.pinned'));
@@ -1352,9 +1403,8 @@
       if (it.html === html && it.label === label) return;
       it.html = html;
       it.label = label;
-      // ancho estimado (fuente monoespaciada, mismos rellenos que el CSS): sirve para ver qué etiquetas se pisan sin medir el DOM
-      const { measure, LABEL_FONT, SMALL_FONT } = GB.graphShared;
-      it.w = Math.ceil(33 + measure(name, LABEL_FONT) * (h.isDefault ? 1.04 : 1) + (pr ? 6 + measure(prRef(pr), SMALL_FONT) : 0) + (pinned ? 13 : 0));
+      it.parts = { name, isDefault: h.isDefault, pr: pr ? prRef(pr) : '', ci, pinned };
+      it.w = headWidth(it.parts);
       if (!it.el) return;
       it.el.setAttribute('aria-label', label);
       it.el.innerHTML = html;
@@ -1390,7 +1440,11 @@
         const it = headOf(ev);
         if (!it) return;
         // el foco cuenta si llegó con el teclado: tras un clic, la rama queda resaltada solo mientras su ficha esté abierta
-        if (ev.type === 'focusin') return void (this.hlFocus = ev.target.matches?.(':focus-visible') ? it.data.chain : null);
+        if (ev.type === 'focusin') {
+          this.hlFocus = ev.target.matches?.(':focus-visible') ? it.data.chain : null;
+          if (this.hlFocus) this.touch(); // quien recorre las ramas con Tab está mirando: el director espera, como con un gesto
+          return;
+        }
         this.setHover(it.data.sha);
         this.hlHover = it.data.chain;
       };
@@ -1465,7 +1519,8 @@
       const text = i18n.dayLabel(it.data.time);
       if (it.el.textContent === text) return;
       it.el.textContent = text;
-      it.w = Math.ceil(GB.graphShared.measure(text, GB.graphShared.SMALL_FONT) + 12);
+      it.text = text;
+      it.w = smallWidth(text);
     }
 
     /* ---------- cámara ---------- */
@@ -1681,8 +1736,9 @@
     }
 
     focusBranch(name) {
-      const h = this.heads.get(name);
+      const h = GB.graphShared.shownFor(this.heads, this.ctx, name);
       if (!h) return false;
+      name = h.data.name;
       const G = this.galaxy && this.gx.galaxyOf(name);
       if (G) {
         // entrar en la galaxia: su sistema entero desde el mirador (fuera de la última órbita, algo por
@@ -1895,6 +1951,7 @@
           b.textContent = mark();
         });
       this.tip.hidden = false;
+      if (this.tipSha !== sha) this.tip.scrollTop = 0; // la de otro commit empieza por arriba
       this.tipBox = null;
       this.tip.classList.toggle('pinned', !!pin);
       this.tipSha = sha;
@@ -1902,6 +1959,11 @@
       // abierta desde la etiqueta de una rama (también con un toque, sin puntero): la rama queda resaltada
       this.hlPin = pin && branchName ? this.heads.get(branchName)?.data.chain || null : null;
       this.placeTip();
+      if (pin) {
+        GB.graphShared.fillAhead(this, this.opts.onAhead);
+        GB.graphShared.fillRules(this, this.opts.onRules);
+        GB.graphShared.fillCloses(this, this.opts.onCloses);
+      }
     }
 
     /** Detalle de un archivo (un planeta del modo galaxias). */
@@ -1910,6 +1972,7 @@
       this.tip.innerHTML = this.gx.tipHTML(file, pin);
       this.tip.setAttribute('aria-label', tr('file.aria'));
       this.tip.hidden = false;
+      if (this.tipFile !== file) this.tip.scrollTop = 0;
       this.tipBox = null;
       this.tip.classList.toggle('pinned', !!pin);
       this.tipSha = null;
@@ -1926,8 +1989,9 @@
       if (!v) return this.hideTip();
       const p = this.project(v);
       if (!p) return;
-      // el tamaño se mide una vez por contenido y ancho: leerlo por cuadro fuerza la maquetación
-      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
+      // el tamaño se mide una vez por contenido y tamaño del grafo (el alto le pone tope): leerlo por cuadro fuerza la maquetación
+      if (this.tipBox?.H !== this.H) this.tipBox = null; // con otro alto, la ficha puede medir menos
+      if (!this.tipBox || this.tipBox.W !== this.W) this.tipBox = { W: this.W, H: this.H, w: this.tip.offsetWidth, h: this.tip.offsetHeight };
       const { w, h } = this.tipBox;
       let left = p.x + 16;
       let top = p.y - h - 14;
@@ -3224,7 +3288,7 @@
           c.py = p.y;
           c.dist = dist;
           cand.push(c);
-        } else if (it.el) this.setStyle(it, 'display', 'none');
+        } else if (it.el) this.hideHead(it);
       }
       for (let i = cand.length; i < pool.length && pool[i].it; i++) pool[i].it = null; // no retener ramas que ya no están
       const hl = this.hlAmt ? this.hlChain : null;
@@ -3257,7 +3321,7 @@
       for (const s of cand) {
         const it = s.it;
         if (shown >= this.maxLabels) {
-          if (it.el) this.setStyle(it, 'display', 'none');
+          if (it.el) this.hideHead(it);
           continue;
         }
         // la etiqueta se aleja del tronco en pantalla, así las ramas vecinas no se pisan
@@ -3277,7 +3341,7 @@
         }
         else (dx /= len), (dy /= len);
         s.w = Math.ceil(it.w * z);
-        s.h = Math.ceil(22 * z);
+        s.h = Math.ceil(HEAD_H * z);
         // fuera de su propia esfera, por grande que se vea de cerca: lo justo para que la caja no toque su cuadrado, de
         // costado (si va de un lado) o por arriba o por abajo
         const off = labelOffset(dx, dy, s.rr, s.h, it.data.own ? 18 : 12);
@@ -3301,11 +3365,11 @@
         // punta ya se perdió en la bruma (nombraba algo que no se ve); la de la rama resaltada, nunca
         const lost = !space && labelLost(hit && this.gridHits(s, true), s.dist, fog.near, fog.far);
         if (lost && it.data.chain !== hl) {
-          if (it.el) this.setStyle(it, 'display', 'none');
+          if (it.el) this.hideHead(it);
           continue;
         }
         if (hit && crowd) {
-          if (it.el) this.setStyle(it, 'display', 'none');
+          if (it.el) this.hideHead(it);
           continue;
         }
         if (!hit) {
@@ -3313,7 +3377,7 @@
           shown++;
         }
         if (!it.el) this.makeHead(it);
-        const fade = clamp(1.15 - (s.dist - 30) / range, 0.42, 1); // lejos, más tenue (como su punta en la bruma) pero legible
+        const fade = labelFade(s.dist, range);
         let op = hit ? fade * 0.22 : fade;
         if (it.tapada !== hit) it.el.classList.toggle('tapada', (it.tapada = hit));
         // con una rama resaltada, su etiqueta pasa al frente y las demás se apagan
@@ -3347,7 +3411,7 @@
         this.setStyle(d, 'display', vis ? '' : 'none');
         if (vis) {
           this.setStyle(d, 'transform', `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,0)`);
-          this.setStyle(d, 'opacity', clamp(1.1 - (dist - 30) / range, 0.25, 1).toFixed(2));
+          this.setStyle(d, 'opacity', labelFade(dist, range).toFixed(2));
         }
       }
       if (space) for (const d of this.days.values()) this.setStyle(d, 'display', 'none');
@@ -3382,7 +3446,7 @@
           if (it.noteOf !== c) {
             it.noteOf = c;
             it.note = U.truncate(U.firstLine(c?.message), 48);
-            it.noteW = Math.ceil(GB.graphShared.measure(it.note, GB.graphShared.SMALL_FONT) + 12);
+            it.noteW = smallWidth(it.note);
             it.meta = null;
           }
           // con las columnas encendidas, debajo del mensaje va «SHA · Autor · fecha» (se arma una vez por commit, no por cuadro)
@@ -3391,7 +3455,7 @@
             parts[1] = U.truncate(parts[1], 24); // el recorte cae en el autor: el SHA y la fecha se leen enteros
             it.metaParts = parts;
             it.meta = parts.filter(Boolean).join(' · ');
-            it.metaW = Math.ceil(GB.graphShared.measure(it.meta, GB.graphShared.SMALL_FONT) + 12);
+            it.metaW = smallWidth(it.meta);
           }
           const meta = cols ? it.meta : '';
           if (!it.note && !meta) continue;
@@ -3465,10 +3529,25 @@
       it.el.style[prop] = value;
     }
 
+    /** Una etiqueta que se va (la cámara se movió, no cabe, su rama se borró) y tenía el foco se lo deja al grafo: con
+        `display: none` caía a `<body>` y el siguiente Tab empezaba la página de nuevo (WCAG 2.4.3). */
+    keepFocus(el) {
+      if (el === document.activeElement) this.wrap.focus({ preventScroll: true });
+    }
+
+    hideHead(it) {
+      if (it.st?.display !== 'none') this.keepFocus(it.el);
+      this.setStyle(it, 'display', 'none');
+    }
+
     clear() {
       this.cmpMarks = null;
       this.ag = null;
-      for (const it of this.heads.values()) it.el?.remove();
+      for (const it of this.heads.values()) {
+        if (!it.el) continue;
+        this.keepFocus(it.el);
+        it.el.remove();
+      }
       for (const d of this.days.values()) (this.gDays.remove(d.mesh), d.el.remove());
       for (const r of this.ripples) (this.gFx.remove(r.mesh), r.mesh.material.dispose());
       for (const m of [this.nodes, this.edges, this.heads, this.pointers, this.days]) m.clear();
@@ -3516,8 +3595,10 @@
   Graph3D.horizonY = horizonY;
   Graph3D.portalFade = portalFade;
   Graph3D.labelOffset = labelOffset;
+  Graph3D.headWidth = headWidth;
   Graph3D.ringSeen = ringSeen;
   Graph3D.labelLost = labelLost;
+  Graph3D.labelFade = labelFade;
   Graph3D.LABEL_TRIES = LABEL_TRIES;
   Graph3D.pxAt = pxAt;
   Graph3D.MIN_PX = MIN_PX;

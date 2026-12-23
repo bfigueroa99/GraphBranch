@@ -96,6 +96,17 @@ test('con el filtro por ruta solo quedan los commits que la tocaron, y las ramas
   assert.deepEqual(build(repo(), { paths: new Set(['zzz']) }).branches, []);
 });
 
+test('el filtro por ruta no consume el cupo con ramas que no tocaron la ruta', () => {
+  const d = repo();
+  d.branches.set('otra', { name: 'otra', sha: 'f2', movedAt: 2 });
+  const paths = new Set(['f2']); // main no lo alcanza por su primer padre
+  const t = build(d, { paths, maxBranches: 1 });
+  assert.deepEqual(t.branches.map((b) => b.name), ['feature']);
+  assert.deepEqual(t.branches[0].commits.map((c) => c.sha), ['f2']);
+  assert.equal(t.total, 3); // mantiene el total de ramas cargadas, antes del filtro
+  assert.deepEqual(build(d, { paths, maxBranches: 0 }).branches, []);
+});
+
 test('scopeText dice el filtro por autor y el de ruta, y nada sin filtros', () => {
   const text = (k, p) => `${k}:${JSON.stringify(p)}`;
   const st = ctx.window.GB.textview.scopeText;
@@ -200,12 +211,13 @@ test('cada rama dice cuántos de sus PRs abiertos están aprobados, con lo ya ca
     [2, { number: 2, head: 'feature', sameRepo: true, review: 'approved', ci: 'failure' }], // aprobado aunque el CI falle: lo dice su rama aparte
     [3, { number: 3, head: 'feature', sameRepo: true }], // sin revisar
     [4, { number: 4, head: 'feature', sameRepo: true, review: 'changes' }], // con cambios pedidos
-    [5, { number: 5, head: 'feature', sameRepo: true, draft: true, review: 'approved' }], // borrador: cuenta como borrador
+    [5, { number: 5, head: 'feature', sameRepo: true, draft: true, review: 'approved', conflict: true }], // borrador: cuenta como borrador, y choca con su base (ítem 268)
     [6, { number: 6, head: 'main', sameRepo: false, review: 'approved' }], // de un fork: su rama no es de este repo
     [7, { number: 7, head: 'main', sameRepo: true, review: 'APPROVED' }], // solo la forma que dejan las fuentes
   ]);
   const by = Object.fromEntries(build(d).branches.map((b) => [b.name, [b.prs, b.drafts, b.approved]]));
   assert.deepEqual(by, { main: [1, 0, 0], feature: [5, 1, 2] });
+  assert.deepEqual(Object.fromEntries(build(d).branches.map((b) => [b.name, b.conflict])), { main: false, feature: true });
   assert.equal(build(repo()).branches[1].approved, 0); // sin PRs cargados, ninguno
 });
 

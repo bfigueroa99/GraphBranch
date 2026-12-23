@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ctx = vm.createContext({ window: { GB: {} } });
+const ctx = vm.createContext({ window: { GB: {} }, URL });
 vm.runInContext(readFileSync(join(root, 'js', 'search.js'), 'utf8'), ctx, { filename: 'search.js' });
 const S = ctx.window.GB.search;
 const plain = (x) => JSON.parse(JSON.stringify(x)); // fuera del contexto de vm, para comparar con deepEqual
@@ -218,6 +218,33 @@ test('byBranches oculta ramas o deja una sola, siempre con la rama por defecto y
   assert.equal(data.branches.size, 4);
 });
 
+test('byBranches pliega las ramas de un prefijo en la más reciente, con su cuenta (ítem 290)', () => {
+  const br = (name, sha) => [name, { name, sha }];
+  const data = {
+    repo: { defaultBranch: 'bot/main' },
+    commits: new Map([['a', { date: 9 }], ['b', { date: 1 }], ['c', { date: 5 }], ['d', { date: 3 }], ['e', { date: 2 }]]),
+    branches: new Map([br('bot/main', 'a'), br('bot/x', 'b'), br('bot/y/z', 'c'), br('bot/w', 'd'), br('fix/uno', 'e'), br('bot/lejana', 'zz')]),
+    pulls: new Map([[1, { head: 'bot/x', sameRepo: true }], [2, { head: 'bot/y/z', sameRepo: true }], [3, { head: 'bot/x', sameRepo: false }]]),
+  };
+  const view = { hidden: [], solo: '', folded: ['bot/', 'fix/', 'nada/'] };
+  const r = S.byBranches(data, view);
+  assert.deepEqual([...r.data.branches.keys()], ['bot/main', 'bot/y/z', 'fix/uno', 'bot/lejana'], 'queda la más reciente; la por defecto, la que está sola en su prefijo y la que no cargó, también');
+  assert.deepEqual(plain([...r.folds]), [['bot/y/z', { prefix: 'bot/', n: 4, top: 'bot/y/z' }]], 'la cuenta es la de todas las ramas del prefijo, también la que no cargó');
+  assert.deepEqual([...r.data.pulls.keys()], [2, 3]);
+  assert.deepEqual([r.shown, r.total], [3, 5]);
+  assert.equal(data.branches.size, 6);
+  // una oculta no cuenta ni representa, y una fijada se queda fuera del pliegue
+  const hid = S.byBranches(data, { ...view, hidden: ['bot/y/z'] });
+  assert.deepEqual(plain([...hid.folds.values()]), [{ prefix: 'bot/', n: 3, top: 'bot/w' }]);
+  assert.ok(!hid.data.branches.has('bot/y/z'));
+  const pin = S.byBranches({ ...data, branches: new Map([...data.branches, br('bot/v', 'e')]) }, { ...view, pins: new Set(['bot/x']) });
+  assert.ok(pin.data.branches.has('bot/x') && !pin.data.branches.has('bot/v'));
+  // «Solo esta» manda, y sin dos ramas que juntar no hay pliegue
+  assert.equal(S.byBranches(data, { ...view, solo: 'bot/x' }).folds.size, 0);
+  assert.equal(S.byBranches(data, { hidden: [], solo: '', folded: ['fix/'] }).data, data);
+  assert.equal(S.foldOf(data, view, S.prefixOf('suelta')), null);
+});
+
 test('firstParent deja la cadena del primer padre de cada rama, sin mutar', () => {
   const c = (sha, parents = []) => [sha, { sha, parents, message: sha, date: 1 }];
   const data = {
@@ -258,7 +285,8 @@ test('branchViewParam lee ?solo= y ?ocultar= de la URL: solo manda, ocultar se r
   assert.equal(JSON.stringify(S.branchViewParam(q('solo=feature%2Fa'))), JSON.stringify({ hidden: [], solo: 'feature/a' }));
   assert.equal(JSON.stringify(S.branchViewParam(q('ocultar=a&ocultar=b,c&ocultar=a'))), JSON.stringify({ hidden: ['a', 'b,c'], solo: '' }));
   assert.equal(JSON.stringify(S.branchViewParam(q('solo=x&ocultar=y'))), JSON.stringify({ hidden: [], solo: 'x' }));
-  assert.equal(S.branchViewParam(q('solo=%20&ocultar=')), null);
+  assert.equal(JSON.stringify(S.branchViewParam(q('plegar=dependabot/&plegar=fix/uno&plegar=sin-barra&ocultar=a'))), JSON.stringify({ hidden: ['a'], solo: '', folded: ['dependabot/', 'fix/'] }));
+  assert.equal(S.branchViewParam(q('solo=%20&ocultar=&plegar=x')), null);
   assert.equal(S.branchViewParam(q('solo=a%00b')).solo, 'ab');
   assert.equal(S.branchViewParam(q('solo=' + 'x'.repeat(500))).solo.length, 200);
 });
@@ -271,6 +299,23 @@ test('prParam lee ?pr= de la URL: un entero positivo, con o sin #; todo lo demá
   assert.equal(S.prParam(q('pr=%20 7 ')), 7);
   for (const bad of ['pr=', 'pr=0x1', 'pr=-3', 'pr=1.5', 'pr=abc', 'pr=1234567890', 'pr=<b>1</b>']) assert.equal(S.prParam(q(bad)), 0, bad);
   assert.equal(S.prParam(null), 0);
+});
+
+test('el enlace a un commit (ítem 269): ?commit= lee un sha, bySha lo encuentra si es uno solo, y commitUrl solo lleva el servidor propio del repo', () => {
+  const q = (s) => new URLSearchParams(s);
+  assert.equal(S.commitParam(q('commit=ABC1234')), 'abc1234');
+  assert.equal(S.commitParam(q('commit=%20' + 'a'.repeat(40) + '%20')), 'a'.repeat(40));
+  for (const bad of ['', 'commit=', 'commit=abc123', 'commit=main', 'commit=<b>1234567', 'commit=' + 'a'.repeat(65)]) assert.equal(S.commitParam(q(bad)), '', bad);
+  assert.equal(S.commitParam(null), '');
+  const shas = ['abc1234f', 'abc1234e', 'def56789', 'def5678'];
+  assert.equal(S.bySha(shas, 'abc1234f'), 'abc1234f');
+  assert.equal(S.bySha(shas, 'abc1234'), '', 'dos empiezan así: no adivina');
+  assert.equal(S.bySha(shas, 'def5678'), 'def5678', 'el entero gana a uno más largo');
+  assert.equal(S.bySha(shas, 'def5'), '');
+  assert.equal(S.bySha(shas, '0000000'), '');
+  assert.equal(S.commitUrl('https://x.io/app/index.html?repo=c/d&author=ana&tv=1#z', 'o/r', 'abc1234f'), 'https://x.io/app/index.html?repo=o%2Fr&commit=abc1234f');
+  assert.equal(S.commitUrl('https://x.io/?repo=c/d&author=ana', 'o/r', null), 'https://x.io/?repo=o%2Fr', 'sin commit, solo el repo (el del código QR, ítem 311)');
+  assert.equal(S.commitUrl('https://x.io/?gitlab=https://git.acme.com&api=https://otro&lang=ar', 'gitlab:g/p', 'abc1234f', ['gitlab', 'https://git.acme.com']), 'https://x.io/?gitlab=https%3A%2F%2Fgit.acme.com&repo=gitlab%3Ag%2Fp&commit=abc1234f');
 });
 
 test('columnText arma «Autor · fecha» para las columnas del grafo 2D, con lo que falte', () => {
@@ -295,4 +340,18 @@ test('columnText antepone el SHA corto (7 caracteres) a «Autor · fecha»', () 
   assert.equal(S.columnText({ sha: 'abc', author: { name: 'Ana' } }, fmt), 'abc · Ana');
   assert.equal(S.columnText({ sha: 'a1b2c3d4e5' }, fmt), 'a1b2c3d');
   assert.equal(S.columnText({ sha: 42, author: { name: 'Ana' } }, fmt), 'Ana', 'un SHA que no es texto no se escribe');
+});
+
+test('@ana encuentra también los commits que Ana firma como coautora (ítem 307)', () => {
+  ctx.window.GB.agents = { withOf: (c) => c.co || [] };
+  const commits = new Map([
+    ['a1', { sha: 'a1', message: 'Uno', date: 2, author: { name: 'Beto' }, co: [{ name: 'Ana Soto', login: 'anas' }] }],
+    ['b2', { sha: 'b2', message: 'Dos', date: 1, author: { name: 'Beto' } }],
+  ]);
+  const ids = (q) => [...S.find({ commits }, q).results].map((r) => r.sha);
+  assert.deepEqual(ids('@ana'), ['a1']);
+  assert.deepEqual(ids('@anas'), ['a1']);
+  assert.deepEqual(ids('@beto'), ['a1', 'b2']);
+  delete ctx.window.GB.agents;
+  assert.deepEqual(ids('@ana'), []);
 });

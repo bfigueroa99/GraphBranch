@@ -138,3 +138,57 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   assert.equal(dibujos.length, antes);
   assert.equal(g3.warmed.size, 0, 'la clave no cuenta como estrenada');
 });
+
+test('las listas de archivos de las galaxias se sueltan por cuántos archivos traen, no solo por cuántas son', () => {
+  const s = src('galaxy.js');
+  const ini = s.indexOf('  const CACHE_KEYS');
+  const trim = new Function(`${s.slice(ini, s.indexOf('\n  }\n', ini) + 4)}\nreturn trimFiles;`)();
+  const lista = (n) => ({ state: 'ok', data: { files: Array(n) } });
+  // un repo de 60 000 archivos con un push cada tanto: sin el tope quedarían los cinco árboles enteros
+  const cache = new Map([['main@1', lista(60000)], ['x@1', { state: 'loading' }], ['main@2', lista(60000)], ['f@1', lista(3)], ['main@3', lista(60000)], ['main@4', lista(60000)]]);
+  trim(cache, 'main@4');
+  assert.deepEqual([...cache.keys()], ['x@1', 'f@1', 'main@3', 'main@4']);
+  const solo = new Map([['main@1', lista(900000)]]);
+  trim(solo, 'main@1');
+  assert.equal(solo.size, 1, 'la que se mira no se suelta aunque sola pase del tope');
+  const muchas = new Map(Array.from({ length: 305 }, (_, i) => [`r${i}`, lista(1)]));
+  trim(muchas, 'r0');
+  assert.equal(muchas.size, 300);
+  assert.ok(muchas.has('r0') && !muchas.has('r5') && muchas.has('r6'));
+});
+
+test('mirar una carpeta local lanza dos procesos de git por sondeo (uno sin tags), y la rama por defecto sale igual', async () => {
+  const { default: cp } = await import('node:child_process');
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { createRequire } = await import('node:module');
+  const { tmpdir } = await import('node:os');
+  const real = cp.execFile;
+  let ran = 0;
+  cp.execFile = (...a) => (ran++, real(...a)); // git.js lo toma al cargarse
+  const dir = mkdtempSync(`${tmpdir()}/gb-sondeo-`);
+  try {
+    const local = createRequire(import.meta.url)('../electron/git.js');
+    const git = (...a) => cp.execFileSync('git', ['-c', 'user.name=Ana', '-c', 'user.email=ana@example.com', ...a], { cwd: dir, stdio: 'pipe' });
+    git('init', '-q', '-b', 'trabajo');
+    git('commit', '-q', '--allow-empty', '-m', 'uno');
+    git('branch', 'principal');
+    const { id } = await local.allow(dir);
+    assert.equal((await local.branches(id)).defaultBranch, 'trabajo', 'sin remoto, la que tiene la carpeta');
+    git('update-ref', 'refs/remotes/origin/principal', 'HEAD');
+    git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/principal');
+    ran = 0;
+    const info = await local.branches(id);
+    assert.equal(ran, 2);
+    assert.equal(info.defaultBranch, 'principal', 'con remoto, la suya');
+    assert.match(info.gitDir, /\.git$/);
+    ran = 0;
+    await local.branches(id, false);
+    assert.equal(ran, 1);
+    // el remoto renombró la suya y aquí queda la local: git calla una referencia que apunta a nada, y sigue siendo la misma
+    git('update-ref', '-d', 'refs/remotes/origin/principal');
+    assert.equal((await local.branches(id, false)).defaultBranch, 'principal');
+  } finally {
+    cp.execFile = real;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

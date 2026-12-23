@@ -143,3 +143,23 @@ test('la demo, que vive en otro contexto (sus Map no son los de aquí), da un di
   // nada de la demo entra sin comillas: cada orden es una de las cuatro, o un comentario
   for (const line of g.text.split('\n').slice(1)) assert.match(line, /^ {2}(?:%% |commit id: "|branch "|checkout "|merge ")/, line);
 });
+
+test('el grafo en DOT (ítem 358): un nodo por commit, sus flechas, ramas y tags, y los nombres no abren otra orden', () => {
+  const d = repo();
+  d.commits.get('a2aaaaaa').message = 'Corrige "algo"\\"]; evil [label="x\nsegunda línea';
+  d.commits.get('a1aaaaaa').parents = ['z9zzzzzz']; // un padre que no se trajo
+  d.commits.set('suelto00', { sha: 'suelto00', parents: [], date: 9 }); // de ninguna rama: no se dibuja
+  const g = M.dot(d);
+  assert.equal(g.commits, 8);
+  assert.equal(g.branches, 5);
+  const lines = g.text.split('\n');
+  assert.equal(lines[0], 'digraph GraphBranch {');
+  assert.ok(lines.includes('  "m1mmmmmm" -> "a3aaaaaa";') && lines.includes('  "m1mmmmmm" -> "f2ffffff";'));
+  assert.ok(lines.includes('  "z9zzzzzz" [label="…", style=dotted];'));
+  assert.ok(lines.includes('  "tag:v1.0" -> "a1aaaaaa" [style=dashed, arrowhead=none];'));
+  assert.ok(lines.includes(`  "branch:x'y" -> "q1qqqqqq" [style=dashed, arrowhead=none];`));
+  assert.ok(!g.text.includes('suelto00') && !g.text.includes('segunda'));
+  for (const l of lines.slice(3, -2)) assert.match(l, /^ {2}"[^"\\]*"(?: -> "[^"\\]*")?(?: \[[^\n]*\])?;$/);
+  assert.equal(lines.find((l) => l.startsWith('  "a2aaaaaa" [')), `  "a2aaaaaa" [label="a2aaaaa\\nCorrige 'algo'''\]; evil [label='x"];`);
+  assert.equal(M.dot({}).commits, 0);
+});

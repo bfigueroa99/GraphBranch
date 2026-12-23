@@ -13,7 +13,7 @@
    - La historia sale del listado de commits de cada cabeza (`commits?until=`), y un force-push se
      distingue con `since`/`until` en las dos direcciones.
    - Los PRs son los de siempre ("#12"); el servidor marca los borradores con `draft`.
-   - Sin feed de eventos, ni tags, ni despliegues, ni checks: el panel cuenta lo que se ve comparando
+   - Sin feed de eventos, ni despliegues, ni checks: el panel cuenta lo que se ve comparando
      ciclos. El árbol de archivos (galaxias) sale de `files?at=`, sin tamaños.
    - Sin avatares (el CSP no nombra el host en `img-src`). Ni el token de Bitbucket Cloud ni ningún otro
      de Ajustes sale hacia un servidor propio: solo el suyo, «Token de Bitbucket propio» (un token de
@@ -56,6 +56,7 @@
   };
   const POLL_MS = 20000; // entre ciclos
   const PULLS_MS = 40000; // entre consultas de PRs
+  const MARKS_MS = 15 * 60000; // entre consultas de tags
   const PAGE = 100; // por página
   const MAX_PAGES = 5; // ramas listadas como mucho: 500
   const TREE_PAGES = 10; // páginas del árbol como mucho: 10.000 archivos
@@ -74,8 +75,8 @@
   class BitbucketServerSource extends GB.GitHubSource {
     /** `webUrl`: la dirección del servidor (?bitbucket=, --bitbucket-url=). `owner` es la clave del proyecto; `name`, el slug.
         `serverToken`: el token de ese servidor; no va en `this.token`, que es el de GitHub, y sin dirección válida no se usa. */
-    constructor({ owner, name, depth = 40, filter = '', pins = [], webUrl = '', serverToken = '' }) {
-      super({ owner, name, token: '', depth, filter, pins });
+    constructor({ owner, name, depth = 40, filter = '', pins = [], webUrl = '', serverToken = '', marks = true }) {
+      super({ owner, name, token: '', depth, filter, pins, marks });
       this.ep = endpoints(webUrl) || { web: 'https://bitbucket.invalid', api: 'https://bitbucket.invalid/rest/api/1.0' };
       this.serverToken = endpoints(webUrl) ? String(serverToken || '') : '';
       this.host = 'bitbucketdc';
@@ -135,7 +136,7 @@
     }
 
     due(name) {
-      const period = { pulls: PULLS_MS }[name];
+      const period = { pulls: PULLS_MS, marks: MARKS_MS }[name];
       return !!period && Date.now() - (this.lastPoll[name] || 0) >= period - 500;
     }
 
@@ -159,7 +160,7 @@
       this.cost = 0;
       this.bulkCost = 0;
       this.calm = false;
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -167,6 +168,7 @@
       if (reseed !== this.reseeded) this.prune();
       await this.syncBranchList(acts, quiet);
       if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
+      if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       const before = this.cost;
       await this.fillBacklog(deadline);
       this.bulkCost += this.cost - before;
@@ -251,6 +253,13 @@
       return data ? (data.values || []).length : null;
     }
 
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 344). Hasta cien de cada lado. */
+    async askAhead(from, to) {
+      const [ahead, behind] = await Promise.all([this.ahead(from, to), this.ahead(to, from)]);
+      if (ahead === null || behind === null) throw this.notFound();
+      return { ahead, behind, cap: PAGE };
+    }
+
     async branchMoved(name, from, to) {
       const { commits } = this.data;
       const head = commits.get(to);
@@ -318,6 +327,11 @@
       };
     }
 
+    /** Los tags del repo (ítem 350), una página, los más nuevos primero: el commit de uno anotado viene ya resuelto. */
+    syncMarks() {
+      return this.readTags(`${this.base}/tags?orderBy=MODIFICATION&limit=${PAGE}`, (d) => (Array.isArray(d?.values) ? d.values.map((t) => [t?.displayId, t?.latestCommit]) : null), PAGE);
+    }
+
     async syncPulls(acts, initial) {
       const { data } = await this.api(`${this.base}/pull-requests?state=OPEN&order=NEWEST&limit=${PAGE}`);
       this.lastPoll.pulls = Date.now();
@@ -360,6 +374,16 @@
     }
 
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
+
+    /** Los últimos commits que cambiaron una ruta (ítem 341): «Quién lo tocó» y el filtro por ruta. */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/commits?until=${enc(sha)}&path=${enc(path)}&limit=${Math.min(PAGE, n)}`, { allow: [404] });
+      return (data?.values || []).map((c) => ({ sha: c.id, author: c.author?.displayName || c.author?.name || '', date: Number(c.committerTimestamp || c.authorTimestamp) || 0, message: U.firstLine(c.message || '') }));
+    }
+
+    async fileBlame() {
+      return null;
+    }
 
     /** Los cambios de un commit frente a su primer padre: el JSON de `commits/{sha}/diff`, pasado a diff en texto. */
     async commitDiff(sha) {

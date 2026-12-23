@@ -87,7 +87,7 @@ test('ritmo: merges en 7 y 30 días y releases en 30, sin repetir una actividad'
     { id: '6', kind: 'push', time: ago(1) },
   ];
   const pace = compute(repo(), acts, NOW).pace;
-  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
+  assert.deepEqual({ ...pace, mergeWeeks: [...pace.mergeWeeks], openedWeeks: [...pace.openedWeeks], closedWeeks: [...pace.closedWeeks], branchWeeks: [...pace.branchWeeks], commitWeeks: [...pace.commitWeeks], commitWeekdays: [...pace.commitWeekdays], authorWeeks: [...pace.authorWeeks], newAuthorWeeks: [...pace.newAuthorWeeks], tagWeeks: [...pace.tagWeeks], issueWeeks: [...pace.issueWeeks], prCloseWeeks: [...pace.prCloseWeeks], forkWeeks: [...pace.forkWeeks], starWeeks: [...pace.starWeeks], addedWeeks: [...pace.addedWeeks], deletedWeeks: [...pace.deletedWeeks] }, { merges7: 1, merges30: 2, releases30: 1, hotspots: null, commitTypes: null, commitHours: pace.commitHours, mergeWeeks: [0, 0, 1, 0, 0, 1, 0, 1], openedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], closedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], branchWeeks: [0, 0, 0, 0, 0, 0, 0, 0], commitWeeks: [0, 1, 0, 2, 0, 0, 0, 1], commitWeekdays: [1, 1, 0, 0, 0, 2, 0], authorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], newAuthorWeeks: [0, 0, 0, 0, 0, 0, 0, 0], tagWeeks: [0, 0, 0, 0, 0, 0, 0, 0], issueWeeks: [0, 0, 0, 0, 0, 0, 0, 0], prCloseWeeks: [0, 0, 0, 0, 0, 0, 0, 0], forkWeeks: [0, 0, 0, 0, 0, 0, 0, 0], starWeeks: [0, 0, 0, 0, 0, 0, 0, 0], addedWeeks: [0, 0, 0, 0, 0, 0, 0, 0], deletedWeeks: [0, 0, 0, 0, 0, 0, 0, 0] });
 });
 
 test('DORA: despliegues en 30 días, mediana entre releases y tiempo de entrega', () => {
@@ -237,13 +237,78 @@ test('PRs por estado: borrador, checks en rojo, aprobado y esperando revisión, 
   add(4, 'c', { review: 'approved' });
   add(5, 'd');
   add(6, 'e', { ci: 'success' });
+  add(7, 'f', { conflict: true, ci: 'failure', review: 'approved' }); // el que choca con su base (ítem 268) gana al rojo
+  add(8, 'g', { conflict: true, draft: true });
   const s = compute(r, [], NOW).prStates;
   const nums = (k) => Array.from(s[k].rows, (x) => x.number);
-  assert.deepEqual(nums('draft'), [1]);
+  assert.deepEqual(nums('draft'), [8, 1]);
+  assert.deepEqual(nums('conflict'), [7]);
   assert.deepEqual(nums('failing'), [3, 2]);
   assert.deepEqual(nums('approved'), [4]);
   assert.deepEqual(nums('waiting'), [6, 5]);
   assert.equal(s.waiting.total, 2);
+});
+
+test('PRs por tamaño (ítem 265): los tramos por líneas sumadas y quitadas, los más grandes primero sin los chicos, y nada si ninguno trae el suyo', () => {
+  const r = repo();
+  r.pulls.clear();
+  const add = (n, size, extra = {}) => r.pulls.set(n, { number: n, title: 't' + n, head: 'h' + n, sameRepo: true, createdAt: ago(n), size, ...extra });
+  assert.equal(compute(r, [], NOW).prSizes, null); // sin PRs
+  add(1, null);
+  assert.equal(compute(r, [], NOW).prSizes, null); // ninguno trae su tamaño: otra forja o sin token
+  add(2, { add: 199, del: 0, files: 1 });
+  add(3, { add: 150, del: 50, files: 2 }); // 200: ya no es chico
+  add(4, { add: 0, del: 499, files: 3 });
+  add(5, { add: 250, del: 250, files: 4 }, { draft: true }); // 500: grande, y un borrador cuenta
+  add(6, { add: 9000, del: 1, files: 80 }, { sameRepo: false }); // de un fork: sin rama a la que saltar
+  add(7, { add: 100, del: 100, files: 5 }); // empata con el #3: primero el más viejo
+  const s = compute(r, [], NOW).prSizes;
+  assert.deepEqual([s.total, s.small, s.medium, s.large, s.unknown], [6, 1, 3, 2, 1]);
+  assert.deepEqual(Array.from(s.rows, (x) => [x.number, x.lines, x.head]), [[6, 9001, null], [5, 500, 'h5'], [4, 499, 'h4'], [7, 200, 'h7'], [3, 200, 'h3']]);
+  r.totalPulls = 60; // la consulta trae hasta 50: el resto cuenta como sin tamaño
+  assert.equal(compute(r, [], NOW).prSizes.unknown, 54);
+  for (let n = 10; n < 20; n++) add(n, { add: 600, del: n, files: 1 });
+  assert.equal(compute(r, [], NOW).prSizes.rows.length, 8);
+});
+
+test('quién revisa los PRs (ítem 267): PRs distintos por persona en 4 semanas, sin bots ni el autor, y a quiénes les esperan revisiones', () => {
+  const r = repo();
+  r.pulls.clear();
+  const who = (login) => ({ login, name: login });
+  assert.equal(compute(r, [], NOW).reviewers, null); // nada que decir
+  const pr = (n, user, requested = [], extra = {}) => r.pulls.set(n, { number: n, title: 't' + n, head: 'h' + n, sameRepo: true, createdAt: ago(5), user: who(user), requested, ...extra });
+  const rev = (kind, number, login, days, extra = {}) => ({ kind, number, actor: who(login), time: ago(days), ...extra });
+  pr(1, 'ana', ['leo', 'eva', 'dependabot[bot]']);
+  pr(2, 'leo', ['eva', 'eva']);
+  pr(3, 'leo', ['eva'], { draft: true }); // en borrador todavía no se espera a nadie
+  pr(4, 'ana', ['ana2', 'mia']);
+  const acts = [
+    rev('review', 1, 'eva', 2),
+    rev('review-changes', 1, 'eva', 1), // el mismo PR: cuenta una vez
+    rev('review-ok', 9, 'eva', 20), // uno ya fusionado
+    rev('review', 9, 'max', 19), // responde en su propio PR: lo abrió él
+    { kind: 'pr-open', number: 9, actor: who('ana'), time: ago(10) }, // lo reabrió otra persona
+    { kind: 'pr-open', number: 9, actor: who('max'), time: ago(25) },
+    rev('review', 1, 'ana', 1), // también en el suyo
+    rev('review-ok', 8, 'leo', 40), // hace más de 4 semanas
+    rev('review', 2, 'copilot-pull-request-reviewer[bot]', 1),
+    rev('review', 2, 'ana', 1, { request: true }), // pedir una revisión no es revisar
+    rev('review-ok', 4, 'ana2', 3),
+    rev('review-ok', 4, 'mia', 6),
+    rev('review', 2, 'coderabbitai', 2, { actor: { login: 'coderabbitai', bot: true } }), // el feed quita el «[bot]» del nombre visible
+    rev('review', 7, 'zoe', 2), // en el suyo: lo dice su merge
+    { kind: 'pr-merge', number: 7, actor: who('ana'), author: who('zoe'), time: ago(1) },
+    { kind: 'pr-open', number: 7, actor: who('ana'), time: ago(3) }, // lo reabrió otra persona
+  ];
+  const v = compute(r, acts, NOW).reviewers;
+  assert.deepEqual([v.weeks, v.prs, v.people], [4, 3, 4]);
+  assert.deepEqual(Array.from(v.rows, (x) => [x.name, x.done, x.waiting]), [['eva', 2, 2], ['ana2', 1, 1], ['mia', 1, 1], ['leo', 0, 1]], 'en GitHub, quien ya revisó y sigue en la lista es que se le volvió a pedir');
+  const gitlab = compute(r, acts, NOW, 'recent', { requestedStays: true }).reviewers;
+  assert.deepEqual(Array.from(gitlab.rows, (x) => [x.name, x.done, x.waiting]), [['eva', 2, 1], ['ana2', 1, 0], ['mia', 1, 0], ['leo', 0, 1]], 'GitLab los deja en la lista después de revisar');
+  assert.equal(compute(r, acts, NOW, 'recent', { reviews: false }).reviewers, null, 'una fuente que no da revisiones no dice que nadie revisa');
+  for (let n = 20; n < 32; n++) pr(n, 'ana', ['p' + n]);
+  const many = compute(r, acts, NOW).reviewers;
+  assert.deepEqual([many.people, many.rows.length], [16, 8]);
 });
 
 test('PRs sin revisión hace días: más de 7 días abiertos, sin borradores ni revisiones, ni decisión ni en la actividad', () => {
@@ -269,7 +334,18 @@ test('PRs sin revisión hace días: más de 7 días abiertos, sin borradores ni 
   assert.deepEqual(Array.from(u.rows, (x) => x.number), [1, 6, 10, 8]);
   assert.equal(u.total, 4);
   assert.equal(u.rows[0].head, 'h1', 'cada fila lleva a su rama');
+  // los de un fork (ítem 312), los más nuevos primero; sin saber de dónde viene uno, no se da por hecho
+  add(20, 9, { sameRepo: false, user: { login: 'zoe', name: 'Zoe' } });
+  add(21, 2, { sameRepo: false });
+  add(22, 1, { sameRepo: undefined });
+  const f = compute(r, acts, NOW).forkPrs;
+  assert.deepEqual([f.total, ...Array.from(f.rows, (x) => `${x.number} ${x.author}`)], [2, '21 ', '20 Zoe']);
+  for (const n of [20, 21, 22]) r.pulls.delete(n);
   assert.equal(u.rows[0].age, 20 * DAY);
+  // una fuente que no dice si se revisó (Codeberg, Bitbucket) no da la lista: cada PR viejo saldría como sin revisar
+  assert.equal(compute(r, acts, NOW, 'recent', { reviews: false }).unreviewed, null);
+  // Azure DevOps tampoco trae revisiones en la actividad, pero sus PRs dicen quién votó: esa lista sí
+  assert.deepEqual(Array.from(compute(r, [], NOW, 'recent', { reviews: false, votes: true }).unreviewed.rows, (x) => x.number).includes(1), true);
   // otra actividad: una revisión con cambios saca al 1, y el 5, sin la suya, vuelve a contar
   const other = compute(r, [{ kind: 'review-changes', number: 1, time: ago(1) }], NOW).unreviewed;
   assert.deepEqual(Array.from(other.rows, (x) => x.number), [6, 10, 5, 8]);
@@ -611,6 +687,7 @@ test('estrellas y forks nuevos: sin actividad cargada de hace dos semanas, la se
   let h = compute(repo(), recent, NOW);
   assert.deepEqual({ ...h.stars }, { week: 3, prev: null });
   assert.deepEqual({ ...h.forkTrend }, { week: 2, prev: null });
+  assert.equal(h.activityWeekComplete, false);
   // con una estrella de hace 10 días la semana anterior sigue a medias (le faltan 4 días): tampoco se mide
   h = compute(repo(), [...recent, star('s4', 10, 'dani')], NOW);
   assert.deepEqual({ ...h.stars }, { week: 3, prev: null });
@@ -618,6 +695,7 @@ test('estrellas y forks nuevos: sin actividad cargada de hace dos semanas, la se
   h = compute(repo(), [...recent, { id: 'c1', kind: 'comment', time: ago(14) }], NOW);
   assert.deepEqual({ ...h.stars }, { week: 3, prev: 0 });
   assert.deepEqual({ ...h.forkTrend }, { week: 2, prev: 0 });
+  assert.equal(h.activityWeekComplete, true);
   // una actividad sin hora o con la hora en el futuro no prueba nada
   h = compute(repo(), [...recent, { id: 'x1', kind: 'push' }, { id: 'x2', kind: 'push', time: ago(-30) }], NOW);
   assert.equal(h.stars.prev, null);
@@ -712,6 +790,27 @@ test('líneas añadidas y borradas por semana: las de /stats/code_frequency en l
   const p = compute(data, [], NOW);
   assert.deepEqual({ ...p.code }, { pending: true }, 'GitHub dijo 202: la línea pide volver a abrir el panel');
   assert.deepEqual(Array.from(p.pace.addedWeeks), [0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('calendario de commits del último año (ítem 310): total, semanas con commits, el mejor día, por mes y el nivel de cada día', () => {
+  const data = repo();
+  const sunday = Math.floor((NOW / DAY + 4) / 7) * 7 * DAY - 4 * DAY;
+  const week = (ago, days) => ({ time: sunday - ago * 7 * DAY, days });
+  assert.equal(compute(data, [], NOW).year, null, 'sin la consulta');
+  data.commitYear = { state: 'pending', weeks: [] };
+  assert.deepEqual({ ...compute(data, [], NOW).year }, { pending: true });
+  data.commitYear = { state: 'ok', weeks: [week(1, [0, 0, 0, 0, 0, 0, 0])] };
+  assert.equal(compute(data, [], NOW).year, null, 'un año sin commits');
+  data.commitYear = { state: 'ok', weeks: [week(9, [16, 0, 0, 0, 0, 0, 1]), week(1, [0, 4, 0, 0, 0, 0, 0]), week(0, [1, 5, 5, 5, 5, 5, 5])] };
+  const y = compute(data, [], NOW).year;
+  const past = Math.floor((NOW - sunday) / DAY); // los días de esta semana que ya empezaron, sin el domingo
+  assert.equal(y.total, 16 + 1 + 4 + 1 + 5 * past, 'lo que todavía no llega no cuenta');
+  assert.equal(y.active, 3);
+  assert.deepEqual({ ...y.best }, { time: sunday - 63 * DAY, n: 16 });
+  assert.deepEqual([...y.weeks[0]].map((d) => d.level), [4, 0, 0, 0, 0, 0, 1]);
+  assert.equal(y.weeks[1][1].level, 2);
+  assert.equal([...y.weeks[2]].filter((d) => d === null).length, 6 - past);
+  assert.equal([...y.months].reduce((n, m) => n + m.n, 0), y.total);
 });
 
 test('tiempo de ciclo por etapas: la mediana de cada etapa de los PRs fusionados de las últimas 4 semanas, y aparte los que no tuvieron revisión o aprobación', () => {
@@ -947,4 +1046,152 @@ test('commits por día de la semana: los cargados de las últimas 8 semanas, de 
   assert.deepEqual(days, [2, 1, 2, 0, 0, 0, 1], 'lunes b y c, martes a, miércoles e y f, domingo d');
   data.commits = new Map();
   assert.deepEqual([...compute(data, [], NOW).pace.commitWeekdays], [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('commits por día y hora (ítem 258): una casilla por hora local de cada día, con la de más commits; sin ninguno, null', () => {
+  const { commitHours } = ctx.window.GB.health;
+  const now = new Date(2026, 11, 22, 12).getTime(); // martes, en la hora local de quien corre la prueba
+  const c = (y, m, d, h, min = 0) => ({ date: new Date(y, m, d, h, min).getTime() });
+  const r = JSON.parse(JSON.stringify(commitHours([
+    c(2026, 11, 21, 0), // lunes, la primera hora
+    c(2026, 11, 20, 23, 59), // domingo, la última
+    c(2026, 11, 15, 9), c(2026, 11, 8, 9, 30), // martes a las 9, en dos semanas
+    c(2026, 11, 22, 9, 59),
+    c(2026, 11, 22, 13), // en el futuro
+    c(2026, 9, 20, 9), // hace 9 semanas
+    { date: 'no es fecha' }, {}, null,
+  ], now)));
+  assert.equal(r.hours.length, 7);
+  assert.ok(r.hours.every((row) => row.length === 24));
+  assert.equal(r.hours.flat().reduce((a, b) => a + b), 5);
+  assert.deepEqual([r.hours[0][0], r.hours[6][23], r.hours[1][9]], [1, 1, 3]);
+  assert.deepEqual(r.peak, { day: 1, hour: 9, n: 3 });
+  assert.deepEqual(JSON.parse(JSON.stringify(commitHours([c(2026, 11, 21, 5), c(2026, 11, 20, 5)], now).peak)), { day: 0, hour: 5, n: 1 }, 'a igual cifra, la primera de la semana');
+  assert.equal(commitHours([], now), null);
+});
+
+test('tipos de commit (ítem 256): cuenta los títulos de Conventional Commits de las últimas 8 semanas, los que rompen y los que no la siguen', () => {
+  const { commitTypes } = ctx.window.GB.health;
+  const NOW = Date.UTC(2026, 11, 22, 12);
+  const day = 864e5;
+  const c = (message, daysAgo = 1, parents = ['p']) => ({ date: NOW - daysAgo * day, parents, message });
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(commitTypes([
+    c('feat: algo'),
+    c('feat(login): con alcance'),
+    c('feat(api)!: rompe con alcance'),
+    c('FIX: en mayúsculas'),
+    c('fix!: rompe sin alcance'),
+    c('refactor: cambia la API\n\nBREAKING CHANGE: se fue el campo x'),
+    c('docs: nombra el pie\n\nEl texto dice breaking change: en minúsculas, y no rompe'),
+    c('Arregla el login'), // sin tipo
+    c('WIP: a medias'), // una palabra con dos puntos no es un tipo
+    c('fix:sin espacio'), // la convención pide un espacio
+    c('feat(): alcance vacío'),
+    c('Quita algo\n\nBREAKING CHANGE: sin tipo no se cuenta como que rompe'),
+    c('deps!: un tipo que no está en la lista también rompe'),
+    { ...c('perf: por GraphQL, sin el cuerpo'), breaking: true },
+    { date: NOW - day, parents: ['p'] }, // sin mensaje
+    c('feat: fusión', 1, ['p', 'q']), // un merge no cuenta
+    c('feat: vieja', 56), // justo fuera de las 8 semanas
+    c('feat: futura', -1),
+  ], NOW)), {
+    types: [{ type: 'feat', n: 3 }, { type: 'fix', n: 2 }, { type: 'perf', n: 1 }, { type: 'refactor', n: 1 }, { type: 'docs', n: 1 }],
+    other: 7,
+    breaking: 5,
+  });
+  assert.equal(commitTypes([c('Arregla el login'), c('Suma algo')], NOW), null, 'sin ninguno con tipo no hay nada que decir');
+  assert.equal(commitTypes([], NOW), null);
+});
+
+test('los archivos que más cambian (ítem 253): los que más commits tocaron en las últimas 8 semanas, sin merges, de más a menos', () => {
+  const { hotspots } = ctx.window.GB.health;
+  const NOW = Date.UTC(2026, 11, 22, 12);
+  const day = 864e5;
+  const c = (daysAgo, paths, parents = ['p']) => ({ date: NOW - daysAgo * day, parents, paths });
+  const list = hotspots([
+    c(1, ['js/app.js', 'README.md']),
+    c(2, ['js/app.js', 'js/app.js']), // un archivo repetido cuenta una vez por commit
+    c(3, ['css/styles.css', 'js/app.js']),
+    c(4, ['css/styles.css']),
+    c(5, ['b.txt']),
+    c(5, ['a.txt']), // a igual cifra, por nombre
+    c(6, ['js/app.js', 'js/graph.js'], ['p', 'q']), // un merge no cuenta: repetiría lo de sus ramas
+    c(60, ['viejo.js']), // fuera de las 8 semanas
+    { date: NOW - day, parents: ['p'] }, // sin archivos (la fuente no los trae): no cuenta
+  ], NOW);
+  assert.deepEqual(JSON.parse(JSON.stringify(list)), [
+    { path: 'js/app.js', n: 3 },
+    { path: 'css/styles.css', n: 2 },
+    { path: 'a.txt', n: 1 },
+    { path: 'b.txt', n: 1 },
+    { path: 'README.md', n: 1 },
+  ].sort((x, y) => y.n - x.n || (x.path < y.path ? -1 : x.path > y.path ? 1 : 0)));
+  // hasta 10, y sin ningún commit con archivos, nada (null: el panel no lo nombra)
+  assert.equal(hotspots(Array.from({ length: 30 }, (_, i) => c(1, [`f${i}`])), NOW).length, 10);
+  assert.equal(hotspots([{ date: NOW - day, parents: [] }], NOW), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(hotspots([c(70, ['x'])], NOW))), [], 'con archivos pero ninguno reciente: vacía');
+});
+
+test('ramas ya fusionadas (ítem 302): las que entraron por un merge, con un comando que borra cada una solo si no cambió', () => {
+  const { mergedBranches } = ctx.window.GB.health;
+  const id = (c) => c.repeat(40);
+  const c = (d, ...parents) => ({ date: ago(d), parents: parents.map(id) });
+  // main: 1 ← 2 (fusiona a) ← 3 (fusiona b); a y b salen de 1; e sale de 3 y no está fusionada
+  const commits = new Map([[id('1'), c(50)], [id('a'), c(40, '1')], [id('2'), c(30, '1', 'a')], [id('b'), c(20, '1')], [id('3'), c(10, '2', 'b')], [id('e'), c(5, '3')]]);
+  const con = (branches, pulls = [], more = {}) => ({
+    repo: { defaultBranch: 'main' },
+    commits,
+    branches: new Map([['main', id('3')], ...branches].map(([name, sha, extra]) => [name, { name, sha, isDefault: name === 'main', ...extra }])),
+    pulls: new Map(pulls.map((p, i) => [i, p])),
+    ...more,
+  });
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const got = plain(mergedBranches(con([['feat/b', id('b')], ['fix-a', id('a')], ['en-curso', id('e')], ['recien-creada', id('3')], ['vieja-en-la-linea', id('2')], ['sin-cargar', id('9')]]), [], NOW));
+  assert.deepEqual(got.rows.map((r) => [r.name, Math.round(r.idle / DAY)]), [['fix-a', 40], ['feat/b', 20]], 'la más quieta primero; ni la que sigue, ni la recién creada, ni la que no se sabe');
+  assert.equal(got.command, `git push origin --force-with-lease=refs/heads/fix-a:${id('a')} --force-with-lease=refs/heads/feat/b:${id('b')} :refs/heads/fix-a :refs/heads/feat/b`);
+  assert.deepEqual([got.branch, got.total, got.left], ['main', 2, 0]);
+  // lo que nadie quiere borrar, aunque esté fusionado
+  const fuera = [['develop', id('a')], ['release/2.0', id('a')], ['v1.x', id('a')], ['gh-pages', id('a')], ['protegida', id('a'), { protected: true }], ['con-pr', id('a')], ['base-de-pr', id('a')], ['integracion', id('a')]];
+  const pulls = [{ sameRepo: true, head: 'con-pr', base: 'main' }, { sameRepo: false, head: 'fix-a', base: 'base-de-pr' }];
+  assert.equal(mergedBranches(con(fuera, pulls), [{ kind: 'pr-merge', branch: 'integracion' }], NOW).total, 0);
+  // un nombre raro no va al comando: nada que una terminal pueda ejecutar
+  const raras = ['ñandú', 'a\u3164b', "x';rm -rf ~;'", 'a"b', 'a$(id)', 'a`id`', 'a;b', 'a&b', 'a|b', 'a%PATH%', 'a,b', 'a!b', 'a(b', 'a<b', 'a b', 'a\nb', '\u202eabc'];
+  const r = plain(mergedBranches(con([...raras.map((n) => [n, id('a')]), ['-empieza-con-guion', id('a')], ['a@b#1=+c', id('b')]]), [], NOW));
+  assert.deepEqual([r.total, r.left], [raras.length + 2, raras.length]);
+  assert.equal(r.command, `git push origin --force-with-lease=refs/heads/-empieza-con-guion:${id('a')} --force-with-lease=refs/heads/a@b#1=+c:${id('b')} :refs/heads/-empieza-con-guion :refs/heads/a@b#1=+c`);
+  const solo = mergedBranches(con([['a b', id('a')]]), [], NOW);
+  assert.deepEqual([solo.command, solo.left], ['', 1]);
+  // muchas: el comando cabe en cmd.exe y no borra ninguna que no esté en la lista; lo demás se cuenta
+  const muchas = mergedBranches(con(Array.from({ length: 90 }, (_, i) => [`feature/${'n'.repeat(60)}-${i}`, id('a')])), [], NOW);
+  assert.ok(muchas.command.length < 8191 && muchas.left > 0 && muchas.left === 90 - muchas.command.split(' :refs/heads/').length + 1, `${muchas.command.length} ${muchas.left}`);
+  const enComando = [...muchas.command.matchAll(/ :refs\/heads\/(\S+)/g)].map((m) => m[1]);
+  assert.ok(enComando.every((n) => muchas.rows.some((x) => x.name === n)));
+  for (const n of ['branch-3.5', 'REL_15_STABLE', '6-1-stable', '5.x-dev', 'v1.2.3-lts', 'release_2', 'main-v2', 'integration', 'dev/ana', 'preview', 'gh-readonly-queue/main/pr-1']) assert.equal(mergedBranches(con([[n, id('a')]]), [], NOW).total, 0, n);
+  for (const n of ['docs/leeme', 'test/login', '1234-arregla', 'edge-case', 'feature/main-menu']) assert.equal(mergedBranches(con([[n, id('a')]]), [], NOW).total, 1, n);
+  // una de vida larga con cualquier nombre: su línea ya había entrado con un merge anterior (la d, la de antes de la c)
+  const dos = new Map([...commits, [id('4'), c(9, '3', 'd')], [id('d'), c(12, '1')], [id('5'), c(3, '4', 'c')], [id('c'), c(4, 'd')]]);
+  const larga = { ...con([['equipo', id('c')], ['fix-a', id('a')]]), commits: dos };
+  larga.branches.get('main').sha = id('5');
+  assert.deepEqual(plain(mergedBranches(larga, [], NOW)).rows.map((x) => x.name), ['fix-a']);
+  // con un hueco en la línea de main, un commit viejo suyo al que solo se llega por otra rama no es una rama fusionada
+  const hueco = { ...con([['recien-creada', id('2')]]), commits: new Map([[id('7'), c(1, '8', '5')], [id('5'), c(3, '2')], [id('2'), c(9)]]) };
+  hueco.branches.get('main').sha = id('7');
+  assert.equal(mergedBranches(hueco, [], NOW).total, 0);
+  // sin un remoto de verdad no hay qué borrar: el ensayo lleva los nombres y los commits de un repo real, con merges que nadie hizo
+  for (const extra of [{ local: true }, { demo: true }, { practice: true }, { rehearsal: true }, { host: 'gerrit' }]) assert.equal(mergedBranches({ ...con([['fix-a', id('a')]]), repo: { defaultBranch: 'main', ...extra } }), null);
+  assert.equal(mergedBranches({ repo: { defaultBranch: 'main' }, commits, branches: new Map(), pulls: new Map() }), null, 'sin la rama por defecto cargada, nada');
+});
+
+test('reversiones (ítem 360): los commits que deshacen otro en las últimas 8 semanas, sin merges ni los que solo lo nombran', () => {
+  const now = Date.UTC(2026, 11, 22, 12);
+  const c = (message, daysAgo = 1, parents = ['p']) => ({ date: now - daysAgo * 864e5, parents, message });
+  const of = (list) => {
+    const data = { repo: { defaultBranch: 'main' }, branches: new Map(), pulls: new Map(), commits: new Map(list.map((x, i) => [`s${i}`, { sha: `s${i}`, ...x }])), tags: new Map() };
+    const r = ctx.window.GB.health.compute(data, [], now).reverts;
+    return r && [r.n, r.total];
+  };
+  const no = [c('Explica cómo usar git revert'), c('Reverted colors in the chart'), c('revert:sin espacio'), c('Merge\n\nThis reverts commit abc.', 1, ['p', 'q']), c('Revert "vieja"', 56), c('Revert "futura"', -1), { date: now - 1, parents: [] }];
+  assert.equal(of(no), null, 'sin ninguna no hay línea');
+  assert.deepEqual(of([...no, c('Revert "feat: algo"'), c('revert(api): vuelve al anterior'), c('Quita el filtro\n\nThis reverts commit 0123abc.'), c('Otro\n\nThis reverts merge request !12')]), [4, 8]);
 });

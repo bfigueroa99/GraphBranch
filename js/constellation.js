@@ -12,7 +12,9 @@
   const R_MIN = 1; // radios relativos: la galaxia más grande mide R_MAX veces la más chica
   const R_MAX = 2.4;
   const PAD = 4; // margen del cuadro, en % del lado
-  const ORDERS = ['activity', 'recent', 'prs', 'issues', 'stars', 'forks', 'new', 'name']; // los órdenes que no son el de las pestañas (el selector y ?order=)
+  const ORDERS = ['activity', 'recent', 'prs', 'issues', 'stars', 'forks', 'new', 'release', 'name']; // los órdenes que no son el de las pestañas (el selector y ?order=)
+  const PULLS_PAGE = 50; // las fuentes traen los PRs abiertos de a 50 (como js/textview.js)
+  const MIN_PX = 24; // lo que mide como mínimo una galaxia en pantalla (el objetivo táctil de WCAG 2.2)
   const ORG_MAX = 100; // los repos de una organización seguida que caben en la constelación: una página de su lista
 
   /** Los repos de las organizaciones (o usuarios) seguidas que no tienen pestaña, cada uno una galaxia tenue: `lists`
@@ -33,6 +35,23 @@
       }
     }
     return out;
+  }
+
+  /** Las páginas de una lista larga, de a ORG_MAX: `ghostItems` y `submissions` leen hasta ORG_MAX de cada una. */
+  function pagesOf(list) {
+    const out = [];
+    for (let i = 0; i < (list || []).length; i += ORG_MAX) out.push(list.slice(i, i + ORG_MAX));
+    return out;
+  }
+
+  /** Lo que se sabe de los repos de una organización al sumar `more` (una página nueva, o la primera renovada) a lo que
+      ya estaba, `list`: cada repo una vez, con lo que dice `more`, que es lo último que se pidió. Con `first`, `more` va
+      adelante (es la primera página, la de push más reciente); sin él, sus repos nuevos van al final. */
+  function mergeList(list, more, first = false) {
+    const byName = new Map(more.map((p) => [p.name, p]));
+    const old = list.map((p) => (first ? p : byName.get(p.name) || p));
+    const seen = new Set();
+    return (first ? [...more, ...old] : [...old, ...more]).filter((p) => !seen.has(p.name) && seen.add(p.name));
   }
 
   /** Las entregas de las tareas de GitHub Classroom seguidas: `lists` ({ tarea: [{ owner, name, pushedAt }] }, solo
@@ -96,16 +115,27 @@
       .map((it, idx) => ({ it, idx, r: radiusOf(it.commits, maxCommits) }))
       .sort((a, b) => (b.it.commits || 0) - (a.it.commits || 0) || a.idx - b.idx);
     const put = [];
+    const side = 2 * R_MAX + 0.3; // dos galaxias que se tocan están, como mucho, en casillas vecinas
+    const grid = new Map();
+    const cell = (p) => [Math.floor(p.x / side), Math.floor(p.y / side)];
     order.forEach((o, i) => {
       const a = i * GOLDEN;
       let d = i ? Math.sqrt(i) * R_MIN : 0;
       const at = (dist) => ({ x: Math.cos(a) * dist, y: Math.sin(a) * dist });
-      // se aleja del centro hasta que cabe sin tocar a las ya puestas (con un poco de aire); el punto se calcula una vez
-      // por paso, no una por galaxia ya puesta: con los repos de una organización son 120 y el cuadrático pesaba
-      const fits = (q) => !put.some((p) => Math.hypot(p.x - q.x, p.y - q.y) < p.r + o.r + 0.3);
+      // se aleja del centro hasta que cabe sin tocar a las ya puestas (con un poco de aire). Solo se miran las de las
+      // casillas vecinas: con los mil repos de una organización, comparar con todas tardaba 3 s cada vez que se dibuja
+      const fits = (q) => {
+        const [cx, cy] = cell(q);
+        for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) if (grid.get(`${x},${y}`)?.some((p) => Math.hypot(p.x - q.x, p.y - q.y) < p.r + o.r + 0.3)) return false;
+        return true;
+      };
       let q = at(d);
       while (!fits(q)) q = at((d += 0.1));
-      put.push({ key: o.it.key, ...q, r: o.r, idx: o.idx });
+      const p = { key: o.it.key, ...q, r: o.r, idx: o.idx };
+      put.push(p);
+      const k = cell(p).join();
+      if (grid.has(k)) grid.get(k).push(p);
+      else grid.set(k, [p]);
     });
     if (!put.length) return [];
     // todo cabe en el cuadro: una sola escala para posiciones y radios (así nada se toca)
@@ -117,6 +147,7 @@
   }
 
   /** Los repos en el orden pedido: `tabs` (el de las pestañas), `activity` (más commits cargados primero), `recent` (el commit más reciente ya cargado primero; los que cargan o están vacíos, sin `last`, al final), `prs` (más pull requests abiertos primero), `issues` (más issues abiertos primero), `stars` (más estrellas primero), `forks` (más forks primero), `new` (más ramas nuevas de la semana primero) o
+      `release` (más commits desde su último tag primero, ítem 303; con el tag fuera de lo cargado, todo lo cargado; sin tags o sin cargar, al final),
       `name` (alfabético, sin mayúsculas ni acentos). Empata por el orden de las pestañas; no toca `items`. */
   function sortItems(items, mode) {
     const list = items.map((it, idx) => ({ it, idx }));
@@ -129,8 +160,19 @@
     else if (mode === 'stars') list.sort((a, b) => (b.it.stars || 0) - (a.it.stars || 0) || a.idx - b.idx);
     else if (mode === 'forks') list.sort((a, b) => (b.it.forks || 0) - (a.it.forks || 0) || a.idx - b.idx);
     else if (mode === 'new') list.sort((a, b) => (b.it.fresh || 0) - (a.it.fresh || 0) || a.idx - b.idx);
+    else if (mode === 'release') list.sort((a, b) => (b.it.release?.commits ?? -1) - (a.it.release?.commits ?? -1) || a.idx - b.idx);
     else if (mode === 'name') list.sort((a, b) => String(a.it.name).localeCompare(String(b.it.name), undefined, { sensitivity: 'base', numeric: true }) || a.idx - b.idx);
     return list.map((x) => x.it);
+  }
+
+  /** PRs abiertos de un repo con lo que ya se cargó: { n, partial }. `n` es null si no se sabe (una carpeta local, la práctica
+      o un token que no puede verlos) y `partial` dice que puede haber más: llegó una página entera y la fuente no dio el total. */
+  function openPrs(data) {
+    const repo = data?.repo || {};
+    if (repo.local || repo.practice || data?.pullsUnknown) return { n: null, partial: false };
+    const loaded = data?.pulls?.size || 0;
+    const total = Number(data?.totalPulls) || 0;
+    return { n: Math.max(total, loaded), partial: loaded >= PULLS_PAGE && total <= loaded };
   }
 
   /** Issues abiertos de un repo con lo que ya se cargó, sin consultas nuevas: `repo.openIssues` si la API los da
@@ -139,7 +181,7 @@
   function openIssues(data) {
     const repo = data?.repo || {};
     if (Number.isFinite(repo.openIssues)) return Math.max(0, repo.openIssues);
-    if (!Number.isFinite(repo.openItems)) return null;
+    if (!Number.isFinite(repo.openItems) || data.pullsUnknown) return null; // sin permiso para ver los PRs, no se sabe cuántos restar
     const prs = Math.max(data.totalPulls || 0, data.pulls?.size || 0);
     return Math.max(0, repo.openItems - prs);
   }
@@ -173,7 +215,7 @@
     return names.size;
   }
 
-  /** `?order=activity`, `?order=recent`, `?order=prs`, `?order=issues`, `?order=stars`, `?order=forks`, `?order=new` o `?order=name`: el orden con que abre la constelación. Lo que no se conoce (o falta) es `null`: queda el de las pestañas. */
+  /** `?order=activity`, `?order=recent`, `?order=prs`, `?order=issues`, `?order=stars`, `?order=forks`, `?order=new`, `?order=release` o `?order=name`: el orden con que abre la constelación. Lo que no se conoce (o falta) es `null`: queda el de las pestañas. */
   function orderParam(q) {
     const v = String(q.get('order') || '').trim().toLowerCase();
     return ORDERS.includes(v) ? v : null;
@@ -256,7 +298,8 @@
 
   /** Lo que dice una galaxia: `label` (su nombre accesible) y `title` (su globo). Nombre, commits y ramas, cuánto hace de
       su commit más reciente ya cargado (`it.last`, con `ago(ms)`, el formato relativo de la app: nada si carga o está
-      vacía, sin `last`), si está quieta («sin actividad hace más de 30 días») y, solo en `label`, las novedades sin ver.
+      vacía, sin `last`), los commits que faltan publicar desde su último tag (`it.release`, de GB.digest.pending; nada si
+      no falta ninguno o no tiene tags), si está quieta («sin actividad hace más de 30 días») y, solo en `label`, las novedades sin ver.
       Una galaxia sin pestaña (`it.ghost`) dice su nombre, su último push, si está quieta y que no tiene pestaña. Con un
       plazo (`due`, de dueAt), la entrega que llegó después lo dice en los dos, con palabras y no solo con color. */
   function describe(it, { text, fmt = String, ago = null, now = Date.now(), due = null }) {
@@ -270,9 +313,17 @@
     const stats = text('constellation.stats', { commits: fmt(it.commits || 0), branches: fmt(it.branches || 0) });
     const when = ago && Number.isFinite(it.last) ? ago(it.last) : '';
     const quiet = isQuiet(it, now) ? text('textview.quiet') : '';
+    const r = it.release;
+    // sin fecha, sin sus paréntesis; y sin punto final, porque la frase sigue
+    const release = !(r?.commits > 0)
+      ? ''
+      : (r.tag
+          ? [text('health.unreleasedLine', { branch: r.branch, tag: r.tag.name, commits: text('galaxy.commits', { n: r.commits }), ago: ago && r.tag.time ? ago(r.tag.time) : '' }).replace(/\s*[(（]\s*[)）]/, ''), r.partial ? text('health.unreleasedPartial') : '']
+          : [text('galaxy.commits', { n: r.commits }), text('notes.tagsOut', { branch: r.branch })]
+        ).filter(Boolean).join('. ').replace(/[.。।።۔]$/, '');
     return {
-      label: [it.name, stats, when, quiet, late, it.unread ? text('tabs.unread', { n: it.unread }) : ''].filter(Boolean).join(', '),
-      title: [it.name, stats, when, quiet, late].filter(Boolean).join(' · '),
+      label: [it.name, stats, when, release, quiet, late, it.unread ? text('tabs.unread', { n: it.unread }) : ''].filter(Boolean).join(', '),
+      title: [it.name, stats, when, release, quiet, late].filter(Boolean).join(' · '),
     };
   }
 
@@ -309,7 +360,7 @@
       mode = ORDERS.includes(next) ? next : 'tabs';
       if (select) select.value = mode;
       draw();
-      if (announce && status) status.textContent = text('constellation.ordered', { order: text(mode === 'prs' ? 'stats.prs' : 'constellation.order' + mode[0].toUpperCase() + mode.slice(1)) });
+      if (announce && status) status.textContent = text('constellation.ordered', { order: text(mode === 'prs' ? 'stats.prs' : mode === 'release' ? 'health.unreleased' : 'constellation.order' + mode[0].toUpperCase() + mode.slice(1)) });
     }
     /** Deja solo los repos cuyo nombre contiene `next` (`''`: todos). */
     function setFilter(next) {
@@ -337,6 +388,9 @@
       const at = dueAt(due);
       root.textContent = '';
       const spots = place(shown);
+      // con cientos de repos la galaxia más chica quedaba de menos de MIN_PX: el cuadro crece y su marco se desplaza
+      const smallest = Math.min(...spots.map((s) => s.r * 2));
+      root.style.setProperty('--cs-side', spots.length ? `${Math.ceil((MIN_PX * 100) / smallest)}px` : '0px');
       shown.forEach((it, i) => {
         const s = spots[i];
         const b = document.createElement('button');
@@ -389,8 +443,13 @@
       if (had) [...root.children].find((n) => n.dataset.key === had)?.focus();
       drawDue();
     }
-    return { render, setOrder, setFilter, setRecent, setDue };
+    /** Los repos que se ven, en su orden, y si cada entrega llegó después del plazo (null sin plazo): lo que va al .csv. */
+    function rows() {
+      const at = dueAt(due);
+      return { items: sortItems(visible(), mode), late: (it) => (at === null || !Number.isFinite(it.pushed) ? null : isLate(it, at)) };
+    }
+    return { render, rows, setOrder, setFilter, setRecent, setDue };
   }
 
-  GB.constellation = { place, sortItems, describe, ghostItems, submissions, dueParam, dueAt, isLate, lateCount, ORG_MAX, openIssues, starsOf, forksOf, newBranches, orderParam, filterParam, filterItems, isQuiet, QUIET_DAYS, recentParam, recentItems, radiusOf, hueOf, mount };
+  GB.constellation = { place, sortItems, describe, ghostItems, submissions, pagesOf, mergeList, dueParam, dueAt, isLate, lateCount, ORG_MAX, openIssues, openPrs, starsOf, forksOf, newBranches, orderParam, filterParam, filterItems, isQuiet, QUIET_DAYS, recentParam, recentItems, radiusOf, hueOf, mount };
 })(window.GB);

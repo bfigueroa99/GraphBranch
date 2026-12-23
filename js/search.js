@@ -48,23 +48,54 @@
     return { data: { ...data, branches, pulls }, shown, total };
   }
 
-  /** La vista de `data` sin las ramas ocultas (`view.hidden`, nombres) o con solo una (`view.solo`): la rama por defecto
-      y las que aún no tienen historia cargada siempre quedan, y los PR de las ramas quitadas se van con ellas. Devuelve
-      { data, shown, total } (ramas con historia cargada); sin nada oculto ni solo, `data` tal cual. No muta. */
+  /** El prefijo de una rama, con su barra: `dependabot/npm/lodash` → `dependabot/`; '' si no lleva. */
+  function prefixOf(name) {
+    const i = String(name).indexOf('/');
+    return i > 0 ? name.slice(0, i + 1) : '';
+  }
+
+  /** Las ramas que se pliegan juntas bajo `prefix` (ítem 290): { prefix, n, top }, con cuántas son y la del commit más
+      reciente, que es la que queda en el grafo. Ni la rama por defecto, ni las ocultas, ni las fijadas (`view.pins`);
+      null si no hay al menos dos con historia cargada: no habría nada que juntar. */
+  function foldOf(data, view, prefix) {
+    if (!prefix) return null;
+    const def = data.repo?.defaultBranch;
+    const hidden = new Set(view?.hidden || []);
+    const all = [...data.branches.values()].filter((b) => b.name !== def && !b.isDefault && !hidden.has(b.name) && !view?.pins?.has(b.name) && prefixOf(b.name) === prefix);
+    const loaded = all.filter((b) => data.commits.has(b.sha));
+    if (loaded.length < 2) return null;
+    const when = (b) => data.commits.get(b.sha).date || 0;
+    const top = loaded.reduce((a, b) => (when(b) > when(a) || (when(b) === when(a) && b.name < a.name) ? b : a)).name;
+    return { prefix, n: all.length, top };
+  }
+
+  /** La vista de `data` sin las ramas ocultas (`view.hidden`, nombres), con las de cada prefijo de `view.folded` en una
+      sola, o con solo una (`view.solo`, que manda): la rama por defecto y las que aún no tienen historia cargada siempre
+      quedan, y los PR de las ramas quitadas se van con ellas. Devuelve { data, shown, total, folds } (ramas con historia
+      cargada, y rama que queda → su pliegue); sin nada oculto, plegado ni solo, `data` tal cual. No muta. */
   function byBranches(data, view) {
     const total = [...data.branches.values()].filter((b) => data.commits.has(b.sha)).length;
     const hidden = new Set(view?.hidden || []);
     const solo = view?.solo || '';
-    if (!hidden.size && !solo) return { data, shown: total, total };
+    const folds = new Map();
+    if (!solo) {
+      for (const prefix of view?.folded || []) {
+        const f = foldOf(data, view, prefix);
+        if (f) folds.set(f.top, f);
+      }
+    }
+    if (!hidden.size && !solo && !folds.size) return { data, shown: total, total, folds };
+    const tops = new Map([...folds.values()].map((f) => [f.prefix, f.top]));
+    const away = (name) => hidden.has(name) || (tops.has(prefixOf(name)) && tops.get(prefixOf(name)) !== name && !view.pins?.has(name));
     const def = data.repo?.defaultBranch;
     const branches = new Map();
     for (const [name, b] of data.branches) {
-      const keep = name === def || b.isDefault || !data.commits.has(b.sha) || (solo ? name === solo : !hidden.has(name));
+      const keep = name === def || b.isDefault || !data.commits.has(b.sha) || (solo ? name === solo : !away(name));
       if (keep) branches.set(name, b);
     }
     const pulls = new Map([...data.pulls].filter(([, p]) => !p.sameRepo || branches.has(p.head)));
     const shown = [...branches.values()].filter((b) => data.commits.has(b.sha)).length;
-    return { data: { ...data, branches, pulls }, shown, total };
+    return { data: { ...data, branches, pulls }, shown, total, folds };
   }
 
   /** La vista de `data` con solo las ramas que tienen un PR abierto de la misma repo (`data.pulls` guarda solo los
@@ -137,7 +168,8 @@
       const key = authorKey(c);
       if (author && key !== author) continue;
       if ((from > -Infinity || to < Infinity) && !((c.date || 0) >= from && (c.date || 0) < to && c.date)) continue;
-      const names = `${c.author?.login || ''} ${c.author?.name || ''}`.toLowerCase();
+      // también quienes lo firman con su autor (ítem 307)
+      const names = [c.author, ...(GB.agents?.withOf(c) || [])].map((p) => `${p?.login || ''} ${p?.name || ''}`).join(' ').toLowerCase();
       if (who.some((w) => !names.includes(w))) continue;
       const hay = `${c.sha} ${c.message || ''} ${names}`.toLowerCase();
       if (rest.some((w) => !hay.includes(w))) continue;
@@ -252,15 +284,16 @@
   const NAME_MAX = 200;
   const cleanName = (v) => String(v).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, NAME_MAX); // eslint-disable-line no-control-regex
 
-  /** ?solo=rama o ?ocultar=a&ocultar=b: abrir el repo con esas ramas ocultas o con una sola. Los nombres se leen como
-      texto (sin caracteres de control, hasta 200); cada `ocultar` es una rama (sin partir por comas: git las admite en
-      un nombre) y `solo` manda sobre `ocultar`. null si la URL no pide nada. */
+  /** ?solo=rama, ?ocultar=a&ocultar=b o ?plegar=dependabot/: abrir el repo con esas ramas ocultas, con una sola o con las
+      de un prefijo en una línea. Los nombres se leen como texto (sin caracteres de control, hasta 200); cada `ocultar` es
+      una rama (sin partir por comas: git las admite en un nombre) y `solo` manda sobre los demás. null si no pide nada. */
   function branchViewParam(q) {
     if (!q || typeof q.get !== 'function') return null;
     const solo = cleanName(q.get('solo') ?? '');
     if (solo) return { hidden: [], solo };
     const hidden = [...new Set((q.getAll('ocultar') || []).map(cleanName).filter(Boolean))].slice(0, 50);
-    return hidden.length ? { hidden, solo: '' } : null;
+    const folded = [...new Set((q.getAll('plegar') || []).map((v) => prefixOf(cleanName(v))).filter(Boolean))].slice(0, 50);
+    return hidden.length || folded.length ? { hidden, solo: '', ...(folded.length ? { folded } : {}) } : null;
   }
 
   const PATH_MAX = 200;
@@ -278,6 +311,35 @@
     const v = q && typeof q.get === 'function' ? q.get('pr') : null;
     const m = typeof v === 'string' ? /^#?(\d{1,9})$/.exec(v.trim()) : null;
     return m ? Number(m[1]) : 0;
+  }
+
+  /** El commit que pide la URL (?commit=<sha>, entero o sus primeras 7 letras o más): en minúsculas; '' si no hay o no es uno. */
+  function commitParam(q) {
+    const v = q && typeof q.get === 'function' ? q.get('commit') : null;
+    const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
+    return /^[0-9a-f]{7,64}$/.test(s) ? s : '';
+  }
+
+  /** El sha de `shas` (un iterable) que empieza así; '' si ninguno, o si más de uno. */
+  function bySha(shas, prefix) {
+    let found = '';
+    for (const sha of shas) {
+      if (sha === prefix) return sha;
+      if (!sha.startsWith(prefix)) continue;
+      if (found) return '';
+      found = sha;
+    }
+    return found;
+  }
+
+  /** El enlace que abre `repo`, con el commit `sha` a la vista si se da, sobre la dirección `base`, sin nada de la consulta que traía
+      (los filtros de quien lo copia, sus otros repos). `server`: `[parámetro, dirección]` del servidor propio del repo. */
+  function commitUrl(base, repo, sha, server = null) {
+    const url = new URL(base);
+    url.search = '';
+    url.hash = '';
+    for (const [k, v] of [...(server ? [server] : []), ['repo', repo], ...(sha ? [['commit', sha]] : [])]) url.searchParams.set(k, v);
+    return url.href;
   }
 
   /** La persona que pide la URL (?author=ana): recortada, sin caracteres de control, de hasta 100; '' si no hay. */
@@ -311,5 +373,5 @@
     return [sha, who, when];
   }
 
-  GB.search = { columnParts, columnText, authors, authorParam, branchViewParam, byAuthor, byBranches, firstParent, firstParentParam, limitBranches, find, mount, pathParam, prParam, queryParam, withOpenPr, LIMIT };
+  GB.search = { columnParts, columnText, authors, authorParam, branchViewParam, byAuthor, byBranches, bySha, commitParam, commitUrl, firstParent, firstParentParam, foldOf, limitBranches, find, mount, pathParam, prParam, prefixOf, queryParam, withOpenPr, LIMIT };
 })((window.GB = window.GB || {}));

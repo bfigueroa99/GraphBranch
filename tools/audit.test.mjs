@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BASE, CARGA_MAX, MARGEN_CUOTA, PRESUPUESTO, TIPOS, agrupar, clasesDeEstado, clave, comparar, conocido, compararMedidas, escenarios, guardarInforme, instrumentar, leerBase, medidasTareas, presupuestos } from './audit.mjs';
+import { BASE, CARGA_MAX, MARGEN_CUOTA, PRESUPUESTO, TIPOS, agrupar, clasesDeEstado, clave, comparar, conocido, compararMedidas, escenarios, guardarInforme, instrumentar, leerBase, linea, medidasTareas, porIdioma, presupuestos } from './audit.mjs';
 import { PRIORIDADES, SUBTIPOS } from './loop.mjs';
 
 const h = (tipo, escenario = 'escritorio-3d', donde = '#x', extra = {}) => ({ tipo, escenario, donde, ...extra });
@@ -265,4 +265,22 @@ test('las tareas largas de la carga se miden aparte de las de la ventana de cuad
   // el presupuesto de la carga sigue, y más apretado (antes 4000 para carga y ventana juntas; la carga sola da unos 1500)
   assert.equal(PRESUPUESTO.tareasLargasMs, 2500);
   assert.equal(presupuestos({ ...medidasTareas({ n: 20, ms: 2600, max: 300 }, { n: 20, ms: 2600, max: 300 }), cargaEquipo: 0 })[0]?.donde, 'tareasLargasMs');
+});
+
+test('--langs: el mismo hallazgo en varios idiomas de celular es una línea que los nombra; lo demás queda como está', () => {
+  const h = (escenario, donde = '#st-prs', tipo = 'borde') => ({ tipo, donde, escenario, prioridad: 'Media', subtipo: 'Errores', n: 1 });
+  const r = porIdioma([h('celular-es'), h('celular-zh-Hans'), h('celular-ar'), h('celular-es', '#otro'), h('celular-320'), h('celular-320-3d-mil'), h('practica-320-de'), h('practica-320-ar'), h('modo-tv')]);
+  assert.deepEqual(r.map((x) => [x.escenario, x.donde, x.idiomas?.join() ?? null]), [
+    ['celular-es', '#st-prs', 'es,zh-Hans,ar'],
+    ['celular-es', '#otro', null],
+    ['celular-320', '#st-prs', null],
+    ['celular-320-3d-mil', '#st-prs', null],
+    ['practica-320-de', '#st-prs', 'de,ar'],
+    ['modo-tv', '#st-prs', null],
+  ]);
+  assert.match(linea(r[0]), /#st-prs \(× 3 idiomas: es, zh-Hans, ar\)$/);
+  // dos errores distintos de la consola no son el mismo, y uno de la base no se lleva a uno nuevo
+  const e = (escenario, detalle) => ({ ...h(escenario, 'consola', 'error'), detalle });
+  assert.deepEqual(porIdioma([e('celular-es', 'A'), e('celular-de', 'B'), e('celular-fr', 'A')]).map((x) => [x.detalle, x.idiomas?.join() ?? null]), [['A', 'es,fr'], ['B', null]]);
+  assert.equal(porIdioma([h('practica-320-es'), h('practica-320-ar')], (x) => x.escenario === 'practica-320-es').length, 2);
 });

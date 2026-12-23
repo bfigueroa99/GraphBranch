@@ -377,6 +377,129 @@ test('rebase: repite los commits propios encima, sin fusiones y sin tocar la otr
   assert.deepEqual(plain(r.run('rebase main').lines), ['Current branch feature is up to date.']);
 });
 
+test('commit --fixup y rebase --autosquash (ítem 280): el arreglo entra en el commit que corrige, sin su mensaje', () => {
+  const r = new Repo({ now: NOW });
+  run(r, 'commit -m m0', 'checkout -b feature');
+  for (const n of [1, 2, 3]) run(r, `touch --new f${n}.js`, 'add .', `commit -m c${n}`);
+  const [c3, , c1] = r.log(r.headSha);
+  // lo mismo que git 2.43: el mensaje nombra al commit por su titular, y -m va debajo
+  run(r, 'touch f2.js', 'touch --new t2.js', 'add .', 'commit --fixup HEAD~1');
+  assert.equal(r.subject(r.headSha), 'fixup! c2');
+  run(r, 'commit --fixup HEAD~1 -m extra');
+  assert.equal(r.commits.get(r.headSha).message, 'fixup! c3\n\nextra');
+  run(r, 'commit --fixup HEAD~1');
+  assert.equal(r.subject(r.headSha), 'fixup! fixup! c2');
+  const tip = r.headSha;
+  assert.ok(r.run('rebase -i --autosquash main').ok);
+  const own = r.log(r.headSha, r.ancestors(r.branches.get('main'))).map((s) => r.commits.get(s));
+  assert.deepEqual(plain(own.map((c) => c.message)), ['c3', 'c2', 'c1']);
+  assert.deepEqual(plain(own.map((c) => c.files)), [['f3.js'], ['f2.js', 't2.js'], ['f1.js']]);
+  assert.deepEqual(plain(own[1].added), ['f2.js', 't2.js'], 'el arreglo de un archivo que ese commit creó no deja de crearlo');
+  assert.equal(own[2].sha, c1, 'lo de antes del commit corregido no se rehace');
+  assert.notEqual(own[0].sha, c3);
+  assert.equal(r.dirty().length, 0);
+  // ORIG: nada se pierde, se vuelve con el reflog
+  assert.ok(r.run('reset --hard HEAD@{1}').ok);
+  assert.equal(r.headSha, tip);
+
+  // sobre otra base, y sin -i (git desde la 2.44); lo que corrige algo de fuera de la lista queda como commit
+  const o = new Repo({ now: NOW });
+  run(o, 'commit -m m0', 'checkout -b feature', 'commit -m a', 'commit --fixup main', 'commit --fixup HEAD~1', 'checkout main', 'commit -m m1', 'checkout feature', 'rebase --autosquash main');
+  assert.deepEqual(plain(o.log(o.headSha).map((s) => o.subject(s))), ['fixup! m0', 'a', 'm1', 'm0']);
+
+  // borrar en el arreglo lo que el commit creó, y reponer lo que borró
+  const b = new Repo({ now: NOW });
+  run(b, 'touch --new x.js y.js', 'add .', 'commit -m m0', 'checkout -b feature', 'touch --new z.js', 'add .', 'git rm x.js', 'commit -m c', 'git rm z.js', 'touch --new x.js', 'add .', 'commit --fixup HEAD', 'rebase -i --autosquash main');
+  assert.equal(b.subject(b.headSha), 'c');
+  assert.deepEqual(plain([b.commits.get(b.headSha).files, b.commits.get(b.headSha).added ?? [], b.commits.get(b.headSha).removed ?? []]), [['x.js'], [], []]);
+
+  // titulares repetidos (el primero), por sha también de otro arreglo, y un renombre: un solo archivo cambiado
+  const m = new Repo({ now: NOW });
+  run(m, 'commit -m m0', 'checkout -b feature', 'touch --new a.js', 'add .', 'commit -m igual', 'commit -m igual', 'touch --new f.js', 'add .', 'commit --fixup HEAD');
+  run(m, `commit -m "fixup! ${m.short(m.headSha)}"`, 'git mv a.js b.js', `commit -m "fixup! ${m.short(m.headSha)}"`, 'checkout main', 'rebase -i --autosquash main feature');
+  assert.equal(m.head.branch, 'feature');
+  const [otro, junto] = m.log(m.headSha).map((s) => m.commits.get(s));
+  assert.deepEqual(plain([otro.message, otro.files ?? [], junto.message, junto.files, junto.removed ?? [], m.changedCount(junto.sha)]), ['igual', [], 'igual', ['f.js', 'b.js'], [], 2]);
+
+  for (const [cmd, says] of [
+    ['commit --fixup nope', "fatal: could not lookup commit 'nope'"],
+    ['commit --fixup', "error: option `fixup' requires a value"],
+  ]) {
+    const bad = b.run(cmd);
+    assert.equal(bad.ok, false, cmd);
+    assert.equal(bad.lines[0], says);
+  }
+});
+
+test('rebase (ítem 276): lo que quedó a medias no cruza a la otra rama, y -i sobre un ancestro también se detiene', () => {
+  const r = new Repo({ now: NOW });
+  run(r, 'commit -m m0', 'checkout -b feature', 'commit -m f1', 'checkout -b fix', 'commit -m x1', 'commit -m x2', 'checkout main', 'commit -m m1', 'cherry-pick -n feature', 'reset --hard');
+  r.picking = { sha: r.branches.get('feature') }; // git borra CHERRY_PICK_HEAD al cambiar de rama sin cambios a la vista
+  assert.ok(r.run('rebase --onto main feature fix').ok);
+  assert.equal(r.picking, null);
+  assert.equal(r.run('cherry-pick --abort').ok, false);
+  const tip = r.headSha;
+  assert.match(plain(r.run('rebase -i HEAD~2').lines)[0], /^Stopped at \w+ {2}x1$/);
+  assert.ok(r.run('rebase --continue').ok);
+  assert.equal(r.headSha, tip, 'sin cambios, los commits son los mismos');
+});
+
+test('rebase --onto (ítem 276): lleva a otra base solo lo que la rama tiene y <desde> no', () => {
+  // las líneas y las historias son las de git 2.43 para el mismo repo: feature sale de m0, fix de feature y main avanza
+  const repo276 = () => {
+    const r = new Repo({ now: NOW });
+    run(r, 'commit -m m0', 'checkout -b feature', 'commit -m f1', 'commit -m f2', 'checkout -b fix', 'commit -m x1', 'commit -m x2', 'checkout main', 'commit -m m1');
+    const see = (b) => r.log(r.branches.get(b)).map((s) => r.commits.get(s).message).join(' ');
+    return { r, see };
+  };
+  const { r, see } = repo276();
+  const [main, feature] = [r.branches.get('main'), r.branches.get('feature')];
+  assert.deepEqual(plain(r.run('rebase --onto main feature fix').lines), ['Successfully rebased and updated refs/heads/fix.']);
+  assert.equal(see('fix'), 'x2 x1 m1 m0');
+  assert.equal(r.head.branch, 'fix', 'pasa a la rama que se nombra');
+  assert.deepEqual([r.branches.get('main'), r.branches.get('feature')], [main, feature]);
+  const moved = r.headSha;
+  // otra vez: main ya tiene m1, y lo demás ya está en su sitio, así que son los mismos commits
+  assert.deepEqual(plain(r.run('rebase --onto main feature fix').lines), ['Successfully rebased and updated refs/heads/fix.']);
+  assert.equal(r.headSha, moved);
+  assert.deepEqual(plain(r.run('rebase --onto fix~1 fix~1 fix').lines), ['Current branch fix is up to date.']);
+  // sacar un commit del medio de la rama
+  assert.ok(r.run('rebase --onto=fix~2 fix~1').ok);
+  assert.equal(see('fix'), 'x2 m1 m0');
+  for (const [cmd, error] of [
+    ['rebase --onto nope main fix', "fatal: Does not point to a valid commit 'nope'"],
+    ['rebase --onto main nope fix', "fatal: invalid upstream 'nope'"],
+    ['rebase --onto main main nope', "fatal: no such branch/commit 'nope'"],
+    ['rebase --onto main main HEAD~1', "error: 'HEAD~1' is not a branch: name the branch to move"],
+    ['rebase --onto main', 'fatal: no upstream given (rebase <branch>)'],
+    ['rebase --onto main feature fix sobra', 'usage: git rebase [-i] [--onto <newbase>] [<upstream> [<branch>]]'],
+    ['rebase --onto', "error: option `onto' requires a value"],
+  ]) {
+    const was = r.headSha;
+    const res = r.run(cmd);
+    assert.deepEqual([res.ok, res.lines[0], r.headSha, r.head.branch], [false, error, was, 'fix'], cmd);
+  }
+  // la rama también se nombra sin --onto, y cuando no tiene nada propio solo avanza
+  assert.deepEqual(plain(r.run('rebase main feature').lines), ['Successfully rebased and updated refs/heads/feature.']);
+  assert.equal(see('feature'), 'f2 f1 m1 m0');
+  assert.ok(r.run('rebase fix main').ok);
+  assert.equal(see('main'), 'x2 m1 m0');
+  // -i se detiene en el primero de los que se mueven, y --abort deja la rama donde estaba
+  const i = repo276();
+  const tip = i.r.branches.get('fix');
+  assert.match(i.r.run('rebase -i --onto main feature fix').lines[0], /^Stopped at [0-9a-f]{7} {2}x1$/);
+  i.r.run('rebase --abort');
+  assert.deepEqual([i.r.branches.get('fix'), i.r.head.branch], [tip, 'fix']);
+  run(i.r, 'rebase -i --onto main feature fix', 'rebase --continue');
+  assert.equal(i.see('fix'), 'x2 x1 m1 m0');
+  // con cambios sin guardar no cambia ni de rama
+  const d = repo276();
+  d.r.run('touch --new a.js');
+  d.r.run('add a.js');
+  assert.match(d.r.run('rebase --onto main feature fix').lines[0], /cannot rebase/);
+  assert.equal(d.r.head.branch, 'main');
+});
+
 test('reset: soft/hard mueven la rama; HEAD~n y shas cortos se resuelven', () => {
   const r = start(3, NOW);
   const oops = r.headSha;
@@ -431,6 +554,14 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['fetch', 'merge origin/main', 'push'],
     ['pull', 'fetch --prune', 'branch -d feature', 'push origin --delete experiment'],
     ['merge feature', 'status', 'add login.js', 'commit'],
+    ['bisect start', 'bisect bad', 'bisect good HEAD~10', 'bisect good', 'bisect bad', 'bisect bad', 'bisect reset'],
+    ['merge --squash feature', 'status', 'commit -m "Add profile page"'],
+    ['log --oneline main..fix', 'rebase --onto main feature fix', 'log --oneline main..fix'],
+    ['add .', 'commit --fixup HEAD~1', 'log --oneline main..feature', 'rebase -i --autosquash main'],
+    ['worktree add ../fix main', 'cd ../fix', 'commit -m "Fix login redirect"', 'cd ../app', 'worktree remove ../fix'],
+    ['rebase main', 'status', 'add login.js', 'rebase --continue'],
+    ['describe', 'describe HEAD~1', 'describe HEAD~2', 'branch fix HEAD~2'],
+    ['echo ".env" >> .gitignore', 'echo "node_modules/" >> .gitignore', 'status', 'git rm --cached .env', 'add .gitignore', 'commit -m "Ignore the settings"'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -439,6 +570,347 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     for (const c of solutions[i]) assert.ok(r.run(c).ok, c);
     assert.equal(ex.done(r), true, `${ex.id} queda resuelto`);
   });
+});
+
+/** Un repo en línea de n commits, c0 a c(n-1), con el que rompió las pruebas en `bug`. */
+function broken(n, bug) {
+  const r = new Repo({ now: NOW });
+  const shas = [];
+  for (let i = 0; i < n; i++) {
+    r.commit(`c${i}`);
+    shas.push(r.headSha);
+  }
+  r.bug = shas[bug];
+  return { r, shas };
+}
+
+test('log --graph dibuja la historia como git, también con cruces y con una fusión de más de dos padres', () => {
+  // cada dibujo es la salida de git 2.43 (log --graph --all) para esa historia; el mensaje de cada commit es su número
+  const cases = [
+    {
+      parents: [[], [0], [0], [], [], [2, 4], [4, 0], [6], [7], [7, 6], [8], [10], [11, 8], [10], [12], [12]],
+      tips: [1, 3, 4, 5, 9, 13, 14, 15],
+      git: [
+        '* c15',
+        '| * c14',
+        '|/',
+        '*   c12',
+        '|\\',
+        '* | c11',
+        '| | * c13',
+        '| |/',
+        '|/|',
+        '* | c10',
+        '|/',
+        '* c8',
+        '| * c9',
+        '|/|',
+        '* | c7',
+        '|/',
+        '*   c6',
+        '|\\',
+        '| | *   c5',
+        '| | |\\',
+        '| |_|/',
+        '|/| |',
+        '* | | c4',
+        ' / /',
+        '| * c2',
+        '|/',
+        '| * c3',
+        '| * c1',
+        '|/',
+        '* c0',
+      ],
+    },
+    {
+      parents: [[], [0], [0], [0], [0, 1], [0, 1], [4], [5, 1, 0], [5], [7, 0], [5], [8, 5, 1, 6], [7], [7], [13, 5, 12], [9]],
+      tips: [2, 3, 7, 10, 11, 14, 15],
+      git: [
+        '* c15',
+        '*   c9',
+        '|\\',
+        '| | *-.   c14',
+        '| | |\\ \\',
+        '| | | | * c12',
+        '| |_|_|/',
+        '|/| | |',
+        '| | * | c13',
+        '| |/ /',
+        '|/| |',
+        '| | |',
+        '|  \\ \\',
+        '*-. | | c7',
+        '|\\ \\| |',
+        '| |_|/',
+        '|/| |',
+        '| | | *---.   c11',
+        '| | | |\\ \\ \\',
+        '| |_|_|/ / /',
+        '|/| | | / /',
+        '| | |_|/ /',
+        '| |/| | |',
+        '| | | | * c6',
+        '| | | | * c4',
+        '| | | |/|',
+        '| | |/|/',
+        '| | |/|',
+        '| |/| |',
+        '| | | * c8',
+        '| |_|/',
+        '|/| |',
+        '| | | * c10',
+        '| |_|/',
+        '|/| |',
+        '* | | c5',
+        '|\\| |',
+        '| |/',
+        '|/|',
+        '| * c1',
+        '|/',
+        '| * c3',
+        '|/',
+        '| * c2',
+        '|/',
+        '* c0',
+      ],
+    },
+  ];
+  for (const { parents, tips, git } of cases) {
+    const r = new Repo({ now: NOW });
+    const shas = [];
+    parents.forEach((ps, i) => shas.push(r.make('c' + i, ps.map((p) => shas[p]))));
+    for (const i of tips) r.branches.set(i === tips[tips.length - 1] ? 'main' : 'b' + i, shas[i]);
+    assert.deepEqual(plain(r.run('log --graph --oneline --all').lines.map((l) => l.replace(/[0-9a-f]{7}( \([^)]*\))? /, ''))), git);
+  }
+  // en el formato largo, las rayas siguen al lado del texto y entre commits
+  const r = start(15, NOW);
+  run(r, 'merge feature', 'add login.js', 'commit');
+  const long = r.run('log --graph').lines;
+  assert.match(long[0], /^\*   commit [0-9a-f]{40} \(HEAD -> main\)$/);
+  assert.match(long[1], /^\|\\  Merge: [0-9a-f]{7} [0-9a-f]{7}$/);
+  assert.match(long[2], /^\| \| Author: /);
+  assert.equal(long[long.length - 1].startsWith('      '), true);
+  // la línea vacía después de una fusión de tres padres ya le hace sitio a la que sigue, como en git 2.43
+  const oct = new Repo({ now: NOW });
+  const c = [];
+  for (const ps of [[], [0], [1], [2, 1, 0], [2, 3, 1]]) c.push(oct.make('c' + c.length, ps.map((k) => c[k])));
+  oct.branches.set('main', c[4]);
+  const cut = (l) => l.replace(/ (commit|Author:|Merge:) .*/, ' $1');
+  assert.deepEqual(plain(oct.run('log --graph').lines.map(cut)).slice(0, 16), [
+    '*-.   commit',
+    '|\\ \\  Merge:',
+    '| | | Author:',
+    '| | |',
+    '| | |     c4',
+    '| |  |',
+    '| * |   commit',
+    '|/|\\ \\  Merge:',
+    '| | |/  Author:',
+    '| |/|',
+    '| | |       c3',
+    '| | |',
+    '* | | commit',
+    '|/ /  Author:',
+    '| |',
+    '| |       c2',
+  ]);
+  // un repo real trae el mensaje entero: --oneline solo muestra el asunto, y el largo lleva las rayas en cada línea
+  const real = new Repo({ now: NOW });
+  const base = real.make('uno', []);
+  const other = real.make('tres', [base]);
+  real.branches.set('b', other);
+  real.branches.set('main', real.make('dos\nsigue\n\nmás\n', [base]));
+  assert.deepEqual(plain(real.run('log --graph --oneline --all').lines.map((l) => l.replace(/[0-9a-f]{7}( \([^)]*\))? /, ''))), ['* dos sigue', '| * tres', '|/', '* uno']);
+  assert.deepEqual(plain(real.run('log --graph').lines).slice(3, 8), ['|     dos', '|     sigue', '|', '|     más', '|']);
+  assert.equal(new Repo({ now: NOW }).run('log --graph').ok, false);
+});
+
+test('status -s: dos letras por archivo como git, por nombre y lo sin seguir al final; con -b, la rama y cuánto se separó', () => {
+  const r = start(13, NOW);
+  const out = (c) => plain(r.run(c).lines);
+  assert.deepEqual(out('status -s'), []);
+  assert.deepEqual(out('status -sb'), ['## main...origin/main [ahead 1]']);
+  run(r, 'touch a.txt b.txt c.txt d.txt e.txt', 'add .', 'commit -m i', 'touch a.txt b.txt', 'add b.txt', 'touch b.txt', 'rm c.txt', 'git rm d.txt', 'git mv e.txt f.txt', 'touch --new nuevo aaa docs/k docs/j', 'add nuevo', 'touch nuevo');
+  const files = [' M a.txt', 'MM b.txt', ' D c.txt', 'D  d.txt', 'R  e.txt -> f.txt', 'AM nuevo', '?? aaa', '?? docs/'];
+  const before = Repo.print(r);
+  for (const c of ['status -s', 'status --short', 'status --porcelain']) assert.deepEqual(out(c), files, c);
+  assert.equal(Repo.print(r), before, 'solo lee');
+  run(r, 'fetch');
+  assert.deepEqual(out('status -s -b'), ['## main...origin/main [ahead 2, behind 1]', ...files]);
+  assert.match(out('status -b')[0], /^On branch main$/);
+  run(r, 'checkout --detach');
+  assert.equal(out('status -sb')[0], '## HEAD (no branch)');
+  assert.deepEqual(plain(new Repo({ now: NOW }).run('status -sb').lines), ['## No commits yet on main']);
+  // un renombrado va por su nombre nuevo; con rutas, solo lo de esas
+  const moved = new Repo({ now: NOW });
+  run(moved, 'touch a b z', 'add .', 'commit -m i', 'git mv a y', 'touch b z', 'add b z', 'touch --new d/k');
+  assert.deepEqual(plain(moved.run('status -s').lines), ['M  b', 'R  a -> y', 'M  z', '?? d/']);
+  assert.deepEqual(plain(moved.run('status -s b d').lines), ['M  b', '?? d/']);
+  assert.deepEqual(plain(moved.run('status -s nada').lines), []);
+  const clash = start(15, NOW);
+  run(clash, 'merge feature');
+  assert.deepEqual(plain(clash.run('status -s').lines), ['UU login.js', 'M  profile.js']);
+  assert.equal(r.run('status -z').ok, false);
+});
+
+test('bisect a medias: volver a empezar, la rama de partida protegida, marcar otro commit y lo que no se puede empezar', () => {
+  const r = new Repo({ now: NOW });
+  const git = (l) => r.run(l);
+  for (let i = 0; i < 8; i++) git(`commit -m c${i}`);
+  const main = r.headSha;
+  const at = () => r.commits.get(r.headSha).message;
+  // empezar otra vez vuelve primero a main: HEAD~n se lee desde ahí
+  git('bisect start HEAD HEAD~7');
+  assert.notEqual(r.headSha, main);
+  const again = git('bisect start').lines;
+  assert.match(again[0], /^Previous HEAD position was /);
+  assert.deepEqual(plain(again.slice(1)), ["Switched to branch 'main'", 'status: waiting for both good and bad commits']);
+  assert.equal(r.head.branch, 'main');
+  assert.deepEqual(plain(git('bisect reset').lines), ["Already on 'main'"]);
+  // uno al revés no empieza, y el de antes se terminó
+  git('bisect start HEAD HEAD~7');
+  assert.match(git('bisect start HEAD~3 HEAD').lines.join('\n'), /Some good revs are not ancestors of the bad rev/);
+  assert.equal(r.bisecting, null);
+  git('checkout main');
+  // la rama de partida no se borra, ni se renombra, ni se mueve
+  git('bisect start HEAD HEAD~7');
+  for (const [c, m] of [['branch -D main', /cannot delete branch 'main'/], ['branch -m main otra', /refs\/heads\/main is being bisected/], ['branch -f main HEAD~1', /cannot force update the branch 'main'/]]) {
+    const res = git(c);
+    assert.equal(res.ok, false, c);
+    assert.match(res.lines.join('\n'), m, c);
+  }
+  // marcar un commit que no es el propuesto vuelve a mirar los buenos: sin una lista de saltados vacía
+  git('bisect bad');
+  assert.match(git('bisect good main').lines.join('\n'), /^Some good revs are not ancestors/);
+  assert.equal(git('bisect reset a b').lines[0], "error: 'git bisect reset' requires either no argument or a commit");
+  git('bisect reset');
+  // dónde se separan dos ramas: si se salta, avisa; si falla, el arreglo está en la buena
+  git('checkout -b f HEAD~4');
+  git('commit -m f1');
+  git('checkout main');
+  assert.equal(git('bisect start main f').lines[0], 'Bisecting: a merge base must be tested');
+  assert.equal(at(), 'c3');
+  assert.match(git('bisect skip').lines[0], /^warning: the merge base between .* must be skipped\.$/);
+  git('bisect start main f');
+  assert.match(git('bisect bad').lines[0], /^The merge base .* is bad\.$/);
+  git('bisect reset');
+  // con una fusión a medias no empieza, y sin commits tampoco
+  git('merge --no-commit f');
+  assert.equal(git('bisect start').lines[0], 'fatal: cannot switch branch while merging');
+  assert.equal(new Repo({ now: NOW }).run('bisect start').ok, false);
+});
+
+test('bisect elige la mitad sin recorrer la historia por cada commit', () => {
+  const r = new Repo({ now: NOW });
+  const shas = [];
+  for (let i = 0; i < 6000; i++) shas.push(r.make('c' + i, i ? [shas[i - 1]] : []));
+  r.branches.set('main', shas[5999]);
+  let walks = 0;
+  const ancestors = r.ancestors;
+  r.ancestors = function (...a) {
+    walks++;
+    return ancestors.apply(this, a);
+  };
+  assert.match(r.run(`bisect start ${shas[5999]} ${shas[0]}`).lines[0], /^Bisecting: 2999 revisions left to test after this \(roughly 12 steps\)$/);
+  assert.ok(walks < 20, `recorrió la historia ${walks} veces`);
+});
+
+test('typed: git delante, salvo en lo que no es de git', () => {
+  const { typed } = ctx.window.GB.gitsim;
+  for (const [a, b] of [['commit -m x', 'git commit -m x'], ['git  status', 'git  status'], ['npm test', 'npm test'], ['rm a', 'rm a'], ['git rm a', 'git rm a'], ['touch a', 'touch a'], ['undo', 'undo'], ['constructor', 'git constructor']]) assert.equal(typed(a), b);
+});
+
+test('bisect: va a la mitad, cuenta lo que falta y dice el primer commit malo, como git', () => {
+  // las líneas son las de git 2.43 con 11 commits en línea y el malo en c4
+  const { r, shas } = broken(11, 4);
+  const git = (c) => r.run(`git ${c}`);
+  const short = (x) => x.lines.map((l) => l.replace(/[0-9a-f]{40}/g, (s) => `#${shas.indexOf(s)}`));
+  assert.deepEqual(plain(short(git('bisect start'))), ['status: waiting for both good and bad commits']);
+  assert.deepEqual(plain(short(git('bisect bad'))), ['status: waiting for good commit(s), bad commit known']);
+  assert.equal(r.head.branch, 'main', 'sin los dos extremos no se mueve');
+  assert.deepEqual(plain(short(git('bisect good HEAD~10'))), ['Bisecting: 4 revisions left to test after this (roughly 2 steps)', '[#5] c5']);
+  assert.equal(r.headSha, shas[5]);
+  assert.match(git('status').lines.join('\n'), /HEAD detached at .*\nYou are currently bisecting, started from branch 'main'\./);
+  assert.equal(r.run('npm test').ok, false);
+  assert.deepEqual(plain(short(git('bisect bad'))), ['Bisecting: 2 revisions left to test after this (roughly 1 step)', '[#2] c2']);
+  assert.equal(r.run('npm test').ok, true);
+  assert.deepEqual(plain(short(git('bisect good'))), ['Bisecting: 0 revisions left to test after this (roughly 1 step)', '[#4] c4']);
+  git('bisect bad');
+  const found = short(git('bisect good'));
+  assert.equal(found[0], '#4 is the first bad commit');
+  assert.ok(found.some((l) => l.trim() === 'c4'), 'y muestra el commit');
+  assert.equal(r.headSha, shas[3], 'HEAD queda en el último que se probó');
+  const log = short(git('bisect log'));
+  assert.deepEqual(plain(log.slice(0, 5)), ['git bisect start', '# status: waiting for both good and bad commits', '# bad: [#10] c10', 'git bisect bad #10', '# status: waiting for good commit(s), bad commit known']);
+  assert.equal(log[log.length - 1], '# first bad commit: [#4] c4');
+  assert.deepEqual(plain(git('bisect reset').lines), [`Previous HEAD position was ${shas[3].slice(0, 7)} c3`, "Switched to branch 'main'"]);
+  assert.equal(r.head.branch, 'main');
+  assert.deepEqual(plain(git('bisect reset').lines), ['We are not bisecting.']);
+});
+
+test('bisect: encuentra el malo esté donde esté, también con fusiones y en los pasos que promete', () => {
+  for (let bug = 1; bug < 23; bug++) {
+    const { r } = broken(23, bug);
+    let x = r.run('bisect start main main~22');
+    let n = 0;
+    while (r.bisected == null && n++ < 10) x = r.run(r.run('npm test').ok ? 'bisect good' : 'bisect bad');
+    assert.equal(r.bisected, r.bug, `c${bug}: ${x.lines[0]}`);
+    assert.ok(n <= 5, `${n} pasos para 22 sospechosos`);
+  }
+  const r = start(EXERCISES.findIndex((e) => e.id === 'merge'), NOW);
+  r.bug = r.branches.get('feature');
+  r.run('merge feature');
+  r.run('bisect start HEAD HEAD~2');
+  for (let n = 0; r.bisected == null && n < 8; n++) r.run(r.run('npm test').ok ? 'bisect good' : 'bisect bad');
+  assert.equal(r.bisected, r.bug, 'el malo venía de la rama fusionada');
+});
+
+test('bisect: saltar un commit, un bueno en otra rama y lo que git niega', () => {
+  const { r, shas } = broken(6, 2);
+  const line = (c) => r.run(c).lines[0];
+  assert.equal(line('bisect good'), 'You need to start by "git bisect start"');
+  assert.equal(line('bisect log'), 'error: We are not bisecting.');
+  assert.match(line('bisect'), /^fatal: need a command/);
+  assert.match(line('bisect zzz'), /^error: unknown command: 'git bisect zzz'/);
+  assert.match(line('bisect run npm test'), /^error: unknown command/);
+  assert.equal(line('bisect start nada'), "fatal: 'nada' does not appear to be a valid revision");
+  assert.equal(line('bisect start HEAD~3 HEAD'), 'Some good revs are not ancestors of the bad rev.');
+  assert.equal(r.bisecting, null, 'un start al revés no empieza');
+  r.run('bisect start HEAD HEAD~3');
+  assert.equal(line('bisect good nada'), 'error: Bad rev input: nada');
+  r.run('bisect skip');
+  assert.equal(r.headSha, shas[3]);
+  const only = r.run('bisect skip');
+  assert.equal(only.ok, false);
+  assert.equal(only.lines[0], "There are only 'skip'ped commits left to test.");
+  assert.equal(only.lines.length, 6, 'los dos saltados y el malo');
+  r.run('bisect reset');
+  r.run('touch a.txt');
+  assert.match(line('bisect start HEAD HEAD~4'), /^error: Your local changes/, 'como checkout, no pisa lo cambiado');
+  assert.equal(r.bisecting, null);
+
+  // un bueno en otra rama: antes se prueba dónde se separaron; si ya fallaba ahí, el arreglo está en la otra
+  const d = start(EXERCISES.findIndex((e) => e.id === 'merge'), NOW);
+  assert.equal(d.run('bisect start main feature').lines[0], 'Bisecting: a merge base must be tested');
+  assert.match(d.run('bisect bad').lines[0], /^The merge base [0-9a-f]{40} is bad\.$/);
+  const e = start(EXERCISES.findIndex((x) => x.id === 'merge'), NOW);
+  e.run('bisect start main feature');
+  assert.equal(e.run('bisect good').lines[0], `${e.branches.get('main')} is the first bad commit`);
+});
+
+test('bisect: undo lo deshace paso a paso, y npm solo sabe test', () => {
+  const { r, shas } = broken(8, 3);
+  r.run('bisect start HEAD HEAD~7');
+  const at = r.headSha;
+  r.run('bisect bad');
+  assert.notEqual(r.headSha, at);
+  r.run('undo');
+  assert.equal(r.headSha, at);
+  assert.equal(r.bisecting.bad, shas[7]);
+  assert.match(r.run('npm install').lines[0], /only 'npm test'/);
+  assert.equal(r.run('git npm test').ok, false);
+  assert.match(r.run('reflog').lines[0], /checkout: moving from main to /);
 });
 
 test('un ejercicio no se da por resuelto con el atajo equivocado', () => {
@@ -541,6 +1013,36 @@ test('el remoto: push sube la rama, fetch trae lo ajeno y status dice el adelant
   r.run('reset --hard HEAD~1');
   assert.match(r.run('status').lines[1], /^Your branch is behind 'origin\/main' by 2 commits, and can be fast-forwarded\.$/);
   assert.deepEqual(plain(r.run('merge origin/main').lines.slice(1)), ['Fast-forward']);
+});
+
+test('log -n y los rangos dan lo mismo que git', () => {
+  // main y feature se separan, y feature trae main una vez: la salida de git 2.43 para esa historia
+  const r = fresh();
+  run(r, 'checkout -b feature', 'commit -m f1', 'commit -m f2', 'checkout main', 'commit -m m1', 'checkout feature', 'merge main -m junta', 'commit -m f3', 'checkout main', 'commit -m m2');
+  const log = (args) => plain(r.run(`log --oneline ${args}`).lines.map((l) => l.replace(/[0-9a-f]{7}( \([^)]*\))? /, '')));
+  assert.deepEqual(log('main..feature'), ['f3', 'junta', 'f2', 'f1']);
+  assert.deepEqual(log('..feature'), log('main..feature'), 'sin un lado, es HEAD');
+  assert.deepEqual(log('feature ^main'), log('main..feature'));
+  assert.deepEqual(log('^main'), [], 'solo lo que se quita: nada, no la historia de HEAD');
+  assert.deepEqual(log('feature..'), ['m2']);
+  assert.deepEqual(log('main...feature'), ['m2', 'f3', 'junta', 'f2', 'f1']);
+  assert.deepEqual(log('--graph main..feature'), ['* f3', '* junta', '* f2', '* f1'], 'la raya que va a main no se dibuja');
+  for (const n of ['-2', '-n 2', '-n2', '--max-count=2', '--max-count 2', '-5 -2']) assert.deepEqual(log(`${n} main..feature`), ['f3', 'junta'], n);
+  assert.deepEqual(log('-0'), []);
+  assert.deepEqual(log('-n -1'), log(''), 'un número negativo no pone tope');
+  assert.deepEqual(log('--graph -2 feature'), ['* f3', '*   junta', '|\\'], 'el tope sí deja las rayas de lo que sigue');
+  for (const [cmd, error] of [
+    ['log -n abc', "fatal: 'abc': not an integer"],
+    ['log -3x', "fatal: '3x': not a non-negative integer"],
+    ['log nope..main', /^fatal: ambiguous argument 'nope\.\.main': unknown revision/],
+    ['log ^nope', "fatal: bad revision '^nope'"],
+    ['log ..', /unknown revision/],
+  ]) {
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    if (typeof error === 'string') assert.equal(res.lines[0], error);
+    else assert.match(res.lines[0], error);
+  }
 });
 
 test('push de una rama nueva: pide -u, la sigue después y fetch, checkout y switch la conocen', () => {
@@ -795,6 +1297,25 @@ test('Repo vacío: commit crea el primero', () => {
 
 const MINE = { title: 'Fusiona «ñ» 日本', goal: 'Trae feature a main.', setup: ['checkout -b feature', 'commit -m uno', 'checkout main', 'commit -m dos'], checks: ['merge-commit:main', 'merged:feature>main'] };
 
+test('un patrón con muchos comodines contra un nombre largo no congela la página, tampoco desde un enlace ?practice=', () => {
+  const largo = 'a'.repeat(110);
+  const malo = `"${'*a'.repeat(14)}*b"`;
+  const t = performance.now();
+  decodeExercise(encodeExercise({ ...MINE, setup: ['checkout -b feature', 'commit -m uno', `branch ${largo}`, `branch --list ${malo}`, `tag -l ${malo}`, 'checkout main'] }));
+  const r = new Repo({ now: NOW });
+  run(r, 'commit -m m0', `branch ${largo}`, `tag ${largo}`);
+  const lista = (cmd) => plain(r.run(cmd).lines).map((l) => l.replace(/^[* ] /, ''));
+  assert.deepEqual([lista(`branch --list ${malo}`), lista(`tag -l ${malo}`)], [[], []]);
+  assert.ok(performance.now() - t < 2000, 'antes, más de un minuto');
+  // y los patrones siguen cubriendo lo mismo
+  run(r, 'branch feat/uno', 'branch feat/dos', 'tag v1.0', 'tag v1x0');
+  assert.deepEqual(lista('branch --list "feat/*"'), ['feat/dos', 'feat/uno']);
+  assert.deepEqual(lista('branch --list "*t/?no"'), ['feat/uno']);
+  assert.deepEqual(lista('branch --list "feat"'), []);
+  assert.deepEqual(lista('tag -l "v1.*"'), ['v1.0'], 'el punto es un punto');
+  assert.deepEqual(lista('tag -l "v**0"'), ['v1.0', 'v1x0']);
+});
+
 test('un ejercicio propio ida y vuelta por la URL, con acentos y sin caracteres raros', () => {
   const code = encodeExercise(MINE);
   assert.match(code, /^[\w-]+$/);
@@ -918,6 +1439,191 @@ test('la práctica dice «rama renombrada» en el panel, no una borrada y otra c
   assert.deepEqual(acts().map((a) => [a.kind, a.title.key]), [['branch-delete', 'act.branchDeleted']]);
 });
 
+/* git worktree (ítem 287). Las salidas son las de git 2.43 con las mismas órdenes, con la carpeta de la práctica. */
+const APP = '/home/you/app';
+
+test('worktree add: rama nueva, rama que ya existe o commit suelto, y dice lo que dice git', () => {
+  const r = fresh();
+  const tip = r.headSha;
+  const s = r.short(tip);
+  r.run('branch login');
+  const out = (cmd) => plain(r.run(cmd).lines);
+  assert.deepEqual(out('worktree add ../fix'), ["Preparing worktree (new branch 'fix')", `HEAD is now at ${s} ${r.subject(tip)}`]);
+  assert.equal(r.branches.get('fix'), tip);
+  assert.equal(out('worktree add ../login')[0], "Preparing worktree (checking out 'login')", 'la rama con el nombre de la carpeta ya existía');
+  const back = r.commits.get(tip).parents[0];
+  assert.deepEqual(out('worktree add ../old HEAD~1'), [`Preparing worktree (detached HEAD ${r.short(back)})`, `HEAD is now at ${r.short(back)} ${r.subject(back)}`]);
+  assert.equal(out('worktree add -b hot ../h HEAD~1')[0], "Preparing worktree (new branch 'hot')");
+  assert.equal(r.branches.get('hot'), back);
+  assert.equal(r.headSha, tip);
+  assert.deepEqual(out('worktree list'), [
+    `/home/you/app    ${s} [main]`,
+    `/home/you/fix    ${s} [fix]`,
+    `/home/you/h      ${r.short(back)} [hot]`,
+    `/home/you/login  ${s} [login]`,
+    `/home/you/old    ${r.short(back)} (detached HEAD)`,
+  ]);
+  assert.deepEqual(out('branch'), ['+ fix', '+ hot', '+ login', '* main']);
+});
+
+test('worktree add con una rama que solo está en origin la crea y la sigue', () => {
+  const r = fresh();
+  run(r, 'checkout -b docs', 'commit -m "Docs"', 'push origin docs', 'checkout main', 'branch -D docs');
+  const res = r.run('worktree add ../web docs');
+  assert.deepEqual(plain(res.lines.slice(0, 2)), ["Preparing worktree (new branch 'docs')", "branch 'docs' set up to track 'origin/docs'."]);
+  assert.equal(r.upstream.get('docs'), 'docs');
+});
+
+test('cada árbol tiene su HEAD, sus archivos y su reflog; ramas, stash y remoto son de todos', () => {
+  const r = fresh();
+  run(r, 'touch a.js', 'touch --new b.js', 'add a.js', 'worktree add ../fix');
+  const main = r.headSha;
+  const mine = plain(r.areas());
+  assert.deepEqual(plain(r.run('cd ../fix')), { ok: true, lines: [], changed: true });
+  assert.equal(r.treeName, 'fix');
+  assert.deepEqual(plain([r.areas().work, r.areas().index]), [[], []], 'el árbol nuevo parte limpio');
+  assert.equal(plain(r.run('reflog').lines).length, 1, 'llegar a un árbol no mueve su HEAD');
+  run(r, 'commit -m "Fix it"', 'touch c.js', 'stash');
+  assert.equal(r.commits.get(r.branches.get('fix')).parents[0], main);
+  assert.ok(r.run('cd ../app').ok);
+  assert.equal(r.treeName, '');
+  assert.equal(r.headSha, main);
+  assert.deepEqual(plain(r.areas()), mine, 'lo de este árbol sigue como estaba');
+  assert.equal(r.run('stash list').lines.length, 1, 'el stash hecho allá se ve acá');
+  assert.ok(!r.run('reflog').lines.join('\n').includes('Fix it'), 'su reflog es suyo');
+  // la rama vuelve a su sitio con undo, que también deshace un cd
+  r.run('undo');
+  assert.equal(r.treeName, 'fix');
+  run(r, 'cd .', 'undo', 'undo', 'undo');
+  assert.equal(r.branches.get('fix'), main);
+});
+
+test('una rama no se saca, borra ni pisa si está en otro árbol', () => {
+  const r = fresh();
+  run(r, 'branch other', 'worktree add ../fix');
+  const at = "used by worktree at '/home/you/fix'";
+  for (const [cmd, msg] of [
+    ['switch fix', `fatal: 'fix' is already ${at}`],
+    ['checkout fix', `fatal: 'fix' is already ${at}`],
+    ['rebase main fix', `fatal: 'fix' is already ${at}`],
+    ['worktree add ../two fix', `Preparing worktree (checking out 'fix')\nfatal: 'fix' is already ${at}`],
+    ['worktree add ../two main', `Preparing worktree (checking out 'main')\nfatal: 'main' is already used by worktree at '${APP}'`],
+    ['branch -d fix', `error: cannot delete branch 'fix' ${at}`],
+    ['branch -D fix', `error: cannot delete branch 'fix' ${at}`],
+    ['branch -f fix HEAD~1', `fatal: cannot force update the branch 'fix' ${at}`],
+    ['branch -M other fix', `fatal: cannot force update the branch 'fix' ${at}`],
+    ['branch -C other fix', `fatal: cannot force update the branch 'fix' ${at}`],
+  ]) {
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    assert.equal(res.lines.join('\n'), msg, cmd);
+    assert.equal(Repo.print(r), before, `${cmd} no cambia nada`);
+  }
+  // renombrarla sí se puede, y el otro árbol la sigue
+  assert.ok(r.run('branch -m fix fixed').ok);
+  assert.ok(r.run('worktree list').lines[1].endsWith('[fixed]'));
+  // un rebase a medias allá sigue ocupando su rama, aunque su HEAD esté suelto
+  run(r, 'commit -m "Ahead"', 'cd ../fix', 'commit -m one', 'commit -m two', 'rebase -i main', 'cd ../app');
+  assert.match(r.run('worktree list').lines[1], /\(detached HEAD\)$/);
+  assert.equal(r.run('switch fixed').lines[0], `fatal: 'fixed' is already ${at}`);
+  assert.equal(r.run('branch -m fixed x').lines[0], 'fatal: branch refs/heads/fixed is being rebased at /home/you/fix');
+  assert.ok(r.run('commit -m "Here"').ok, 'el rebase de allá no frena lo de acá');
+});
+
+test('worktree remove y prune: niega lo que se perdería, y la rama se queda', () => {
+  const r = fresh();
+  run(r, 'worktree add ../fix', 'worktree add ../gone', 'cd ../fix', 'touch --new n.js', 'cd ../app');
+  const say = (cmd) => r.run(cmd).lines.join('\n');
+  assert.equal(say('worktree remove ../fix'), "fatal: '../fix' contains modified or untracked files, use --force to delete it");
+  assert.equal(say('worktree remove ../nada'), "fatal: '../nada' is not a working tree");
+  assert.equal(say('worktree remove .'), "fatal: '.' is a main working tree");
+  assert.equal(say('worktree remove --force fix'), '');
+  assert.ok(r.branches.has('fix'));
+  assert.equal(r.run('cd ../fix').ok, false);
+  assert.equal(say('rm ../gone'), "rm: cannot remove '../gone': Is a directory");
+  assert.equal(say('rm -r ../gone'), '');
+  assert.match(say('worktree list'), /\/gone .* \[gone\] prunable$/);
+  assert.equal(say('worktree add ../gone gone'), "Preparing worktree (checking out 'gone')\nfatal: '../gone' is a missing but already registered worktree;\nuse 'add -f' to override, or 'prune' or 'remove' to clear");
+  assert.equal(say('branch -d gone'), "error: cannot delete branch 'gone' used by worktree at '/home/you/gone'", 'hasta podarlo, la rama sigue tomada');
+  const line = 'Removing worktrees/gone: gitdir file points to non-existent location';
+  assert.equal(say('worktree prune -n'), line);
+  assert.equal(r.trees.length, 2);
+  assert.ok(r.run('worktree add -f ../gone gone').ok, 'con -f lo repone');
+  run(r, 'rm -r ../gone');
+  assert.equal(say('worktree prune -v'), line);
+  assert.equal(r.trees.length, 1);
+  assert.ok(r.run('branch -d gone').ok);
+});
+
+test('worktree como git: -f repite una rama, -q calla, lo que nace de origin la sigue, y una fusión a medias no se pierde', () => {
+  const r = fresh();
+  const say = (cmd) => r.run(cmd).lines.join('\n');
+  run(r, 'worktree add ../fix');
+  assert.match(say('worktree add -f ../two fix'), /^Preparing worktree \(checking out 'fix'\)\nHEAD is now at/);
+  assert.equal(r.run('worktree list').lines.filter((l) => l.endsWith('[fix]')).length, 2);
+  assert.equal(say('worktree add -q ../calla'), '');
+  assert.equal(say('worktree add -b n ../n origin/main').split('\n')[1], "branch 'n' set up to track 'origin/main'.");
+  assert.equal(say('checkout -b m origin/main'), "branch 'm' set up to track 'origin/main'.\nSwitched to a new branch 'm'");
+  assert.equal(r.upstream.get('m'), 'main');
+  run(r, 'commit -m "En m"', 'cd ../calla', 'merge --no-ff --no-commit m', 'cd ../app');
+  assert.match(say('worktree remove ../calla'), /contains modified or untracked files/);
+  assert.equal(say('cd ../n'), '');
+  assert.equal(say('cd -'), '/home/you/app');
+  assert.equal(r.treeName, '');
+  assert.match(say('git -C ../n status'), /does not have git -C/);
+  run(r, 'commit -m dos', 'rebase -i main');
+  assert.equal(say('branch -D m'), "error: cannot delete branch 'm' used by worktree");
+});
+
+test('el ejercicio de worktree se resuelve de otras maneras razonables, y no sin usar la otra carpeta', () => {
+  const ex = EXERCISES.findIndex((e) => e.id === 'worktree');
+  const done = (...lines) => {
+    const r = start(ex, NOW);
+    for (const l of lines) assert.ok(r.run(l).ok, l);
+    return EXERCISES[ex].done(r);
+  };
+  const add = 'worktree add ../fix main';
+  assert.equal(done(add, 'cd ../fix', 'commit -m x', 'cd -', 'rm -rf ../fix', 'worktree prune'), true);
+  assert.equal(done(add, 'cd ../fix', 'commit -m x', 'commit -m y', 'cd ../app', 'worktree remove ../fix'), true);
+  assert.equal(done('worktree add -b hotfix ../fix main', 'cd ../fix', 'commit -m x', 'switch main', 'merge --no-ff hotfix', 'cd ../app', 'worktree remove fix'), true);
+  assert.equal(done('stash -u', 'stash pop', 'add .', add, 'cd ../fix', 'commit -m x', 'cd ../app', 'worktree remove ../fix'), true);
+  assert.equal(done(add, 'cd ../fix', 'commit -m x', 'cd ../app'), false, 'falta quitar la carpeta');
+  assert.equal(done('stash -u', 'checkout main', 'commit -m x', 'checkout feature', 'stash pop', 'worktree add ../x', 'worktree remove ../x'), false, 'con stash no se practicó worktree');
+});
+
+test('worktree mal escrito, y lo que la práctica no tiene, lo dicen sin tocar nada', () => {
+  const r = fresh();
+  run(r, 'worktree add ../fix');
+  for (const [cmd, re] of [
+    ['worktree', /^error: need a subcommand/],
+    ['worktree zzz', /^error: unknown subcommand: `zzz'/],
+    ['worktree constructor', /^error: unknown subcommand/],
+    ['worktree lock ../fix', /does not have worktree lock/],
+    ['worktree add', /^usage:/],
+    ['worktree add ../x nada', /^fatal: invalid reference: nada$/m],
+    ['worktree add -b n --detach ../x', /cannot be used together/],
+    ['worktree add inside', /beside the project/],
+    ['worktree add ../../etc', /beside the project/],
+    ['worktree add ../..', /beside the project/],
+    ['cd ..', /only goes from one working tree/],
+    ['cd', /only goes from one working tree/],
+    ['cd ../nada', /^cd: \.\.\/nada: No such file or directory$/],
+    ['rm -r ../app', /refusing/],
+    ['git cd ../fix', /not a git command/],
+  ]) {
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    assert.match(res.lines.join('\n'), re, cmd);
+    assert.equal(Repo.print(r), before, `${cmd} no cambia nada`);
+  }
+  assert.match(run(r, 'cd ../fix', 'worktree remove ../fix')[1].lines[0], /leave it first \(cd \.\.\/app\)/);
+  // como git: la rama de -b se crea antes de mirar la carpeta, y se queda
+  assert.equal(r.run('worktree add -b late ../app').lines.join('\n'), "Preparing worktree (new branch 'late')\nfatal: '../app' already exists");
+  assert.ok(r.branches.has('late'));
+});
+
 test('los números de la URL piden un ejercicio de la lista; lo demás se descarta', () => {
   assert.deepEqual(plain(decodeExercise('3')), { index: 2 });
   assert.deepEqual(plain(decodeExercise('12')), { index: 11 });
@@ -925,7 +1631,14 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('14')), { index: 13 });
   assert.deepEqual(plain(decodeExercise('15')), { index: 14 });
   assert.deepEqual(plain(decodeExercise('16')), { index: 15 });
-  for (const bad of ['0', '17', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('17')), { index: 16 });
+  assert.deepEqual(plain(decodeExercise('19')), { index: 18 });
+  assert.deepEqual(plain(decodeExercise('20')), { index: 19 });
+  assert.deepEqual(plain(decodeExercise('21')), { index: 20 });
+  assert.deepEqual(plain(decodeExercise('22')), { index: 21 });
+  assert.deepEqual(plain(decodeExercise('23')), { index: 22 });
+  assert.deepEqual(plain(decodeExercise('24')), { index: 23 });
+  for (const bad of ['0', '25', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -1254,6 +1967,127 @@ test('el ejercicio de abort no se resuelve con una fusión confirmada ni con una
   assert.equal(EXERCISES[i].done(b), false, 'fusionar de verdad no cuenta');
 });
 
+test('merge --squash (ítem 270): deja preparado lo de la rama sin mover HEAD, y el commit que sigue tiene un solo padre', () => {
+  // las líneas son las de git 2.43; `main` tiene un commit y `feature` dos más, uno borra lo que nació en el otro
+  const start270 = () => {
+    const r = new Repo({ now: NOW });
+    const git = (c) => {
+      const res = r.run(`git ${c}`);
+      return res.lines;
+    };
+    r.commit('Base');
+    git('checkout -b feature');
+    for (const c of ['touch --new p.js tmp.js', 'git add p.js tmp.js', 'git commit -m "Add profile page"', 'git rm tmp.js', 'touch base.js', 'git add base.js', 'git commit -m "Drop the scratch file"', 'git checkout main']) assert.ok(r.run(c).ok, c);
+    return { r, git, main: r.branches.get('main'), feature: r.branches.get('feature') };
+  };
+  {
+    // avance rápido: main podría moverse, pero --squash no la mueve
+    const { r, git, main, feature } = start270();
+    assert.deepEqual(plain(git('merge --squash feature')), [`Updating ${main.slice(0, 7)}..${feature.slice(0, 7)}`, 'Fast-forward', 'Squash commit -- not updating HEAD']);
+    assert.equal(r.headSha, main);
+    assert.equal(r.merging, null, 'no queda una fusión abierta');
+    assert.deepEqual(plain(git('status -s')), ['M  base.js', 'A  p.js'], 'lo que nació y se borró en la rama no llega');
+    assert.equal(git('merge --abort')[0], 'fatal: There is no merge to abort (MERGE_HEAD missing).');
+    // sin -m, el mensaje cuenta los commits de la rama
+    assert.match(git('commit')[0], /^\[main [0-9a-f]{7}\] Squashed commit of the following:$/);
+    const tip = r.commits.get(r.headSha);
+    assert.deepEqual(plain(tip.parents), [main]);
+    const [own, first] = r.log(feature);
+    assert.equal(tip.message, ['Squashed commit of the following:', '', `commit ${own}`, 'Author: You', '', '    Drop the scratch file', '', `commit ${first}`, 'Author: You', '', '    Add profile page'].join('\n').replaceAll('Author: You', `Author: ${tip.author.name}`));
+    // para git feature sigue sin fusionar: por eso branch -d se niega
+    assert.equal(r.isAncestor(feature, r.headSha), false);
+    assert.match(git('branch -d feature')[0], /not fully merged/);
+    assert.equal(r.squash, null);
+    assert.match(git('commit')[0], /Aborting commit due to empty commit message/, 'el mensaje vale una vez');
+  }
+  {
+    // cada una por su lado, con -m; undo repone el mensaje
+    const { r, git } = start270();
+    r.commit('Fix');
+    const before = r.headSha;
+    assert.deepEqual(plain(git('merge --squash feature')), ['Automatic merge went well; stopped before committing as requested', 'Squash commit -- not updating HEAD']);
+    assert.match(git('commit -m "Add profile page"')[0], /\] Add profile page$/);
+    assert.deepEqual(plain(r.commits.get(r.headSha).parents), [before]);
+    r.run('undo');
+    assert.equal(r.headSha, before);
+    assert.ok(r.squash);
+    git('stash list');
+    assert.ok(r.squash, 'mirar no lo olvida');
+    // tirar lo preparado o cambiar de rama olvida el mensaje
+    git('reset --hard');
+    assert.equal(r.squash, null);
+    git('merge --squash feature');
+    git('stash');
+    assert.equal(r.squash, null);
+    assert.equal(git('merge --squash main')[0], 'Already up to date. (nothing to squash)');
+    assert.equal(git('merge --squash --no-ff feature')[0], "fatal: options '--squash' and '--no-ff' cannot be used together");
+  }
+  {
+    // con un choque: no hay fusión abierta, solo el archivo por resolver
+    const { r, git } = start270();
+    r.run('touch p.js');
+    git('add p.js');
+    git('commit -m Mine');
+    const before = r.headSha;
+    assert.deepEqual(plain(git('merge --squash feature')), ['Auto-merging p.js', 'CONFLICT (content): Merge conflict in p.js', 'Squash commit -- not updating HEAD', 'Automatic merge failed; fix conflicts and then commit the result.']);
+    assert.deepEqual(plain(git('status')), ['On branch main', 'Changes to be committed:', '  (use "git restore --staged <file>..." to unstage)', '\tmodified:   base.js', 'Unmerged paths:', '  (use "git restore --staged <file>..." to unstage)', '  (use "git add <file>..." to mark resolution)', '\tboth modified:   p.js']);
+    assert.match(git('commit -m x')[0], /^error: Committing is not possible because you have unmerged files\.$/);
+    git('add p.js');
+    assert.match(git('commit -m Resolved')[0], /\] Resolved$/);
+    assert.deepEqual(plain(r.commits.get(r.headSha).parents), [before]);
+    assert.equal(r.conflictMerges, 0);
+  }
+  {
+    // con el choque sin resolver, ni --amend ni reset --soft pasan
+    const { r, git } = start270();
+    for (const c of ['touch p.js', 'git add p.js', 'git commit -m Mine', 'git merge --squash feature']) r.run(c);
+    assert.match(git('commit --amend')[0], /^error: Committing is not possible because you have unmerged files\.$/);
+    assert.equal(git('reset --soft HEAD~1')[0], 'fatal: Cannot do a soft reset in the middle of a merge.');
+    assert.deepEqual(plain(r.conflicts), ['p.js']);
+  }
+  // checkout, aunque se quede en el mismo commit, olvida el mensaje como switch
+  for (const c of ['checkout main', 'checkout -b otra', 'switch main']) {
+    const { r, git } = start270();
+    git('merge --squash feature');
+    assert.ok(r.run(c).ok, c);
+    assert.match(git('commit')[0], /Aborting commit due to empty commit message/, c);
+  }
+  {
+    // el mensaje de varias líneas sale en una donde git lo dice en una
+    const { r, git } = start270();
+    assert.equal(git('merge --squash -m x feature')[1], 'Fast-forward (no commit created; -m option ignored)');
+    git('commit');
+    const said = 'Squashed commit of the following:';
+    assert.equal(git('reset --hard HEAD')[0], `HEAD is now at ${r.headSha.slice(0, 7)} ${said}`);
+    assert.equal(git('reflog')[0], `${r.headSha.slice(0, 7)} HEAD@{0}: commit: ${said}`);
+    assert.equal(git('show --oneline -s').length, 1);
+    assert.deepEqual(plain(git('show').filter((l) => /commit [0-9a-f]{40}/.test(l)).map((l) => l.slice(0, 11))), [`commit ${r.headSha.slice(0, 4)}`, '    commit ', '    commit '], 'show sangra el mensaje');
+    git('revert HEAD');
+    assert.equal(r.commits.get(r.headSha).message, `Revert "${said}"`);
+  }
+  {
+    // no pisa un archivo sin seguir
+    const { r, git, main } = start270();
+    r.run('touch --new p.js');
+    assert.deepEqual(plain(git('merge --squash feature')), ['error: The following untracked working tree files would be overwritten by merge:', '\tp.js', 'Please move or remove them before you merge.', 'Aborting']);
+    assert.deepEqual([r.headSha, r.squash, r.staged.length], [main, null, 0]);
+  }
+});
+
+test('el ejercicio de merge --squash se resuelve también si se rehízo lo preparado, y no con media rama', () => {
+  const at = EXERCISES.findIndex((e) => e.id === 'squash');
+  const play = (...lines) => {
+    const r = start(at, NOW);
+    for (const c of lines) assert.ok(r.run(c).ok, c);
+    return EXERCISES[at].done(r);
+  };
+  assert.equal(play('merge --squash feature', 'stash', 'stash pop', 'add .', 'commit -m "Add profile page"'), true);
+  assert.equal(play('merge --squash feature', 'commit', 'branch -D feature'), true);
+  assert.equal(play('merge --squash feature'), false);
+  assert.equal(play('merge --squash feature~1', 'commit -m "Add profile page"'), false);
+  assert.equal(play('merge feature'), false);
+});
+
 test('cherry-pick --no-commit espera su commit y --abort lo cancela', () => {
   const r = start(EXERCISES.findIndex((e) => e.id === 'tagabort'), NOW);
   const main = r.branches.get('main');
@@ -1520,7 +2354,7 @@ test('add -u prepara solo lo cambiado que git sigue; add . también lo sin segui
 
 test('add se niega con las banderas que no conoce, como git, sin preparar nada', () => {
   // add -n (--dry-run) y add -p preparaban todo en silencio: quien quería solo mirar la lista se encontraba todo preparado
-  for (const cmd of ['add -n .', 'add --dry-run .', 'add -p', 'add -p a.txt', 'add -An', 'add --intent-to-add n.txt', 'add -f .']) {
+  for (const cmd of ['add -n .', 'add --dry-run .', 'add -p', 'add -p a.txt', 'add -An', 'add --intent-to-add n.txt']) {
     const r = fresh();
     run(r, 'touch a.txt', 'touch --new n.txt');
     const out = r.run(cmd);
@@ -1870,6 +2704,76 @@ test('add acepta la carpeta sin seguir tal como la muestra status', () => {
   assert.equal(r.run('add nada/').ok, false, 'una carpeta que no existe sigue fallando');
 });
 
+test('stash push <ruta> (ítem 289) aparta solo eso y deja el resto como estaba, como git', () => {
+  const at = () => {
+    const r = fresh();
+    run(r, 'touch --new a', 'touch --new b', 'touch --new src/x', 'touch --new src/y', 'add .', 'commit -m base');
+    return r;
+  };
+  const left = (r) => plain(r.shortStatus());
+  // [antes, comando, lo que queda (status -s), lo que guarda (show --name-status -u)]: lo que dio git 2.43
+  for (const [before, cmd, status, kept] of [
+    [['touch a', 'touch b', 'add b'], 'stash push a', ['M  b'], ['M\ta', 'M\tb']], // lo preparado va también, y se queda
+    [['touch a', 'touch --new n', 'add n', 'git rm --cached src/x'], 'stash push ./a', ['A  n', 'D  src/x', '?? src/x'], ['M\ta', 'A\tn', 'D\tsrc/x']],
+    [['touch a', 'touch b', 'add b'], 'stash push b', [' M a'], ['M\tb']],
+    [['touch a', 'touch b'], 'stash -- a', [' M b'], ['M\ta']],
+    [['touch --new nst', 'add nst', 'touch a'], 'stash push nst', [' M a'], ['A\tnst']],
+    [['touch a', 'touch --new new'], 'stash push -u new', [' M a'], ['A\tnew']],
+    [['touch a', 'touch --new new'], 'stash push -u a', ['?? new'], ['M\ta']],
+    [['rm a', 'touch b'], 'stash push a', [' M b'], ['D\ta']],
+    [['touch src/x', 'touch a'], 'stash push -m "solo src" src', [' M a'], ['M\tsrc/x']],
+    [['touch src/x', 'touch a'], "stash push 's*'", [' M a'], ['M\tsrc/x']],
+    [['touch a', 'touch b'], 'stash push .', [], ['M\ta', 'M\tb']],
+  ]) {
+    const r = at();
+    run(r, ...before);
+    const was = left(r);
+    const res = r.run(cmd);
+    assert.ok(res.ok && /^Saved working directory/.test(res.lines[0]), `${cmd}: ${res.lines.join()}`);
+    assert.deepEqual(left(r), status, cmd);
+    assert.deepEqual(plain(r.run('stash show --name-status -u').lines), kept, cmd);
+    assert.ok(r.run('stash pop').ok, cmd);
+    assert.equal(left(r).length, was.length, `${cmd}: con pop vuelve todo`);
+  }
+  const r = at();
+  run(r, 'touch a', 'touch --new new');
+  const lost = (p) => `error: pathspec ':(,prefix:0)${p}' did not match any file(s) known to git\nDid you forget to 'git add'?`;
+  for (const [cmd, msg, ok] of [
+    ['stash push new', lost('new'), false],
+    ['stash push a nada', lost('nada'), false],
+    ['stash push b', 'No local changes to save', true],
+    ['stash a', "fatal: subcommand wasn't specified; 'push' can't be assumed due to unexpected token 'a'", false],
+  ]) {
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.deepEqual([res.ok, res.lines.join('\n')], [ok, msg], cmd);
+    assert.equal(Repo.print(r), before, cmd);
+  }
+  assert.equal(r.run('stash save a').lines[0], 'Saved working directory and index state On main: a', 'con save, lo que sigue es el mensaje');
+  run(r, 'mv a z', 'add -A');
+  assert.match(r.run('stash push z').lines[0], /half of a rename/);
+  // lo preparado que fue de paso: si se tiró, vuelve con el pop; si se guardó en un commit, no
+  for (const [mid, status] of [
+    ['reset --hard', [' M a', ' M b']],
+    ['commit -m b', [' M a']],
+  ]) {
+    const q = at();
+    run(q, 'touch a', 'touch b', 'add b', 'stash push a', mid, 'stash pop');
+    assert.deepEqual(left(q), status, mid);
+  }
+  // el -m de save, el `--` de los demás y una ruta que -u no encuentra
+  const s = at();
+  run(s, 'touch a', 'stash save -m hola');
+  assert.deepEqual(plain(s.run('stash list --').lines), ['stash@{0}: On main: hola']);
+  run(s, 'stash pop --');
+  assert.deepEqual(plain(s.run('stash push -u nada').lines), ['No local changes to save']);
+  assert.match(s.run('stash save -- hola').lines[0], /On main: -- hola$/);
+  // el mensaje de un merge --squash sigue ahí tras apartar solo una ruta
+  const m = at();
+  run(m, 'checkout -b f', 'touch --new ff', 'add .', 'commit -m f', 'checkout main', 'touch b', 'commit -am m', 'merge --squash f', 'touch a', 'stash push a');
+  assert.match(m.run('commit').lines[0], /Squashed commit of the following/);
+});
+
 test('stash show lista lo que guarda un stash sin devolverlo, antes y después de un pop', () => {
   const r = fresh();
   assert.deepEqual(plain(r.run('stash show').lines), ['error: No stash entries found.']);
@@ -1959,6 +2863,181 @@ test('stash show y stash list solo leen: pasan con un rebase a medias; un archiv
   const n = fresh();
   run(n, 'touch --new n.txt', 'add n.txt', 'rm n.txt', 'touch app.js', 'stash');
   assert.deepEqual(plain(n.run('stash show --name-status').lines), ['M\tapp.js']);
+});
+
+test('stash apply y pop restauran los archivos nuevos como preparados', () => {
+  for (const sub of ['apply', 'pop']) {
+    const r = fresh();
+    assert.ok(run(r, 'touch --new nuevo.txt', 'add nuevo.txt', 'touch app.js', 'stash').every((x) => x.ok));
+    assert.ok(r.run('stash ' + sub).ok);
+    assert.deepEqual(plain(r.staged), [{ file: 'nuevo.txt', isNew: true }]);
+    assert.deepEqual(plain(r.work), ['app.js']);
+    assert.ok(r.run('stash').ok);
+    assert.deepEqual(plain(r.run('stash show --name-status').lines), ['M\tapp.js', 'A\tnuevo.txt']);
+  }
+});
+
+test('stash apply sobre un commit que ya tiene el archivo nuevo no lo prepara otra vez como nuevo', () => {
+  const r = fresh();
+  assert.ok(run(r, 'touch --new nuevo.txt', 'add nuevo.txt', 'stash', 'stash apply', 'commit -m "Nuevo"').every((x) => x.ok));
+  assert.ok(r.run('stash apply').ok);
+  assert.deepEqual(plain(r.staged), []);
+  assert.deepEqual(plain(r.work), ['nuevo.txt']);
+});
+
+/** Un repo con `main` y `feature` (sacada) desde una base con a, b y c: cada commit es [mensaje, { archivo: 'M' | 'A' | 'D' }]. */
+function twoSides(main, feature) {
+  const r = fresh();
+  const save = ([msg, files]) => {
+    for (const [f, how] of Object.entries(files)) for (const c of how === 'D' ? [`git rm ${f}`] : [`touch ${how === 'A' ? '--new ' : ''}${f}`, `add ${f}`]) assert.ok(r.run(c).ok, c);
+    assert.ok(r.run(`commit -m "${msg}"`).ok);
+  };
+  save(['base', { a: 'A', b: 'A', c: 'A' }]);
+  r.run('checkout -b feature');
+  feature.forEach(save);
+  r.run('checkout main');
+  main.forEach(save);
+  r.run('checkout feature');
+  return r;
+}
+const since = (r, base = 'main') => r.log(r.branches.get('feature'), r.ancestors(r.branches.get(base))).map((s) => r.commits.get(s)).map((c) => `${c.message}:${[...(c.removed || []).map((f) => `-${f}`), ...(c.files || [])].sort().join()}`).join(' ');
+
+/* rebase con conflicto (ítem 292). Lo que dice y lo que deja cada caso es lo de git 2.43 con archivos de verdad. */
+test('rebase se detiene en el commit que choca, dice qué hacer y sigue con --continue', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M', n: 'A' }], ['dos', { b: 'M' }], ['tres', { a: 'M' }]]);
+  const tip = r.branches.get('feature');
+  const stop = r.run('rebase main');
+  const uno = r.short(r.rebasing.stopped);
+  assert.deepEqual(plain(stop.lines.filter((l) => !l.startsWith('hint:'))), ['Auto-merging a', 'CONFLICT (content): Merge conflict in a', `error: could not apply ${uno}... uno`, `Could not apply ${uno}... uno`]);
+  assert.deepEqual([r.head.sha, r.branches.get('feature')], [r.branches.get('main'), tip], 'la rama no se mueve hasta el final');
+  assert.deepEqual([plain(r.conflicts), plain(r.staged.map((s) => [s.file, s.isNew]))], [['a'], [['n', true]]], 'lo que no choca queda preparado');
+  assert.match(r.run('status').lines.join('\n'), /You are currently rebasing branch 'feature' on '\w+'\.\n {2}\(fix conflicts and then run "git rebase --continue"\)[^]*both modified: {3}a/);
+  for (const [cmd, says] of [['rebase --continue', /^a: needs merge\nYou must edit all merge conflicts/], ['commit', /unmerged files/], ['checkout main', /already a rebase-merge/], ['rebase main', /rebase --skip/]]) {
+    const no = r.run(cmd);
+    assert.deepEqual([no.ok, no.changed], [false, false], cmd);
+    assert.match(no.lines.join('\n'), says);
+  }
+  assert.ok(r.run('add a').ok);
+  assert.match(r.run('status').lines.join('\n'), /all conflicts fixed: run "git rebase --continue"/);
+  const again = r.run('rebase --continue').lines;
+  assert.match(again[0], /^\[detached HEAD \w+\] uno$/);
+  assert.ok(again.includes('CONFLICT (content): Merge conflict in a'), '«tres» vuelve a chocar en el mismo archivo, como en git');
+  r.run('add a');
+  assert.equal(r.run('commit').lines[0].replace(/\w{7}\]/, ']'), '[detached HEAD ] tres', 'guardado a mano, con el mensaje que traía');
+  assert.equal(r.run('rebase --continue').lines.at(-1), 'Successfully rebased and updated refs/heads/feature.');
+  assert.deepEqual([since(r), r.head.branch, r.rebasing, r.conflictRebases], ['tres:a dos:b uno:a,n', 'feature', null, 1]);
+});
+
+test('rebase --skip deja fuera el commit que choca, y --abort lo deja todo como estaba, también lo preparado', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  const tip = r.headSha;
+  r.run('rebase main');
+  r.run('add a');
+  assert.ok(r.run('rebase --abort').ok);
+  assert.deepEqual([r.headSha, r.head.branch, r.dirty().length, r.conflicts.length], [tip, 'feature', 0, 0]);
+  assert.match(r.run('rebase --skip').lines[0], /No rebase in progress/);
+  r.run('rebase main');
+  assert.ok(r.run('rebase --skip').ok);
+  assert.deepEqual([since(r), r.conflictRebases], ['dos:b', 0]);
+  // lo que cambiaba el commit saltado ya no está: el que lo tocaba después choca
+  const s = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M', b: 'M' }], ['dos', { b: 'M' }]]);
+  s.run('rebase main');
+  s.run('rebase --skip');
+  assert.deepEqual(plain(s.conflicts), ['b']);
+});
+
+test('rebase no repite lo que la base ya tiene, y con --onto choca lo que se apoyaba en un commit que se queda atrás', () => {
+  const picked = twoSides([], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  for (const c of ['checkout main', 'commit -m otro', 'cherry-pick feature~1', 'checkout feature']) assert.ok(picked.run(c).ok, c);
+  assert.match(picked.run('rebase main').lines[0], /^warning: skipped previously applied commit \w{7}$/);
+  assert.equal(since(picked), 'dos:b');
+  const gone = twoSides([['m', { b: 'D' }]], [['uno', { b: 'D' }], ['dos', { c: 'M' }]]);
+  assert.match(gone.run('rebase main').lines[0], /^dropping \w+ uno -- patch contents already upstream$/);
+  assert.equal(since(gone), 'dos:c');
+  const onto = twoSides([['m', { c: 'M' }]], [['uno', { a: 'M' }], ['dos', { a: 'M' }], ['tres', { b: 'M' }]]);
+  onto.run('rebase --onto main feature~2');
+  assert.deepEqual(plain(onto.conflicts), ['a']);
+  const free = twoSides([['m', { c: 'M' }]], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  assert.ok(free.run('rebase --onto main feature~1').ok);
+  assert.equal(since(free), 'dos:b');
+});
+
+test('tras un merge --squash, rebasar la rama pasa solo si cada archivo cambió una vez; un fixup! que choca se junta al resolverlo', () => {
+  const squash = (feature) => {
+    const r = twoSides([['m', { c: 'M' }]], feature);
+    for (const c of ['checkout main', 'merge --squash feature', 'commit -m todo', 'checkout feature', 'rebase main']) assert.ok(r.run(c).ok, c);
+    return r;
+  };
+  assert.equal(since(squash([['uno', { a: 'M' }], ['dos', { b: 'M' }]])), '', 'es el mismo contenido: no queda nada que repetir');
+  assert.deepEqual(plain(squash([['uno', { a: 'M' }], ['dos', { a: 'M' }]]).conflicts), ['a'], 'el primero lleva una versión a medias');
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { b: 'M' }], ['dos', { c: 'M' }]]);
+  for (const c of ['touch a', 'commit -a --fixup HEAD~1', 'rebase --autosquash main']) assert.ok(r.run(c).ok, c);
+  assert.deepEqual(plain(r.conflicts), ['a']);
+  r.run('add a');
+  assert.ok(r.run('rebase --continue').ok);
+  assert.equal(since(r), 'dos:c uno:a,b');
+});
+
+test('en un choque, commit --amend no pierde los fixup! que siguen, y los de un commit que sobra quedan como commits propios', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M' }], ['fixup! uno', { c: 'M' }]]);
+  assert.ok(r.run('rebase --autosquash main').ok);
+  assert.deepEqual(plain(r.conflicts), ['a']);
+  for (const c of ['add a', 'commit --amend', 'rebase --continue']) assert.ok(r.run(c).ok, c);
+  // como git 2.43: ese --amend reescribe la punta de main en la rama, y «c» entra ahí
+  assert.deepEqual([plain(r.commits.get(r.headSha).files).sort(), r.subject(r.headSha), r.conflictRebases], [['a', 'c'], 'm', 1]);
+  const s = twoSides([], [['uno', { a: 'M' }], ['fixup! uno', { b: 'M' }]]);
+  for (const c of ['checkout main', 'cherry-pick feature~1', 'commit --amend -m otro', 'checkout feature', 'rebase --autosquash main']) assert.ok(s.run(c).ok, c);
+  assert.equal(since(s), 'fixup! uno:b');
+  assert.ok(s.isAncestor(s.branches.get('main'), s.headSha), 'la rama sigue saliendo de main');
+});
+
+test('undo, un worktree y pull --rebase con un rebase detenido', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  const tip = r.headSha;
+  r.run('rebase main');
+  r.run('add a');
+  assert.ok(r.run('undo').ok);
+  assert.deepEqual([plain(r.conflicts), !!r.rebasing.stopped], [['a'], true]);
+  assert.ok(r.run('undo').ok);
+  assert.deepEqual([r.rebasing, r.headSha, r.head.branch], [null, tip, 'feature']);
+  // en otro worktree: la rama queda ocupada y el otro sigue como estaba
+  for (const c of ['checkout main', 'worktree add ../w feature', 'cd ../w']) assert.ok(r.run(c).ok, c);
+  assert.match(r.run('rebase main').lines.at(-1), /^Could not apply/);
+  assert.ok(r.run('cd -').ok);
+  assert.deepEqual([r.rebasing, r.conflicts.length, r.head.branch], [null, 0, 'main']);
+  assert.equal(r.run('branch -D feature').ok, false);
+});
+
+test('rebase en una copia de un repo grande con fusiones no congela la página', () => {
+  const commits = new Map();
+  const at = (i) => `${i.toString(16).padStart(8, '0')}${'0'.repeat(32)}`;
+  for (let i = 0; i < 6000; i++) commits.set(at(i), { sha: at(i), message: `c${i}`, author: { name: 'Ana' }, date: i * 1000, parents: i ? [at(i - 1), ...(i % 3 === 0 ? [at(i - 2)] : [])] : [] });
+  const r = fromData({ commits, branches: new Map([['main', { name: 'main', sha: at(5999) }], ['x', { name: 'x', sha: at(5990) }]]), repo: { defaultBranch: 'main' } });
+  for (const c of ['checkout x', 'touch --new n', 'add .', 'commit -m n', 'checkout main', 'touch --new n', 'add .', 'commit -m otro', 'checkout x']) assert.ok(r.run(c).ok, c);
+  let walks = 0; // cada una recorre la historia: una por fusión eran más de 3 s
+  const { sideStates } = r;
+  r.sideStates = function (...args) {
+    walks++;
+    return sideStates.apply(this, args);
+  };
+  r.run('rebase main');
+  assert.deepEqual(plain(r.conflicts), ['n']);
+  assert.ok(walks < 10, `${walks} recorridos de la historia`);
+});
+
+test('reset --soft no abandona una fusión en conflicto', () => {
+  const r = start(EXERCISES.findIndex((e) => e.id === 'conflict'), NOW);
+  r.run('merge feature');
+  assert.ok(r.merging);
+  assert.ok(r.conflicts.length);
+  const head = r.headSha;
+  const conflicts = plain(r.conflicts);
+  const res = r.run('reset --soft HEAD');
+  assert.equal(res.ok, false);
+  assert.equal(res.lines[0], 'fatal: Cannot do a soft reset in the middle of a merge.');
+  assert.equal(r.headSha, head);
+  assert.ok(r.merging);
+  assert.deepEqual(plain(r.conflicts), conflicts);
 });
 
 test('show imprime el sha, el mensaje y los archivos de un commit (HEAD sin otro) sin mover nada', () => {
@@ -2165,6 +3244,82 @@ function clash() {
   return r;
 }
 
+test('a mitad de un conflicto, los comandos que lo tocan contestan como git y no cambian nada', () => {
+  // las líneas son las de git 2.43 en la misma situación
+  const stuck = (what, fatal) => `error: ${what} is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: ${fatal}`;
+  const exit = 'Exiting because of an unresolved conflict.';
+  const at = (...more) => {
+    const r = start(15, NOW);
+    run(r, ...more, 'merge feature');
+    assert.deepEqual(plain(r.conflicts), ['login.js']);
+    return r;
+  };
+  for (const [cmd, said] of [
+    ['restore login.js', "error: path 'login.js' is unmerged"],
+    ['restore .', "error: path 'login.js' is unmerged"],
+    ['restore otro.js login.js', "error: path 'login.js' is unmerged"],
+    ['pull', stuck('Pulling', exit)],
+    ['pull --rebase', stuck('Pulling', exit)],
+    ['merge feature', stuck('Merging', exit)],
+    ['cherry-pick feature', stuck('Cherry-picking', 'cherry-pick failed')],
+    ['revert HEAD', stuck('Reverting', 'revert failed')],
+    ['commit -m x', stuck('Committing', exit)],
+    ['stash', 'login.js: needs merge'],
+    ['stash push -m x', 'login.js: needs merge'],
+    ['stash pop', 'error: No stash entries found.'],
+    ['reset --soft HEAD~1', 'fatal: Cannot do a soft reset in the middle of a merge.'],
+    ['reset --soft', 'fatal: Cannot do a soft reset in the middle of a merge.'],
+    ['git mv login.js b.js', 'fatal: conflicted, source=login.js, destination=b.js'],
+    ['switch -c nueva', "fatal: cannot switch branch while merging\nConclude it with 'commit', cancel it with 'merge --abort', or use 'worktree add'."],
+  ]) {
+    const r = at();
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    assert.equal(res.lines.join('\n'), said, cmd);
+    r.reflog = r.reflog.slice(0, JSON.parse(before).find(([k]) => k === 'reflog')[1].length);
+    assert.equal(Repo.print(r), before, `${cmd} cambió algo`);
+  }
+  // un stash guardado de antes se queda donde está
+  const kept = at('touch README.md', 'stash');
+  assert.deepEqual(plain(kept.run('stash pop').lines), ['login.js: needs merge', 'The stash entry is kept in case you need it again.']);
+  assert.deepEqual(plain(kept.run('stash apply').lines), ['login.js: needs merge']);
+  assert.equal(kept.stashes.length, 1);
+  // restore --staged lo saca del conflicto: queda cambiado sin preparar, y la fusión sigue
+  for (const cmd of ['restore --staged login.js', 'restore --staged .']) {
+    const r = at();
+    assert.deepEqual([r.run(cmd).ok, plain(r.conflicts), r.work.includes('login.js'), !!r.merging], [true, [], true, true], cmd);
+    assert.equal(r.run('restore login.js').ok, true);
+  }
+  // `status` dice lo que quedó sin preparar, y soltarlo así no resuelve el ejercicio
+  const loose = at();
+  run(loose, 'restore --staged login.js');
+  assert.match(loose.run('status').lines.join('\n'), /still merging[\s\S]*Changes not staged for commit:\n\tmodified:   login\.js/);
+  assert.equal(loose.run('commit').ok, true);
+  assert.equal(EXERCISES[15].done(loose), false);
+  const good = at();
+  run(good, 'add login.js', 'commit');
+  assert.equal(EXERCISES[15].done(good), true);
+  // borrado a mano y soltado: está borrado, no cambiado
+  const cut = at();
+  run(cut, 'rm login.js', 'restore --staged login.js');
+  assert.deepEqual([plain(cut.work), plain(cut.deleted)], [[], ['login.js']]);
+  // una rama nueva a mitad del conflicto se niega; con todo resuelto, git la crea y olvida la fusión: un solo padre
+  const r = at();
+  assert.equal(r.run('checkout -b nueva').ok, false);
+  run(r, 'add login.js', 'checkout -b nueva');
+  assert.deepEqual([r.head.branch, r.merging], ['nueva', null]);
+  run(r, 'commit -m x');
+  assert.equal(r.commits.get(r.headSha).parents.length, 1);
+  // resuelto pero sin cerrar, pull tampoco trae nada
+  const open = at();
+  open.run('add login.js');
+  assert.equal(open.run('pull').lines[0], 'error: You have not concluded your merge (MERGE_HEAD exists).');
+  for (const c of ['switch feature', 'switch -c z', 'checkout feature']) assert.equal(open.run(c).lines[0], 'fatal: cannot switch branch while merging', c);
+  run(open, 'restore --staged .', 'restore .');
+  for (const c of ['cherry-pick feature', 'revert HEAD']) assert.match(open.run(c).lines[0], /not concluded your merge/, c);
+});
+
 test('merge con un archivo tocado en las dos ramas se detiene en conflicto: status, add y commit lo cierran', () => {
   const r = clash();
   const main = r.branches.get('main');
@@ -2319,7 +3474,7 @@ test('undo deshace un commit: la rama, lo preparado y el reflog vuelven a como e
   assert.deepEqual(state(r), before);
   // y otra vez: el add, después el touch, hasta el repo de partida
   assert.deepEqual(plain(r.run('git undo').lines), ['Undid: git add a.txt']);
-  assert.deepEqual(plain(r.run('undo').lines), ['Undid: git touch a.txt']);
+  assert.deepEqual(plain(r.run('undo').lines), ['Undid: touch a.txt']);
   assert.deepEqual(plain(r.work), []);
 });
 
@@ -2388,3 +3543,275 @@ test('undo deshace commit --amend aunque reescriba el último commit, y recuerda
   assert.equal(undone, 50);
   assert.notEqual(r.headSha, tip, 'más allá de 50 comandos no se deshace');
 });
+
+test('una opción que la práctica no conoce se niega con el usage del comando y no toca nada (pendiente 10)', () => {
+  const r = fresh();
+  run(r, 'commit -m "Base"', 'branch otra', 'touch a.txt', 'add a.txt', 'touch b.txt', 'touch --new n.txt');
+  const state = () => JSON.stringify([r.areas(), r.headSha, r.head, [...r.branches], r.stashes.length, r.merging, r.rebasing, r.picking]);
+  const before = state();
+  const undos = r.undos.length;
+  // lo que en git ensaya, elige trozos o hace otra cosa: antes se corría como si la opción no estuviera
+  const cases = {
+    'commit --dry-run -m x': "unknown option `dry-run'",
+    'commit -p -m x': "unknown switch `p'",
+    'git rm -n a.txt': "unknown switch `n'",
+    'git mv -n a.txt c.txt': "unknown switch `n'",
+    'stash -p': "unknown switch `p'",
+    'stash pop --index': "unknown option `index'",
+    'reset -p HEAD': "unknown switch `p'",
+    'reset --keep HEAD~1': "unknown option `keep'",
+    'restore -p b.txt': "unknown switch `p'",
+    'restore --staged --worktree a.txt': "unknown option `worktree'",
+    'checkout -f otra': "unknown switch `f'",
+    'checkout -B otra': "unknown switch `B'",
+    'switch -C otra': "unknown switch `C'",
+    'merge --quit': "unknown option `quit'",
+    'rebase --root otra': "unknown option `root'",
+    'cherry-pick -x HEAD': "unknown switch `x'",
+    'revert --zzz HEAD': "unknown option `zzz'",
+    'branch --zzz nueva': "unknown option `zzz'",
+    'log --zzz': "unknown option `zzz'",
+    'status --zzz': "unknown option `zzz'",
+  };
+  for (const [line, said] of Object.entries(cases)) {
+    const res = r.run(line);
+    assert.equal(res.ok, false, line);
+    assert.equal(res.lines[0], `error: ${said}`, line);
+    assert.match(res.lines[1], /^usage: /, line);
+    assert.equal(state(), before, `${line}: cambió algo`);
+  }
+  // rm, mv y touch de la terminal lo dicen como la terminal
+  assert.equal(r.run('rm -i b.txt').lines[0], "rm: invalid option -- 'i'");
+  assert.equal(r.run('mv --zzz b.txt c.txt').lines[0], "mv: unrecognized option '--zzz'");
+  assert.equal(r.run('touch --zzz c.txt').lines[0], "touch: unrecognized option '--zzz'");
+  assert.equal(state(), before);
+  assert.equal(r.undos.length, undos, 'un comando negado no deja nada que deshacer');
+});
+
+test('las opciones se leen como en git: cortas juntas, el valor pegado o con =, y sin valor lo dicen', () => {
+  const r = fresh();
+  r.run('touch a.txt');
+  assert.ok(r.run('commit -qam "Una"').ok);
+  assert.equal(r.commits.get(r.headSha).message, 'Una');
+  assert.ok(r.run('commit --message="Dos cosas"').ok);
+  assert.equal(r.commits.get(r.headSha).message, 'Dos cosas');
+  assert.ok(r.run('commit -mTres').ok);
+  assert.equal(r.commits.get(r.headSha).message, 'Tres');
+  assert.ok(r.run('commit -m --zzz').ok, 'el valor de -m puede empezar con guion');
+  assert.equal(r.run('commit -m').lines[0], "error: switch `m' requires a value");
+  assert.equal(r.run('commit --amend=x').lines[0], "error: option `amend' takes no value");
+  // checkout: la rama nueva es el valor de -b, y --detach se queda en el commit
+  assert.ok(r.run('checkout HEAD~1 -b vieja').ok);
+  assert.equal(r.head.branch, 'vieja');
+  assert.equal(r.run('checkout -b').lines[0], "error: switch `b' requires a value");
+  assert.ok(r.run('checkout --detach main').ok);
+  assert.equal(r.head.sha, r.branches.get('main'));
+  assert.ok(r.run('switch main').ok && r.run('switch --detach').ok);
+  assert.equal(r.head.sha, r.branches.get('main'));
+  r.run('switch main');
+  // branch --list busca; no crea una rama con el patrón
+  assert.deepEqual(plain(r.run('branch --list "vie*"').lines), ['  vieja']);
+  assert.deepEqual(plain(r.run('branch -l nada').lines), []);
+  assert.ok(!r.branches.has('nada'));
+  // restore --source con el valor aparte
+  assert.ok(r.run('restore --source HEAD~1 a.txt').ok && r.work.includes('a.txt'));
+  assert.equal(r.run('restore --source nada a.txt').lines[0], 'fatal: could not resolve nada');
+});
+
+test('opciones: el valor que falta, lo que va tras -- y las que se contradicen no dejan el repo a medias', () => {
+  const r = fresh();
+  run(r, 'commit -m "Base"', 'branch otra', 'touch a.txt', 'add a.txt');
+  const state = () => JSON.stringify([r.areas(), r.headSha, r.head, [...r.branches], [...r.upstream]]);
+  const before = state();
+  for (const [line, said] of [
+    ['switch -c -q nueva', /'-q' is not a valid branch name/], // el valor de -c es -q, como en git
+    ['checkout -b -x', /'-x' is not a valid branch name/],
+    ['checkout -b nueva --detach', /cannot be used with '-b'/],
+    ['switch -c nueva --detach', /cannot be used with '-c'/],
+    ['branch -- -d otra', /'-d' is not a valid branch name/],
+    ['branch -rd otra', /remote-tracking/],
+    ['branch --list -d otra', /only lists/],
+    ['restore -- --staged a.txt', /pathspec '--staged'/],
+    ['restore --staged -s HEAD~1 a.txt', /--source/],
+    ['restore --source=HEAD~1 .', /--source/],
+    ['branch -f main HEAD~1', /cannot force update/],
+    ['constructor --x', /is not a git command/],
+  ]) {
+    const res = r.run(line);
+    assert.equal(res.ok, false, line);
+    assert.match(res.lines[0], said, line);
+    assert.equal(state(), before, `${line}: cambió algo`);
+  }
+  assert.ok(r.run('log --decorate=short --oneline').ok);
+  assert.deepEqual(plain(r.run('branch -r zzz').lines), []);
+  assert.ok(r.run('branch -f otra HEAD~1').ok);
+  assert.equal(r.branches.get('otra'), r.commits.get(r.headSha).parents[0]);
+  const amended = r.headSha;
+  r.run('commit -m x -- --amend');
+  assert.equal(r.commits.get(r.headSha).parents[0], amended, 'tras -- no hay opciones: es otro commit');
+});
+
+test('describe (ítem 304): la etiqueta anotada más cercana, los commits que van desde ella y el sha, como git 2.43', () => {
+  const r = fresh();
+  const says = (line, ...lines) => assert.deepEqual(plain(r.run(line).lines).join('\n'), lines.join('\n'), line);
+  const sha = (ref) => r.resolve(ref);
+  says('describe', 'fatal: No names found, cannot describe anything.');
+  says('describe --always', sha('HEAD').slice(0, 7));
+  run(r, 'tag nightly HEAD~1');
+  says('describe', `fatal: No annotated tags can describe '${sha('HEAD')}'.\nHowever, there were unannotated tags: try --tags.`);
+  says('describe --tags', `nightly-1-g${sha('HEAD').slice(0, 7)}`);
+  says('describe HEAD~2', `fatal: No tags can describe '${sha('HEAD~2')}'.\nTry --always, or create some tags.`);
+  run(r, 'tag -a v1.0 -m "Uno"', 'tag ligera');
+  says('describe', 'v1.0');
+  says('describe --tags', 'v1.0'); // la anotada gana a la ligera del mismo commit
+  says('describe --long', `v1.0-0-g${sha('HEAD').slice(0, 7)}`);
+  // dos ramas que se juntan: cuentan todos los commits que v1.0 no tiene, no solo los de la primera línea
+  run(r, 'checkout -b feature', 'commit -m "a"', 'commit -m "b"', 'checkout main', 'commit -m "c"', 'merge --no-ff feature -m "m"');
+  says('describe', `v1.0-4-g${sha('main').slice(0, 7)}`);
+  says('describe main feature --abbrev=10', `v1.0-4-g${sha('main').slice(0, 10)}`, `v1.0-2-g${sha('feature').slice(0, 10)}`);
+  says('describe --abbrev=0', 'v1.0');
+  says('describe --exact-match', `fatal: no tag exactly matches '${sha('main')}'`);
+  // entre dos de su historia, la que deja menos commits fuera
+  run(r, 'tag -a v1.1 feature -m "Dos"');
+  says('describe', `v1.1-2-g${sha('main').slice(0, 7)}`);
+  // con cambios sin commit; un archivo nuevo no cuenta
+  run(r, 'touch --new nuevo.txt');
+  says('describe --dirty', `v1.1-2-g${sha('main').slice(0, 7)}`);
+  run(r, 'touch a.txt');
+  says('describe --dirty', `v1.1-2-g${sha('main').slice(0, 7)}-dirty`);
+  says('describe --dirty HEAD', "fatal: option '--dirty' and commit-ishes cannot be used together");
+  says('describe --long --abbrev=0', "fatal: options '--long' and '--abbrev=0' cannot be used together");
+  says('describe nada', 'fatal: Not a valid object name nada');
+  says('describe --abbrev 4', 'fatal: Not a valid object name 4'); // el valor solo va pegado con «=»
+  says('describe --abbrev', `v1.1-2-g${sha('main').slice(0, 7)}`);
+  says('describe v1.1 nada', 'v1.1', 'fatal: Not a valid object name nada');
+  says('describe --exact-match v1.1 main', 'v1.1', `fatal: no tag exactly matches '${sha('main')}'`); // lo ya resuelto sale igual
+  assert.equal(r.run('describe --contains').ok, false, 'una opción que la práctica no tiene se niega');
+  assert.equal(r.run('describe').changed, false);
+  // el nombre que da describe sirve para volver al commit, como en git: solo cuenta el sha del final
+  assert.equal(sha(`v1.0-2-g${sha('feature').slice(0, 7)}`), sha('feature'));
+  assert.equal(sha(`otra-cosa-g${sha('feature').slice(0, 7)}~1`), sha('feature~1'));
+  assert.equal(sha('v1.0-2-g0000000'), null);
+});
+
+test('.gitignore: status lee las reglas unas pocas veces, no una por archivo (un ejercicio compartido trae sus propias líneas)', () => {
+  const r = fresh();
+  run(r, 'echo "*.log" >> .gitignore', ...Array.from({ length: 30 }, (_, i) => `touch --new n${i}.log n${i}.txt`));
+  let reads = 0;
+  const { ignoreLines } = r;
+  r.ignoreLines = function () {
+    reads++;
+    return ignoreLines.call(this);
+  };
+  assert.equal(plain(r.run('status --ignored').lines).filter((l) => l.endsWith('.log')).length, 30);
+  r.run('clean -n');
+  r.run('add .');
+  assert.ok(reads < 15, `leyó las reglas ${reads} veces`);
+});
+
+test('.gitignore: un patrón con muchos ** no se vuelve lento, y con un emoji en la ruta sigue acertando', () => {
+  const r = fresh();
+  run(r, `echo "${'**/'.repeat(31)}z0" >> .gitignore`, 'echo "**/fin" >> .gitignore', 'touch --new x😀/b/fin');
+  for (let i = 0; i < 7; i++) r.run(`touch --new ${'a/'.repeat(29)}x${i}`);
+  assert.deepEqual(plain(r.run('check-ignore x😀/b/fin').lines), ['x😀/b/fin']);
+  const from = process.cpuUsage();
+  for (let i = 0; i < 17; i++) r.run('status -s --ignored');
+  const { user } = process.cpuUsage(from);
+  assert.ok(user < 2e6, `17 status tardaron ${Math.round(user / 1000)} ms de procesador`);
+});
+
+test('.gitignore (ítem 308): deja fuera lo nuevo que nombra, no lo que git ya sigue, como git 2.43', () => {
+  const r = fresh();
+  const says = (line, ...lines) => assert.deepEqual(plain(r.run(line).lines).join('\n'), lines.join('\n'), line);
+  run(r, 'touch --new clave.txt', 'add clave.txt', 'commit -m "Con la clave"', 'touch --new build/a.js', 'touch --new build/keep.log', 'touch --new a.log', 'touch --new docs/keep.log');
+  says('echo hola', 'hola');
+  says('cat .gitignore', 'cat: .gitignore: No such file or directory');
+  run(r, 'echo "*.log" >> .gitignore', 'echo "!keep.log" >> .gitignore', 'echo build/ >> .gitignore', 'echo clave.txt >> .gitignore');
+  says('cat .gitignore', '*.log', '!keep.log', 'build/', 'clave.txt');
+  // el ! recupera docs/keep.log, pero no build/keep.log: su carpeta ya quedó fuera
+  says('status -s', '?? .gitignore', '?? docs/');
+  says('status -s --ignored', '?? .gitignore', '?? docs/', '!! a.log', '!! build/');
+  assert.match(plain(r.run('status --ignored').lines).join('\n'), /Untracked files:\n\tdocs\/\n\t\.gitignore\nIgnored files:\n.*\n\ta\.log\n\tbuild\/$/);
+  says('check-ignore a.log build/keep.log docs/keep.log clave.txt', 'a.log', 'build/keep.log');
+  says('check-ignore -v a.log build/keep.log docs/keep.log', '.gitignore:1:*.log\ta.log', '.gitignore:3:build/\tbuild/keep.log', '.gitignore:2:!keep.log\tdocs/keep.log');
+  assert.deepEqual(plain(r.areas().work.map((x) => x.file)), ['.gitignore', 'docs/keep.log'], 'las tres áreas tampoco lo muestran');
+  // add: un nombre ignorado se niega (y lo demás se prepara), . lo salta y -f lo fuerza
+  const no = r.run('add a.log build/a.js docs/keep.log');
+  assert.equal(no.ok, false);
+  assert.match(plain(no.lines).join('\n'), /^The following paths are ignored by one of your \.gitignore files:\na\.log\nbuild\nhint: Use -f/);
+  assert.deepEqual(plain(r.staged.map((s) => s.file)), ['docs/keep.log']);
+  run(r, 'add .');
+  assert.deepEqual(plain(r.staged.map((s) => s.file)).sort(), ['.gitignore', 'docs/keep.log']);
+  run(r, 'add -f a.log', 'commit -m "Reglas"');
+  // lo que ya se seguía sigue: hay que sacarlo del índice
+  run(r, 'touch clave.txt');
+  says('status -s', ' M clave.txt');
+  run(r, 'git rm --cached -f clave.txt');
+  says('status -s --ignored', 'D  clave.txt', '!! build/', '!! clave.txt');
+  run(r, 'commit -m "Sin la clave"');
+  assert.equal(plain(r.run('status').lines).at(-1), 'nothing to commit, working tree clean');
+  // las reglas van con sus commits: donde no estaban, no valen
+  run(r, 'checkout -b antes HEAD~3');
+  says('status -s', '?? build/', '?? clave.txt');
+});
+
+test('.gitignore y los demás comandos: clean -x y -X, stash -u y undo', () => {
+  const r = fresh();
+  const says = (line, ...lines) => assert.deepEqual(plain(r.run(line).lines).join('\n'), lines.join('\n'), line);
+  run(r, 'echo "*.log" > .gitignore', 'add .', 'commit -m "Reglas"', 'touch --new a.log', 'touch --new n.txt');
+  says('clean -n', 'Would remove n.txt');
+  says('clean -nx', 'Would remove a.log', 'Would remove n.txt');
+  says('clean -nX', 'Would remove a.log');
+  run(r, 'stash -u');
+  assert.deepEqual(plain(r.untracked), ['a.log'], 'stash -u no se lleva lo ignorado');
+  run(r, 'echo "otra" > .gitignore');
+  says('status -s', ' M .gitignore', '?? a.log');
+  run(r, 'undo');
+  says('cat .gitignore', '*.log');
+  says('status -s');
+  run(r, 'echo "otra" >> .gitignore', 'restore .gitignore');
+  says('cat .gitignore', '*.log'); // tirar el cambio repone las del commit
+  // un patrón con muchos asteriscos (un ejercicio compartido trae los suyos) no cuelga la página
+  run(r, `echo "${'*a'.repeat(50)}b" >> .gitignore`, `touch --new ${'a'.repeat(60)}`);
+  const antes = Date.now();
+  says('check-ignore ' + 'a'.repeat(60));
+  assert.ok(Date.now() - antes < 1000);
+});
+
+test('.gitignore: lo que decía cada commit no se pierde ni se cruza con lo escrito en otra rama (ítem 308)', () => {
+  // cada guion, contra git 2.43: lo que dice .gitignore al final y cómo quedan los archivos nuevos
+  const cases = [
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'commit --amend -m r2'], '*.log', '!! a.log ?? a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'echo "*.tmp" >> .gitignore', 'stash', 'echo otra > .gitignore', 'restore .gitignore', 'stash pop'], '*.log *.tmp', 'M .gitignore !! a.log !! a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'switch -c f', 'echo "*.tmp" > .gitignore', 'commit -am f', 'switch main', 'touch .gitignore', 'commit -am z'], '*.log', null],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'revert HEAD'], null, '?? a.log ?? a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'echo "*.tmp" > .gitignore', 'commit -am t', 'revert HEAD'], '*.log', '!! a.log ?? a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'rm .gitignore', 'commit -am q', 'revert HEAD'], '*.log', '!! a.log ?? a.tmp'],
+    [['switch -c f', 'echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'switch -c g main', 'echo "*.tmp" > .gitignore', 'add .gitignore', 'commit -m t', 'switch main', 'merge --squash f', 'commit -m s'], '*.log', '!! a.log ?? a.tmp'],
+  ];
+  for (const [lines, says, status] of cases) {
+    const r = new Repo({ now: NOW });
+    r.commit('c0');
+    for (const l of ['touch --new a.log', 'touch --new a.tmp', ...lines]) {
+      const out = r.run(l);
+      assert.ok(out.ok, `${l}: ${out.lines}`);
+    }
+    if (says === null) assert.equal(r.run('cat .gitignore').ok, false, lines.join('; '));
+    else assert.equal(r.run('cat .gitignore').lines.join(' '), says, lines.join('; '));
+    if (status) assert.equal(r.run('status -s --ignored').lines.map((l) => l.trim()).sort().join('|'), status.split(/ (?=[!?M])/).sort().join('|'), lines.join('; '));
+  }
+});
+
+test('worktree remove mira el .gitignore del árbol que quita, no el de aquí (ítem 308)', () => {
+  const start = (...lines) => {
+    const r = new Repo({ now: NOW });
+    r.commit('c0');
+    for (const l of lines) assert.ok(r.run(l).ok, l);
+    return r;
+  };
+  const here = start('worktree add -b w ../w', 'echo "*.log" > .gitignore', 'add .', 'commit -m r', 'cd ../w', 'touch --new a.log', 'cd ../app');
+  assert.match(here.run('worktree remove ../w').lines[0], /contains modified or untracked files/);
+  const there = start('worktree add -b w ../w', 'cd ../w', 'echo "*.log" > .gitignore', 'add .', 'commit -m r', 'touch --new a.log', 'cd ../app');
+  assert.ok(there.run('worktree remove ../w').ok, 'lo único suelto está ignorado allí');
+});
+

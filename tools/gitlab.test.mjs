@@ -48,8 +48,10 @@ function load(gl) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/gitlab.js'), ctx, { filename: 'sources/gitlab.js' });
+  vm.runInContext(code('health.js'), ctx, { filename: 'health.js' });
   return ctx.GB;
 }
 
@@ -112,7 +114,7 @@ function fakeGitLab(web = 'https://gitlab.com') {
     const u = new URL(gl.web + '/api/v4' + path);
     const p = u.pathname.replace(new URL(gl.web).pathname.replace(/\/$/, '') + '/api/v4', '');
     const q = u.searchParams;
-    if (p === PROJECT) return { body: { id: 7, path_with_namespace: 'g/sub/p', default_branch: 'main', web_url: gl.web + '/g/sub/p', visibility: gl.visibility, description: 'un proyecto', open_issues_count: 4, star_count: 11, forks_count: 6 } };
+    if (p === PROJECT) return { body: { id: 7, path_with_namespace: 'g/sub/p', default_branch: 'main', web_url: gl.web + '/g/sub/p', visibility: gl.visibility, description: 'un proyecto', open_issues_count: 4, star_count: 11, forks_count: 6, ...gl.extra } };
     const grp = p.match(/^\/groups\/([^/]+)\/projects$/);
     if (grp) {
       const g = decodeURIComponent(grp[1]);
@@ -120,6 +122,7 @@ function fakeGitLab(web = 'https://gitlab.com') {
       gl.groupQuery = q.toString();
       return { body: gl.groups[g] };
     }
+    if (p === PROJECT + '/repository/tags') return { body: [] };
     if (p === PROJECT + '/repository/branches') {
       const all = [...gl.branches]
         .sort((a, b) => gl.updated.get(b[0]) - gl.updated.get(a[0]))
@@ -167,6 +170,8 @@ function fakeGitLab(web = 'https://gitlab.com') {
       const list = gl.mrs.filter((m) => state === 'all' || m.state === state).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
       return { body: list.slice(0, Number(q.get('per_page'))) };
     }
+    if (/\/merge_requests\/\d+\/closes_issues$/.test(p)) return gl.closes;
+    if (p === PROJECT + '/merge_trains') return gl.trains;
     if (p === PROJECT + '/pipelines') {
       if (gl.noPipelines) return { status: 403, body: { message: '403 Forbidden' } };
       const ref = q.get('ref');
@@ -250,7 +255,7 @@ function connect(gl, opts = {}) {
     await src.loop();
     clearTimeout(src.timer);
   };
-  return { src, updates, errors };
+  return { src, updates, errors, GB };
 }
 
 /** Las actividades de la última actualización, sin lo que es del contexto aislado. */
@@ -270,7 +275,8 @@ function project() {
 
 test('carga un proyecto con subgrupos: ramas, historia y MRs, sin el listado de commits bloqueado', async () => {
   const gl = project();
-  gl.mr(5, 'feature', 'main', { draft: true });
+  gl.mr(5, 'feature', 'main', { draft: true, has_conflicts: true });
+  gl.mr(6, 'feature', 'main', { has_conflicts: 'sí' });
   const { src, updates, errors } = connect(gl);
   await src.cycle();
   assert.deepEqual(errors, []);
@@ -286,9 +292,118 @@ test('carga un proyecto con subgrupos: ramas, historia y MRs, sin el listado de 
   const mr = pulls.get(5);
   assert.equal(mr.mr, true);
   assert.equal(mr.draft, true);
+  assert.deepEqual([mr.conflict, pulls.get(6).conflict], [true, false], 'has_conflicts: choca con su rama de destino (ítem 268)');
   assert.equal(mr.head, 'feature');
   assert.equal(mr.user.avatar, null, 'los avatares de Gravatar no se muestran (el CSP los bloquea)');
   assert.ok(!gl.calls.some((c) => c.startsWith(PROJECT + '/repository/commits?')), 'usó el listado de commits');
+});
+
+test('los conflictos de un MR (ítem 268): mientras GitLab los recalcula vale lo último que dijo, si la base es la misma', async () => {
+  const gl = project();
+  const mr = gl.mr(5, 'feature', 'main', { has_conflicts: true, merge_status: 'cannot_be_merged' });
+  const { src } = connect(gl);
+  const visto = [];
+  const paso = async (cambio) => {
+    Object.assign(mr, cambio, { updated_at: new Date(Date.now() + visto.length * 1000).toISOString() });
+    src.lastPoll.pulls = 0;
+    await src.syncPulls([], false);
+    visto.push(src.data.pulls.get(5).conflict);
+  };
+  await src.cycle();
+  await paso({});
+  await paso({ has_conflicts: false, merge_status: 'cannot_be_merged_recheck' });
+  await paso({ merge_status: 'can_be_merged' });
+  await paso({ merge_status: 'checking' });
+  await paso({ has_conflicts: true, merge_status: 'cannot_be_merged' });
+  await paso({ has_conflicts: false, merge_status: 'unchecked', target_branch: 'develop' });
+  assert.deepEqual(visto, [true, true, false, false, true, false]);
+  assert.ok(gl.calls.some((c) => /merge_requests\?state=opened.*with_merge_status_recheck=true/.test(c)), 'le pide a GitLab que los recalcule, en la misma consulta');
+});
+
+test('qué issues cierra una MR (ítem 301): los abiertos, con su enlace; una consulta que se guarda, salvo si falla', async () => {
+  const gl = project();
+  gl.mr(5, 'feature', 'main');
+  const { src } = connect(gl);
+  await src.cycle();
+  const pedidas = () => gl.calls.filter((c) => /closes_issues/.test(c)).length;
+  assert.equal(pedidas(), 0, 'no sale sola');
+  const issue = (iid, more = {}) => ({ iid, title: `Issue ${iid}`, state: 'opened', web_url: `${WEB}/-/work_items/${iid}`, ...more });
+  gl.closes = { status: 500, body: {} };
+  await assert.rejects(src.closesIssues(5));
+  gl.closes = { body: [issue(1, { title: ' con\n saltos ' }), issue(2, { state: 'closed' }), issue(3, { web_url: 'https://gitlab.com/otro/repo/-/issues/3' }), issue(4, { web_url: 'javascript:alert(1)' }), { id: 'JIRA-1', title: 'De Jira' }, null, issue(6, { web_url: `${WEB.replace('https', 'http')}/issues/6` }), issue(7)] };
+  const r = await src.closesIssues(5);
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), {
+    list: [
+      { number: 1, title: 'con saltos', repo: '', url: `${WEB}/-/work_items/1` },
+      { number: 3, title: 'Issue 3', repo: 'otro/repo', url: 'https://gitlab.com/otro/repo/-/issues/3' },
+      { number: 6, title: 'Issue 6', repo: '', url: `${WEB}/issues/6` },
+    ],
+    total: 4,
+  });
+  await src.closesIssues(5);
+  assert.equal(pedidas(), 2, 'el fallo no se guardó y la respuesta sí');
+  assert.equal(await src.closesIssues(99), null, 'una MR que no está abierta no se pregunta');
+  src.closes.clear();
+  gl.closes = { status: 403, body: { message: '403 Forbidden' } };
+  assert.equal(await src.closesIssues(5), null);
+  await src.closesIssues(5);
+  assert.equal(pedidas(), 3, 'sin permiso no se insiste');
+});
+
+test('merge trains (ítem 248): el puesto de cada MR entre las de su rama de destino y su estado, aunque la lista de MRs no cambie', async () => {
+  const gl = project();
+  gl.extra = { merge_trains_enabled: true };
+  gl.tokens.set('glpat-bueno', ['read_api']);
+  gl.expect = 'glpat-bueno';
+  gl.mr(5, 'feature', 'main');
+  gl.mr(6, 'feature', 'main');
+  gl.mr(7, 'feature', 'prod');
+  gl.mr(8, 'feature', 'main');
+  const car = (id, iid, target, status, ci) => ({ id, merge_request: { iid }, target_branch: target, status, merged_at: null, pipeline: ci ? { status: ci } : null });
+  // desordenadas y de dos trenes, como las puede dar GitLab
+  gl.trains = { body: [car(12, 6, 'main', 'fresh', 'running'), car(10, 5, 'main', 'fresh', 'success'), car(11, 7, 'prod', 'idle'), null, { id: 'x' }] };
+  const { src } = connect(gl, { token: 'glpat-bueno' });
+  const pedidas = () => gl.calls.filter((c) => /merge_trains/.test(c));
+  const seats = () => [5, 6, 7, 8].map((n) => { const q = src.data.pulls.get(n).queue; return q ? `${q.position} ${q.state}` : ''; });
+  await src.cycle();
+  assert.deepEqual(seats(), ['1 MERGEABLE', '2 AWAITING_CHECKS', '1 QUEUED', '']);
+  assert.equal(pedidas().length, 1);
+  assert.match(pedidas()[0], /scope=active&sort=asc/);
+
+  // la primera se fusiona fuera de la lista: el tren avanza y la lista de MRs responde 304
+  gl.trains = { body: [car(12, 6, 'main', 'stale', 'failed')] };
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.deepEqual(seats(), ['', '1 QUEUED', '', ''], 'un pipeline viejo (stale) no dice el estado');
+
+  // un fallo pasajero deja lo último que se supo, y sin permiso no se insiste
+  gl.trains = { status: 500, body: {} };
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.equal(seats()[1], '1 QUEUED');
+  gl.trains = { status: 403, body: { message: '403 Forbidden' } };
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.deepEqual(seats(), ['', '', '', '']);
+  const n = pedidas().length;
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.equal(pedidas().length, n);
+});
+
+test('merge trains (ítem 248): ni una consulta sin token, sin trenes en el proyecto o sin MRs abiertas', async () => {
+  for (const [extra, token, mrs] of [[{ merge_trains_enabled: true }, '', 1], [{ merge_trains_enabled: false }, 'glpat-bueno', 1], [{}, 'glpat-bueno', 1], [{ merge_trains_enabled: true }, 'glpat-bueno', 0]]) {
+    const gl = project();
+    gl.extra = extra;
+    gl.tokens.set('glpat-bueno', ['read_api']);
+    gl.expect = token || undefined;
+    gl.trains = { body: [] };
+    if (mrs) gl.mr(5, 'feature', 'main');
+    const { src } = connect(gl, { token });
+    await src.cycle();
+    assert.equal(src.data.pulls.size, mrs);
+    assert.equal(gl.calls.filter((c) => /merge_trains/.test(c)).length, 0);
+  }
 });
 
 test('en vivo: push, rama nueva, MR abierta y fusionada, force-push y rama borrada', async () => {
@@ -931,4 +1046,146 @@ test('codeOwners: busca en la raíz, docs/ y .gitlab/ (el primero que existe, en
   await src.cycle();
   assert.equal(await src.codeOwners(), null);
   assert.equal(gl.calls.filter((c) => c.includes('/repository/files/')).length, 3);
+});
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors } = connect(fakeGitLab());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});
+
+test('los issues abiertos (ítem 330) de un proyecto de GitLab, con sus nombres de campo', async () => {
+  const gl = fakeGitLab();
+  gl.push('main', 'a1');
+  gl.override = (path) => (path.includes('/issues?state=opened&order_by=updated_at') ? { body: [{ iid: 8, id: 99, title: 'Modo oscuro', author: { username: 'ana' }, labels: ['ui'], assignees: [{ username: 'beto' }], milestone: null, user_notes_count: 4, upvotes: 31, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z', web_url: 'https://evil.example/x' }] } : null);
+  const { src } = connect(gl);
+  await src.cycle();
+  assert.equal(src.givesIssueList(), true);
+  const { list, more } = await src.openIssueList();
+  assert.equal(more, false);
+  const [i] = JSON.parse(JSON.stringify(list));
+  assert.deepEqual([i.number, i.author, i.labels, i.assignees, i.milestone, i.comments, i.up], [8, 'ana', ['ui'], ['beto'], undefined, 4, 31]);
+  assert.match(i.url, /\/-\/issues\/8$/);
+});
+
+test('lo que más pide la gente (ítem 315): los issues con más 👍 de un proyecto de GitLab', async () => {
+  const gl = fakeGitLab();
+  gl.push('main', 'a1');
+  gl.override = (path) => (path.includes('/issues?state=opened&order_by=popularity') ? { body: [{ iid: 8, id: 99, title: 'Modo oscuro', upvotes: 31, created_at: '2026-01-01T00:00:00Z', web_url: 'https://evil.example/x' }, { iid: 2, title: 'Sin votos', upvotes: 0 }] } : null);
+  const { src, GB } = connect(gl);
+  await src.cycle();
+  assert.equal(await src.syncWanted(), true);
+  assert.deepEqual(gl.calls.filter((c) => c.includes('popularity')), [`${PROJECT}/issues?state=opened&order_by=popularity&sort=desc&per_page=5`]);
+  const v = JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).wanted));
+  assert.equal(v.rows.length, 1);
+  assert.deepEqual([v.rows[0].number, v.rows[0].up], [8, 31]);
+  assert.match(v.rows[0].url, /\/-\/issues\/8$/);
+  assert.ok(!v.rows[0].url.includes('evil'));
+});
+
+/* Lenguajes del repo (ítem 295): la ruta de GitLab, que da porcentajes, solo al abrir la salud. */
+test('lenguajes del proyecto: una consulta con su token al pedirlos, cada uno con su parte, y un fallo se dice', async () => {
+  const gl = project();
+  let reply = { body: { C: 70.2, 'C++': 7.29, Python: 6.46, Roff: 3.3, CMake: 2.46 } }; // GitLab da los 5 que más pesan: lo que falta son otros
+  gl.override = (path) => (path.endsWith('/languages') ? reply : null);
+  gl.tokens.set('glpat-x', ['read_api']);
+  gl.expect = 'glpat-x';
+  const { src, errors, GB } = connect(gl, { token: 'glpat-x' });
+  await src.cycle();
+  const asked = () => gl.calls.filter((c) => c.endsWith('/languages'));
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  assert.equal(await src.syncLanguages(), true);
+  assert.equal(await src.syncLanguages(), false, 'otra apertura antes de 15 minutos no pregunta');
+  assert.deepEqual(asked(), [PROJECT + '/languages']);
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).languages));
+  const v = view();
+  assert.deepEqual(v.rows.map((r) => `${r.name} ${(r.share * 100).toFixed(1)}`), ['C 70.2', 'C++ 7.3', 'Python 6.5', 'Roff 3.3', 'CMake 2.5'], 'las partes que da GitLab, sin repartir lo que falta');
+  assert.deepEqual([v.others, (v.missing * 100).toFixed(2)], [0, '10.29']);
+  const again = (r) => ((reply = r), (src.lastPoll.languages = 0), src.syncLanguages());
+  await again({ body: { Go: 99.98 } });
+  assert.equal(view().missing, undefined, 'un redondeo no es otro lenguaje');
+  await again({ body: { Go: 60, C: 60 } });
+  assert.deepEqual(view().rows.map((r) => r.share), [0.5, 0.5], 'si pasan de 100, se reparten');
+  assert.equal(await again({ status: 500, body: {} }), true);
+  assert.deepEqual(view(), { state: 'error' });
+  await assert.rejects(again({ status: 429, body: {} }), (e) => e.kind === 'rate');
+  assert.equal(await again({ body: {} }), true);
+  assert.equal(view(), null, 'un proyecto sin código no muestra nada');
+  assert.equal(await again({ status: 404, body: { message: '404 Project Not Found' } }), true);
+  assert.equal(await again({ body: { Go: 100 } }), false, 'uno que no se deja ver no se vuelve a preguntar');
+  assert.equal(errors.length, 0, 'nada de esto es un error del grafo');
+});
+
+test('quién tocó un archivo y el filtro por ruta (ítem 340): por tramos con el blame de GitLab, y con sus commits si no se puede', async () => {
+  const gl = project();
+  gl.tokens.set('glpat-bueno', ['read_api']); // sin token, gitlab.com puede negar el listado de commits a un navegador
+  gl.expect = 'glpat-bueno';
+  const { src } = connect(gl, { token: 'glpat-bueno' });
+  await src.cycle();
+  const head = src.data.branches.get('main').sha;
+  const c = (id, name) => ({ id, author_name: name, committed_date: '2026-01-02T03:04:05Z', title: `t ${id}`, message: `t ${id}\n\ncuerpo` });
+  let blame = { body: [{ commit: c('x1', 'Ana'), lines: ['a', 'b'] }, { commit: c('x2', 'Beto'), lines: ['c'] }] };
+  gl.override = (path) => (path.includes('/blame?') ? blame : path.includes('&path=') ? { body: [c(head, 'Ana'), c('no-cargado', 'Beto')] } : null);
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(await src.fileBlame('/src/a b.js', head)).map((r) => [r.from, r.to, r.sha, r.author, r.message]), [[1, 2, 'x1', 'Ana', 't x1'], [3, 3, 'x2', 'Beto', 't x2']]);
+  assert.equal(gl.calls.at(-1), `${PROJECT}/repository/files/src%2Fa%20b.js/blame?ref=${head}`);
+  assert.deepEqual(plain(await src.fileLog('src/a b.js', head))[0], { sha: head, author: 'Ana', date: Date.parse('2026-01-02T03:04:05Z'), message: `t ${head}` });
+  assert.equal(gl.calls.at(-1), `${PROJECT}/repository/commits?ref_name=${head}&path=src%2Fa%20b.js&per_page=8`);
+  assert.deepEqual([...(await src.commitsByPath('src'))], [head], 'solo los cargados');
+  blame = { status: 404, body: {} };
+  assert.equal(await src.fileBlame('no.js', head), null);
+});
+
+test('por delante y por detrás en GitLab (ítem 343): los commits de cada lado, hasta cien, una vez por par de puntas', async () => {
+  const gl = project();
+  gl.tokens.set('glpat-bueno', ['read_api']);
+  gl.expect = 'glpat-bueno';
+  const { src } = connect(gl, { token: 'glpat-bueno' });
+  await src.cycle();
+  const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
+  const list = (n) => ({ body: Array.from({ length: n }, (_, i) => ({ id: `x${i}` })) });
+  gl.override = (path) => (path.includes(`ref_name=${m}..${f}&`) ? list(3) : path.includes(`ref_name=${f}..${m}&`) ? list(100) : null);
+  const antes = gl.calls.length;
+  assert.equal(src.givesAhead('main'), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 3, behind: 100, cap: 100 });
+  await src.aheadBehind('feature');
+  assert.equal(gl.calls.length - antes, 2);
+  // sin token, por /compare: gitlab.com niega el listado de commits a un navegador anónimo
+  const anon = project();
+  const { src: sin } = connect(anon);
+  await sin.cycle();
+  anon.override = (path) => (path.includes('/repository/compare?') ? { body: { commits: Array.from({ length: path.includes(`to=${f}`) ? 2 : 140 }, (_, i) => ({ id: `y${i}` })) } } : null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await sin.aheadBehind('feature'))), { base: 'main', ahead: 2, behind: 100, cap: 100 });
+  assert.ok(!anon.calls.some((c) => c.includes('/repository/commits?')));
+});
+
+test('los tags de un proyecto de GitLab (ítem 348): sobre su commit, una consulta cada 15 minutos, y sin ellos el grafo sigue', async () => {
+  const gl = project();
+  let reply = { body: [{ name: 'v1.0', target: 'objeto', commit: { id: 'm1' } }, { name: 'v2.0', commit: { id: 'm3' } }, { name: 'v2.0-rc', commit: { id: 'm3' } }, { name: 'roto', commit: null }] };
+  gl.override = (path) => (path.includes('/repository/tags') ? reply : null);
+  const { src } = connect(gl);
+  await src.cycle();
+  const plain = () => JSON.parse(JSON.stringify([...src.data.tags]));
+  const asked = () => gl.calls.filter((c) => c.includes('/repository/tags')).length;
+  assert.deepEqual(plain(), [['m1', ['v1.0']], ['m3', ['v2.0', 'v2.0-rc']]]);
+  assert.equal(src.data.tagsMore, false);
+  await src.cycle();
+  assert.equal(asked(), 1, 'no vuelve a pedirlos antes de 15 minutos');
+  reply = { status: 403, body: { message: 'no' } };
+  src.lastPoll.marks = 0;
+  await src.cycle();
+  assert.deepEqual([asked(), plain().length], [2, 2], 'si falla, quedan los de antes');
+  // sin cuota: el push de ese ciclo sale igual, y los tags se piden en el siguiente
+  reply = { status: 429, body: { message: 'despacio' } };
+  src.lastPoll.marks = 0;
+  gl.push('main', 'm4', 'm3');
+  const news = [];
+  src.on('update', (u) => news.push(...u.activities));
+  await src.cycle();
+  assert.ok(news.some((x) => x.kind === 'push'), 'el push no se pierde');
+  assert.equal(src.lastPoll.marks, 0);
+  const off = connect(gl, { marks: false });
+  await off.src.cycle();
+  assert.equal(asked(), 3, 'apagados en Ajustes no se piden');
 });

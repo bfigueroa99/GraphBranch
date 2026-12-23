@@ -1,11 +1,12 @@
-/* Avisos a Slack, Discord, Microsoft Teams y Mattermost desde la app de escritorio: una URL de webhook no acepta llamadas desde
+/* Avisos a Slack, Discord, Microsoft Teams, Mattermost, Google Chat, Matrix, ntfy, Gotify y Zulip desde la app de escritorio: una URL de webhook no acepta llamadas desde
    una página (no manda CORS), así que las hace el proceso principal. La URL es un secreto (quien la
    tiene puede escribir en el canal): se guarda cifrada como un token (electron/token.js, servicios
-   'slack', 'discord', 'teams' y 'mattermost') y solo se acepta si es de verdad del servicio, nunca una dirección
-   cualquiera (la de Mattermost, de un servidor propio: un nombre DNS con /hooks/<clave>).
+   'slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix' y 'ntfy') y solo se acepta si es de verdad del servicio, nunca una dirección
+   cualquiera (la de Mattermost, de un servidor propio: un nombre DNS con /hooks/<clave>; la de Matrix, el puente hookshot
+   de un servidor propio: un nombre DNS con el id del webhook al final; la de ntfy, el público o uno propio, con el tema al final).
    Este archivo no usa Electron: lo prueban tools/webhooks.test.mjs y la e2e de escritorio. */
 
-const SERVICES = ['slack', 'discord', 'teams', 'mattermost'];
+const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix', 'ntfy', 'gotify', 'zulip'];
 const URLS = {
   slack: /^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[\w\-/]{8,200}$/,
   discord: /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[\w-]{8,200}$/,
@@ -13,6 +14,21 @@ const URLS = {
   // Mattermost (ítem 250): el servidor es de quien lo usa (un nombre DNS, no una IP; con puerto y bajo una carpeta si hace
   // falta), y la URL de su webhook termina en /hooks/<clave>; sin usuario, consulta ni fragmento
   mattermost: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]+){0,6}\/hooks\/[A-Za-z0-9]{16,64}$/,
+  // Google Chat (ítem 251): el webhook entrante de un espacio, con su `key` (común a los webhooks) y su `token` (el secreto),
+  // en ese orden y nada más, como lo da Chat al crearlo
+  googlechat: /^https:\/\/chat\.googleapis\.com\/v1\/spaces\/[A-Za-z0-9_-]{4,64}\/messages\?key=[\w-]{16,100}&token=[\w%-]{16,200}$/,
+  // Matrix (ítem 252): el webhook genérico del puente hookshot de un servidor propio, su `urlPrefix` y el id del webhook al
+  // final; como en Mattermost, un nombre DNS (no una IP), con puerto y bajo una carpeta si hace falta, sin usuario,
+  // consulta ni fragmento
+  matrix: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]{1,100}){0,6}\/[A-Za-z0-9_-]{8,64}$/,
+  // ntfy (ítem 286): la dirección de un tema, en ntfy.sh o en un servidor propio con nombre DNS. El tema es lo único que
+  // hay que saber para leerlo y escribirle, así que se trata como una clave; ntfy se sirve en la raíz de su dominio
+  ntfy: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?\/[A-Za-z0-9_-]{1,64}\/?$/,
+  // Gotify (ítem 356): un servidor propio, la dirección a la que se publica con el token de la aplicación, que es el secreto
+  gotify: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]{1,100}){0,6}\/message\?token=[A-Za-z0-9._-]{8,100}$/,
+  // Zulip (ítem 357): la integración «Slack incoming webhook» de un bot, en Zulip Cloud o en un servidor propio, con su `api_key`
+  // (el secreto) y el canal y el tema a donde escribe
+  zulip: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?\/api\/v1\/external\/slack_incoming\?api_key=[A-Za-z0-9]{32}(?:&(?:stream|topic)=[\w%.+~!'()*-]{1,200}){0,2}$/,
   teams: /^https:\/\/(?:[\w-]+\.)+(?:logic\.azure\.com(?::443)?\/workflows|environment\.api\.powerplatform\.com(?::443)?\/powerautomate\/automations\/direct\/workflows)\/[\w-]{8,64}\/triggers\/\w{1,40}\/paths\/invoke\?[\w\-.~%=&]{8,600}$|^https:\/\/[\w-]+\.webhook\.office\.com\/webhookb2\/[\w@.-]{8,200}\/IncomingWebhook\/[\w-]{8,100}\/[\w-]{8,100}(?:\/[\w-]{1,60})?$/,
 };
 const TIMEOUT = 10_000;
@@ -61,6 +77,52 @@ const mattermostText = (s) =>
     .replace(/([\\`*_{}[\]()#+!|~:=$-])/g, '\\$1')
     .replace(/@/g, '@\u200b');
 
+/* Google Chat: el `text` de un webhook va con la sintaxis de Chat (`*negrita*`, `_cursiva_`, `~tachado~`, `` `código` ``,
+   `<url|texto>`, `<users/all>` y `<users/ID>` mencionan) y enlaza solo las URL, y esa sintaxis no tiene cómo escapar un
+   carácter. Un texto ajeno lleva un espacio de ancho cero tras cada `<` (sin menciones ni enlaces con otro texto), tras
+   cada carácter de formato y cada `@`, en `://`, en `www.` y tras el punto de un dominio (sin enlaces automáticos), tras
+   un `-` al principio (sin listas), y va en una línea. */
+const chatText = (s) =>
+  s
+    .replace(/\s*[\r\n\u2028\u2029\u0085]\s*/g, ' ') // todo salto de línea, no solo \n: una línea propia empezaría una lista
+    .trim()
+    .replace(/:\/\//g, ':\u200b//')
+    .replace(/\bwww\./gi, (w) => w.slice(0, 3) + '\u200b.')
+    .replace(/([\w-])\.(?=[\w-])/g, '$1.\u200b') // un dominio suelto (evil.com/login) tampoco se enlaza solo
+    .replace(/^-/, '-\u200b') // ni empieza una lista con «- »
+    .replace(/([<>*_~`@|])/g, '$1\u200b');
+/** `s` cortado para que no pase de `max` bytes en UTF-8 (Chat acepta hasta 4 KB por mensaje de texto), sin partir un carácter. */
+function bytesFit(s, max) {
+  let out = '';
+  let n = 0;
+  for (const ch of s) {
+    n += Buffer.byteLength(ch);
+    if (n > max) break;
+    out += ch;
+  }
+  return out;
+}
+
+/* Matrix: el puente hookshot pasa `text` de Markdown a HTML salvo que venga `html`, así que van los dos y el HTML se arma
+   aquí, escapado entero: un texto ajeno no da formato ni arma etiquetas o enlaces. Las menciones de Matrix (`@room`, un
+   `@usuario:servidor`) y los enlaces que los clientes arman solos (una URL, `www.`, un dominio suelto) llevan un espacio
+   de ancho cero, en los dos. Los nombres visibles y las palabras clave con que cada persona pide que le avisen no se
+   pueden neutralizar (README, Límites). No va `username`, que hookshot antepone al mensaje. */
+const matrixText = (s) =>
+  s
+    .replace(/\s*[\r\n\u2028\u2029\u0085]\s*/g, ' ')
+    .trim()
+    .replace(/:\/\//g, ':\u200b//')
+    .replace(/\bwww\./gi, (w) => w.slice(0, 3) + '\u200b.')
+    .replace(/([\p{L}\p{N}_-])\.(?=[\p{L}\p{N}_-])/gu, '$1.\u200b') // también un dominio con letras no ASCII (пример.рф)
+    .replace(/@/g, '@\u200b');
+const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+/* Zulip: su integración pasa `text` de la sintaxis de Slack a su Markdown (`*x*` queda en negrita, `<url|texto>` en un enlace) y
+   no hay cómo escapar un carácter: lo que da formato, enlaza o menciona (`@**nombre**`, `#**canal**`, `$$`) lleva detrás un
+   espacio de ancho cero, además de lo de Matrix. */
+const zulipText = (s) => matrixText(s).replace(/[*_~`$#<>|[\]\\]/g, '$&\u200b').replace(/^([-+>\d/])/, '\u200b$1');
+
 const teamsText = (s) => s.replace(/([\\`*_{}[\]()#+!|<>~&@:-])/g, '\\$1'); // Markdown de la tarjeta, sin @menciones ni enlaces ajenos
 
 /** El cuerpo JSON que cada servicio espera. Un texto de GitHub no puede mencionar a nadie ni dar formato.
@@ -101,6 +163,40 @@ function payload(service, ev, { blocks = true } = {}) {
     const lines = [head, line(e.title), e.detail && `> ${line(e.detail)}`, e.url && `<${e.url}>`].filter(Boolean);
     return { text: lines.join('\n').slice(0, 4000) };
   }
+  if (service === 'matrix') {
+    const head = [e.repo && matrixText(e.repo), matrixText(e.kind)].filter(Boolean).join(' · ');
+    const lines = [head, matrixText(e.title), e.detail && matrixText(e.detail)].filter(Boolean);
+    const text = [...lines, e.url].filter(Boolean).join('\n').slice(0, 4000);
+    const body = [head && `<strong>${html(head)}</strong>`, e.title && html(matrixText(e.title)), e.detail && `<em>${html(matrixText(e.detail))}</em>`, e.url && `<a href="${html(e.url)}">${html(e.url)}</a>`].filter(Boolean);
+    return { text, html: body.join('<br>') }; // sin cortar: los topes de cada campo (clean) ya lo acotan
+  }
+  if (service === 'ntfy') {
+    // texto sin formato (sin `markdown`), con el repo y el evento de título, y el enlace al tocar el aviso; el tema lo pone `send`
+    const title = [e.repo && matrixText(e.repo), matrixText(e.kind)].filter(Boolean).join(' · ');
+    const message = [matrixText(e.title), e.detail && matrixText(e.detail)].filter(Boolean).join('\n');
+    return { ...(title && { title }), message: message || title, ...(e.url && { click: e.url }) };
+  }
+  if (service === 'gotify') {
+    // como ntfy, texto sin formato: se dice en `client::display`, para que ningún cliente lo lea como Markdown
+    const title = [e.repo && matrixText(e.repo), matrixText(e.kind)].filter(Boolean).join(' · ');
+    const message = [matrixText(e.title), e.detail && matrixText(e.detail)].filter(Boolean).join('\n');
+    return {
+      ...(title && { title }),
+      message: message || title,
+      priority: 5, // sin ella el servidor la guarda en 0, y la app de Android no muestra nada bajo 1 ni suena bajo 4
+      extras: { 'client::display': { contentType: 'text/plain' }, ...(e.url && { 'client::notification': { click: { url: e.url } } }) },
+    };
+  }
+  if (service === 'zulip') {
+    const head = [e.repo && `*${zulipText(e.repo)}*`, zulipText(e.kind)].filter(Boolean).join(' · ');
+    const lines = [head, zulipText(e.title), e.detail && zulipText(e.detail), e.url].filter(Boolean);
+    return { text: lines.join('\n') }; // sin cortar: los topes de cada campo (clean) quedan muy por debajo de los 10 000 de Zulip
+  }
+  if (service === 'googlechat') {
+    const head = [e.repo && `*${chatText(e.repo)}*`, chatText(e.kind)].filter(Boolean).join(' · ');
+    const lines = [head, chatText(e.title), e.detail && `> ${chatText(e.detail)}`, e.url].filter(Boolean);
+    return { text: bytesFit(lines.join('\n'), 4000) };
+  }
   const head = [e.repo && `**${discordText(e.repo)}**`, discordText(e.kind)].filter(Boolean).join(' · ');
   const lines = [head, discordText(e.title), e.detail && `> ${discordText(e.detail.replace(/\n/g, ' '))}`, e.url && `<${e.url}>`].filter(Boolean);
   return { content: lines.join('\n').slice(0, 2000), allowed_mentions: { parse: [] } };
@@ -124,26 +220,44 @@ function local(ip) {
 }
 
 /** Manda el aviso → { ok, status }. Nunca lleva la URL en un error. `lookup` (dns.promises.lookup; otro en las pruebas)
-    se usa solo con Mattermost, el único cuyo servidor no es fijo. */
+    se usa solo con Mattermost, Matrix, ntfy, Gotify y Zulip, cuyos servidores no son fijos; `fetchFn` recibe esas direcciones al final. */
+const OWN = new Set(['mattermost', 'matrix', 'ntfy', 'gotify', 'zulip']);
 async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.promises.lookup) {
   if (!valid(service, url, testPrefix)) throw new Error('webhook inválido');
-  if (service === 'mattermost' && !(testPrefix && url.startsWith(testPrefix))) {
+  let addrs; // las que se comprobaron: el aviso va a una de ellas y no a lo que el DNS conteste después (electron/pinned.js)
+  if (OWN.has(service) && !(testPrefix && url.startsWith(testPrefix))) {
     let host;
     try {
       host = new URL(url).hostname;
     } catch {
       return { ok: false, status: 0 }; // sin el error de URL, que llevaría la URL (un secreto) a la consola
     }
-    const addrs = await Promise.resolve(lookup(host, { all: true, verbatim: true })).catch(() => null);
+    const late = new Promise((resolve) => setTimeout(resolve, TIMEOUT).unref?.());
+    addrs = await Promise.race([Promise.resolve(lookup(host, { all: true, verbatim: true })).catch(() => null), late]);
     if (!Array.isArray(addrs) || !addrs.length || addrs.some((x) => local(x.address))) return { ok: false, status: 0 };
   }
-  const res = await fetchFn(url, {
+  const body = payload(service, ev, { blocks: !(service === 'slack' && slackWorkflow(url)) });
+  let to = url;
+  if (service === 'ntfy') {
+    // el JSON de ntfy se publica en la raíz del servidor, con el tema en el cuerpo (en /<tema>, el JSON sería el mensaje)
+    const [, root, topic] = /^(.*\/)([^/]+)\/?$/.exec(url); // con o sin la barra final
+    to = root;
+    body.topic = topic;
+  }
+  const headers = { 'Content-Type': 'application/json' };
+  if (service === 'gotify') {
+    // el token va en su cabecera y no en la dirección, que queda en el registro de cualquier proxy del camino
+    const at = url.lastIndexOf('?token=');
+    to = url.slice(0, at);
+    headers['X-Gotify-Key'] = url.slice(at + '?token='.length);
+  }
+  const res = await fetchFn(to, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload(service, ev, { blocks: !(service === 'slack' && slackWorkflow(url)) })),
+    headers,
+    body: JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT),
-  }).catch(() => null);
+  }, addrs).catch(() => null);
   return { ok: !!res && res.status >= 200 && res.status < 300, status: res ? res.status : 0 };
 }
 

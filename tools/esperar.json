@@ -1,0 +1,11 @@
+{
+  "_que": "Lo que tools/esperar.mjs acepta lanzar en GraphBranch: las órdenes largas que la skill (SKILL.md, MANTENIMIENTO.md), CLAUDE.md y el README mandan esperar. Se compara pieza a pieza; ampliarla amplía lo que corre desprendido.",
+  "ordenes": [
+    ["npm", "run", "check"],
+    ["node", "tools/smoke.mjs"]
+  ],
+  "con_argumentos": [
+    ["npm", "run", "check", "--"],
+    ["node", "tools/audit.mjs"]
+  ]
+}

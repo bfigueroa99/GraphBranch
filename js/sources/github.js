@@ -29,6 +29,14 @@
   /* mensaje diferido: se traduce al mostrarlo, no al crearlo (ver i18n.js) */
   const M = i18n.msg;
   const API = 'https://api.github.com';
+  // lo que lee cada respuesta (js/sources/github-parse.js)
+  const {
+    recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
+    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
+    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
+    parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
+    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
+  } = GB.githubParse;
   /** Las direcciones de un GitHub: el público, o un GitHub Enterprise Server (`https://host/api/v3`, con su
       GraphQL en `https://host/api/graphql` y sus páginas en `https://host`). null si no es una URL https. */
   const endpoints = (apiUrl) => {
@@ -76,6 +84,12 @@
   /** La cola de fusión (ítem 231): lo que pide la consulta de PRs de siempre de cada uno (`PullRequest.mergeQueueEntry`,
       null si no está en la cola de su base), y los estados que da GitHub (`MergeQueueEntryState`). */
   const GQL_QUEUE = 'mergeQueueEntry { position state estimatedTimeToMerge }';
+  // los issues que cierra cada PR (ítem 283): una conexión por PR, que cuesta cuota; va en la consulta de PRs, pero no en cada ciclo
+  const CLOSES_PAGE = 3;
+  const CLOSES_EVERY = 60000;
+  const GQL_CLOSES = `closingIssuesReferences(first: ${CLOSES_PAGE}) { totalCount nodes { number title state repository { nameWithOwner } } }`;
+  // lo que un GitHub Enterprise viejo puede no tener en su esquema: si rechaza la consulta por uno, se repite sin él
+  const GQL_OPTIONAL = ['mergeQueueEntry', 'closingIssuesReferences'];
   const QUEUE_STATES = ['QUEUED', 'AWAITING_CHECKS', 'MERGEABLE', 'UNMERGEABLE', 'LOCKED'];
   /** La entrada de un PR en la cola en una sola forma: `{ position, state, eta }`, con su lugar tal como lo da GitHub (un
       entero desde 0; su documentación no dice desde cuál cuenta), su estado solo si es uno de los de GitHub (si no, null) y
@@ -90,171 +104,9 @@
       eta: Number.isFinite(s) && s >= 0 && s <= 30 * 86400 ? now + s * 1000 : null,
     };
   };
-  /** El agente de un commit al traerlo (js/agents.js): `{ agent }` para sumarlo al commit, o nada si no se cargó. */
-  const agentOf = (author, message) => (GB.agents ? { agent: GB.agents.detect(author, message) } : {});
-  const FORK_DAYS = 90; // un fork cuenta como activo si hizo push en los últimos 90 días
-  const FORK_MAX = 30;
-  /** Los forks con push propio reciente, el más nuevo primero: [{ fullName, url, pushedAt, stars }]. Un fork
-      que nunca recibió un push suyo (pushed_at igual a su creación) no cuenta. */
-  const recentForks = (list, now = Date.now()) =>
-    list
-      .filter((f) => f && typeof f.full_name === 'string' && /^https:\/\//.test(f.html_url || '') && !f.archived)
-      .map((f) => ({ fullName: f.full_name, url: f.html_url, pushedAt: Date.parse(f.pushed_at) || 0, createdAt: Date.parse(f.created_at) || 0, stars: f.stargazers_count || 0 }))
-      .filter((f) => f.pushedAt > f.createdAt + 60000 && now - f.pushedAt <= FORK_DAYS * 864e5)
-      .sort((a, b) => b.pushedAt - a.pushedAt)
-      .slice(0, FORK_MAX)
-      .map(({ fullName, url, pushedAt, stars }) => ({ fullName, url, pushedAt, stars }));
-  /** Las semanas de `/stats/code_frequency` (`[[inicio en segundos, añadidas, -borradas], …]`, de la más vieja a la
-      actual) como `[{ time, added, deleted }]`, las borradas en positivo; solo las últimas 12, que el panel mira 8. Una
-      fila sin fecha no entra y una cifra que no es un número cuenta 0. */
-  const codeWeeks = (list) =>
-    (Array.isArray(list) ? list : [])
-      .filter((w) => Array.isArray(w) && Number.isFinite(w[0]) && w[0] > 0)
-      .map(([t, add, del]) => ({ time: t * 1000, added: Number.isFinite(add) ? Math.abs(add) : 0, deleted: Number.isFinite(del) ? Math.abs(del) : 0 }))
-      .slice(-12);
-  /** La API de OpenSSF Scorecard (ítem 218): el puntaje ya calculado de un repo público de github.com (o, desde la fuente
-      de GitLab, de gitlab.com: ítem 225), sin token y con CORS abierto. Es el único servidor que no es de GitHub al que
-      habla esta fuente (y está en el CSP por eso). Cada proyecto es `{plataforma}/{dueño}/{repo}`. */
-  const SCORECARD = 'https://api.scorecard.dev/projects/';
-  const SCORECARD_CHECKS = 40; // Scorecard da 18: un tope por si una respuesta trae una lista enorme
-  const SCORECARD_REASON = 200; // caracteres del motivo de cada comprobación: los de Scorecard son una frase
-  /** La respuesta de api.scorecard.dev como `{ state: 'ok', score, date, checks: [{ name, score, reason }] }`, o null si no
-      es un análisis: el puntaje del repo de 0 a 10, la fecha en ms (null si no es una fecha) y cada comprobación con su
-      puntaje de -1 (no concluyente) a 10. Una comprobación con un nombre que no es de Scorecard o un puntaje fuera de
-      escala no entra, y el motivo queda en una línea, sin caracteres de control y corto: viene de afuera y se muestra
-      como texto. */
-  const scorecardOf = (body) => {
-    const score = body && !Array.isArray(body) ? body.score : null;
-    if (typeof score !== 'number' || !(score >= 0 && score <= 10)) return null;
-    const reasonOf = (r) => {
-      const s = String(r ?? '').replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, ' ').trim();
-      return s.length > SCORECARD_REASON ? s.slice(0, SCORECARD_REASON - 1).trimEnd() + '…' : s;
-    };
-    const checks = (Array.isArray(body.checks) ? body.checks : [])
-      .filter((c) => c && typeof c.name === 'string' && /^[A-Za-z][A-Za-z0-9-]{0,39}$/.test(c.name) && Number.isInteger(c.score) && c.score >= -1 && c.score <= 10)
-      .slice(0, SCORECARD_CHECKS)
-      .map((c) => ({ name: c.name, score: c.score, reason: reasonOf(c.reason) }));
-    return { state: 'ok', score, date: Date.parse(body.date) || null, checks };
-  };
-  /** Alertas de Dependabot (ítem 232): una página de `/dependabot/alerts?state=open`, la primera (las más recientes).
-      Una gravedad de GitHub es una de estas cuatro; la salud las cuenta de la más grave a la más leve. */
-  const DEPENDABOT_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
-  const DEPENDABOT_SEVERITIES = ['critical', 'high', 'medium', 'low'];
-  /** Una página de alertas de Dependabot como `{ state: 'ok', critical, high, medium, low, more }`, o null si no es una
-      lista: solo las cifras, nunca el paquete, el aviso ni su enlace (ni siquiera se copian). Cuenta las abiertas, cada
-      una por la gravedad del aviso o, si esa no es una de las cuatro, la de la vulnerabilidad; sin ninguna conocida, no
-      cuenta. `more`: la cabecera `Link` dice que hay otra página. */
-  const dependabotOf = (body, headers) => {
-    if (!Array.isArray(body)) return null;
-    const n = { critical: 0, high: 0, medium: 0, low: 0 };
-    for (const a of body.slice(0, DEPENDABOT_PAGE)) {
-      if (a?.state !== 'open') continue;
-      const sev = [a.security_advisory?.severity, a.security_vulnerability?.severity].find((s) => DEPENDABOT_SEVERITIES.includes(s));
-      if (sev) n[sev]++;
-    }
-    return { state: 'ok', ...n, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
-  };
-  /** Hitos de GitHub (ítem 236): una página de `/milestones?state=open`, ordenada por fecha de vencimiento. La salud muestra
-      hasta MILESTONES_SHOWN, el de fecha más cercana primero. */
-  const MILESTONES_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
-  const MILESTONES_SHOWN = 10;
-  const MILESTONE_TITLE = 120; // un título más largo se corta: es una fila del panel, no la descripción del hito
-  const issueCount = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0); // una cifra rara cuenta 0
-  /** Una página de hitos como `{ state: 'ok', list, total, more }`, o null si no es una lista. `list`: los abiertos, hasta
-      MILESTONES_SHOWN, primero los que tienen fecha (la más cercana primero, vencidos incluidos) y después los que no (por
-      número); de cada uno solo su número, su título, sus issues abiertos y cerrados y su fecha, nunca la descripción ni el
-      creador. Un hito sin número entero o sin título se salta. `total`: los abiertos de la página; `more`: la cabecera
-      `Link` dice que hay otra página. */
-  const milestonesOf = (body, headers) => {
-    if (!Array.isArray(body)) return null;
-    const open = [];
-    for (const m of body.slice(0, MILESTONES_PAGE)) {
-      if (!m || m.state !== 'open' || !Number.isInteger(m.number) || m.number < 1) continue;
-      const title = typeof m.title === 'string' ? m.title.replace(/\s+/g, ' ').trim().slice(0, MILESTONE_TITLE) : '';
-      if (!title) continue;
-      open.push({ number: m.number, title, open: issueCount(m.open_issues), closed: issueCount(m.closed_issues), due: Date.parse(m.due_on) || null });
-    }
-    open.sort((a, b) => (a.due && b.due ? a.due - b.due : a.due ? -1 : b.due ? 1 : 0) || a.number - b.number);
-    return { state: 'ok', list: open.slice(0, MILESTONES_SHOWN), total: open.length, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
-  };
-  /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
-      la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
-  const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
-  const DISCUSSIONS_SHOWN = 5;
-  const DISCUSSION_TITLE = 120; // un título más largo se corta: es una fila del panel, no la discusión
-  const DISCUSSION_CATEGORY = 60;
-  const oneLine = (x, max) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-  const DISCUSSIONS_QUERY = `query($owner: String!, $name: String!) {
-    repository(owner: $owner, name: $name) {
-      hasDiscussionsEnabled
-      discussions(first: ${DISCUSSIONS_PAGE}, answered: false, states: [OPEN], orderBy: { field: CREATED_AT, direction: ASC }) {
-        pageInfo { hasNextPage }
-        nodes { number title createdAt closed isAnswered category { name isAnswerable } }
-      }
-    }
-  }`;
-  /** La respuesta de esa consulta como `{ state: 'ok', list, total, more }`; `{ state: 'none' }` si el repo no tiene las
-      discusiones activadas; null si no se entiende. Sin respuesta es una discusión abierta de una categoría de preguntas
-      (las que aceptan una respuesta, como «Q&A») sin respuesta marcada: un anuncio o una idea no esperan una. `list`: hasta
-      DISCUSSIONS_SHOWN, la más vieja primero; de cada una solo su número, su título, el nombre de su categoría y cuándo se
-      abrió, nunca el texto ni quién la abrió. Una sin número entero o sin título se salta. `total`: las sin respuesta de la
-      página; `more`: GraphQL dice que hay otra página. */
-  const discussionsOf = (repo) => {
-    if (!repo || typeof repo !== 'object') return null;
-    if (repo.hasDiscussionsEnabled === false) return { state: 'none' };
-    const conn = repo.discussions;
-    if (!conn || !Array.isArray(conn.nodes)) return null;
-    const open = [];
-    for (const d of conn.nodes.slice(0, DISCUSSIONS_PAGE)) {
-      if (!d || !Number.isInteger(d.number) || d.number < 1 || d.closed === true || d.isAnswered === true || d.category?.isAnswerable !== true) continue;
-      const title = oneLine(d.title, DISCUSSION_TITLE);
-      if (!title) continue;
-      open.push({ number: d.number, title, category: oneLine(d.category.name, DISCUSSION_CATEGORY), created: Date.parse(d.createdAt) || null });
-    }
-    open.sort((a, b) => (a.created && b.created ? a.created - b.created : a.created ? -1 : b.created ? 1 : 0) || a.number - b.number);
-    return { state: 'ok', list: open.slice(0, DISCUSSIONS_SHOWN), total: open.length, more: conn.pageInfo?.hasNextPage === true };
-  };
-  /** Avisos de seguridad publicados del repo (ítem 237): una página de `/security-advisories?state=published`, los más
-      recientes primero. La salud cuenta los de la página por gravedad y lista los ADVISORIES_SHOWN más nuevos. */
-  const ADVISORIES_PAGE = 100; // el máximo de la API: con más, la salud dice que las cifras son de los 100 más recientes
-  const ADVISORIES_SHOWN = 5;
-  const ADVISORY_SUMMARY = 160; // un resumen más largo se corta: es una fila del panel, no el aviso entero
-  const ADVISORY_LEVELS = ['critical', 'high', 'medium', 'low'];
-  const GHSA = /^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/; // el identificador de un aviso de GitHub: con él se arma el enlace
-  const CVE = /^CVE-\d{4}-\d{4,7}$/;
-  /** Una página de avisos como `{ state: 'ok', counts, list, total, more }`, o null si no es una lista. `counts`: cuántos
-      de cada gravedad (`unknown`: sin una de las cuatro); `list`: hasta ADVISORIES_SHOWN, el publicado más nuevo primero,
-      de cada uno solo su identificador GHSA, su CVE (null si no tiene uno que se entienda), su gravedad, su resumen (como
-      texto, en una línea y cortado) y cuándo se publicó; nunca la descripción, los paquetes, quién lo informó ni sus
-      créditos. Un aviso sin un GHSA válido o sin resumen se salta. `page`: cuántos trajo la página (de ellos salen las cifras); `more`: la cabecera `Link` dice que hay otra página. */
-  const advisoriesOf = (body, headers) => {
-    if (!Array.isArray(body)) return null;
-    const counts = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
-    const all = [];
-    for (const a of body.slice(0, ADVISORIES_PAGE)) {
-      if (!a || (a.state && a.state !== 'published') || typeof a.ghsa_id !== 'string' || !GHSA.test(a.ghsa_id)) continue;
-      const summary = typeof a.summary === 'string' ? a.summary.replace(/\s+/g, ' ').trim().slice(0, ADVISORY_SUMMARY) : '';
-      if (!summary) continue;
-      const severity = ADVISORY_LEVELS.includes(a.severity) ? a.severity : null;
-      counts[severity || 'unknown']++;
-      all.push({ ghsa: a.ghsa_id, cve: typeof a.cve_id === 'string' && CVE.test(a.cve_id) ? a.cve_id : null, severity, summary, published: Date.parse(a.published_at) || null });
-    }
-    all.sort((a, b) => (b.published || 0) - (a.published || 0));
-    return { state: 'ok', counts, list: all.slice(0, ADVISORIES_SHOWN), total: all.length, page: Math.min(body.length, ADVISORIES_PAGE), more: /\brel="next"/.test(headers?.get?.('Link') || '') };
-  };
-  /** Las revisiones de un PR como las da `/pulls/:n/reviews` (ítem 223), con su hora y su tipo como los del feed de
-      eventos: aprobada (`review-ok`), con cambios pedidos (`review-changes`) o de comentario, descartada incluida (`review`,
-      como la trae el feed). Una pendiente (sin enviar: solo la ve su autor) o sin una fecha que se entienda no cuenta. */
-  const reviewsOf = (list) => {
-    const out = [];
-    for (const r of list) {
-      const state = String(r?.state || '').toUpperCase();
-      const time = Date.parse(r?.submitted_at);
-      if (state === 'PENDING' || !(time > 0)) continue;
-      out.push({ kind: state === 'APPROVED' ? 'review-ok' : state === 'CHANGES_REQUESTED' ? 'review-changes' : 'review', time });
-    }
-    return out;
-  };
+  /** El agente de un commit y las personas que lo firman con su autor, al traerlo (js/agents.js): `{ agent, co }` para
+      sumarlos al commit, o nada si no se cargó. */
+  const agentOf = (author, message) => (GB.agents ? { agent: GB.agents.detect(author, message), co: GB.agents.peopleWith(author, message) } : {});
   const PAGE = 100; // ramas por consulta al listarlas (el máximo de GitHub)
   const FIRST = 10; // commits que pide primero cada rama nueva; casi siempre bastan para tocar lo ya cargado
   const BATCH_MS = 4000; // tiempo por ciclo para listar ramas y traer historia; el resto, en el ciclo siguiente
@@ -276,12 +128,13 @@
   const unavailable = (err) => err?.kind === 'graphql' || err?.kind === 'notfound' || [400, 403, 404, 410, 422].includes(err?.status);
 
   class ApiError extends Error {
-    constructor(message, { status = 0, kind = 'http', resetAt = 0 } = {}) {
+    constructor(message, { status = 0, kind = 'http', resetAt = 0, git = false } = {}) {
       super(i18n.text(message));
       this.msg = message; // el mensaje diferido, para mostrarlo en el idioma activo
       this.status = status;
       this.kind = kind;
       this.resetAt = resetAt;
+      this.git = git; // lo dijo el git de esta máquina, no un servicio (js/sources/local.js)
     }
   }
 
@@ -293,6 +146,19 @@
     const err = new ApiError(M(editKey(kind)), { kind: 'edit' });
     err.editKind = kind;
     return err;
+  }
+
+  /** Lo que la ficha dice de las reglas de una rama, siempre en el mismo orden (ver branchRules). Las de otros tipos (un
+      patrón para el mensaje o el correo, despliegues, análisis de código…) no se dicen. */
+  function branchRuleList(data) {
+    const of = (type) => (Array.isArray(data) ? data : []).filter((r) => r?.type === type);
+    const out = [];
+    const prs = of('pull_request');
+    if (prs.length) out.push({ rule: 'pr', n: Math.max(0, ...prs.map((r) => Number(r.parameters?.required_approving_review_count) || 0)) });
+    const names = [...new Set(of('required_status_checks').flatMap((r) => r.parameters?.required_status_checks || []).map((c) => c?.context).filter((c) => typeof c === 'string' && c))];
+    if (names.length) out.push({ rule: 'checks', names });
+    for (const [type, rule] of [['update', 'update'], ['non_fast_forward', 'push'], ['deletion', 'delete'], ['required_signatures', 'signed'], ['required_linear_history', 'linear'], ['merge_queue', 'queue']]) if (of(type).length) out.push({ rule });
+    return out;
   }
 
   class GitHubSource extends U.Emitter {
@@ -314,6 +180,7 @@
         pulls: new Map(),
         ci: new Map(), // rama -> 'success' | 'failure' | 'pending': el estado de los checks de su cabeza
         tags: new Map(), // commit -> [nombre de tag]
+        tagsMore: false, // hay más tags que los que se pidieron
         deploys: new Map(), // entorno -> { id, sha, ref, at }: el último despliegue de cada uno (at: cuándo se creó)
         deployStatus: new Map(), // id del despliegue -> { state, at }: su último estado (`/statuses`) y cuándo se preguntó
         forks: [], // forks con actividad reciente, el push más nuevo primero
@@ -340,12 +207,16 @@
       this.refLatest = new Map(); // último tipo de evento por rama (para el modo events)
       this.recentRefs = [];
       this.seenEvents = new Set();
+      this.acts = []; // actividades del ciclo en curso
+      this.held = []; // las de ciclos que se cortaron: salen con el próximo que termine
       this.prInfo = new Map(); // número -> { title, draft } de PRs que solo conocemos por eventos (o null)
       this.prHeads = new Set();
       this.kept = new Set(); // commits traídos con «Cargar más»: gc() no los recorta por viejos (solo si ninguna rama los alcanza)
       this.kids = null; // commit -> hijos, para saber qué ramas contienen un commit (se rehace al cambiar los commits)
       this.etags = new Map();
       this.lastPoll = {};
+      this.missing = new Set(); // los campos de GQL_OPTIONAL que este servidor no conoce
+      this.healthAsks = new Map(); // las consultas en curso que pidió el panel de salud, por lo que llenan
       this.eventsInterval = 60;
       this.rate = null;
       this.gqlRate = null;
@@ -494,7 +365,8 @@
         const initial = !this.data.loaded;
         if (initial) this.emitStatus('loading', M('status.loadingBranches'));
         else this.emitStatus(this.throttled ? 'limited' : 'live', null, null, null, { syncing: true });
-        const activities = await this.poll(initial);
+        const activities = [...this.held, ...(await this.poll(initial))];
+        this.held = [];
         this.data.loaded = true;
         this.failures = 0;
         this.offline = false;
@@ -512,6 +384,10 @@
         if (!this.running) return;
         // el ciclo se cortó: el feed se vuelve a pedir entero, así sus eventos aún no vistos no se pierden tras un 304
         this.etags.delete('events');
+        // lo demás que ese ciclo ya había notado (un push, una rama nueva) no se vuelve a notar: se guarda para el próximo
+        const again = new Set((this.seenNow || []).map((id) => `ev:${id}`));
+        this.held = [...this.held, ...this.acts.filter((a) => !again.has(a.id))].slice(-500);
+        this.acts = [];
         if (err.kind === 'aborted') delay = 0; // stop() cortó el ciclo y refreshNow() revivió la fuente: se empieza de nuevo
         else {
           const offline = navigator.onLine === false;
@@ -521,7 +397,7 @@
             this.limitedUntil = err.resetAt;
             delay = Math.max(5000, err.resetAt - Date.now() + 2000);
           } else if (offline) delay = OFFLINE_MS; // sin red no se insiste: el aviso del navegador adelanta el reintento
-          else if (err.kind === 'empty') delay = this.token ? EMPTY_MS : EMPTY_ANON_MS; // nada falla: el repo todavía no tiene commits
+          else if (err.kind === 'empty') delay = this.emptyMs(); // nada falla: el repo todavía no tiene commits
           else {
             // cada fallo seguido espera el doble (5 s, 10 s… hasta 5 min), con algo de azar: que no reintenten todos a la vez
             this.failures++;
@@ -529,7 +405,9 @@
           }
           this.offline = offline;
           if (!(err instanceof ApiError)) console.error(err);
-          this.emitStatus('error', err.msg || err.message, fatal ? null : delay, err, { offline });
+          // el navegador ya dice que no hay red: ni el visor ni el servicio tienen que ver. Un repo de esta máquina no usa la red
+          const msg = offline && err.kind === 'network' ? M('err.offline') : err.msg || err.message;
+          this.emitStatus('error', msg, fatal ? null : delay, err, { offline });
           if (fatal) this.running = false;
         }
       } finally {
@@ -640,9 +518,9 @@
     /**
      * Una consulta a GitHub con su respuesta ya leída. Si no llega entera en REQUEST_MS se corta y
      * cuenta como fallo de red (se reintenta); si la fuente se detuvo mientras tanto, se corta y no
-     * cuenta como nada. Con `raw`, el cuerpo queda como texto (un diff), sin leerlo como JSON.
+     * cuenta como nada. Con `raw`, el cuerpo queda como texto (un diff), sin leerlo como JSON; con `bytes`, tal como llegó.
      */
-    async request(url, { raw = false, emptyOk = false, ...opts } = {}) {
+    async request(url, { raw = false, bytes = false, emptyOk = false, ...opts } = {}) {
       const halt = this.halt || (this.halt = new AbortController());
       const stopped = () => new ApiError(M(this.term('err.network')), { kind: 'aborted' });
       if (halt.signal.aborted) throw stopped();
@@ -658,6 +536,7 @@
         const res = await (this.fetcher || (GB.host?.active ? GB.host.fetch : fetch))(url, { ...opts, signal: ctl.signal }); // en modo anfitrión (marco aislado) la red es del anfitrión; una fuente con su propio camino (Gerrit, por la app de escritorio) lo pone en `fetcher`
         let body = null;
         if (res.status !== 204 && res.status !== 304) {
+          if (bytes) return { res, body: new Uint8Array(await res.arrayBuffer()) };
           const text = await res.text(); // el cuerpo también entra en el tope de tiempo
           if (raw) return { res, body: text };
           try {
@@ -689,6 +568,17 @@
       else if (!resource || resource === 'core') this.rate = rate;
     }
 
+    /** El repo no tiene ningún commit todavía (REST: 409 «Git Repository is empty»; GraphQL: sin rama por defecto ni ramas; en los demás
+        servicios, el listado de ramas vacío). */
+    empty() {
+      return new ApiError(M('err.empty', { repo: `${this.owner}/${this.name}` }), { status: 409, kind: 'empty' });
+    }
+
+    /** Cada cuánto se mira un repo vacío. Los 5 minutos son por las 60 consultas por hora de GitHub sin token; los demás dan más. */
+    emptyMs() {
+      return this.token || (this.host && this.host !== 'github') ? EMPTY_MS : EMPTY_ANON_MS;
+    }
+
     notFound() {
       return new ApiError(M('err.notFound', { repo: `${this.owner}/${this.name}` }), { status: 404, kind: 'notfound' });
     }
@@ -706,15 +596,14 @@
         const resetAt = retryAfter ? Date.now() + retryAfter * 1000 : !secondary && reset ? reset * 1000 : Date.now() + 60000;
         return new ApiError(M(this.token ? 'err.rate' : 'err.rateAnon'), { status: res.status, kind: 'rate', resetAt });
       }
-      if (res.status === 404) return this.notFound();
+      if (res.status === 404) return Object.assign(this.notFound(), { said: msg }); // `said`: lo que dijo GitHub, para distinguir casos; no se muestra
       // GitHub responde 409 «Git Repository is empty» a las ramas y los commits de un repo sin ningún commit
-      if (res.status === 409 && /repository is empty/i.test(msg)) {
-        return new ApiError(M('err.empty', { repo: `${this.owner}/${this.name}` }), { status: 409, kind: 'empty' });
-      }
-      return new ApiError(msg ? M('err.http', { status: res.status, message: msg }) : M('err.httpNoMessage', { status: res.status }), {
+      if (res.status === 409 && /repository is empty/i.test(msg)) return this.empty();
+      const err = new ApiError(msg ? M('err.http', { status: res.status, message: msg }) : M('err.httpNoMessage', { status: res.status }), {
         status: res.status,
         kind: 'http',
       });
+      return Object.assign(err, { said: msg });
     }
 
     /* ---------- sondeo ---------- */
@@ -739,7 +628,7 @@
       this.bulkCost = 0;
       this.calm = false;
       this.seenNow = []; // eventos leídos en este ciclo: se dan por vistos solo si el ciclo termina bien
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -780,7 +669,8 @@
     }
 
     /** Tags (nombre -> commit) y último despliegue de cada entorno: 2 consultas cada 15 minutos, con ETag.
-        Si fallan (repo sin permisos, sin despliegues) el grafo sigue sin ellas; la cuota agotada o la red caída cortan el ciclo. */
+        Si fallan (repo sin permisos, sin despliegues) el grafo sigue sin ellas; la cuota agotada o la red caída cortan el ciclo.
+        Un fallo del servicio al pedir los despliegues queda en `data.deploysFailed`: la salud lo dice y vuelve a preguntar. */
     async syncMarks() {
       this.lastPoll.marks = Date.now();
       const get = async (path, cacheKey) => {
@@ -788,10 +678,10 @@
           return (await this.api(`${this.base}/${path}`, { cacheKey })).data;
         } catch (err) {
           if (!SOFT.has(err.kind)) throw err; // cuota, red o corte: el ciclo lo maneja
-          return null;
+          return err.status >= 500 ? undefined : null; // undefined: falló el servicio, no es que no haya
         }
       };
-      const tags = await get('tags?per_page=50', 'tags');
+      const tags = await get('tags?per_page=100', 'tags');
       if (Array.isArray(tags)) {
         const byCommit = new Map();
         for (const t of tags) {
@@ -800,8 +690,10 @@
           (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(t.name);
         }
         this.data.tags = byCommit;
+        this.data.tagsMore = tags.length >= 100; // página llena: hay otros que no se pidieron (ítem 324)
       }
       const deploys = await get('deployments?per_page=30', 'deploys');
+      this.data.deploysFailed = deploys !== null && !Array.isArray(deploys);
       if (Array.isArray(deploys)) {
         const byEnv = new Map();
         for (const d of deploys) if (typeof d?.sha === 'string' && typeof d.environment === 'string' && !byEnv.has(d.environment)) byEnv.set(d.environment, { id: Number.isSafeInteger(d.id) ? d.id : null, sha: d.sha, ref: typeof d.ref === 'string' ? d.ref : '', at: typeof d.created_at === 'string' ? d.created_at : '' }); // el más nuevo va primero
@@ -809,16 +701,46 @@
       }
     }
 
+    /** Los tags (nombre -> commit) de una fuente que no es GitHub: una consulta, la de `path`. `read` saca de la respuesta su lista, de
+        `[nombre, sha del commit]`; con `max` o más, puede haber otros. Si falla (sin permisos, un repo vacío) quedan los de antes y
+        el grafo sigue; la cuota agotada o la red caída cortan el ciclo. */
+    async readTags(path, read, max) {
+      const before = this.lastPoll.marks;
+      this.lastPoll.marks = Date.now();
+      let list;
+      try {
+        list = read((await this.api(path)).data);
+      } catch (err) {
+        // sin cuota o sin red tampoco se corta el ciclo, que ya anotó pushes: lo dirá la consulta que sigue, y los tags se piden de nuevo
+        if (!SOFT.has(err?.kind)) this.lastPoll.marks = before;
+      }
+      if (!Array.isArray(list)) return;
+      const byCommit = new Map();
+      for (const [name, sha] of list) {
+        if (typeof name !== 'string' || !name || typeof sha !== 'string' || !sha) continue;
+        (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(name);
+      }
+      this.data.tags = byCommit;
+      this.data.tagsMore = list.length >= max;
+    }
+
     /** Forks con actividad reciente: una consulta, solo cuando el panel de salud los pide (y no más de una cada 15
-        minutos). Si falla (repo sin permisos) la lista queda como estaba; la cuota agotada o la red caída se avisan igual. */
+        minutos). Si falla, la lista queda como estaba, `data.forksFailed` lo dice (la salud no lo confunde con un repo sin
+        forks) y se vuelve a pedir al abrir el panel otra vez; la cuota agotada o la red caída, además, se lanzan. Solo de
+        GitHub: las demás fuentes no dan esta lista, y de una carpeta local mandaría su nombre a la API. */
     async syncForks() {
+      if (this.host && this.host !== 'github') return false;
       if (this.lastPoll.forks && Date.now() - this.lastPoll.forks < 15 * 60000) return false;
       this.lastPoll.forks = Date.now();
       try {
         const { data } = await this.api(`${this.base}/forks?sort=newest&per_page=100`, { cacheKey: 'forks' });
         if (Array.isArray(data)) this.data.forks = recentForks(data);
+        this.data.forksFailed = !Array.isArray(data);
       } catch (err) {
+        this.data.forksFailed = true;
         if (!SOFT.has(err.kind)) throw err;
+      } finally {
+        if (this.data.forksFailed) this.lastPoll.forks = 0;
       }
       return true;
     }
@@ -857,27 +779,53 @@
         pide y no más de una cada 15 minutos (con ETag). GitHub responde 202 mientras la calcula: queda «calculando» y
         se vuelve a preguntar en la próxima apertura; un 204 (repo vacío), un 422 (más de 10 000 commits) o sin permisos,
         sin semanas. Mientras GitHub calcula, una apertura vuelve a preguntar pasado un minuto; nunca dos consultas a la vez.
-        La cuota agotada o la red caída cortan la consulta (lanza, como `syncForks`) y se vuelve a pedir pasado el tope.
+        La cuota agotada o la red caída cortan la consulta (lanza, como `syncForks`) y se vuelve a pedir la próxima vez.
         Devuelve si preguntó. */
     syncCodeFrequency() {
-      if (this.codeFreqAsk) return this.codeFreqAsk.then(() => false);
-      const wait = this.data.codeFreq?.state === 'pending' ? 60000 : 15 * 60000;
-      if (this.lastPoll.codeFreq && Date.now() - this.lastPoll.codeFreq < wait) return Promise.resolve(false);
-      this.lastPoll.codeFreq = Date.now();
-      const ask = this.askCodeFrequency().finally(() => (this.codeFreqAsk = null));
-      this.codeFreqAsk = ask.catch(() => {});
+      return this.syncStats('codeFreq', 'code_frequency', codeWeeks);
+    }
+
+    /** Los commits de cada día de las últimas 52 semanas (`/stats/commit_activity`, ítem 310), con las mismas reglas:
+        `data.commitYear` = { state, weeks: [{ time, days }] }. */
+    syncCommitYear() {
+      return this.syncStats('commitYear', 'commit_activity', yearWeeks);
+    }
+
+    /** Quién hizo commits en toda la historia de la rama por defecto (`/stats/contributors`, ítem 313), con las mismas reglas:
+        `data.history` = { state, weeks: las personas, como las deja `historyPeople` }. La respuesta entera puede pesar megas (cada
+        persona trae todas las semanas del repo): no queda en la caché de ETag, aunque reabrir el panel
+        pasados 15 minutos la baje otra vez. */
+    async syncHistory() {
+      const ran = await this.syncStats('history', 'contributors', historyPeople);
+      this.etags.delete('stats-contributors');
+      return ran;
+    }
+
+    /** Una estadística por semana de GitHub en `data[field]`, con `weeks` = `map(respuesta)`. */
+    syncStats(field, path, map) {
+      if (this.host && this.host !== 'github') return Promise.resolve(false); // las demás no la tienen, y una carpeta local no sale del equipo
+      this.statsAsk ||= {};
+      if (this.statsAsk[field]) return this.statsAsk[field].then(() => false);
+      const wait = this.data[field]?.state === 'pending' ? 60000 : 15 * 60000;
+      if (this.lastPoll[field] && Date.now() - this.lastPoll[field] < wait) return Promise.resolve(false);
+      this.lastPoll[field] = Date.now();
+      const ask = this.askStats(field, path, map).finally(() => (this.statsAsk[field] = null));
+      this.statsAsk[field] = ask.catch(() => {});
       return ask;
     }
 
-    async askCodeFrequency() {
-      const prev = this.data.codeFreq;
+    async askStats(field, path, map) {
+      const prev = this.data[field];
       try {
-        const { data, status } = await this.api(`${this.base}/stats/code_frequency`, { cacheKey: 'code-freq', allow: [202, 204] });
-        if (status === 202) this.data.codeFreq = { state: 'pending', weeks: prev?.weeks || [] };
-        else this.data.codeFreq = { state: 'ok', weeks: codeWeeks(data) };
+        const { data, status } = await this.api(`${this.base}/stats/${path}`, { cacheKey: `stats-${path}`, allow: [202, 204] });
+        if (status === 202) this.data[field] = { state: 'pending', weeks: prev?.weeks || [] };
+        else this.data[field] = { state: 'ok', weeks: map(data) };
       } catch (err) {
-        if (!SOFT.has(err.kind)) throw err;
-        this.data.codeFreq = { state: 'none', weeks: [] };
+        if (!SOFT.has(err.kind)) {
+          this.lastPoll[field] = 0; // no llegó a responder: se puede pedir otra vez sin esperar el tope
+          throw err;
+        }
+        this.data[field] = { state: 'none', weeks: [] };
       }
       return true;
     }
@@ -933,37 +881,56 @@
         apertura, como Scorecard; la cuota agotada lanza su error (como `syncCodeFrequency`) y no cambia nada. Nada de esto
         corta el ciclo del grafo. Devuelve si cambió lo que muestra la salud. */
     syncDependabot() {
+      return this.syncAlerts('dependabot', `/dependabot/alerts?state=open&per_page=${ALERTS_PAGE}`, dependabotOf);
+    }
+
+    /** Las alertas abiertas del análisis del código (CodeQL y otros), por gravedad y con sus herramientas (ítem 296,
+        `data.codeScanning`): igual que las de Dependabot, con el permiso «Code scanning alerts» (o `security_events`). Un
+        repo sin análisis responde 404 «no analysis found» (o 403, si no tiene la función): queda como `none`. */
+    syncCodeScanning() {
+      return this.syncAlerts('codeScanning', `/code-scanning/alerts?state=open&per_page=${ALERTS_PAGE}`, codeScanningOf, /no analysis found|must be enabled|not enabled/i);
+    }
+
+    /** Las alertas de secretos expuestos abiertas (ítem 297, `data.secrets`): igual, con el permiso «Secret scanning alerts» (o
+        `security_events`). Solo las ve quien administra el repo; con la función apagada responde 404 y lo dice: `none`. */
+    syncSecrets() {
+      return this.syncAlerts('secrets', `/secret-scanning/alerts?state=open&hide_secret=true&per_page=${ALERTS_PAGE}`, secretsOf, /secret scanning is disabled|must be enabled|not enabled/i);
+    }
+
+    /** Lo común de las alertas de seguridad: `key`, dónde quedan en `data`; `of`, de una página a sus cifras; `off`, lo que
+        dice GitHub cuando el repo no tiene la función (para no culpar al token). */
+    syncAlerts(key, path, of, off) {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
-      const prev = this.data.dependabot;
+      const prev = this.data[key];
       if (!this.token) {
         if (prev?.state === 'notoken') return Promise.resolve(false);
-        this.data.dependabot = { state: 'notoken' };
+        this.data[key] = { state: 'notoken' };
         return Promise.resolve(true);
       }
-      if (prev?.state === 'denied') return Promise.resolve(false);
-      if (this.dependabotAsk) return this.dependabotAsk.then(() => false);
-      if (prev?.state === 'ok' && Date.now() - this.lastPoll.dependabot < 15 * 60000) return Promise.resolve(false);
-      this.lastPoll.dependabot = Date.now();
-      const ask = this.askDependabot().finally(() => (this.dependabotAsk = null));
-      this.dependabotAsk = ask.catch(() => {});
+      if (prev?.state === 'denied' || prev?.state === 'none') return Promise.resolve(false);
+      if (this.alertAsks?.[key]) return this.alertAsks[key].then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll[key] < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll[key] = Date.now();
+      const ask = this.askAlerts(key, path, of, off).finally(() => (this.alertAsks[key] = null));
+      (this.alertAsks ||= {})[key] = ask.catch(() => {});
       return ask;
     }
 
-    async askDependabot() {
+    async askAlerts(key, path, of, off) {
       let next;
       try {
-        const { data, fresh, headers } = await this.api(`${this.base}/dependabot/alerts?state=open&per_page=${DEPENDABOT_PAGE}`, { cacheKey: 'dependabot' });
+        const { data, fresh, headers } = await this.api(this.base + path, { cacheKey: key });
         // con un 304, lo de la vez anterior: junto a su ETag se guardan solo las cifras, no la página entera (hasta 100
         // alertas con su aviso), que no tiene por qué quedarse en memoria
-        next = fresh ? dependabotOf(data, headers) : data?.state === 'ok' ? { ...data } : null;
-        const kept = this.etags.get('dependabot');
+        next = fresh ? of(data, headers) : data?.state === 'ok' ? { ...data } : null;
+        const kept = this.etags.get(key);
         if (kept && next && (!fresh || kept.etag === headers?.get?.('ETag'))) kept.data = { ...next };
-        else this.etags.delete('dependabot'); // sin ETag nuevo (o sin cifras) no queda nada que validar con un 304
+        else this.etags.delete(key); // sin ETag nuevo (o sin cifras) no queda nada que validar con un 304
       } catch (err) {
         if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
-        if (err?.kind === 'notfound' || err?.kind === 'auth' || err?.status === 403) next = { state: 'denied' };
+        if (err?.kind === 'notfound' || err?.kind === 'auth' || err?.status === 403) next = { state: off?.test(err.said || '') ? 'none' : 'denied' };
       }
-      this.data.dependabot = next || { state: 'error', at: Date.now() };
+      this.data[key] = next || { state: 'error', at: Date.now() };
       return true;
     }
 
@@ -971,7 +938,8 @@
         (`/security-advisories?state=published&sort=published&direction=desc&per_page=100`, con ETag), solo cuando el
         panel de salud lo pide, no más de una cada 15 minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise (las
         fuentes que heredan de esta no la hacen); con token o sin él, porque los avisos publicados de un repo público los ve
-        cualquiera. Un 404 (un repo que el token ya no ve, o un GitHub Enterprise sin esta API) o un 403 que no es la cuota
+        cualquiera: a un token de grano fino sin ese permiso GitHub le responde 403, y en un repo público se pregunta otra vez
+        sin el token. Un 404 (un repo que el token ya no ve, o un GitHub Enterprise sin esta API) o un 403 que no es la cuota
         quedan como «sin avisos que mostrar», y la salud no muestra la sección; en esta visita no se vuelve a preguntar.
         Otro fallo (un 5xx, la red, una respuesta que no es una lista) queda como fallo y se vuelve a preguntar en la
         próxima apertura; la cuota agotada lanza su error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
@@ -990,7 +958,15 @@
     async askAdvisories() {
       let next;
       try {
-        const { data, fresh, headers } = await this.api(`${this.base}/security-advisories?state=published&sort=published&direction=desc&per_page=${ADVISORIES_PAGE}`, { cacheKey: 'advisories' });
+        const path = `${this.base}/security-advisories?state=published&sort=published&direction=desc&per_page=${ADVISORIES_PAGE}`;
+        const { data, fresh, headers } = await this.api(path, { cacheKey: 'advisories' }).catch(async (err) => {
+          if (err?.status !== 403 || err.kind === 'rate' || !this.token || this.data.repo.private !== false) throw err;
+          // sin pasar por la cuenta de la cuota: esta consulta gasta la de quien no trae token, no la del token
+          const { res, body } = await this.request(this.ep.api + path, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+          const limited = res.status === 429 || Number(res.headers.get('Retry-After')) > 0 || res.headers.get('X-RateLimit-Remaining') === '0' || /rate limit/i.test(body?.message || '');
+          if (!res.ok) throw res.status >= 500 || limited ? new ApiError(M('err.network'), { kind: 'http' }) : err;
+          return { data: body, fresh: true, headers: res.headers };
+        });
         // con un 304, lo de la vez anterior: junto a su ETag se guarda solo lo que muestra la salud, no la página entera
         next = fresh ? advisoriesOf(data, headers) : data?.state === 'ok' ? { ...data } : null;
         const kept = this.etags.get('advisories');
@@ -1039,6 +1015,262 @@
       }
       this.data.milestones = next || { state: 'error', at: Date.now() };
       return true;
+    }
+
+    /** Cuánto tarda y cuánto falla el CI de la rama por defecto (ítems 259 y 277, `data.ciTimes`): una consulta de las últimas
+        corridas terminadas (`/actions/runs?branch=…&status=completed`, con ETag), solo cuando el panel de salud lo pide, no más de una cada 15
+        minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise, con token o sin él. Un 403 o un 404 (sin Actions, o
+        un token sin ese permiso) quedan como «sin corridas»: la salud no muestra nada y en esta visita no se vuelve a
+        preguntar. Otro fallo se reintenta en la próxima apertura; la cuota agotada lanza su error y no cambia nada.
+        Devuelve si cambió lo que muestra la salud. */
+    syncCiTimes() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const branch = this.data.repo.defaultBranch;
+      const prev = this.data.ciTimes?.branch === branch ? this.data.ciTimes : null; // otra rama por defecto: lo de la vieja no vale
+      if (!branch || prev?.state === 'none') return Promise.resolve(false);
+      if (this.ciTimesAsk) return this.ciTimesAsk.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll.ciTimes < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll.ciTimes = Date.now();
+      const ask = this.askCiTimes(branch).finally(() => (this.ciTimesAsk = null));
+      this.ciTimesAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askCiTimes(branch) {
+      const key = `ci-times:${branch}`;
+      let next;
+      try {
+        const { data, fresh, headers } = await this.api(`${this.base}/actions/runs?branch=${encodeURIComponent(branch)}&status=completed&exclude_pull_requests=true&per_page=${CI_RUNS_PAGE}`, { cacheKey: key });
+        // con un 304, lo de la vez anterior: junto a su ETag queda solo lo que se cuenta, no la página entera (pesa cientos de kB)
+        next = fresh ? ciTimesOf(data) : data?.state === 'ok' ? { ...data } : null;
+        const kept = this.etags.get(key);
+        if (kept && next && (!fresh || kept.etag === headers?.get?.('ETag'))) kept.data = { ...next };
+        else this.etags.delete(key);
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 403) next = { state: 'none' };
+      }
+      this.data.ciTimes = { ...(next || { state: 'error', at: Date.now() }), branch };
+      return true;
+    }
+
+    /** El perfil de comunidad del repo (ítem 262, `data.community`): una consulta (`/community/profile`), solo cuando el panel de
+        salud lo pide, no más de una cada 15 minutos y nunca dos a la vez. Solo de un repo que GitHub dice público, con token o sin
+        él: en uno privado nadie de afuera va a contribuir, y el perfil de un fork GitHub no lo da. Un 403 o un 404 quedan como «sin
+        perfil»: la salud no muestra nada y en esta visita no se vuelve a preguntar. Otro fallo se reintenta en la próxima
+        apertura; la cuota agotada lanza su error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
+    syncCommunity() {
+      const prev = this.data.community;
+      if ((this.host && this.host !== 'github') || this.data.repo.private !== false || this.data.repo.fork || prev?.state === 'none') return Promise.resolve(false);
+      if (this.communityAsk) return this.communityAsk.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll.community < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll.community = Date.now();
+      const ask = this.askCommunity().finally(() => (this.communityAsk = null));
+      this.communityAsk = ask.catch(() => {});
+      return ask;
+    }
+
+    async askCommunity() {
+      let next;
+      try {
+        next = communityOf((await this.api(`${this.base}/community/profile`)).data);
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        if (err?.kind === 'notfound' || err?.status === 404 || err?.status === 403) next = { state: 'none' };
+      }
+      this.data.community = next || { state: 'error', at: Date.now() };
+      return true;
+    }
+
+    /** Una consulta REST que solo pide el panel de salud, guardada en `data[key]`: no más de una cada 15 minutos y nunca dos a la
+        vez. `read` pasa la respuesta a lo que se muestra, o a null si no se entiende. Un 403, un 404 o un 410 (los
+        issues desactivados) quedan como «no hay» y en esta visita no se vuelve a preguntar; otro fallo se dice y se reintenta en la próxima apertura; la cuota agotada lanza su
+        error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
+    askForHealth(key, path, read, base = this.base) {
+      const prev = this.data[key];
+      if (prev?.state === 'none') return Promise.resolve(false);
+      const going = this.healthAsks.get(key);
+      if (going) return going.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll[key] < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll[key] = Date.now();
+      const ask = (async () => {
+        let next;
+        try {
+          const { data, headers } = await this.api(`${base}${path}`);
+          next = await read(data, headers);
+        } catch (err) {
+          if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+          if (err?.kind === 'notfound' || [403, 404, 410, 422].includes(err?.status)) next = { state: 'none' };
+        }
+        this.data[key] = next || { state: 'error', at: Date.now() };
+        return true;
+      })().finally(() => this.healthAsks.delete(key));
+      this.healthAsks.set(key, ask.catch(() => {}));
+      return ask;
+    }
+
+    /** Los lenguajes del repo (ítem 271, `data.languages`), al abrir la salud. De GitHub, y de GitLab con la misma ruta
+        (ítem 295), que da la parte de cada uno en vez de sus bytes y solo de los 5 que más pesan
+        (`whole`: el total es 100, no la suma de lo que llega); las demás fuentes que heredan de esta no lo piden. */
+    syncLanguages() {
+      if (this.host && !['github', 'gitlab'].includes(this.host)) return Promise.resolve(false);
+      return this.askForHealth('languages', '/languages', this.host !== 'gitlab' ? languagesOf : (body) => {
+        const got = languagesOf(body);
+        return got && { ...got, whole: 100 };
+      });
+    }
+
+    /** Los issues para empezar a contribuir (ítem 272, `data.starters`), al abrir la salud. Solo de un repo que GitHub dice
+        público: en uno privado nadie de afuera va a contribuir. */
+    syncStarters() {
+      if ((this.host && this.host !== 'github') || this.data.repo.private !== false) return Promise.resolve(false);
+      return this.askForHealth('starters', `/issues?labels=${encodeURIComponent('good first issue')}&state=open&sort=created&direction=desc&per_page=${STARTERS_PAGE}`, startersOf);
+    }
+
+    /** Los issues abiertos con más 👍 (ítem 315, `data.wanted`), al abrir la salud. En GitHub solo su búsqueda ordena por reacciones: tiene
+        una cuota aparte y chica, así que agotarla es un fallo de esta sección y no corta lo demás; no sigue los renombres, así que va el
+        nombre vigente; y contesta 422 a un repo que el token no puede buscar. GitLab lo ordena en su lista. */
+    syncWanted() {
+      if (this.host === 'gitlab') return this.askForHealth('wanted', `/issues?state=opened&order_by=popularity&sort=desc&per_page=${WANTED_PAGE}`, wantedOf);
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const { owner, name } = this.data.repo;
+      const q = encodeURIComponent(`repo:${owner || this.owner}/${name || this.name} is:issue is:open`);
+      return this.askForHealth('wanted', `/search/issues?q=${q}&sort=${encodeURIComponent('reactions-+1')}&order=desc&per_page=${WANTED_PAGE}`, wantedOf, '').catch((err) => {
+        if (err?.kind !== 'rate') throw err;
+        if (this.data.wanted?.state === 'ok') return false; // la lista de antes sigue sirviendo
+        this.data.wanted = { state: 'error', at: Date.now() };
+        return true;
+      });
+    }
+
+    /** Cuántos commits va este fork por delante y por detrás de la rama por defecto de su original (ítem 318, `data.origin`), al
+        abrir la salud: los cuenta GitHub sobre toda la historia, no sobre lo cargado. `USUARIO:rama` nombra la rama de otro repo de la
+        misma red, así que si los dos son del mismo dueño no hay cómo decir cuál es cuál, y no se pregunta. */
+    syncOrigin() {
+      const { owner, defaultBranch, parent } = this.data.repo;
+      if ((this.host && this.host !== 'github') || !parent || parent.owner.toLowerCase() === (owner || this.owner).toLowerCase()) return Promise.resolve(false);
+      const [from, to] = [`${parent.owner}:${parent.branch}`, `${owner || this.owner}:${defaultBranch}`].map(encodeURIComponent);
+      // la página 2, de un commit: los archivos cambiados solo vienen en la primera (y pueden ser megas)
+      return this.askForHealth('origin', `/compare/${from}...${to}?per_page=1&page=2`, (d) =>
+        Number.isInteger(d?.ahead_by) && Number.isInteger(d?.behind_by) ? { state: 'ok', ahead: d.ahead_by, behind: d.behind_by } : null
+      );
+    }
+
+    /** Cuánto ocupan las cachés de Actions (ítem 328, `data.cache`: `{ bytes, count, limit }`), al abrir la salud. Solo de GitHub. El
+        tope del repo (`limit`, en bytes) pide un token que lea Actions: sin él, o si GitHub no lo da, queda en null. */
+    syncCache() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const size = (n) => Number.isFinite(n) && n >= 0;
+      return this.askForHealth('cache', '/actions/cache/usage', async (d) => {
+        if (!size(d?.active_caches_size_in_bytes) || !size(d.active_caches_count)) return null;
+        let gb = null;
+        if (this.token && d.active_caches_count) {
+          try {
+            gb = (await this.api(`${this.base}/actions/cache/storage-limit`)).data?.max_cache_size_gb;
+          } catch (err) {
+            if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+            if (err?.kind !== 'notfound' && err?.status !== 403) {
+              // un fallo de paso: vale el tope que ya se tenía, y se pregunta otra vez en la próxima apertura
+              gb = (this.data.cache?.limit ?? NaN) / 1024 ** 3;
+              this.lastPoll.cache = 0;
+            }
+          }
+        }
+        return { state: 'ok', bytes: d.active_caches_size_in_bytes, count: d.active_caches_count, limit: Number.isFinite(gb) && gb > 0 ? gb * 1024 ** 3 : null };
+      });
+    }
+
+    /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */
+    syncWaiting() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('waiting', `/actions/runs?status=waiting&per_page=${WAITING_PAGE}`, waitingOf);
+    }
+
+    /** Cuánto espera quien abre un issue (ítem 322, `data.replies`), al abrir la salud: los 100 últimos issues y los 100 últimos comentarios
+        del repo, dos consultas. Solo de GitHub y con token: sin él son dos de las 60 de la hora. */
+    syncReplies() {
+      if ((this.host && this.host !== 'github') || !this.token) return Promise.resolve(false);
+      const last = `sort=created&direction=desc&per_page=${REPLY_PAGE}`;
+      return this.askForHealth('replies', `/issues/comments?${last}`, async (comments, headers) => {
+        const got = await this.api(`${this.base}/issues?state=all&${last}`);
+        return firstReplies(got.data, comments, { issues: got.headers, comments: headers });
+      });
+    }
+
+    /** Los issues abiertos con sub-issues (ítem 314, `data.parents`), al abrir la salud: de los 100 movidos hace menos, que ya
+        dicen cuántos tiene cada uno. Solo de GitHub. */
+    syncParents() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('parents', `/issues?state=open&sort=updated&direction=desc&per_page=${PARENTS_PAGE}`, parentsOf);
+    }
+
+    /** ¿Se puede traer la lista de issues abiertos (ítem 330)? De GitHub y de GitLab. */
+    givesIssueList() {
+      return !this.host || this.host === 'github' || this.host === 'gitlab';
+    }
+
+    /** Los issues abiertos, los movidos hace menos primero, para guardarlos en un archivo: `{ list, more }`. Hasta 5 páginas de 100
+        (2 en GitHub sin token, que son dos de las 60 consultas de la hora). GitHub mete los PRs en la misma lista: no cuentan. `more`: quedaron
+        otros sin pedir. Si la primera página falla, lanza su error; si falla otra, vuelve lo que ya llegó. */
+    async openIssueList() {
+      const lab = this.host === 'gitlab';
+      const pages = this.token || lab ? 5 : 2;
+      const query = lab ? 'state=opened&order_by=updated_at&sort=desc' : 'state=open&sort=updated&direction=desc';
+      const list = new Map(); // por número: si uno se mueve entre dos páginas, llega dos veces
+      let more = true;
+      for (let page = 1; more && page <= pages; page++) {
+        const { data, headers } = await this.api(`${this.base}/issues?${query}&per_page=100&page=${page}`).catch((err) => {
+          if (err?.status === 410) return { data: [] }; // el repo no usa los issues
+          if (page === 1) throw err;
+          return { data: null };
+        });
+        if (!data && page > 1) break; // `more` sigue en true: el archivo dice que faltan
+        if (!Array.isArray(data)) throw new Error('la lista de issues no se entiende');
+        const link = headers?.get?.('Link');
+        more = link ? /\brel="next"/.test(link) : data.length >= 100;
+        const who = (u) => u?.login || u?.username || '';
+        for (const i of data) {
+          const n = lab ? i?.iid : i?.number;
+          if (!Number.isInteger(n) || i.pull_request || list.has(n)) continue;
+          list.set(n, {
+            number: n,
+            title: String(i.title || ''),
+            author: who(i.user || i.author),
+            labels: (Array.isArray(i.labels) ? i.labels : []).map((l) => String(l?.name ?? l ?? '')).filter(Boolean),
+            assignees: (Array.isArray(i.assignees) ? i.assignees : []).map(who).filter(Boolean),
+            milestone: i.milestone?.title,
+            comments: lab ? i.user_notes_count : i.comments,
+            up: lab ? i.upvotes : i.reactions?.['+1'],
+            created: Date.parse(i.created_at),
+            updated: Date.parse(i.updated_at),
+            url: `${this.data.repo.url}/${lab ? '-/' : ''}issues/${n}`,
+          });
+        }
+      }
+      return { list: [...list.values()], more };
+    }
+
+    /** Los sub-issues del issue `n` (`data['subs:n']`), cuando alguien abre su fila. */
+    syncSubs(n) {
+      if ((this.host && this.host !== 'github') || !Number.isInteger(n) || n < 1) return Promise.resolve(false);
+      return this.askForHealth(`subs:${n}`, `/issues/${n}/sub_issues?per_page=100`, subsOf(`${this.owner}/${this.name}`));
+    }
+
+    /** Las descargas de los últimos releases (ítem 281, `data.downloads`), al abrir la salud. Solo de GitHub. */
+    syncDownloads() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('downloads', `/releases?per_page=${DOWNLOADS_PAGE}`, downloadsOf);
+    }
+
+    /** Las visitas, los clones y de dónde llegan (ítem 288, `data.views`, `data.clones` y `data.referrers`), al abrir la salud.
+        Solo de GitHub y con token: los ve quien puede escribir en el repo. Primero las visitas: si el token no puede leerlas,
+        lo demás no se pide. */
+    async syncTraffic() {
+      if ((this.host && this.host !== 'github') || !this.token) return false;
+      const ran = await this.askForHealth('views', '/traffic/views', trafficOf('views'));
+      if (this.data.views?.state !== 'ok') return ran;
+      const rest = await Promise.all([this.askForHealth('clones', '/traffic/clones', trafficOf('clones')), this.askForHealth('referrers', '/traffic/popular/referrers', referrersOf)]);
+      return ran || rest.some(Boolean);
     }
 
     /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con
@@ -1195,6 +1427,9 @@
         defaultBranch: repo.default_branch,
         url: repo.html_url,
         private: !!repo.private,
+        fork: !!repo.fork,
+        // el repo del que salió este fork (ítem 318); si se borró o el token no lo ve, no viene
+        parent: repo.parent?.owner?.login && repo.parent.default_branch ? { owner: repo.parent.owner.login, name: repo.parent.name, branch: repo.parent.default_branch } : null,
         description: repo.description || '',
         openItems: Number.isFinite(repo.open_issues_count) ? repo.open_issues_count : null, // issues y PRs abiertos juntos (así lo cuenta GitHub)
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
@@ -1274,6 +1509,101 @@
       return { files, truncated: /rel="next"/.test(headers?.get?.('Link') || '') };
     }
 
+    /** ¿Se puede guardar este commit como parche (ítem 323)? Solo en GitHub (ver givesAhead) y no uno de fusión: GitHub da los
+        commits que trajo, uno tras otro, y no lo que cambió la fusión. */
+    givesPatch(sha) {
+      const c = this.data.commits.get(sha);
+      return (!this.host || this.host === 'github') && !!c && (c.parents || []).length < 2;
+    }
+
+    /** Un commit como el parche que entiende `git am`, con su autor, su fecha y su mensaje: una consulta, solo al pedirlo.
+        En bytes: un archivo que no está en UTF-8 se rompería al pasar por texto, y el parche ya no aplicaría. */
+    async commitPatch(sha) {
+      const headers = { Accept: 'application/vnd.github.patch' };
+      if (this.token) headers.Authorization = `Bearer ${this.token}`;
+      const { res, body } = await this.request(`${this.ep.api}${this.base}/commits/${encodeURIComponent(sha)}`, { headers, cache: 'no-store', bytes: true });
+      const text = () => new TextDecoder().decode(body?.subarray(0, 4096));
+      this.readRate(res);
+      this.cost++;
+      if (!res.ok) {
+        let said = null;
+        try {
+          said = JSON.parse(text()); // el error sí viene como JSON
+        } catch {
+          /* o como una página de error: queda su código */
+        }
+        throw this.toError(res, said);
+      }
+      if (!/^From [0-9a-f]{40,64} /.test(text())) throw new ApiError(M(this.term('err.network')), { kind: 'network' });
+      return body;
+    }
+
+    /** ¿Se puede contar esta rama frente a la de por defecto (ítem 260)? Solo en GitHub y con las dos ya cargadas: las fuentes
+        que heredan de esta no tienen ese `/compare`, y la de una carpeta local mandaría sus SHA a GitHub. */
+    givesAhead(name) {
+      const { repo, branches } = this.data;
+      const own = !this.host || this.host === 'github' || this.askAhead !== GitHubSource.prototype.askAhead; // o trae su propia consulta
+      return own && name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
+    }
+
+    /** Cuántos commits va la rama por delante y por detrás de la rama por defecto, contados por GitHub sobre toda la
+        historia y no solo lo cargado (ítem 260): `{ base, ahead, behind }`, o null en la propia rama por defecto o si
+        falta alguna de las dos. Una consulta, solo al abrir la ficha de la rama; la respuesta sirve mientras ninguna de
+        las dos se mueva (la clave son sus dos puntas). Un fallo no se guarda, salvo el 404: esas dos puntas no se pueden
+        comparar (historias sin nada en común) y volver a preguntar gastaría la cuota en lo mismo. Con la cuota agotada
+        no se pregunta hasta que se renueve. */
+    async aheadBehind(name) {
+      if (!this.givesAhead(name)) return null;
+      const base = this.data.repo.defaultBranch;
+      const from = this.data.branches.get(base).sha;
+      const to = this.data.branches.get(name).sha;
+      const key = `${from}...${to}`;
+      this.aheads ??= new Map();
+      if (!this.aheads.has(key)) {
+        if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) throw new Error('sin cuota para /compare');
+        const p = this.askAhead(from, to).then((n) => ({ base, ...n }));
+        this.aheads.set(key, p);
+        p.catch((e) => e?.status === 404 || this.aheads.delete(key));
+        if (this.aheads.size > 200) this.aheads.delete(this.aheads.keys().next().value);
+      }
+      return this.aheads.get(key);
+    }
+
+    /** La consulta de aheadBehind: cuántos commits tiene `to` que no están en `from` (`ahead`) y al revés (`behind`). */
+    async askAhead(from, to) {
+      // la página 2, de un commit: los archivos cambiados, con sus tramos, solo vienen en la primera (y pueden ser megas)
+      const { data } = await this.api(`${this.base}/compare/${from}...${to}?per_page=1&page=2`);
+      if (!Number.isInteger(data?.ahead_by) || !Number.isInteger(data?.behind_by)) throw new Error('/compare sin ahead_by ni behind_by');
+      return { ahead: data.ahead_by, behind: data.behind_by };
+    }
+
+    /** ¿Se puede preguntar qué reglas protegen esta rama (ítem 261)? Solo la de por defecto y solo en GitHub: ver givesAhead. */
+    givesRules(name) {
+      const { repo, branches } = this.data;
+      return (!this.host || this.host === 'github') && name === repo.defaultBranch && branches.has(name);
+    }
+
+    /** Las reglas activas (rulesets) de una rama, en lo que la ficha dice en palabras: `[{ rule, n? , names? }]`, vacía si
+        no hay ninguna. Una consulta al abrir la ficha de la rama por defecto, que vale 15 minutos; sin permiso (403: en un
+        repo privado de un plan que no las tiene) o sin la API (404 en un GitHub Enterprise viejo) no hay nada que decir y
+        también queda guardado. Los demás fallos no se guardan. Si dos rulesets piden lo mismo, vale lo más exigente. */
+    async branchRules(name) {
+      if (!this.givesRules(name)) return [];
+      if (this.rulesAsk?.name === name && Date.now() - this.rulesAsk.at < 15 * 60000) return this.rulesAsk.list;
+      if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) return [];
+      const ask = { name, at: Date.now() };
+      ask.list = this.api(`${this.base}/rules/branches/${encodeURIComponent(name)}?per_page=100`).then(
+        ({ data }) => branchRuleList(data),
+        (e) => {
+          if (e?.kind !== 'rate' && [403, 404].includes(e?.status)) return [];
+          if (this.rulesAsk === ask) this.rulesAsk = null;
+          throw e;
+        },
+      );
+      this.rulesAsk = ask;
+      return ask.list;
+    }
+
     /** La descripción de un PR y sus últimos comentarios (los de la conversación, no los de revisión): hasta dos
         consultas, y solo al pedir la vista del PR desde la ficha de su rama. */
     async prDetail(number) {
@@ -1285,6 +1615,7 @@
       return {
         number: n,
         body: pr?.body || '',
+        size: U.prSize(pr?.additions, pr?.deletions, pr?.changed_files), // por REST, el tamaño llega con la vista del PR (ítem 254)
         total,
         comments: list.slice(-5).map((c) => ({
           user: { login: c.user?.login, name: c.user?.login, avatar: c.user?.avatar_url },
@@ -1316,8 +1647,8 @@
     }
 
     /** `{ sig }` para sumarle a un commit su firma (ítem 230), o nada: solo GitHub (y GitHub Enterprise) la da así. Las
-        fuentes que heredan de esta pasan su commit por `addCommit`, y la de Codeberg y Forgejo trae su propio
-        `verification` (con otros motivos, en texto libre): ninguna dice la firma hasta que la lea a su manera. */
+        fuentes que heredan de esta pasan su commit por `addCommit`; la de Codeberg y Forgejo lee ahí su propio
+        `verification` (con otros motivos, ítem 247), y las demás no dicen la firma. */
     signed(sig) {
       return sig && (!this.host || this.host === 'github') ? { sig } : {};
     }
@@ -1399,6 +1730,20 @@
     restBudget() {
       const left = (this.rate?.remaining ?? 60) - (this.token ? 100 : 12);
       return Math.max(0, Math.floor(Math.min(this.token ? 60 : 12, left) / Math.max(1, this.share || 1)));
+    }
+
+    /** Si, sin token, queda tan poca cuota de esta hora que abrir la salud (hasta unas 25 consultas) dejaría al grafo sin las
+        suyas: cuántas quedan, o null si alcanza. */
+    healthLow(now = Date.now()) {
+      if (this.token || (this.host && this.host !== 'github') || !this.rate) return null;
+      return this.rate.remaining < HEALTH_RESERVE && this.rate.reset * 1000 > now ? this.rate.remaining : null;
+    }
+
+    /** Lo mismo, si además lo de la salud (`healthAt`) no se pidió todavía en esta hora: falta algo y hay que decirlo. */
+    healthTight(now = Date.now()) {
+      const left = this.healthLow(now);
+      // un minuto de margen: si lo pedido abrió la hora nueva, `healthAt` es de un poco antes de que empezara
+      return left === null || (this.healthAt || 0) >= this.rate.reset * 1000 - 3660000 ? null : left;
     }
 
     canLoad() {
@@ -1526,6 +1871,8 @@
       const listing = this.listing;
       const first = names.slice(0, PAGE);
       // con la entrada de cada PR en la cola de fusión (ítem 231), salvo en un GitHub Enterprise cuyo esquema no la tiene
+      const closes = !(Date.now() - (this.lastPoll.closes || 0) < CLOSES_EVERY);
+      if (closes) this.lastPoll.closes = Date.now(); // también si falla: el ciclo siguiente va sin ellos
       const query = () => `query($owner: String!, $name: String!${listing ? ', $q: String, $after: String' : ''}) {
         rateLimit { cost remaining limit resetAt }
         repository(owner: $owner, name: $name) {
@@ -1534,30 +1881,31 @@
           ${listing ? `page: ${this.refsPage()}` : ''}
           pullRequests(states: OPEN, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
             totalCount
-            nodes { number title isDraft reviewDecision url headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.noQueue ? '' : ' ' + GQL_QUEUE} }
+            nodes { number title isDraft reviewDecision mergeable url additions deletions changedFiles headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.missing.has('mergeQueueEntry') ? '' : ' ' + GQL_QUEUE}${closes && !this.missing.has('closingIssuesReferences') ? ' ' + GQL_CLOSES : ''} }
           }
           ${aliases(first)}
         }
       }`;
       const vars = listing ? { q: this.filter || null, after: listing.after } : {};
       let data;
-      try {
-        data = await this.gql(query(), vars);
-      } catch (err) {
-        // un GitHub Enterprise viejo no conoce el campo y rechaza la consulta entera: se repite sin él, una vez por fuente
-        if (err.kind === 'graphql' && !this.noQueue && /\bmergeQueueEntry\b/.test(err.detail || '')) {
-          this.noQueue = true;
-          data = await this.gql(query(), vars).catch((e) => {
-            if (listing?.after && e.kind === 'graphql') this.listing = null;
-            throw e;
-          });
-        } else {
-          if (listing?.after && err.kind === 'graphql') this.listing = null; // un cursor vencido no traba el ciclo: se vuelve a listar
-          throw err;
+      while (!data) {
+        try {
+          data = (await this.gql(query(), vars)) || {};
+        } catch (err) {
+          // un GitHub Enterprise viejo no conoce un campo y rechaza la consulta entera: se repite sin él, una vez por campo y fuente
+          const field = err.kind === 'graphql' && GQL_OPTIONAL.find((f) => !this.missing.has(f) && new RegExp(`\\b${f}\\b`).test(err.detail || ''));
+          if (!field) {
+            if (listing?.after && err.kind === 'graphql') this.listing = null; // un cursor vencido no traba el ciclo: se vuelve a listar
+            throw err;
+          }
+          this.missing.add(field);
         }
       }
       const repo = data?.repository;
       if (!repo) throw this.notFound();
+      // un repo sin ningún commit: GraphQL responde 200 sin rama por defecto y sin ramas (REST, el 409 de abajo); los dos
+      // dicen «Repo vacío» y se reintenta con calma hasta el primer push
+      if (!repo.defaultBranchRef && repo.all?.totalCount === 0) throw this.empty();
 
       const def = repo.defaultBranchRef?.name || def0;
       this.data.repo.defaultBranch = def;
@@ -1638,7 +1986,10 @@
         b.sha = e.sha;
         if (quiet) continue;
         b.movedAt = now;
-        const a = await this.branchMoved(name, from, e.sha);
+        const a = await this.branchMoved(name, from, e.sha).catch((err) => {
+          b.sha = from; // el ciclo se corta aquí: el próximo la vuelve a ver moverse
+          throw err;
+        });
         if (a) acts.push(a);
       }
       for (const name of arrived) {
@@ -1655,6 +2006,7 @@
       const prs = repo.pullRequests || { totalCount: 0, nodes: [] }; // null si el token no tiene permiso de PRs
       this.data.pullsUnknown = !repo.pullRequests; // sin permiso no se sabe qué ramas tienen PR (js/textview.js: «sin PR abierto»)
       const at = Date.now();
+      const was = (p) => this.data.pulls.get(p.number);
       const pulls = prs.nodes.map((p) => ({
         number: p.number,
         title: p.title || '',
@@ -1670,6 +2022,10 @@
         createdAt: Date.parse(p.createdAt) || Date.now(),
         ci: ciState(p.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state),
         queue: queueOf(p.mergeQueueEntry, at), // su lugar en la cola de fusión, o null fuera de ella (ítem 231)
+        // ¿choca con su base (ítem 268)? Mientras GitHub lo calcula (UNKNOWN: tras cada push a la base), vale lo último que dijo, si la base es la misma
+        conflict: p.mergeable === 'CONFLICTING' || (p.mergeable !== 'MERGEABLE' && !!was(p)?.conflict && was(p).base === p.baseRefName),
+        closes: closes ? closesOf(p.closingIssuesReferences, `${this.owner}/${this.name}`, this.ep.web) : was(p)?.closes || null, // qué issues cierra (ítem 283); entre consultas vale lo último que dijo
+        size: U.prSize(p.additions, p.deletions, p.changedFiles), // líneas sumadas y quitadas, y archivos (ítem 254)
       }));
       await this.applyPulls(acts, quiet, pulls, prs.totalCount);
       this.lastPoll.pulls = Date.now();
@@ -1688,7 +2044,7 @@
           detail: this.data.commits.get(sha)?.message ? U.firstLine(this.data.commits.get(sha).message) : '',
           branch: name,
           sha,
-          url: `${this.ep.web}/${this.owner}/${this.name}/commits/${encodeURIComponent(name)}`,
+          url: this.link ? this.link('commits', name) : `${this.ep.web}/${this.owner}/${this.name}/commits/${encodeURIComponent(name)}`, // cada servicio, con su dirección
         }),
       );
     }
@@ -1845,6 +2201,7 @@
         nuevas, movidas y borradas, con sus actividades. Las que aún no tienen su historia esperan
         turno (fillBacklog). */
     async applyBranchList(acts, quiet, remote) {
+      if (!remote.size && !this.data.loaded) throw this.empty(); // un repo recién creado: «Repo vacío», y se mira de nuevo con calma
       this.data.totalBranches = remote.size;
       this.data.matchingBranches = this.filter ? [...remote.keys()].filter((n) => U.matches(n, this.filter)).length : null;
       const { branches: tracked, commits } = this.data;
@@ -1880,23 +2237,36 @@
         if (!quiet && prev.size && (!before || before.sha !== e.sha)) changed.push([name, before?.sha || null]);
       }
       if (!changed.length) return;
-      await this.ensureHistory(changed.map(([name]) => known.get(name).sha));
-      for (const [name, from] of changed) {
-        const e = known.get(name);
-        if (!commits.has(e.sha)) {
-          e.miss = e.sha;
-          continue;
+      const waiting = new Map(changed);
+      try {
+        await this.ensureHistory(changed.map(([name]) => known.get(name).sha));
+        for (const [name, from] of changed) {
+          const e = known.get(name);
+          if (!commits.has(e.sha)) {
+            e.miss = e.sha;
+            waiting.delete(name);
+            continue;
+          }
+          let b = tracked.get(name);
+          if (b) b.sha = e.sha;
+          else b = this.admit(name, e);
+          if (!quiet) {
+            b.movedAt = Date.now();
+            const a = from ? await this.branchMoved(name, from, e.sha) : this.branchCreated(name, e.sha);
+            if (a) acts.push(a);
+          }
+          waiting.delete(name);
         }
-        let b = tracked.get(name);
-        if (b) b.sha = e.sha;
-        else b = this.admit(name, e);
-        if (quiet) continue;
-        b.movedAt = Date.now();
-        if (!from) acts.push(this.branchCreated(name, e.sha));
-        else {
-          const a = await this.branchMoved(name, from, e.sha);
-          if (a) acts.push(a);
+      } catch (err) {
+        // el ciclo se corta aquí: las que no alcanzaron a notarse quedan como estaban, y el próximo las vuelve a ver
+        for (const [name, from] of waiting) {
+          const b = tracked.get(name);
+          if (b && from && commits.has(from)) b.sha = from;
+          else if (b) tracked.delete(name);
+          if (from) remote.set(name, { ...remote.get(name), sha: from });
+          else remote.delete(name);
         }
+        throw err;
       }
     }
 
@@ -1984,19 +2354,23 @@
       const def = this.data.repo.defaultBranch;
       const heads = [...this.data.branches.values()].sort((a, b) => (b.name === def) - (a.name === def)).slice(0, 5);
       for (const b of heads) {
-        const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(b.sha)}&path=${encodeURIComponent(clean)}&per_page=100`, { allow: [404, 409, 422] });
-        for (const c of data || []) if (this.data.commits.has(c.sha)) out.add(c.sha);
+        for (const c of await this.askPath(b.sha, clean, 100)) if (this.data.commits.has(c.sha)) out.add(c.sha);
       }
       return out;
     }
 
-    /** Los últimos commits que tocaron `path` hasta `sha` (el primero, el propio `sha` si lo cambió): una consulta
-        `/commits?sha=&path=`. Devuelve [{ sha, author, date, message }], sin líneas (eso es otra entrega). */
+    /** Los últimos commits que tocaron `path` hasta `sha` (el primero, el propio `sha` si lo cambió), con una
+        consulta. Devuelve [{ sha, author, date, message }], sin líneas (eso es otra entrega). */
     async fileLog(path, sha, n = 8) {
       const clean = String(path || '').trim().replace(/^\/+|\/+$/g, '');
-      if (!clean || !sha) return [];
-      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&path=${encodeURIComponent(clean)}&per_page=${n}`, { allow: [404, 409, 422] });
-      return (data || []).slice(0, n).map((c) => ({
+      return clean && sha ? (await this.askPath(sha, clean, n)).slice(0, n) : [];
+    }
+
+    /** Hasta `n` commits, desde `sha` hacia atrás, que tocaron la ruta `path`: [{ sha, author, date, message }]. Es la única
+        consulta de `commitsByPath` y `fileLog`: cada servicio trae la suya. */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&path=${encodeURIComponent(path)}&per_page=${n}`, { allow: [404, 409, 422] });
+      return (data || []).map((c) => ({
         sha: c.sha,
         author: c.commit?.author?.name || c.author?.login || '',
         date: Date.parse(c.commit?.committer?.date || c.commit?.author?.date) || 0,
@@ -2164,15 +2538,17 @@
 
     /** Si GitHub no alcanza a resolver la consulta (demasiado pesada), se parte en dos, hasta dos veces. */
     async historyQuery(chunk, added, tries = 2) {
-      const query = `query($owner: String!, $name: String!) {
+      // los sha salen de lo que contestó la API: van como variables, no pegados al texto, para que no puedan cambiar la consulta
+      const oids = Object.fromEntries(chunk.map((j, i) => [`o${i}`, j.from]));
+      const query = `query($owner: String!, $name: String!${chunk.map((j, i) => `, $o${i}: GitObjectID!`).join('')}) {
         rateLimit { cost remaining limit resetAt }
         repository(owner: $owner, name: $name) {
-          ${chunk.map((j, i) => `h${i}: object(oid: "${j.from}") { ... on Commit { history(first: ${j.n}) { nodes { ${GQL_COMMIT} } } } }`).join('\n')}
+          ${chunk.map((j, i) => `h${i}: object(oid: $o${i}) { ... on Commit { history(first: ${j.n}) { nodes { ${GQL_COMMIT} } } } }`).join('\n')}
         }
       }`;
       let data;
       try {
-        data = await this.gql(query);
+        data = await this.gql(query, oids);
       } catch (err) {
         const heavy = err.kind === 'graphql' || err.status === 502 || err.status === 504;
         if (!heavy) throw err;
@@ -2223,6 +2599,8 @@
         url: c.url || `${this.data.repo.url}/commit/${c.oid}`,
         // el cuerpo no se guarda (solo el titular): de él sale el agente, si lo firma uno (Co-Authored-By, sesión)
         ...agentOf({ name: c.author?.name, login: c.author?.user?.login, email: c.author?.email }, c.messageBody ? `${c.messageHeadline || ''}\n\n${c.messageBody}` : c.messageHeadline),
+        // y si dice que rompe la compatibilidad (el pie de Conventional Commits), para la salud del repo
+        ...(/^BREAKING[ -]CHANGE: /m.test(c.messageBody || '') ? { breaking: true } : {}),
         ...this.signed(sigOf(c)),
       });
       this.kids = null;
@@ -2406,6 +2784,9 @@
       const next = new Map(list.map((p) => [p.number, p]));
       this.data.totalPulls = total ?? next.size;
       if (!quiet) {
+        // antes de notar nada: si esta consulta corta el ciclo, el próximo vuelve a ver los mismos PRs y saldrían dos veces
+        const gone = [...this.data.pulls.values()].filter((p) => !next.has(p.number)).slice(0, 20);
+        const states = gone.length ? await this.pullStates(gone.map((p) => p.number)) : new Map();
         const since = (this.lastOk || Date.now()) - 180000;
         for (const [n, pr] of next) {
           if (this.data.pulls.has(n) || pr.createdAt < since) continue; // solo entró a la página, no es nuevo
@@ -2421,8 +2802,6 @@
             }),
           );
         }
-        const gone = [...this.data.pulls.values()].filter((p) => !next.has(p.number)).slice(0, 20);
-        const states = gone.length ? await this.pullStates(gone.map((p) => p.number)) : new Map();
         for (const pr of gone) {
           const s = states.get(pr.number);
           if (!s || s.state === 'open') continue; // sigue abierto, solo salió de la página
@@ -2508,6 +2887,7 @@
       const pi = Number(res.headers?.get('X-Poll-Interval'));
       if (pi) this.eventsInterval = pi;
       if (!res.fresh && !initial) return;
+      if (initial) this.data.eventsFrom = U.fullPageFrom(res.data, 50);
       await this.enrichPulls((res.data || []).filter((ev) => !this.seenEvents.has(ev.id) && (initial || !this.coveredLive(ev))));
       for (const ev of res.data || []) {
         if (this.seenEvents.has(ev.id)) continue;
@@ -2606,7 +2986,7 @@
     mapEvent(ev) {
       const p = ev.payload || {};
       const repoUrl = this.data.repo.url;
-      const actor = ev.actor ? { login: ev.actor.display_login || ev.actor.login, avatar: ev.actor.avatar_url } : null;
+      const actor = ev.actor ? { login: ev.actor.display_login || ev.actor.login, avatar: ev.actor.avatar_url, ...(/\[bot\]$/i.test(ev.actor.login || '') && { bot: true }) } : null; // el nombre visible de un bot viene sin «[bot]»
       const mk = (kind, fields) => ({ id: 'ev:' + ev.id, kind, actor, time: Date.parse(ev.created_at) || Date.now(), ...fields });
       const pr = p.pull_request || {};
       const prNum = p.number ?? pr.number;
@@ -2741,20 +3121,30 @@
    * token, también sus privados que el token ve); dos para un usuario, que primero se prueba como
    * organización. → [{ owner, name, pushedAt, private }], hasta 100. Con `prefix` (una tarea de GitHub
    * Classroom, `org:curso/tarea-1-*`), solo los de esa lista cuyo nombre empieza así: la misma consulta.
+   * Si la respuesta dice que hay más, la lista lleva `next` (la ruta de la página siguiente, armada aquí y no con la
+   * URL de la respuesta): pasarla como `next` trae esa página con una sola consulta.
    */
-  GitHubSource.ownerRepos = async (owner, { token = '', apiUrl = '', prefix = '' } = {}) => {
+  GitHubSource.ownerRepos = async (owner, { token = '', apiUrl = '', prefix = '', next = '' } = {}) => {
     const src = new GitHubSource({ owner, name: '', token, apiUrl });
     const q = 'sort=pushed&direction=desc&per_page=100';
     const who = encodeURIComponent(owner);
-    let res = await src.api(`/orgs/${who}/repos?${q}&type=all`, { allow: [404] });
+    let path = next || `/orgs/${who}/repos?${q}&type=all`;
+    let res = await src.api(path, { allow: [404] });
     // el usuario del token: /users/{u}/repos da solo sus repos públicos, aunque haya token; /user/repos, también los privados
-    const me = res.status === 404 && token ? await viewerLogin(token, apiUrl).catch(() => '') : '';
-    if (me && me.toLowerCase() === String(owner).toLowerCase()) res = await src.api(`/user/repos?${q}&affiliation=owner`);
-    else if (res.status === 404) res = await src.api(`/users/${who}/repos?${q}&type=owner`, { allow: [404] });
+    if (res.status === 404 && !next) {
+      const me = token ? await viewerLogin(token, apiUrl).catch(() => '') : '';
+      if (me && me.toLowerCase() === String(owner).toLowerCase()) res = await src.api((path = `/user/repos?${q}&affiliation=owner`));
+      else res = await src.api((path = `/users/${who}/repos?${q}&type=owner`), { allow: [404] });
+    }
     if (res.status === 404) throw new ApiError(M('err.ownerNotFound', { owner }), { status: 404, kind: 'notfound' });
-    return (Array.isArray(res.data) ? res.data : [])
+    const list = (Array.isArray(res.data) ? res.data : [])
       .filter((r) => r && r.name && !r.fork && !r.archived && !r.disabled && U.ownerMatch({ prefix }, r.name))
       .map((r) => ({ owner: r.owner?.login || owner, name: r.name, pushedAt: r.pushed_at || null, private: !!r.private }));
+    if (/\brel="next"/.test(res.headers?.get?.('Link') || '')) {
+      const page = Number(path.match(/&page=(\d+)$/)?.[1] || 1);
+      list.next = path.replace(/&page=\d+$/, '') + `&page=${page + 1}`;
+    }
+    return list;
   };
 
   /* Quién es el dueño de cada token (`/user`): una consulta por token y servidor, que se recuerda en memoria (un fallo
@@ -2876,11 +3266,13 @@
 
   GitHubSource.endpoints = endpoints;
   GitHubSource.scorecardOf = scorecardOf;
+  GitHubSource.communityOf = communityOf;
   GitHubSource.sigOf = sigOf;
   GitHubSource.queueOf = queueOf;
   GitHubSource.restSig = restSig;
   GitHubSource.ApiError = ApiError;
   GitHubSource.editError = editError; // para las fuentes que heredan de esta (GitLab, Codeberg)
   GitHubSource.editKey = editKey;
+  GitHubSource.health = { milestonesOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
   GB.GitHubSource = GitHubSource;
 })(window.GB);

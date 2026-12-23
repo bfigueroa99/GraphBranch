@@ -14,7 +14,9 @@
    - Una rama que se movió y cuya cabeza anterior no está cargada se distingue de un force-push con
      dos comparaciones (`compare/a...b` y `compare/b...a`).
    - Los PRs son los de siempre ("#12"); un título que empieza con "WIP:" o "Draft:" es un borrador.
-   - Sin feed de eventos, ni tags, ni despliegues, ni checks: el panel cuenta lo que se ve comparando
+   - El CI de la punta de las ramas sale del estado combinado de su commit (`commits/{sha}/status`),
+     una consulta por rama que se movió y con tope por ciclo.
+   - Sin feed de eventos ni despliegues: el panel cuenta lo que se ve comparando
      ciclos. En el modo galaxias, una rama que no es la principal muestra su árbol, no sus cambios.
    - Sin token: solo repositorios públicos. codeberg.org permite varios cientos de consultas cada
      10 minutos por IP, así que el sondeo va cada POLL_MS. Un repo privado responde 404, como uno
@@ -43,11 +45,28 @@
   };
   const POLL_MS = 20000; // entre ciclos
   const PULLS_MS = 40000; // entre consultas de PRs
+  const MARKS_MS = 15 * 60000; // entre consultas de tags
   const PAGE = 50; // tope del servidor por página
+  const RELEASES = 10; // cada release trae todos sus archivos
+  const STARTER = 'good first issue';
   const MAX_PAGES = 10; // ramas listadas como mucho: 500
   const TREE_PAGES = 20; // páginas del árbol como mucho: 20.000 archivos
   const FIRST_MS = 1500;
   const BATCH_MS = 4000;
+  const CI_MAX = 4; // ramas (por defecto, fijadas, de un PR) cuyo CI se pregunta por ciclo
+  const CI_REST_TOP = 20; // y, además, una por ciclo del resto, entre las 20 primeras del listado
+  const CI_AGAIN_MS = 60000; // cada cuánto se vuelve a preguntar por uno en curso
+  const CI_NONE_MS = 10 * 60000; // un commit sin estados puede recibirlos después: se vuelve a preguntar si es más nuevo que esto
+  const CI_DENIED = 3; // tras tantos 403 o 404 seguidos, el servidor no da los estados
+  const CI_BLANK = 5; // tras tantas ramas sin ningún estado, el repo no tiene CI: queda solo la rama por defecto
+  /** El estado combinado de Forgejo o Gitea en uno de tres; null si el commit no tiene ninguno (llega como `pending`, con
+      `total_count` 0) o si todo se saltó. En Gitea, un aviso (`warning`) cuenta como fallo, y uno saltado, como bueno. */
+  const combined = (s) => {
+    if (!s || !(Number(s.total_count) > 0)) return null;
+    if (s.state === 'success') return 'success';
+    if (s.state === 'failure' || s.state === 'error' || s.state === 'warning') return 'failure';
+    return s.state === 'skipped' ? null : 'pending';
+  };
   const HARD = new Set(['rate', 'network', 'auth', 'aborted']);
   const hard = (err) => HARD.has(err?.kind);
   /** Los textos que nombran a GitHub, cambiados por los de Codeberg o, en un servidor propio, por los del servidor. */
@@ -62,14 +81,38 @@
     'err.timeout': 'err.timeoutForge',
   };
   const segs = (path) => String(path).split('/').map(encodeURIComponent).join('/');
+  /** La firma de un commit (ítem 247), del `verification` de Forgejo y Gitea, en la forma y con los motivos de GitHub
+      (`{ ok: true }` o `{ ok: false, state }`): el suyo llega como una clave de texto (`gpg.error.…`) y, si la firma vale,
+      como el nombre y la llave de quien firmó. undefined si la respuesta no dice nada de la firma. */
+  const SIG_REASONS = {
+    not_signed_commit: 'UNSIGNED',
+    no_gpg_keys_found: 'UNKNOWN_KEY',
+    no_committer_account: 'NO_USER',
+    probable_bad_signature: 'INVALID',
+    probable_bad_default_signature: 'INVALID',
+    extract_sign: 'MALFORMED_SIG',
+    generate_hash: 'MALFORMED_SIG',
+    failed_retrieval_gpg_keys: 'GPGVERIFY_UNAVAILABLE',
+    x509_verification_disabled: 'UNKNOWN_SIG_TYPE',
+    x509_untrusted_certificate: 'BAD_CERT',
+    x509_email_mismatch: 'BAD_EMAIL',
+  };
+  const sigOf = (v) => {
+    if (!v || typeof v !== 'object' || typeof v.verified !== 'boolean') return undefined;
+    if (v.verified) return { ok: true };
+    const why = String(v.reason || '').replace(/^gpg\.error\./, '');
+    // sin firma, un servidor puede dar igual el motivo de la cuenta: manda que no haya firma
+    if (!v.signature) return { ok: false, state: 'UNSIGNED' };
+    return { ok: false, state: Object.hasOwn(SIG_REASONS, why) ? SIG_REASONS[why] : 'INVALID' };
+  };
   const DRAFT = /^\s*(?:\[wip\]|wip:|draft:|\[draft\])/i;
 
   class CodebergSource extends GB.GitHubSource {
     /** `webUrl` vacío es codeberg.org; con la dirección de un Forgejo/Gitea propio (?forge=, --forge-url=), ese servidor. Sin token en ningún caso.
         `token`: el de Codeberg; no va en `this.token` (el de GitHub) y solo se usa contra codeberg.org.
         `serverToken`: el del servidor propio; solo se usa con `webUrl` válida, y es el único que ese servidor recibe. */
-    constructor({ owner, name, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false, serverToken = '' }) {
-      super({ owner, name, token: '', depth, filter, pins });
+    constructor({ owner, name, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false, serverToken = '', marks = true }) {
+      super({ owner, name, token: '', depth, filter, pins, marks });
       const own = !!webUrl && !!endpoints(webUrl); // una dirección que no sea https no se usa: queda codeberg.org
       this.codebergToken = own ? String(serverToken || '') : token;
       this.ep = (own && endpoints(webUrl)) || endpoints('');
@@ -80,6 +123,10 @@
       this.data.repo.url = `${this.ep.web}/${segs(owner)}/${segs(name)}`;
       this.data.repo.host = this.host;
       this.prevHead = new Map(); // cabeza nueva -> la anterior de esa rama
+      this.ciAt = new Map(); // rama -> cuándo se preguntó por su CI la última vez
+      this.ciOf = new Map(); // rama -> el commit del que es la marca que se ve
+      this.ciBlank = new Set(); // commits sin ningún estado; null en cuanto se vio uno
+      this.ciDenied = 0; // respuestas 403 o 404 seguidas
     }
 
     get base() {
@@ -132,7 +179,7 @@
     }
 
     due(name) {
-      const period = { pulls: PULLS_MS }[name];
+      const period = { pulls: PULLS_MS, marks: MARKS_MS }[name];
       return !!period && Date.now() - (this.lastPoll[name] || 0) >= period - 500;
     }
 
@@ -156,7 +203,7 @@
       this.cost = 0;
       this.bulkCost = 0;
       this.calm = false;
-      const acts = [];
+      const acts = (this.acts = []);
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
@@ -164,14 +211,64 @@
       if (reseed !== this.reseeded) this.prune();
       await this.syncBranchList(acts, quiet);
       if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
+      if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       const before = this.cost;
       await this.fillBacklog(deadline);
       this.bulkCost += this.cost - before;
+      await this.syncCiForge(acts, quiet);
       this.data.mode = this.mode;
       this.reseeded = reseed;
       this.gc();
       this.countPending();
       return acts;
+    }
+
+    /** El CI de la cabeza de la rama por defecto, las fijadas, las de un PR abierto y, de a una por ciclo, las demás (ítem
+        233), en el mismo `data.ci` que usa GitHub. Una rama quieta no se vuelve a preguntar; una con su CI en curso, cada
+        CI_AGAIN_MS. Van primero las que hace más que no se preguntan, así una que no termina no deja sin turno a las demás.
+        Los repos del mismo servidor se reparten las consultas (`share`). Un servidor que no da los estados (varios 403 o
+        404 seguidos) no se vuelve a preguntar, y ningún otro fallo corta el ciclo, que ya juntó sus avisos. */
+    async syncCiForge(acts, quiet) {
+      if (this.noCi) return;
+      const { branches, pulls, repo, commits } = this.data;
+      const heads = [...pulls.values()].filter((p) => p.sameRepo !== false).map((p) => p.head);
+      const first = new Set([repo.defaultBranch, ...this.pins, ...heads]);
+      const rest = [...branches.keys()].filter((n) => !first.has(n)).filter((n, i) => i < CI_REST_TOP || this.ciOf.has(n));
+      const now = Date.now();
+      const due = (name) => {
+        const sha = branches.get(name)?.sha;
+        return sha && this.ciSha.get(name) !== sha && (this.ciAt.get(name)?.sha !== sha || now - this.ciAt.get(name).at >= CI_AGAIN_MS);
+      };
+      // la marca es del commit que ya no está en la punta: se quita hasta saber la del nuevo
+      for (const [name, sha] of this.ciOf) if (branches.get(name)?.sha !== sha) (this.ciOf.delete(name), this.data.ci.delete(name));
+      const at = (name) => (this.ciAt.get(name)?.sha === branches.get(name).sha ? this.ciAt.get(name).at : 0);
+      const turn = (names) => [...names].filter(due).sort((a, b) => at(a) - at(b));
+      const max = Math.max(1, Math.floor(CI_MAX / Math.max(1, this.share || 1)));
+      const ask = this.ciBlank && this.ciBlank.size >= CI_BLANK ? [repo.defaultBranch].filter(due) : [...turn(first).slice(0, max), ...turn(rest).slice(0, 1)].slice(0, max + (max === CI_MAX ? 1 : 0));
+      for (const name of ask) {
+        const sha = branches.get(name).sha;
+        let data;
+        try {
+          ({ data } = await this.api(`${this.base}/commits/${encodeURIComponent(sha)}/status`, { allow: [403, 404] }));
+        } catch {
+          this.ciAt.set(name, { sha, at: now }); // su turno pasa: que no trabe a las demás
+          return;
+        }
+        if (!data) {
+          this.ciAt.set(name, { sha, at: now });
+          this.noCi = ++this.ciDenied >= CI_DENIED;
+          return;
+        }
+        this.ciDenied = 0;
+        const state = combined(data);
+        const some = Number(data.total_count) > 0;
+        if (some) this.ciBlank = null;
+        else this.ciBlank?.add(sha);
+        this.ciAt.set(name, { sha, at: now });
+        if (state !== 'pending' && (some || now - (commits.get(sha)?.date || 0) > CI_NONE_MS)) this.ciSha.set(name, sha);
+        this.setCi(name, state, acts, quiet);
+        if (state) this.ciOf.set(name, sha);
+      }
     }
 
     async loadRepo() {
@@ -216,7 +313,7 @@
     /* ---------- commits ---------- */
 
     async fetchBranch(sha) {
-      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&limit=${Math.min(PAGE, this.depth)}&stat=false&verification=false&files=false`, {
+      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&limit=${Math.min(PAGE, this.depth)}&stat=false&files=false`, {
         allow: [404, 409, 422],
       });
       for (const c of data || []) this.addCommit(c);
@@ -231,6 +328,8 @@
         // los avatares que no son del servidor (Gravatar, Libravatar) los bloquea el CSP: se omiten
         if (mine.author.avatar && !(this.avatars && mine.author.avatar.startsWith(this.ep.web + '/'))) mine.author.avatar = null;
         mine.url = c.html_url || this.link('commit', c.sha);
+        const sig = sigOf(c.commit?.verification);
+        if (sig) mine.sig = sig;
       }
       return added;
     }
@@ -245,6 +344,13 @@
     async ahead(from, to) {
       const { data } = await this.api(`${this.base}/compare/${encodeURIComponent(from)}...${encodeURIComponent(to)}`, { allow: [404] });
       return data ? Number(data.total_commits) || (data.commits || []).length : null;
+    }
+
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 344). El servidor los cuenta todos. */
+    async askAhead(from, to) {
+      const [ahead, behind] = await Promise.all([this.ahead(from, to), this.ahead(to, from)]);
+      if (ahead === null || behind === null) throw this.notFound();
+      return { ahead, behind };
     }
 
     async branchMoved(name, from, to) {
@@ -308,6 +414,11 @@
         assignees: (Array.isArray(p.assignees) ? p.assignees : []).map((u) => u?.login).filter((u) => typeof u === 'string' && u),
         createdAt: Date.parse(p.created_at) || Date.now(),
       };
+    }
+
+    /** Los tags del repo (ítem 349), los 50 más nuevos: el commit de uno anotado viene ya resuelto. */
+    syncMarks() {
+      return this.readTags(`${this.base}/tags?limit=${PAGE}`, (d) => (Array.isArray(d) ? d.map((t) => [t?.name, t?.commit?.sha]) : null), PAGE);
     }
 
     async syncPulls(acts, initial) {
@@ -391,6 +502,41 @@
       if (data.encoding !== 'base64' || (data.size > 0 && !data.content)) return { tooLarge: true };
       const { text, binary } = U.b64decode(data.content);
       return { text, binary, sha: data.sha };
+    }
+
+    /* ---------- salud del repo ---------- */
+
+    /** Los lenguajes del repo (ítem 345, `data.languages`), al abrir la salud: la misma ruta y la misma forma que GitHub, en bytes. */
+    syncLanguages() {
+      return this.askForHealth('languages', '/languages', GB.GitHubSource.health.languagesOf);
+    }
+
+    /** Los hitos abiertos (ítem 346, `data.milestones`), al abrir la salud: la forma de GitHub, salvo que un hito no tiene número
+        propio (lo nombra su id, que es también el de su página). La cabecera `Link` no se puede leer desde un navegador en
+        todos los servidores: una página llena es la señal de que hay más. */
+    syncMilestones() {
+      return this.askForHealth('milestones', `/milestones?state=open&limit=${PAGE}`, (body) => {
+        const got = GB.GitHubSource.health.milestonesOf(Array.isArray(body) ? body.map((m) => m && { ...m, number: m.id }) : body);
+        return got && { ...got, more: body.length >= PAGE };
+      });
+    }
+
+    /** Las descargas de los últimos releases (ítem 345, `data.downloads`), al abrir la salud. */
+    syncDownloads() {
+      return this.askForHealth('downloads', `/releases?draft=false&limit=${RELEASES}`, GB.GitHubSource.health.downloadsOf);
+    }
+
+    /** Los issues para empezar (ítem 347, `data.starters`), al abrir la salud de un repo público. El servidor no hace caso de una
+        etiqueta que el repo no tiene y manda todos los issues, así que se vuelve a mirar la etiqueta de cada uno. `label`: el id de
+        la etiqueta, que es como la página de issues filtra. */
+    syncStarters() {
+      if (this.data.repo.private !== false) return Promise.resolve(false);
+      return this.askForHealth('starters', `/issues?labels=${encodeURIComponent(STARTER)}&state=open&type=issues&limit=${PAGE}`, (body) => {
+        const named = (i) => (Array.isArray(i?.labels) ? i.labels : []).find((l) => typeof l?.name === 'string' && l.name.trim().toLowerCase() === STARTER);
+        const got = GB.GitHubSource.health.startersOf(Array.isArray(body) ? body.filter(named) : body);
+        const label = got?.list.length ? named(body.find(named)).id : null;
+        return got && { ...got, more: got.list.length >= PAGE, label: Number.isInteger(label) ? label : null };
+      });
     }
 
     /** Un commit que deja el archivo con `text`: PUT con su sha si existía, POST si es nuevo. */

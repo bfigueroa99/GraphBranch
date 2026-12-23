@@ -70,7 +70,7 @@
     [/\b[a-z][a-z0-9+.-]*:\/\/[^\s'"`<>«»“”]+/gi, '<url>'],
     [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<correo>'],
     [/\b((?:proxy-)?authorization|cookie|set-cookie|private-token|x-api-key|api-key|x-[\w-]*token[\w-]*)\s*[:=]\s*[^\n,;]+/gi, '$1: <cabecera>'],
-    [/\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gl[a-z]{2,6}-[\w-]{16,}|xox[a-z]-[\w-]{8,}|sk-[\w-]{16,}|AKIA[0-9A-Z]{16}|AT(?:ATT|BB|CTT)[\w=-]{16,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/g, '<token>'],
+    [/\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gl[a-z]{2,6}-[\w-]{16,}|hf_[A-Za-z0-9]{16,}|xox[a-z]-[\w-]{8,}|sk-[\w-]{16,}|AKIA[0-9A-Z]{16}|AT(?:ATT|BB|CTT)[\w=-]{16,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/g, '<token>'],
     [/\b(Bearer|Basic|token)\s+[\w.~+/=-]{8,}/gi, '$1 <token>'],
     [/\b(token|password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret)\s*[:=]\s*\S+/gi, '$1=<token>'],
     // un secreto largo sin prefijo conocido: letras y números juntos, de 32 o más
@@ -201,12 +201,12 @@
   const stackWithoutMessage = (rec) => (typeof rec.stack === 'string' && rec.message ? rec.stack.replace(rec.message, '') : rec.stack);
 
   /** El evento de Sentry de un error ya acotado: solo los campos que dice Ajustes, nada más. `surface`: 'desktop'
-      (con la versión de Electron, y el proceso que falló) o 'web' (sin datos del navegador). */
+      (con la versión de Electron, y el proceso que falló), 'web' o 'extension' (las dos sin datos del navegador). */
   function buildEvent(rec, { names = [], fileOf = appFile, release = '', environment = '', os = '', runtime = '', surface = 'desktop', now = Date.now } = {}) {
     const type = /^[A-Za-z_$][\w$]{0,60}$/.test(rec.type) ? rec.type : rec.kind === 'rejection' ? 'UnhandledRejection' : 'Error';
-    const web = surface === 'web';
+    const browser = surface === 'web' || surface === 'extension';
     const contexts = { os: { name: OS_NAMES[os] || (OS_LIST.has(os) ? os : 'Other') } };
-    if (!web) contexts.runtime = { name: 'Electron', version: /^[\w.-]{1,30}$/.test(runtime) ? runtime : 'unknown' };
+    if (!browser) contexts.runtime = { name: 'Electron', version: /^[\w.-]{1,30}$/.test(runtime) ? runtime : 'unknown' };
     const event = {
       event_id: eventId(),
       timestamp: Math.floor(now() / 1000),
@@ -218,7 +218,7 @@
         values: [{ type, value: scrubText(rec.message, names), mechanism: { type: MECHANISM[rec.kind], handled: false }, stacktrace: { frames: frames(stackWithoutMessage(rec), { names, fileOf }) } }],
       },
       contexts,
-      tags: { process: web ? 'web' : rec.kind === 'main' ? 'main' : 'renderer' },
+      tags: { process: browser ? surface : rec.kind === 'main' ? 'main' : 'renderer' },
       sdk: { ...SDK, settings: { infer_ip: 'never' } },
     };
     if (!event.exception.values[0].stacktrace.frames.length) delete event.exception.values[0].stacktrace;

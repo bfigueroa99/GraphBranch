@@ -608,5 +608,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=`REQUEST CHANGES` en la revisión conjunta con la 413; corregido: volver a la ventana borra siempre el ícono (la cuenta pudo dejarla otra), cerrar con la cuenta puesta también, lo que el sistema niega se vuelve a pedir, un permiso retirado deja de contar y el widget no lo toca. · verificación=—
 - Reclamo: loop/412, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1225 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 413, expansión: ítem 289 (Práctica: guardar solo unos archivos con `stash push`, Público)

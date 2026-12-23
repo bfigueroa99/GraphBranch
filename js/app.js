@@ -1958,6 +1958,7 @@
     if (initialBitacora && L.nodes.length) openBitacora();
     if (initialHealth && tab === active && L.nodes.length) openHealth();
     if (tab === active && el.health.open && $('#hl-tight') && source.healthTight?.() == null) renderHealth(); // la cuota se renovó: lo que faltaba se pide solo
+    else if (tab === active && el.health.open && healthOf?.source === source && healthOf.partial) renderHealth(); // abierto a medio cargar (?health=1): llegaron más ramas
     if (agentsOn) scheduleAgents();
     if (initialAgents && tab === active && L.nodes.length) setAgentsView(true, { save: false });
     if (initialReplay && L.nodes.length) startUrlReplay();
@@ -2523,6 +2524,14 @@
     return `<${box}><${head}>${U.esc(title)} <span class="hl-n">${U.fmtNum(block.total)}</span></${head}>${rows ? `<ul class="hl-list" data-list="${id}">${rows}</ul>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`}</${sub ? 'div' : 'section'}>`;
   }
 
+  /** Los PRs que vienen de un fork (ítem 312): cada fila copia el comando que lo trae al clon de quien mira. Nada donde el
+      servicio no guarda la punta de sus PRs o el repo no tiene de dónde clonarse. */
+  function forkPrsHtml(f, span) {
+    if (EMBED || !f.total || !GB.clone.pullTo(source, f.rows[0].number)) return '';
+    const rows = f.rows.map((r) => `<li><button type="button" class="hl-row" data-key="${Number(r.number)}" data-forkpr="${Number(r.number)}" aria-describedby="hl-forkprs-help"><span class="hl-main"><bdi>${U.esc(`#${r.number} ${r.title}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.author, span(r.age)]))}</span></button></li>`);
+    return `<section class="hl-sec" id="hl-forkprs"><h3>${U.esc(t('health.forkPrs'))} <span class="hl-n">${U.fmtNum(f.total)}</span></h3><p class="hl-none" id="hl-forkprs-help">${U.esc(t('health.forkPrsHelp'))}</p><ul class="hl-list" data-list="forkprs">${rows.join('')}</ul><div id="hl-forkprs-out" role="status" aria-live="polite"></div></section>`;
+  }
+
   /** Cómo volver a encontrar el control enfocado del panel después de rehacerlo: su id o, si es una fila, su lista y su
       número. Sin esto, lo que llega después de abrir (forks, líneas por semana, despliegues) tiraba el foco a `<body>`. */
   function healthFocusKey() {
@@ -2924,17 +2933,17 @@
   }
 
   let statsWaiting = []; // lo que el último dibujo del panel ya decía que GitHub está calculando
-  let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel
+  let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel, y si aún quedaban ramas por cargar
   let tightTimer = 0; // hasta que se renueve la cuota, con el aviso a la vista
   function renderHealth() {
     const had = healthFocusKey();
     // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
     const kept =
       el.health.open && healthOf?.source === source && healthOf.locale === i18n.locale
-        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), prs: $('#hl-prs-out'), issues: $('#hl-issues-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
+        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), prs: $('#hl-prs-out'), pull: $('#hl-forkprs-out'), issues: $('#hl-issues-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
         : null;
     const inKept = kept && [kept.cmp, kept.clash].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
-    healthOf = { source, locale: i18n.locale };
+    healthOf = { source, locale: i18n.locale, partial: !!source.more };
     const data = source.view ? source.view() : source.data;
     const acts = feed.items.filter((a) => a.repo === active?.key);
     const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false, votes: !!source.givesVotes?.(), requestedStays: !!source.requestedStays?.() });
@@ -2969,6 +2978,7 @@
       healthList('stale', t('health.stale'), h.stale, (r) => [r.name, span(r.idle)]) +
       mergedBranchesHtml(h.mergedBranches, span) +
       healthList('prs', t('health.prs'), h.prs, (r) => [`#${r.number} ${r.title}`, span(r.age)]) +
+      forkPrsHtml(h.forkPrs, span) +
       `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
@@ -3069,6 +3079,23 @@
         asked.issueListAsk = false;
       }
     });
+    // traer el PR de un fork (ítem 312): el comando queda a la vista, también sin permiso del portapapeles
+    el.healthBody.querySelectorAll('[data-forkpr]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const cmd = GB.clone.pullTo(source, Number(b.dataset.forkpr));
+        let done = true;
+        try {
+          await navigator.clipboard.writeText(cmd);
+        } catch {
+          done = false;
+        }
+        const out = $('#hl-forkprs-out');
+        if (!out) return;
+        out.innerHTML = `${U.esc(t(done ? 'digest.copied' : 'clone.copyFail'))} <code dir="ltr">${U.esc(cmd)}</code>`;
+        out.dataset.pr = b.dataset.forkpr;
+        if (!done) getSelection().selectAllChildren(out.querySelector('code'));
+      })
+    );
     // los sub-issues de un issue (ítem 314): se piden al abrir su fila, una vez
     el.healthBody.querySelectorAll('[data-subs]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -3111,6 +3138,7 @@
       $('#hl-clash-out').replaceWith(kept.clash);
       clashBtn.disabled = kept.clashing;
       if (kept.prs) $('#hl-prs-out')?.replaceWith(kept.prs); // qué archivo se guardó y si quedó algún PR afuera
+      if (kept.pull && $(`[data-forkpr="${Number(kept.pull.dataset.pr)}"]`)) $('#hl-forkprs-out')?.replaceWith(kept.pull);
       if (kept.issues) $('#hl-issues-out')?.replaceWith(kept.issues);
     }
     clashBtn.addEventListener('click', () => findClashes(data, clashBtn));

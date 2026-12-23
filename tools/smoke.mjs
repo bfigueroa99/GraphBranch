@@ -9314,6 +9314,10 @@ if (seccion('Hitos de GitHub en la salud'))
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
     const headers = { 'access-control-allow-origin': '*' };
+    if (u.pathname === '/repos/o/m/pulls') { // ítem 312: uno de un fork y uno del repo
+      const pr = (n, title, full) => ({ number: n, title, state: 'open', html_url: `https://github.com/o/m/pull/${n}`, head: { ref: 'main', repo: { full_name: full } }, base: { ref: 'main', repo: { full_name: 'o/m' } }, user: { login: 'zoe' }, created_at: new Date(now - 3 * 864e5).toISOString(), updated_at: new Date(now).toISOString() });
+      return r.fulfill({ body: JSON.stringify([pr(41, '<img src=x onerror="document.body.dataset.pwned=1">', 'zoe/m'), pr(42, 'del repo', 'o/m')]), contentType: 'application/json', headers });
+    }
     if (u.pathname === '/repos/o/m/deployments') return r.fulfill({ ...despliegues, contentType: 'application/json', headers }); // iteración 415
     if (u.pathname === '/repos/o/m/deployments/1/statuses') return r.fulfill({ contentType: 'application/json', headers, body: '[{"state":"failure"}]' });
     if (u.pathname === '/repos/o/m/forks') return r.fulfill({ contentType: 'application/json', headers, body: '{"message":"no es una lista"}' }); // iteración 407: una respuesta que no sirve (un 5xx ensucia la consola)
@@ -9382,6 +9386,16 @@ if (seccion('Hitos de GitHub en la salud'))
     if (!/^No se pudieron traer estos datos/.test(forks) || (await page.$('#hl-forks .hl-n'))) throw new Error(`con la consulta de los forks caída la sección dice «${forks}» en vez de avisarlo`);
     const deploys = await page.waitForSelector('#hl-deploys-error', { timeout: T(5000) }).then((e) => e.textContent(), () => 'nada');
     if (!/^No se pudieron traer estos datos/.test(deploys)) throw new Error(`con los despliegues caídos la salud dice «${deploys}»`);
+    // traer el PR de un fork (ítem 312): copia el comando y lo deja a la vista
+    const deFork = await page.$$eval('#hl-forkprs .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()));
+    if (deFork.length !== 1 || !/^#41 <img .+> zoe · 3 d$/.test(deFork[0])) throw new Error(`los PRs de un fork dicen «${deFork.join(' | ')}»`);
+    const traer = 'git fetch origin pull/41/head && git switch --detach FETCH_HEAD';
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => void (window.__copia = s) } }));
+    await page.click('#hl-forkprs .hl-row');
+    await page.waitForFunction((cmd) => window.__copia === cmd && document.querySelector('#hl-forkprs-out').textContent === `Copiado. ${cmd}`, traer, { timeout: T(3000) });
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+    await page.click('#hl-forkprs .hl-row');
+    await page.waitForFunction((cmd) => /^No se pudo copiar/.test(document.querySelector('#hl-forkprs-out').textContent) && String(getSelection()) === cmd, traer, { timeout: T(3000) });
     const got = await rows();
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
     if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);
@@ -9521,7 +9535,11 @@ if (seccion('Ramas ya fusionadas en la salud'))
   for (const [name, at] of [['main', sha('c')], ['feature/login', sha('a')], ["raro';id;'", sha('a')], ['en-curso', sha('e')], ['develop', sha('a')]]) r.branches.set(name, at);
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   await page.unroute('https://api.github.com/**');
-  await page.route('https://api.github.com/**', (x) => gh.handle(x));
+  // cada historia tarda más que el plazo del primer ciclo: el panel se abre con una rama y las demás llegan cuando todo lo que pidió ya respondió
+  await page.route('https://api.github.com/**', async (x) => {
+    if (/\/commits\?/.test(x.request().url())) await new Promise((r) => setTimeout(r, 1600));
+    return gh.handle(x);
+  });
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => void (window.__copiado = x) } }));
   await step(page, 'la salud dice qué ramas ya entraron en main y copia el comando que las borra, sin escribir en el repo', async () => {
     await page.goto(`${base}/index.html?lang=es&repo=o/z&health=1`);

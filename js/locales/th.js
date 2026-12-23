@@ -602,6 +602,8 @@ GB.i18n.define('th', {
   'health.mergedCheck': 'ตรวจรายการก่อนรัน: “origin” ต้องเป็นรีโพซิทอรีนี้ ไม่ใช่ fork ของคุณ และอาจมีแบรนช์ที่ได้รับการป้องกันหรือ pull request ที่เปิดอยู่ซึ่ง GraphBranch ยังไม่ได้โหลด',
   'health.mergedLeft': 'ไม่อยู่ในคำสั่งเพราะชื่อหรือที่ไม่พอ: {n}',
   'health.prs': 'pull request ที่เปิดอยู่ เก่าสุดก่อน',
+  'health.forkPrs': 'Pull request จาก fork',
+  'health.forkPrsHelp': 'เลือกหนึ่งรายการเพื่อคัดลอกคำสั่งที่ดึงมาไว้ใน clone ของคุณ',
   'health.prSizes': 'Pull request ที่เปิดอยู่ตามขนาด',
   'health.prSizesLine': 'เล็ก (น้อยกว่า {small} บรรทัด): {s} · กลาง (น้อยกว่า {large} บรรทัด): {m} · ใหญ่: {l}',
   'health.prSizesUnknown': 'ไม่ทราบขนาด: {n}',

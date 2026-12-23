@@ -601,6 +601,8 @@ GB.i18n.define('ko', {
   'health.mergedCheck': '실행하기 전에 목록을 확인하세요. “origin”은 내 포크가 아니라 이 저장소여야 하며, GraphBranch가 불러오지 않은 보호된 브랜치나 열린 풀 리퀘스트가 있을 수 있습니다.',
   'health.mergedLeft': '이름 때문이거나 자리가 부족해 명령에서 제외됨: {n}',
   'health.prs': '열린 풀 리퀘스트(오래된 순)',
+  'health.forkPrs': '포크에서 온 풀 리퀘스트',
+  'health.forkPrsHelp': '하나를 고르면 내 클론으로 가져오는 명령을 복사합니다.',
   'health.prSizes': '크기별 열린 풀 리퀘스트',
   'health.prSizesLine': '소형({small}줄 미만): {s} · 중형({large}줄 미만): {m} · 대형: {l}',
   'health.prSizesUnknown': '크기를 알 수 없음: {n}',

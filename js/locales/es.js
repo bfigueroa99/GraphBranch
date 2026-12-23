@@ -601,6 +601,8 @@ GB.i18n.define('es', {
   'health.mergedCheck': 'Antes de correrlo, revisa la lista: «origin» tiene que ser este repositorio y no tu fork, y puede haber ramas protegidas o pull requests abiertos que GraphBranch no cargó.',
   'health.mergedLeft': 'Fuera del comando, por su nombre o porque no caben: {n}',
   'health.prs': 'Pull requests abiertos, los más viejos primero',
+  'health.forkPrs': 'Pull requests desde un fork',
+  'health.forkPrsHelp': 'Elige uno para copiar el comando que lo trae a tu clon.',
   'health.prSizes': 'Pull requests abiertos por tamaño',
   'health.prSizesLine': 'Chicos (menos de {small} líneas): {s} · medianos (menos de {large}): {m} · grandes: {l}',
   'health.prSizesUnknown': 'Sin tamaño conocido: {n}',

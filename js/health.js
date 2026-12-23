@@ -808,6 +808,12 @@
       .map((p) => ({ number: p.number, title: p.title, head: p.sameRepo ? p.head : null, draft: !!p.draft, url: p.url, age: now - at(p.createdAt) }))
       .sort((a, b) => b.age - a.age);
 
+    // los que vienen de un fork, los más nuevos primero (ítem 312): su rama no está en el repo ni en el grafo
+    const forkPrs = prs
+      .filter((r) => data.pulls.get(r.number).sameRepo === false)
+      .reverse()
+      .map((r) => ({ ...r, author: data.pulls.get(r.number).user?.name || data.pulls.get(r.number).user?.login || '' }));
+
     // estado de cada PR (prState)
     const states = { draft: [], conflict: [], failing: [], approved: [], waiting: [] };
     for (const r of prs) {
@@ -985,6 +991,7 @@
       stale: { total: stale.length, rows: stale.slice(0, ROWS) },
       mergedBranches: mergedBranches(data, acts, now), // las que ya entraron en la rama por defecto y se pueden borrar
       prs: { total: prs.length, rows: prs.slice(0, ROWS) },
+      forkPrs: { total: forkPrs.length, rows: forkPrs.slice(0, ROWS) },
       prStates,
       prSizes, // PRs abiertos por tamaño: null si ninguno trae el suyo
       unreviewed: opts.reviews === false && !opts.votes ? null : { total: unreviewed.length, rows: unreviewed.slice(0, ROWS) }, // null: la fuente no dice si se revisó, ni con la actividad ni con votos

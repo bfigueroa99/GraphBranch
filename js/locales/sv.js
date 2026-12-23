@@ -601,6 +601,8 @@ GB.i18n.define('sv', {
   'health.mergedCheck': 'Granska listan innan du kör det: ”origin” måste vara det här förrådet och inte din fork, och det kan finnas skyddade grenar eller öppna pull requests som GraphBranch inte har läst in.',
   'health.mergedLeft': 'Inte med i kommandot på grund av namnet eller platsbrist: {n}',
   'health.prs': 'Öppna pull requests, äldst först',
+  'health.forkPrs': 'Pull requests från forkar',
+  'health.forkPrsHelp': 'Välj en för att kopiera kommandot som hämtar den till din klon.',
   'health.prSizes': 'Öppna pull requests efter storlek',
   'health.prSizesLine': 'Små (under {small} rader): {s} · medelstora (under {large}): {m} · stora: {l}',
   'health.prSizesUnknown': 'Okänd storlek: {n}',

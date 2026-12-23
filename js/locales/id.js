@@ -601,6 +601,8 @@ GB.i18n.define('id', {
   'health.mergedCheck': 'Periksa daftarnya sebelum menjalankan: “origin” harus repositori ini, bukan fork Anda, dan mungkin ada cabang terlindungi atau pull request terbuka yang belum dimuat GraphBranch.',
   'health.mergedLeft': 'Tidak masuk perintah karena namanya atau tidak muat: {n}',
   'health.prs': 'Pull request terbuka, yang terlama dulu',
+  'health.forkPrs': 'Pull request dari fork',
+  'health.forkPrsHelp': 'Pilih satu untuk menyalin perintah yang membawanya ke klon Anda.',
   'health.prSizes': 'Pull request terbuka menurut ukuran',
   'health.prSizesLine': 'Kecil (kurang dari {small} baris): {s} · sedang (kurang dari {large}): {m} · besar: {l}',
   'health.prSizesUnknown': 'Ukuran tidak diketahui: {n}',

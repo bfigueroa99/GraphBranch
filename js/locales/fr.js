@@ -602,6 +602,8 @@ GB.i18n.define('fr', {
   'health.mergedCheck': 'Avant de la lancer, vérifiez la liste : « origin » doit être ce dépôt et non votre fork, et il peut y avoir des branches protégées ou des pull requests ouvertes que GraphBranch n’a pas chargées.',
   'health.mergedLeft': 'Hors de la commande, à cause du nom ou faute de place : {n}',
   'health.prs': 'Pull requests ouvertes, les plus anciennes d’abord',
+  'health.forkPrs': 'Pull requests venant d\'un fork',
+  'health.forkPrsHelp': 'Choisis-en une pour copier la commande qui la récupère dans ton clone.',
   'health.prSizes': 'Pull requests ouvertes par taille',
   'health.prSizesLine': 'Petites (moins de {small} lignes) : {s} · moyennes (moins de {large}) : {m} · grandes : {l}',
   'health.prSizesUnknown': 'Taille inconnue : {n}',

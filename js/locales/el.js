@@ -601,6 +601,8 @@ GB.i18n.define('el', {
   'health.mergedCheck': 'Ελέγξτε τη λίστα πριν την εκτελέσετε: το «origin» πρέπει να είναι αυτό το αποθετήριο και όχι το fork σας, και μπορεί να υπάρχουν προστατευμένοι κλάδοι ή ανοιχτά pull request που το GraphBranch δεν φόρτωσε.',
   'health.mergedLeft': 'Εκτός εντολής, λόγω ονόματος ή χώρου: {n}',
   'health.prs': 'Ανοιχτά pull request, τα παλαιότερα πρώτα',
+  'health.forkPrs': 'Pull requests από forks',
+  'health.forkPrsHelp': 'Διάλεξε ένα για να αντιγράψεις την εντολή που το φέρνει στον κλώνο σου.',
   'health.prSizes': 'Ανοιχτά pull requests ανά μέγεθος',
   'health.prSizesLine': 'Μικρά (κάτω από {small} γραμμές): {s} · μεσαία (κάτω από {large}): {m} · μεγάλα: {l}',
   'health.prSizesUnknown': 'Άγνωστο μέγεθος: {n}',

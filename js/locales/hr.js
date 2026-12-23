@@ -609,6 +609,8 @@ GB.i18n.define('hr', {
   'health.mergedCheck': 'Prije pokretanja pregledajte popis: „origin” mora biti ovaj repozitorij, a ne vaš fork, i mogu postojati zaštićene grane ili otvoreni pull requestovi koje GraphBranch nije učitao.',
   'health.mergedLeft': 'Izvan naredbe zbog imena ili nedostatka mjesta: {n}',
   'health.prs': 'Otvoreni pull requestovi, najstariji prvi',
+  'health.forkPrs': 'Pull requestovi iz forkova',
+  'health.forkPrsHelp': 'Odaberi jedan za kopiranje naredbe koja ga dohvaća u tvoj klon.',
   'health.prSizes': 'Otvoreni pull requestovi po veličini',
   'health.prSizesLine': 'Mali (manje od {small} redaka): {s} · srednji (manje od {large}): {m} · veliki: {l}',
   'health.prSizesUnknown': 'Nepoznata veličina: {n}',

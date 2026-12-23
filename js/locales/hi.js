@@ -601,6 +601,8 @@ GB.i18n.define('hi', {
   'health.mergedCheck': 'चलाने से पहले सूची जाँचें: “origin” यही रिपॉज़िटरी होनी चाहिए, आपका fork नहीं; और ऐसी सुरक्षित शाखाएँ या खुले pull request हो सकते हैं जो GraphBranch ने लोड नहीं किए।',
   'health.mergedLeft': 'नाम या जगह की कमी के कारण कमांड से बाहर: {n}',
   'health.prs': 'खुले pull request, सबसे पुराने पहले',
+  'health.forkPrs': 'फ़ोर्क से आए पुल रिक्वेस्ट',
+  'health.forkPrsHelp': 'अपने क्लोन में लाने का कमांड कॉपी करने के लिए एक चुनें।',
   'health.prSizes': 'आकार के अनुसार खुले पुल रिक्वेस्ट',
   'health.prSizesLine': 'छोटे ({small} पंक्तियों से कम): {s} · मध्यम ({large} से कम): {m} · बड़े: {l}',
   'health.prSizesUnknown': 'आकार ज्ञात नहीं: {n}',

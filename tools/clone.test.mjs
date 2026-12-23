@@ -32,7 +32,7 @@ run('sources/github.js');
 for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHubSource/.test(readFileSync(join(root, 'js', 'sources', f), 'utf8'))) run('sources/' + f);
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, codespace, webEditor } = GB.clone;
+const { urlOf, command, apps, switchTo, pullTo, codespace, webEditor } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -53,6 +53,15 @@ test('la dirección para clonar, en cada servicio', () => {
   }
   const g = new GB.GerritSource({ owner: 'review.example.com/a/b', name: 'c' });
   assert.equal(urlOf(g), `https://${g.server}/${g.project}`);
+});
+
+test('traer el PR de un fork (ítem 312): la referencia de cada servicio, y nada donde no la publica', () => {
+  const gh = new GB.GitHubSource({ owner: 'o', name: 'r' });
+  assert.equal(pullTo(gh, 12), 'git fetch origin pull/12/head && git switch --detach FETCH_HEAD');
+  assert.equal(pullTo(new GB.CodebergSource({ owner: 'o', name: 'r', webUrl: 'https://git.example.com' }), 3), 'git fetch origin pull/3/head && git switch --detach FETCH_HEAD');
+  assert.equal(pullTo(new GB.GitLabSource({ path: 'o/r' }), 7), 'git fetch origin merge-requests/7/head && git switch --detach FETCH_HEAD');
+  for (const src of [new GB.BitbucketSource({ owner: 'o', name: 'r' }), new GB.AzureSource({ owner: 'o/p', name: 'r' }), new GB.LocalGitSource({ id: 'x', name: 'c' }), { data: { repo: { url: 'https://github.com/o/r', demo: true } } }, null]) assert.equal(pullTo(src, 1), '');
+  for (const n of [0, -1, 1.5, '1', '1; id', null, NaN]) assert.equal(pullTo(gh, n), '', String(n));
 });
 
 test('sin dirección no hay nada que clonar: la demo, una carpeta local, un servicio que no se conoce', () => {

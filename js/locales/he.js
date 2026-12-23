@@ -658,6 +658,8 @@ GB.i18n.define('he', {
   'health.mergedCheck': 'בדקו את הרשימה לפני ההרצה: ‎“origin”‎ חייב להיות המאגר הזה ולא ה‑fork שלכם, וייתכן שיש ענפים מוגנים או pull requests פתוחים ש‑GraphBranch לא טען.',
   'health.mergedLeft': 'מחוץ לפקודה, בגלל השם או חוסר מקום: {n}',
   'health.prs': 'pull requests פתוחים, הישנים קודם',
+  'health.forkPrs': 'בקשות משיכה מ־forks',
+  'health.forkPrsHelp': 'אפשר לבחור אחת כדי להעתיק את הפקודה שמביאה אותה לשכפול שלך.',
   'health.prSizes': 'בקשות משיכה פתוחות לפי גודל',
   'health.prSizesLine': 'קטנות (פחות מ־{small} שורות): {s} · בינוניות (פחות מ־{large}): {m} · גדולות: {l}',
   'health.prSizesUnknown': 'גודל לא ידוע: {n}',

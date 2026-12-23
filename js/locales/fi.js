@@ -601,6 +601,8 @@ GB.i18n.define('fi', {
   'health.mergedCheck': 'Tarkista luettelo ennen suorittamista: ”origin” on oltava tämä repositorio eikä oma forkkisi, ja voi olla suojattuja haaroja tai avoimia pull requesteja, joita GraphBranch ei ole ladannut.',
   'health.mergedLeft': 'Komennon ulkopuolella nimen tai tilan vuoksi: {n}',
   'health.prs': 'Avoimet pull requestit, vanhimmat ensin',
+  'health.forkPrs': 'Pull requestit forkeista',
+  'health.forkPrsHelp': 'Valitse yksi, niin sen klooniisi hakeva komento kopioituu.',
   'health.prSizes': 'Avoimet pull requestit koon mukaan',
   'health.prSizesLine': 'Pienet (alle {small} riviä): {s} · keskikokoiset (alle {large}): {m} · suuret: {l}',
   'health.prSizesUnknown': 'Koko ei tiedossa: {n}',

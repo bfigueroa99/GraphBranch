@@ -644,6 +644,8 @@ GB.i18n.define('fa', {
   'health.mergedCheck': 'پیش از اجرا فهرست را بررسی کنید: «origin» باید همین مخزن باشد نه فورک شما، و ممکن است شاخه‌های محافظت‌شده یا pull requestهای بازی باشد که GraphBranch بارگذاری نکرده است.',
   'health.mergedLeft': 'بیرون از فرمان، به دلیل نام یا کمبود جا: {n}',
   'health.prs': 'pull requestهای باز، قدیمی‌ترین‌ها اول',
+  'health.forkPrs': 'پول‌ریکوئست‌های فورک‌ها',
+  'health.forkPrsHelp': 'یکی را انتخاب کنید تا فرمانی که آن را به کلون شما می‌آورد کپی شود.',
   'health.prSizes': 'درخواست‌های ادغام باز بر اساس اندازه',
   'health.prSizesLine': 'کوچک (کمتر از {small} خط): {s} · متوسط (کمتر از {large} خط): {m} · بزرگ: {l}',
   'health.prSizesUnknown': 'اندازهٔ نامعلوم: {n}',

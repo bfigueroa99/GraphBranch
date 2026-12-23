@@ -394,6 +394,23 @@ async function people(id, sha) {
     .map(({ name, weeks }) => ({ name, weeks: [...weeks].sort((a, b) => a[0] - b[0]) }));
 }
 
+/** Los commits de cada día del último año en la historia de `sha` (ítem 353): 53 semanas de domingo a sábado, en UTC, como
+    `[{ time, days }]`, `time` en ms. Sin los merges, como los cuenta GitHub. */
+async function year(id, sha) {
+  const dir = dirOf(id);
+  if (!SHA.test(sha)) throw new Error('commit inválido');
+  const today = Math.floor(Date.now() / 1000 / DAY);
+  const start = today - ((today + 4) % 7) - 52 * 7;
+  // git filtra por la fecha en que se hizo el commit y aquí se cuenta la de su autor: una semana de margen por los rebases
+  const out = await git(dir, ['log', `--max-count=${ACTIVITY_MAX}`, '--no-merges', `--since=${new Date((start - 7) * DAY * 1000).toISOString()}`, '--format=%at', sha]);
+  const weeks = Array.from({ length: 53 }, (_, i) => ({ time: (start + i * 7) * DAY * 1000, days: new Array(7).fill(0) }));
+  for (const line of out.split('\n')) {
+    const at = Math.floor(Number(line) / DAY) - start;
+    if (line && at >= 0 && at < 53 * 7) weeks[Math.floor(at / 7)].days[at % 7]++;
+  }
+  return weeks;
+}
+
 /** Los archivos de una cabeza (su árbol, con tamaños) o, con `base`, lo que cambió desde donde se separó de esa otra cabeza. */
 async function files(id, sha, base) {
   const dir = dirOf(id);
@@ -524,4 +541,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, codeOwners, watch, repos, git };

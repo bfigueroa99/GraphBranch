@@ -66,6 +66,7 @@ function load() {
       pathLog: (id, sha, file, n) => gitMain.pathLog(id, sha, file, n),
       blame: (id, sha, file) => gitMain.blame(id, sha, file),
       people: (id, sha) => gitMain.people(id, sha),
+      year: (id, sha) => gitMain.year(id, sha),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -398,4 +399,19 @@ test('quién sostuvo el proyecto, en una carpeta local (ítem 352): toda la hist
   const h = healthOf(GB, src, Date.UTC(2025, 5, 3)).history;
   assert.deepEqual([h.total, h.active, h.rows.map((r) => [r.login, r.url])], [2, 1, [['Beatriz', null], ['Carla', null]]]);
   assert.equal(await src.syncHistory(), false, 'reabrir el panel enseguida no la vuelve a leer');
+});
+
+test('el calendario de commits del año, en una carpeta local (ítem 353): cada commit en su día, y lo de antes no cuenta', async () => {
+  const dir = makeRepo();
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10) + 'T12:00:00Z';
+  commitBy(dir, 'Ana', day(500), '0');
+  commitBy(dir, 'Ana', day(200), '1');
+  commitBy(dir, 'Bea', day(10), '2');
+  commitBy(dir, 'Ana', day(10), '3');
+  const { src, GB } = await open(dir, { depth: 1 });
+  await settle(src, true);
+  assert.equal(await src.syncCommitYear(), true);
+  const y = healthOf(GB, src).year;
+  assert.deepEqual([y.total, y.active, y.weeks.length], [3, 2, 53]);
+  assert.deepEqual(y.best, { time: Date.parse(day(10).slice(0, 10)), n: 2 });
 });

@@ -269,6 +269,11 @@
       }));
     }
 
+    /** Los commits de cada día del último año (ítem 353). */
+    syncCommitYear() {
+      return this.fromGit('commitYear', async (head) => ({ weeks: await this.call('year', head) }));
+    }
+
     /* ---------- archivos (los planetas del modo galaxias) ---------- */
 
     async files({ sha, isDefault }) {

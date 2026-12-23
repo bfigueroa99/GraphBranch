@@ -2503,6 +2503,21 @@
     return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
   }
 
+  /** Los issues para empezar a contribuir (ítem 272): los más nuevos con la etiqueta «good first issue», cada uno a su página
+      salvo en la demo, y si hay más, el enlace a todos. Con un fallo, lo dice; sin ninguno, no sale. El título lo escribió
+      alguien: va como texto. */
+  function startersHtml(s) {
+    if (!s) return '';
+    const head = (n) => `<h3>${U.esc(t('health.starters'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (s.state !== 'ok') return `<section class="hl-sec" id="hl-starters">${head('')}<p class="hl-none" id="hl-starters-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const now = Date.now();
+    const row = (key, url, body, id = '') =>
+      `<li>${U.safeUrl(url) ? `<a class="hl-row"${id} data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
+    const rows = s.rows.map((r) => row(r.number, r.url, `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${U.esc([`#${r.number}`, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · '))}</span>`)).join('');
+    const all = (s.more || s.total > s.rows.length) && s.url ? row('all', s.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`, ' id="hl-starters-all"') : '';
+    return `<section class="hl-sec" id="hl-starters">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="starters">${rows}${all}</ul></section>`;
+  }
+
   /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y
       el enlace a la página donde GitHub los explica. Con un fallo, lo dice; sin consulta, privado o de un fork, no sale. */
   const COMMUNITY = { readme: 'README', license: 'health.fileLicense', contributing: 'health.fileContributing', code_of_conduct: 'health.fileConduct', issue_template: 'health.fileIssue', pull_request_template: 'health.filePr' };
@@ -2631,6 +2646,7 @@
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       languagesHtml(h.languages) +
+      startersHtml(h.starters) +
       communityHtml(h.community) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
@@ -2924,6 +2940,7 @@
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
     if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // lenguajes: solo con el panel abierto y de GitHub
+    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub
     if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token

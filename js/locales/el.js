@@ -623,6 +623,8 @@ GB.i18n.define('el', {
   'health.languages': 'Γλώσσες',
   'health.languagesOthers': 'Άλλες ({n})',
   'health.panelError': 'Δεν ήταν δυνατή η λήψη αυτών των δεδομένων. Θα γίνει νέα προσπάθεια την επόμενη φορά που θα ανοίξετε αυτό το πλαίσιο.',
+  'health.starters': 'Issues για να ξεκινήσετε να συνεισφέρετε',
+  'health.startersAll': 'Δείτε τα όλα στο GitHub',
   'health.fileLicense': 'άδεια χρήσης',
   'health.fileContributing': 'οδηγός συνεισφοράς',
   'health.fileConduct': 'κώδικας δεοντολογίας',

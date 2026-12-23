@@ -624,6 +624,8 @@ GB.i18n.define('nl', {
   'health.languages': 'Talen',
   'health.languagesOthers': 'Overige ({n})',
   'health.panelError': 'Deze gegevens konden niet worden opgehaald. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',
+  'health.starters': 'Issues om mee te beginnen',
+  'health.startersAll': 'Bekijk ze allemaal op GitHub',
   'health.fileLicense': 'licentie',
   'health.fileContributing': 'gids voor bijdragen',
   'health.fileConduct': 'gedragscode',

@@ -623,6 +623,8 @@ GB.i18n.define('ca', {
   'health.languages': 'Llenguatges',
   'health.languagesOthers': 'Altres ({n})',
   'health.panelError': 'No s’han pogut obtenir aquestes dades. Es tornarà a provar la propera vegada que obris aquest panell.',
+  'health.starters': 'Issues per començar a contribuir',
+  'health.startersAll': 'Mostra’ls tots a GitHub',
   'health.fileLicense': 'llicència',
   'health.fileContributing': 'guia per contribuir',
   'health.fileConduct': 'codi de conducta',

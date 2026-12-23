@@ -639,6 +639,8 @@ GB.i18n.define('ru', {
   'health.languages': 'Языки',
   'health.languagesOthers': 'Другие ({n})',
   'health.panelError': 'Не удалось получить эти данные. Попытка повторится, когда вы снова откроете эту панель.',
+  'health.starters': 'Issues для первого вклада',
+  'health.startersAll': 'Показать все на GitHub',
   'health.fileLicense': 'лицензия',
   'health.fileContributing': 'руководство для участников',
   'health.fileConduct': 'кодекс поведения',

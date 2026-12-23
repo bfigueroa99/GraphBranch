@@ -623,6 +623,8 @@ GB.i18n.define('ja', {
   'health.languages': '言語',
   'health.languagesOthers': 'その他 ({n})',
   'health.panelError': 'このデータを取得できませんでした。次にこのパネルを開いたときに再試行します。',
+  'health.starters': '貢献を始めるのに向いた Issue',
+  'health.startersAll': 'GitHub ですべて見る',
   'health.fileLicense': 'ライセンス',
   'health.fileContributing': '貢献ガイド',
   'health.fileConduct': '行動規範',

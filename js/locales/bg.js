@@ -623,6 +623,8 @@ GB.i18n.define('bg', {
   'health.languages': 'Езици',
   'health.languagesOthers': 'Други ({n})',
   'health.panelError': 'Данните не можаха да се вземат. Ще се опита отново следващия път, когато отворите този панел.',
+  'health.starters': 'Задачи за първи принос',
+  'health.startersAll': 'Всички в GitHub',
   'health.fileLicense': 'лиценз',
   'health.fileContributing': 'ръководство за принос',
   'health.fileConduct': 'кодекс за поведение',

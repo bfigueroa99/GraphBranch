@@ -666,6 +666,8 @@ GB.i18n.define('fa', {
   'health.languages': 'زبان‌ها',
   'health.languagesOthers': 'بقیه ({n})',
   'health.panelError': 'این داده‌ها دریافت نشد. دفعهٔ بعد که این پنل را باز کنید دوباره تلاش می‌شود.',
+  'health.starters': 'issueهایی برای شروع مشارکت',
+  'health.startersAll': 'دیدن همه در GitHub',
   'health.fileLicense': 'مجوز',
   'health.fileContributing': 'راهنمای مشارکت',
   'health.fileConduct': 'آیین‌نامهٔ رفتاری',

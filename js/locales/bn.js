@@ -623,6 +623,8 @@ GB.i18n.define('bn', {
   'health.languages': 'ভাষা',
   'health.languagesOthers': 'অন্যান্য ({n})',
   'health.panelError': 'এই তথ্য আনা যায়নি। পরের বার এই প্যানেল খুললে আবার চেষ্টা করা হবে।',
+  'health.starters': 'অবদান শুরু করার issue',
+  'health.startersAll': 'GitHub-এ সব দেখুন',
   'health.fileLicense': 'লাইসেন্স',
   'health.fileContributing': 'অবদানের নির্দেশিকা',
   'health.fileConduct': 'আচরণবিধি',

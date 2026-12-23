@@ -623,6 +623,8 @@ GB.i18n.define('zh-Hans', {
   'health.languages': '语言',
   'health.languagesOthers': '其他（{n}）',
   'health.panelError': '无法获取这些数据。下次打开此面板时会重试。',
+  'health.starters': '适合新手贡献的 issue',
+  'health.startersAll': '在 GitHub 上查看全部',
   'health.fileLicense': '许可证',
   'health.fileContributing': '贡献指南',
   'health.fileConduct': '行为准则',

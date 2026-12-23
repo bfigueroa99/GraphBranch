@@ -631,6 +631,8 @@ GB.i18n.define('hr', {
   'health.languages': 'Jezici',
   'health.languagesOthers': 'Ostali ({n})',
   'health.panelError': 'Ti se podaci nisu mogli dohvatiti. Pokušat će se ponovno kad sljedeći put otvorite ovu ploču.',
+  'health.starters': 'Issuei za prvi doprinos',
+  'health.startersAll': 'Prikaži sve na GitHubu',
   'health.fileLicense': 'licenca',
   'health.fileContributing': 'vodič za doprinose',
   'health.fileConduct': 'kodeks ponašanja',

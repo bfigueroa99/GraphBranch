@@ -623,6 +623,8 @@ GB.i18n.define('nb', {
   'health.languages': 'Språk',
   'health.languagesOthers': 'Andre ({n})',
   'health.panelError': 'Dataene kunne ikke hentes. Det prøves igjen neste gang du åpner dette panelet.',
+  'health.starters': 'Issues for å begynne å bidra',
+  'health.startersAll': 'Se alle på GitHub',
   'health.fileLicense': 'lisens',
   'health.fileContributing': 'bidragsveiledning',
   'health.fileConduct': 'etiske retningslinjer',

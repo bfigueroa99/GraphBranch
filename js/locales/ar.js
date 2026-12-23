@@ -722,6 +722,8 @@ GB.i18n.define('ar', {
   'health.languages': 'اللغات',
   'health.languagesOthers': 'أخرى ({n})',
   'health.panelError': 'تعذّر جلب هذه البيانات. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
+  'health.starters': 'issues للبدء في المساهمة',
+  'health.startersAll': 'عرضها كلها في GitHub',
   'health.fileLicense': 'الترخيص',
   'health.fileContributing': 'دليل المساهمة',
   'health.fileConduct': 'مدونة السلوك',

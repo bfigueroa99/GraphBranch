@@ -623,6 +623,8 @@ GB.i18n.define('id', {
   'health.languages': 'Bahasa',
   'health.languagesOthers': 'Lainnya ({n})',
   'health.panelError': 'Data ini tidak dapat diambil. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
+  'health.starters': 'Issue untuk mulai berkontribusi',
+  'health.startersAll': 'Lihat semuanya di GitHub',
   'health.fileLicense': 'lisensi',
   'health.fileContributing': 'panduan kontribusi',
   'health.fileConduct': 'kode etik',

@@ -623,6 +623,8 @@ GB.i18n.define('hi', {
   'health.languages': 'भाषाएँ',
   'health.languagesOthers': 'अन्य ({n})',
   'health.panelError': 'यह डेटा नहीं मिल सका। अगली बार यह पैनल खोलने पर फिर कोशिश होगी।',
+  'health.starters': 'योगदान शुरू करने के लिए issue',
+  'health.startersAll': 'सभी GitHub पर देखें',
   'health.fileLicense': 'लाइसेंस',
   'health.fileContributing': 'योगदान मार्गदर्शिका',
   'health.fileConduct': 'आचार संहिता',

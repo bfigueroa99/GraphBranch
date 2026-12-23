@@ -639,6 +639,8 @@ GB.i18n.define('uk', {
   'health.languages': 'Мови',
   'health.languagesOthers': 'Інші ({n})',
   'health.panelError': 'Не вдалося отримати ці дані. Спробу буде повторено, коли ви наступного разу відкриєте цю панель.',
+  'health.starters': 'Issues для першого внеску',
+  'health.startersAll': 'Показати всі на GitHub',
   'health.fileLicense': 'ліцензія',
   'health.fileContributing': 'посібник для учасників',
   'health.fileConduct': 'кодекс поведінки',

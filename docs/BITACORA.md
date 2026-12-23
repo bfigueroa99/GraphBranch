@@ -8195,3 +8195,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1389 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 503, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 503 · Mantenimiento · Errores
+
+- **Arreglo: un push notado en un ciclo que se corta no se pierde**. Si la red fallaba después de notar un push, el ciclo se tiraba y el siguiente ya lo daba por visto: no salía en el panel ni en los avisos. Lo notado espera y sale una vez con el ciclo que termina, en todas las fuentes. Tampoco se pierden un push forzado ni una rama nueva que se vean justo cuando el ciclo se corta.
+- **Reproducción:** `node --test tools/github.test.mjs` sin el cambio → «un push notado en un ciclo que se corta después sale una vez» falla.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "event delivery retry" → bfigueroa99/skillsf99@idempotency-and-side-effects, consultada (es la que toca: se miró que lo repetido no salga dos veces)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `idempotency-and-side-effects` (si el ciclo se repite, lo guardado sale una sola vez; lo comprueba la prueba); se saltó `make-interfaces-feel-better` (se leyó; en esta tanda se usa en la iteración donde calza)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIO (un PR abierto podía salir dos veces) y 1 BAJO (un push forzado o una rama nueva que coincidían con el corte se perdían), corregidos con su prueba · verificación=—
+- Orden: `--siguiente` daba QA; se toma Errores, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/503, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1392 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 504, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

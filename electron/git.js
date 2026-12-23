@@ -443,10 +443,31 @@ async function stashes(id) {
     .map(([ref, time, message], i) => ({ ref: `stash@{${i}}`, time: Number(time), message }));
 }
 
+/** ¿Esa ruta es de otra máquina (`//servidor/recurso`, `\\??\\UNC\\…`)? No, si es del mismo recurso que la carpeta ya abierta (`dir`). */
+function elsewhere(at, dir) {
+  const share = (p) => /^\/\/([^/]+\/[^/]+)/.exec(p.trim().replace(/\\/g, '/'))?.[1].toLowerCase();
+  if (/^\s*[\\/]\?\?[\\/]/.test(at)) return true;
+  return /^\s*[\\/]{2}/.test(at) && (!share(at) || share(at) !== share(dir));
+}
+
+/** ¿Alguna carpeta de trabajo anotada en el repo está en otra máquina (`//servidor/carpeta`)? Dónde está cada una lo dice un archivo de
+    `.git`, que escribe cualquiera que escriba en el repo, y en Windows basta con mirar si esa ruta existe (git también lo hace al
+    listarlas) para que el equipo se conecte a ese servidor y le mande sus credenciales de red: con una así, no se lista ninguna. */
+async function remoteWorktree(dir) {
+  const common = path.resolve(dir, (await git(dir, ['rev-parse', '--git-common-dir'])).trim());
+  const names = await fs.promises.readdir(path.join(common, 'worktrees')).catch(() => []);
+  for (const name of names) {
+    const at = await fs.promises.readFile(path.join(common, 'worktrees', name, 'gitdir'), 'utf8').catch(() => '');
+    if (elsewhere(at, dir)) return true;
+  }
+  return false;
+}
+
 /** Las otras carpetas de trabajo del repo (`git worktree`, ítem 362): `[{ folder, branch, sha, locked, gone }]`, sin la
     abierta ni la desnuda. A la página solo va el nombre de cada carpeta, no su ruta. `gone`: la carpeta ya no está en el disco. */
 async function worktrees(id) {
   const dir = dirOf(id);
+  if (await remoteWorktree(dir)) return [];
   const out = await git(dir, ['worktree', 'list', '--porcelain']);
   const real = (p) => {
     try {
@@ -629,4 +650,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, stashes, worktrees, unpushed, sizes, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, stashes, worktrees, unpushed, sizes, codeOwners, watch, repos, git, elsewhere };

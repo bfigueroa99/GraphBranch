@@ -619,5 +619,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (colores `oklab()` sin resolver a media animación), 1 MEDIUM y 5 LOW (6 arreglados; Firefox queda sin probar) · verificación=—
 - Reclamo: loop/393, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1188 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 394, expansión: ítem 215 (Perfiles de cuentas de GitHub, Fuentes)

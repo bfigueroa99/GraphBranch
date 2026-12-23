@@ -766,6 +766,8 @@ GB.i18n.define('da', {
   'practice.ex17.goal': 'Et commit i main ødelagde testene, og npm test siger kun, om de fejler der, hvor du står. Find det med bisect: bisect start, bisect bad (her fejler de) og bisect good HEAD~10 (der bestod de). Git flytter dig til midten: kør npm test ved hvert stop, og markér med bisect good eller bisect bad, indtil synderen er navngivet. Gå tilbage med bisect reset.',
   'practice.ex18.title': 'En gren i ét commit: merge --squash',
   'practice.ex18.goal': 'feature har tre små commits, og du vil kun have ét på main. Hent dens ændringer med merge --squash feature: HEAD flytter sig ikke, og alt ligger klar. Se på det med status, og gem det med commit -m "Add profile page". Sammenlign med et almindeligt merge: commit\'et har én forælder, og for git er feature stadig ikke flettet (branch -d nægter).',
+  'practice.ex19.title': 'Flyt en gren, der udgik fra en anden: rebase --onto',
+  'practice.ex19.goal': 'fix udgik fra feature, som ikke er klar endnu, og dens to commits har ikke brug for den. Se, hvad den indeholder, med log --oneline main..fix, og flyt kun dens egne over på main med rebase --onto main feature fix: den nye base, hvorfra der tælles, og grenen. Kør log igen: kun dens to commits er tilbage, og feature er, hvor den var.',
   'practice.share': 'Kopiér opgavens link',
   'practice.link': 'Opgavens link',
   'practice.copied': 'Link kopieret.',

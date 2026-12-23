@@ -774,6 +774,8 @@ GB.i18n.define('ro', {
   'practice.ex17.goal': 'Un commit din main a stricat testele, iar npm test spune doar dacă eșuează acolo unde ești. Găsește-l cu bisect: bisect start, bisect bad (aici eșuează) și bisect good HEAD~10 (acolo treceau). Git te duce la mijloc: la fiecare oprire rulează npm test și marchează bisect good sau bisect bad până îl numește pe vinovat. Întoarce-te cu bisect reset.',
   'practice.ex18.title': 'O ramură într-un singur commit: merge --squash',
   'practice.ex18.goal': 'feature are trei commituri mici și pe main vrei doar unul. Adu-i modificările cu merge --squash feature: HEAD nu se mișcă și totul rămâne pregătit. Verifică cu status și salvează cu commit -m "Add profile page". Compară cu un merge obișnuit: commitul are un singur părinte și, pentru git, feature încă nu este îmbinată (branch -d refuză).',
+  'practice.ex19.title': 'Mutarea unei ramuri ieșite din alta: rebase --onto',
+  'practice.ex19.goal': 'fix a ieșit din feature, care nu e gata încă, iar cele două commituri ale ei nu au nevoie de ea. Vezi ce conține cu log --oneline main..fix și mută pe main doar pe ale ei cu rebase --onto main feature fix: noua bază, de unde se numără și ramura. Repetă log: rămân doar cele două commituri ale ei, iar feature e unde era.',
   'practice.share': 'Copiază linkul exercițiului',
   'practice.link': 'Linkul exercițiului',
   'practice.copied': 'Link copiat.',

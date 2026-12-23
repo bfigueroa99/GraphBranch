@@ -766,6 +766,8 @@ GB.i18n.define('ja', {
   'practice.ex17.goal': 'main のどれかのコミットがテストを壊しました。npm test が教えてくれるのは、今いる場所で失敗するかどうかだけです。bisect で見つけましょう。bisect start、bisect bad(ここでは失敗)、bisect good HEAD~10(そこでは成功していた)と入力します。git が中間へ移動するので、止まるたびに npm test を実行し、bisect good か bisect bad で印を付けると、やがて原因のコミットが示されます。bisect reset で元に戻ります。',
   'practice.ex18.title': 'ブランチを1つのコミットに: merge --squash',
   'practice.ex18.goal': 'feature には小さなコミットが3つありますが、main には1つだけ入れたいところです。merge --squash feature で変更を取り込みましょう。HEAD は動かず、すべてステージされた状態になります。status で確認し、commit -m "Add profile page" で保存します。通常のマージと比べてみましょう。このコミットの親は1つだけで、git にとって feature はまだマージされていません（branch -d は拒否されます）。',
+  'practice.ex19.title': '別のブランチから出たブランチを移す: rebase --onto',
+  'practice.ex19.goal': 'fix はまだ準備のできていない feature から分かれましたが、その 2 つのコミットに feature は不要です。log --oneline main..fix で中身を見て、rebase --onto main feature fix で自分のコミットだけを main の上に移しましょう。順に、新しい土台、どこから数えるか、ブランチです。もう一度 log を実行すると、残るのは 2 つのコミットだけで、feature は元の場所のままです。',
   'practice.share': '演習のリンクをコピー',
   'practice.link': '演習のリンク',
   'practice.copied': 'リンクをコピーしました。',

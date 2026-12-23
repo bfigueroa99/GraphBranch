@@ -777,6 +777,8 @@ GB.i18n.define('cs', {
   'practice.ex17.goal': 'Některý commit v main rozbil testy a npm test řekne jen to, jestli selhávají tam, kde právě jste. Najděte ho pomocí bisect: bisect start, bisect bad (tady selhávají) a bisect good HEAD~10 (tam procházely). Git vás přesune doprostřed: na každé zastávce spusťte npm test a označte ji bisect good nebo bisect bad, dokud viníka nepojmenuje. Vraťte se pomocí bisect reset.',
   'practice.ex18.title': 'Celá větev v jednom commitu: merge --squash',
   'practice.ex18.goal': 'feature má tři malé commity a na main chceš jen jeden. Přenes její změny pomocí merge --squash feature: HEAD se nepohne a vše zůstane připravené. Podívej se na to přes status a ulož to pomocí commit -m "Add profile page". Porovnej to s běžným merge: commit má jediného rodiče a pro git feature stále není sloučená (branch -d odmítne).',
+  'practice.ex19.title': 'Přesun větve, která vyšla z jiné: rebase --onto',
+  'practice.ex19.goal': 'fix vyšla z feature, která ještě není hotová, a její dva commity ji nepotřebují. Podívej se, co nese, příkazem log --oneline main..fix a přenes na main jen ty její příkazem rebase --onto main feature fix: nový základ, odkud se počítá, a větev. Zopakuj log: zůstaly jen její dva commity a feature je tam, kde byla.',
   'practice.share': 'Zkopírovat odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz zkopírován.',

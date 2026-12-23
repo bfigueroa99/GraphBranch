@@ -772,6 +772,8 @@ GB.i18n.define('en', {
   'practice.ex17.goal': 'Some commit in main broke the tests, and npm test only tells you whether they fail where you are. Find it with bisect: bisect start, bisect bad (they fail here) and bisect good HEAD~10 (they passed there). Git takes you to the middle: at each stop run npm test and mark it bisect good or bisect bad until it names the culprit. Go back with bisect reset.',
   'practice.ex18.title': 'A branch in one commit: merge --squash',
   'practice.ex18.goal': 'feature has three small commits and you want just one on main. Bring in its changes with merge --squash feature: HEAD does not move and everything is staged. Look at it with status and save it with commit -m "Add profile page". Compare with a normal merge: the commit has a single parent and, for git, feature is still not merged (branch -d refuses).',
+  'practice.ex19.title': 'Move a branch that came out of another: rebase --onto',
+  'practice.ex19.goal': 'fix came out of feature, which is not ready yet, and its two commits do not need it. See what it carries with log --oneline main..fix and move only its own onto main with rebase --onto main feature fix: the new base, where to count from, and the branch. Repeat the log: only its two commits are left, and feature is where it was.',
   'practice.share': 'Copy exercise link',
   'practice.link': 'Exercise link',
   'practice.copied': 'Link copied.',

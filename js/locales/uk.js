@@ -782,6 +782,8 @@ GB.i18n.define('uk', {
   'practice.ex17.goal': 'Якийсь коміт у main зламав тести, а npm test каже лише, чи падають вони там, де ви зараз. Знайдіть його за допомогою bisect: bisect start, bisect bad (тут падають) і bisect good HEAD~10 (там проходили). Git переносить вас на середину: на кожній зупинці запускайте npm test і позначайте bisect good або bisect bad, доки він не назве винуватця. Поверніться командою bisect reset.',
   'practice.ex18.title': 'Уся гілка одним комітом: merge --squash',
   'practice.ex18.goal': 'У feature три маленькі коміти, а в main потрібен лише один. Перенесіть її зміни командою merge --squash feature: HEAD не рухається, і все лишається підготовленим. Перегляньте через status і збережіть через commit -m "Add profile page". Порівняйте зі звичайним злиттям: коміт має одного предка, і для git гілку feature досі не злито (branch -d відмовляється).',
+  'practice.ex19.title': 'Перенести гілку, що вийшла з іншої: rebase --onto',
+  'practice.ex19.goal': 'fix вийшла з feature, яка ще не готова, а двом її комітам вона не потрібна. Подивись, що в ній є, командою log --oneline main..fix і перенеси на main лише її власні: rebase --onto main feature fix — нова база, звідки рахувати й гілка. Повтори log: лишилися тільки два її коміти, а feature там, де й була.',
   'practice.share': 'Копіювати посилання на вправу',
   'practice.link': 'Посилання на вправу',
   'practice.copied': 'Посилання скопійовано.',

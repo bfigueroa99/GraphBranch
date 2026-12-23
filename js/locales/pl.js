@@ -777,6 +777,8 @@ GB.i18n.define('pl', {
   'practice.ex17.goal': 'Któryś commit w main zepsuł testy, a npm test mówi tylko, czy nie przechodzą tam, gdzie jesteś. Znajdź go za pomocą bisect: bisect start, bisect bad (tutaj nie przechodzą) i bisect good HEAD~10 (tam przechodziły). Git przenosi cię na środek: na każdym przystanku uruchom npm test i oznacz bisect good albo bisect bad, aż wskaże winnego. Wróć poleceniem bisect reset.',
   'practice.ex18.title': 'Cała gałąź w jednym commicie: merge --squash',
   'practice.ex18.goal': 'feature ma trzy małe commity, a na main chcesz tylko jeden. Przenieś jej zmiany poleceniem merge --squash feature: HEAD się nie rusza, a wszystko jest przygotowane. Obejrzyj to przez status i zapisz przez commit -m "Add profile page". Porównaj ze zwykłym merge: commit ma jednego rodzica, a dla gita feature nadal nie jest scalona (branch -d odmawia).',
+  'practice.ex19.title': 'Przeniesienie gałęzi, która wyszła z innej: rebase --onto',
+  'practice.ex19.goal': 'fix wyszła z feature, która nie jest jeszcze gotowa, a jej dwa commity jej nie potrzebują. Zobacz, co zawiera, przez log --oneline main..fix i przenieś na main tylko jej własne przez rebase --onto main feature fix: nowa baza, skąd liczyć i gałąź. Powtórz log: zostały tylko jej dwa commity, a feature jest tam, gdzie była.',
   'practice.share': 'Kopiuj link do ćwiczenia',
   'practice.link': 'Link do ćwiczenia',
   'practice.copied': 'Skopiowano link.',

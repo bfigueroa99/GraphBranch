@@ -809,6 +809,8 @@ GB.i18n.define('fa', {
   'practice.ex17.goal': 'یکی از کامیت‌های main آزمون‌ها را خراب کرده و npm test فقط می‌گوید در جایی که هستید شکست می‌خورند یا نه. با bisect پیدایش کنید: bisect start، سپس bisect bad (اینجا شکست می‌خورند) و bisect good HEAD~10 (آنجا موفق بودند). git شما را به میانه می‌برد: در هر توقف npm test را اجرا کنید و با bisect good یا bisect bad علامت بزنید تا مقصر را نام ببرد. با bisect reset برگردید.',
   'practice.ex18.title': 'یک شاخه در یک commit: merge --squash',
   'practice.ex18.goal': 'feature سه commit کوچک دارد و تو در main فقط یکی می‌خواهی. تغییراتش را با merge --squash feature بیاور: HEAD جابه‌جا نمی‌شود و همه‌چیز آماده می‌ماند. با status نگاهش کن و با commit -m "Add profile page" ذخیره‌اش کن. با یک ادغام معمولی مقایسه کن: این commit فقط یک والد دارد و از نظر git هنوز feature ادغام نشده است (branch -d نمی‌پذیرد).',
+  'practice.ex19.title': 'جابه‌جایی شاخه‌ای که از شاخهٔ دیگری بیرون آمده: rebase --onto',
+  'practice.ex19.goal': 'fix از feature بیرون آمده که هنوز آماده نیست، و دو کامیتش به آن نیازی ندارند. با log --oneline main..fix ببین چه دارد و فقط کامیت‌های خودش را با rebase --onto main feature fix روی main ببر: پایهٔ تازه، از کجا شمرده شود، و شاخه. log را تکرار کن: فقط دو کامیت خودش می‌ماند و feature همان‌جاست که بود.',
   'practice.share': 'کپی پیوند تمرین',
   'practice.link': 'پیوند تمرین',
   'practice.copied': 'پیوند کپی شد.',

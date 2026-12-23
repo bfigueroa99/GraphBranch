@@ -809,6 +809,8 @@ GB.i18n.define('ur', {
   'practice.ex17.goal': 'main کے کسی commit نے ٹیسٹ توڑ دیے ہیں، اور npm test صرف یہ بتاتا ہے کہ آپ جہاں ہیں وہاں ٹیسٹ ناکام ہیں یا نہیں۔ اسے bisect سے ڈھونڈیں: bisect start، پھر bisect bad (یہاں ناکام ہیں) اور bisect good HEAD~10 (وہاں کامیاب تھے)۔ git آپ کو درمیان میں لے جاتا ہے: ہر پڑاؤ پر npm test چلائیں اور bisect good یا bisect bad سے نشان لگائیں، یہاں تک کہ وہ قصوروار کا نام بتا دے۔ bisect reset سے واپس آئیں۔',
   'practice.ex18.title': 'پوری شاخ ایک commit میں: merge --squash',
   'practice.ex18.goal': 'feature میں تین چھوٹے commit ہیں اور آپ main پر صرف ایک چاہتے ہیں۔ merge --squash feature سے اس کی تبدیلیاں لائیں: HEAD نہیں ہلتا اور سب کچھ تیار رہتا ہے۔ status سے دیکھیں اور commit -m "Add profile page" سے محفوظ کریں۔ عام merge سے موازنہ کریں: اس commit کا ایک ہی والد ہے اور git کے نزدیک feature ابھی ضم نہیں ہوئی (branch -d انکار کرتا ہے)۔',
+  'practice.ex19.title': 'دوسری برانچ سے نکلی برانچ کو منتقل کریں: rebase --onto',
+  'practice.ex19.goal': 'fix نکلی ہے feature سے، جو ابھی تیار نہیں، اور اس کی دو کمٹس کو اس کی ضرورت نہیں۔ log --oneline main..fix سے دیکھیں کہ اس میں کیا ہے اور rebase --onto main feature fix سے صرف اس کی اپنی کمٹس main پر لے جائیں: نئی بنیاد، کہاں سے گننا ہے، اور برانچ۔ log دہرائیں: صرف اس کی دو کمٹس رہ جاتی ہیں اور feature وہیں ہے جہاں تھی۔',
   'practice.share': 'مشق کا لنک کاپی کریں',
   'practice.link': 'مشق کا لنک',
   'practice.copied': 'لنک کاپی ہو گیا۔',

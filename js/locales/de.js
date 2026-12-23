@@ -767,6 +767,8 @@ GB.i18n.define('de', {
   'practice.ex17.goal': 'Irgendein Commit in main hat die Tests kaputt gemacht, und npm test sagt nur, ob sie dort fehlschlagen, wo du gerade bist. Finde ihn mit bisect: bisect start, bisect bad (hier schlagen sie fehl) und bisect good HEAD~10 (dort liefen sie durch). Git bringt dich in die Mitte: Führe bei jedem Halt npm test aus und markiere ihn mit bisect good oder bisect bad, bis der Schuldige feststeht. Mit bisect reset kehrst du zurück.',
   'practice.ex18.title': 'Ein Branch in einem Commit: merge --squash',
   'practice.ex18.goal': 'feature hat drei kleine Commits, und auf main soll nur einer landen. Hol die Änderungen mit merge --squash feature: HEAD bewegt sich nicht, und alles ist vorgemerkt. Sieh es dir mit status an und sichere es mit commit -m "Add profile page". Vergleiche mit einem normalen Merge: Der Commit hat nur einen Vorgänger, und für git ist feature weiterhin nicht gemergt (branch -d weigert sich).',
+  'practice.ex19.title': 'Einen Branch versetzen, der von einem anderen abging: rebase --onto',
+  'practice.ex19.goal': 'fix ging von feature ab, das noch nicht fertig ist, und seine zwei Commits brauchen es nicht. Sieh dir mit log --oneline main..fix an, was er enthält, und setze mit rebase --onto main feature fix nur seine eigenen auf main: die neue Basis, ab wo gezählt wird und der Branch. Wiederhole log: Es bleiben nur seine zwei Commits, und feature ist, wo es war.',
   'practice.share': 'Link zur Übung kopieren',
   'practice.link': 'Link zur Übung',
   'practice.copied': 'Link kopiert.',

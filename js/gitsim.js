@@ -970,7 +970,7 @@
     checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
     switch: ['-c= --create= -d --detach -q --quiet', 'switch [-c <new-branch> | --detach] [<branch> | <commit>]'],
     merge: ['--no-ff --ff --ff-only --squash --no-commit --no-edit -m= --message= --abort -q --quiet', 'merge [--no-ff | --ff-only] [--squash] [--no-commit] [-m "msg"] <branch> | merge --abort'],
-    rebase: ['-i --interactive --abort --continue -q --quiet', 'rebase [-i] <branch> | rebase (--continue | --abort)'],
+    rebase: ['-i --interactive --onto= --abort --continue -q --quiet', 'rebase [-i] [--onto <newbase>] <branch> [<branch to move>] | rebase (--continue | --abort)'],
     'cherry-pick': ['-n --no-commit --abort --continue', 'cherry-pick [-n] <commit>... | cherry-pick (--continue | --abort)'],
     revert: ['-n --no-commit --no-edit --abort --continue', 'revert [-n] <commit>... | revert (--continue | --abort)'],
     reset: ['--soft --mixed --hard -q --quiet', 'reset [--soft | --mixed | --hard] [<commit>]'],
@@ -1052,6 +1052,7 @@
         'merge <branch>              bring another branch into this one (--no-ff always makes a merge commit, --ff-only, --no-commit, -m "msg"; --squash leaves its changes staged for one ordinary commit)',
         'merge --abort              cancel a merge that is waiting for its commit or stopped on a conflict',
         'rebase [-i] <branch>        replay this branch on top of another (-i stops after the first commit)',
+        'rebase --onto <base> <from> [branch]  replay on <base> only what the branch has and <from> does not',
         'rebase --abort|--continue  cancel a stopped rebase, or replay the rest of it',
         'reset [--soft|--mixed|--hard] <to>  move the branch back (HEAD~1, a sha, HEAD@{1}); --hard drops changes',
         'reflog                      where HEAD has been (HEAD@{n}): find a commit again after a reset --hard',
@@ -1561,7 +1562,7 @@
     },
 
     rebase(args) {
-      const { flags, rest } = parse(args);
+      const { flags, rest } = parse(args, ['--onto']);
       if (flags['--abort']) {
         if (!this.rebasing) fail('fatal: No rebase in progress?');
         this.branches.set(this.rebasing.branch, this.rebasing.orig);
@@ -1574,42 +1575,50 @@
         if (!this.rebasing) fail('fatal: No rebase in progress?');
         const { branch, rest: left } = this.rebasing;
         let base = this.headSha;
-        for (const s of left) base = this.copy(s, [base]);
+        for (const s of left) base = this.commits.get(s).parents[0] === base ? s : this.copy(s, [base]);
         this.branches.set(branch, base);
         this.head = { branch };
         this.rebasing = null;
         return [`Successfully rebased and updated refs/heads/${branch}.`];
       }
-      const [name] = rest;
+      // rebase [--onto <base>] <desde> [<rama>]: los commits de la rama que <desde> no tiene, repetidos sobre <base> (o sobre <desde>)
+      if (rest.length > 2) fail('usage: git rebase [-i] [--onto <newbase>] [<upstream> [<branch>]]');
+      const [name, branch = this.head.branch] = rest;
+      const newBase = flags['--onto'];
       if (!name) fail('fatal: no upstream given (rebase <branch>)');
-      if (!this.head.branch) fail('fatal: you are in a detached HEAD state: go to a branch first (checkout <branch>)');
-      const onto = this.resolve(name);
-      if (!onto) fail(`fatal: invalid upstream '${name}'`);
-      const tip = this.headSha;
+      if (!branch) fail('fatal: you are in a detached HEAD state: go to a branch first (checkout <branch>)');
+      const upstream = this.resolve(name) ?? fail(`fatal: invalid upstream '${name}'`);
+      const onto = newBase === undefined ? upstream : (this.resolve(newBase) ?? fail(`fatal: Does not point to a valid commit '${newBase}'`));
+      if (!this.branches.has(branch)) fail(this.resolve(branch) ? `error: '${branch}' is not a branch: name the branch to move` : `fatal: no such branch/commit '${branch}'`);
+      const tip = this.branches.get(branch) ?? fail(`fatal: no such branch/commit '${branch}'`);
       this.needResolved();
       if (this.dirty().length) fail('error: cannot rebase: You have unstaged changes.\nerror: Please commit or stash them.');
-      if (this.isAncestor(onto, tip)) return [`Current branch ${this.head.branch} is up to date.`];
-      if (this.isAncestor(tip, onto)) {
-        this.moveHead(onto);
-        return [`Successfully rebased and updated refs/heads/${this.head.branch}.`];
-      }
-      // los commits propios (sin los fusiones, que git descarta al rebasar), del más viejo al más nuevo
-      const theirs = this.ancestors(onto);
-      const own = this.log(tip)
-        .filter((s) => !theirs.has(s) && this.commits.get(s).parents.length < 2)
-        .reverse();
+      this.head = { branch }; // con <rama>, primero se pasa a ella; sin cambios a la vista, lo que quedó a medias se olvida, como en git
+      this.merging = null;
+      this.picking = null;
+      const without = (sha) => this.log(tip, this.ancestors(sha));
+      const mine = without(upstream);
+      const ahead = without(onto);
+      const linear = ahead.every((s) => this.commits.get(s).parents.length < 2);
+      const interactive = flags['-i'] || flags['--interactive'];
+      if (linear && this.isAncestor(onto, tip) && mine.length === ahead.length && !(interactive && ahead.length)) return [`Current branch ${branch} is up to date.`];
+      // los commits propios (sin las fusiones, que git descarta al rebasar, ni lo que la base ya tiene), del más viejo al más nuevo
+      const there = this.ancestors(onto);
+      const own = mine.filter((s) => !there.has(s) && this.commits.get(s).parents.length < 2).reverse();
+      // un commit que ya está donde tiene que quedar es el mismo, no una copia
+      const put = (s, base) => (this.commits.get(s).parents[0] === base ? s : this.copy(s, [base]));
       let base = onto;
-      if (flags['-i'] || flags['--interactive']) {
+      if (interactive && own.length) {
         // sin editor: el rebase se detiene tras el primer commit, como con «edit», hasta --continue o --abort
         const [first, ...left] = own;
-        base = this.copy(first, [onto]);
-        this.rebasing = { orig: tip, branch: this.head.branch, onto, rest: left };
+        base = put(first, onto);
+        this.rebasing = { orig: tip, branch, onto, rest: left };
         this.head = { sha: base };
         return [`Stopped at ${this.short(base)}  ${this.subject(first)}`, "You can amend the commit now, then run 'rebase --continue' (or 'rebase --abort' to cancel)."];
       }
-      for (const s of own) base = this.copy(s, [base]);
+      for (const s of own) base = put(s, base);
       this.moveHead(base);
-      return [`Successfully rebased and updated refs/heads/${this.head.branch}.`];
+      return [`Successfully rebased and updated refs/heads/${branch}.`];
     },
 
     'cherry-pick'(args) {
@@ -2936,6 +2945,24 @@
         const tip = r.commits.get(main);
         // main ganó un solo commit, de un solo padre y con los archivos de feature, que para git sigue sin fusionar
         return !!r.squashed && (!feature || r.squashed === feature) && r.head.branch === 'main' && !r.dirty().length && tip.parents.length === 1 && r.log(main).length === BASE.length + 2 && ['profile.css', 'profile.js'].every((f) => (tip.files || []).includes(f)) && !(feature && r.isAncestor(feature, main));
+      },
+    },
+    {
+      id: 'onto',
+      setup: (r) => {
+        // fix salió de feature, que todavía no está lista, y sus dos commits no la necesitan; main avanzó por su lado
+        diverge(r);
+        r.commands.checkout.call(r, ['feature']);
+        r.commands.checkout.call(r, ['-b', 'fix']);
+        r.commit('Escape the search box');
+        r.commit('Test the search box');
+      },
+      done: (r) => {
+        const [main, feature, fix] = ['main', 'feature', 'fix'].map((b) => r.branches.get(b));
+        if (!main || !feature || !fix || r.rebasing) return false;
+        // fix quedó sobre main con lo suyo y nada más; main y feature, donde estaban
+        const own = r.log(fix, r.ancestors(main)).map((s) => r.commits.get(s));
+        return r.isAncestor(main, fix) && own.map((c) => c.message).join() === 'Test the search box,Escape the search box' && own.every((c) => c.parents.length === 1) && r.log(main).length === BASE.length + 1 && r.log(feature, r.ancestors(main)).length === 2;
       },
     },
   ];

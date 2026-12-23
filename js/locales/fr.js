@@ -767,6 +767,8 @@ GB.i18n.define('fr', {
   'practice.ex17.goal': 'Un commit de main a cassé les tests, et npm test dit seulement s’ils échouent là où vous êtes. Trouvez-le avec bisect : bisect start, bisect bad (ici ils échouent) et bisect good HEAD~10 (là-bas ils passaient). Git vous place au milieu : à chaque arrêt, lancez npm test et marquez bisect good ou bisect bad jusqu’à ce qu’il nomme le coupable. Revenez avec bisect reset.',
   'practice.ex18.title': 'Une branche en un seul commit : merge --squash',
   'practice.ex18.goal': 'feature a trois petits commits et vous n\'en voulez qu\'un sur main. Récupérez ses changements avec merge --squash feature : HEAD ne bouge pas et tout est indexé. Regardez avec status et enregistrez avec commit -m "Add profile page". Comparez avec un merge normal : le commit n\'a qu\'un parent et, pour git, feature n\'est toujours pas fusionnée (branch -d refuse).',
+  'practice.ex19.title': 'Déplacer une branche issue d’une autre : rebase --onto',
+  'practice.ex19.goal': 'fix est partie de feature, qui n’est pas encore prête, et ses deux commits n’en ont pas besoin. Regarde ce qu’elle contient avec log --oneline main..fix et ne mets sur main que les siens avec rebase --onto main feature fix : la nouvelle base, d’où l’on compte et la branche. Refais le log : il ne reste que ses deux commits, et feature n’a pas bougé.',
   'practice.share': 'Copier le lien de l\'exercice',
   'practice.link': 'Lien de l\'exercice',
   'practice.copied': 'Lien copié.',

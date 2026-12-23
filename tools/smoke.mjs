@@ -1985,8 +1985,8 @@ if (seccion('Escritorio (1280×800)'))
         const after = await count();
         if (after !== before + 6) throw new Error(`vuelta ${round}: se dibujaron ${after - before} commits más, no 6`);
         const r = await page.evaluate(() => ({
-          note: document.querySelector('#graph .tip .tip-more-note')?.textContent || '',
-          role: document.querySelector('#graph .tip .tip-more-note')?.getAttribute('role'),
+          note: [...document.querySelectorAll('#graph .tip .tip-more-note')].at(-1)?.textContent || '',
+          role: [...document.querySelectorAll('#graph .tip .tip-more-note')].at(-1)?.getAttribute('role'), // la última: «Traducir» y los de copiar tienen la suya
           btn: !!document.querySelector('#graph .tip .tip-more'),
           focus: document.activeElement?.className || '',
         }));
@@ -6650,6 +6650,45 @@ if (seccion('Fijar una rama con el teclado'))
     const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
     if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
     await page.keyboard.press('Escape');
+  });
+  await step(page, '«Traducir» en la ficha de un commit (ítem 320): sale solo si el navegador trae traductor, dice la traducción como texto y sigue ahí al rehacer la ficha', async () => {
+    await page.evaluate(() => {
+      window.__antes = [window.Translator, window.LanguageDetector];
+      window.Translator = window.LanguageDetector = undefined;
+    });
+    try {
+      await openBranchTip(page, '.tip-copylink');
+      if (await page.$('#graph .tip .tip-translate')) throw new Error('ofrece traducir sin traductor');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => {
+        window.LanguageDetector = { create: async () => ({ detect: async () => [{ detectedLanguage: 'en', confidence: 0.99 }] }) };
+        window.Translator = { availability: async () => 'available', create: async () => ({ translate: async (t) => `<b>traducido</b> ${t}` }) };
+      });
+      await openBranchTip(page, '.tip-translate');
+      await page.click('#graph .tip .tip-translate');
+      const lee = () =>
+        page.waitForFunction(() => {
+          const n = document.querySelector('#graph .tip .tip-translate + [role=status]');
+          return /traducido/.test(n?.textContent) && { texto: n.textContent, html: n.children.length, original: n.closest('.tip').querySelector('.tip-msg').textContent };
+        }, null, { timeout: T(3000) }).then((h) => h.jsonValue());
+      const nota = await lee();
+      if (nota.html || !nota.texto.includes('<b>traducido</b>') || /traducido/.test(nota.original)) throw new Error('la traducción: ' + JSON.stringify(nota));
+      await page.keyboard.press('Escape');
+      await openBranchTip(page, '.tip-translate');
+      if ((await lee()).texto !== nota.texto) throw new Error('al volver a abrir la ficha se perdió la traducción');
+      await page.keyboard.press('Escape');
+      await page.click('#view-3d'); // la misma ficha, con sus botones conectados aparte
+      await page.waitForSelector('#graph3d .g3-head', { timeout: T(15000) });
+      await page.focus('#graph3d .g3-head');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#graph3d .tip .tip-translate', { timeout: T(5000) });
+      await page.evaluate(() => document.querySelector('#graph3d .tip .tip-translate').click());
+      await page.waitForFunction(() => /traducido/.test(document.querySelector('#graph3d .tip .tip-translate + [role=status]')?.textContent), null, { timeout: T(5000) });
+      await page.keyboard.press('Escape');
+      await page.click('#view-2d');
+    } finally {
+      await page.evaluate(() => ([window.Translator, window.LanguageDetector] = window.__antes));
+    }
   });
   await step(page, 'el enlace a un commit (ítem 269): la ficha lo copia, abrirlo deja ese commit a la vista con su ficha, en 2D y en 3D, y uno que no está lo dice', async () => {
     await page.evaluate(() => (window.__copiado = []));

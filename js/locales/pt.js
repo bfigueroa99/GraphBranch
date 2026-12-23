@@ -537,6 +537,7 @@ GB.i18n.define('pt', {
   'settings.hooksTestMsg': 'Aviso de teste: se você está lendo isto, o webhook funciona.',
   'settings.hooksOk': 'Enviado.',
   'settings.hooksFail': 'Não foi possível enviar. Verifique a URL.',
+  'settings.hooksGuess': 'No ntfy.sh, quem adivinhar o tópico lê estes avisos. Use um longo e aleatório.',
   'settings.depth': 'Commits por branch',
   'settings.marks': 'Mostrar tags e ambientes de implantação',
   'settings.marksHelp': 'Bandeirinhas nos commits com tag e uma placa no commit que cada ambiente (produção, staging) executa. Duas requisições a mais ao abrir um repositório e duas a cada 15 minutos.',

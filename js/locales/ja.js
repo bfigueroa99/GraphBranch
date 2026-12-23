@@ -536,6 +536,7 @@ GB.i18n.define('ja', {
   'settings.hooksTestMsg': 'テスト通知：これが読めれば Webhook は動作しています。',
   'settings.hooksOk': '送信しました。',
   'settings.hooksFail': '送信できませんでした。URL を確認してください。',
+  'settings.hooksGuess': 'ntfy.sh では、トピックを推測した人が誰でもこの通知を読めます。長くてランダムなものにしてください。',
   'settings.depth': 'ブランチごとのコミット数',
   'settings.marks': 'タグとデプロイ環境を表示',
   'settings.marksHelp': 'タグ付きコミットに旗、各環境（本番、ステージング）が動いているコミットにプレートを表示します。リポジトリを開くときにリクエストが2件増え、その後は15分ごとに2件です。',

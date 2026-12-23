@@ -536,6 +536,7 @@ GB.i18n.define('tr', {
   'settings.hooksTestMsg': 'Deneme bildirimi: bunu okuyabiliyorsanız webhook çalışıyor.',
   'settings.hooksOk': 'Gönderildi.',
   'settings.hooksFail': 'Gönderilemedi. URL\'yi kontrol edin.',
+  'settings.hooksGuess': 'ntfy.sh\'te konuyu tahmin eden herkes bu uyarıları okur. Uzun ve rastgele bir konu kullanın.',
   'settings.depth': 'Dal başına commit sayısı',
   'settings.marks': 'Etiketleri ve dağıtım ortamlarını göster',
   'settings.marksHelp': 'Etiketli commit\'lerde bayraklar ve her ortamın (üretim, staging) çalıştırdığı commit\'te bir levha. Depo açılırken iki ek istek, sonra her 15 dakikada iki.',

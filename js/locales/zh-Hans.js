@@ -536,6 +536,7 @@ GB.i18n.define('zh-Hans', {
   'settings.hooksTestMsg': '测试通知：如果你看到这条消息，说明 Webhook 可用。',
   'settings.hooksOk': '已发送。',
   'settings.hooksFail': '发送失败。请检查 URL。',
+  'settings.hooksGuess': '在 ntfy.sh 上，任何猜中主题的人都能读到这些提醒。请使用又长又随机的主题。',
   'settings.depth': '每个分支的提交数',
   'settings.marks': '显示标签和部署环境',
   'settings.marksHelp': '在带标签的提交上显示旗帜，在各环境（生产、预发布）运行的提交上显示铭牌。打开仓库时多 2 次请求，之后每 15 分钟 2 次。',

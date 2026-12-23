@@ -112,6 +112,10 @@ test('sesiones, co-autores y números de PR', () => {
     { name: 'Claude Opus 5.5', email: 'noreply@anthropic.com' },
     { name: 'Ana', email: 'a@b.c' },
   ]);
+  // un mensaje hecho para colgar la página: miles de espacios sin cerrar la dirección (antes, minutos)
+  const t0 = performance.now();
+  assert.deepEqual(plain(coAuthors(`a\n\nCo-Authored-By: ${' '.repeat(50000)}x${'\nCo-Authored-By: b'.repeat(2000)}\nCo-Authored-By:\t Ana \t<a@b.c>`)), [{ name: 'Ana', email: 'a@b.c' }]);
+  assert.ok(performance.now() - t0 < 2000, 'lineal en el largo del mensaje');
   // las personas que firman con el autor (ítem 307): sin agentes ni bots, sin el propio autor, cada una una vez y sin su correo
   const { peopleWith, withOf } = ctx.window.GB.agents;
   const co = (...xs) => 'Arreglo\n\n' + xs.map((x) => `Co-authored-by: ${x}`).join('\n');

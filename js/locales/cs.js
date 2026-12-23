@@ -547,6 +547,7 @@ GB.i18n.define('cs', {
   'settings.hooksTestMsg': 'Zkušební oznámení: pokud to čtete, webhook funguje.',
   'settings.hooksOk': 'Odesláno.',
   'settings.hooksFail': 'Nepodařilo se odeslat. Zkontrolujte URL.',
+  'settings.hooksGuess': 'Na ntfy.sh si tato upozornění přečte každý, kdo téma uhodne. Použijte dlouhé a náhodné.',
   'settings.depth': 'Commitů na větev',
   'settings.marks': 'Zobrazit tagy a prostředí nasazení',
   'settings.marksHelp': 'Praporky u commitů s tagem a štítek u commitu, který běží v každém prostředí (produkce, staging). Dva další požadavky při otevření repozitáře, pak dva každých 15 minut.',

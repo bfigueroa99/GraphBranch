@@ -44,5 +44,12 @@
     return out;
   }
 
-  GB.hooks = { EVENTS, SERVICES, MAX_PER_BATCH, eventOf, chosen, route };
+  /** Si el tema de ntfy.sh se puede adivinar (iteración 435): es corto, o son solo letras o solo números, como un nombre o una
+      fecha. Ahí no hay cuentas: quien lo escribe en la app lee los avisos. En un servidor propio decide quien lo lleva. */
+  function guessable(url) {
+    const topic = /^https:\/\/ntfy\.sh\/([\w-]+)\/?$/i.exec(String(url || '').trim())?.[1];
+    return !!topic && (topic.length < 12 || !/\d/.test(topic) || !/[a-z]/i.test(topic));
+  }
+
+  GB.hooks = { guessable, EVENTS, SERVICES, MAX_PER_BATCH, eventOf, chosen, route };
 })(window.GB);

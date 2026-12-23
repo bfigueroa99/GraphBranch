@@ -499,3 +499,9 @@ test('ntfy: send publica el JSON en la raíz del servidor con el tema en el cuer
   assert.equal(hooks.route(acts, 'main', {}, { ntfy: true }).ntfy.length, 3);
   assert.deepEqual(Array.from(hooks.route(acts, 'main', { ntfy: ['ci'] }, { ntfy: true }).ntfy, (a) => a.kind), ['ci-fail']);
 });
+
+test('ntfy.sh: un tema corto, o de solo letras o números, se avisa como adivinable (iteración 435)', () => {
+  const { guessable } = ctx.window.GB.hooks;
+  for (const bad of ['test', 'mi-equipo', 'avisos-del-repositorio', '20261223001122', 'abc123', 'MIEQUIPO/']) assert.equal(guessable(`https://ntfy.sh/${bad}`), true, bad);
+  for (const ok of ['https://ntfy.sh/a7Kq2-Zp91xWmT', 'https://ntfy.example.org/avisos', 'https://ntfy.sh/', '', undefined, 'https://hooks.slack.com/services/T0/B0/x']) assert.equal(guessable(ok), false, String(ok));
+});

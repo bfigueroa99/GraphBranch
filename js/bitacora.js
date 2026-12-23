@@ -525,7 +525,10 @@
   }
 
   /** Texto que va en una línea de Markdown: sin saltos ni caracteres que lo rompan. */
-  const md = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/([\\`*_{}[\]<>|])/g, '\\$1');
+  const md = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/([\\`*_{}[\]<>|])/g, '\\$1').replace(/&(?=#?\w+;)/g, '&amp;');
+  /** Una dirección dentro de `[texto](…)`: sin paréntesis ni espacios que cierren el enlace antes de tiempo (`encodeURIComponent` deja
+      los paréntesis como están). */
+  const mdUrl = (url) => url.replace(/[()\s]/g, (c) => (c === '(' ? '%28' : c === ')' ? '%29' : encodeURIComponent(c)));
 
   /** La bitácora en Markdown, con las mismas secciones que el panel. */
   function toMarkdown(b, f) {
@@ -533,7 +536,7 @@
     const L = lead(b, f);
     const w = why(b, f);
     const title = f.title || autoTitle(b, f);
-    const link = (url, s) => (url && isUrl(url) ? `[${md(s)}](${url.replace(/[()\s]/g, encodeURIComponent)})` : md(s));
+    const link = (url, s) => (url && isUrl(url) ? `[${md(s)}](${mdUrl(url)})` : md(s));
     const out = [`# ${md(title)}`, '', `*${md(f.t('bitacora.eyebrow', { repo: f.repo, n: b.n }))}*`, '', md(L.dek), '', `${md(L.window)} · ${md(f.t('bitacora.commitsN', { n: b.commits }))} · ${md(f.t('bitacora.mergedN', { n: b.merged.length }))} · ${md(f.t('bitacora.releasesN', { n: b.releases.length }))}`];
     let i = 0;
     const h = (key) => out.push('', `## ${String(++i).padStart(2, '0')} · ${md(f.t(key))}`, '');

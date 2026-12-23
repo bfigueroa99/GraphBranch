@@ -536,6 +536,7 @@ GB.i18n.define('fi', {
   'settings.hooksTestMsg': 'Testi-ilmoitus: jos luet tämän, webhook toimii.',
   'settings.hooksOk': 'Lähetetty.',
   'settings.hooksFail': 'Lähetys epäonnistui. Tarkista URL.',
+  'settings.hooksGuess': 'ntfy.sh:ssä kuka tahansa, joka arvaa aiheen, voi lukea nämä ilmoitukset. Käytä pitkää ja satunnaista.',
   'settings.depth': 'Committeja haaraa kohti',
   'settings.marks': 'Näytä tagit ja käyttöönottoympäristöt',
   'settings.marksHelp': 'Liput tagatuissa commiteissa ja kilpi commitissa, jota kukin ympäristö (tuotanto, staging) ajaa. Kaksi lisäpyyntöä repositorion avautuessa, sitten kaksi 15 minuutin välein.',

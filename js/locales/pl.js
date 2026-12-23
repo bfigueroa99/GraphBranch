@@ -547,6 +547,7 @@ GB.i18n.define('pl', {
   'settings.hooksTestMsg': 'Powiadomienie testowe: jeśli to czytasz, webhook działa.',
   'settings.hooksOk': 'Wysłano.',
   'settings.hooksFail': 'Nie udało się wysłać. Sprawdź adres URL.',
+  'settings.hooksGuess': 'W ntfy.sh te powiadomienia przeczyta każdy, kto odgadnie temat. Użyj długiego i losowego.',
   'settings.depth': 'Commity na gałąź',
   'settings.marks': 'Pokaż tagi i środowiska wdrożeniowe',
   'settings.marksHelp': 'Flagi na commitach z tagiem i tabliczka na commicie, który uruchamia każde środowisko (produkcja, staging). Dwa dodatkowe żądania przy otwarciu repozytorium, potem dwa co 15 minut.',

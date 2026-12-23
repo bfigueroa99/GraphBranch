@@ -221,7 +221,10 @@
   }
 
   /** Texto que va en una línea de Markdown: sin saltos ni caracteres que lo rompan. */
-  const md = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/([\\`*_{}[\]<>|])/g, '\\$1');
+  const md = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/([\\`*_{}[\]<>|])/g, '\\$1').replace(/&(?=#?\w+;)/g, '&amp;');
+  /** Una dirección dentro de `[texto](…)`: sin paréntesis ni espacios que cierren el enlace antes de tiempo (`encodeURIComponent` deja
+      los paréntesis como están). */
+  const mdUrl = (url) => url.replace(/[()\s]/g, (c) => (c === '(' ? '%28' : c === ')' ? '%29' : encodeURIComponent(c)));
 
   /** Markdown del resumen. `t`: las etiquetas ya traducidas { head, commits, perday, newstars, newforks, merged, mergers, closed, closers, releases, tags, people,
       branch }; `none`: el texto de «nada»; `fmtDate`: cómo escribir un día. */
@@ -233,7 +236,7 @@
     if (d.newStars && t.newstars) out.push(`- ${t.newstars.replace('{n}', d.newStars)}`);
     if (d.newForks && t.newforks) out.push(`- ${t.newforks.replace('{n}', d.newForks)}`);
     if (d.branch) out.push(`- ${t.branch}: \`${String(d.branch.name).replace(/`/g, "'")}\` (${d.branch.commits})`);
-    const link = (r, text) => (r.url && /^https?:\/\//.test(r.url) ? `[${text}](${r.url.replace(/[()\s]/g, encodeURIComponent)})` : text);
+    const link = (r, text) => (r.url && /^https?:\/\//.test(r.url) ? `[${text}](${mdUrl(r.url)})` : text);
     out.push('', `## ${t.merged} (${d.merged.total})`, '');
     if (d.merged.rows.length) for (const r of d.merged.rows) out.push(`- ${link(r, `${r.number ? `#${r.number} ` : ''}${md(r.title)}`)}`);
     else out.push(none);
@@ -373,7 +376,7 @@
   /** Markdown de la reunión diaria: una sección por persona. `t`: { title, short, opened, merged, reviewed }. */
   function toMarkdownStandup(s, name, t, fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10), none = '—') {
     const quiet = (x) => md(x).replace(/@/g, '@\u200b'); // pegado en un issue o en el chat del equipo, no avisa a nadie
-    const link = (r, label) => (r.url && /^https?:\/\//.test(r.url) ? `[${label}](${r.url.replace(/[()\s]/g, encodeURIComponent)})` : label);
+    const link = (r, label) => (r.url && /^https?:\/\//.test(r.url) ? `[${label}](${mdUrl(r.url)})` : label);
     const where = (r) => (s.repos > 1 ? `${quiet(r.repo)}: ` : '');
     const cap = (list, f, more = '') => [...list.slice(0, LIST).map(f), ...(list.length > LIST ? [`${more}… +${list.length - LIST}`] : [])];
     const out = [`# ${quiet(`${t.title} · ${name}`)}`, '', `${fmtDate(s.since)} – ${fmtDate(s.now)}`];
@@ -750,7 +753,7 @@
     const out = [`# ${md(fill(t.head, { repo }))}`, ''];
     out.push(n.tag ? fill(t.since, { tag: md(n.tag.name), date: fmtDate(n.tag.time), branch: code(n.branch) }) : fill(n.tagsOut && t.tagsOut ? t.tagsOut : t.noTag, { branch: code(n.branch) }));
     out.push('', `## ${t.prs} (${n.prs.total})`, '');
-    const link = (r, s) => (r.url && /^https?:\/\//.test(r.url) ? `[${s}](${r.url.replace(/[()\s]/g, encodeURIComponent)})` : s);
+    const link = (r, s) => (r.url && /^https?:\/\//.test(r.url) ? `[${s}](${mdUrl(r.url)})` : s);
     const row = (r) => `- ${link(r, `#${r.number} ${quiet(r.title)}`)}${r.author ? ` (${person(r.author, r.at)})` : ''}`;
     if (n.sections && n.sections.every((x) => t[x.key])) {
       n.sections.forEach((x, i) => {

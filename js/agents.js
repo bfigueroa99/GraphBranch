@@ -74,7 +74,7 @@
   /** Los `Co-Authored-By: Nombre <correo>` de un mensaje: [{ name, email }]. */
   function coAuthors(message) {
     const out = [];
-    for (const m of String(message || '').matchAll(/^[ \t]*co-authored-by:[ \t]*([^<\n]*?)[ \t]*<([^>\n]*)>/gim)) out.push({ name: clean(m[1]), email: clean(m[2]) });
+    for (const m of String(message || '').matchAll(/^[ \t]*co-authored-by:([^<\n]*)<([^>\n]*)>/gim)) out.push({ name: clean(m[1]), email: clean(m[2]) });
     return out;
   }
 

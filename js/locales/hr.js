@@ -544,6 +544,7 @@ GB.i18n.define('hr', {
   'settings.hooksTestMsg': 'Probna obavijest: ako ovo čitate, webhook radi.',
   'settings.hooksOk': 'Poslano.',
   'settings.hooksFail': 'Slanje nije uspjelo. Provjerite URL.',
+  'settings.hooksGuess': 'Na ntfy.sh ove obavijesti čita svatko tko pogodi temu. Upotrijebite dugu i nasumičnu.',
   'settings.depth': 'Commitova po grani',
   'settings.marks': 'Prikaži oznake i okruženja za postavljanje',
   'settings.marksHelp': 'Zastavice na commitovima s oznakom i pločica na commitu koji pokreće svako okruženje (produkcija, staging). Dva dodatna zahtjeva pri otvaranju repozitorija, zatim dva svakih 15 minuta.',

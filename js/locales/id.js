@@ -536,6 +536,7 @@ GB.i18n.define('id', {
   'settings.hooksTestMsg': 'Pemberitahuan uji coba: jika Anda membaca ini, webhook berfungsi.',
   'settings.hooksOk': 'Terkirim.',
   'settings.hooksFail': 'Gagal dikirim. Periksa URL.',
+  'settings.hooksGuess': 'Di ntfy.sh, siapa pun yang menebak topiknya bisa membaca peringatan ini. Pakai yang panjang dan acak.',
   'settings.depth': 'Commit per branch',
   'settings.marks': 'Tampilkan tag dan lingkungan deployment',
   'settings.marksHelp': 'Bendera pada commit yang bertag dan papan pada commit yang dijalankan tiap lingkungan (produksi, staging). Dua permintaan tambahan saat repositori dibuka, lalu dua setiap 15 menit.',

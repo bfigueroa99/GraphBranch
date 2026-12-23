@@ -7042,3 +7042,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1249 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 427, mantenimiento · Accesibilidad: auditoría (sin pendientes de Accesibilidad)
+
+### 2026-12-23 · Iteración 427 · Mantenimiento · Accesibilidad
+
+- **Los nombres de rama y las fechas del grafo 3D se leen también lejos** (WCAG 1.4.3): con la distancia la etiqueta bajaba al 42 % y su texto a 2,7:1 (en un celular, casi todas), y la fecha del eje a 1,8:1. Se siguen atenuando, pero nunca bajo 4,5:1, de día y de noche.
+- **Corteza del tablero de agentes:** el rol de un rótulo lejano estaba en 2,4:1; ahora se apaga la caja y no la letra. El rótulo que se enfoca con Tab queda encima del que lo tapaba (2.4.11).
+- **La red y la línea de tiempo del tablero se recorren con el teclado cuando no caben** (2.1.1): reciben el foco, con el nombre de su sección, solo si se desplazan de lado. Chrome ya enfocaba lo desplazable; Safari no.
+- **Pruebas que fallan sin el arreglo:** una de `tools/grafo3d.test.mjs`, que calcula el contraste con los colores de `css/styles.css`, y un paso nuevo en «Agentes e interacciones» del smoke.
+- **Hallazgos:** 4: los de arriba, arreglados.
+- QA: con la demo, la portada, la salud, la constelación, los ajustes, la vista de texto, el diálogo del loop, la práctica y el tablero de agentes, a 1280 y a 320 px, de día y de noche: sin ids repetidos, referencias `aria-*` rotas, controles sin nombre ni saltos de título; con Tab, un anillo visible en cada parada. No se probó con un lector de pantalla ni en Safari. Las marcas de CI (✓, ✗, ●) no pasan de 4,5:1 por color, pero su estado también va en el nombre de la etiqueta. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "accesibilidad contraste foco teclado" → bfigueroa99/skillsf99@accessibility-review, consultada (los criterios WCAG de cada hallazgo)
+- Guías: accessibility-review (nombrar el criterio de cada hallazgo)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 426: 1 MEDIUM (el número de un PR en borrador seguía bajo 4,5:1) y 2 LOW (un comentario, el foco al ensanchar la ventana), arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/427, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1250 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 428, expansión: ítem 304 (Práctica: `describe`, Público)

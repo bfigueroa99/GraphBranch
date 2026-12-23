@@ -838,6 +838,24 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
 - **Implica:** descartado como ítem: crear un informe desde una página que solo lee no corresponde.
 
+### 2026-12-23 · Comandos de git listos para pegar
+
+- **Qué es:** `git cherry-pick -x` copia un commit y anota de cuál salió, y uno de fusión pide además `-m`; `git worktree add <carpeta> <rama>` abre una rama en otra carpeta y, si solo está en un remoto, crea la local.
+- **Fuente:** https://git-scm.com/docs/git-cherry-pick y https://git-scm.com/docs/git-worktree (consultada el 2026-12-23)
+- **Implica:** la página arma el comando y no lo corre: sigue sin escribir en el repo. El nombre de la rama pasa por la misma regla que `git switch`.
+
+### 2026-12-23 · PR de una rama con un enlace
+
+- **Qué es:** GitHub abre la página de crear un PR con las dos ramas ya elegidas en `/compare/<base>...<rama>?quick_pull=1`. GitLab no documenta una dirección así.
+- **Fuente:** https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/using-query-parameters-to-create-a-pull-request (consultada el 2026-12-23)
+- **Implica:** es solo un enlace: el PR lo crea la persona en GitHub. Por ahora, solo en repos de GitHub.
+
+### 2026-12-23 · Releases inmutables
+
+- **Qué es:** después de publicado, no se cambian sus archivos ni su tag; la lista de releases de la API trae `immutable` y sirve sin token en repos públicos.
+- **Fuente:** https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases y https://docs.github.com/en/rest/releases/releases (consultada el 2026-12-23)
+- **Implica:** sin otra consulta: la de las descargas ya trae esa lista.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -1123,6 +1141,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Cuánto ocupa la caché de Actions | Datos | 2×1/1 | 2,0 | Caché de Actions | ítem 328 |
 | El sitio de GitHub Pages: si su última publicación falló | Datos | 2×1/1 | 2,0 | GitHub Pages | ítem 329 |
 | Los issues abiertos en una hoja de cálculo | Salidas | 3×1/1 | 3,0 | CSV (RFC 4180) | ítem 330 |
+| Abrir el pull request de una rama | Salidas | 3×1/1 | 3,0 | PR de una rama con un enlace | ítem 331 |
+| De qué hablan los issues abiertos | Análisis | 2×1/1 | 2,0 | Issues de GitHub | ítem 332 |
+| Llevar un commit a otra rama | Salidas | 2×1/1 | 2,0 | Comandos de git listos para pegar | ítem 333 |
+| Abrir una rama en otra carpeta | Público | 2×1/1 | 2,0 | Comandos de git listos para pegar | ítem 334 |
+| Si los releases se pueden cambiar después de publicados | Datos | 2×1/1 | 2,0 | Releases inmutables | ítem 335 |
+| Los PR abiertos como lista para una reunión | Salidas | 2×1/1 | 2,0 | CSV (RFC 4180) | ítem 336 |
 
 ## Públicos
 

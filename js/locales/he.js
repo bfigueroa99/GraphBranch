@@ -715,6 +715,7 @@ GB.i18n.define('he', {
   'health.communityError': 'לא ניתן לקרוא את פרופיל הקהילה. ננסה שוב בפעם הבאה שתפתח את החלונית הזו.',
   'health.languages': 'שפות',
   'health.languagesOthers': 'אחרות ({n})',
+  'health.languagesRest': 'אחרות',
   'health.panelError': 'לא ניתן היה לקבל את הנתונים. ננסה שוב בפעם הבאה שתפתח את החלונית הזו.',
   'health.starters': 'issues להתחלת תרומה',
   'health.startersAll': 'הצגת כולם ב-GitHub',

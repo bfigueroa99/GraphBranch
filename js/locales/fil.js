@@ -659,6 +659,7 @@ GB.i18n.define('fil', {
   'health.communityError': 'Hindi nabasa ang profile ng komunidad. Susubukan ulit sa susunod na buksan mo ang panel na ito.',
   'health.languages': 'Mga wika',
   'health.languagesOthers': 'Iba pa ({n})',
+  'health.languagesRest': 'Iba pa',
   'health.panelError': 'Hindi nakuha ang datos na ito. Susubukan ulit sa susunod na buksan mo ang panel na ito.',
   'health.starters': 'Mga issue para magsimulang mag-ambag',
   'health.startersAll': 'Tingnan lahat sa GitHub',

@@ -658,6 +658,7 @@ GB.i18n.define('ms', {
   'health.communityError': 'Profil komuniti tidak dapat dibaca. Akan dicuba semula apabila anda membuka panel ini lain kali.',
   'health.languages': 'Bahasa',
   'health.languagesOthers': 'Lain-lain ({n})',
+  'health.languagesRest': 'Lain-lain',
   'health.panelError': 'Data ini tidak dapat diperoleh. Akan dicuba semula apabila anda membuka panel ini lain kali.',
   'health.starters': 'Issue untuk mula menyumbang',
   'health.startersAll': 'Lihat semuanya di GitHub',

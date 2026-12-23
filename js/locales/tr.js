@@ -658,6 +658,7 @@ GB.i18n.define('tr', {
   'health.communityError': 'Topluluk profili okunamadı. Bu paneli bir sonraki açışınızda yeniden denenecek.',
   'health.languages': 'Diller',
   'health.languagesOthers': 'Diğer ({n})',
+  'health.languagesRest': 'Diğer',
   'health.panelError': 'Bu veriler alınamadı. Bu paneli bir sonraki açışınızda yeniden denenecek.',
   'health.starters': 'Katkıya başlamak için issue\'lar',
   'health.startersAll': 'Hepsini GitHub\'da gör',

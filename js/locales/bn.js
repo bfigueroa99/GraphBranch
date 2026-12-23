@@ -658,6 +658,7 @@ GB.i18n.define('bn', {
   'health.communityError': 'কমিউনিটি প্রোফাইল পড়া যায়নি। পরের বার এই প্যানেল খুললে আবার চেষ্টা করা হবে।',
   'health.languages': 'ভাষা',
   'health.languagesOthers': 'অন্যান্য ({n})',
+  'health.languagesRest': 'অন্যান্য',
   'health.panelError': 'এই তথ্য আনা যায়নি। পরের বার এই প্যানেল খুললে আবার চেষ্টা করা হবে।',
   'health.starters': 'অবদান শুরু করার issue',
   'health.startersAll': 'GitHub-এ সব দেখুন',

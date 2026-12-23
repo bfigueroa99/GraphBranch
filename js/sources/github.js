@@ -1325,11 +1325,15 @@
       return ask;
     }
 
-    /** Los lenguajes del repo (ítem 271, `data.languages`), al abrir la salud. Solo de GitHub: las fuentes que heredan de esta no
-        lo piden. */
+    /** Los lenguajes del repo (ítem 271, `data.languages`), al abrir la salud. De GitHub, y de GitLab con la misma ruta
+        (ítem 295), que da la parte de cada uno en vez de sus bytes y solo de los 5 que más pesan
+        (`whole`: el total es 100, no la suma de lo que llega); las demás fuentes que heredan de esta no lo piden. */
     syncLanguages() {
-      if (this.host && this.host !== 'github') return Promise.resolve(false);
-      return this.askForHealth('languages', '/languages', languagesOf);
+      if (this.host && !['github', 'gitlab'].includes(this.host)) return Promise.resolve(false);
+      return this.askForHealth('languages', '/languages', this.host !== 'gitlab' ? languagesOf : (body) => {
+        const got = languagesOf(body);
+        return got && { ...got, whole: 100 };
+      });
     }
 
     /** Los issues para empezar a contribuir (ítem 272, `data.starters`), al abrir la salud. Solo de un repo que GitHub dice

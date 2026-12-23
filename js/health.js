@@ -119,17 +119,20 @@
 
   /** Los lenguajes del repo (`data.languages`, ítem 271): null sin consulta o sin ninguno; `{ state: 'error' }` con un fallo; y
       si no, los LANGUAGES_SHOWN que más pesan con su parte del total (0 a 1), y cuántos y cuánto suman los demás. Un solo
-      lenguaje de más va con su nombre: «Otros (1)» ocuparía lo mismo y diría menos. */
+      lenguaje de más va con su nombre: «Otros (1)» ocuparía lo mismo y diría menos. Con `whole` (GitLab), el total es ese y no
+      la suma: lo que falta son los lenguajes que la API no nombra (`missing`, sin saber cuántos; por debajo de 0,1 % es redondeo). */
   const LANGUAGES_SHOWN = 6;
   function languagesView(d) {
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
     if (!d.list.length) return null; // sin código
-    const total = d.list.reduce((sum, l) => sum + l.bytes, 0);
+    const sum = d.list.reduce((n, l) => n + l.bytes, 0);
+    const total = Math.max(sum, d.whole || 0);
+    const missing = (total - sum) / total;
     const shown = d.list.length === LANGUAGES_SHOWN + 1 ? d.list.length : LANGUAGES_SHOWN;
     const rows = d.list.slice(0, shown).map((l) => ({ name: l.name, share: l.bytes / total }));
     const rest = d.list.slice(shown);
-    return { state: 'ok', rows, others: rest.length, othersShare: rest.reduce((sum, l) => sum + l.bytes, 0) / total };
+    return { state: 'ok', rows, others: rest.length, othersShare: rest.reduce((n, l) => n + l.bytes, 0) / total, ...(missing >= 0.001 && { missing }) };
   }
 
   /** Los issues para empezar a contribuir (`data.starters`, ítem 272): null sin consulta o sin ninguno; `{ state: 'error' }` con un

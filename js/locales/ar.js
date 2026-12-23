@@ -757,6 +757,7 @@ GB.i18n.define('ar', {
   'health.communityError': 'تعذّرت قراءة الملف المجتمعي. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
   'health.languages': 'اللغات',
   'health.languagesOthers': 'أخرى ({n})',
+  'health.languagesRest': 'أخرى',
   'health.panelError': 'تعذّر جلب هذه البيانات. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
   'health.starters': 'issues للبدء في المساهمة',
   'health.startersAll': 'عرضها كلها في GitHub',

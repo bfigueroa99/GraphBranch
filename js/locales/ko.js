@@ -658,6 +658,7 @@ GB.i18n.define('ko', {
   'health.communityError': '커뮤니티 프로필을 읽을 수 없습니다. 다음에 이 패널을 열 때 다시 시도합니다.',
   'health.languages': '언어',
   'health.languagesOthers': '기타 ({n})',
+  'health.languagesRest': '기타',
   'health.panelError': '이 데이터를 가져올 수 없습니다. 다음에 이 패널을 열 때 다시 시도합니다.',
   'health.starters': '기여를 시작하기 좋은 이슈',
   'health.startersAll': 'GitHub에서 모두 보기',

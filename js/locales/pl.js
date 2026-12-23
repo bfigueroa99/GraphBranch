@@ -669,6 +669,7 @@ GB.i18n.define('pl', {
   'health.communityError': 'Nie udało się odczytać profilu społeczności. Ponowna próba nastąpi przy następnym otwarciu tego panelu.',
   'health.languages': 'Języki',
   'health.languagesOthers': 'Inne ({n})',
+  'health.languagesRest': 'Inne',
   'health.panelError': 'Nie udało się pobrać tych danych. Ponowna próba nastąpi przy następnym otwarciu tego panelu.',
   'health.starters': 'Issues na pierwszy wkład',
   'health.startersAll': 'Zobacz wszystkie na GitHubie',

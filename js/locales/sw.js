@@ -658,6 +658,7 @@ GB.i18n.define('sw', {
   'health.communityError': 'Wasifu wa jumuiya haukuweza kusomwa. Itajaribiwa tena utakapofungua paneli hii wakati ujao.',
   'health.languages': 'Lugha',
   'health.languagesOthers': 'Nyingine ({n})',
+  'health.languagesRest': 'Nyingine',
   'health.panelError': 'Data hii haikuweza kupatikana. Itajaribiwa tena utakapofungua paneli hii wakati ujao.',
   'health.starters': 'Issue za kuanza kuchangia',
   'health.startersAll': 'Zione zote kwenye GitHub',

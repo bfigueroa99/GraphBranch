@@ -658,6 +658,7 @@ GB.i18n.define('hu', {
   'health.communityError': 'A közösségi profilt nem sikerült beolvasni. A panel következő megnyitásakor újra próbálkozik.',
   'health.languages': 'Nyelvek',
   'health.languagesOthers': 'Egyéb ({n})',
+  'health.languagesRest': 'Egyéb',
   'health.panelError': 'Ezeket az adatokat nem sikerült lekérni. A panel következő megnyitásakor újra próbálkozik.',
   'health.starters': 'Issue-k az első közreműködéshez',
   'health.startersAll': 'Mind megtekintése a GitHubon',

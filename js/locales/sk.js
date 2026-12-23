@@ -669,6 +669,7 @@ GB.i18n.define('sk', {
   'health.communityError': 'Komunitný profil sa nepodarilo načítať. Skúsi sa to znova, keď tento panel nabudúce otvoríte.',
   'health.languages': 'Jazyky',
   'health.languagesOthers': 'Ostatné ({n})',
+  'health.languagesRest': 'Ostatné',
   'health.panelError': 'Tieto údaje sa nepodarilo získať. Skúsi sa to znova, keď tento panel nabudúce otvoríte.',
   'health.starters': 'Issues pre prvý príspevok',
   'health.startersAll': 'Zobraziť všetky na GitHube',

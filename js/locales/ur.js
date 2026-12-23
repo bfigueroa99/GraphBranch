@@ -701,6 +701,7 @@ GB.i18n.define('ur', {
   'health.communityError': 'کمیونٹی پروفائل پڑھی نہیں جا سکی۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',
   'health.languages': 'زبانیں',
   'health.languagesOthers': 'دیگر ({n})',
+  'health.languagesRest': 'دیگر',
   'health.panelError': 'یہ ڈیٹا حاصل نہیں ہو سکا۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',
   'health.starters': 'حصہ ڈالنا شروع کرنے کے لیے issues',
   'health.startersAll': 'سب GitHub پر دیکھیں',

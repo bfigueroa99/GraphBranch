@@ -664,6 +664,7 @@ GB.i18n.define('en', {
   'health.communityError': 'Couldn\'t read the community profile. It will try again the next time you open this panel.',
   'health.languages': 'Languages',
   'health.languagesOthers': 'Others ({n})',
+  'health.languagesRest': 'Others',
   'health.panelError': 'Couldn\'t get this data. It will try again the next time you open this panel.',
   'health.starters': 'Issues to start contributing',
   'health.startersAll': 'See them all on GitHub',

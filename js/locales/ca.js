@@ -658,6 +658,7 @@ GB.i18n.define('ca', {
   'health.communityError': 'No s’ha pogut llegir el perfil de comunitat. Es tornarà a provar la propera vegada que obris aquest panell.',
   'health.languages': 'Llenguatges',
   'health.languagesOthers': 'Altres ({n})',
+  'health.languagesRest': 'Altres',
   'health.panelError': 'No s’han pogut obtenir aquestes dades. Es tornarà a provar la propera vegada que obris aquest panell.',
   'health.starters': 'Issues per començar a contribuir',
   'health.startersAll': 'Mostra’ls tots a GitHub',

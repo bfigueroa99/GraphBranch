@@ -2465,7 +2465,7 @@ test('hitos: un 404 o un 410 es «sin hitos» y no vuelve a preguntar; un fallo 
   assert.equal(c.GB.health.compute(c.src.data, [], Date.now()).milestones.rows[0].url, 'https://ghe.example.com/o/r/milestone/2');
 });
 
-/* Lenguajes del repo (ítem 271): /languages, solo al abrir la salud y solo de GitHub. */
+/* Lenguajes del repo (ítem 271): /languages, solo al abrir la salud; el de GitLab está en gitlab.test.mjs. */
 test('lenguajes del repo (ítem 271): una consulta al pedirlos, cada uno con su parte del total y los que sobran juntos', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');
@@ -2508,8 +2508,10 @@ test('lenguajes del repo (ítem 271): una consulta al pedirlos, cada uno con su 
     assert.equal(asked().length, n);
   }
   src.data.languages = null;
-  src.host = 'gitlab';
-  assert.equal(await src.syncLanguages(), false, 'una fuente que hereda de esta no lo pide');
+  for (const host of ['codeberg', 'bitbucket', 'azure', 'gitea', 'local']) {
+    src.host = host;
+    assert.equal(await src.syncLanguages(), false, `${host}: una fuente que hereda de esta y no es GitLab no lo pide`);
+  }
 });
 
 /* Descargas de los releases (ítem 281): /releases, solo al abrir la salud y solo de GitHub. */

@@ -94,6 +94,18 @@
     return rows.length ? { state: 'ok', branch: d.branch, rows: rows.slice(0, 5), hidden: Math.max(0, rows.length - 5) } : null;
   }
 
+  /** Cuánto falla el CI de la rama por defecto (ítem 277, también de `data.ciTimes`): null sin consulta, con un fallo (lo dice
+      `ciTimesView`) o sin corridas; y si no, cuántas corridas se miraron (`runs`) y hasta 5 workflows que fallaron o pasaron
+      recién al repetirse, el que más falla primero. Sin ninguno, `rows` va vacía: nada falló. */
+  function ciFailsView(d) {
+    if (d?.state !== 'ok' || !Array.isArray(d.list)) return null;
+    const list = d.list.filter((w) => w?.name && w.total > 0).map((w) => ({ name: w.name, failed: w.failed, total: w.total, rate: w.failed / w.total, retried: w.retried }));
+    const runs = list.reduce((sum, w) => sum + w.total, 0);
+    if (!runs) return null;
+    const rows = list.filter((w) => w.failed || w.retried).sort((a, b) => b.rate - a.rate || b.failed - a.failed || b.retried / b.total - a.retried / a.total);
+    return { branch: d.branch, runs, rows: rows.slice(0, 5), hidden: Math.max(0, rows.length - 5) };
+  }
+
   /** Los lenguajes del repo (`data.languages`, ítem 271): null sin consulta o sin ninguno; `{ state: 'error' }` con un fallo; y
       si no, los LANGUAGES_SHOWN que más pesan con su parte del total (0 a 1), y cuántos y cuánto suman los demás. Un solo
       lenguaje de más va con su nombre: «Otros (1)» ocuparía lo mismo y diría menos. */
@@ -751,6 +763,7 @@
       code: data.codeFreq ? { pending: data.codeFreq.state === 'pending' } : null, // las líneas por semana: null sin consulta; pending si GitHub todavía las calcula (202)
       scorecard: scorecardView(data.scorecard), // OpenSSF Scorecard: null sin consulta; sin análisis, un fallo, o el puntaje con las comprobaciones más bajas
       advisories: advisoriesView(data.advisories, data.repo?.url), // los avisos de seguridad publicados: null sin consulta; un fallo, o las cifras por gravedad y los últimos 5
+      ciFails: ciFailsView(data.ciTimes), // cuánto falla, de las mismas corridas
       ciTimes: ciTimesView(data.ciTimes), // cuánto tarda el CI de la rama por defecto, por workflow: null sin consulta o sin corridas
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
       languages: languagesView(data.languages), // de qué está hecho el repo: null sin consulta o sin código; un fallo, o cada lenguaje con su parte

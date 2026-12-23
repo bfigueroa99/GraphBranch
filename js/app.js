@@ -2493,6 +2493,21 @@
     return `<section class="hl-sec" id="hl-citimes">${title}<ul class="hl-list" data-list="citimes">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}</section>`;
   }
 
+  /** Cuánto falla el CI de la rama por defecto (ítem 277): por workflow, el que más falla primero, cuántas de sus últimas
+      corridas fallaron y cuántas pasaron recién al repetirse. Si nada falló, lo dice; sin consulta o sin corridas, no sale. */
+  function ciFailsHtml(c) {
+    if (!c) return '';
+    const pct = new Intl.NumberFormat(i18n.locale, { style: 'percent' });
+    const said = (r) =>
+      [
+        r.failed && t('health.ciFailsRow', { failed: U.fmtNum(r.failed), total: U.fmtNum(r.total), pct: pct.format(r.rate) }),
+        r.retried && t('health.ciRetried', { n: U.fmtNum(r.retried) }),
+      ].filter(Boolean).join(' · ');
+    const rows = c.rows.map((r) => `<li><span class="hl-row" data-key="${U.esc(r.name)}"><span class="hl-main">${U.esc(r.name)}</span><span class="hl-aside">${U.esc(said(r))}</span></span></li>`).join('');
+    const body = rows ? `<ul class="hl-list" data-list="cifails">${rows}</ul>${c.hidden ? `<p class="hl-none">+${U.fmtNum(c.hidden)}</p>` : ''}` : `<p class="hl-none">${U.esc(t('health.ciFailsNone', { n: U.fmtNum(c.runs) }))}</p>`;
+    return `<section class="hl-sec" id="hl-cifails"><h3>${U.esc(t('health.ciFails', { branch: `\u2068${c.branch}\u2069` }))}</h3>${body}</section>`;
+  }
+
   /** Los lenguajes del repo (ítem 271): cada uno con su parte del total y su barra, el que más pesa primero, y los demás
       juntos al final. Con un fallo, lo dice; sin consulta o sin código, no sale. */
   function languagesHtml(l) {
@@ -2649,6 +2664,7 @@
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
       ciTimesHtml(h.ciTimes) +
+      ciFailsHtml(h.ciFails) +
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       languagesHtml(h.languages) +

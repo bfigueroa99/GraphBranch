@@ -6362,3 +6362,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1164 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 382, expansión: ítem 271 (Lenguajes del repo, Datos)
+
+### 2026-12-23 · Iteración 382 · Expansión · Datos
+
+- **Capacidad nueva: los lenguajes del repo en la salud** (ítem 271 de la hoja de ruta). La salud de un repo de GitHub dice de qué está hecho: los 6 lenguajes que más pesan, cada uno con su nombre, su parte del total y su barra, y los demás juntos. Es una consulta (`/languages`) al abrir el panel, con ETag y no más de una cada 15 minutos. Un repo sin código no muestra la sección; un fallo se dice. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, los lenguajes con la API simulada, y el paso de la demo en «Hitos de GitHub en la salud» del smoke.
+- README: Salud del repo, Pruebas y Límites.
+- QA: la demo en claro y oscuro, a 320 px y en árabe («C++» va aislado); auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "repository languages breakdown" → descartadas: bfigueroa99/skillsf99@planning-and-task-breakdown (partir tareas) y bfigueroa99/skillsf99@mapa-de-repo (describe un repo para el agente)
+- Guías: ninguna: sigue a las otras secciones de la salud con una consulta (ítems 259 y 262).
+- OMC: plan=— · revisión=con la del ítem 272, 8 hallazgos (7 arreglados, 1 dicho: la cuota sin token), de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (un repo con los issues desactivados responde 410; «C++» se leía «++C» en árabe) y 6 LOW · verificación=—
+- Reclamo: loop/382, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1165 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 383, mantenimiento · Seguridad: pendiente 6 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

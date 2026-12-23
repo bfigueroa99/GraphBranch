@@ -5686,6 +5686,7 @@ a.hl-row:focus-visible {
 #hl-prsizes .hl-row,
 #hl-reviewers .hl-row,
 #hl-citimes .hl-row,
+#hl-cifails .hl-row,
 #hl-milestones .hl-row,
 #hl-starters .hl-row,
 #hl-discussions .hl-row {
@@ -5695,6 +5696,7 @@ a.hl-row:focus-visible {
 #hl-prsizes .hl-main,
 #hl-reviewers .hl-main,
 #hl-citimes .hl-main,
+#hl-cifails .hl-main,
 #hl-milestones .hl-main,
 #hl-starters .hl-main,
 #hl-discussions .hl-main {
@@ -5703,6 +5705,7 @@ a.hl-row:focus-visible {
 #hl-prsizes .hl-aside,
 #hl-reviewers .hl-aside,
 #hl-citimes .hl-aside,
+#hl-cifails .hl-aside,
 #hl-milestones .hl-aside,
 #hl-starters .hl-aside,
 #hl-discussions .hl-aside {

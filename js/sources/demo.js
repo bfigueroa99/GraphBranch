@@ -308,15 +308,15 @@
       // gravedad por lo menos, para que se vean todas; la demo no es un repo de GitHub, así que la salud no lleva enlace
       this.data.dependabot = { state: 'ok', critical: 1, high: 2, medium: 4, low: 3, more: false };
       // cuánto tardaron las últimas corridas del CI en main, como las daría la fuente de GitHub (ítem 259): uno que se volvió
-      // más lento, uno estable y uno con pocas corridas, que no se compara
+      // más lento y a veces falla (ítem 277), uno estable y uno con pocas corridas, que no se compara
       const mins = (...list) => list.map((m) => m * 6e4);
       this.data.ciTimes = {
         state: 'ok',
         branch: 'main',
         list: [
-          { name: 'CI', runs: mins(12, 11, 13, 12, 8, 8, 7, 8) },
-          { name: 'Deploy', runs: mins(3, 3, 4, 3, 3, 3) },
-          { name: 'Lint', runs: mins(0.7, 0.6) },
+          { name: 'CI', runs: mins(12, 11, 13, 12, 8, 8, 7, 8), total: 11, failed: 3, retried: 2 },
+          { name: 'Deploy', runs: mins(3, 3, 4, 3, 3, 3), total: 6, failed: 0, retried: 0 },
+          { name: 'Lint', runs: mins(0.7, 0.6), total: 2, failed: 0, retried: 0 },
         ],
       };
       // los lenguajes, como los daría la fuente de GitHub (ítem 271)

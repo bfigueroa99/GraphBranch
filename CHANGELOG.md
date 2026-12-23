@@ -4,6 +4,8 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Alertas de secretos expuestos en la salud del repo ([#535](https://github.com/bfigueroa99/GraphBranch/pull/535))
+- Accesos directos en el ícono de la app instalada ([#534](https://github.com/bfigueroa99/GraphBranch/pull/534))
 - Los lenguajes del proyecto en la salud, también en GitLab ([#533](https://github.com/bfigueroa99/GraphBranch/pull/533))
 - Pruebas: dos pasos intermitentes del smoke y cada tipo de evento de GitHub ([#532](https://github.com/bfigueroa99/GraphBranch/pull/532))
 - Practicar un rebase con conflicto ([#531](https://github.com/bfigueroa99/GraphBranch/pull/531))

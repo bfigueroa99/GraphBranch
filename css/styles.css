@@ -9696,6 +9696,50 @@ html.tv #sw-log .sw-log-list {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
+  /* lo que solo es un fondo de color se borra: aquí el sistema pinta todo fondo del color del lienzo. Las barras van del color del
+     texto; los puntos y las muestras guardan el suyo, con un borde que se ve aunque ese color no contraste */
+  .hl-lang-bar > span,
+  .sw-bar-fill,
+  .gs-fill,
+  .gx-charge-bar i,
+  .rate-bar::after,
+  .rp-mark,
+  .bt-bar-in,
+  .bt-key {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .bt-bar-out,
+  .bt-key.out {
+    forced-color-adjust: none;
+    background: Canvas;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .status-dot,
+  .live-dot,
+  .rt-dot,
+  .rc-dot,
+  .as-dot,
+  .more-dot,
+  .gx-dot,
+  .gx-w-dot,
+  .tip-fdot,
+  .h3-dot,
+  .agk-sw,
+  .sp-sw,
+  .ag-key,
+  .sw-ci {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+  [data-state="loading"] :is(.status-dot, .rt-dot, .rc-dot, .as-dot) {
+    outline: none;
+  }
+  /* su fondo es un degradado sobre transparente, y sin él se leía encima lo de atrás */
+  .toast.toast-ach {
+    background: Canvas;
+  }
 }
 
 /* ---------- el tablero de un GitHub Project (?project=dueño/N) ---------- */

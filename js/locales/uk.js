@@ -859,6 +859,8 @@ GB.i18n.define('uk', {
   'textview.hidden': '{name} приховано',
   'textview.soloed': 'Показано лише {name}',
   'textview.hideHelp': 'На гілці H приховує її, а S показує лише її.',
+  'textview.csv': 'Зберегти коміти (.csv)',
+  'textview.csvDone': 'Коміти збережено ({n}): {file}',
   'search.title': 'Пошук комітів',
   'search.help': 'Шукайте за повідомленням, SHA або автором (@ім’я). Стрілка вниз переходить до результатів, Enter летить до коміту.',
   'search.placeholder': 'Повідомлення, SHA або @автор…',

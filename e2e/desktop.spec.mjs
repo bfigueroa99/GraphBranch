@@ -51,6 +51,11 @@ test('Guardar imagen deja un PNG en la carpeta de descargas, sin pisar el anteri
     expect(png.toString('latin1', 1, 4)).toBe('PNG');
     expect(png.readUInt32BE(16)).toBeGreaterThan(300); // ancho
   }
+  // los commits en .csv también se guardan
+  await page.click('#textview-btn');
+  await page.click('#textview-csv');
+  await expect(page.locator('#textview-csv-note')).toContainText('graphbranch-demo-commits-');
+  await expect.poll(() => readdirSync(dir).filter((f) => /^graphbranch-demo-commits-.*\.csv$/.test(f)).length, { timeout: 10_000 }).toBe(1);
   expect(page.url()).toMatch(/^app:\/\/graphbranch\//); // la ventana no navegó al blob
   await app.close();
 });

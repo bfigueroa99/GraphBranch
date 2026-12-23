@@ -844,6 +844,8 @@ GB.i18n.define('fr', {
   'textview.hidden': '{name} masquée',
   'textview.soloed': 'Seule {name} est affichée',
   'textview.hideHelp': 'Sur une branche, H la masque et S n’affiche qu’elle.',
+  'textview.csv': 'Enregistrer les commits (.csv)',
+  'textview.csvDone': 'Commits enregistrés ({n}) : {file}',
   'search.title': 'Rechercher des commits',
   'search.help': 'Cherchez par message, SHA ou auteur (@nom). La flèche bas va aux résultats, Entrée vole jusqu’au commit.',
   'search.placeholder': 'Message, SHA ou @auteur…',

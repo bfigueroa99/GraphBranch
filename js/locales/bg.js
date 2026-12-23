@@ -843,6 +843,8 @@ GB.i18n.define('bg', {
   'textview.hidden': '{name} е скрит',
   'textview.soloed': 'Показва се само {name}',
   'textview.hideHelp': 'На клон: H го скрива, S показва само него.',
+  'textview.csv': 'Запази комитите (.csv)',
+  'textview.csvDone': 'Запазени комити ({n}): {file}',
   'search.title': 'Търсене на комити',
   'search.help': 'Търсете по съобщение, SHA или автор (@име). Стрелка надолу отива към резултатите, Enter лети до комита.',
   'search.placeholder': 'Съобщение, SHA или @автор…',

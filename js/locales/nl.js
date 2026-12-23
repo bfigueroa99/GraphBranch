@@ -844,6 +844,8 @@ GB.i18n.define('nl', {
   'textview.hidden': '{name} verborgen',
   'textview.soloed': 'Alleen {name} wordt getoond',
   'textview.hideHelp': 'Op een branch verbergt H hem en toont S alleen die.',
+  'textview.csv': 'Commits opslaan (.csv)',
+  'textview.csvDone': 'Commits opgeslagen ({n}): {file}',
   'search.title': 'Commits zoeken',
   'search.help': 'Zoek op bericht, SHA of auteur (@naam). Pijl omlaag gaat naar de resultaten, Enter vliegt naar de commit.',
   'search.placeholder': 'Bericht, SHA of @auteur…',

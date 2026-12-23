@@ -851,6 +851,8 @@ GB.i18n.define('ro', {
   'textview.hidden': '{name} ascunsă',
   'textview.soloed': 'Se arată doar {name}',
   'textview.hideHelp': 'Pe o ramură, H o ascunde, iar S arată doar ramura aceea.',
+  'textview.csv': 'Salvează commiturile (.csv)',
+  'textview.csvDone': 'Commituri salvate ({n}): {file}',
   'search.title': 'Caută commituri',
   'search.help': 'Caută după mesaj, SHA sau autor (@nume). Săgeata în jos merge la rezultate, Enter zboară la commit.',
   'search.placeholder': 'Mesaj, SHA sau @autor…',

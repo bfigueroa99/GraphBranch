@@ -900,6 +900,8 @@ GB.i18n.define('he', {
   'textview.hidden': '{name} הוסתר',
   'textview.soloed': 'מוצג רק {name}',
   'textview.hideHelp': 'בענף, H מסתיר אותו ו-S מציג רק אותו.',
+  'textview.csv': 'שמירת הקומיטים (.csv)',
+  'textview.csvDone': 'הקומיטים נשמרו ({n}): {file}',
   'search.title': 'חיפוש קומיטים',
   'search.help': 'חפשו לפי הודעה, SHA או כותב (@שם). חץ למטה עובר לתוצאות, Enter טס אל הקומיט.',
   'search.placeholder': 'הודעה, SHA או ‎@כותב…',

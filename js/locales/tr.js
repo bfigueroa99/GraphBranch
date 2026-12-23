@@ -843,6 +843,8 @@ GB.i18n.define('tr', {
   'textview.hidden': '{name} gizlendi',
   'textview.soloed': 'Yalnızca {name} gösteriliyor',
   'textview.hideHelp': 'Bir dalda H onu gizler, S yalnızca onu gösterir.',
+  'textview.csv': 'Commit\'leri kaydet (.csv)',
+  'textview.csvDone': 'Commit\'ler kaydedildi ({n}): {file}',
   'search.title': 'Commit ara',
   'search.help': 'İletiye, SHA’ya veya yazara (@ad) göre arayın. Aşağı ok sonuçlara gider, Enter commit’e uçurur.',
   'search.placeholder': 'İleti, SHA veya @yazar…',

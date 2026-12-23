@@ -843,6 +843,8 @@ GB.i18n.define('da', {
   'textview.hidden': '{name} er skjult',
   'textview.soloed': 'Viser kun {name}',
   'textview.hideHelp': 'På en gren skjuler H den, og S viser kun den.',
+  'textview.csv': 'Gem commits (.csv)',
+  'textview.csvDone': 'Commits gemt ({n}): {file}',
   'search.title': 'Søg i commits',
   'search.help': 'Søg efter besked, SHA eller forfatter (@navn). Pil ned går til resultaterne, Enter flyver til committen.',
   'search.placeholder': 'Besked, SHA eller @forfatter…',

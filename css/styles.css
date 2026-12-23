@@ -6620,6 +6620,13 @@ html.tv .agk-btn {
 .tv-body {
   min-width: 0;
 }
+.tv-foot {
+  margin-top: 14px;
+}
+.tv-foot .help {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
 .tv-tree,
 .tv-commits {
   margin: 0;

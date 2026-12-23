@@ -843,6 +843,8 @@ GB.i18n.define('hi', {
   'textview.hidden': '{name} छिपा दी गई',
   'textview.soloed': 'केवल {name} दिख रही है',
   'textview.hideHelp': 'ब्रांच पर H उसे छिपाता है और S केवल उसी को दिखाता है।',
+  'textview.csv': 'कमिट सहेजें (.csv)',
+  'textview.csvDone': 'कमिट सहेजे गए ({n}): {file}',
   'search.title': 'कमिट खोजें',
   'search.help': 'संदेश, SHA या लेखक (@नाम) से खोजें। नीचे का तीर नतीजों पर जाता है, Enter कमिट तक उड़ाता है।',
   'search.placeholder': 'संदेश, SHA या @लेखक…',

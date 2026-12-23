@@ -843,6 +843,8 @@ GB.i18n.define('zh-Hans', {
   'textview.hidden': '已隐藏 {name}',
   'textview.soloed': '仅显示 {name}',
   'textview.hideHelp': '在分支上，H 隐藏它，S 只显示它。',
+  'textview.csv': '保存提交 (.csv)',
+  'textview.csvDone': '已保存提交 ({n})：{file}',
   'search.title': '搜索提交',
   'search.help': '按提交信息、SHA 或作者（@名字）搜索。向下箭头进入结果，Enter 飞到该提交。',
   'search.placeholder': '信息、SHA 或 @作者…',

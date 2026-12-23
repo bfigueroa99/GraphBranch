@@ -779,6 +779,7 @@ GB.i18n.define('pl', {
   'health.milestoneNoDue': 'bez terminu',
   'health.milestonesMore': 'Na GitHubie jest otwartych {n}: oto {shown} z najbliższym terminem.',
   'health.milestonesMany': 'Na GitHubie jest otwartych ponad {n}: oto {shown} z najbliższym terminem.',
+  'health.milestonesHere': '{shown} z {n} otwartych, najpierw z najbliższym terminem.',
   'health.milestonesError': 'Nie udało się odczytać kamieni milowych. Kolejna próba przy następnym otwarciu tego panelu.',
   'health.milestonesIcs': 'Zapisz daty w kalendarzu (.ics)',
   'health.milestonesIcsDone': 'Zapisane kamienie milowe ({n}): {file}',

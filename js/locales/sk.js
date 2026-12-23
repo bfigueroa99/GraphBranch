@@ -779,6 +779,7 @@ GB.i18n.define('sk', {
   'health.milestoneNoDue': 'bez termínu',
   'health.milestonesMore': 'Na GitHube je otvorených {n}: tu je {shown} s najbližším termínom.',
   'health.milestonesMany': 'Na GitHube je otvorených viac ako {n}: tu je {shown} s najbližším termínom.',
+  'health.milestonesHere': '{shown} z {n} otvorených, najprv s najbližším termínom.',
   'health.milestonesError': 'Míľniky sa nepodarilo načítať. Skúsi sa to znova, keď nabudúce otvoríte tento panel.',
   'health.milestonesIcs': 'Uložiť dátumy do kalendára (.ics)',
   'health.milestonesIcsDone': 'Uložené míľniky ({n}): {file}',

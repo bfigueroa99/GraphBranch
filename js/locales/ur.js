@@ -811,6 +811,7 @@ GB.i18n.define('ur', {
   'health.milestoneNoDue': 'کوئی آخری تاریخ نہیں',
   'health.milestonesMore': 'GitHub پر {n} کھلے ہیں: یہ قریب ترین تاریخ والے {shown} ہیں۔',
   'health.milestonesMany': 'GitHub پر {n} سے زیادہ کھلے ہیں: یہ قریب ترین تاریخ والے {shown} ہیں۔',
+  'health.milestonesHere': '{n} کھلے میں سے {shown}، قریب ترین تاریخ والے پہلے۔',
   'health.milestonesError': 'سنگِ میل پڑھے نہیں جا سکے۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',
   'health.milestonesIcs': 'تاریخیں کیلنڈر میں محفوظ کریں (\u2066.ics\u2069)',
   'health.milestonesIcsDone': 'محفوظ کردہ سنگ میل ({n}): {file}',

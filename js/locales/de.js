@@ -769,6 +769,7 @@ GB.i18n.define('de', {
   'health.milestoneNoDue': 'ohne Fälligkeitsdatum',
   'health.milestonesMore': 'GitHub hat {n} offene: hier die {shown} mit dem nächsten Fälligkeitsdatum.',
   'health.milestonesMany': 'GitHub hat mehr als {n} offene: hier die {shown} mit dem nächsten Fälligkeitsdatum.',
+  'health.milestonesHere': '{shown} von {n} offenen, das nächste Fälligkeitsdatum zuerst.',
   'health.milestonesError': 'Die Meilensteine konnten nicht abgerufen werden. Beim nächsten Öffnen dieses Bereichs wird es erneut versucht.',
   'health.milestonesIcs': 'Termine in einem Kalender speichern (.ics)',
   'health.milestonesIcsDone': 'Meilensteine gespeichert ({n}): {file}',

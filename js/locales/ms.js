@@ -768,6 +768,7 @@ GB.i18n.define('ms', {
   'health.milestoneNoDue': 'tiada tarikh akhir',
   'health.milestonesMore': 'GitHub ada {n} yang terbuka: ini {shown} dengan tarikh terdekat.',
   'health.milestonesMany': 'GitHub ada lebih daripada {n} yang terbuka: ini {shown} dengan tarikh terdekat.',
+  'health.milestonesHere': '{shown} daripada {n} yang terbuka, tarikh akhir terdekat dahulu.',
   'health.milestonesError': 'Pencapaian tidak dapat dibaca. Cubaan semula akan dibuat apabila anda membuka panel ini lagi.',
   'health.milestonesIcs': 'Simpan tarikh ke kalendar (.ics)',
   'health.milestonesIcsDone': 'Pencapaian disimpan ({n}): {file}',

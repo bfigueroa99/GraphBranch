@@ -867,6 +867,7 @@ GB.i18n.define('ar', {
   'health.milestoneNoDue': 'بلا تاريخ استحقاق',
   'health.milestonesMore': 'في GitHub {n} مفتوحة: هذه الـ{shown} ذات أقرب تاريخ استحقاق.',
   'health.milestonesMany': 'في GitHub أكثر من {n} مفتوحة: هذه الـ{shown} ذات أقرب تاريخ استحقاق.',
+  'health.milestonesHere': '{shown} من أصل {n} مفتوحة، الأقرب استحقاقًا أولًا.',
   'health.milestonesError': 'تعذّرت قراءة المعالم. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
   'health.milestonesIcs': 'حفظ التواريخ في تقويم (\u2066.ics\u2069)',
   'health.milestonesIcsDone': 'المراحل المحفوظة ({n}): {file}',

@@ -768,6 +768,7 @@ GB.i18n.define('ta', {
   'health.milestoneNoDue': 'கெடு இல்லை',
   'health.milestonesMore': 'GitHub இல் {n} திறந்துள்ளன: அருகிலுள்ள கெடு கொண்ட {shown} இங்கே.',
   'health.milestonesMany': 'GitHub இல் {n} க்கும் மேல் திறந்துள்ளன: அருகிலுள்ள கெடு கொண்ட {shown} இங்கே.',
+  'health.milestonesHere': 'திறந்துள்ள {n} இல் {shown}, அருகிலுள்ள கெடு முதலில்.',
   'health.milestonesError': 'மைல்கற்களைப் படிக்க முடியவில்லை. அடுத்த முறை இந்தப் பலகத்தைத் திறக்கும்போது மீண்டும் முயலப்படும்.',
   'health.milestonesIcs': 'தேதிகளை நாட்காட்டியில் சேமி (.ics)',
   'health.milestonesIcsDone': 'சேமித்த மைல்கற்கள் ({n}): {file}',

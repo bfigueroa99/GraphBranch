@@ -776,6 +776,7 @@ GB.i18n.define('ro', {
   'health.milestoneNoDue': 'fără termen',
   'health.milestonesMore': 'Pe GitHub sunt {n} deschise: acestea sunt cele {shown} cu termenul cel mai apropiat.',
   'health.milestonesMany': 'Pe GitHub sunt peste {n} deschise: acestea sunt cele {shown} cu termenul cel mai apropiat.',
+  'health.milestonesHere': '{shown} din {n} deschise, întâi cele cu termenul cel mai apropiat.',
   'health.milestonesError': 'Etapele nu au putut fi citite. Se încearcă din nou data viitoare când deschizi acest panou.',
   'health.milestonesIcs': 'Salvează datele într-un calendar (.ics)',
   'health.milestonesIcsDone': 'Jaloane salvate ({n}): {file}',

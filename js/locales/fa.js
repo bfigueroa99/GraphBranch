@@ -811,6 +811,7 @@ GB.i18n.define('fa', {
   'health.milestoneNoDue': 'بدون سررسید',
   'health.milestonesMore': 'در GitHub {n} مورد باز است: این‌ها {shown} مورد با نزدیک‌ترین سررسیدند.',
   'health.milestonesMany': 'در GitHub بیش از {n} مورد باز است: این‌ها {shown} مورد با نزدیک‌ترین سررسیدند.',
+  'health.milestonesHere': '{shown} از {n} مورد باز، نزدیک‌ترین سررسید اول.',
   'health.milestonesError': 'نقاط عطف خوانده نشد. دفعهٔ بعد که این پنل را باز کنید دوباره تلاش می‌شود.',
   'health.milestonesIcs': 'ذخیرهٔ تاریخ‌ها در تقویم (\u2066.ics\u2069)',
   'health.milestonesIcsDone': 'نقاط عطف ذخیره‌شده ({n}): {file}',

@@ -769,6 +769,7 @@ GB.i18n.define('fil', {
   'health.milestoneNoDue': 'walang due date',
   'health.milestonesMore': 'May {n} bukas sa GitHub: ito ang {shown} na may pinakamalapit na petsa.',
   'health.milestonesMany': 'May higit sa {n} bukas sa GitHub: ito ang {shown} na may pinakamalapit na petsa.',
+  'health.milestonesHere': '{shown} sa {n} na bukas, una ang may pinakamalapit na takdang petsa.',
   'health.milestonesError': 'Hindi mabasa ang mga milestone. Susubukan ulit sa susunod na buksan mo ang panel na ito.',
   'health.milestonesIcs': 'I-save ang mga petsa sa kalendaryo (.ics)',
   'health.milestonesIcsDone': 'Mga na-save na milestone ({n}): {file}',

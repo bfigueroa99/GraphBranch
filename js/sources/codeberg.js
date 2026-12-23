@@ -503,6 +503,16 @@
       return this.askForHealth('languages', '/languages', GB.GitHubSource.health.languagesOf);
     }
 
+    /** Los hitos abiertos (ítem 346, `data.milestones`), al abrir la salud: la forma de GitHub, salvo que un hito no tiene número
+        propio (lo nombra su id, que es también el de su página). La cabecera `Link` no se puede leer desde un navegador en
+        todos los servidores: una página llena es la señal de que hay más. */
+    syncMilestones() {
+      return this.askForHealth('milestones', `/milestones?state=open&limit=${PAGE}`, (body) => {
+        const got = GB.GitHubSource.health.milestonesOf(Array.isArray(body) ? body.map((m) => m && { ...m, number: m.id }) : body);
+        return got && { ...got, more: body.length >= PAGE };
+      });
+    }
+
     /** Las descargas de los últimos releases (ítem 345, `data.downloads`), al abrir la salud. */
     syncDownloads() {
       return this.askForHealth('downloads', `/releases?draft=false&limit=${RELEASES}`, GB.GitHubSource.health.downloadsOf);

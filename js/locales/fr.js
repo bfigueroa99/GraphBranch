@@ -769,6 +769,7 @@ GB.i18n.define('fr', {
   'health.milestoneNoDue': 'sans échéance',
   'health.milestonesMore': 'GitHub en compte {n} ouverts : voici les {shown} à l’échéance la plus proche.',
   'health.milestonesMany': 'GitHub en compte plus de {n} ouverts : voici les {shown} à l’échéance la plus proche.',
+  'health.milestonesHere': '{shown} sur {n} ouverts, l’échéance la plus proche en premier.',
   'health.milestonesError': 'Impossible de lire les jalons. Nouvel essai à la prochaine ouverture de ce panneau.',
   'health.milestonesIcs': 'Enregistrer les dates dans un calendrier (.ics)',
   'health.milestonesIcsDone': 'Jalons enregistrés ({n}) : {file}',

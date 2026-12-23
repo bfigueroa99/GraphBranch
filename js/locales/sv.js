@@ -768,6 +768,7 @@ GB.i18n.define('sv', {
   'health.milestoneNoDue': 'inget datum',
   'health.milestonesMore': 'GitHub har {n} öppna: här är de {shown} med närmast datum.',
   'health.milestonesMany': 'GitHub har fler än {n} öppna: här är de {shown} med närmast datum.',
+  'health.milestonesHere': '{shown} av {n} öppna, närmaste datum först.',
   'health.milestonesError': 'Milstolparna kunde inte hämtas. Det försöks igen nästa gång du öppnar panelen.',
   'health.milestonesIcs': 'Spara datumen i en kalender (.ics)',
   'health.milestonesIcsDone': 'Sparade milstolpar ({n}): {file}',

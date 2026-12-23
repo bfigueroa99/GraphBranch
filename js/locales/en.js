@@ -774,6 +774,7 @@ GB.i18n.define('en', {
   'health.milestoneNoDue': 'no due date',
   'health.milestonesMore': 'GitHub has {n} open: these are the {shown} with the nearest due date.',
   'health.milestonesMany': 'GitHub has more than {n} open: these are the {shown} with the nearest due date.',
+  'health.milestonesHere': '{shown} of {n} open, nearest due date first.',
   'health.milestonesError': "Couldn't get the milestones. It's tried again the next time you open this panel.",
   'health.milestonesIcs': 'Save the dates to a calendar (.ics)',
   'health.milestonesIcsDone': 'Milestones saved ({n}): {file}',

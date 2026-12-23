@@ -825,6 +825,7 @@ GB.i18n.define('he', {
   'health.milestoneNoDue': 'בלי תאריך יעד',
   'health.milestonesMore': 'ב-GitHub יש {n} פתוחות: אלה {shown} עם תאריך היעד הקרוב ביותר.',
   'health.milestonesMany': 'ב-GitHub יש יותר מ-{n} פתוחות: אלה {shown} עם תאריך היעד הקרוב ביותר.',
+  'health.milestonesHere': '{shown} מתוך {n} פתוחות, תאריך היעד הקרוב ביותר ראשון.',
   'health.milestonesError': 'לא ניתן היה לקרוא את אבני הדרך. ננסה שוב בפעם הבאה שתפתח את החלונית.',
   'health.milestonesIcs': 'שמירת התאריכים ביומן (\u2066.ics\u2069)',
   'health.milestonesIcsDone': 'אבני דרך שנשמרו ({n}): {file}',

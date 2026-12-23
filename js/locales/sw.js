@@ -768,6 +768,7 @@ GB.i18n.define('sw', {
   'health.milestoneNoDue': 'hakuna tarehe ya mwisho',
   'health.milestonesMore': 'GitHub ina {n} zilizo wazi: hizi ni {shown} zenye tarehe iliyo karibu zaidi.',
   'health.milestonesMany': 'GitHub ina zaidi ya {n} zilizo wazi: hizi ni {shown} zenye tarehe iliyo karibu zaidi.',
+  'health.milestonesHere': '{shown} kati ya {n} zilizo wazi, zenye tarehe ya karibu kwanza.',
   'health.milestonesError': 'Hatua muhimu hazikuweza kusomwa. Itajaribiwa tena utakapofungua paneli hii wakati ujao.',
   'health.milestonesIcs': 'Hifadhi tarehe kwenye kalenda (.ics)',
   'health.milestonesIcsDone': 'Hatua muhimu zilizohifadhiwa ({n}): {file}',

@@ -769,6 +769,7 @@ GB.i18n.define('nl', {
   'health.milestoneNoDue': 'geen einddatum',
   'health.milestonesMore': 'GitHub heeft er {n} open: dit zijn de {shown} met de dichtstbijzijnde datum.',
   'health.milestonesMany': 'GitHub heeft er meer dan {n} open: dit zijn de {shown} met de dichtstbijzijnde datum.',
+  'health.milestonesHere': '{shown} van {n} open, de dichtstbijzijnde datum eerst.',
   'health.milestonesError': 'De mijlpalen konden niet worden gelezen. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',
   'health.milestonesIcs': 'De datums in een agenda opslaan (.ics)',
   'health.milestonesIcsDone': 'Opgeslagen mijlpalen ({n}): {file}',

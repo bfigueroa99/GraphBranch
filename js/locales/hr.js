@@ -776,6 +776,7 @@ GB.i18n.define('hr', {
   'health.milestoneNoDue': 'bez roka',
   'health.milestonesMore': 'Na GitHubu ih je otvoreno {n}: ovo je {shown} s najbližim rokom.',
   'health.milestonesMany': 'Na GitHubu ih je otvoreno više od {n}: ovo je {shown} s najbližim rokom.',
+  'health.milestonesHere': '{shown} od {n} otvorenih, prvo s najbližim rokom.',
   'health.milestonesError': 'Prekretnice se nisu mogle učitati. Pokušat će se ponovo sljedeći put kad otvorite ovu ploču.',
   'health.milestonesIcs': 'Spremi datume u kalendar (.ics)',
   'health.milestonesIcsDone': 'Spremljeni miljokazi ({n}): {file}',

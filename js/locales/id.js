@@ -768,6 +768,7 @@ GB.i18n.define('id', {
   'health.milestoneNoDue': 'tanpa tenggat',
   'health.milestonesMore': 'Di GitHub ada {n} yang terbuka: ini {shown} dengan tenggat terdekat.',
   'health.milestonesMany': 'Di GitHub ada lebih dari {n} yang terbuka: ini {shown} dengan tenggat terdekat.',
+  'health.milestonesHere': '{shown} dari {n} yang terbuka, tenggat terdekat lebih dulu.',
   'health.milestonesError': 'Milestone tidak dapat dibaca. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
   'health.milestonesIcs': 'Simpan tanggal ke kalender (.ics)',
   'health.milestonesIcsDone': 'Milestone tersimpan ({n}): {file}',

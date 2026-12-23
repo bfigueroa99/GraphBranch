@@ -749,13 +749,24 @@ test('la firma en Forgejo (ítem 247): un motivo raro es INVALID, sin firma mand
 const plainOf = (x) => JSON.parse(JSON.stringify(x));
 const healthOf = (GB, src) => plainOf(GB.health.compute(src.data, [], Date.now()));
 
-test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {
+test('los hitos de la salud en Codeberg (ítem 346): con su avance, su página por id y sin nombrar un número que no tienen', async () => {
   const cb = repo();
-  const { src } = connect(cb);
+  const { src, GB } = connect(cb);
   await src.cycle();
-  assert.equal(await src.syncMilestones(), false);
-  assert.ok(cb.calls.every((c) => !c.includes('milestones')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('milestones')))}`);
-  assert.equal(src.data.milestones ?? null, null, 'la salud no muestra la sección');
+  const all = Array.from({ length: 51 }, (_, i) => ({ id: 700 + i, title: `v${i}`, state: 'open', open_issues: 1, closed_issues: i ? 0 : 3, due_on: i ? null : '2026-01-31T23:59:59Z' }));
+  let reply = { body: all.slice(0, 2) };
+  cb.override = (path) => (path.includes('/milestones') ? reply : null);
+  assert.deepEqual(await Promise.all([src.syncMilestones(), src.syncMilestones()]), [true, false], 'dos a la vez, una consulta');
+  assert.deepEqual(cb.calls.filter((c) => c.includes('/milestones')).map((c) => c.replace(/^.*\/repos/, '/repos')), ['/repos/ana/api/milestones?state=open&limit=50']);
+  const m = healthOf(GB, src).milestones;
+  assert.deepEqual([m.rows.length, m.more, m.rows[0].title, m.rows[0].pct, m.rows[0].url], [2, false, 'v0', 75, 'https://codeberg.org/ana/api/milestone/700']);
+  const again = (r) => ((reply = r), (src.lastPoll.milestones = 0), src.syncMilestones());
+  await again({ body: all.slice(0, 50) });
+  assert.equal(healthOf(GB, src).milestones.more, true, 'una página llena: puede haber más');
+  await again({ body: { message: 'no' } });
+  assert.deepEqual(healthOf(GB, src).milestones, { state: 'error' });
+  await again({ body: [] });
+  assert.equal(healthOf(GB, src).milestones, null, 'sin hitos no hay sección');
 });
 
 test('los lenguajes y las descargas de la salud en Codeberg (ítem 345)', async () => {

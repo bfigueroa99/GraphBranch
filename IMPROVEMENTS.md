@@ -500,12 +500,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
     nombre. Reproducción: `node --test` con `releaseNotes()` sobre un PR de `bob` (actividad con `author.login`) cuyos
     commits traen `author: { name: 'Bob Smith', login: null }` → `people.rows` con `bob` y `Bob Smith`.
-15. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
-    desde la iteración 303 el indicador dice «Error del servicio» (antes, «Sin conexión»): mejor, pero no hay servicio de por
-    medio. Arreglo posible: su propio `kind` (`git`), que `local.js` siga tratando como hoy donde mira `'http'`, y un rótulo
-    «Error de git» en los 40 idiomas. Reproducción: `toError({ message: 'fatal: bad object' })` de la fuente local →
-    `kind: 'http'` → `U.statusKey` da `status.errorService`.
-16. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
+15. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
     máximo) crece hacia la izquierda con el texto de «Salir del modo TV» y deja fuera de la pantalla, sin poder tocarlo,
     «Agentes e interacciones» en 37 de los 40 idiomas (todos menos coreano y chino), y también «Pausar» en 14 y «Sonido en
     cada alerta» en griego y tamil; a 390 px pasa en griego y tamil, y con un repo de GitHub en tamil la página se desborda
@@ -513,34 +508,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     máximo y, a ≤ 560 px, «Salir del modo TV» solo con su ícono (con su nombre accesible), o la barra en dos filas.
     Reproducción: Playwright a 320 × 844 con `index.html?lang=es&tv=1` → `#tv-agents` de -26 a 8 px (`#tv-bar` de -31 a
     287).
-17. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
-    de red: «No se pudo conectar con api.github.com. Revisa la conexión; si abriste GraphBranch dentro de un visor que
-    bloquea la red, usa la versión de GitHub Pages o el archivo local», cuando el navegador ya sabe que no hay red (el
-    indicador dice «Sin conexión» y la fuente espera el evento `online` para reintentar, `js/sources/github.js`): la
-    segunda mitad manda a buscar una causa que no es. Arreglo posible: con `offline`, un texto propio («Sin conexión a
-    internet: GraphBranch vuelve a intentarlo cuando vuelva la red», 40 idiomas). Reproducción: con el service worker
-    instalado, `context.setOffline(true)` y `index.html?repo=acme/web` → el panel de error dice la frase del visor.
-18. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
-    dice `dueño/nombre` sin su prefijo (`nameOf` de `js/app.js`) detrás de un `github.com/` fijo (`.repo-prefix` de
-    `index.html`): se lee como el repo de GitHub de ese nombre, y pulsar «Conectar» sin tocarla abre ese repo de GitHub
-    en otra pestaña. Visto en la QA de la iteración 320. Arreglo posible: la caja con el nombre que se guarda
-    (`savedName`, con su prefijo) y el prefijo visible con el servidor de la pestaña (o ninguno). Reproducción:
-    `index.html?repo=huggingface:openai-community/gpt2` (o `?repo=azure:acme/web/api`) → `#repo-input` dice
-    `openai-community/gpt2` y `.repo-prefix`, `github.com/`; «Conectar» abre `openai-community/gpt2` de GitHub.
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-19. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-20. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+16. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
+17. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
     segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
     Reproducción: leer `put` en `tickClock`.
-21. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+18. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
     `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
     sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
     `makeItem`.
-22. [QA] Un proyecto vacío de GitLab (sin ningún commit) no dice «Repo vacío»: la carga termina sin error, «en vivo» y con 0 ramas, mientras GitHub (por REST y, desde la iteración 355, por GraphQL) da el rótulo y reintenta con calma.
-    Ver también Codeberg, Bitbucket y Azure DevOps, que tampoco usan `err.empty`. Reproducción: en `tools/gitlab.test.mjs`, `connect(fakeGitLab())` sin ningún `push` y `src.cycle()` → `errors` vacío y `src.status.state` `live`.
-23. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
+19. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
     vuelven a mirarla si el nombre cambia de IP entre la comprobación y el envío. Hace falta un dominio de quien ataca puesto
     a mano como webhook, así que el riesgo es bajo. Arreglo posible: conectar a la IP ya comprobada (`lookup` propio en la
     petición) con el nombre en `Host` y en SNI. Reproducción: leer el camino del envío; sin servidor DNS propio no se probó.
@@ -548,23 +527,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-22 · Iteración 379 · Mantenimiento · Deuda
-
-- **Arreglo: los textos nuevos entran a los 40 idiomas de una vez** (pendiente 3). `node tools/i18n-add.mjs textos.json --despues=<clave>` suma o cambia claves desde un JSON, todo o nada: prueba el resultado con `check-i18n` en una copia temporal antes de escribir, y con `--verificar` solo dice qué haría.
-- **Arreglo: `tools/audit.mjs --langs` dice una vez el mismo hallazgo** (pendiente 9): las líneas iguales en varios idiomas se juntan en una que los nombra.
-- **Hallazgos:** 0 nuevos. Se cierran sin cambio los pendientes 7 y 8 (el smoke ya encuentra Chromium con la misma búsqueda y la auditoría ya admite `--escenario`) y el 15 (el paso del factor de ausencia ya no depende del separador de miles).
-- **Pruebas que fallan sin el arreglo:** `node --test tools/i18n-add.test.mjs tools/audit.test.mjs`: «claves nuevas detrás del ancla y en su orden…», «todo o nada…» y «--langs: el mismo hallazgo en varios idiomas…».
-- README: cómo sumar textos y la herramienta en Estructura.
-- QA: las 24 pruebas de los dos archivos y la puerta; la herramienta ya se usó para los textos de las iteraciones siguientes. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "add translation keys to locales" → descartadas: bfigueroa99/skillsf99@content-translation (traduce sitios para buscadores)
-- Guías: ninguna: herramientas del repo, sin cambio en la app.
-- OMC: plan=— · revisión=sí (0 CRITICAL; 1 HIGH: una entrada de varias líneas rompía el archivo de 9 idiomas; 3 MEDIUM: el todo o nada no cubría parámetros ni plurales, los hallazgos juntaban errores distintos y un valor que no es objeto salía con una traza; 5 LOW; arreglados o dichos en la herramienta) · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/379, sin colisión (daba el pendiente 1, que sigue abierto: necesita que un paso vuelva a fallar)
-- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: 1161 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 380, expansión: ítem 269 (Enlace a un commit, Salidas)
 
 ### 2026-12-22 · Iteración 380 · Expansión · Salidas
 
@@ -669,3 +631,22 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1175 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (intermitente, en verde al repetir su sección: «avisos en mazo: el más nuevo entero y los anteriores asomando detrás,…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 387, mantenimiento · QA: pendiente 15 (Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/loca…)
+
+### 2026-12-23 · Iteración 387 · Mantenimiento · QA
+
+- **Arreglo: la caja del repo dice de qué servicio es** (pendiente 18). Con un repo de GitLab, Hugging Face o Azure DevOps, la caja llevaba `dueño/nombre` detrás de `github.com/`, y «Conectar» abría el repo de GitHub de ese nombre. Ahora lleva su prefijo.
+- **Arreglo: un repo vacío lo dice en todos los servicios** (pendiente 22): GitLab, Codeberg, Bitbucket, Azure DevOps, Gerrit y Hugging Face muestran «Repo vacío» y vuelven a mirar con calma, como GitHub. También una carpeta sin commits en la app de escritorio.
+- **Arreglo: sin red, el mensaje lo dice** (pendiente 17), en vez de mandar a revisar un visor que no tiene que ver.
+- **Arreglo: un fallo del `git` de esta máquina dice «Error de Git»** (pendiente 15), no «Error del servicio».
+- **Hallazgos:** 0 nuevos.
+- **Pruebas que fallan sin el arreglo:** `node --test` de cada fuente («un repo sin commits»), `tools/local.test.mjs`, `tools/util.test.mjs` y el paso de la caja del repo en el smoke.
+- README: sin cambios de función.
+- QA: la caja y el aviso de repo vacío con cada servicio simulado; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "manual QA local git error" → descartadas: bfigueroa99/skillsf99@debugging-and-error-recovery (causa raíz de un fallo; aquí ya estaba anotada) y bfigueroa99/skillsf99@replica-test (el loop de otro proyecto)
+- Guías: ninguna: los cuatro pendientes ya traían su reproducción.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 4 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/387, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 388, expansión: ítem 275 (Imprimir la salud del repo, Salidas)

@@ -6317,3 +6317,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1157 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «al llegar a una galaxia, el lector de pantalla oye el nombre una vez…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 379, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-22 · Iteración 379 · Mantenimiento · Deuda
+
+- **Arreglo: los textos nuevos entran a los 40 idiomas de una vez** (pendiente 3). `node tools/i18n-add.mjs textos.json --despues=<clave>` suma o cambia claves desde un JSON, todo o nada: prueba el resultado con `check-i18n` en una copia temporal antes de escribir, y con `--verificar` solo dice qué haría.
+- **Arreglo: `tools/audit.mjs --langs` dice una vez el mismo hallazgo** (pendiente 9): las líneas iguales en varios idiomas se juntan en una que los nombra.
+- **Hallazgos:** 0 nuevos. Se cierran sin cambio los pendientes 7 y 8 (el smoke ya encuentra Chromium con la misma búsqueda y la auditoría ya admite `--escenario`) y el 15 (el paso del factor de ausencia ya no depende del separador de miles).
+- **Pruebas que fallan sin el arreglo:** `node --test tools/i18n-add.test.mjs tools/audit.test.mjs`: «claves nuevas detrás del ancla y en su orden…», «todo o nada…» y «--langs: el mismo hallazgo en varios idiomas…».
+- README: cómo sumar textos y la herramienta en Estructura.
+- QA: las 24 pruebas de los dos archivos y la puerta; la herramienta ya se usó para los textos de las iteraciones siguientes. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "add translation keys to locales" → descartadas: bfigueroa99/skillsf99@content-translation (traduce sitios para buscadores)
+- Guías: ninguna: herramientas del repo, sin cambio en la app.
+- OMC: plan=— · revisión=sí (0 CRITICAL; 1 HIGH: una entrada de varias líneas rompía el archivo de 9 idiomas; 3 MEDIUM: el todo o nada no cubría parámetros ni plurales, los hallazgos juntaban errores distintos y un valor que no es objeto salía con una traza; 5 LOW; arreglados o dichos en la herramienta) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/379, sin colisión (daba el pendiente 1, que sigue abierto: necesita que un paso vuelva a fallar)
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1161 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 380, expansión: ítem 269 (Enlace a un commit, Salidas)

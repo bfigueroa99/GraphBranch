@@ -7317,3 +7317,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1284 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 445, expansión: ítem 321 (Despliegues que esperan aprobación, Datos)
+
+### 2026-12-23 · Iteración 445 · Expansión · Datos
+
+- **Capacidad nueva: corridas que esperan permiso para desplegar** (ítem 321 de la hoja de ruta). La salud de un repo de GitHub lista las que están en `waiting`, la que empezó antes primero, con su rama, hace cuánto empezó y el enlace a su página. Es una consulta al abrir el panel. La demo trae una y el texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/github.test.mjs` y dos pasos del smoke (la demo y un repo de GitHub).
+- README: la función, Pruebas y Límites.
+- QA: la consulta, solo con servidor simulado; el valor `waiting`, contra la documentación de GitHub. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "waiting deployment approval" → descartada: bfigueroa99/skillsf99@operator-approval-loop (un contrato para aprobar borradores de un agente, no despliegues)
+- Guías: ninguna: una sección más con la forma de las que hay.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (la antigüedad era la de la corrida y no lo decía: ahora dice «empezó hace…») y 5 LOW; arreglados el tope de 20 (ahora 100), un detector colgado y la nota en otro idioma; quedan el enlace «ver todos» sin filtro y el aviso «Traduciendo…» si la ficha se rehace · verificación=—
+- Reclamo: loop/445, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1285 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 446, expansión: ítem 311 (Código QR del enlace, Público)

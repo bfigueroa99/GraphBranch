@@ -567,7 +567,7 @@ GB.i18n.define('sv', {
   'settings.bbdcTokenWherePlain': 'Token sparas bara på den här datorn, men okrypterad: systemet har ingen nyckelring. Den är knuten till {host} och skickas bara dit.',
   'settings.forgeToken': 'Token för din Forgejo- eller Gitea-server',
   'settings.forgeTokenHelp': 'För din egen Forgejo eller Gitea: en åtkomsttoken med behörigheten <code>read:repository</code> för att se privata arkiv. Offentliga behöver ingen.',
-  'settings.hooks': 'Aviseringar till Slack, Discord, Teams, Mattermost, Google Chat, Matrix och ntfy',
+  'settings.hooks': 'Aviseringar till Slack, Discord, Teams, Mattermost, Google Chat, Matrix, ntfy och Gotify',
   'settings.hooksHelp': 'Varje webhook får de händelser du kryssar i: utgåvor, sammanslagningar till standardgrenen, CI som blir rött och force-push till den. URL:en är en hemlighet: den stannar på den här datorn (krypterad om systemet har en nyckelring) och skickas bara till sin egen tjänst.',
   'settings.webhook': '{service}-webhook',
   'settings.hooksTest': 'Skicka test',

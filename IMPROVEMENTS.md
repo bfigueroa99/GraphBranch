@@ -457,23 +457,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 503 · Mantenimiento · Errores
-
-- **Arreglo: un push notado en un ciclo que se corta no se pierde**. Si la red fallaba después de notar un push, el ciclo se tiraba y el siguiente ya lo daba por visto: no salía en el panel ni en los avisos. Lo notado espera y sale una vez con el ciclo que termina, en todas las fuentes. Tampoco se pierden un push forzado ni una rama nueva que se vean justo cuando el ciclo se corta.
-- **Reproducción:** `node --test tools/github.test.mjs` sin el cambio → «un push notado en un ciclo que se corta después sale una vez» falla.
-- **Hallazgos:** 1 nuevo, arreglado.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "event delivery retry" → bfigueroa99/skillsf99@idempotency-and-side-effects, consultada (es la que toca: se miró que lo repetido no salga dos veces)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `idempotency-and-side-effects` (si el ciclo se repite, lo guardado sale una sola vez; lo comprueba la prueba); se saltó `make-interfaces-feel-better` (se leyó; en esta tanda se usa en la iteración donde calza)
-- Sentry: sin acceso
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIO (un PR abierto podía salir dos veces) y 1 BAJO (un push forzado o una rama nueva que coincidían con el corte se perdían), corregidos con su prueba · verificación=—
-- Orden: `--siguiente` daba QA; se toma Errores, lo que sigue en la tanda de 50 que pidió Benjamin.
-- Reclamo: loop/503, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1392 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 504, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
-
 ### 2026-12-23 · Iteración 504 · Expansión · Salidas
 
 - **Capacidad nueva: el grafo en Graphviz** (ítem 358 de la hoja de ruta). La vista de texto y la paleta de comandos guardan un `.gv` con los filtros puestos: un nodo por commit, sus padres, las ramas y los tags. Los textos están en los 40 idiomas.
@@ -581,3 +564,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1398 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 511, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 511 · Mantenimiento · Seguridad
+
+- **Arreglo: no se mira una carpeta de trabajo anotada en otra máquina**. Un repo puede anotar una carpeta de trabajo en `//servidor/…`. En Windows, mirarla manda las credenciales de red a ese servidor. Con una así no se mira ninguna, salvo que el repo se haya abierto desde ese mismo recurso.
+- **Reproducción:** `node --test tools/local-git-config.test.mjs` sin el cambio → la carpeta de otra máquina se lista.
+- **Hallazgos:** 1 nuevo, arreglado antes de publicarse. CSP, `innerHTML` y tokens, sin cambios que mirar. Electron 45.8.2 es la última.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "unc path credentials" → descartada: bfigueroa99/skillsf99@engineering-code-review (ya está en el repo y es la revisión de siempre)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `security-and-hardening` (un caso de abuso por función: qué haría un repo hostil con la lista de carpetas)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 BAJO (un repo abierto desde una carpeta compartida perdía la lista) y una ruta `\??\UNC` que no se reconocía, corregidos con su prueba · verificación=—
+- Orden: `--siguiente` daba QA; se toma Seguridad, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/511, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1399 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 512, expansión: ítem 367 (Por qué falló el CI de una rama, Datos)

@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Las ramas con commits sin publicar, en la salud de una carpeta local (ítem 363) ([#624](https://github.com/bfigueroa99/GraphBranch/pull/624))
+- Las otras carpetas de trabajo del repo, en la salud de una carpeta local (ítem 362) ([#623](https://github.com/bfigueroa99/GraphBranch/pull/623))
+- Lo guardado con git stash, en la salud de una carpeta local (ítem 361) ([#622](https://github.com/bfigueroa99/GraphBranch/pull/622))
+- Salud: lo que dicen los botones no se borra cuando llega otro dato, y copiar sin permiso lo avisa ([#621](https://github.com/bfigueroa99/GraphBranch/pull/621))
 - Cuántos commits revierten a otro, en la salud (ítem 360) ([#620](https://github.com/bfigueroa99/GraphBranch/pull/620))
 - Cuántas personas suman la mitad de los commits y quién contribuyó, en CSV (ítem 359) ([#619](https://github.com/bfigueroa99/GraphBranch/pull/619))
 - El grafo en Graphviz (.gv), con los filtros puestos (ítem 358) ([#618](https://github.com/bfigueroa99/GraphBranch/pull/618))

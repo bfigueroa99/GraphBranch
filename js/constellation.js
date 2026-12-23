@@ -12,7 +12,7 @@
   const R_MIN = 1; // radios relativos: la galaxia más grande mide R_MAX veces la más chica
   const R_MAX = 2.4;
   const PAD = 4; // margen del cuadro, en % del lado
-  const ORDERS = ['activity', 'recent', 'prs', 'issues', 'stars', 'forks', 'new', 'name']; // los órdenes que no son el de las pestañas (el selector y ?order=)
+  const ORDERS = ['activity', 'recent', 'prs', 'issues', 'stars', 'forks', 'new', 'release', 'name']; // los órdenes que no son el de las pestañas (el selector y ?order=)
   const ORG_MAX = 100; // los repos de una organización seguida que caben en la constelación: una página de su lista
 
   /** Los repos de las organizaciones (o usuarios) seguidas que no tienen pestaña, cada uno una galaxia tenue: `lists`
@@ -117,6 +117,7 @@
   }
 
   /** Los repos en el orden pedido: `tabs` (el de las pestañas), `activity` (más commits cargados primero), `recent` (el commit más reciente ya cargado primero; los que cargan o están vacíos, sin `last`, al final), `prs` (más pull requests abiertos primero), `issues` (más issues abiertos primero), `stars` (más estrellas primero), `forks` (más forks primero), `new` (más ramas nuevas de la semana primero) o
+      `release` (más commits desde su último tag primero, ítem 303; con el tag fuera de lo cargado, todo lo cargado; sin tags o sin cargar, al final),
       `name` (alfabético, sin mayúsculas ni acentos). Empata por el orden de las pestañas; no toca `items`. */
   function sortItems(items, mode) {
     const list = items.map((it, idx) => ({ it, idx }));
@@ -129,6 +130,7 @@
     else if (mode === 'stars') list.sort((a, b) => (b.it.stars || 0) - (a.it.stars || 0) || a.idx - b.idx);
     else if (mode === 'forks') list.sort((a, b) => (b.it.forks || 0) - (a.it.forks || 0) || a.idx - b.idx);
     else if (mode === 'new') list.sort((a, b) => (b.it.fresh || 0) - (a.it.fresh || 0) || a.idx - b.idx);
+    else if (mode === 'release') list.sort((a, b) => (b.it.release?.commits ?? -1) - (a.it.release?.commits ?? -1) || a.idx - b.idx);
     else if (mode === 'name') list.sort((a, b) => String(a.it.name).localeCompare(String(b.it.name), undefined, { sensitivity: 'base', numeric: true }) || a.idx - b.idx);
     return list.map((x) => x.it);
   }
@@ -173,7 +175,7 @@
     return names.size;
   }
 
-  /** `?order=activity`, `?order=recent`, `?order=prs`, `?order=issues`, `?order=stars`, `?order=forks`, `?order=new` o `?order=name`: el orden con que abre la constelación. Lo que no se conoce (o falta) es `null`: queda el de las pestañas. */
+  /** `?order=activity`, `?order=recent`, `?order=prs`, `?order=issues`, `?order=stars`, `?order=forks`, `?order=new`, `?order=release` o `?order=name`: el orden con que abre la constelación. Lo que no se conoce (o falta) es `null`: queda el de las pestañas. */
   function orderParam(q) {
     const v = String(q.get('order') || '').trim().toLowerCase();
     return ORDERS.includes(v) ? v : null;
@@ -256,7 +258,8 @@
 
   /** Lo que dice una galaxia: `label` (su nombre accesible) y `title` (su globo). Nombre, commits y ramas, cuánto hace de
       su commit más reciente ya cargado (`it.last`, con `ago(ms)`, el formato relativo de la app: nada si carga o está
-      vacía, sin `last`), si está quieta («sin actividad hace más de 30 días») y, solo en `label`, las novedades sin ver.
+      vacía, sin `last`), los commits que faltan publicar desde su último tag (`it.release`, de GB.digest.pending; nada si
+      no falta ninguno o no tiene tags), si está quieta («sin actividad hace más de 30 días») y, solo en `label`, las novedades sin ver.
       Una galaxia sin pestaña (`it.ghost`) dice su nombre, su último push, si está quieta y que no tiene pestaña. Con un
       plazo (`due`, de dueAt), la entrega que llegó después lo dice en los dos, con palabras y no solo con color. */
   function describe(it, { text, fmt = String, ago = null, now = Date.now(), due = null }) {
@@ -270,9 +273,17 @@
     const stats = text('constellation.stats', { commits: fmt(it.commits || 0), branches: fmt(it.branches || 0) });
     const when = ago && Number.isFinite(it.last) ? ago(it.last) : '';
     const quiet = isQuiet(it, now) ? text('textview.quiet') : '';
+    const r = it.release;
+    // sin fecha, sin sus paréntesis; y sin punto final, porque la frase sigue
+    const release = !(r?.commits > 0)
+      ? ''
+      : (r.tag
+          ? [text('health.unreleasedLine', { branch: r.branch, tag: r.tag.name, commits: text('galaxy.commits', { n: r.commits }), ago: ago && r.tag.time ? ago(r.tag.time) : '' }).replace(/\s*[(（]\s*[)）]/, ''), r.partial ? text('health.unreleasedPartial') : '']
+          : [text('galaxy.commits', { n: r.commits }), text('notes.tagsOut', { branch: r.branch })]
+        ).filter(Boolean).join('. ').replace(/[.。।።۔]$/, '');
     return {
-      label: [it.name, stats, when, quiet, late, it.unread ? text('tabs.unread', { n: it.unread }) : ''].filter(Boolean).join(', '),
-      title: [it.name, stats, when, quiet, late].filter(Boolean).join(' · '),
+      label: [it.name, stats, when, release, quiet, late, it.unread ? text('tabs.unread', { n: it.unread }) : ''].filter(Boolean).join(', '),
+      title: [it.name, stats, when, release, quiet, late].filter(Boolean).join(' · '),
     };
   }
 
@@ -309,7 +320,7 @@
       mode = ORDERS.includes(next) ? next : 'tabs';
       if (select) select.value = mode;
       draw();
-      if (announce && status) status.textContent = text('constellation.ordered', { order: text(mode === 'prs' ? 'stats.prs' : 'constellation.order' + mode[0].toUpperCase() + mode.slice(1)) });
+      if (announce && status) status.textContent = text('constellation.ordered', { order: text(mode === 'prs' ? 'stats.prs' : mode === 'release' ? 'health.unreleased' : 'constellation.order' + mode[0].toUpperCase() + mode.slice(1)) });
     }
     /** Deja solo los repos cuyo nombre contiene `next` (`''`: todos). */
     function setFilter(next) {

@@ -640,6 +640,14 @@ test('unreleased (ítem 284): los commits de la rama por defecto desde su últim
   assert.equal(latest('2026-12-01', '2026-12-02'), '2026-12-02');
   data.tags = new Map();
   assert.equal(unreleased(data), null, 'sin tags no hay desde dónde contar');
+  // para comparar repos: con tags fuera de la historia cargada, al menos todo lo cargado; sin tags, nada
+  const { pending } = ctx.window.GB.digest;
+  assert.equal(pending(data), null);
+  const all = data.commits.size;
+  data.tags = new Map([['0'.repeat(40), ['v0.9']]]);
+  assert.equal(unreleased(data), null);
+  const far = pending(data);
+  assert.ok(far.partial && far.tag === null && far.branch === 'main' && far.commits > 0 && far.commits <= all);
 });
 const NOTES_T = { head: 'Notas de {repo}', since: 'Desde {tag} ({date}) en {branch}', noTag: 'Sin tags en {branch}', prs: 'PRs fusionados', people: 'Quienes contribuyeron' };
 

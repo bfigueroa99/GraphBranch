@@ -106,6 +106,10 @@ test('el orden: pestañas tal cual, actividad por commits y nombre sin mayúscul
   assert.deepEqual(C.sortItems(someEmpty, 'recent').map((i) => i.key), ['o/d', 'o/a', 'o/b', 'o/c'], 'los que no tienen commits van al final, en el orden de las pestañas');
   assert.deepEqual(C.sortItems(items, 'recent').map((i) => i.key), keys('tabs'), 'sin fechas cargadas queda el orden de las pestañas');
   assert.equal(C.orderParam(new URLSearchParams('order=RECENT')), 'recent');
+  const withRelease = items.map((it, i) => ({ ...it, release: [{ commits: 0 }, null, { commits: 12 }, { commits: 3 }][i] }));
+  assert.deepEqual(C.sortItems(withRelease, 'release').map((i) => i.key), ['o/c', 'o/d', 'o/b', 'o/a'], 'más commits sin publicar primero; al día, después; sin tags, al final');
+  assert.deepEqual(C.sortItems(items, 'release').map((i) => i.key), keys('tabs'), 'sin tags queda el orden de las pestañas');
+  assert.equal(C.orderParam(new URLSearchParams('order=Release')), 'release');
   assert.deepEqual(items.map((i) => i.key), ['o/b', 'o/a', 'o/c', 'o/d'], 'no toca la lista original');
 });
 
@@ -226,6 +230,17 @@ test('cada galaxia dice, junto a sus commits y ramas, cuánto hace de su commit 
   // el lector de pantalla lo lee en el nombre de la galaxia; el globo lo muestra junto a las cifras
   assert.equal(d.label, 'o/a, commits: #12 · ramas: #3, hace 3 h, 2 sin ver');
   assert.equal(d.title, 'o/a · commits: #12 · ramas: #3 · hace 3 h');
+  // lo que falta publicar (ítem 303): solo si falta algo, y avisa si la cuenta puede no ser exacta
+  const conTag = (commits, partial = false) => C.describe({ name: 'o/a', commits: 9, branches: 1, last: NOW, release: { branch: 'main', commits, tag: { name: 'v2', time: NOW - 5 * 3600e3 }, partial } }, { ago, text: (k, p) => (k === 'health.unreleasedLine' ? `${p.commits} en ${p.branch} desde ${p.tag} (${p.ago})` : k === 'galaxy.commits' ? `${p.n} commits` : k === 'health.unreleasedPartial' ? 'quizá' : 'cifras') });
+  assert.equal(conTag(4).label, 'o/a, cifras, hace 0 h, 4 commits en main desde v2 (hace 5 h)');
+  assert.equal(conTag(4, true).title, 'o/a · cifras · hace 0 h · 4 commits en main desde v2 (hace 5 h). quizá');
+  assert.equal(conTag(0).title, 'o/a · cifras · hace 0 h');
+  // el tag quedó fuera de lo cargado: al menos todo lo cargado, y se dice; la frase sigue, así que sin su punto final
+  const real = { 'health.unreleasedLine': '{commits} en {branch} desde {tag} ({ago})', 'galaxy.commits': '{n} commits', 'health.unreleasedPartial': 'Puede no ser exacta.', 'notes.tagsOut': 'Ningún tag cargado está en {branch}' };
+  const say = (k, p = {}) => (real[k] ?? 'cifras').replace(/\{(\w+)\}/g, (_, x) => p[x]);
+  const de = (release) => C.describe({ name: 'o/a', commits: 9, branches: 1, last: NOW, release }, { ago, text: say }).title;
+  assert.equal(de({ branch: 'main', commits: 100, tag: null, partial: true }), 'o/a · cifras · hace 0 h · 100 commits. Ningún tag cargado está en main');
+  assert.equal(de({ branch: 'main', commits: 4, tag: { name: 'v2', time: 0 }, partial: true }), 'o/a · cifras · hace 0 h · 4 commits en main desde v2. Puede no ser exacta');
   // la que carga o está vacía no tiene `last`: no dice nada de tiempo (y ni siquiera se llama al formato)
   const never = () => assert.fail('sin commit cargado no se formatea ninguna fecha');
   for (const last of [null, undefined, NaN, 'ayer']) {

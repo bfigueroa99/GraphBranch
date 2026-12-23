@@ -534,6 +534,16 @@
     };
   }
 
+  /** Lo que falta publicar, para comparar repos (ítem 303): como `unreleased`, pero si el repo tiene tags y ninguno está en
+      la historia cargada (el último quedó más atrás) son al menos todos sus commits cargados, con `tag` nulo. null sin tags. */
+  function pending(data) {
+    const known = unreleased(data);
+    if (known) return known;
+    const s = sinceTag(data);
+    if (!s || ![...(data.tags || [])].some(([, names]) => names?.length)) return null;
+    return { branch: s.branch, tag: null, commits: s.all.size, oldest: null, partial: true };
+  }
+
   /** El borrador de notas de la versión, con lo ya cargado y sin consultas: el último tag de la rama por defecto
       (el del commit más nuevo que alcanza su punta; en un mismo commit, la versión más alta), los PRs fusionados en
       ella después (de sus commits: «Merge pull request #N» y «Título (#N)»; y de la actividad «PR fusionado» en esa
@@ -653,5 +663,5 @@
     return out.join('\n') + '\n';
   }
 
-  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, toMarkdownNotes, conventional };
+  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, toMarkdownNotes, conventional };
 })(window.GB);

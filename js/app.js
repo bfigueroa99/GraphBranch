@@ -4802,7 +4802,7 @@
   }
   el.constellation = $('#constellation');
   try {
-    // ?order=activity|prs|issues|stars|forks|new|name: la constelación abre ya ordenada (sin anunciarlo: no la pidió nadie con el selector)
+    // ?order=activity|prs|issues|stars|forks|new|release|name: la constelación abre ya ordenada (sin anunciarlo: no la pidió nadie con el selector)
     const order = GB.constellation.orderParam(new URLSearchParams(location.search));
     if (order) constellation.setOrder(order, false);
     // ?constellation=texto: solo los repos cuyo nombre lo contiene
@@ -4842,6 +4842,7 @@
           stars: GB.constellation.starsOf(x.source.data),
           forks: GB.constellation.forksOf(x.source.data),
           fresh: GB.constellation.newBranches(feed.items.filter((a) => a.repo === x.key), Date.now()),
+          release: GB.digest.pending(x.source.data), // lo que falta publicar (ítem 303), con lo ya cargado
           state: x.status?.state || 'loading',
           unread: x.unread,
           active: x === active,

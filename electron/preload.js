@@ -34,7 +34,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     },
   },
   /** Avisos a Slack, Discord o Teams: lo manda el proceso principal con la URL guardada de `service`
-      ('slack', 'discord', 'teams', 'mattermost', 'googlechat' o 'matrix'). ev = { repo, kind, title, detail, url } → { ok, status }. */
+      ('slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix' o 'ntfy'). ev = { repo, kind, title, detail, url } → { ok, status }. */
   webhook: (service, ev) => ipcRenderer.invoke('webhook:send', String(service), ev && typeof ev === 'object' ? ev : {}),
   /** Una consulta de solo lectura a la API de un servidor Gerrit (`host`, ruta `/projects/…` o `/changes/…`): la hace el
       proceso principal, sin credenciales, y solo a un host de internet (electron/gerrit.js) → { status, body }. */

@@ -522,7 +522,7 @@ GB.i18n.define('ta', {
   'settings.bbdcTokenWherePlain': 'டோக்கன் இந்தக் கணினியில் மட்டும் சேமிக்கப்படுகிறது, ஆனால் குறியாக்கம் இல்லாமல்: கணினியில் கீசெயின் இல்லை. இது {host} உடன் இணைக்கப்பட்டு அங்கு மட்டுமே அனுப்பப்படுகிறது.',
   'settings.forgeToken': 'உங்கள் Forgejo அல்லது Gitea சர்வரின் டோக்கன்',
   'settings.forgeTokenHelp': 'சொந்த Forgejo அல்லது Gitea-வுக்கு: தனிப்பட்ட ரெப்போக்களைப் பார்க்க <code>read:repository</code> வரம்புடைய அணுகல் டோக்கன். பொது ரெப்போக்களுக்கு தேவையில்லை.',
-  'settings.hooks': 'Slack, Discord, Teams, Mattermost, Google Chat மற்றும் Matrix-க்கு அறிவிப்புகள்',
+  'settings.hooks': 'Slack, Discord, Teams, Mattermost, Google Chat, Matrix மற்றும் ntfy-க்கு அறிவிப்புகள்',
   'settings.hooksHelp': 'ஒவ்வொரு webhook-உம் நீங்கள் தேர்ந்த நிகழ்வுகளைப் பெறும்: வெளியீடுகள், இயல்புநிலை கிளையில் இணைப்புகள், சிவப்பாகும் CI, அதில் force-push. URL ஒரு ரகசியம்: அது இந்தக் கணினியிலேயே இருக்கும் (கணினியில் கீசெயின் இருந்தால் குறியாக்கப்பட்டு), தன் சேவைக்கு மட்டுமே அனுப்பப்படும்.',
   'settings.webhook': '{service} webhook',
   'settings.hooksTest': 'சோதனை அனுப்பு',

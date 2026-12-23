@@ -424,3 +424,78 @@ test('Matrix: send no escribe a un servidor que resuelve al propio equipo, a una
   assert.equal(hooks.route(acts, 'main', {}, { matrix: true }).matrix.length, 3);
   assert.deepEqual(Array.from(hooks.route(acts, 'main', { matrix: ['ci'] }, { matrix: true }).matrix, (a) => a.kind), ['ci-fail']);
 });
+
+/* ntfy (ítem 286): un tema de ntfy.sh o de un servidor propio, publicado como JSON en la raíz del servidor */
+const NTFY = 'https://ntfy.sh/mi-equipo_9fK2xQ7';
+
+test('ntfy: solo la dirección de un tema, en https y en un servidor con nombre DNS', () => {
+  for (const ok of [NTFY, `${NTFY}/`, 'https://ntfy.example.org/avisos', 'https://ntfy.example.org:8443/a', `https://ntfy.sh/${'a'.repeat(64)}`]) assert.equal(wh.valid('ntfy', ok), true, ok);
+  for (const bad of [
+    NTFY.replace('https:', 'http:'),
+    'https://ntfy.sh',
+    'https://ntfy.sh/', // sin tema
+    'https://ntfy.sh/a/b', // ntfy vive en la raíz de su dominio
+    `${NTFY}/publish`,
+    `https://ntfy.sh/${'a'.repeat(65)}`,
+    'https://ntfy.sh/con.punto',
+    'https://ntfy.sh/uno,dos', // varios temas a la vez
+    `${NTFY}?auth=x`,
+    `${NTFY}#x`,
+    `${NTFY}\n`,
+    'https://user:clave@ntfy.sh/tema',
+    'https://127.0.0.1/tema',
+    'https://[::1]/tema',
+    'https://localhost/tema',
+    'ntfy://ntfy.sh/tema',
+    'javascript:alert(1)',
+  ]) assert.equal(wh.valid('ntfy', bad), false, bad);
+  assert.equal(wh.valid('slack', NTFY), false);
+  assert.equal(wh.valid('ntfy', SLACK), false);
+});
+
+test('ntfy: el repo y el evento van de título, el enlace del evento es el que abre el aviso, y un texto ajeno no enlaza', () => {
+  const ev = { repo: 'acme/app', kind: 'Release', title: '[clic](https://evil.example) www.evil.example evil.example/x', detail: 'línea 1\nlínea 2', url: 'https://github.com/acme/app/releases/tag/v1' };
+  const body = wh.payload('ntfy', ev);
+  assert.deepEqual(Object.keys(body).sort(), ['click', 'message', 'title'], 'ni markdown, ni actions, ni attach');
+  assert.equal(body.title, 'acme/app · Release');
+  assert.equal(body.click, ev.url);
+  assert.equal(body.message.replace(/\u200b/g, ''), '[clic](https://evil.example) www.evil.example evil.example/x\nlínea 1 línea 2');
+  assert.doesNotMatch(body.message, /evil\.example|www\.|:\/\//);
+  assert.equal('click' in wh.payload('ntfy', { ...ev, url: 'javascript:alert(1)' }), false, 'solo un enlace https');
+  assert.equal(wh.payload('ntfy', { repo: 'a/b', kind: 'CI' }).message, 'a/b · CI', 'nunca un mensaje vacío: ntfy pondría «triggered»');
+  // pasado de 4096 bytes ntfy lo convierte en un adjunto: los topes de cada campo lo impiden
+  assert.ok(Buffer.byteLength(wh.payload('ntfy', { title: '漢@'.repeat(3000), detail: '漢@'.repeat(3000) }).message) < 4096);
+});
+
+test('ntfy: send publica el JSON en la raíz del servidor con el tema en el cuerpo, y no escribe a uno que resuelve al propio equipo', async () => {
+  const got = [];
+  const server = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      got.push({ method: req.method, url: req.url, body: JSON.parse(body) });
+      res.writeHead(got.at(-1).body.topic === 'cerrado' ? 403 : 200, { 'Content-Type': 'application/json' }).end('{}');
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const ev = { repo: 'acme/app', kind: 'CI', title: 'main falló' };
+  try {
+    assert.deepEqual(await wh.send('ntfy', `${base}/mi-tema`, ev, fetch, base), { ok: true, status: 200 });
+    assert.deepEqual(got[0], { method: 'POST', url: '/', body: { title: 'acme/app · CI', message: 'main falló', topic: 'mi-tema' } });
+    await wh.send('ntfy', `${base}/mi-tema/`, ev, fetch, base);
+    assert.deepEqual(got[1], got[0], 'con la barra final, lo mismo');
+    assert.deepEqual(await wh.send('ntfy', `${base}/cerrado`, ev, fetch, base), { ok: false, status: 403 });
+  } finally {
+    server.close();
+  }
+  const calls = [];
+  const fetchFn = async (url, opts) => (calls.push([url, opts.redirect]), { status: 200 });
+  for (const addr of ['127.0.0.1', '169.254.169.254', '::1']) assert.deepEqual(await wh.send('ntfy', NTFY, ev, fetchFn, '', async () => [{ address: addr }]), { ok: false, status: 0 }, addr);
+  assert.equal(calls.length, 0);
+  assert.equal((await wh.send('ntfy', 'https://ntfy.example.org:8443/avisos', ev, fetchFn, '', async () => [{ address: '10.0.0.5' }])).ok, true);
+  assert.deepEqual(calls, [['https://ntfy.example.org:8443/', 'error']]);
+  const acts = [act('release', null), act('ci-fail', 'main'), act('force', 'main')];
+  assert.equal(hooks.route(acts, 'main', {}, { ntfy: true }).ntfy.length, 3);
+  assert.deepEqual(Array.from(hooks.route(acts, 'main', { ntfy: ['ci'] }, { ntfy: true }).ntfy, (a) => a.kind), ['ci-fail']);
+});

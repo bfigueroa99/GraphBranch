@@ -667,5 +667,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, junto con la del ítem 274 (cuenta en la 385), de un revisor en subagente en los dos ejes · verificación=—
 - Reclamo: loop/386, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1175 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (intermitente, en verde al repetir su sección: «avisos en mazo: el más nuevo entero y los anteriores asomando detrás,…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 387, mantenimiento · QA: pendiente 15 (Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/loca…)

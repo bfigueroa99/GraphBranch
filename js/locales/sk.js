@@ -282,6 +282,8 @@ GB.i18n.define('sk', {
   'tip.unpin': 'Odopnúť <code>{branch}</code>',
   'tip.hide': 'Skryť <code>{branch}</code>',
   'tip.solo': 'Zobraziť len <code>{branch}</code>',
+  'tip.copyLink': 'Kopírovať odkaz na tento commit',
+  'commit.notInView': 'Commit {sha} z odkazu nie je vidieť: nie je medzi načítanými alebo ho skrýva filter.',
   'tip.switch': 'Kopírovať <code>{cmd}</code>',
   'tip.more': 'Načítať ďalšiu históriu <code>{branch}</code>',
   'tip.moreDone': 'Načítaná ďalšia história',

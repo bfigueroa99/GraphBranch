@@ -277,6 +277,8 @@ GB.i18n.define('fil', {
   'tip.unpin': 'I-unpin ang <code>{branch}</code>',
   'tip.hide': 'Itago ang <code>{branch}</code>',
   'tip.solo': 'Ipakita lang ang <code>{branch}</code>',
+  'tip.copyLink': 'Kopyahin ang link sa commit na ito',
+  'commit.notInView': 'Hindi makita ang commit na {sha} mula sa link: wala ito sa mga na-load, o itinatago ito ng filter.',
   'tip.switch': 'Kopyahin ang <code>{cmd}</code>',
   'tip.more': 'Mag-load ng higit pang kasaysayan ng <code>{branch}</code>',
   'tip.moreDone': 'Nag-load ng higit pang kasaysayan',

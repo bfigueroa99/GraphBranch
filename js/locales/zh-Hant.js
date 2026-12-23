@@ -277,6 +277,8 @@ GB.i18n.define('zh-Hant', {
   'tip.unpin': '取消釘選 <code>{branch}</code>',
   'tip.hide': '隱藏 <code>{branch}</code>',
   'tip.solo': '只顯示 <code>{branch}</code>',
+  'tip.copyLink': '複製此提交的連結',
+  'commit.notInView': '看不到連結中的提交 {sha}：它不在已載入的提交中，或被篩選器隱藏。',
   'tip.switch': '複製 <code>{cmd}</code>',
   'tip.more': '載入 <code>{branch}</code> 的更多歷史',
   'tip.moreDone': '已載入更多歷史',

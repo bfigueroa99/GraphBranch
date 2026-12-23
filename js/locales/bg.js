@@ -277,6 +277,8 @@ GB.i18n.define('bg', {
   'tip.unpin': 'Открепване на <code>{branch}</code>',
   'tip.hide': 'Скриване на <code>{branch}</code>',
   'tip.solo': 'Само <code>{branch}</code>',
+  'tip.copyLink': 'Копиране на връзка към този commit',
+  'commit.notInView': 'Commit {sha} от връзката не се вижда: не е сред заредените или го скрива филтър.',
   'tip.switch': 'Копиране на <code>{cmd}</code>',
   'tip.more': 'Зареди още история на <code>{branch}</code>',
   'tip.moreDone': 'Заредена е още история',

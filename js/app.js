@@ -706,6 +706,21 @@
   /** Nombre a la vista (el del servicio, ya cargado) y el escrito, que es el que se guarda (de él sale la clave). */
   const nameOf = (tab) => `${tab.source.data.repo.owner}/${tab.source.data.repo.name}`;
   const savedName = (tab) => `${hostPrefix(tab.source)}${tab.source.owner}/${tab.source.name}`;
+  /** El servidor propio del que sale un repo, como `[parámetro de la URL, dirección]`, o null si es el del servicio. */
+  const ownServer = (src) => {
+    const own = { github: ['api', API_URL], gitlab: ['gitlab', GITLAB_URL], forgejo: ['forge', FORGE_URL], bitbucketdc: ['bitbucket', BITBUCKET_URL] }[src.host || 'github'];
+    return own?.[1] ? own : null;
+  };
+  /** El enlace que abre el repo de `tab` con el commit `sha` (ítem 269), o null si otra persona no lo podría abrir. En la app
+      de escritorio y en la extensión de VS Code la página vive en este equipo (en VS Code, además, en una dirección con la
+      clave que da el token): ahí el enlace es a la web, que no llega a un servidor propio ni a Gerrit. */
+  const commitLink = (tab, sha) => {
+    const src = tab.source;
+    const app = !!desktop || window.GBSessionSecrets === true;
+    const server = ownServer(src);
+    if (!GB.clone.urlOf(src) || (app && (server || src.host === 'gerrit'))) return null;
+    return GB.search.commitUrl(app ? $('link[rel="canonical"]').href : location.href, savedName(tab), sha, server);
+  };
   const realTabs = () => tabs.filter((x) => !x.demo);
   const filterOf = (tab) => (tab.demo ? tab.source.filter || '' : U.store.get('filter:' + tab.key, ''));
 
@@ -837,6 +852,7 @@
     syncFiltered();
     layout = tab.layout;
     game = tab.game;
+    if (commitTab && tab.key !== commitTab) setUrlParam('commit', null); // el commit de la URL era del repo que se deja
     // la demo no se sigue, solo se mira: al pasar a otro repo se cierra
     if (prev && prev !== tab && prev.demo) removeTab(prev);
     replay.stop(true);
@@ -873,6 +889,7 @@
       feed.setDefaultBranch(data.repo.defaultBranch);
       renderSummary(data, L);
       if (initialText && L.nodes.length) startUrlText();
+      if (initialCommit && L.nodes.length) startUrlCommit();
       if (initialPr && L.nodes.length) startUrlPr();
       if (initialProject && L.nodes.length) openProject();
       if (initialQuery && L.nodes.length) startUrlQuery();
@@ -1757,6 +1774,8 @@
     canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
     canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
+    // copiar el enlace que abre el repo con ese commit a la vista (ítem 269): de un repo que otra persona puede abrir en la web
+    linkTo: !EMBED && !HOST && tab === active && !allOn && commitLink(tab, '0') ? (sha) => commitLink(tab, sha) : null,
     jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,
@@ -1833,6 +1852,7 @@
     if (initialAgents && tab === active && L.nodes.length) setAgentsView(true, { save: false });
     if (initialReplay && L.nodes.length) startUrlReplay();
     if (initialText && tab === active && L.nodes.length) startUrlText();
+    if (initialCommit && tab === active && L.nodes.length) startUrlCommit();
     if (initialPr && tab === active && L.nodes.length) startUrlPr();
     if (initialProject && tab === active && L.nodes.length) openProject();
     if (initialQuery && tab === active && L.nodes.length) startUrlQuery();
@@ -4207,6 +4227,25 @@
     el.textviewBody.querySelector('[tabindex="0"]')?.focus();
   }
   $('#textview-btn').addEventListener('click', showTextview);
+  let initialCommit = ''; // ?commit=<sha>: ese commit a la vista y con su ficha abierta, una vez
+  let commitTab = ''; // la pestaña del repo de ese enlace: en otra no se busca
+  /** Lleva al commit que pide la URL. Si no está dibujado, espera a las ramas que faltan traer; después lo dice. Sale de la
+      vista conjunta o de la de agentes sin cambiar la que se recuerda, y no le quita el foco a quien ya está en otra cosa. */
+  function startUrlCommit() {
+    if ((commitTab && active.key !== commitTab) || replay.active) return;
+    const sha = GB.search.bySha(graph.nodes.keys(), initialCommit);
+    if (!sha && source.more) return;
+    if (sha) {
+      const redraw = allOn; // en la vista conjunta el grafo se dibuja sin las acciones de su ficha
+      if (allOn) setAll(false, { save: false });
+      if (agentsOn) setAgentsView(false, { save: false });
+      if (redraw) drawGraph(false, true);
+      graph.focusSha(sha);
+      graph.showTip(sha, true);
+      if (!document.activeElement || document.activeElement === document.body) GB.graphShared.focusTip(graph);
+    } else feed.toast({ kind: 'other', title: i18n.msg('commit.notInView', { sha: initialCommit.slice(0, 7) }), time: Date.now() });
+    initialCommit = '';
+  }
   let initialPr = 0; // ?pr=N: la vista de ese pull request (descripción y comentarios) al abrir, una vez
   /** La vista del PR que pide la URL: una consulta (`prDetail`), en un diálogo; sin soporte de la fuente, no abre nada. */
   async function startUrlPr() {
@@ -5886,6 +5925,7 @@
     initialQuery = EMBED ? '' : GB.search.queryParam(q);
     initialText = !EMBED && GB.textview.openParam(q);
     initialPr = EMBED ? 0 : GB.search.prParam(q);
+    initialCommit = EMBED ? '' : GB.search.commitParam(q);
     wantProject = EMBED ? null : GB.project.param(q); // ?project=dueño/N: el tablero de ese GitHub Project, junto al grafo
     initialProject = !!wantProject;
     el.projectBtn.hidden = !wantProject;
@@ -5901,7 +5941,7 @@
   /** Sigue los repos guardados y los de la URL; muestra el de la URL, el último que se miraba o el primero. */
   function start() {
     renderMineBtn();
-    wantAll = !EMBED && !HOST && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
+    wantAll = !EMBED && !HOST && !initialCommit && (initialAll ?? (!initialTV && U.store.get('all', false) === true)); // con ?tv=1, solo si la URL lo pide
     // en el anfitrión, solo los de ?repo=: nada de lo guardado en este navegador
     const saved = HOST ? null : U.store.get('repos', null);
     const shown = HOST ? null : U.store.get('repo', null);
@@ -5915,6 +5955,7 @@
     for (const p of [...repos.values()].slice(0, MAX_REPOS)) addTab(sourceFor(p));
     const want = parse(urlRepos[0]) || parse(shown);
     const first = (want && tabs.find((x) => x.key === keyOf(want))) || tabs[0];
+    if (initialCommit && first) commitTab = first.key;
     if (!first) startDemo();
     else {
       startTab(first);

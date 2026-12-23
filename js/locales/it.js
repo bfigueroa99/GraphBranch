@@ -277,6 +277,8 @@ GB.i18n.define('it', {
   'tip.unpin': 'Non fissare più <code>{branch}</code>',
   'tip.hide': 'Nascondi <code>{branch}</code>',
   'tip.solo': 'Mostra solo <code>{branch}</code>',
+  'tip.copyLink': 'Copia il link a questo commit',
+  'commit.notInView': 'Il commit {sha} del link non è in vista: non è tra quelli caricati o lo nasconde un filtro.',
   'tip.switch': 'Copia <code>{cmd}</code>',
   'tip.more': 'Carica altra cronologia di <code>{branch}</code>',
   'tip.moreDone': 'Caricata altra cronologia',

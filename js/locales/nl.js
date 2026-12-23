@@ -277,6 +277,8 @@ GB.i18n.define('nl', {
   'tip.unpin': '<code>{branch}</code> losmaken',
   'tip.hide': '<code>{branch}</code> verbergen',
   'tip.solo': 'Alleen <code>{branch}</code> tonen',
+  'tip.copyLink': 'Link naar deze commit kopiëren',
+  'commit.notInView': 'Commit {sha} uit de link is niet in beeld: hij zit niet bij de geladen commits, of een filter verbergt hem.',
   'tip.switch': '<code>{cmd}</code> kopiëren',
   'tip.more': 'Meer geschiedenis van <code>{branch}</code> laden',
   'tip.moreDone': 'Meer geschiedenis geladen',

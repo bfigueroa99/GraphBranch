@@ -307,6 +307,8 @@ GB.i18n.define('fa', {
   'tip.unpin': 'برداشتن سنجاق <code>{branch}</code>',
   'tip.hide': 'پنهان کردن <code>{branch}</code>',
   'tip.solo': 'نمایش فقط <code>{branch}</code>',
+  'tip.copyLink': 'کپی پیوند این کامیت',
+  'commit.notInView': 'کامیت {sha} پیوند دیده نمی‌شود: میان بارگذاری‌شده‌ها نیست یا فیلتری آن را پنهان کرده است.',
   'tip.switch': 'رونوشت <code>{cmd}</code>',
   'tip.more': 'بارگیری تاریخچهٔ بیشتر <code>{branch}</code>',
   'tip.moreDone': 'تاریخچهٔ بیشتری بارگیری شد',

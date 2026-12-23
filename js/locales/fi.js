@@ -277,6 +277,8 @@ GB.i18n.define('fi', {
   'tip.unpin': 'Poista kiinnitys: <code>{branch}</code>',
   'tip.hide': 'Piilota <code>{branch}</code>',
   'tip.solo': 'Näytä vain <code>{branch}</code>',
+  'tip.copyLink': 'Kopioi linkki tähän commitiin',
+  'commit.notInView': 'Linkin commit {sha} ei näy: se ei ole ladattujen joukossa tai suodatin piilottaa sen.',
   'tip.switch': 'Kopioi <code>{cmd}</code>',
   'tip.more': 'Lataa lisää haaran <code>{branch}</code> historiaa',
   'tip.moreDone': 'Lisää historiaa ladattu',

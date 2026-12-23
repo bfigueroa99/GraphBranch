@@ -287,6 +287,8 @@ GB.i18n.define('uk', {
   'tip.unpin': 'Відкріпити <code>{branch}</code>',
   'tip.hide': 'Приховати <code>{branch}</code>',
   'tip.solo': 'Показати лише <code>{branch}</code>',
+  'tip.copyLink': 'Скопіювати посилання на цей коміт',
+  'commit.notInView': 'Коміт {sha} з посилання не видно: його немає серед завантажених або його приховує фільтр.',
   'tip.switch': 'Копіювати <code>{cmd}</code>',
   'tip.more': 'Завантажити ще історію <code>{branch}</code>',
   'tip.moreDone': 'Завантажено ще історію',

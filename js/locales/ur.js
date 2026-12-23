@@ -307,6 +307,8 @@ GB.i18n.define('ur', {
   'tip.unpin': '<code>{branch}</code> کا پن ہٹائیں',
   'tip.hide': '<code>{branch}</code> چھپائیں',
   'tip.solo': 'صرف <code>{branch}</code> دکھائیں',
+  'tip.copyLink': 'اس کمٹ کا لنک کاپی کریں',
+  'commit.notInView': 'لنک کا کمٹ {sha} نظر نہیں آ رہا: وہ لوڈ شدہ کمٹس میں نہیں، یا کوئی فلٹر اسے چھپا رہا ہے۔',
   'tip.switch': '<code>{cmd}</code> کاپی کریں',
   'tip.more': '<code>{branch}</code> کی مزید تاریخ لوڈ کریں',
   'tip.moreDone': 'مزید تاریخ لوڈ ہو گئی',

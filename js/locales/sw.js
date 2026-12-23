@@ -277,6 +277,8 @@ GB.i18n.define('sw', {
   'tip.unpin': 'Acha kubandika <code>{branch}</code>',
   'tip.hide': 'Ficha <code>{branch}</code>',
   'tip.solo': 'Onyesha <code>{branch}</code> pekee',
+  'tip.copyLink': 'Nakili kiungo cha commit hii',
+  'commit.notInView': 'Commit {sha} ya kiungo haionekani: haipo kati ya zilizopakiwa, au kichujio kinaificha.',
   'tip.switch': 'Nakili <code>{cmd}</code>',
   'tip.more': 'Pakia historia zaidi ya <code>{branch}</code>',
   'tip.moreDone': 'Historia zaidi imepakiwa',

@@ -282,6 +282,8 @@ GB.i18n.define('en', {
   'tip.unpin': 'Unpin <code>{branch}</code>',
   'tip.hide': 'Hide <code>{branch}</code>',
   'tip.solo': 'Show only <code>{branch}</code>',
+  'tip.copyLink': 'Copy link to this commit',
+  'commit.notInView': 'Commit {sha} from the link is not in view: it is not among the loaded ones, or a filter hides it.',
   'tip.switch': 'Copy <code>{cmd}</code>',
   'tip.more': 'Load more history of <code>{branch}</code>',
   'tip.moreDone': 'More history loaded',

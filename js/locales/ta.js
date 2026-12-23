@@ -277,6 +277,8 @@ GB.i18n.define('ta', {
   'tip.unpin': 'பின்னை நீக்கவும்: <code>{branch}</code>',
   'tip.hide': '<code>{branch}</code> ஐ மறை',
   'tip.solo': '<code>{branch}</code> மட்டும் காட்டு',
+  'tip.copyLink': 'இந்த கமிட்டிற்கான இணைப்பை நகலெடு',
+  'commit.notInView': 'இணைப்பில் உள்ள {sha} கமிட் தெரியவில்லை: அது ஏற்றப்பட்டவற்றில் இல்லை, அல்லது ஒரு வடிகட்டி அதை மறைக்கிறது.',
   'tip.switch': '<code>{cmd}</code> நகலெடு',
   'tip.more': '<code>{branch}</code> இன் மேலும் வரலாற்றை ஏற்று',
   'tip.moreDone': 'மேலும் வரலாறு ஏற்றப்பட்டது',

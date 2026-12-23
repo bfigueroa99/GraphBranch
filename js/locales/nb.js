@@ -277,6 +277,8 @@ GB.i18n.define('nb', {
   'tip.unpin': 'Løsne <code>{branch}</code>',
   'tip.hide': 'Skjul <code>{branch}</code>',
   'tip.solo': 'Vis bare <code>{branch}</code>',
+  'tip.copyLink': 'Kopier lenke til denne committen',
+  'commit.notInView': 'Commit {sha} fra lenken vises ikke: den er ikke blant de innlastede, eller et filter skjuler den.',
   'tip.switch': 'Kopier <code>{cmd}</code>',
   'tip.more': 'Last inn mer historikk for <code>{branch}</code>',
   'tip.moreDone': 'Mer historikk er lastet inn',

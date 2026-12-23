@@ -277,6 +277,8 @@ GB.i18n.define('tr', {
   'tip.unpin': '<code>{branch}</code> dalının sabitlemesini kaldır',
   'tip.hide': '<code>{branch}</code> dalını gizle',
   'tip.solo': 'Yalnızca <code>{branch}</code> dalını göster',
+  'tip.copyLink': 'Bu commit\'in bağlantısını kopyala',
+  'commit.notInView': 'Bağlantıdaki {sha} commit\'i görünmüyor: yüklenenler arasında değil ya da bir filtre onu gizliyor.',
   'tip.switch': '<code>{cmd}</code> kopyala',
   'tip.more': '<code>{branch}</code> dalının daha fazla geçmişini yükle',
   'tip.moreDone': 'Daha fazla geçmiş yüklendi',

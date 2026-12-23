@@ -277,6 +277,8 @@ GB.i18n.define('el', {
   'tip.unpin': 'Ξεκαρφίτσωμα του <code>{branch}</code>',
   'tip.hide': 'Απόκρυψη του <code>{branch}</code>',
   'tip.solo': 'Μόνο το <code>{branch}</code>',
+  'tip.copyLink': 'Αντιγραφή συνδέσμου σε αυτό το commit',
+  'commit.notInView': 'Το commit {sha} του συνδέσμου δεν φαίνεται: δεν είναι ανάμεσα στα φορτωμένα ή το κρύβει ένα φίλτρο.',
   'tip.switch': 'Αντιγραφή <code>{cmd}</code>',
   'tip.more': 'Φόρτωση περισσότερου ιστορικού του <code>{branch}</code>',
   'tip.moreDone': 'Φορτώθηκε περισσότερο ιστορικό',

@@ -6242,3 +6242,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1147 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 374, expansión: ítem 265 (Tamaño de los PRs abiertos en la salud, Análisis)
+
+### 2026-12-22 · Iteración 374 · Expansión · Análisis
+
+- **Capacidad nueva: el tamaño de los PRs abiertos en la salud** (ítem 265 de la hoja de ruta). La salud del repo dice cuántos PRs abiertos son chicos (menos de 200 líneas), medianos (menos de 500) o grandes, y lista los más grandes con sus líneas; pulsar uno abre su ficha. Usa el tamaño que ya se carga (ítem 254), sin consultas nuevas; los que no lo traen se dicen aparte, y si ninguno lo trae la sección no sale. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/health.test.mjs`, «tamaño de los PRs (ítem 265)…» (los bordes de 200 y 500, los que no dicen su tamaño, los borradores, el orden de la lista) y el paso de la salud del smoke, que pulsa un PR de la lista.
+- README: la función, Pruebas y Límites.
+- QA: la demo, con PRs de los tres tamaños, a 1280 px y en celular; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`. La primera puerta quedó en rojo por un paso ajeno que falló dos veces, «qué protege la rama por defecto (ítem 261)»: con la demo corriendo unos minutos, la etiqueta de main queda fuera de la vista (`display: none`) y una etiqueta así no recibe el foco. El paso ahora le manda Enter a la etiqueta, como el de «Cargar más», y la puerta se corrió entera otra vez. El paso de los tamaños ya no exige un PR de cada tramo: la demo los fusiona.
+- Skills: "pull request size metrics" → descartadas: bfigueroa99/skillsf99@github-ops (gestiona PRs con la CLI gh), bfigueroa99/skillsf99@code-review (revisa el código, no mide los PRs)
+- Guías: ninguna: sigue a los PRs por edad y al tamaño del PR (ítem 254).
+- OMC: plan=— · revisión=9 hallazgos (9 arreglados), de un revisor en subagente en los dos ejes, sin CRITICAL ni HIGH: 3 MEDIUM y 6 LOW · verificación=—
+- Reclamo: loop/374, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1148 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 375, mantenimiento · Rendimiento: pendiente 26 (Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi…)

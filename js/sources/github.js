@@ -204,6 +204,18 @@
     if (!Number.isFinite(pct) || pct < 0 || pct > 100 || !body.files || typeof body.files !== 'object') return null;
     return { state: 'ok', pct: Math.round(pct), has: Object.fromEntries(COMMUNITY_FILES.map((k) => [k, !!body.files[k] || (k === 'code_of_conduct' && !!body.files.code_of_conduct_file)])) };
   };
+  /** Los lenguajes del repo (ítem 271), de `{ nombre: bytes }`: `{ state: 'ok', list: [{ name, bytes }] }`, el que más pesa
+      primero (vacía en un repo sin código), o null si la respuesta no es eso. */
+  const LANGUAGES_MAX = 100; // GitHub no pone tope; con esto un repo raro no llena la memoria
+  const languagesOf = (body) => {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+    const list = Object.entries(body)
+      .map(([name, bytes]) => ({ name: name.replace(/\s+/g, ' ').trim().slice(0, 60), bytes }))
+      .filter((l) => l.name && Number.isFinite(l.bytes) && l.bytes > 0)
+      .sort((a, b) => b.bytes - a.bytes || (a.name < b.name ? -1 : 1))
+      .slice(0, LANGUAGES_MAX);
+    return { state: 'ok', list };
+  };
   /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
       la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
   const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -386,6 +398,7 @@
       this.kids = null; // commit -> hijos, para saber qué ramas contienen un commit (se rehace al cambiar los commits)
       this.etags = new Map();
       this.lastPoll = {};
+      this.healthAsks = new Map(); // las consultas en curso que pidió el panel de salud, por lo que llenan
       this.eventsInterval = 60;
       this.rate = null;
       this.gqlRate = null;
@@ -1147,6 +1160,39 @@
       }
       this.data.community = next || { state: 'error', at: Date.now() };
       return true;
+    }
+
+    /** Una consulta REST que solo pide el panel de salud, guardada en `data[key]`: no más de una cada 15 minutos y nunca dos a la
+        vez. `read` pasa la respuesta a lo que se muestra, o a null si no se entiende. Un 403, un 404 o un 410 (los
+        issues desactivados) quedan como «no hay» y en esta visita no se vuelve a preguntar; otro fallo se dice y se reintenta en la próxima apertura; la cuota agotada lanza su
+        error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
+    askForHealth(key, path, read) {
+      const prev = this.data[key];
+      if (prev?.state === 'none') return Promise.resolve(false);
+      const going = this.healthAsks.get(key);
+      if (going) return going.then(() => false);
+      if (prev?.state === 'ok' && Date.now() - this.lastPoll[key] < 15 * 60000) return Promise.resolve(false);
+      this.lastPoll[key] = Date.now();
+      const ask = (async () => {
+        let next;
+        try {
+          next = read((await this.api(`${this.base}${path}`)).data);
+        } catch (err) {
+          if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+          if (err?.kind === 'notfound' || [403, 404, 410].includes(err?.status)) next = { state: 'none' };
+        }
+        this.data[key] = next || { state: 'error', at: Date.now() };
+        return true;
+      })().finally(() => this.healthAsks.delete(key));
+      this.healthAsks.set(key, ask.catch(() => {}));
+      return ask;
+    }
+
+    /** Los lenguajes del repo (ítem 271, `data.languages`), al abrir la salud. Solo de GitHub: las fuentes que heredan de esta no
+        lo piden. */
+    syncLanguages() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('languages', '/languages', languagesOf);
     }
 
     /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con

@@ -94,6 +94,21 @@
     return rows.length ? { state: 'ok', branch: d.branch, rows: rows.slice(0, 5), hidden: Math.max(0, rows.length - 5) } : null;
   }
 
+  /** Los lenguajes del repo (`data.languages`, ítem 271): null sin consulta o sin ninguno; `{ state: 'error' }` con un fallo; y
+      si no, los LANGUAGES_SHOWN que más pesan con su parte del total (0 a 1), y cuántos y cuánto suman los demás. Un solo
+      lenguaje de más va con su nombre: «Otros (1)» ocuparía lo mismo y diría menos. */
+  const LANGUAGES_SHOWN = 6;
+  function languagesView(d) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length) return null; // sin código
+    const total = d.list.reduce((sum, l) => sum + l.bytes, 0);
+    const shown = d.list.length === LANGUAGES_SHOWN + 1 ? d.list.length : LANGUAGES_SHOWN;
+    const rows = d.list.slice(0, shown).map((l) => ({ name: l.name, share: l.bytes / total }));
+    const rest = d.list.slice(shown);
+    return { state: 'ok', rows, others: rest.length, othersShare: rest.reduce((sum, l) => sum + l.bytes, 0) / total };
+  }
+
   /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);
       `{ state: 'error' }` con un fallo; y si no, el porcentaje de GitHub, los archivos recomendados que encontró, los que no, y
       la página donde GitHub los explica (null en la demo). */
@@ -725,6 +740,7 @@
       advisories: advisoriesView(data.advisories, data.repo?.url), // los avisos de seguridad publicados: null sin consulta; un fallo, o las cifras por gravedad y los últimos 5
       ciTimes: ciTimesView(data.ciTimes), // cuánto tarda el CI de la rama por defecto, por workflow: null sin consulta o sin corridas
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
+      languages: languagesView(data.languages), // de qué está hecho el repo: null sin consulta o sin código; un fallo, o cada lenguaje con su parte
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras

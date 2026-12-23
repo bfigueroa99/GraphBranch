@@ -6643,3 +6643,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1194 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 400, expansión: ítem 286 (Avisos a ntfy, Salidas)
+
+### 2026-12-23 · Iteración 400 · Expansión · Salidas
+
+- **Capacidad nueva: avisos a ntfy** (ítem 286 de la hoja de ruta). En la app de escritorio, un tema de ntfy es un servicio más: el aviso llega al celular sin una cuenta, en ntfy.sh o en un servidor propio, y al tocarlo abre el enlace del evento.
+- El JSON va a la raíz del servidor con el tema en el cuerpo, sin Markdown ni enlaces de un texto de GitHub. El tema se guarda cifrado, como una URL de webhook, y el servidor pasa por la misma consulta DNS que Mattermost y Matrix.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/webhooks.test.mjs`, «ntfy», con el servidor simulado, y la e2e de escritorio.
+- README: la función, Pruebas, Límites (un tema con usuario o token no se admite todavía) y Seguridad.
+- QA: la e2e de escritorio; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "webhook notificaciones" → descartada: bfigueroa99/skillsf99@unified-notifications-ops (ordena las notificaciones de un equipo, no arma un envío)
+- Guías: ninguna: sigue el patrón de Mattermost y Matrix.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 3 LOW, arreglados (la barra final de la dirección y dos textos sin ntfy) o dejados (acepta la dirección de otro sitio, y el envío solo falla) · verificación=—
+- Reclamo: loop/400, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1197 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 401, expansión: ítem 288 (Visitas y clones del repo, Análisis)

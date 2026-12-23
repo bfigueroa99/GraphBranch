@@ -493,3 +493,16 @@ test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, si
   assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
   assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
 });
+
+test('quién tocó un archivo y el filtro por ruta (ítem 342): los commits que lo cambiaron', async () => {
+  const az = repo();
+  const { src } = connect(az);
+  await src.cycle();
+  const head = src.data.branches.get('main').sha;
+  az.override = (path) => (path.includes('itemPath=') ? { body: { value: [az.commits.get(head)] } } : null);
+  const [c] = await src.fileLog('src/a b.js', head);
+  assert.deepEqual([c.sha, c.author, c.message], [head, 'Ana Pérez', `commit ${head}`]);
+  assert.match(az.calls.at(-1), /itemPath=%2Fsrc%2Fa%20b\.js&searchCriteria\.\$top=8/);
+  assert.deepEqual([...(await src.commitsByPath('src'))], [head]);
+  assert.equal(await src.fileBlame('a.js', head), null);
+});

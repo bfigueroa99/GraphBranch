@@ -403,6 +403,16 @@
       return false;
     }
 
+    /** Los últimos commits que cambiaron una ruta (ítem 342): «Quién lo tocó» y el filtro por ruta. Azure no da el blame por su API. */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/commits?searchCriteria.itemVersion.version=${enc(sha)}&searchCriteria.itemVersion.versionType=commit&searchCriteria.itemPath=${enc('/' + path)}&searchCriteria.$top=${n}`, { allow: [404] });
+      return (data?.value || []).map((c) => ({ sha: c.commitId, author: c.author?.name || '', date: Date.parse(c.committer?.date || c.author?.date) || 0, message: U.firstLine(c.comment || '') }));
+    }
+
+    async fileBlame() {
+      return null;
+    }
+
     /** Los archivos que cambió un commit (`commits/{id}/changes`): Azure da la lista y el tipo de cambio, no los
         tramos del diff, así que `patch` va en null y el panel dice que no hay vista previa. Hasta 300 archivos. */
     async commitDiff(sha) {

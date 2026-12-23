@@ -854,6 +854,8 @@ GB.i18n.define('ru', {
   'practice.ex22.goal': 'main и feature изменили login.js с тех пор, как разошлись, а вы на feature. Перенесите её поверх main командой rebase main: git остановится на конфликтующем коммите. Отметьте его решённым через add login.js и продолжите с rebase --continue. Если запутаетесь, rebase --abort вернёт всё как было.',
   'practice.ex23.title': 'Какая это версия? describe',
   'practice.ex23.goal': 'Сообщили об ошибке в версии v1.0-2: два коммита после тега v1.0. Посмотри командой describe, на какой версии находишься, и найди ту с помощью describe HEAD~1 и describe HEAD~2. Создай там ветку fix, не сдвигая main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Игнорировать уже сохранённый файл: .gitignore',
+  'practice.ex24.goal': 'Файл .env с ключами попал в commit, а node_modules/ не должен попадать туда никогда. Добавь в .gitignore по строке для каждого командой echo ".env" >> .gitignore, сделай так, чтобы git перестал отслеживать .env, не удаляя его (git rm --cached .env), и сохрани всё одним commit.',
   'practice.share': 'Скопировать ссылку на упражнение',
   'practice.link': 'Ссылка на упражнение',
   'practice.copied': 'Ссылка скопирована.',

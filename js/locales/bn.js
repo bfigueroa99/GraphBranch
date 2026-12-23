@@ -838,6 +838,8 @@ GB.i18n.define('bn', {
   'practice.ex22.goal': 'আলাদা হওয়ার পর main ও feature দুটোই login.js বদলেছে, আর আপনি feature-এ আছেন। rebase main দিয়ে এটিকে main-এর উপর নিন: যে কমিটে দ্বন্দ্ব, git সেখানে থামে। add login.js দিয়ে মীমাংসিত চিহ্নিত করুন এবং rebase --continue দিয়ে এগিয়ে যান। গুলিয়ে ফেললে rebase --abort সব আগের মতো করে দেয়।',
   'practice.ex23.title': 'এই commit কোন সংস্করণ? describe',
   'practice.ex23.goal': 'সংস্করণ v1.0-2-এ একটি ত্রুটি জানানো হয়েছে: v1.0 ট্যাগের দুই কমিট পরে। describe চালিয়ে দেখুন আপনি কোন সংস্করণে আছেন, আর describe HEAD~1 ও describe HEAD~2 দিয়ে সেটি খুঁজুন। main না সরিয়ে সেখানে fix ব্রাঞ্চ তৈরি করুন: branch fix HEAD~2।',
+  'practice.ex24.title': 'আগে সংরক্ষিত ফাইল উপেক্ষা করা: .gitignore',
+  'practice.ex24.goal': 'চাবিসহ .env ফাইলটি একটি commit-এ ঢুকে গেছে, আর node_modules/ কখনও ঢোকা উচিত নয়। echo ".env" >> .gitignore দিয়ে .gitignore-এ প্রতিটির জন্য একটি লাইন যোগ করো, ফাইল না মুছে git-কে .env অনুসরণ বন্ধ করাও (git rm --cached .env), তারপর সব একটি commit-এ রাখো।',
   'practice.share': 'অনুশীলনীর লিংক কপি করুন',
   'practice.link': 'অনুশীলনীর লিংক',
   'practice.copied': 'লিংক কপি হয়েছে।',

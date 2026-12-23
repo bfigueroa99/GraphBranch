@@ -52,7 +52,8 @@
   /** La carpeta donde vive el proyecto de la práctica: los demás árboles de trabajo se crean a su lado. */
   const HOME = '/home/you';
   /** Lo que cada árbol de trabajo tiene para sí; ramas, etiquetas, stash y remoto son de todos, como en git. */
-  const TREE_KEYS = ['head', 'work', 'staged', 'deleted', 'moved', 'untracked', 'merging', 'squash', 'conflicts', 'picking', 'rebasing', 'bisecting', 'reflog'];
+  const IGNORE = '.gitignore';
+  const TREE_KEYS = ['head', 'work', 'staged', 'deleted', 'moved', 'untracked', 'rules', 'merging', 'squash', 'conflicts', 'picking', 'rebasing', 'bisecting', 'reflog'];
 
   class Repo {
     /** `now`: el instante del primer commit; cada commit nuevo cae un rato después. */
@@ -69,6 +70,7 @@
       this.deleted = []; // archivos que git sigue y se borraron a mano (rm sin git), sin preparar
       this.moved = new Map(); // nuevo -> viejo: lo que movió un mv sin git, para que add lo prepare como renombre
       this.untracked = []; // archivos nuevos que git no sigue (touch --new): clean los borra
+      this.rules = []; // las líneas de .gitignore mientras no está en un commit (ver ignoreLines)
       this.cleans = 0; // cuántas veces clean -f borró archivos sin seguir
       this.adds = 0; // cuántas veces add preparó algo
       this.stashes = []; // { files, removed, added, untracked, line, also, base }, el más nuevo primero (stash@{0})
@@ -281,6 +283,7 @@
       if (from.files) to.blobs = Object.fromEntries(from.files.map((f) => [f, from.blobs?.[f] ?? src])); // el mismo contenido (ver treeOf)
       if (from.removed) to.removed = from.removed.slice();
       if (from.renames) to.renames = from.renames;
+      if (from.rules) to.rules = from.rules.slice();
       if (from.added) to.added = from.added.slice();
       to.patch = from.patch ?? src; // el mismo cambio en otro lugar: lo que git compara con el patch-id
       return sha;
@@ -444,18 +447,22 @@
     }
 
     /** Prepara lo que trae la otra rama (`sideStates`) como llegó: nuevo, cambiado o borrado. Lo de `mine` no: choca o ya está.
-        `tree`: los archivos de la otra rama (treeOf). */
-    stageIncoming(incoming, tree, mine = new Map()) {
+        `theirs`: la punta de la otra rama. */
+    stageIncoming(incoming, theirs, mine = new Map()) {
+      const tree = this.treeOf(theirs, new Map());
       for (const f of [...incoming.keys()].filter((x) => !mine.has(x)).sort()) {
         const st = incoming.get(f);
         this.staged.push(st === 'D' ? { file: f, gone: true } : { file: f, isNew: st === 'A', ...(tree.has(f) && { blob: tree.get(f) }) });
+        if (f === IGNORE && st !== 'D') this.rules = this.rulesAt(theirs).slice();
       }
     }
 
     /** Se niega, como git, si lo que trae la otra rama pisaría un archivo sin seguir. */
     needRoom(incoming) {
-      const lost = this.untracked.filter((f) => incoming.has(f) && incoming.get(f) !== 'D').sort();
+      const over = this.untracked.filter((f) => incoming.has(f) && incoming.get(f) !== 'D').sort();
+      const lost = over.filter((f) => !this.ignored(f)); // uno ignorado se pisa sin avisar, como en git
       if (lost.length) fail(`error: The following untracked working tree files would be overwritten by merge:\n${lost.map((f) => `\t${f}`).join('\n')}\nPlease move or remove them before you merge.\nAborting`);
+      if (over.length) this.untracked = this.untracked.filter((f) => !over.includes(f));
     }
 
     /** merge --squash: HEAD no se mueve y no queda una fusión abierta; solo el mensaje del próximo commit, que cuenta los de la
@@ -515,6 +522,7 @@
         this.deleted = [];
       }
       const c = this.commits.get(sha);
+      if (files.includes(IGNORE)) c.rules = this.rules.slice();
       if (files.length || removed.length) delete c.patch; // ya no es el mismo cambio que el commit que copió
       // lo que este commit borra deja de contar como cambiado, y lo que crea deja de contar como borrado (commit --amend)
       const keep = (list, drop) => (list || []).filter((f) => !drop.includes(f));
@@ -601,7 +609,7 @@
     pathPicker(paths, withNew) {
       if (!paths.length) return () => true;
       const out = new Set(this.staged.flatMap((s) => (s.gone ? [s.file] : s.from ? [s.from] : [])));
-      const known = [...this.inHistory(), ...this.work, ...this.deleted, ...this.staged.map((s) => s.file)].filter((f) => !out.has(f)).concat(withNew ? this.untracked : []);
+      const known = [...this.inHistory(), ...this.work, ...this.deleted, ...this.staged.map((s) => s.file)].filter((f) => !out.has(f)).concat(withNew ? this.loose() : []);
       const lost = paths.filter((p) => !pathMatch(p, '') && !known.some((f) => pathMatch(p, f)));
       if (withNew && lost.length === paths.length) return () => false; // con -u, git no se queja: no hay nada que apartar
       if (lost.length) fail(`${lost.map((p) => `error: pathspec ':(,prefix:0)${p}' did not match any file(s) known to git`).join('\n')}\nDid you forget to 'git add'?`);
@@ -656,6 +664,49 @@
         for (const f of c.files || []) seen.add(f);
       }
       return seen;
+    }
+
+    /** Las líneas de .gitignore: lo escrito en el árbol y, si no cambió, lo del commit más nuevo que lo tocó. */
+    ignoreLines() {
+      if (!this.exists(IGNORE)) return [];
+      if (this.untracked.includes(IGNORE) || this.work.includes(IGNORE) || this.staged.some((s) => s.file === IGNORE)) return this.rules;
+      return this.rulesAt(this.headSha);
+    }
+
+    /** Las de un commit: las del más nuevo de su historia que las escribió. */
+    rulesAt(sha) {
+      const last = sha && this.log(sha).find((s) => this.commits.get(s).rules);
+      return last ? this.commits.get(last).rules : [];
+    }
+
+    /** Lo que .gitignore hace con una ruta, como git: la carpeta o el archivo que deja fuera (una carpeta se lleva todo lo
+        de adentro, y ningún `!` lo recupera), o null. `why` recibe el número y el texto de la línea que decidió. */
+    ignoredAt(path, isDir = false, why = null) {
+      const rules = this.ignoreLines().map((line, i) => ignoreRule(line, i + 1)).filter(Boolean).reverse();
+      if (!rules.length) return null;
+      const parts = path.split('/');
+      for (let i = 1; i <= parts.length; i++) {
+        const at = parts.slice(0, i).join('/');
+        const hit = rules.find((r) => (!r.dir || i < parts.length || isDir) && r.test(r.whole ? at : parts[i - 1]));
+        if (!hit) continue;
+        if (why && (i === parts.length || !hit.not)) Object.assign(why, { n: hit.n, line: hit.line, not: hit.not });
+        if (!hit.not) return at;
+      }
+      return null;
+    }
+
+    ignored(f) {
+      return this.ignoredAt(f) !== null;
+    }
+
+    /** Lo que git muestra como sin seguir: lo nuevo que .gitignore no deja fuera. */
+    loose() {
+      return this.untracked.filter((f) => !this.ignored(f));
+    }
+
+    /** Lo que .gitignore deja fuera, como lo lista status --ignored: una carpeta entera, con su `/`. */
+    ignoredNames() {
+      return [...new Set(this.untracked.filter((f) => this.ignored(f)).map((f) => this.untrackedDir(f, this.loose()) || f))].sort();
     }
 
     /** Si git sigue el archivo (está en el índice). Sin contenido real, todo nombre que no sea nuevo sin seguir,
@@ -730,7 +781,7 @@
         existentes, porque sin contenido real solo se conoce lo que se nombró). Sin DOM: la dibuja la práctica. */
     areas() {
       const by = (a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
-      const work = [...this.work.map((file) => ({ file, state: 'M' })), ...this.deleted.map((file) => ({ file, state: 'D' })), ...this.untracked.map((file) => ({ file, state: 'U' }))].sort(by);
+      const work = [...this.work.map((file) => ({ file, state: 'M' })), ...this.deleted.map((file) => ({ file, state: 'D' })), ...this.loose().map((file) => ({ file, state: 'U' }))].sort(by);
       const index = this.staged.map((s) => (s.gone ? { file: s.file, state: 'D' } : s.from ? { file: s.file, state: 'R', from: s.from } : { file: s.file, state: s.isNew ? 'A' : 'M' })).sort(by);
       // un archivo en conflicto va en el índice como C («both modified»): add lo pasa a M
       index.push(...this.conflicts.map((file) => ({ file, state: 'C' })));
@@ -743,7 +794,7 @@
 
     /** `status -s`: dos letras por archivo (lo preparado y lo que falta preparar), por nombre, y al final lo que no se sigue
         (??). Con `branch`, antes la rama, la que sigue y cuánto se separaron; con `paths`, solo lo de esas rutas. */
-    shortStatus(branch, paths = []) {
+    shortStatus(branch, paths = [], withIgnored = false) {
       const here = (f) => !paths.length || paths.some((p) => p === '.' || f === p || f.startsWith(p.replace(/\/?$/, '/')));
       const { index, work } = this.areas();
       const rows = new Map();
@@ -753,8 +804,8 @@
         const row = rows.get(x.file) || { name: x.file, xy: '  ' };
         rows.set(x.file, { ...row, xy: row.xy === 'UU' ? 'UU' : row.xy[0] + x.state });
       }
-      const loose = [...new Set(this.untracked.map((f) => this.untrackedDir(f) || f))].sort();
-      const lines = [...[...rows].filter(([f]) => here(f)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, r]) => `${r.xy} ${r.name}`), ...loose.filter(here).map((f) => `?? ${f}`)];
+      const loose = [...new Set(this.loose().map((f) => this.untrackedDir(f) || f))].sort();
+      const lines = [...[...rows].filter(([f]) => here(f)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, r]) => `${r.xy} ${r.name}`), ...loose.filter(here).map((f) => `?? ${f}`), ...(withIgnored ? this.ignoredNames().filter(here).map((f) => `!! ${f}`) : [])];
       if (!branch) return lines;
       const b = this.head.branch;
       const up = b && this.remote && this.upstream.get(b);
@@ -901,6 +952,7 @@
       const headBefore = this.head.branch ?? null;
       const shaBefore = this.headSha;
       this.renamed = null;
+      this.rules = this.ignoreLines().slice(); // sin cambios en .gitignore, lo escrito es lo del commit: lo de otra rama no se queda
       // la primera línea del reflog es de dónde partió HEAD
       if (!this.reflog.length && shaBefore) this.reflog.push({ sha: shaBefore, msg: `commit: ${this.subject(shaBefore)}` });
       const photo = this.photo(); // después de esa primera línea: un comando que solo lee no deja nada que deshacer
@@ -1193,7 +1245,7 @@
       `rm` y `mv` van dos veces: con git delante son los de git; sin él, los de la terminal. */
   const OPTIONS = {
     commit: ['-a --all -m= --message= --amend --fixup= --no-edit --allow-empty -q --quiet', 'commit [-a] [--amend] [--fixup <commit>] [-m "msg"]'],
-    status: ['-s --short -b --branch --porcelain', 'status [-s [-b]]'],
+    status: ['-s --short -b --branch --porcelain --ignored', 'status [-s [-b]] [--ignored]'],
     log: ['--oneline --all --graph --decorate -n= --max-count=', 'log [--oneline] [--graph] [--all] [-<n>] [<commit>...] [<from>..<to>] [^<commit>]'],
     branch: ['-d -D --delete -m -M --move -c -C --copy -f --force -r --remotes -a --all -l --list -q --quiet', 'branch [-r | -a] [--list | --merged [<commit>] | --no-merged [<commit>]] [<pattern>...]\n   or: branch <name> [<commit>] | (-d | -D) <name>... | (-m | -M | -c | -C) [<old>] <new>'],
     checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
@@ -1212,6 +1264,7 @@
     touch: ['-n --new'],
     worktree: ['-f --force -b= -d --detach -n --dry-run -v --verbose -q --quiet', 'worktree add [-f] [--detach | -b <new-branch>] <path> [<commit>] | worktree list | worktree remove [-f] <worktree> | worktree prune [-n] [-v]'],
     cd: [''],
+    'check-ignore': ['-v --verbose -q --quiet', 'check-ignore [-v] <path>...'],
     describe: ['--tags --always --long --exact-match --dirty --abbrev=', 'describe [--tags] [--always] [--long] [--exact-match] [--abbrev=<n>] [<commit>...] | describe --dirty'],
   };
   for (const [name, [list, usage]] of Object.entries(OPTIONS)) {
@@ -1298,12 +1351,15 @@
         'add <file|.>                prepare changes (and new files) for the next commit; after a merge conflict, mark the file resolved',
         'add -u [file|.]             prepare only changed files git already tracks (new files stay out)',
         'add -A [file|.]             prepare everything: changed files and new ones (like add .)',
+        'add -f <file>               prepare a file even if .gitignore leaves it out',
         'restore --staged <file|.>   take a file back out of what is prepared',
         'git rm [--cached] [-f] <file>  delete a tracked file and prepare the deletion (--cached keeps it, untracked)',
         'git mv <old> <new>          rename a tracked file and prepare the rename',
         'rm <file> / mv <old> <new>  without git: delete or move the file by hand (add -A prepares it)',
         'clean [-n|-f] [-d] [path]   delete files git does not track (-n only lists them, -f deletes; -d also untracked folders, -e <pattern> keeps some)',
         'touch [--new] <file>        change a file (uncommitted work); --new makes an untracked one',
+        'echo "*.log" >> .gitignore  not git: add a line to .gitignore (cat .gitignore shows it): git leaves out the untracked files it names',
+        'check-ignore [-v] <path>    which of those paths .gitignore leaves out (-v: because of which line); status --ignored lists them all',
         'cherry-pick <commit>        copy one commit on top of the current branch (-n holds it until commit or --continue)',
         'cherry-pick --abort        cancel a cherry-pick that is waiting for its commit',
         'revert <commit>             undo a commit with a new one, keeping the history (-n holds it until commit or --continue)',
@@ -1356,6 +1412,7 @@
         if (old.files) Object.assign(this.commits.get(sha), { files: old.files.slice(), blobs: Object.fromEntries(old.files.map((f) => [f, old.blobs?.[f] ?? old.sha])) });
         if (old.removed) Object.assign(this.commits.get(sha), { removed: old.removed.slice(), renames: old.renames });
         if (old.added) this.commits.get(sha).added = old.added.slice();
+        if (old.rules) this.commits.get(sha).rules = old.rules.slice();
         this.moveHead(sha);
         this.take(sha, all);
         if (this.rebasing?.stopped) Object.assign(this.rebasing, { stopped: null, fixup: false, solved: true }); // lo que chocó quedó en el commit de antes
@@ -1395,7 +1452,7 @@
 
     status(args = []) {
       const { flags, rest } = parse(args);
-      if (flags['-s'] || flags['--short'] || flags['--porcelain']) return this.shortStatus(!!(flags['-b'] || flags['--branch']), rest);
+      if (flags['-s'] || flags['--short'] || flags['--porcelain']) return this.shortStatus(!!(flags['-b'] || flags['--branch']), rest, !!flags['--ignored']);
       const where = this.head.branch ? [`On branch ${this.head.branch}`, ...this.trackingLines()] : [`HEAD detached at ${this.short(this.head.sha)}`];
       if (this.bisecting) {
         const { from } = this.bisecting;
@@ -1421,13 +1478,16 @@
         const verb = this.picking.revert ? 'revert' : 'cherry-pick';
         return [...where, `You are currently ${this.picking.revert ? 'reverting' : 'cherry-picking'} commit ${this.short(this.picking.sha)}.`, `  (use "git ${verb} --continue" to commit it)`, `  (use "git ${verb} --abort" to cancel the ${verb} operation)`];
       }
-      if (!this.dirty().length && !this.untracked.length && !this.conflicts.length) return [...where, 'nothing to commit, working tree clean'];
+      const loose = [...new Set(this.loose().map((f) => this.untrackedDir(f) || f))];
+      const skipped = flags['--ignored'] ? this.ignoredNames() : [];
+      if (!this.dirty().length && !loose.length && !skipped.length && !this.conflicts.length) return [...where, 'nothing to commit, working tree clean'];
       const out = [...where];
       if (this.staged.length) out.push('Changes to be committed:', '  (use "git restore --staged <file>..." to unstage)', ...this.staged.map((s) => `\t${kind(s)}`));
       // un merge --squash con choques no deja una fusión abierta: solo los archivos por resolver
       if (this.conflicts.length) out.push('Unmerged paths:', '  (use "git restore --staged <file>..." to unstage)', '  (use "git add <file>..." to mark resolution)', ...this.conflicts.map((f) => `\tboth modified:   ${f}`));
       if (this.work.length || this.deleted.length) out.push('Changes not staged for commit:', ...this.unstagedLines());
-      if (this.untracked.length) out.push('Untracked files:', ...[...new Set(this.untracked.map((f) => this.untrackedDir(f) || f))].map((f) => `\t${f}`));
+      if (loose.length) out.push('Untracked files:', ...loose.map((f) => `\t${f}`));
+      if (skipped.length) out.push('Ignored files:', '  (use "git add -f <file>..." to include in what will be committed)', ...skipped.map((f) => `\t${f}`));
       return out;
     },
 
@@ -1436,7 +1496,7 @@
       const fresh = !!(flags['--new'] || flags['-n']);
       if (!rest.length) fail('usage: touch [--new] <file>');
       for (const f of rest) {
-        if (!/^[\w][\w./-]{0,60}$/.test(f) || f.includes('..')) fail(`touch: invalid file name '${f}'`);
+        if (!/^\.?\w[\w./-]{0,60}$/.test(f) || f.includes('..')) fail(`touch: invalid file name '${f}'`);
         if (fresh) {
           if (!this.untracked.includes(f) && !this.staged.some((s) => s.file === f)) this.untracked.push(f);
         } else if (this.deleted.includes(f)) {
@@ -1470,7 +1530,7 @@
         const paths = sub === 'push' ? [...rest.slice(1), ...tail] : [];
         const mine = this.pathPicker(paths, withNew);
         const dirty = [...this.dirty(), ...this.staged.map((x) => x.file)].some(mine);
-        if (!dirty && !(withNew && this.untracked.some(mine))) return ['No local changes to save'];
+        if (!dirty && !(withNew && this.loose().some(mine))) return ['No local changes to save'];
         if (this.staged.some((x) => x.from && mine(x.from) !== mine(x.file))) fail('error: this practice does not stash half of a rename: use a folder that holds both names, or .');
         if (!this.headSha) fail('You do not have the initial commit yet');
         const branch = this.head.branch || '(no branch)';
@@ -1487,10 +1547,10 @@
         files.push(...inIndex.filter((f) => !files.includes(f)));
         removed.push(...outIndex.filter((f) => !removed.includes(f)));
         const added = files.filter((f) => this.staged.some((x) => x.file === f && (x.isNew || x.from)));
-        this.stashes.unshift({ id: ++this.stashSeq, files, removed, added, untracked: withNew ? this.untracked.filter(mine) : [], line, also: [...inIndex, ...outIndex], base: this.headSha });
+        this.stashes.unshift({ id: ++this.stashSeq, files, removed, added, untracked: withNew ? this.loose().filter(mine) : [], line, also: [...inIndex, ...outIndex], base: this.headSha, rules: this.ignoreLines().slice() });
         this.discardTree(mine);
         if (!paths.length) this.squash = null; // el stash entero vacía el índice: se olvida el mensaje de un merge --squash
-        if (withNew) this.untracked = this.untracked.filter((f) => !mine(f));
+        if (withNew) this.untracked = this.untracked.filter((f) => !this.stashes[0].untracked.includes(f));
         return [`Saved working directory and index state ${line}`];
       }
       if (sub === 'list') return this.stashes.map((s, i) => `stash@{${i}}: ${s.line}`);
@@ -1523,6 +1583,7 @@
         this.work = [...this.work, ...entry.files.filter((f) => !added.has(f))];
         this.deleted = [...this.deleted, ...(entry.removed || [])];
         this.untracked = [...this.untracked, ...entry.untracked];
+        if (entry.files.includes(IGNORE) || entry.untracked.includes(IGNORE)) this.rules = entry.rules.slice();
         this.stashBack.add(entry.id);
         const out = this.commands.status.call(this);
         if (sub === 'pop') {
@@ -1795,7 +1856,7 @@
         const all = this.sideStates(theirs, ours);
         this.needRoom(all);
         this.leaveSquashed(ours, theirs);
-        this.stageIncoming(all, this.treeOf(theirs, new Map()));
+        this.stageIncoming(all, theirs);
         return [`Updating ${this.short(ours)}..${this.short(theirs)}`, flags['-m'] || flags['--message'] ? 'Fast-forward (no commit created; -m option ignored)' : 'Fast-forward', 'Squash commit -- not updating HEAD'];
       }
       if (forward && !flags['--no-ff']) {
@@ -1819,7 +1880,7 @@
         if (!squash) this.merging = { name, theirs, msg: text, clash: [...clash] }; // `clash`: los que faltan resolver con add o git rm
         this.conflicts = clash;
         // lo que llega de la otra rama sin chocar ya queda preparado como llegó (nuevo, cambiado o borrado), como en git
-        this.stageIncoming(incoming, this.treeOf(theirs, new Map()), mine);
+        this.stageIncoming(incoming, theirs, mine);
         return [...clash.flatMap((f) => [`Auto-merging ${f}`, `CONFLICT (content): Merge conflict in ${f}`]), ...(squash ? ['Squash commit -- not updating HEAD'] : []), 'Automatic merge failed; fix conflicts and then commit the result.'];
       }
       if (squash) {
@@ -1829,7 +1890,7 @@
           if (st === 'D' && mine.get(f) === 'D') incoming.delete(f);
           else if (st === 'A' && mine.get(f) !== 'D') incoming.set(f, 'M');
         }
-        this.stageIncoming(incoming, this.treeOf(theirs, new Map()), this.lenient ? new Map() : mine);
+        this.stageIncoming(incoming, theirs, this.lenient ? new Map() : mine);
         return ['Automatic merge went well; stopped before committing as requested', 'Squash commit -- not updating HEAD'];
       }
       if (flags['--no-commit']) {
@@ -1986,7 +2047,17 @@
         if (!target) fail(`fatal: bad revision '${ref}'`);
         const c = this.commits.get(target);
         if (c.parents.length > 1) fail(`error: commit ${target} is a merge but no -m option was given.`);
+        const lines = this.ignoreLines();
+        const has = this.exists(IGNORE) || this.inHistory().has(IGNORE);
         const sha = this.commit(`Revert "${this.subject(target)}"`);
+        // lo que un commit cambió no se anota, así que revertirlo no lista archivos; .gitignore sí tiene contenido, y se deshace
+        const undone = [...(c.files || []), ...(c.removed || [])].includes(IGNORE) ? this.rulesAt(c.parents[0]) : null;
+        if (undone) {
+          const now = this.commits.get(sha);
+          const made = (c.added || []).includes(IGNORE);
+          if (made && has) now.removed = [IGNORE];
+          else if (!made) Object.assign(now, { files: [IGNORE], blobs: { [IGNORE]: sha }, ...(!has && { added: [IGNORE] }), rules: [...undone, ...lines.filter((l) => !(c.rules || lines).includes(l))] });
+        }
         out.push(`[${this.head.branch} ${this.short(sha)}] Revert "${this.subject(target)}"`);
       }
       return out;
@@ -2403,26 +2474,38 @@
   Repo.prototype.commands.add = function (args) {
     // una bandera que la práctica no conoce se niega como git, antes de tocar nada: `add -n .` o `add -p` no pueden
     // preparar todo en silencio a quien solo quería mirar la lista o elegir trozos
-    const usage = 'usage: add [-u | -A] [--] <file|.>...';
+    const usage = 'usage: add [-u | -A] [-f] [--] <file|.>...';
     for (const a of args) {
       if (a === '--') break;
       if (a.startsWith('--')) {
-        if (!['--update', '--all'].includes(a)) fail(`error: unknown option \`${a.slice(2)}'\n${usage}`);
+        if (!['--update', '--all', '--force'].includes(a)) fail(`error: unknown option \`${a.slice(2)}'\n${usage}`);
       } else if (a.length > 1 && a[0] === '-') {
-        for (const l of a.slice(1)) if (!'uA'.includes(l)) fail(`error: unknown switch \`${l}'\n${usage}`);
+        for (const l of a.slice(1)) if (!'uAf'.includes(l)) fail(`error: unknown switch \`${l}'\n${usage}`);
       }
     }
     // después de `--` todo es ruta, aunque empiece con `-`; las banderas cortas juntas (-Au, -uA) son dos, como en git
     const cut = args.indexOf('--');
-    const { flags, rest } = parse((cut < 0 ? args : args.slice(0, cut)).flatMap((a) => (/^-[Au]{2,}$/.test(a) ? [...a.slice(1)].map((c) => `-${c}`) : [a])));
+    const { flags, rest } = parse((cut < 0 ? args : args.slice(0, cut)).flatMap((a) => (/^-[Auf]{2,}$/.test(a) ? [...a.slice(1)].map((c) => `-${c}`) : [a])));
     if (cut >= 0) rest.push(...args.slice(cut + 1));
     // una carpeta (`build/` o `build`, como la muestra status) vale por los archivos de adentro que la práctica conoce
     const names = [...new Set([...this.work, ...this.untracked, ...this.deleted, ...this.staged.map((x) => x.file)])];
+    const force = !!(flags['-f'] || flags['--force']);
+    // lo que .gitignore deja fuera, nombrado con todas sus letras, se niega; dentro de una carpeta o de `.` se salta
+    const refused = new Set();
     rest.splice(0, rest.length, ...rest.flatMap((f) => {
+      const top = force || f === '.' ? null : this.ignoredAt(f.replace(/\/+$/, ''), f.endsWith('/') || names.some((n) => n.startsWith(`${f}/`)));
+      if (top && (this.untracked.includes(f) || this.untracked.some((n) => n.startsWith(`${f.replace(/\/+$/, '')}/`)))) {
+        refused.add(top);
+        return [];
+      }
       const dir = `${f.replace(/\/+$/, '')}/`;
       const inside = f === '.' || names.includes(f) ? [] : names.filter((n) => n.startsWith(dir));
-      return inside.length ? inside : [f];
+      return inside.length ? inside.filter((n) => force || !this.untracked.includes(n) || !this.ignored(n)) : [f];
     }));
+    if (refused.size) {
+      if (rest.length) this.commands.add.call(this, ['--', ...rest]); // lo demás se prepara igual
+      fail(`The following paths are ignored by one of your .gitignore files:\n${[...refused].sort().join('\n')}\nhint: Use -f if you really want to add them.\nhint: Turn this message off by running\nhint: "git config advice.addIgnoredFile false"`);
+    }
     const update = !!(flags['-u'] || flags['--update']);
     if (flags['-A'] || flags['--all']) {
       if (update) fail("fatal: options '-A' and '-u' cannot be used together");
@@ -2460,7 +2543,7 @@
     }
     if (!rest.length) return ['Nothing specified, nothing added.', 'hint: Maybe you wanted to say \'git add .\'?'];
     const all = rest.includes('.');
-    const known = new Set([...this.work, ...this.untracked, ...this.deleted]);
+    const known = new Set([...this.work, ...(force ? this.untracked : this.loose()), ...this.deleted]);
     for (const f of rest) if (f !== '.' && !known.has(f) && !this.staged.some((s) => s.file === f)) fail(`fatal: pathspec '${f}' did not match any files`);
     for (const f of all ? [...known] : rest) {
       // borrado a mano: add (con la ruta, ., o -A) prepara el borrado, como git desde la 2.0
@@ -2508,7 +2591,7 @@
     else this.staged.push({ file: f, gone: true });
   };
 
-  const bad = (f) => !/^[\w][\w./-]{0,60}$/.test(f) || f.includes('..');
+  const bad = (f) => !/^\.?\w[\w./-]{0,60}$/.test(f) || f.includes('..');
 
   /** `git rm <archivo>…`: borra archivos que git sigue y prepara el borrado; `--cached` lo saca del índice y lo deja
    *  en el árbol, sin seguir; sin `-f`, se niega como git si el archivo tiene cambios sin commit. */
@@ -2672,8 +2755,9 @@
       if (!tree) fail(`fatal: '${arg}' is not a working tree`);
       if (tree === this.trees[0]) fail(`fatal: '${arg}' is a main working tree`);
       const own = this.ownOf(tree);
+      const there = Object.assign(Object.create(Repo.prototype), this, own); // lo que ignora es cosa del .gitignore de ese árbol, no del de aquí
       // una fusión o un cherry-pick a medias tienen sus cambios preparados, aunque aquí no se anoten como archivos
-      const dirty = !tree.gone && (own.merging || own.picking || ['work', 'staged', 'deleted', 'untracked', 'conflicts'].some((k) => own[k].length));
+      const dirty = !tree.gone && (own.merging || own.picking || ['work', 'staged', 'deleted', 'conflicts'].some((k) => own[k].length) || there.loose().length);
       if (dirty && !flags['-f'] && !flags['--force']) fail(`fatal: '${arg}' contains modified or untracked files, use --force to delete it`);
       // git lo borra igual y deja la terminal en una carpeta que ya no existe
       if (tree.path === this.here) fail(`fatal: you are inside '${tree.path}': in this practice, leave it first (cd ../${baseName(this.trees[0].path)})`);
@@ -2692,7 +2776,7 @@
   };
 
   /** Un árbol recién sacado: nada a medias. */
-  const BLANK = { head: null, work: [], staged: [], deleted: [], moved: new Map(), untracked: [], merging: null, squash: null, conflicts: [], picking: null, rebasing: null, bisecting: null, reflog: [] };
+  const BLANK = { head: null, work: [], staged: [], deleted: [], moved: new Map(), untracked: [], rules: [], merging: null, squash: null, conflicts: [], picking: null, rebasing: null, bisecting: null, reflog: [] };
 
   /** `git worktree`: otra carpeta con otra rama fuera, sin tocar lo que hay en esta. */
   Repo.prototype.commands.worktree = function (args) {
@@ -2705,6 +2789,27 @@
 
   /** rm y mv de la terminal (sin git delante): cambian el árbol y nada más; git los ve como borrado y archivo nuevo. */
   const SHELL = {
+    /** `echo "texto" >> archivo`: agrega una línea (o, con `>`, deja solo esa). La práctica guarda el contenido de .gitignore y de
+        ningún otro: los demás solo quedan cambiados. */
+    echo(args) {
+      const at = args.findIndex((a) => /^>>?/.test(a));
+      if (at < 0) return [args.join(' ')];
+      const [, op, stuck] = /^(>>?)(.*)$/.exec(args[at]);
+      const [file, ...more] = [...(stuck ? [stuck] : []), ...args.slice(at + 1)];
+      if (!file || more.length) fail('usage: echo "<text>" >> <file>');
+      if (bad(file)) fail(`echo: ${file}: No such file or directory`);
+      const text = args.slice(0, at).join(' ');
+      const now = op === '>>' && file === IGNORE ? this.ignoreLines().slice() : [];
+      this.commands.touch.call(this, this.exists(file) || this.deleted.includes(file) ? [file] : ['--new', file]);
+      if (file === IGNORE) this.rules = [...now, text];
+      return [];
+    },
+    cat(args) {
+      if (args.length !== 1) fail('usage: cat .gitignore');
+      if (!this.exists(args[0])) fail(`cat: ${args[0]}: No such file or directory`);
+      if (args[0] !== IGNORE) fail(`cat: ${args[0]}: this practice only keeps what .gitignore says, not the content of other files`);
+      return this.ignoreLines();
+    },
     /** Las pruebas del proyecto simulado: fallan en los commits que traen el que las rompió. Dicen si marcar good o bad. */
     npm(args) {
       if (args.length !== 1 || !['test', 't'].includes(args[0])) fail("npm: only 'npm test' works in this practice repo");
@@ -2815,6 +2920,71 @@
     return /[*?]/.test(p) && globRe(p, true).test(f);
   }
 
+  /** Una línea de .gitignore: { test, whole, dir, not, line, n }, o null si está vacía o es un comentario. Sin `/` al principio
+      o en medio vale para cualquier parte de la ruta; con ella (`whole`), desde donde está el archivo. */
+  function ignoreRule(raw, n) {
+    const line = raw.replace(/(\\ )? +$/, '$1'); // los espacios del final no cuentan, salvo con \ delante
+    if (!line || line[0] === '#') return null;
+    const not = line[0] === '!';
+    let p = not ? line.slice(1) : line;
+    const dir = p.endsWith('/');
+    if (dir) p = p.slice(0, -1);
+    if (!p) return null;
+    const whole = p.includes('/');
+    if (p[0] === '/') p = p.slice(1);
+    // las piezas del patrón, en orden: cada una dice hasta dónde puede llegar desde una posición (así, aunque tenga muchos
+    // asteriscos, el costo es el largo del patrón por el del nombre: un ejercicio compartido trae sus propias líneas)
+    const steps = [];
+    const one = (ok) => steps.push((s, k) => (k < s.length && s[k] !== '/' && ok(s[k]) ? [k + 1] : []));
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i];
+      const end = c === '[' ? p.indexOf(']', i + (p[i + 1] === '!' || p[i + 1] === '^' ? 3 : 2)) : -1;
+      if (whole && p.startsWith('**/', i) && (i === 0 || p[i - 1] === '/')) {
+        steps.push((s, k) => [k, ...[...s].flatMap((x, at) => (x === '/' && at >= k ? [at + 1] : []))]);
+        i += 2;
+      } else if (whole && i > 0 && p[i - 1] === '/' && p.slice(i) === '**') {
+        steps.push((s, k) => (k < s.length ? [s.length] : []));
+        i++;
+      } else if (c === '*') {
+        steps.push((s, k) => {
+          const to = [k];
+          while (k < s.length && s[k] !== '/') to.push(++k);
+          return to;
+        });
+      } else if (c === '?') one(() => true);
+      else if (end > 0) {
+        const ok = charClass(p.slice(i + 1, end));
+        one(ok);
+        i = end;
+      } else if (c === '/') steps.push((s, k) => (s[k] === '/' ? [k + 1] : []));
+      else {
+        const want = c === '\\' && i + 1 < p.length ? p[++i] : c;
+        one((x) => x === want);
+      }
+    }
+    const test = (s) => {
+      let at = new Set([0]);
+      for (const step of steps) at = new Set([...at].flatMap((k) => step(s, k)));
+      return at.has(s.length);
+    };
+    return { test, whole, dir, not, line, n };
+  }
+
+  /** Los caracteres de `[abc]`, `[a-z]` o `[!0-9]`: una función que dice si uno está. */
+  function charClass(body) {
+    const not = body[0] === '!' || body[0] === '^';
+    const list = not ? body.slice(1) : body;
+    const ranges = [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] === '\\' && i + 1 < list.length) i++;
+      if (list[i + 1] === '-' && i + 2 < list.length) {
+        ranges.push([list[i], list[i + 2]]);
+        i += 2;
+      } else ranges.push([list[i], list[i]]);
+    }
+    return (c) => ranges.some(([a, b]) => c >= a && c <= b) !== not;
+  }
+
   /** Si un `-e <patrón>` (como una línea de .gitignore) deja fuera al archivo: sin `/`, vale para cualquier parte de la ruta. */
   function excluded(pat, f) {
     const p = pat.replace(/\/+$/, '');
@@ -2840,8 +3010,8 @@
   };
 
   /** La carpeta más alta del archivo sin seguir en la que git no sigue nada (`build/`), o null: status la muestra entera y `clean` la pide con `-d`. */
-  Repo.prototype.untrackedDir = function (f) {
-    const known = this.knownNames();
+  Repo.prototype.untrackedDir = function (f, also = []) {
+    const known = [...this.knownNames(), ...also];
     const parts = f.split('/');
     for (let i = 1; i < parts.length; i++) {
       const dir = `${parts.slice(0, i).join('/')}/`;
@@ -2850,9 +3020,29 @@
     return null;
   };
 
+  /** `check-ignore [-v] <ruta>…`: de esas rutas, las que .gitignore deja fuera y, con -v, por qué línea. Lo que git ya sigue
+      no sale aunque una línea lo nombre: .gitignore no lo toca. */
+  Repo.prototype.commands['check-ignore'] = function (args) {
+    const { flags, rest } = parse(args);
+    if (!rest.length) fail('fatal: no path specified');
+    const verbose = flags['-v'] || flags['--verbose'];
+    const known = this.knownNames();
+    const out = [];
+    for (const path of rest) {
+      const f = path.replace(/^\.\//, '').replace(/\/+$/, '');
+      const inside = (n) => n.startsWith(`${f}/`);
+      if (this.exists(f) && !this.untracked.includes(f) && !this.staged.some((s) => s.file === f && s.gone)) continue;
+      if (known.some(inside)) continue;
+      const why = {};
+      const top = this.ignoredAt(f, path.endsWith('/') || this.untracked.some(inside), why);
+      if (verbose ? why.n : top) out.push(verbose ? `${IGNORE}:${why.n}:${why.line}\t${path}` : path);
+    }
+    return flags['-q'] || flags['--quiet'] ? [] : out;
+  };
+
   /** `clean -n` lista lo que borraría y `clean -f` lo borra: solo archivos sin seguir, nunca lo preparado ni lo cambiado.
       Admite rutas y patrones (`clean -f '*.tmp'`), `-d` para las carpetas que git no sigue, `-e <patrón>` para dejar
-      algo fuera, `-q`, `-x` (sin .gitignore en la práctica, no cambia nada) y las banderas juntas (`-fd`, `-nd`). */
+      algo fuera, `-q`, `-x` (también lo ignorado), `-X` (solo lo ignorado) y las banderas juntas (`-fd`, `-nd`). */
   Repo.prototype.commands.clean = function (args) {
     const flags = new Set();
     const keep = [];
@@ -2892,25 +3082,23 @@
     if (flags.has('x') && flags.has('X')) fail('fatal: -x and -X cannot be used together');
     const dry = flags.has('n');
     if (!dry && !flags.has('f')) fail('fatal: clean.requireForce defaults to true and neither -i, -n, nor -f given; refusing to clean');
-    // -X borra solo lo ignorado, y en la práctica no hay .gitignore: no queda nada que borrar
-    const pick = flags.has('X') ? [] : this.untracked.filter((f) => (!paths.length || paths.some((p) => pathMatch(p, f))) && !keep.some((p) => excluded(p, f)));
+    // sin -x, lo que ignora .gitignore se queda; con -X se va solo eso
+    const reach = flags.has('x') ? () => true : flags.has('X') ? (f) => this.ignored(f) : (f) => !this.ignored(f);
+    const pick = this.untracked.filter((f) => reach(f) && (!paths.length || paths.some((p) => pathMatch(p, f))) && !keep.some((p) => excluded(p, f)));
     // sin rutas, lo que vive en una carpeta que git no sigue necesita -d, y la carpeta se borra entera (si nada suyo queda fuera)
     const dirs = new Map();
     const files = [];
     for (const f of pick) {
-      const dir = this.untrackedDir(f);
+      const dir = this.untrackedDir(f, flags.has('X') ? this.loose() : []);
       // sin rutas, la carpeta sin seguir pide -d; con una ruta que la cubre entera (`clean -f build`), se borra como carpeta
       const covered = dir && paths.some((p) => pathMatch(p, dir.slice(0, -1)));
       if (!dir || (paths.length && !covered)) files.push(f);
       else if (paths.length || flags.has('d')) dirs.set(dir, [...(dirs.get(dir) || []), f]);
     }
     const lines = [];
-    const gone = [...files];
-    for (const [dir, list] of dirs) {
-      gone.push(...list);
-      const whole = this.untracked.filter((f) => f.startsWith(dir)).length === list.length;
-      lines.push(...(whole ? [dir] : list));
-    }
+    const gone = [...files, ...[...dirs.values()].flat()];
+    const stay = this.untracked.filter((f) => !gone.includes(f)); // la carpeta de algo que se queda no se borra
+    for (const list of dirs.values()) lines.push(...new Set(list.map((f) => this.untrackedDir(f, stay) || f)));
     const shown = [...files, ...lines].sort();
     if (dry) return shown.map((f) => `Would remove ${f}`);
     this.untracked = this.untracked.filter((f) => !gone.includes(f));
@@ -2929,7 +3117,7 @@
     if (!rest.length) fail('fatal: you must specify path(s) to restore');
     if (!this.headSha) fail('fatal: could not resolve HEAD');
     for (const f of rest) {
-      if (f !== '.' && (!/^[\w][\w./-]{0,60}$/.test(f) || f.includes('..'))) fail(`error: pathspec '${f}' did not match any file(s) known to git`);
+      if (f !== '.' && (!/^\.?\w[\w./-]{0,60}$/.test(f) || f.includes('..'))) fail(`error: pathspec '${f}' did not match any file(s) known to git`);
     }
     if (staged) {
       // restore --staged: lo preparado vuelve a su sitio, sin tocar los archivos
@@ -3535,6 +3723,22 @@
         // fix sale de v1.0-2 (dos commits después de la etiqueta), ni antes ni después, y main no se movió
         const line = r.log(main);
         return line.length === BASE.length + 4 && r.isAncestor(line[2], fix) && !r.isAncestor(line[1], fix);
+      },
+    },
+    {
+      id: 'gitignore',
+      setup: (r) => {
+        r.commands.touch.call(r, ['--new', '.env']);
+        r.commands.add.call(r, ['.env']);
+        r.commands.commit.call(r, ['-m', 'Add the settings']);
+        r.commands.touch.call(r, ['--new', 'node_modules/left-pad/index.js']);
+      },
+      done: (r) => {
+        const main = r.branches.get('main');
+        if (!main || r.head.branch !== 'main' || r.dirty().length || !r.inHistory().has('.gitignore')) return false;
+        // .env sigue en la carpeta, fuera del índice e ignorado; y lo de node_modules/ no se borró ni entró
+        const files = ['.env', 'node_modules/left-pad/index.js'];
+        return files.every((f) => r.untracked.includes(f) && r.ignored(f)) && !r.loose().length;
       },
     },
   ];

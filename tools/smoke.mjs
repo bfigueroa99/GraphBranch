@@ -3963,6 +3963,20 @@ if (seccion('Varios repos a la vez'))
     await run('describe HEAD~2', 'v1.0-2-g');
     await run('branch fix HEAD~2', '$ git branch fix HEAD~2');
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    // el de .gitignore (ítem 308): la línea deja fuera lo nuevo, y lo que ya se seguía hay que sacarlo
+    await lab.goto(`${base}/index.html?lang=es&practice=24`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('git rm --cached .env'), null, { timeout: T(5000) });
+    if (!/node_modules/.test(await lab.textContent('#practice [data-state="U"]'))) throw new Error('node_modules/ no se ve sin seguir al empezar');
+    await run('echo ".env" >> .gitignore', '$ echo ".env" >> .gitignore');
+    await run('echo "node_modules/" >> .gitignore', '$ echo "node_modules/"');
+    await run('status --ignored', 'Ignored files:');
+    const sueltos = await lab.$$eval('#practice [data-state="U"]', (els) => els.map((e) => e.textContent.trim()).join(' '));
+    if (/node_modules/.test(sueltos) || !/\.gitignore/.test(sueltos)) throw new Error(`con node_modules/ ignorado, sin seguir se ve «${sueltos}»`);
+    await run('git rm --cached .env', "rm '.env'");
+    await run('add .gitignore', '$ git add .gitignore');
+    await run('commit -m "Ignore the settings"', 'Ignore the settings');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
   await step(lab, 'el ejercicio de merge --squash: lo de la rama queda preparado sin mover el grafo, y un commit de un solo padre lo guarda', async () => {
     await lab.goto(`${base}/index.html?lang=es&practice=18`);

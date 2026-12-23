@@ -937,6 +937,8 @@ GB.i18n.define('ar', {
   'practice.ex22.goal': 'غيّر كل من main وfeature الملف login.js منذ انفصالهما، وأنت على feature. انقلها فوق main بالأمر rebase main: يتوقف git عند الإيداع المتعارض. علّمه محلولًا بالأمر add login.js ثم تابع بالأمر rebase --continue. إن ارتبكت، يعيد rebase --abort كل شيء كما كان.',
   'practice.ex23.title': 'ما إصدار هذا الـ commit؟ describe',
   'practice.ex23.goal': 'أُبلغ عن خطأ في الإصدار v1.0-2، أي بعد الوسم v1.0 بإيداعين. نفّذ describe لترى الإصدار الذي أنت فيه، ثم describe HEAD~1 و describe HEAD~2 لتجد ذلك الإصدار. أنشئ عنده الفرع fix دون تحريك main بالأمر branch fix HEAD~2.',
+  'practice.ex24.title': 'تجاهل ملف محفوظ من قبل: .gitignore',
+  'practice.ex24.goal': 'دخل الملف ‎.env وفيه المفاتيح في commit، ومجلد node_modules/ لا ينبغي أن يدخل أبدًا. أضف سطرًا لكل منهما في ‎.gitignore باستخدام echo ".env" >> .gitignore، واجعل git يتوقف عن متابعة ‎.env دون حذفه (git rm --cached .env)، ثم احفظ كل ذلك في commit.',
   'practice.share': 'نسخ رابط التمرين',
   'practice.link': 'رابط التمرين',
   'practice.copied': 'تم نسخ الرابط.',

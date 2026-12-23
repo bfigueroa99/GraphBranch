@@ -838,6 +838,8 @@ GB.i18n.define('vi', {
   'practice.ex22.goal': 'main và feature đều đã sửa login.js từ khi tách ra, và bạn đang ở feature. Đưa nó lên trên main bằng rebase main: git dừng ở commit bị xung đột. Đánh dấu đã giải quyết bằng add login.js rồi tiếp tục bằng rebase --continue. Nếu bị rối, rebase --abort đưa mọi thứ về như cũ.',
   'practice.ex23.title': 'Commit này là phiên bản nào? describe',
   'practice.ex23.goal': 'Có người báo lỗi ở phiên bản v1.0-2: hai commit sau thẻ v1.0. Dùng describe để xem bạn đang ở phiên bản nào, rồi tìm phiên bản đó bằng describe HEAD~1 và describe HEAD~2. Tạo nhánh fix ở đó mà không di chuyển main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Bỏ qua một tệp đã được lưu: .gitignore',
+  'practice.ex24.goal': 'Tệp .env chứa khóa đã lọt vào một commit, còn node_modules/ thì không bao giờ nên vào. Thêm một dòng cho mỗi thứ vào .gitignore bằng echo ".env" >> .gitignore, khiến git ngừng theo dõi .env mà không xóa nó (git rm --cached .env), rồi lưu tất cả trong một commit.',
   'practice.share': 'Sao chép liên kết bài tập',
   'practice.link': 'Liên kết bài tập',
   'practice.copied': 'Đã sao chép liên kết.',

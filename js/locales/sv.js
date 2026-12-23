@@ -838,6 +838,8 @@ GB.i18n.define('sv', {
   'practice.ex22.goal': 'main och feature har båda ändrat login.js sedan de skildes åt, och du är på feature. Flytta den ovanpå main med rebase main: git stannar vid den commit som krockar. Markera den som löst med add login.js och fortsätt med rebase --continue. Tappar du bort dig återställer rebase --abort allt.',
   'practice.ex23.title': 'Vilken version är den här commiten? describe',
   'practice.ex23.goal': 'Ett fel har rapporterats i version v1.0-2: två commits efter taggen v1.0. Se med describe vilken version du är på, och hitta den andra med describe HEAD~1 och describe HEAD~2. Skapa grenen fix där utan att flytta main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ignorera en fil som redan sparats: .gitignore',
+  'practice.ex24.goal': 'Filen .env med nycklarna hamnade i en commit, och node_modules/ ska aldrig hamna där. Lägg till en rad för var och en i .gitignore med echo ".env" >> .gitignore, få git att sluta följa .env utan att radera den (git rm --cached .env) och spara allt i en commit.',
   'practice.share': 'Kopiera övningens länk',
   'practice.link': 'Övningens länk',
   'practice.copied': 'Länken har kopierats.',

@@ -838,6 +838,8 @@ GB.i18n.define('ko', {
   'practice.ex22.goal': 'main과 feature는 갈라진 뒤 둘 다 login.js를 바꿨고, 지금은 feature에 있습니다. rebase main으로 main 위로 옮기면 git이 충돌하는 커밋에서 멈춥니다. add login.js로 해결했다고 표시하고 rebase --continue로 이어 가세요. 헷갈리면 rebase --abort가 모두 되돌립니다.',
   'practice.ex23.title': '이 commit은 어떤 버전일까? describe',
   'practice.ex23.goal': 'v1.0-2 버전에서 버그가 보고되었습니다. 태그 v1.0에서 커밋 두 개 뒤입니다. describe로 지금 어떤 버전에 있는지 보고, describe HEAD~1과 describe HEAD~2로 그 버전을 찾으세요. main을 옮기지 않고 거기에 fix 브랜치를 만드세요: branch fix HEAD~2.',
+  'practice.ex24.title': '이미 저장된 파일 무시하기: .gitignore',
+  'practice.ex24.goal': '키가 든 .env 파일이 커밋에 들어갔고, node_modules/는 절대 들어가면 안 됩니다. echo ".env" >> .gitignore로 .gitignore에 각각 한 줄씩 추가하고, 파일을 지우지 않은 채 git이 .env를 추적하지 않게 한 뒤(git rm --cached .env) 모두 한 커밋에 저장하세요.',
   'practice.share': '연습 링크 복사',
   'practice.link': '연습 링크',
   'practice.copied': '링크를 복사했습니다.',

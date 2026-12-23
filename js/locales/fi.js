@@ -838,6 +838,8 @@ GB.i18n.define('fi', {
   'practice.ex22.goal': 'main ja feature ovat molemmat muuttaneet login.js-tiedostoa erottuaan, ja olet haarassa feature. Siirrä se mainin päälle komennolla rebase main: git pysähtyy ristiriitaiseen committiin. Merkitse se ratkaistuksi komennolla add login.js ja jatka komennolla rebase --continue. Jos eksyt, rebase --abort palauttaa kaiken.',
   'practice.ex23.title': 'Mikä versio tämä commit on? describe',
   'practice.ex23.goal': 'Versiosta v1.0-2 ilmoitettiin virhe: kaksi commitia tagin v1.0 jälkeen. Katso komennolla describe, missä versiossa olet, ja etsi tuo versio komennoilla describe HEAD~1 ja describe HEAD~2. Luo siihen haara fix siirtämättä mainia: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ohita jo tallennettu tiedosto: .gitignore',
+  'practice.ex24.goal': 'Tiedosto .env, jossa avaimet ovat, päätyi committiin, eikä node_modules/ saisi päätyä sinne koskaan. Lisää kummallekin rivi tiedostoon .gitignore komennolla echo ".env" >> .gitignore, saa git lopettamaan tiedoston .env seuraaminen poistamatta sitä (git rm --cached .env) ja tallenna kaikki yhteen committiin.',
   'practice.share': 'Kopioi tehtävän linkki',
   'practice.link': 'Tehtävän linkki',
   'practice.copied': 'Linkki kopioitu.',

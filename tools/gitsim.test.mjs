@@ -561,6 +561,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['worktree add ../fix main', 'cd ../fix', 'commit -m "Fix login redirect"', 'cd ../app', 'worktree remove ../fix'],
     ['rebase main', 'status', 'add login.js', 'rebase --continue'],
     ['describe', 'describe HEAD~1', 'describe HEAD~2', 'branch fix HEAD~2'],
+    ['echo ".env" >> .gitignore', 'echo "node_modules/" >> .gitignore', 'status', 'git rm --cached .env', 'add .gitignore', 'commit -m "Ignore the settings"'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -1636,7 +1637,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('21')), { index: 20 });
   assert.deepEqual(plain(decodeExercise('22')), { index: 21 });
   assert.deepEqual(plain(decodeExercise('23')), { index: 22 });
-  for (const bad of ['0', '24', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('24')), { index: 23 });
+  for (const bad of ['0', '25', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -2352,7 +2354,7 @@ test('add -u prepara solo lo cambiado que git sigue; add . también lo sin segui
 
 test('add se niega con las banderas que no conoce, como git, sin preparar nada', () => {
   // add -n (--dry-run) y add -p preparaban todo en silencio: quien quería solo mirar la lista se encontraba todo preparado
-  for (const cmd of ['add -n .', 'add --dry-run .', 'add -p', 'add -p a.txt', 'add -An', 'add --intent-to-add n.txt', 'add -f .']) {
+  for (const cmd of ['add -n .', 'add --dry-run .', 'add -p', 'add -p a.txt', 'add -An', 'add --intent-to-add n.txt']) {
     const r = fresh();
     run(r, 'touch a.txt', 'touch --new n.txt');
     const out = r.run(cmd);
@@ -3691,3 +3693,99 @@ test('describe (ítem 304): la etiqueta anotada más cercana, los commits que va
   assert.equal(sha(`otra-cosa-g${sha('feature').slice(0, 7)}~1`), sha('feature~1'));
   assert.equal(sha('v1.0-2-g0000000'), null);
 });
+
+test('.gitignore (ítem 308): deja fuera lo nuevo que nombra, no lo que git ya sigue, como git 2.43', () => {
+  const r = fresh();
+  const says = (line, ...lines) => assert.deepEqual(plain(r.run(line).lines).join('\n'), lines.join('\n'), line);
+  run(r, 'touch --new clave.txt', 'add clave.txt', 'commit -m "Con la clave"', 'touch --new build/a.js', 'touch --new build/keep.log', 'touch --new a.log', 'touch --new docs/keep.log');
+  says('echo hola', 'hola');
+  says('cat .gitignore', 'cat: .gitignore: No such file or directory');
+  run(r, 'echo "*.log" >> .gitignore', 'echo "!keep.log" >> .gitignore', 'echo build/ >> .gitignore', 'echo clave.txt >> .gitignore');
+  says('cat .gitignore', '*.log', '!keep.log', 'build/', 'clave.txt');
+  // el ! recupera docs/keep.log, pero no build/keep.log: su carpeta ya quedó fuera
+  says('status -s', '?? .gitignore', '?? docs/');
+  says('status -s --ignored', '?? .gitignore', '?? docs/', '!! a.log', '!! build/');
+  assert.match(plain(r.run('status --ignored').lines).join('\n'), /Untracked files:\n\tdocs\/\n\t\.gitignore\nIgnored files:\n.*\n\ta\.log\n\tbuild\/$/);
+  says('check-ignore a.log build/keep.log docs/keep.log clave.txt', 'a.log', 'build/keep.log');
+  says('check-ignore -v a.log build/keep.log docs/keep.log', '.gitignore:1:*.log\ta.log', '.gitignore:3:build/\tbuild/keep.log', '.gitignore:2:!keep.log\tdocs/keep.log');
+  assert.deepEqual(plain(r.areas().work.map((x) => x.file)), ['.gitignore', 'docs/keep.log'], 'las tres áreas tampoco lo muestran');
+  // add: un nombre ignorado se niega (y lo demás se prepara), . lo salta y -f lo fuerza
+  const no = r.run('add a.log build/a.js docs/keep.log');
+  assert.equal(no.ok, false);
+  assert.match(plain(no.lines).join('\n'), /^The following paths are ignored by one of your \.gitignore files:\na\.log\nbuild\nhint: Use -f/);
+  assert.deepEqual(plain(r.staged.map((s) => s.file)), ['docs/keep.log']);
+  run(r, 'add .');
+  assert.deepEqual(plain(r.staged.map((s) => s.file)).sort(), ['.gitignore', 'docs/keep.log']);
+  run(r, 'add -f a.log', 'commit -m "Reglas"');
+  // lo que ya se seguía sigue: hay que sacarlo del índice
+  run(r, 'touch clave.txt');
+  says('status -s', ' M clave.txt');
+  run(r, 'git rm --cached -f clave.txt');
+  says('status -s --ignored', 'D  clave.txt', '!! build/', '!! clave.txt');
+  run(r, 'commit -m "Sin la clave"');
+  assert.equal(plain(r.run('status').lines).at(-1), 'nothing to commit, working tree clean');
+  // las reglas van con sus commits: donde no estaban, no valen
+  run(r, 'checkout -b antes HEAD~3');
+  says('status -s', '?? build/', '?? clave.txt');
+});
+
+test('.gitignore y los demás comandos: clean -x y -X, stash -u y undo', () => {
+  const r = fresh();
+  const says = (line, ...lines) => assert.deepEqual(plain(r.run(line).lines).join('\n'), lines.join('\n'), line);
+  run(r, 'echo "*.log" > .gitignore', 'add .', 'commit -m "Reglas"', 'touch --new a.log', 'touch --new n.txt');
+  says('clean -n', 'Would remove n.txt');
+  says('clean -nx', 'Would remove a.log', 'Would remove n.txt');
+  says('clean -nX', 'Would remove a.log');
+  run(r, 'stash -u');
+  assert.deepEqual(plain(r.untracked), ['a.log'], 'stash -u no se lleva lo ignorado');
+  run(r, 'echo "otra" > .gitignore');
+  says('status -s', ' M .gitignore', '?? a.log');
+  run(r, 'undo');
+  says('cat .gitignore', '*.log');
+  says('status -s');
+  run(r, 'echo "otra" >> .gitignore', 'restore .gitignore');
+  says('cat .gitignore', '*.log'); // tirar el cambio repone las del commit
+  // un patrón con muchos asteriscos (un ejercicio compartido trae los suyos) no cuelga la página
+  run(r, `echo "${'*a'.repeat(50)}b" >> .gitignore`, `touch --new ${'a'.repeat(60)}`);
+  const antes = Date.now();
+  says('check-ignore ' + 'a'.repeat(60));
+  assert.ok(Date.now() - antes < 1000);
+});
+
+test('.gitignore: lo que decía cada commit no se pierde ni se cruza con lo escrito en otra rama (ítem 308)', () => {
+  // cada guion, contra git 2.43: lo que dice .gitignore al final y cómo quedan los archivos nuevos
+  const cases = [
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'commit --amend -m r2'], '*.log', '!! a.log ?? a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'echo "*.tmp" >> .gitignore', 'stash', 'echo otra > .gitignore', 'restore .gitignore', 'stash pop'], '*.log *.tmp', 'M .gitignore !! a.log !! a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'switch -c f', 'echo "*.tmp" > .gitignore', 'commit -am f', 'switch main', 'touch .gitignore', 'commit -am z'], '*.log', null],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'revert HEAD'], null, '?? a.log ?? a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'echo "*.tmp" > .gitignore', 'commit -am t', 'revert HEAD'], '*.log', '!! a.log ?? a.tmp'],
+    [['echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'rm .gitignore', 'commit -am q', 'revert HEAD'], '*.log', '!! a.log ?? a.tmp'],
+    [['switch -c f', 'echo "*.log" > .gitignore', 'add .gitignore', 'commit -m r', 'switch -c g main', 'echo "*.tmp" > .gitignore', 'add .gitignore', 'commit -m t', 'switch main', 'merge --squash f', 'commit -m s'], '*.log', '!! a.log ?? a.tmp'],
+  ];
+  for (const [lines, says, status] of cases) {
+    const r = new Repo({ now: NOW });
+    r.commit('c0');
+    for (const l of ['touch --new a.log', 'touch --new a.tmp', ...lines]) {
+      const out = r.run(l);
+      assert.ok(out.ok, `${l}: ${out.lines}`);
+    }
+    if (says === null) assert.equal(r.run('cat .gitignore').ok, false, lines.join('; '));
+    else assert.equal(r.run('cat .gitignore').lines.join(' '), says, lines.join('; '));
+    if (status) assert.equal(r.run('status -s --ignored').lines.map((l) => l.trim()).sort().join('|'), status.split(/ (?=[!?M])/).sort().join('|'), lines.join('; '));
+  }
+});
+
+test('worktree remove mira el .gitignore del árbol que quita, no el de aquí (ítem 308)', () => {
+  const start = (...lines) => {
+    const r = new Repo({ now: NOW });
+    r.commit('c0');
+    for (const l of lines) assert.ok(r.run(l).ok, l);
+    return r;
+  };
+  const here = start('worktree add -b w ../w', 'echo "*.log" > .gitignore', 'add .', 'commit -m r', 'cd ../w', 'touch --new a.log', 'cd ../app');
+  assert.match(here.run('worktree remove ../w').lines[0], /contains modified or untracked files/);
+  const there = start('worktree add -b w ../w', 'cd ../w', 'echo "*.log" > .gitignore', 'add .', 'commit -m r', 'touch --new a.log', 'cd ../app');
+  assert.ok(there.run('worktree remove ../w').ok, 'lo único suelto está ignorado allí');
+});
+

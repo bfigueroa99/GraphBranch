@@ -838,6 +838,8 @@ GB.i18n.define('el', {
   'practice.ex22.goal': 'Το main και το feature άλλαξαν το login.js από τότε που χωρίστηκαν, και είστε στο feature. Μεταφέρετέ το πάνω στο main με rebase main: το git σταματά στο commit που συγκρούεται. Σημειώστε το ως λυμένο με add login.js και συνεχίστε με rebase --continue. Αν μπερδευτείτε, το rebase --abort τα επαναφέρει όλα.',
   'practice.ex23.title': 'Ποια έκδοση είναι αυτό το commit; describe',
   'practice.ex23.goal': 'Αναφέρθηκε σφάλμα στην έκδοση v1.0-2: δύο commit μετά την ετικέτα v1.0. Δες με describe σε ποια έκδοση είσαι και βρες εκείνη με describe HEAD~1 και describe HEAD~2. Δημιούργησε εκεί το branch fix χωρίς να μετακινήσεις το main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Αγνόηση αρχείου που έχει ήδη αποθηκευτεί: .gitignore',
+  'practice.ex24.goal': 'Το αρχείο .env με τα κλειδιά μπήκε σε ένα commit, και το node_modules/ δεν πρέπει να μπει ποτέ. Πρόσθεσε μια γραμμή για το καθένα στο .gitignore με echo ".env" >> .gitignore, κάνε το git να σταματήσει να παρακολουθεί το .env χωρίς να το διαγράψει (git rm --cached .env) και αποθήκευσέ τα όλα σε ένα commit.',
   'practice.share': 'Αντιγραφή συνδέσμου άσκησης',
   'practice.link': 'Σύνδεσμος άσκησης',
   'practice.copied': 'Ο σύνδεσμος αντιγράφηκε.',

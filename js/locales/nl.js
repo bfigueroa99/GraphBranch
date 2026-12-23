@@ -839,6 +839,8 @@ GB.i18n.define('nl', {
   'practice.ex22.goal': 'main en feature hebben sinds hun splitsing allebei login.js gewijzigd, en je zit op feature. Zet die boven op main met rebase main: git stopt bij de commit met het conflict. Markeer hem als opgelost met add login.js en ga verder met rebase --continue. Raak je de weg kwijt, dan zet rebase --abort alles terug.',
   'practice.ex23.title': 'Welke versie is deze commit? describe',
   'practice.ex23.goal': 'Er is een fout gemeld in versie v1.0-2: twee commits na de tag v1.0. Kijk met describe op welke versie je staat en zoek die andere met describe HEAD~1 en describe HEAD~2. Maak daar de branch fix zonder main te verplaatsen: branch fix HEAD~2.',
+  'practice.ex24.title': 'Een al opgeslagen bestand negeren: .gitignore',
+  'practice.ex24.goal': 'Het bestand .env met de sleutels is in een commit beland, en node_modules/ hoort er nooit in. Voeg voor beide een regel toe aan .gitignore met echo ".env" >> .gitignore, laat git .env niet meer volgen zonder het te verwijderen (git rm --cached .env) en sla alles op in één commit.',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

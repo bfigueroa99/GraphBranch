@@ -839,6 +839,8 @@ GB.i18n.define('fil', {
   'practice.ex22.goal': 'Parehong binago ng main at feature ang login.js mula nang maghiwalay sila, at nasa feature ka. Ilipat ito sa ibabaw ng main gamit ang rebase main: hihinto ang git sa commit na may conflict. Markahang nalutas gamit ang add login.js at magpatuloy sa rebase --continue. Kung maligaw ka, ibinabalik ng rebase --abort ang lahat.',
   'practice.ex23.title': 'Anong bersyon ang commit na ito? describe',
   'practice.ex23.goal': 'May iniulat na bug sa bersyong v1.0-2: dalawang commit pagkatapos ng tag na v1.0. Tingnan sa describe kung nasaang bersyon ka, at hanapin ang bersyong iyon gamit ang describe HEAD~1 at describe HEAD~2. Gawin doon ang branch na fix nang hindi ginagalaw ang main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Balewalain ang file na na-save na: .gitignore',
+  'practice.ex24.goal': 'Napasok sa isang commit ang file na .env na may mga susi, at hindi dapat makapasok kailanman ang node_modules/. Magdagdag ng isang linya para sa bawat isa sa .gitignore gamit ang echo ".env" >> .gitignore, ipatigil sa git ang pagsubaybay sa .env nang hindi ito binubura (git rm --cached .env), at i-save lahat sa isang commit.',
   'practice.share': 'Kopyahin ang link ng ehersisyo',
   'practice.link': 'Link ng ehersisyo',
   'practice.copied': 'Nakopya ang link.',

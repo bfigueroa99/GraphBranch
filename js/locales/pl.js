@@ -849,6 +849,8 @@ GB.i18n.define('pl', {
   'practice.ex22.goal': 'main i feature zmieniły login.js, odkąd się rozeszły, a ty jesteś na feature. Przenieś ją na main poleceniem rebase main: git zatrzyma się na commicie z konfliktem. Oznacz go jako rozwiązany przez add login.js i kontynuuj przez rebase --continue. Jeśli się pogubisz, rebase --abort przywraca wszystko.',
   'practice.ex23.title': 'Która to wersja? describe',
   'practice.ex23.goal': 'Zgłoszono błąd w wersji v1.0-2: dwa commity po tagu v1.0. Sprawdź przez describe, na której wersji jesteś, a przez describe HEAD~1 i describe HEAD~2 znajdź tamtą. Utwórz tam gałąź fix bez przesuwania main: branch fix HEAD~2.',
+  'practice.ex24.title': 'Ignorowanie pliku, który już zapisano: .gitignore',
+  'practice.ex24.goal': 'Plik .env z kluczami trafił do commita, a node_modules/ nigdy nie powinien tam trafić. Dodaj do .gitignore po jednym wierszu poleceniem echo ".env" >> .gitignore, spraw, by git przestał śledzić .env bez usuwania go (git rm --cached .env), i zapisz wszystko w jednym commicie.',
   'practice.share': 'Kopiuj link do ćwiczenia',
   'practice.link': 'Link do ćwiczenia',
   'practice.copied': 'Skopiowano link.',

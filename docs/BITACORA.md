@@ -7709,3 +7709,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1338 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 471, mantenimiento · Deuda: pendiente 1 (Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de …)
+
+### 2026-12-23 · Iteración 471 · Mantenimiento · Deuda
+
+- **Arreglo: la lectura de lo que contesta GitHub a la salud, en su propio archivo** (pendiente 5). `js/sources/github-parse.js` pasa a datos lo que contesta cada consulta, sin red ni estado. `github.js` queda con unas 400 líneas menos y el mismo comportamiento.
+- **Reproducción:** `wc -l js/sources/github.js` → 3.633 líneas; después, 3.221.
+- **Hallazgos:** 0 nuevos.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "split large module" → descartada: bfigueroa99/skillsf99@module-regression (es de módulos de otro lenguaje)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `codebase-design` (la prueba de borrarlo: sin el módulo, su lectura volvería a mezclarse con la red; por eso se gana su lugar); se saltó `code-simplification` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Reclamo: loop/471, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1339 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 472, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

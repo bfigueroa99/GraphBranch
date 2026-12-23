@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Quién tocó un archivo y el filtro por ruta, también en una carpeta local (ítem 339) ([#592](https://github.com/bfigueroa99/GraphBranch/pull/592))
+- La rama remota que sigue cada rama de una carpeta local: cuánto falta publicar (ítem 366) ([#591](https://github.com/bfigueroa99/GraphBranch/pull/591))
+- Por delante y por detrás de la rama por defecto, también en una carpeta local (ítem 365) ([#590](https://github.com/bfigueroa99/GraphBranch/pull/590))
+- Perfiles: dos no pueden llamarse igual ([#589](https://github.com/bfigueroa99/GraphBranch/pull/589))
 - Las claves de Linear, YouTrack y otros rastreadores también son enlaces (ítem 131) ([#588](https://github.com/bfigueroa99/GraphBranch/pull/588))
 - Informes de errores de la extensión de navegador, en una copia aparte (ítem 227) ([#587](https://github.com/bfigueroa99/GraphBranch/pull/587))
 - Perfiles: varias listas de repos seguidos en el mismo navegador (ítem 215) ([#586](https://github.com/bfigueroa99/GraphBranch/pull/586))

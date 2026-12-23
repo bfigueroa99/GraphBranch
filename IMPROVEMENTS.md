@@ -464,7 +464,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
 
-- Ideas menores de la auditoría de la iteración 6: el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
+- Ideas menores de la auditoría de la iteración 6: las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 4. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
@@ -473,21 +473,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 471 · Mantenimiento · Deuda
-
-- **Arreglo: la lectura de lo que contesta GitHub a la salud, en su propio archivo** (pendiente 5). `js/sources/github-parse.js` pasa a datos lo que contesta cada consulta, sin red ni estado. `github.js` queda con unas 400 líneas menos y el mismo comportamiento.
-- **Reproducción:** `wc -l js/sources/github.js` → 3.633 líneas; después, 3.221.
-- **Hallazgos:** 0 nuevos.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "split large module" → descartada: bfigueroa99/skillsf99@module-regression (es de módulos de otro lenguaje)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `codebase-design` (la prueba de borrarlo: sin el módulo, su lectura volvería a mezclarse con la red; por eso se gana su lugar); se saltó `code-simplification` (se leyó; en esta tanda se usa en la iteración donde calza)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
-- Reclamo: loop/471, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1339 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 472, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
 
 ### 2026-12-23 · Iteración 472 · Expansión · Fuentes
 
@@ -594,3 +579,18 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1362 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 479, mantenimiento · Accesibilidad: auditoría (sin pendientes de Accesibilidad)
+
+### 2026-12-23 · Iteración 479 · Mantenimiento · Accesibilidad
+
+- **Arreglo: el grafo 2D dice qué es al recibir el foco**. Su contenedor recibía el foco sin rol ni nombre: un lector de pantalla no decía dónde se estaba. Ahora los lleva, también al cambiar de idioma, y las tarjetas del mosaico dicen el nombre del repo.
+- **Reproducción:** el paso «el grafo 2D, que recibe el foco del teclado, tiene rol y nombre» del smoke, sin el cambio → falla.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "aria role focus" → descartada: bfigueroa99/skillsf99@accessibility-review (ya está en el repo: se siguió su parte de nombre y rol)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `accessibility` (nombre, rol y valor (WCAG 4.1.2) en un elemento enfocable; sin lector de pantalla de verdad)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Reclamo: loop/479, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1362 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 480, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

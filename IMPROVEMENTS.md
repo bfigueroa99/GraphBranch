@@ -597,5 +597,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: la app de escritorio cancelaba el .ics sin decirlo (y, desde antes, los .md y .json de la bitácora y el resumen), y la salud leía la fecha del hito en la hora local. Sin cambiar: si hay más de 10 hitos, van los que la salud muestra, y ella ya dice cuántos faltan. · verificación=—
 - Reclamo: loop/417, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1236 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 418, expansión: ítem 292 (Práctica: un `rebase` con conflicto, Público)

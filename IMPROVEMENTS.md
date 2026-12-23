@@ -595,5 +595,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 2 HIGH (los bots del feed salían; la revisión mostraba su comentario como título), 4 MEDIUM (personas repetidas en GitLab, PRs abiertos antes de entrar, espejos, responder en el propio PR) y 8 LOW; arreglados menos el escape de `~~` y `#N`, el costo de rehacerlo y el aviso de repos sin cargar · verificación=—
 - Reclamo: loop/433, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1264 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 434, expansión: ítem 310 (Calendario de commits del último año, Análisis)

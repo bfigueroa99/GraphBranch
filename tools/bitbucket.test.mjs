@@ -114,6 +114,7 @@ function fakeBitbucket() {
     const p = u.pathname.replace('/2.0', '');
     const q = u.searchParams;
     if (p === REPO) return { body: { slug: 'api', name: 'API', workspace: { slug: 'ana' }, mainbranch: { name: 'main' }, links: { html: { href: WEB } }, is_private: bb.private, description: 'un repo' } };
+    if (p === REPO + '/refs/tags') return { body: { values: bb.tags || [] } };
     if (p === REPO + '/refs/branches') {
       const all = [...bb.branches]
         .map(([name, hash]) => ({ name, target: { hash, date: bb.commits.get(hash).date } }))
@@ -452,4 +453,22 @@ test('por delante y por detrás en Bitbucket (ítem 344): los commits de cada la
   const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
   bb.override = (path) => (path.includes(`/commits/${f}?exclude=${m}`) ? { body: { values: Array(100).fill({}) } } : path.includes(`/commits/${m}?exclude=${f}`) ? { body: { values: [{}] } } : null);
   assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 100, behind: 1, cap: 100 });
+});
+
+test('los tags de un repo de Bitbucket (ítem 350): sobre su commit, una consulta por vez, y sin ellos el grafo sigue', async () => {
+  const bb = repo();
+  bb.tags = [{ name: 'v2.0', target: { hash: 'm3' } }, { name: 'v1.0', target: { hash: 'm1' } }, { name: 'roto' }];
+  const { src, errors } = connect(bb);
+  await src.cycle();
+  const plain = () => JSON.parse(JSON.stringify([...src.data.tags]));
+  const asked = () => bb.calls.filter((c) => c.includes('/tags')).length;
+  assert.deepEqual(plain(), [['m3', ['v2.0']], ['m1', ['v1.0']]]);
+  await src.cycle();
+  assert.equal(asked(), 1, 'no vuelve a pedirlos en cada ciclo');
+  bb.override = (path) => (path.includes('/tags') ? { status: 403, body: {} } : null);
+  src.lastPoll.marks = 0;
+  await src.cycle();
+  assert.deepEqual([asked(), plain().length, errors.length], [2, 2, 0], 'si falla, quedan los de antes');
+  await connect(bb, { marks: false }).src.cycle();
+  assert.equal(asked(), 2, 'apagados en Ajustes no se piden');
 });

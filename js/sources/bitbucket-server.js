@@ -13,7 +13,7 @@
    - La historia sale del listado de commits de cada cabeza (`commits?until=`), y un force-push se
      distingue con `since`/`until` en las dos direcciones.
    - Los PRs son los de siempre ("#12"); el servidor marca los borradores con `draft`.
-   - Sin feed de eventos, ni tags, ni despliegues, ni checks: el panel cuenta lo que se ve comparando
+   - Sin feed de eventos, ni despliegues, ni checks: el panel cuenta lo que se ve comparando
      ciclos. El árbol de archivos (galaxias) sale de `files?at=`, sin tamaños.
    - Sin avatares (el CSP no nombra el host en `img-src`). Ni el token de Bitbucket Cloud ni ningún otro
      de Ajustes sale hacia un servidor propio: solo el suyo, «Token de Bitbucket propio» (un token de
@@ -56,6 +56,7 @@
   };
   const POLL_MS = 20000; // entre ciclos
   const PULLS_MS = 40000; // entre consultas de PRs
+  const MARKS_MS = 15 * 60000; // entre consultas de tags
   const PAGE = 100; // por página
   const MAX_PAGES = 5; // ramas listadas como mucho: 500
   const TREE_PAGES = 10; // páginas del árbol como mucho: 10.000 archivos
@@ -74,8 +75,8 @@
   class BitbucketServerSource extends GB.GitHubSource {
     /** `webUrl`: la dirección del servidor (?bitbucket=, --bitbucket-url=). `owner` es la clave del proyecto; `name`, el slug.
         `serverToken`: el token de ese servidor; no va en `this.token`, que es el de GitHub, y sin dirección válida no se usa. */
-    constructor({ owner, name, depth = 40, filter = '', pins = [], webUrl = '', serverToken = '' }) {
-      super({ owner, name, token: '', depth, filter, pins });
+    constructor({ owner, name, depth = 40, filter = '', pins = [], webUrl = '', serverToken = '', marks = true }) {
+      super({ owner, name, token: '', depth, filter, pins, marks });
       this.ep = endpoints(webUrl) || { web: 'https://bitbucket.invalid', api: 'https://bitbucket.invalid/rest/api/1.0' };
       this.serverToken = endpoints(webUrl) ? String(serverToken || '') : '';
       this.host = 'bitbucketdc';
@@ -135,7 +136,7 @@
     }
 
     due(name) {
-      const period = { pulls: PULLS_MS }[name];
+      const period = { pulls: PULLS_MS, marks: MARKS_MS }[name];
       return !!period && Date.now() - (this.lastPoll[name] || 0) >= period - 500;
     }
 
@@ -167,6 +168,7 @@
       if (reseed !== this.reseeded) this.prune();
       await this.syncBranchList(acts, quiet);
       if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
+      if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       const before = this.cost;
       await this.fillBacklog(deadline);
       this.bulkCost += this.cost - before;
@@ -323,6 +325,11 @@
         user: this.person(p.author),
         createdAt: Number(p.createdDate) || Date.now(),
       };
+    }
+
+    /** Los tags del repo (ítem 350), una página, los más nuevos primero: el commit de uno anotado viene ya resuelto. */
+    syncMarks() {
+      return this.readTags(`${this.base}/tags?orderBy=MODIFICATION&limit=${PAGE}`, (d) => (Array.isArray(d?.values) ? d.values.map((t) => [t?.displayId, t?.latestCommit]) : null), PAGE);
     }
 
     async syncPulls(acts, initial) {

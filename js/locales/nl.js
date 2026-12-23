@@ -1370,6 +1370,7 @@ GB.i18n.define('nl', {
   'spend.save': 'Opslaan',
   'spend.badUrl': 'Het OmniRoute-adres is ongeldig (het moet beginnen met http:// of https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Medeauteurs: {list}',
   'tip.sigOk': 'Geverifieerde handtekening',
   'tip.sigNone': 'Niet ondertekend',
   'tip.sigBad': 'Niet-geverifieerde handtekening ({reason})',

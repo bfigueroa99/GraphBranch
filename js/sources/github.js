@@ -97,8 +97,9 @@
       eta: Number.isFinite(s) && s >= 0 && s <= 30 * 86400 ? now + s * 1000 : null,
     };
   };
-  /** El agente de un commit al traerlo (js/agents.js): `{ agent }` para sumarlo al commit, o nada si no se cargó. */
-  const agentOf = (author, message) => (GB.agents ? { agent: GB.agents.detect(author, message) } : {});
+  /** El agente de un commit y las personas que lo firman con su autor, al traerlo (js/agents.js): `{ agent, co }` para
+      sumarlos al commit, o nada si no se cargó. */
+  const agentOf = (author, message) => (GB.agents ? { agent: GB.agents.detect(author, message), co: GB.agents.peopleWith(author, message) } : {});
   const FORK_DAYS = 90; // un fork cuenta como activo si hizo push en los últimos 90 días
   const FORK_MAX = 30;
   /** Los forks con push propio reciente, el más nuevo primero: [{ fullName, url, pushedAt, stars }]. Un fork

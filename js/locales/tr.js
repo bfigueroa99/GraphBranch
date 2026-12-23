@@ -1369,6 +1369,7 @@ GB.i18n.define('tr', {
   'spend.save': 'Kaydet',
   'spend.badUrl': 'OmniRoute adresi geçersiz (http:// veya https:// ile başlamalı).',
   'tip.agent': 'Ajan: {name}',
+  'tip.with': 'Ortak yazarlar: {list}',
   'tip.sigOk': 'Doğrulanmış imza',
   'tip.sigNone': 'İmzasız',
   'tip.sigBad': 'Doğrulanmamış imza ({reason})',

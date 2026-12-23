@@ -1377,6 +1377,7 @@ GB.i18n.define('ro', {
   'spend.save': 'Salvează',
   'spend.badUrl': 'Adresa OmniRoute nu este validă (trebuie să înceapă cu http:// sau https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Coautori: {list}',
   'tip.sigOk': 'Semnătură verificată',
   'tip.sigNone': 'Nesemnat',
   'tip.sigBad': 'Semnătură neverificată ({reason})',

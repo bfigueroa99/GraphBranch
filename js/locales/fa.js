@@ -1412,6 +1412,7 @@ GB.i18n.define('fa', {
   'spend.save': 'ذخیره',
   'spend.badUrl': 'نشانی OmniRoute معتبر نیست (باید با http:// یا https:// شروع شود).',
   'tip.agent': 'عامل: {name}',
+  'tip.with': 'نویسندگان همکار: {list}',
   'tip.sigOk': 'امضای تأییدشده',
   'tip.sigNone': 'بدون امضا',
   'tip.sigBad': 'امضای تأییدنشده ({reason})',

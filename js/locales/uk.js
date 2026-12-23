@@ -1385,6 +1385,7 @@ GB.i18n.define('uk', {
   'spend.save': 'Зберегти',
   'spend.badUrl': 'Адреса OmniRoute недійсна (вона має починатися з http:// або https://).',
   'tip.agent': 'Агент: {name}',
+  'tip.with': 'Співавтори: {list}',
   'tip.sigOk': 'Перевірений підпис',
   'tip.sigNone': 'Без підпису',
   'tip.sigBad': 'Неперевірений підпис ({reason})',

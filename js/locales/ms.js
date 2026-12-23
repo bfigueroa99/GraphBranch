@@ -1369,6 +1369,7 @@ GB.i18n.define('ms', {
   'spend.save': 'Simpan',
   'spend.badUrl': 'Alamat OmniRoute tidak sah (mesti bermula dengan http:// atau https://).',
   'tip.agent': 'Ejen: {name}',
+  'tip.with': 'Pengarang bersama: {list}',
   'tip.sigOk': 'Tandatangan disahkan',
   'tip.sigNone': 'Tidak ditandatangani',
   'tip.sigBad': 'Tandatangan belum disahkan ({reason})',

@@ -1369,6 +1369,7 @@ GB.i18n.define('ko', {
   'spend.save': '저장',
   'spend.badUrl': 'OmniRoute 주소가 올바르지 않습니다(http:// 또는 https://로 시작해야 합니다).',
   'tip.agent': '에이전트: {name}',
+  'tip.with': '공동 작성자: {list}',
   'tip.sigOk': '검증된 서명',
   'tip.sigNone': '서명 없음',
   'tip.sigBad': '검증되지 않은 서명({reason})',

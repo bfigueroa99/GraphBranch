@@ -168,7 +168,8 @@
       const key = authorKey(c);
       if (author && key !== author) continue;
       if ((from > -Infinity || to < Infinity) && !((c.date || 0) >= from && (c.date || 0) < to && c.date)) continue;
-      const names = `${c.author?.login || ''} ${c.author?.name || ''}`.toLowerCase();
+      // también quienes lo firman con su autor (ítem 307)
+      const names = [c.author, ...(GB.agents?.withOf(c) || [])].map((p) => `${p?.login || ''} ${p?.name || ''}`).join(' ').toLowerCase();
       if (who.some((w) => !names.includes(w))) continue;
       const hay = `${c.sha} ${c.message || ''} ${names}`.toLowerCase();
       if (rest.some((w) => !hay.includes(w))) continue;

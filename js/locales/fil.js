@@ -1370,6 +1370,7 @@ GB.i18n.define('fil', {
   'spend.save': 'I-save',
   'spend.badUrl': 'Hindi wasto ang address ng OmniRoute (dapat magsimula sa http:// o https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Mga kasamang may-akda: {list}',
   'tip.sigOk': 'Beripikadong lagda',
   'tip.sigNone': 'Walang lagda',
   'tip.sigBad': 'Hindi beripikadong lagda ({reason})',

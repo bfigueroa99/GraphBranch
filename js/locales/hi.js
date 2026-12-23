@@ -1369,6 +1369,7 @@ GB.i18n.define('hi', {
   'spend.save': 'सहेजें',
   'spend.badUrl': 'OmniRoute का पता मान्य नहीं है (यह http:// या https:// से शुरू होना चाहिए)।',
   'tip.agent': 'एजेंट: {name}',
+  'tip.with': 'सह-लेखक: {list}',
   'tip.sigOk': 'सत्यापित हस्ताक्षर',
   'tip.sigNone': 'हस्ताक्षर नहीं',
   'tip.sigBad': 'असत्यापित हस्ताक्षर ({reason})',

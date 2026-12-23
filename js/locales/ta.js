@@ -1369,6 +1369,7 @@ GB.i18n.define('ta', {
   'spend.save': 'சேமி',
   'spend.badUrl': 'OmniRoute முகவரி செல்லாது (அது http:// அல்லது https:// என்று தொடங்க வேண்டும்).',
   'tip.agent': 'முகவர்: {name}',
+  'tip.with': 'இணை ஆசிரியர்கள்: {list}',
   'tip.sigOk': 'சரிபார்க்கப்பட்ட கையொப்பம்',
   'tip.sigNone': 'கையொப்பம் இல்லை',
   'tip.sigBad': 'சரிபார்க்கப்படாத கையொப்பம் ({reason})',

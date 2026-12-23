@@ -1369,6 +1369,7 @@ GB.i18n.define('id', {
   'spend.save': 'Simpan',
   'spend.badUrl': 'Alamat OmniRoute tidak valid (harus diawali http:// atau https://).',
   'tip.agent': 'Agen: {name}',
+  'tip.with': 'Penulis bersama: {list}',
   'tip.sigOk': 'Tanda tangan terverifikasi',
   'tip.sigNone': 'Tidak ditandatangani',
   'tip.sigBad': 'Tanda tangan belum terverifikasi ({reason})',

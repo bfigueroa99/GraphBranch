@@ -1369,6 +1369,7 @@ GB.i18n.define('sv', {
   'spend.save': 'Spara',
   'spend.badUrl': 'OmniRoute-adressen är ogiltig (den måste börja med http:// eller https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Medförfattare: {list}',
   'tip.sigOk': 'Verifierad signatur',
   'tip.sigNone': 'Inte signerad',
   'tip.sigBad': 'Overifierad signatur ({reason})',

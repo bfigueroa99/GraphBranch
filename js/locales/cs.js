@@ -1380,6 +1380,7 @@ GB.i18n.define('cs', {
   'spend.save': 'Uložit',
   'spend.badUrl': 'Adresa OmniRoute není platná (musí začínat http:// nebo https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Spoluautoři: {list}',
   'tip.sigOk': 'Ověřený podpis',
   'tip.sigNone': 'Bez podpisu',
   'tip.sigBad': 'Neověřený podpis ({reason})',

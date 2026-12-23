@@ -1426,6 +1426,7 @@ GB.i18n.define('he', {
   'spend.save': 'שמירה',
   'spend.badUrl': 'כתובת OmniRoute אינה תקינה (היא חייבת להתחיל ב-http:// או ב-https://).',
   'tip.agent': 'סוכן: {name}',
+  'tip.with': 'מחברים שותפים: {list}',
   'tip.sigOk': 'חתימה מאומתת',
   'tip.sigNone': 'לא חתום',
   'tip.sigBad': 'חתימה לא מאומתת ({reason})',

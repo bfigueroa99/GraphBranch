@@ -1369,6 +1369,7 @@ GB.i18n.define('vi', {
   'spend.save': 'Lưu',
   'spend.badUrl': 'Địa chỉ OmniRoute không hợp lệ (phải bắt đầu bằng http:// hoặc https://).',
   'tip.agent': 'Tác tử: {name}',
+  'tip.with': 'Đồng tác giả: {list}',
   'tip.sigOk': 'Chữ ký đã xác minh',
   'tip.sigNone': 'Không có chữ ký',
   'tip.sigBad': 'Chữ ký chưa xác minh ({reason})',

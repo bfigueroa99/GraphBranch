@@ -1369,6 +1369,7 @@ GB.i18n.define('ja', {
   'spend.save': '保存',
   'spend.badUrl': 'OmniRoute のアドレスが無効です（http:// または https:// で始まる必要があります）。',
   'tip.agent': 'エージェント：{name}',
+  'tip.with': '共同作成者: {list}',
   'tip.sigOk': '検証済みの署名',
   'tip.sigNone': '署名なし',
   'tip.sigBad': '未検証の署名（{reason}）',

@@ -93,6 +93,41 @@
     return word ? sessionId(word[1]) : null;
   }
 
+  /** El agente que nombra un co-autor, si es uno conocido. */
+  const knownCo = (co) => KNOWN.find((x) => (x.co && x.co.test(co.name)) || (x.coEmail && x.coEmail.test(co.email)));
+
+  /** Las personas que firman un commit junto a su autor (ítem 307): [{ name, login }] de sus `Co-Authored-By:`, sin los
+      agentes (de esos habla `detect`), sin el propio autor y cada una una vez. `login` sale del correo privado de GitHub
+      (`1234+ana@users.noreply.github.com`) o es null; el correo no se devuelve: no se muestra ni se guarda. */
+  function peopleWith(author, message) {
+    const seen = new Set([author?.name, author?.login, author?.email].filter(Boolean).map((x) => clean(x, 120).toLowerCase()));
+    const out = [];
+    for (const co of coAuthors(message)) {
+      const login = /^(?:\d+\+)?([A-Za-z0-9][A-Za-z0-9-]*)@users\.noreply\.github\.com$/i.exec(co.email)?.[1] || null;
+      const name = (/\S@\S/.test(co.name) ? '' : co.name) || login; // hay quien firma con su correo como nombre
+      if (!name || knownCo(co) || knownOf({ login, ...co }) || BOT.test(name) || /\[bot\]@/i.test(co.email)) continue;
+      const ids = [name, login, co.email].filter(Boolean).map((x) => x.toLowerCase());
+      if (ids.some((x) => seen.has(x))) continue;
+      for (const x of ids) seen.add(x);
+      out.push({ name, login });
+    }
+    return out;
+  }
+
+  /** Las personas que firman con su autor un commit cargado: las que dejó la fuente (`c.co`) o, si no, las de su mensaje.
+      Se recuerdan en el commit, como su agente. */
+  function withOf(c) {
+    if (!c) return [];
+    if (c.co !== undefined) return c.co;
+    const co = peopleWith(c.author, c.message);
+    try {
+      Object.defineProperty(c, 'co', { value: co, writable: true, configurable: true, enumerable: false });
+    } catch {
+      /* un commit congelado: se calcula cada vez */
+    }
+    return co;
+  }
+
   /** El modelo que nombra un co-autor: «Claude Opus 5.5» → «Opus 5.5»; «aider (gpt-5)» → «gpt-5». */
   function modelOf(coName) {
     const rest = clean(coName, 60).replace(/^\S+\s*/, '').replace(/^\((.*)\)$/, '$1').trim();
@@ -129,7 +164,7 @@
     let k = knownOf(author);
     let model = null;
     for (const co of coAuthors(msg)) {
-      const hit = KNOWN.find((x) => (x.co && x.co.test(co.name)) || (x.coEmail && x.coEmail.test(co.email)));
+      const hit = knownCo(co);
       if (!hit || (k && hit.id !== k.id)) continue;
       k = hit;
       model = model || modelOf(co.name);
@@ -714,5 +749,5 @@
   /** Un id de sesión, corto para mostrar: los últimos 6 caracteres (los primeros suelen repetirse entre sesiones). */
   const shortSession = (s) => (s ? String(s).slice(-6) : '');
 
-  GB.agents = { detect, detectActor, of, coAuthors, sessionOf, compute, combine, network, overlay, svg, timeline, timelineSvg, slots, mono, mainKind, openParam, allParam, graphParam, prNumber, sessionUrl, shortSession, COLORS, OTHERS, KNOWN: KNOWN.map((k) => k.id) };
+  GB.agents = { detect, detectActor, of, coAuthors, peopleWith, withOf, sessionOf, compute, combine, network, overlay, svg, timeline, timelineSvg, slots, mono, mainKind, openParam, allParam, graphParam, prNumber, sessionUrl, shortSession, COLORS, OTHERS, KNOWN: KNOWN.map((k) => k.id) };
 })(window.GB);

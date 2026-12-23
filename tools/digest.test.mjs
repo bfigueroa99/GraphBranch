@@ -653,6 +653,38 @@ test('la versión que sigue (ítem 319): según los tipos de los commits desde e
   ]) assert.equal(next(...caso), null, porque);
 });
 
+test('en qué versión salió un commit (ítem 324): el primer tag que lo incluye, que todavía no salió, o nada si no se puede saber', () => {
+  const { releasedIn } = ctx.window.GB.digest;
+  const c = (sha, date, ...parents) => [sha, { sha, date, parents, message: sha }];
+  // 0 ← t1 (v1) ← a ← t2 (v2) ← n; la rama r sale de 0 y entra en t2
+  const data = { commits: new Map([c('0', 1), c('t1', 2, '0'), c('a', 4, 't1'), c('r', 3, '0'), c('t2', 5, 'a', 'r'), c('n', 6, 't2')]), tags: new Map([['t1', ['v1.0']], ['t2', ['v2.0-rc.1', 'v2.0', 'latest']], ['vacio', []]]) };
+  const de = (sha) => JSON.parse(JSON.stringify(releasedIn(data, sha)));
+  assert.deepEqual(['0', 'a', 'r', 'n'].map((s) => de(s)?.tag), ['v1.0', 'v2.0', 'v2.0', null]);
+  assert.equal(de('no-esta'), null);
+  data.tagsMore = true; // hay tags sin pedir: v1.0 es el más viejo que se ve y quizá hubo uno antes; v2.0 no lo es
+  assert.deepEqual([de('0'), de('a'), de('n')], [null, { tag: 'v2.0' }, null]);
+  data.tagsMore = false;
+  data.tags.set('sin-cargar', ['v0.9']);
+  assert.equal(de('0'), null, 'un tag de un commit sin cargar vale lo mismo');
+  data.tags.delete('sin-cargar');
+  data.commits.get('t1').parents = ['no-cargado', '0'];
+  assert.deepEqual([de('a'), de('r')], [{ tag: 'v2.0' }, { tag: 'v2.0' }], 'el hueco de v1.0 es más viejo que los dos');
+  data.commits.get('t1').date = 3.5;
+  assert.equal(de('r'), null, 'y aquí es más nuevo que «r»: quizá ya estaba en v1.0');
+  data.commits.get('t1').date = 2;
+  data.commits.get('t1').parents = ['0'];
+  data.commits.get('t2').parents = ['a', 'no-cargado'];
+  assert.equal(de('r'), null, 'a la historia de v2.0 le falta un tramo más nuevo que «r»');
+  assert.deepEqual(de('n'), { tag: null }, 'pero «n» es más nuevo que ese hueco');
+  data.commits.get('t2').parents = ['a', 'r'];
+  data.tags = new Map([['t2', ['4.2.0', 'latest']], ['a', ['nightly']]]);
+  assert.deepEqual(de('a'), { tag: '4.2.0' }, 'un tag que se mueve no es una versión');
+  data.tags = new Map([['t2', ['estable']]]);
+  assert.deepEqual(de('a'), { tag: 'estable' }, 'si ninguno lleva número, sí');
+  data.tags = new Map();
+  assert.equal(de('a'), null, 'sin tags no se dice nada');
+});
+
 test('unreleased (ítem 284): los commits de la rama por defecto desde su último tag, los de un merge incluidos, y si falta historia lo dice', () => {
   const { unreleased } = ctx.window.GB.digest;
   const day = 86400000;

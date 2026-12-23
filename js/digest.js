@@ -618,6 +618,33 @@
     return { branch, tip, all, tag, before, range };
   }
 
+  /** En qué versión salió un commit (ítem 324), con lo ya cargado: el tag del commit más viejo que lo incluye (en un mismo commit, la
+      versión más alta), como `git describe --contains`. `{ tag }`; `{ tag: null }` si ninguno de los cargados lo incluye; y null si no
+      se puede saber: no hay tags a la vista, el commit no está cargado, a la historia de un tag anterior le falta un tramo más nuevo que
+      él, por el que podría llegar, o hay tags sin cargar y el que lo incluye es el más viejo de los que se ven (o no hay ninguno). */
+  function releasedIn(data, sha) {
+    const c = data.commits.get(sha);
+    const all = [...(data.tags || [])].map(([s, names]) => [s, (names || []).map(String)]).filter(([, names]) => names.length);
+    // «latest» o «nightly» se mueven y no dicen una versión: cuentan solo si ninguno lleva un número
+    const numbered = all.map(([s, names]) => [s, names.filter((n) => /\d/.test(n))]).filter(([, names]) => names.length);
+    const tags = (numbered.length ? numbered : all).filter(([s]) => data.commits.has(s)).map(([s, names]) => ({ sha: s, name: names.sort(byVersion).pop(), time: at(data.commits.get(s).date) }));
+    if (!c || !tags.length) return null;
+    const kids = new Map();
+    for (const x of data.commits.values()) for (const p of x.parents || []) kids.has(p) ? kids.get(p).push(x.sha) : kids.set(p, [x.sha]);
+    const after = new Set([sha]);
+    for (const s of after) for (const k of kids.get(s) || []) after.add(k); // un Set se recorre con lo que se le suma
+    let best = null;
+    for (const t of tags) if (after.has(t.sha) && (!best || t.time < best.time || (t.time === best.time && byVersion(t.name, best.name) < 0))) best = t;
+    const older = tags.filter((t) => !best || t.time < best.time);
+    if (best ? !older.length && (data.tagsMore || all.some(([s]) => !data.commits.has(s))) : data.tagsMore) return null;
+    const seen = new Set(older.map((t) => t.sha));
+    for (const s of seen) for (const p of data.commits.get(s).parents || []) {
+      if (data.commits.has(p)) seen.add(p);
+      else if (at(data.commits.get(s).date) >= at(c.date)) return null;
+    }
+    return { tag: best ? best.name : null };
+  }
+
   /** Qué versión sigue (ítem 319): Conventional Commits 1.0.0 empareja `fix` con PATCH, `feat` con MINOR y lo que rompe (con `!`
       o el pie «BREAKING CHANGE:») con MAJOR; los demás tipos no cambian la versión. Antes de 1.0.0 lo que rompe sube el número
       del medio: ahí SemVer no promete nada y pasar a 1.0.0 lo decide una persona. `{ tag, breaking, feat, fix }`, o null si el último
@@ -800,5 +827,5 @@
     return out.join('\n') + '\n';
   }
 
-  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, lastWorkday, standup, toMarkdownStandup, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, toMarkdownNotes, conventional };
+  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, lastWorkday, standup, toMarkdownStandup, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, releasedIn, toMarkdownNotes, conventional };
 })(window.GB);

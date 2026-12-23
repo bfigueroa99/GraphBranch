@@ -267,6 +267,8 @@ GB.i18n.define('ja', {
   'tip.fromMerged': 'ブランチ <code>{name}</code> 由来（マージ済み、まだ存在）',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'タグ:',
+  'tip.release': '<b>{tag}</b> でリリース済み',
+  'tip.releaseNone': '読み込み済みのどのタグにも含まれていません',
   'tip.envs': 'デプロイ先:',
   'tip.prDraft': 'PR #{num}（ドラフト）→ <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

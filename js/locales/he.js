@@ -303,6 +303,8 @@ GB.i18n.define('he', {
   'tip.fromMerged': 'מהענף <code>{name}</code>, שכבר עבר merge (הוא עדיין קיים)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'תגיות:',
+  'tip.release': 'פורסם ב-<b>{tag}</b>',
+  'tip.releaseNone': 'אף תג שנטען אינו כולל אותו',
   'tip.envs': 'נפרס ב:',
   'tip.prDraft': 'PR #{num} → <code>{base}</code> (טיוטה)',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

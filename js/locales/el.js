@@ -267,6 +267,8 @@ GB.i18n.define('el', {
   'tip.fromMerged': 'Από το branch <code>{name}</code>, για το οποίο έγινε ήδη merge (υπάρχει ακόμη)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Ετικέτες:',
+  'tip.release': 'Κυκλοφόρησε στο <b>{tag}</b>',
+  'tip.releaseNone': 'Δεν το περιέχει καμία φορτωμένη ετικέτα',
   'tip.envs': 'Αναπτύχθηκε σε:',
   'tip.prDraft': 'PR #{num} (πρόχειρο) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

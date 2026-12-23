@@ -2668,7 +2668,8 @@ function fakeGitHub() {
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
     if (rest.startsWith('/compare/original%3Amain...')) return { body: { ahead_by: 4, behind_by: 7 } }; // al abrir la salud de un fork (ítem 318)
     if (rest.startsWith('/compare/')) return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, commits: [], files: [] } }; // y la de otra
-    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/stats/commit_activity' || rest === '/stats/contributors' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
+    if (rest === '/tags') return { body: r.tags || [] };
+    if (rest === '/events' || rest === '/pulls' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/stats/commit_activity' || rest === '/stats/contributors' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
       let s = r.branches.get(q.get('sha')) || q.get('sha');
       const out = [];
@@ -6761,6 +6762,27 @@ if (seccion('Fijar una rama con el teclado'))
     const st = await page.evaluate(() => ({ all: localStorage.getItem('graphbranch:all'), aviso: document.querySelector('#toasts').textContent }));
     if (st.all !== 'true' || /no está a la vista/.test(st.aviso)) throw new Error('después del enlace: ' + JSON.stringify(st));
     await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
+  });
+  await step(page, 'en qué versión salió un commit (ítem 324): la ficha dice el tag que lo incluye, o que ninguno, en 2D y en 3D', async () => {
+    await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
+    const repo = gh.repo('o/f');
+    const id = repo.branches.get('main');
+    const padre = repo.commits.get(id).parents[0].sha;
+    try {
+      for (const [tag, ver, boton, vista, want] of [[id, padre, '#view-2d', '#graph', 'Publicado en v9<b>.0'], [padre, id, '#view-3d', '#graph3d', 'Ningún tag cargado lo incluye']]) {
+        repo.tags = [{ name: 'v9<b>.0', commit: { sha: tag } }];
+        await page.goto(`${base}/index.html?lang=es&repo=o/f`);
+        await loaded(page);
+        await page.click(boton);
+        await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=${ver}`);
+        await loaded(page);
+        const dice = await page.waitForSelector(`${vista} .tip.pinned:not([hidden]) .tip-release`, { timeout: T(15000) }).then((x) => x.textContent(), () => null);
+        if (dice?.replace(/[\u2068\u2069]/g, '') !== want) throw new Error(`${vista}: la ficha dice ${JSON.stringify(dice)}`);
+      }
+    } finally {
+      delete repo.tags;
+      await page.click('#view-2d');
+    }
   });
   await step(page, 'los coautores de un commit (ítem 307): la ficha los nombra en 2D y en 3D, sin el agente ni el correo, y @nombre lo encuentra', async () => {
     await page.evaluate(() => localStorage.removeItem('graphbranch:all'));

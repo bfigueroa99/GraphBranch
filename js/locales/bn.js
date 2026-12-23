@@ -267,6 +267,8 @@ GB.i18n.define('bn', {
   'tip.fromMerged': '<code>{name}</code> ব্রাঞ্চ থেকে, যেটি আগেই মার্জ হয়েছে (সেটি এখনও আছে)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'ট্যাগ:',
+  'tip.release': '<b>{tag}</b>-এ প্রকাশিত',
+  'tip.releaseNone': 'লোড করা কোনো ট্যাগে এটি নেই',
   'tip.envs': 'ডেপ্লয় করা হয়েছে:',
   'tip.prDraft': 'PR #{num} (খসড়া) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

@@ -1873,6 +1873,7 @@
     codespace: !EMBED && !HOST && tab === active && !allOn && GB.clone.codespace(tab.source, 'x') ? (name) => GB.clone.codespace(tab.source, name) : null,
     // copiar el enlace que abre el repo con ese commit a la vista (ítem 269): de un repo que otra persona puede abrir en la web
     linkTo: !EMBED && !HOST && tab === active && !allOn && commitLink(tab, '0') ? (sha) => commitLink(tab, sha) : null,
+    releasedIn: (sha) => GB.digest.releasedIn(tab.source.data, sha), // en qué versión salió un commit (ítem 324), con los tags cargados
     jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null
     // «Cargar más» en la ficha de una rama cuya historia quedó cortada (una consulta, solo al pulsarlo)
     hasMore: tab.source.loadMore && tab === active && !allOn ? (name) => historyCut(tab.source, name) : null,

@@ -162,6 +162,9 @@
     }
     const mk = ctx.refs?.get(c.sha);
     if (mk?.tags.length) rows.push(`<span class="tip-tags">${U.esc(tr('tip.tags'))} ${mk.tags.map((t) => `<code>${U.esc(t)}</code>`).join(' ')}</span>`);
+    // ítem 324: en qué versión salió, solo con la ficha abierta (recorre lo cargado); con un tag propio, ya lo dice la línea de arriba
+    const rel = pin && !mk?.tags.length ? ctx.releasedIn?.(c.sha) : null;
+    if (rel) rows.push(`<span class="tip-release">${rel.tag ? i18n.html('tip.release', { tag: U.truncate(rel.tag, 60) }) : U.esc(tr('tip.releaseNone'))}</span>`);
     if (mk?.envs.length) rows.push(`<span class="tip-envs">${U.esc(tr('tip.envs'))} ${mk.envs.map((e) => `<code>${U.esc(e)}</code>`).join(' ')}</span>`);
     const branch = branchName || heads[0];
     if (branch) {

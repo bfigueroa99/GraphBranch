@@ -267,6 +267,8 @@ GB.i18n.define('ca', {
   'tip.fromMerged': 'De la branca <code>{name}</code>, ja fusionada (encara existeix)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Etiquetes:',
+  'tip.release': 'Publicat a <b>{tag}</b>',
+  'tip.releaseNone': 'Cap etiqueta carregada no l\'inclou',
   'tip.envs': 'Desplegat a:',
   'tip.prDraft': 'PR #{num} (esborrany) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

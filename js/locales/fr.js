@@ -267,6 +267,8 @@ GB.i18n.define('fr', {
   'tip.fromMerged': 'Depuis la branche <code>{name}</code>, déjà fusionnée (elle existe toujours)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tags :',
+  'tip.release': 'Publié dans <b>{tag}</b>',
+  'tip.releaseNone': 'Aucun tag chargé ne l\'inclut',
   'tip.envs': 'Déployé sur :',
   'tip.prDraft': 'PR #{num} (brouillon) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

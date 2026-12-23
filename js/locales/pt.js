@@ -267,6 +267,8 @@ GB.i18n.define('pt', {
   'tip.fromMerged': 'Do branch <code>{name}</code>, já mesclado (ainda existe)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Tags:',
+  'tip.release': 'Publicado em <b>{tag}</b>',
+  'tip.releaseNone': 'Nenhuma tag carregada o inclui',
   'tip.envs': 'Implantado em:',
   'tip.prDraft': 'PR #{num} (rascunho) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

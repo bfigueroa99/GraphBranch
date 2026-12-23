@@ -267,6 +267,8 @@ GB.i18n.define('zh-Hans', {
   'tip.fromMerged': '来自分支 <code>{name}</code>，已合并（仍然存在）',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': '标签：',
+  'tip.release': '已在 <b>{tag}</b> 中发布',
+  'tip.releaseNone': '已加载的标签都不包含它',
   'tip.envs': '部署于：',
   'tip.prDraft': 'PR #{num}（草稿）→ <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

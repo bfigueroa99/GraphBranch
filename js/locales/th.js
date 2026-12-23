@@ -267,6 +267,8 @@ GB.i18n.define('th', {
   'tip.fromMerged': 'มาจาก branch <code>{name}</code> ที่ merge ไปแล้ว (ยังคงอยู่)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'แท็ก:',
+  'tip.release': 'เผยแพร่ใน <b>{tag}</b>',
+  'tip.releaseNone': 'ไม่มีแท็กที่โหลดไว้ซึ่งรวมคอมมิตนี้',
   'tip.envs': 'ปรับใช้ที่:',
   'tip.prDraft': 'PR #{num} (draft) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

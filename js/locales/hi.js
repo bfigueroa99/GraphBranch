@@ -267,6 +267,8 @@ GB.i18n.define('hi', {
   'tip.fromMerged': '<code>{name}</code> ब्रांच से, जो पहले ही मर्ज हो चुकी है (वह अब भी मौजूद है)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'टैग:',
+  'tip.release': '<b>{tag}</b> में जारी',
+  'tip.releaseNone': 'लोड किया गया कोई टैग इसे शामिल नहीं करता',
   'tip.envs': 'यहाँ तैनात:',
   'tip.prDraft': 'PR #{num} (ड्राफ़्ट) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

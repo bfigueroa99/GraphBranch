@@ -267,6 +267,8 @@ GB.i18n.define('ta', {
   'tip.fromMerged': '<code>{name}</code> கிளையிலிருந்து; அது ஏற்கெனவே மெர்ஜ் செய்யப்பட்டுவிட்டது (அது இன்னும் உள்ளது)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'குறிச்சொற்கள்:',
+  'tip.release': '<b>{tag}</b>-இல் வெளியிடப்பட்டது',
+  'tip.releaseNone': 'ஏற்றப்பட்ட எந்தக் குறிச்சொல்லிலும் இது இல்லை',
   'tip.envs': 'பயன்படுத்தப்பட்டது:',
   'tip.prDraft': 'PR #{num} (வரைவு) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

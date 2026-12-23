@@ -272,6 +272,8 @@ GB.i18n.define('uk', {
   'tip.fromMerged': 'З гілки <code>{name}</code>, яку вже злито (вона досі існує)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Теги:',
+  'tip.release': 'Вийшов у <b>{tag}</b>',
+  'tip.releaseNone': 'Жоден завантажений тег його не містить',
   'tip.envs': 'Розгорнуто в:',
   'tip.prDraft': 'PR #{num} (чернетка) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

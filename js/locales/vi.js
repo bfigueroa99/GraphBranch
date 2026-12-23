@@ -267,6 +267,8 @@ GB.i18n.define('vi', {
   'tip.fromMerged': 'Từ nhánh <code>{name}</code>, đã được merge (vẫn còn tồn tại)',
   'tip.pr': 'PR #{num} → <code>{base}</code>',
   'tip.tags': 'Thẻ:',
+  'tip.release': 'Đã phát hành trong <b>{tag}</b>',
+  'tip.releaseNone': 'Không thẻ nào đã tải chứa nó',
   'tip.envs': 'Đã triển khai ở:',
   'tip.prDraft': 'PR #{num} (nháp) → <code>{base}</code>',
   'tip.mr': 'MR !{num} → <code>{base}</code>',

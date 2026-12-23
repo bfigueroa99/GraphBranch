@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Los lenguajes y las descargas de un repo de Codeberg, en la salud (ítem 345) ([#600](https://github.com/bfigueroa99/GraphBranch/pull/600))
+- Por delante y por detrás de la rama por defecto en Codeberg, Bitbucket y Azure DevOps (ítem 344) ([#599](https://github.com/bfigueroa99/GraphBranch/pull/599))
+- Por delante y por detrás de la rama por defecto en GitLab (ítem 343) ([#598](https://github.com/bfigueroa99/GraphBranch/pull/598))
+- La etiqueta de la rama por defecto reserva en el 3D el ancho que ocupa ([#597](https://github.com/bfigueroa99/GraphBranch/pull/597))
 - Quién tocó un archivo y el filtro por ruta en Azure DevOps (ítem 342) ([#596](https://github.com/bfigueroa99/GraphBranch/pull/596))
 - Quién tocó un archivo y el filtro por ruta en Bitbucket, también el propio (ítem 341) ([#595](https://github.com/bfigueroa99/GraphBranch/pull/595))
 - Quién tocó un archivo y el filtro por ruta en GitLab (ítem 340) ([#594](https://github.com/bfigueroa99/GraphBranch/pull/594))

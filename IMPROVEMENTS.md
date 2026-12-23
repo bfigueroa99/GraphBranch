@@ -458,8 +458,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
 
-- Ideas menores de la auditoría de la iteración 6: las marcas
-  de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 4. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
@@ -467,21 +465,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 479 · Mantenimiento · Accesibilidad
-
-- **Arreglo: el grafo 2D dice qué es al recibir el foco**. Su contenedor recibía el foco sin rol ni nombre: un lector de pantalla no decía dónde se estaba. Ahora los lleva, también al cambiar de idioma, y las tarjetas del mosaico dicen el nombre del repo.
-- **Reproducción:** el paso «el grafo 2D, que recibe el foco del teclado, tiene rol y nombre» del smoke, sin el cambio → falla.
-- **Hallazgos:** 1 nuevo, arreglado.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "aria role focus" → descartada: bfigueroa99/skillsf99@accessibility-review (ya está en el repo: se siguió su parte de nombre y rol)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `accessibility` (nombre, rol y valor (WCAG 4.1.2) en un elemento enfocable; sin lector de pantalla de verdad)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
-- Reclamo: loop/479, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1362 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 480, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
 
 ### 2026-12-23 · Iteración 480 · Expansión · Datos
 
@@ -588,3 +571,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1372 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 487, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 487 · Mantenimiento · Accesibilidad
+
+- **Arreglo: la marca de la brújula del vuelo 3D con el foco no se quita al girar**. Al girar, la marca que salía de vista se borraba aunque tuviera el foco del teclado, y el foco volvía al principio de la página. Ahora se queda hasta que lo suelta.
+- **Reproducción:** `node --test tools/valle.test.mjs` sin el cambio → «la marca con el foco del teclado no se quita al girar» falla.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "keyboard focus loss" → descartada: bfigueroa99/skillsf99@accessibility-review (ya está en el repo: se siguió su parte de teclado)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `accessibility-engineering` (el recorrido con teclado: el foco nunca queda en un elemento borrado); se saltó `click-path-audit` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba Seguridad; se toma Accesibilidad, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/487, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1373 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 488, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)

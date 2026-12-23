@@ -179,6 +179,26 @@
     const top = [...tools].sort((x, y) => y[1] - x[1]).slice(0, TOOLS_SHOWN).map(([name, count]) => ({ name, count }));
     return { state: 'ok', ...n, tools: top, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Alertas de secretos expuestos (ítem 297): una página de `/secret-scanning/alerts?state=open`. La consulta lleva siempre
+      `hide_secret=true`, y de la respuesta quedan solo cifras: cuántas hay, cuántas siguen funcionando según GitHub
+      (`validity`) y hasta SECRET_TYPES_SHOWN clases de secreto, la de más alertas primero. Ni el secreto (un GitHub
+      Enterprise viejo no conoce ese parámetro y lo mandaría), ni el archivo, ni quién lo subió se copian. */
+  const SECRET_TYPES_SHOWN = 5;
+  const secretsOf = (body, headers) => {
+    if (!Array.isArray(body)) return null;
+    const types = new Map();
+    let total = 0, active = 0;
+    for (const a of body.slice(0, ALERTS_PAGE)) {
+      if (a?.state !== 'open') continue;
+      total++;
+      if (a.validity === 'active') active++;
+      const said = [a.secret_type_display_name, a.secret_type].find((x) => typeof x === 'string' && x.trim()) || '';
+      const type = oneLine(said.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''), 60);
+      if (type) types.set(type, (types.get(type) || 0) + 1);
+    }
+    const top = [...types].sort((x, y) => y[1] - x[1]).slice(0, SECRET_TYPES_SHOWN).map(([name, count]) => ({ name, count }));
+    return { state: 'ok', total, active, types: top, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
+  };
   /** Hitos de GitHub (ítem 236): una página de `/milestones?state=open`, ordenada por fecha de vencimiento. La salud muestra
       hasta MILESTONES_SHOWN, el de fecha más cercana primero. */
   const MILESTONES_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -1112,6 +1132,12 @@
         repo sin análisis responde 404 «no analysis found» (o 403, si no tiene la función): queda como `none`. */
     syncCodeScanning() {
       return this.syncAlerts('codeScanning', `/code-scanning/alerts?state=open&per_page=${ALERTS_PAGE}`, codeScanningOf, /no analysis found|must be enabled|not enabled/i);
+    }
+
+    /** Las alertas de secretos expuestos abiertas (ítem 297, `data.secrets`): igual, con el permiso «Secret scanning alerts» (o
+        `security_events`). Solo las ve quien administra el repo; con la función apagada responde 404 y lo dice: `none`. */
+    syncSecrets() {
+      return this.syncAlerts('secrets', `/secret-scanning/alerts?state=open&hide_secret=true&per_page=${ALERTS_PAGE}`, secretsOf, /secret scanning is disabled|must be enabled|not enabled/i);
     }
 
     /** Lo común de las alertas de seguridad: `key`, dónde quedan en `data`; `of`, de una página a sus cifras; `off`, lo que

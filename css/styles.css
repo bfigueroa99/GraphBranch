@@ -5879,6 +5879,7 @@ a.hl-row:focus-visible {
 .hl-line {
   position: relative;
   margin: 0;
+  overflow-wrap: anywhere; /* el nombre de una herramienta o de una clase de secreto puede ser una sola palabra larga */
   color: var(--ink-3);
 }
 .hl-weekly-head {

@@ -993,6 +993,11 @@ GB.i18n.define('fa', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'خلاصهٔ هفته',
   'digest.help': '۷ روز گذشته، از آنچه پیش‌تر بارگذاری شده است. به‌صورت Markdown کپی کنید یا در فایل ذخیره کنید.',
+  'digest.span': 'بازهٔ خلاصه',
+  'digest.titleAny': 'خلاصهٔ فعالیت',
+  'digest.helpAny': 'بازه‌ای که انتخاب می‌کنید، از آنچه تاکنون بارگذاری شده است. به‌صورت Markdown کپی یا به‌صورت پرونده ذخیره کنید.',
+  'digest.short': 'ممکن است موارد پیش از {date} نباشد: بارگذاری نشده بود.',
+  'digest.headAny': 'خلاصهٔ فعالیت · {repo}',
   'digest.copy': 'کپی Markdown',
   'digest.save': 'ذخیرهٔ .md',
   'digest.png': 'ذخیرهٔ .png',

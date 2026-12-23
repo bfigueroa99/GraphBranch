@@ -950,6 +950,11 @@ GB.i18n.define('fi', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Viikon yhteenveto',
   'digest.help': 'Viimeiset 7 päivää jo ladatun perusteella. Kopioi Markdownina tai tallenna tiedostona.',
+  'digest.span': 'Yhteenvedon jakso',
+  'digest.titleAny': 'Toiminnan yhteenveto',
+  'digest.helpAny': 'Valitsemasi jakso jo ladatuista tiedoista. Kopioi se Markdownina tai tallenna tiedostona.',
+  'digest.short': 'Aiempi kuin {date} voi puuttua: sitä ei ollut ladattu.',
+  'digest.headAny': 'Toiminnan yhteenveto · {repo}',
   'digest.copy': 'Kopioi Markdown',
   'digest.save': 'Tallenna .md',
   'digest.png': 'Tallenna .png',

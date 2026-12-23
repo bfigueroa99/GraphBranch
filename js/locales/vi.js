@@ -950,6 +950,11 @@ GB.i18n.define('vi', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Tổng kết tuần',
   'digest.help': '7 ngày qua, từ dữ liệu đã tải. Sao chép dưới dạng Markdown hoặc lưu thành tệp.',
+  'digest.span': 'Khoảng thời gian của bản tóm tắt',
+  'digest.titleAny': 'Tóm tắt hoạt động',
+  'digest.helpAny': 'Khoảng thời gian bạn chọn, từ những gì đã tải. Sao chép dưới dạng Markdown hoặc lưu thành tệp.',
+  'digest.short': 'Những gì trước {date} có thể bị thiếu: chưa được tải.',
+  'digest.headAny': 'Tóm tắt hoạt động · {repo}',
   'digest.copy': 'Sao chép Markdown',
   'digest.save': 'Lưu .md',
   'digest.png': 'Lưu .png',

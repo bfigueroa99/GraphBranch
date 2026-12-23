@@ -1049,6 +1049,11 @@ GB.i18n.define('ar', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'ملخص الأسبوع',
   'digest.help': 'آخر 7 أيام، مما تم تحميله بالفعل. انسخه بصيغة Markdown أو احفظه كملف.',
+  'digest.span': 'فترة الملخص',
+  'digest.titleAny': 'ملخص النشاط',
+  'digest.helpAny': 'الفترة التي تختارها، مما هو محمّل بالفعل. انسخه بصيغة Markdown أو احفظه كملف.',
+  'digest.short': 'قد ينقص ما قبل {date}: لم يكن محمّلًا.',
+  'digest.headAny': 'ملخص النشاط · {repo}',
   'digest.copy': 'نسخ Markdown',
   'digest.save': 'حفظ .md',
   'digest.png': 'حفظ .png',

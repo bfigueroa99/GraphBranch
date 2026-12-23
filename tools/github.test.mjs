@@ -2390,6 +2390,20 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   assert.equal(await src.syncDownloads(), false, 'una fuente que hereda de esta no lo pide');
 });
 
+/* El resumen de 14 o 30 días (ítem 294) avisa desde cuándo están los eventos: solo si la página llegó llena. */
+test('los eventos: con la página llena, la fecha del más viejo queda para el resumen; con una a medias, no falta nada', async () => {
+  const cargado = async (n) => {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    gh.events = Array.from({ length: n }, (_, i) => ({ id: String(9000 - i), type: 'WatchEvent', actor: { login: 'ana' }, created_at: new Date(Date.UTC(2026, 0, 20) - i * 36e5).toISOString(), payload: { action: 'started' } }));
+    const { src } = connect(gh);
+    await src.cycle();
+    return src.data.eventsFrom;
+  };
+  assert.equal(await cargado(50), Date.UTC(2026, 0, 20) - 49 * 36e5);
+  assert.equal(await cargado(49), null);
+});
+
 /* Visitas y clones (ítem 288): /traffic, al abrir la salud y con un token que pueda leerlo. */
 test('visitas y clones (ítem 288): la suma, los únicos y cada día de los últimos 14, con los que GitHub no manda en cero, y de dónde llegan', async () => {
   const gh = fakeGitHub();

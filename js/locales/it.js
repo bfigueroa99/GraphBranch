@@ -951,6 +951,11 @@ GB.i18n.define('it', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Riepilogo della settimana',
   'digest.help': 'Gli ultimi 7 giorni, da ciò che è già caricato. Copialo come Markdown o salvalo come file.',
+  'digest.span': 'Periodo del riepilogo',
+  'digest.titleAny': 'Riepilogo dell\'attività',
+  'digest.helpAny': 'Il periodo scelto, con ciò che è già caricato. Copialo come Markdown o salvalo come file.',
+  'digest.short': 'Può mancare ciò che precede il {date}: non era caricato.',
+  'digest.headAny': 'Riepilogo dell\'attività · {repo}',
   'digest.copy': 'Copia Markdown',
   'digest.save': 'Salva .md',
   'digest.png': 'Salva .png',

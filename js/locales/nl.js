@@ -951,6 +951,11 @@ GB.i18n.define('nl', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Weekoverzicht',
   'digest.help': 'De afgelopen 7 dagen, uit wat al is geladen. Kopieer het als Markdown of bewaar het als bestand.',
+  'digest.span': 'Periode van het overzicht',
+  'digest.titleAny': 'Overzicht van de activiteit',
+  'digest.helpAny': 'De gekozen periode, met wat al geladen is. Kopieer het als Markdown of sla het op als bestand.',
+  'digest.short': 'Wat vóór {date} gebeurde, kan ontbreken: het was niet geladen.',
+  'digest.headAny': 'Overzicht van de activiteit · {repo}',
   'digest.copy': 'Markdown kopiëren',
   'digest.save': '.md opslaan',
   'digest.png': '.png opslaan',

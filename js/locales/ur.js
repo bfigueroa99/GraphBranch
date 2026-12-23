@@ -993,6 +993,11 @@ GB.i18n.define('ur', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'ہفتے کا خلاصہ',
   'digest.help': 'پچھلے 7 دن، پہلے سے لوڈ شدہ ڈیٹا سے۔ Markdown کے طور پر کاپی کریں یا فائل میں محفوظ کریں۔',
+  'digest.span': 'خلاصے کی مدت',
+  'digest.titleAny': 'سرگرمی کا خلاصہ',
+  'digest.helpAny': 'آپ کی منتخب کردہ مدت، پہلے سے لوڈ شدہ مواد سے۔ اسے Markdown کے طور پر کاپی کریں یا فائل کے طور پر محفوظ کریں۔',
+  'digest.short': '{date} سے پہلے کی چیزیں رہ گئی ہوں گی: وہ لوڈ نہیں تھیں۔',
+  'digest.headAny': 'سرگرمی کا خلاصہ · {repo}',
   'digest.copy': 'Markdown کاپی کریں',
   'digest.save': '.md محفوظ کریں',
   'digest.png': '.png محفوظ کریں',

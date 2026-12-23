@@ -28,6 +28,12 @@ window.GB = window.GB || {};
 
   /* fechas, números y tiempos relativos según el idioma activo (ver i18n.js) */
   U.timeAgo = (ms, now) => GB.i18n.timeAgo(ms, now);
+  /** La fecha del evento más viejo de una página que llegó llena (puede haber más atrás), o null si llegó entera. */
+  U.fullPageFrom = (list, size) => {
+    if (!Array.isArray(list) || list.length < size) return null;
+    const times = list.map((e) => Date.parse(e?.created_at)).filter(Boolean);
+    return times.length ? Math.min(...times) : null;
+  };
   U.fmtDate = (ms) => GB.i18n.fmtDate(ms);
   U.fmtDateTime = (ms) => GB.i18n.fmtDateTime(ms);
   U.fmtNum = (n) => GB.i18n.fmtNum(n);

@@ -950,6 +950,11 @@ GB.i18n.define('hi', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'सप्ताह का सारांश',
   'digest.help': 'पिछले 7 दिन, पहले से लोड किए गए डेटा से। Markdown के रूप में कॉपी करें या फ़ाइल में सहेजें।',
+  'digest.span': 'सारांश की अवधि',
+  'digest.titleAny': 'गतिविधि का सारांश',
+  'digest.helpAny': 'आपकी चुनी हुई अवधि, जो पहले से लोड है उसी से। इसे Markdown के रूप में कॉपी करें या फ़ाइल के रूप में सहेजें।',
+  'digest.short': '{date} से पहले की चीज़ें छूटी हो सकती हैं: वे लोड नहीं थीं।',
+  'digest.headAny': 'गतिविधि का सारांश · {repo}',
   'digest.copy': 'Markdown कॉपी करें',
   'digest.save': '.md सहेजें',
   'digest.png': '.png सहेजें',

@@ -950,6 +950,11 @@ GB.i18n.define('hu', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Heti összefoglaló',
   'digest.help': 'Az elmúlt 7 nap, a már betöltött adatokból. Másold Markdownként, vagy mentsd fájlba.',
+  'digest.span': 'Az összefoglaló időszaka',
+  'digest.titleAny': 'Tevékenység összefoglalója',
+  'digest.helpAny': 'A választott időszak a már betöltött adatokból. Másold ki Markdownként, vagy mentsd fájlba.',
+  'digest.short': 'A(z) {date} előtti dolgok hiányozhatnak: nem voltak betöltve.',
+  'digest.headAny': 'Tevékenység összefoglalója · {repo}',
   'digest.copy': 'Markdown másolása',
   'digest.save': '.md mentése',
   'digest.png': '.png mentése',

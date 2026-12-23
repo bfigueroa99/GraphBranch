@@ -950,6 +950,11 @@ GB.i18n.define('zh-Hant', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': '本週摘要',
   'digest.help': '根據已載入的資料,最近 7 天的情況。可複製為 Markdown,或儲存為檔案。',
+  'digest.span': '摘要期間',
+  'digest.titleAny': '活動摘要',
+  'digest.helpAny': '所選期間的內容，來自已載入的資料。可複製為 Markdown 或儲存為檔案。',
+  'digest.short': '{date} 之前的內容可能缺少：尚未載入。',
+  'digest.headAny': '活動摘要 · {repo}',
   'digest.copy': '複製 Markdown',
   'digest.save': '儲存 .md',
   'digest.png': '儲存 .png',

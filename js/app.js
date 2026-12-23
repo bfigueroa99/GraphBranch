@@ -2756,7 +2756,7 @@
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-cmp"><h3>${U.esc(t('cmp.title'))}</h3><p class="hl-none">${U.esc(t('cmp.help'))}</p><div class="sr-row"><select id="cmp-a" aria-label="${U.esc(t('cmp.a'))}"></select><select id="cmp-b" aria-label="${U.esc(t('cmp.b'))}"></select></div><button type="button" class="btn btn-ghost" id="cmp-go">${U.esc(t('cmp.go'))}</button><div id="cmp-out" role="status" aria-live="polite"></div></section>` +
-      `<section class="hl-sec" id="hl-digest"><h3>${U.esc(t('digest.title'))}</h3><p class="hl-none">${U.esc(t('digest.help'))}</p><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(t('digest.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
+      `<section class="hl-sec" id="hl-digest"><h3>${U.esc(digestTitle())}</h3><p class="hl-none">${U.esc(t(digestDays === 7 ? 'digest.help' : 'digest.helpAny'))}</p><div class="sr-row"><select id="digest-days" aria-label="${U.esc(t('digest.span'))}">${DIGEST_SPANS.map((n) => `<option value="${n}"${n === digestDays ? ' selected' : ''}>${U.esc(i18n.fmtDays(n))}</option>`).join('')}</select></div><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(digestTitle())}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-notes"><h3>${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
       orgDigestHtml() +
       `<div class="hl-stats">${stat(t('health.merges7'), h.pace.merges7)}${stat(t('health.merges30'), h.pace.merges30)}${stat(t('health.releases30'), h.pace.releases30)}</div>`;
@@ -2766,6 +2766,12 @@
       renderHealth();
       if (showForks) syncHealthForks();
       $('#hl-forks-toggle').focus();
+    });
+    $('#digest-days').addEventListener('change', (e) => {
+      digestDays = Number(e.target.value);
+      U.store.set('digest-days', digestDays);
+      renderHealth();
+      $('#digest-days').focus();
     });
     $('#hl-forks-stars')?.addEventListener('change', (e) => {
       forksByStars = e.target.checked;
@@ -2974,7 +2980,7 @@
 
   /** Copiar y guardar un resumen como Markdown o como imagen: `id` es el prefijo de sus elementos y
       `image()` arma el canvas de la imagen. */
-  function wireDigest(id, text, name, image, kind = 'semana') {
+  function wireDigest(id, text, name, image, kind = 'semana') { // `kind`: la parte del nombre del archivo que dice qué es
     const out = $(`#${id}-out`);
     $(`#${id}-md`).textContent = text;
     $(`#${id}-copy`).addEventListener('click', async () => {
@@ -2993,25 +2999,29 @@
     $(`#${id}-png`)?.addEventListener('click', () => {
       image().toBlob((b) => {
         if (!b) return;
-        GB.snapshot.download(b, GB.snapshot.fileName(name, { kind: 'semana' }));
+        GB.snapshot.download(b, GB.snapshot.fileName(name, { kind }));
       }, 'image/png');
     });
   }
 
   // colores fijos: la imagen es para compartir y se ve igual con cualquier tema de la página
   const DIGEST_COLORS = { bg: '#0e1514', fg: '#e6efed', dim: '#93a5a1', accent: '#4ade80' };
-  const digestLabels = () => {
+  // cuántos días cubre el resumen de un repo (ítem 294): se elige en el panel y se recuerda; el de una organización es siempre de la semana
+  const DIGEST_SPANS = [7, 14, 30];
+  let digestDays = DIGEST_SPANS.includes(U.store.get('digest-days', 7)) ? U.store.get('digest-days', 7) : 7;
+  const digestTitle = () => t(digestDays === 7 ? 'digest.title' : 'digest.titleAny');
+  const digestLabels = (days = 7) => {
     const label = (k) => t('digest.' + k);
-    return { head: label('head'), commits: label('commits'), perday: label('perday'), newcomers: label('newcomers'), newbranches: label('newbranches'), newstars: label('newstars'), newforks: label('newforks'), merged: label('merged'), mergers: label('mergers'), opened: label('opened'), openers: label('openers'), closed: label('closed'), closers: label('closers'), dropped: label('dropped'), releases: label('releases'), tags: label('tags'), people: label('people'), branch: label('branch') };
+    return { head: label(days === 7 ? 'head' : 'headAny'), short: label('short'), commits: label('commits'), perday: label('perday'), newcomers: label('newcomers'), newbranches: label('newbranches'), newstars: label('newstars'), newforks: label('newforks'), merged: label('merged'), mergers: label('mergers'), opened: label('opened'), openers: label('openers'), closed: label('closed'), closers: label('closers'), dropped: label('dropped'), releases: label('releases'), tags: label('tags'), people: label('people'), branch: label('branch') };
   };
 
-  /** El resumen de la semana (js/digest.js): se arma con lo ya cargado, se copia o se baja como .md. */
+  /** El resumen de la semana, o de los días elegidos (js/digest.js): se arma con lo ya cargado, se copia o se baja como .md. */
   function setupDigest(data, acts) {
-    const d = GB.digest.compute(data, acts, Date.now(), 7, GB.i18n.text);
+    const d = GB.digest.compute(data, acts, Date.now(), digestDays, GB.i18n.text);
     const repoName = active?.demo ? 'demo' : active?.key || data.repo.name || '';
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
-    wireDigest('digest', GB.digest.toMarkdown(d, repoName, digestLabels(), GB.i18n.fmtDate, t('health.none')), repoName, () =>
-      GB.digest.toCanvas(document, d, repoName, digestLabels(), GB.i18n.fmtDate, t('health.none'), DIGEST_COLORS, rtl));
+    wireDigest('digest', GB.digest.toMarkdown(d, repoName, digestLabels(digestDays), GB.i18n.fmtDate, t('health.none')), repoName, () =>
+      GB.digest.toCanvas(document, d, repoName, digestLabels(digestDays), GB.i18n.fmtDate, t('health.none'), DIGEST_COLORS, rtl), digestDays === 7 ? 'semana' : `${digestDays}-dias`);
   }
 
   /** El borrador de notas de la versión (js/digest.js): los PRs fusionados en la rama por defecto desde su último

@@ -966,6 +966,11 @@ GB.i18n.define('uk', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Підсумки тижня',
   'digest.help': 'Останні 7 днів за вже завантаженими даними. Скопіюйте як Markdown або збережіть у файл.',
+  'digest.span': 'Період підсумку',
+  'digest.titleAny': 'Підсумок активності',
+  'digest.helpAny': 'Вибраний період за вже завантаженими даними. Скопіюйте як Markdown або збережіть у файл.',
+  'digest.short': 'Того, що було до {date}, може бракувати: воно не завантажене.',
+  'digest.headAny': 'Підсумок активності · {repo}',
   'digest.copy': 'Копіювати Markdown',
   'digest.save': 'Зберегти .md',
   'digest.png': 'Зберегти .png',

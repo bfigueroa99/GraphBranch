@@ -951,6 +951,11 @@ GB.i18n.define('de', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Wochenrückblick',
   'digest.help': 'Die letzten 7 Tage, aus den bereits geladenen Daten. Als Markdown kopieren oder als Datei speichern.',
+  'digest.span': 'Zeitraum der Zusammenfassung',
+  'digest.titleAny': 'Zusammenfassung der Aktivität',
+  'digest.helpAny': 'Der gewählte Zeitraum, aus dem bereits Geladenen. Als Markdown kopieren oder als Datei speichern.',
+  'digest.short': 'Was vor dem {date} liegt, kann fehlen: Es war nicht geladen.',
+  'digest.headAny': 'Zusammenfassung der Aktivität · {repo}',
   'digest.copy': 'Markdown kopieren',
   'digest.save': '.md speichern',
   'digest.png': '.png speichern',

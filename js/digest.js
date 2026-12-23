@@ -1,4 +1,4 @@
-/* GraphBranch — resumen de la semana: lo que pasó en los últimos 7 días, con lo ya cargado.
+/* GraphBranch — resumen de la semana, o de los últimos 14 o 30 días (ítem 294): lo que pasó, con lo ya cargado.
    Commits, autores nuevos, estrellas y forks nuevos, pull requests fusionados (y quién los fusionó) y abiertos (y quién abrió más), issues cerrados (y quién cerró más), releases, quién aportó y la rama más activa. No hace ninguna
    consulta; sale como Markdown para copiar o guardar. Lo que no llegó a cargarse no cuenta: es un
    resumen de lo visible, no del repo entero. */
@@ -27,6 +27,22 @@
       else if (d <= since) before.add(who);
     }
     return { people, before };
+  }
+
+  /** Desde cuándo está cargado todo, si no llega a `since` (ítem 294), o null: la fecha del commit donde la historia de la rama
+      por defecto queda cortada (siguiendo el primer padre) o la del evento más viejo que trajo la fuente cuando su página
+      llegó llena (`data.eventsFrom`: hay más atrás que no se pidieron), la más nueva de las dos. */
+  function loadedFrom(data, since) {
+    let from = data.eventsFrom || 0;
+    const seen = new Set();
+    let c = data.commits.get(data.branches.get(data.repo?.defaultBranch)?.sha);
+    while (c && !seen.has(c.sha)) {
+      seen.add(c.sha);
+      const parent = c.parents?.[0];
+      if (parent && !data.commits.has(parent)) from = Math.max(from, at(c.date));
+      c = data.commits.get(parent);
+    }
+    return from > since ? from : null;
   }
 
   /** `data`: el estado del repo; `acts`: su actividad ya cargada; `text`: pasa a texto los títulos que
@@ -183,6 +199,7 @@
       since,
       now,
       days,
+      from: loadedFrom(data, since),
       commits: week.size,
       perDay,
       newBranches: bornNames.size, // ramas creadas en la semana, de las actividades ya cargadas
@@ -209,7 +226,7 @@
   /** Markdown del resumen. `t`: las etiquetas ya traducidas { head, commits, perday, newstars, newforks, merged, mergers, closed, closers, releases, tags, people,
       branch }; `none`: el texto de «nada»; `fmtDate`: cómo escribir un día. */
   function toMarkdown(d, repo, t, fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10), none = '—') {
-    const out = [`# ${md(t.head.replace('{repo}', repo))}`, '', `${fmtDate(d.since)} – ${fmtDate(d.now)}`, '', `- ${t.commits.replace('{n}', d.commits)}`];
+    const out = [`# ${md(t.head.replace('{repo}', repo))}`, '', `${fmtDate(d.since)} – ${fmtDate(d.now)}`, ...(d.from && t.short ? ['', `> ${t.short.replace('{date}', fmtDate(d.from))}`] : []), '', `- ${t.commits.replace('{n}', d.commits)}`];
     if (d.commits && t.perday) out.push(`- ${t.perday.replace('{n}', d.perDay.join(' · '))}`);
     if (d.newcomers && t.newcomers) out.push(`- ${t.newcomers.replace('{n}', d.newcomers)}`);
     if (d.newBranches && t.newbranches) out.push(`- ${t.newbranches.replace('{n}', d.newBranches)}`);
@@ -303,14 +320,28 @@
     return out.join('\n') + '\n';
   }
 
+  /** `s` en líneas de hasta `max` caracteres, partidas en los espacios; una palabra más larga (o un texto sin espacios) se corta. */
+  function wrap(s, max = 70) {
+    const out = [''];
+    for (let w of s.split(' ')) {
+      if (out.at(-1) && out.at(-1).length + 1 + w.length <= max) out.push(`${out.pop()} ${w}`);
+      else {
+        for (; w.length > max; w = w.slice(max)) out.push(w.slice(0, max));
+        out.push(w);
+      }
+    }
+    return out.filter(Boolean);
+  }
+
   /** Las líneas de la imagen del resumen: { text, kind } con kind 'title' | 'sub' | 'head' | 'row'.
       Cada texto va recortado para caber en el ancho de la imagen. */
   function imageLines(d, repo, t, fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10), none = '—') {
     const flat = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
     const cut = (s) => (s.length > 70 ? s.slice(0, 69) + '…' : s);
     const L = [{ text: cut(flat(t.head.replace('{repo}', repo))), kind: 'title' }, { text: `${fmtDate(d.since)} – ${fmtDate(d.now)}`, kind: 'sub' }];
+    if (d.from && t.short) for (const text of wrap(t.short.replace('{date}', fmtDate(d.from)))) L.push({ text, kind: 'sub' });
     L.push({ text: t.commits.replace('{n}', d.commits), kind: 'head' });
-    if (d.commits && t.perday) L.push({ text: cut(t.perday.replace('{n}', d.perDay.join(' · '))), kind: 'row' });
+    if (d.commits && t.perday) for (const text of wrap(t.perday.replace('{n}', d.perDay.join(' · ')))) L.push({ text, kind: 'row' }); // 30 días no caben en una línea
     if (d.newcomers && t.newcomers) L.push({ text: cut(t.newcomers.replace('{n}', d.newcomers)), kind: 'row' });
     if (d.newBranches && t.newbranches) L.push({ text: cut(t.newbranches.replace('{n}', d.newBranches)), kind: 'row' });
     if (d.newStars && t.newstars) L.push({ text: cut(t.newstars.replace('{n}', d.newStars)), kind: 'row' });

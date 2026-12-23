@@ -956,6 +956,11 @@ GB.i18n.define('en', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Week summary',
   'digest.help': 'The last 7 days, from what is already loaded. Copy it as Markdown or save it as a file.',
+  'digest.span': 'Summary period',
+  'digest.titleAny': 'Activity summary',
+  'digest.helpAny': 'The period you pick, from what is already loaded. Copy it as Markdown or save it as a file.',
+  'digest.short': 'Anything before {date} may be missing: it was not loaded.',
+  'digest.headAny': 'Activity summary · {repo}',
   'digest.copy': 'Copy Markdown',
   'digest.save': 'Save .md',
   'digest.png': 'Save .png',

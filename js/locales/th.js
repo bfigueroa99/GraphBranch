@@ -951,6 +951,11 @@ GB.i18n.define('th', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'สรุปประจำสัปดาห์',
   'digest.help': '7 วันที่ผ่านมา จากข้อมูลที่โหลดไว้แล้ว คัดลอกเป็น Markdown หรือบันทึกเป็นไฟล์',
+  'digest.span': 'ช่วงเวลาของสรุป',
+  'digest.titleAny': 'สรุปกิจกรรม',
+  'digest.helpAny': 'ช่วงเวลาที่คุณเลือก จากข้อมูลที่โหลดไว้แล้ว คัดลอกเป็น Markdown หรือบันทึกเป็นไฟล์',
+  'digest.short': 'สิ่งที่เกิดก่อน {date} อาจขาดหายไป เพราะยังไม่ได้โหลด',
+  'digest.headAny': 'สรุปกิจกรรม · {repo}',
   'digest.copy': 'คัดลอก Markdown',
   'digest.save': 'บันทึก .md',
   'digest.png': 'บันทึก .png',

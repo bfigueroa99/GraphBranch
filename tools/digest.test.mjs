@@ -855,3 +855,38 @@ test('notas de la versión por secciones (ítem 257): con Conventional Commits, 
   const hostile = releaseNotes(data(['feat: hola @todos']), []);
   assert.match(toMarkdownNotes(hostile, 'o/r', T), /hola @\u200btodos/);
 });
+
+test('el resumen de 14 o 30 días (ítem 294): suma lo de esos días y dice desde cuándo está todo cargado', () => {
+  const con = (over = {}) => ({ ...repo(), repo: { defaultBranch: 'main' }, ...over });
+  const semana = compute(con(), acts, NOW, 7);
+  const mes = compute(con(), acts, NOW, 30);
+  assert.equal(mes.perDay.length, 30);
+  assert.equal(mes.perDay.reduce((a, b) => a + b, 0), mes.commits);
+  assert.ok(mes.merged.total >= semana.merged.total);
+  assert.equal(mes.from, null, 'la historia llega entera y los eventos también: sin aviso, aunque la actividad sea reciente');
+  // la página de eventos llegó llena y el más viejo es de hace 12 días: lo de antes puede faltar
+  assert.equal(compute(con({ eventsFrom: ago(12) }), acts, NOW, 30).from, ago(12));
+  assert.equal(compute(con({ eventsFrom: ago(12) }), acts, NOW, 7).from, null, 'cubre la semana');
+  // también en un repo nuevo, con su primer commit dentro del período
+  const nuevo = con({ eventsFrom: ago(2) });
+  nuevo.commits.get('b').parents = [];
+  assert.equal(compute(nuevo, acts, NOW, 30).from, ago(2));
+  // la historia de la rama por defecto quedó cortada: el padre de «b» no llegó
+  const cortada = con({ eventsFrom: ago(50) });
+  cortada.commits.delete('a');
+  assert.equal(compute(cortada, acts, NOW, 30).from, ago(6));
+  assert.equal(compute(repo(), acts, NOW, 30).from, null, 'sin saber cuál es la rama por defecto no dice nada');
+  // en el Markdown y en la imagen, entero: el aviso y los 30 días, en las líneas que hagan falta
+  const texto = 'Puede faltar lo de antes del {date}: no estaba cargado, y esta frase es más larga que una línea de la imagen.';
+  const labels = { head: 'Resumen · {repo}', commits: 'Commits: {n}', perday: 'Commits por día: {n}', merged: 'M', releases: 'R', people: 'P', branch: 'B', short: texto };
+  const d = compute(cortada, acts, NOW, 30);
+  assert.match(toMarkdown(d, 'o/r', labels), /\n\n> Puede faltar lo de antes del 2026-10-08: .*\.\n\n- Commits: /);
+  const L = [...imageLines(d, 'o/r', labels)];
+  assert.ok(L.every((l) => l.text.length <= 70));
+  const todo = L.map((l) => l.text).join(' ');
+  assert.ok(todo.includes(texto.replace('{date}', '2026-10-08')), todo);
+  assert.ok(todo.includes(`Commits por día: ${d.perDay.join(' · ')}`), todo);
+  // un texto sin espacios también se parte
+  assert.deepEqual([...imageLines(d, 'o/r', { ...labels, short: '文'.repeat(150) })].filter((l) => l.kind === 'sub').slice(1).map((l) => l.text.length), [70, 70, 10]);
+  assert.doesNotMatch(toMarkdown(mes, 'o/r', labels), /Puede faltar/);
+});

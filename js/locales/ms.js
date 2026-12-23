@@ -950,6 +950,11 @@ GB.i18n.define('ms', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Ringkasan minggu ini',
   'digest.help': '7 hari lepas, daripada data yang sudah dimuatkan. Salin sebagai Markdown atau simpan sebagai fail.',
+  'digest.span': 'Tempoh ringkasan',
+  'digest.titleAny': 'Ringkasan aktiviti',
+  'digest.helpAny': 'Tempoh yang dipilih, daripada yang sudah dimuatkan. Salin sebagai Markdown atau simpan sebagai fail.',
+  'digest.short': 'Yang sebelum {date} mungkin tiada: ia belum dimuatkan.',
+  'digest.headAny': 'Ringkasan aktiviti · {repo}',
   'digest.copy': 'Salin Markdown',
   'digest.save': 'Simpan .md',
   'digest.png': 'Simpan .png',

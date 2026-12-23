@@ -958,6 +958,11 @@ GB.i18n.define('ro', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Rezumatul săptămânii',
   'digest.help': 'Ultimele 7 zile, din ce este deja încărcat. Copiază-l ca Markdown sau salvează-l ca fișier.',
+  'digest.span': 'Perioada rezumatului',
+  'digest.titleAny': 'Rezumatul activității',
+  'digest.helpAny': 'Perioada aleasă, din ce este deja încărcat. Copiază-l ca Markdown sau salvează-l ca fișier.',
+  'digest.short': 'Poate lipsi ce a fost înainte de {date}: nu era încărcat.',
+  'digest.headAny': 'Rezumatul activității · {repo}',
   'digest.copy': 'Copiază Markdown',
   'digest.save': 'Salvează .md',
   'digest.png': 'Salvează .png',

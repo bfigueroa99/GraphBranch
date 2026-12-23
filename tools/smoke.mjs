@@ -1175,6 +1175,16 @@ if (seccion('Escritorio (1280×800)'))
     const pngPath = await png.path();
     const head = pngPath ? readFileSync(pngPath).subarray(0, 8).toString('hex') : '';
     if (head !== '89504e470d0a1a0a') throw new Error('la imagen del resumen no es un PNG: ' + head);
+    // el resumen de 14 o 30 días (ítem 294): se elige en el panel, cambia el título, los días y el nombre del archivo, y se recuerda
+    const resumen = () => page.evaluate(() => ({ h3: document.querySelector('#hl-digest h3').textContent, md: document.querySelector('#digest-md').textContent, foco: document.activeElement?.id, guardado: localStorage.getItem('graphbranch:digest-days') }));
+    const [semana, titulos] = [await resumen(), await page.evaluate(() => ['digest.title', 'digest.titleAny'].map((k) => GB.i18n.t(k)))];
+    await page.selectOption('#digest-days', '30');
+    const mes = await resumen();
+    if (semana.h3 !== titulos[0] || mes.h3 !== titulos[1] || !mes.md.startsWith(`# ${titulos[1]} · `) || !/\d( · \d+){29}\n/.test(mes.md) || mes.foco !== 'digest-days' || mes.guardado !== '30') throw new Error(`el resumen de 30 días (ítem 294): ${JSON.stringify({ ...mes, md: mes.md.slice(0, 200) })}`);
+    const [dl30] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#digest-save')]);
+    if (!/^graphbranch-.*-30-dias-.*\.md$/.test(dl30.suggestedFilename())) throw new Error('nombre del resumen de 30 días: ' + dl30.suggestedFilename());
+    await page.selectOption('#digest-days', '7');
+    if ((await resumen()).h3 !== titulos[0]) throw new Error('el resumen no vuelve a la semana');
     // el borrador de notas de la versión (ítem 220): la demo fusiona en main el #33 después del tag v1.4.0; los #31 y #34 son de antes
     const notes = await page.evaluate(() => ({ md: document.querySelector('#notes-md')?.textContent || '', hidden: document.querySelector('#hl-notes')?.hidden, h3: document.querySelector('#hl-notes h3')?.textContent || '' }));
     if (notes.hidden !== false || !notes.h3 || /notes\./.test(notes.h3)) throw new Error('notas de la versión: la sección no sale en la demo: ' + JSON.stringify(notes).slice(0, 200));
@@ -8426,11 +8436,14 @@ if (seccion('Hitos de GitHub en la salud'))
   });
   const rows = () => page.$$eval('#hl-milestones .hl-row', (els) => els.map((e) => ({ title: e.querySelector('.hl-main').textContent, aside: e.querySelector('.hl-aside').textContent, href: e.getAttribute('href'), overdue: !!e.querySelector('.hl-overdue') })));
   await step(page, 'la demo muestra sus hitos con su avance y su fecha, el vencido marcado, sin consultarlos ni enlace', async () => {
+    await page.addInitScript(() => localStorage.setItem('graphbranch:digest-days', '14')); // el resumen de 14 días (ítem 294), elegido en una visita anterior
     await page.goto(`${base}/index.html?lang=es&health=1`);
     await loaded(page);
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(5000) }).catch(() => {
       throw new Error('la salud de la demo no muestra los hitos');
     });
+    const resumen = await page.evaluate(() => [document.querySelector('#digest-days').selectedOptions[0].textContent, document.querySelector('#hl-digest h3').textContent]);
+    if (resumen.join(' | ') !== '14 días | Resumen de la actividad') throw new Error(`el resumen no recuerda los 14 días: ${resumen.join(' | ')}`);
     const got = await rows();
     if (got.length !== 4 || got[0].title !== 'v2.3 · login nuevo' || !got[0].overdue || !/^9 de 11 cerrados \(82 %\) · venció el /.test(got[0].aside)) throw new Error(`los hitos dicen ${JSON.stringify(got)}`);
     if (!got.some((r) => /^sin issues · vence el /.test(r.aside)) || !/· sin fecha$/.test(got[3].aside)) throw new Error(`falta el sin issues o el sin fecha: ${JSON.stringify(got)}`);

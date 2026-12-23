@@ -6547,3 +6547,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1188 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 394, expansión: ítem 215 (Perfiles de cuentas de GitHub, Fuentes)
+
+### 2026-12-23 · Iteración 394 · Expansión · Público
+
+- **Capacidad nueva: arreglar un commit de más atrás en la práctica de git** (ítem 280 de la hoja de ruta). `commit --fixup <commit>` anota a cuál corrige y `rebase --autosquash` lo junta con él, con o sin `-i`; un ejercicio nuevo, el 20, suma a un commit la prueba que le faltó. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitsim.test.mjs`, «commit --fixup y rebase --autosquash (ítem 280)…», contra git 2.43, y el paso del ejercicio en el smoke.
+- README: la práctica, Pruebas y Límites (donde git se detendría, aquí sigue; sin `squash!` ni `amend!`).
+- Hoja: repuesta con 15 ítems (281 a 295), con sus fuentes en `docs/investigacion.md`. Quedaban menos de 10 desde la 384; esperó a que se cerraran los que ya estaban construidos.
+- QA: el ejercicio resuelto en la app y las mismas órdenes en un repo de git; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git fixup autosquash" → descartadas: bfigueroa99/skillsf99@git-guardrails-claude-code (frena órdenes de git del agente) y bfigueroa99/skillsf99@git-workflow (cómo trabajar con ramas)
+- Guías: ninguna: sigue a los otros comandos de la práctica.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 8 LOW (6 arreglados, 2 dichos en Límites) · verificación=—
+- Reclamo: loop/394, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1189 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 395, mantenimiento · Accesibilidad: pendiente 14 (Con más contraste pedido en el sistema y el tema oscuro, los avatares generados…)

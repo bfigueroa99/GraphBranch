@@ -951,6 +951,11 @@ GB.i18n.define('fil', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Buod ng linggo',
   'digest.help': 'Ang huling 7 araw, mula sa nai-load na. Kopyahin bilang Markdown o i-save bilang file.',
+  'digest.span': 'Panahon ng buod',
+  'digest.titleAny': 'Buod ng aktibidad',
+  'digest.helpAny': 'Ang panahong pinili mo, mula sa na-load na. Kopyahin bilang Markdown o i-save bilang file.',
+  'digest.short': 'Maaaring kulang ang bago ang {date}: hindi ito na-load.',
+  'digest.headAny': 'Buod ng aktibidad · {repo}',
   'digest.copy': 'Kopyahin ang Markdown',
   'digest.save': 'I-save ang .md',
   'digest.png': 'I-save ang .png',

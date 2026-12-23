@@ -488,6 +488,7 @@
         const res = await this.api(`${this.base}/events?per_page=50`, { cacheKey: 'events' });
         this.lastPoll.events = Date.now();
         if (!res.fresh && !initial) return;
+        if (initial) this.data.eventsFrom = U.fullPageFrom(res.data, 50);
         const fresh = (Array.isArray(res.data) ? res.data : []).filter((ev) => ev && !this.seenEvents.has(ev.id)).reverse();
         for (const ev of fresh) {
           this.seenEvents.add(ev.id);

@@ -958,6 +958,11 @@ GB.i18n.define('hr', {
   /* ---------- resumen de la semana ---------- */
   'digest.title': 'Sažetak tjedna',
   'digest.help': 'Posljednjih 7 dana, iz onoga što je već učitano. Kopirajte kao Markdown ili spremite u datoteku.',
+  'digest.span': 'Razdoblje sažetka',
+  'digest.titleAny': 'Sažetak aktivnosti',
+  'digest.helpAny': 'Odabrano razdoblje, iz onoga što je već učitano. Kopiraj ga kao Markdown ili spremi kao datoteku.',
+  'digest.short': 'Može nedostajati ono prije {date}: nije bilo učitano.',
+  'digest.headAny': 'Sažetak aktivnosti · {repo}',
   'digest.copy': 'Kopiraj Markdown',
   'digest.save': 'Spremi .md',
   'digest.png': 'Spremi .png',

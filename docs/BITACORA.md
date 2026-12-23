@@ -6376,3 +6376,22 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1165 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 383, mantenimiento · Seguridad: pendiente 6 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 383 · Mantenimiento · Seguridad
+
+- **Arreglo: un enlace de la práctica ya no puede congelar la pestaña.** Los patrones de `git branch --list`, `git tag -l` y `git clean` se comparaban con una expresión regular armada desde el texto. Un enlace `?practice=` con muchos asteriscos (`*a*a*a…`) dejaba la pestaña 73 segundos sin responder. Ahora se comparan sin expresión regular, en tiempo proporcional al largo.
+- **Arreglo: el sha de un padre viaja como variable de GraphQL** (pendiente 12), no escrito dentro de la consulta de historia.
+- **Arreglo: un fork sin dirección válida sale como texto**, no como un enlace vacío que recarga la página.
+- **Arreglo: `tools/loop.mjs` volvía a leer mal la bitácora.** `docs/BITACORA.md` pasó de 1 MiB y Node cortaba ahí la salida de `git show`: `--reclamar` elegía sin las entradas viejas. En esta iteración dijo QA y tocaba Seguridad, lo que sí daba `--siguiente`. Ahora acepta hasta 256 MiB, y `--ref` respeta `--repo`.
+- **Hallazgos:** 1 nuevo (el DNS que cambia entre la comprobación y el envío de un aviso de escritorio). El pendiente 6 (`npm audit`) se miró y sigue igual: 10 avisos, todos en dependencias de desarrollo, sin una versión nueva de `electron-builder`.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/gitsim.test.mjs tools/github.test.mjs tools/loop.test.mjs`: los patrones con muchos asteriscos contra el reloj, los padres como variables, la partición de la consulta y «--siguiente --ref lee la bitácora vieja aunque pese más de 1 MiB».
+- README: Seguridad.
+- QA: la práctica con el enlace que la congelaba y la cola de fusión con la API simulada. El arreglo de `tools/loop.mjs` entró con la puerta ya corriendo: no toca la app, y después se repitieron todas las pruebas de `node --test`. La puerta corrió con el resto del código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "security review GraphQL injection", "regex ReDoS", "npm audit dependencies" → descartadas: bfigueroa99/skillsf99@security-review (lista para servidores con base de datos; la revisión la hizo omc-security-reviewer)
+- Guías: ninguna: la revisión de seguridad de omc cubre el repaso.
+- OMC: plan=— · revisión=sí, de seguridad, en subagente (0 CRITICAL, 0 HIGH, 2 MEDIUM: el patrón que congela y las fórmulas del CSV tras «;», que se arreglan con el CSV en la 386; 3 LOW: 2 arreglados y el DNS, anotado) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/383, sin colisión (`--reclamar` dijo QA por el fallo de la bitácora; se hizo Seguridad, lo que da la regla con la bitácora entera)
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1168 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 384, expansión: ítem 272 (Issues para empezar a contribuir, Público)

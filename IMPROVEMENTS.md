@@ -646,5 +646,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, junto con la del ítem 275 (cuenta en la 388), de un revisor en subagente en los dos ejes · verificación=—
 - Reclamo: loop/389, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1186 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 390, expansión: ítem 277 (Cuánto falla el CI, Análisis)

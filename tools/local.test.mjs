@@ -63,6 +63,8 @@ function load() {
       isAncestor: (id, a, b) => gitMain.isAncestor(id, a, b),
       ahead: (id, from, to) => (calls.ahead++, gitMain.ahead(id, from, to)),
       upstream: (id, name) => gitMain.upstream(id, name),
+      pathLog: (id, sha, file, n) => gitMain.pathLog(id, sha, file, n),
+      blame: (id, sha, file) => gitMain.blame(id, sha, file),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -237,6 +239,27 @@ test('la remota que sigue una rama (ítem 366): cuánto falta publicar, si ya no
   assert.deepEqual(await de('vieja'), [{ base: 'main', ahead: 0, behind: 1 }, { base: 'origin/vieja', gone: true }]);
   assert.deepEqual(await de('mia'), [{ base: 'main', ahead: 0, behind: 1 }, { none: true }]);
   assert.equal(await gitMain.upstream(src.id, 'no-está'), null);
+});
+
+test('quién tocó un archivo y el filtro por ruta (ítem 339): los contesta git, por tramos y con la ruta literal', async () => {
+  const dir = makeRepo();
+  mkdirSync(join(dir, 'src'));
+  const c1 = commit(dir, 'src/a b.js', 'uno\ndos\ntres\n', 'el primero');
+  const c2 = commit(dir, 'src/a b.js', 'uno\nDOS\ntres\n', 'el del medio');
+  const c3 = commit(dir, 'otro*.txt', 'x\n', 'otro');
+  const { src } = await open(dir);
+  await settle(src, true);
+  const log = await src.fileLog('src/a b.js', c3);
+  assert.deepEqual(log.map((x) => [x.sha, x.author, x.message]), [[c2, 'Ana', 'el del medio'], [c1, 'Ana', 'el primero']]);
+  assert.ok(Math.abs(log[0].date - Date.now()) < 60e3);
+  const lines = await src.fileBlame('src/a b.js', c3);
+  assert.deepEqual(lines.map((x) => [x.from, x.to, x.sha, x.author, x.message]), [[1, 1, c1, 'Ana', 'el primero'], [2, 2, c2, 'Ana', 'el del medio'], [3, 3, c1, 'Ana', 'el primero']]);
+  assert.equal(await src.fileBlame('no-está.js', c3), null);
+  assert.deepEqual([...(await src.commitsByPath('src'))].sort(), [c1, c2].sort(), 'una carpeta');
+  assert.deepEqual([...(await src.commitsByPath('otro*.txt'))], [c3]);
+  assert.equal((await src.commitsByPath('*.js')).size, 0, 'sin comodines');
+  assert.equal((await src.commitsByPath(':(top)src')).size, 0, 'ni la magia de git');
+  await assert.rejects(gitMain.blame(src.id, '--output=x', 'a'), /commit inválido/);
 });
 
 test('files: el árbol de la rama por defecto y lo que cambió en las demás, sin enlaces', async () => {

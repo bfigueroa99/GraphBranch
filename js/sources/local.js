@@ -253,6 +253,16 @@
       return r && { at: new Map(r.at), before: r.before };
     }
 
+    /** Quién tocó un archivo y el filtro por ruta (ítem 339): lo contesta git, sin consultas. */
+    askPath(sha, path, n) {
+      return this.call('pathLog', sha, path, n);
+    }
+
+    async fileBlame(path, sha) {
+      const rows = path && sha ? await this.call('blame', sha, path) : [];
+      return rows.length ? rows : null;
+    }
+
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
 
     async commitDiff(sha) {

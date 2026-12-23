@@ -254,6 +254,51 @@ async function upstream(id, name) {
   return { base, ...(await ahead(id, (await git(dir, ['rev-parse', '--verify', `${up}^{commit}`])).trim(), sha)) };
 }
 
+/** Los últimos `n` commits que cambiaron la ruta `file` (un archivo o una carpeta), desde `sha` hacia atrás, sin los merges
+    (ítem 339). La ruta es literal: ni comodines ni la magia de los pathspec. */
+async function pathLog(id, sha, file, n) {
+  const dir = dirOf(id);
+  if (!SHA.test(sha)) throw new Error('commit inválido');
+  const count = Math.max(1, Math.min(200, Math.floor(Number(n)) || 8));
+  const out = await git(dir, ['--literal-pathspecs', 'log', `--max-count=${count}`, '--no-merges', `--format=%H${US}%an${US}%ct${US}%s${RS}`, sha, '--', String(file)]);
+  return out
+    .split(RS)
+    .map((rec) => rec.trim().split(US))
+    .filter((r) => r.length === 4)
+    .map(([hash, author, time, message]) => ({ sha: hash, author, date: Number(time) * 1000, message }));
+}
+
+const BLAME_MAX = 400; // tramos de un archivo que se muestran
+
+/** Quién escribió cada tramo de líneas de `file` en `sha`: [{ from, to, sha, author, date, message }] (ítem 339). Vacío si
+    el archivo no está en ese commit. Sin textconv ni la lista de commits ignorados del repo: su configuración no corre ni
+    cambia nada. */
+async function blame(id, sha, file) {
+  const dir = dirOf(id);
+  if (!SHA.test(sha)) throw new Error('commit inválido');
+  const out = await git(dir, ['-c', 'blame.ignoreRevsFile=', 'blame', '--no-textconv', '--porcelain', '--root', sha, '--', String(file)]).catch((err) => {
+    if (err.kind === 'nogit') throw err;
+    return '';
+  });
+  const commits = new Map();
+  const rows = [];
+  let c = null;
+  for (const line of out.split('\n')) {
+    const m = /^([0-9a-f]{40,64}) \d+ (\d+)(?: \d+)?$/.exec(line);
+    if (m) {
+      const at = Number(m[2]);
+      if (!commits.has(m[1])) commits.set(m[1], { sha: m[1], author: '', date: 0, message: '' });
+      c = commits.get(m[1]);
+      const last = rows[rows.length - 1];
+      if (last && last.c === c && last.to === at - 1) last.to = at;
+      else rows.push({ from: at, to: at, c });
+    } else if (line.startsWith('author ')) c.author = line.slice(7);
+    else if (line.startsWith('committer-time ')) c.date = Number(line.slice(15)) * 1000;
+    else if (line.startsWith('summary ')) c.message = line.slice(8);
+  }
+  return rows.slice(0, BLAME_MAX).map(({ from, to, c }) => ({ from, to, ...c }));
+}
+
 const AGES_MAX = 3000; // los commits que se miran para saber cuándo cambió cada archivo
 
 /** Cuándo cambió por última vez cada archivo, visto desde `sha` (ítem 241): { at: [[ruta, ms]…], before }. `before` es una
@@ -421,4 +466,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, files, ages, diff, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, codeOwners, watch, repos, git };

@@ -2698,6 +2698,76 @@ test('add acepta la carpeta sin seguir tal como la muestra status', () => {
   assert.equal(r.run('add nada/').ok, false, 'una carpeta que no existe sigue fallando');
 });
 
+test('stash push <ruta> (ítem 289) aparta solo eso y deja el resto como estaba, como git', () => {
+  const at = () => {
+    const r = fresh();
+    run(r, 'touch --new a', 'touch --new b', 'touch --new src/x', 'touch --new src/y', 'add .', 'commit -m base');
+    return r;
+  };
+  const left = (r) => plain(r.shortStatus());
+  // [antes, comando, lo que queda (status -s), lo que guarda (show --name-status -u)]: lo que dio git 2.43
+  for (const [before, cmd, status, kept] of [
+    [['touch a', 'touch b', 'add b'], 'stash push a', ['M  b'], ['M\ta', 'M\tb']], // lo preparado va también, y se queda
+    [['touch a', 'touch --new n', 'add n', 'git rm --cached src/x'], 'stash push ./a', ['A  n', 'D  src/x', '?? src/x'], ['M\ta', 'A\tn', 'D\tsrc/x']],
+    [['touch a', 'touch b', 'add b'], 'stash push b', [' M a'], ['M\tb']],
+    [['touch a', 'touch b'], 'stash -- a', [' M b'], ['M\ta']],
+    [['touch --new nst', 'add nst', 'touch a'], 'stash push nst', [' M a'], ['A\tnst']],
+    [['touch a', 'touch --new new'], 'stash push -u new', [' M a'], ['A\tnew']],
+    [['touch a', 'touch --new new'], 'stash push -u a', ['?? new'], ['M\ta']],
+    [['rm a', 'touch b'], 'stash push a', [' M b'], ['D\ta']],
+    [['touch src/x', 'touch a'], 'stash push -m "solo src" src', [' M a'], ['M\tsrc/x']],
+    [['touch src/x', 'touch a'], "stash push 's*'", [' M a'], ['M\tsrc/x']],
+    [['touch a', 'touch b'], 'stash push .', [], ['M\ta', 'M\tb']],
+  ]) {
+    const r = at();
+    run(r, ...before);
+    const was = left(r);
+    const res = r.run(cmd);
+    assert.ok(res.ok && /^Saved working directory/.test(res.lines[0]), `${cmd}: ${res.lines.join()}`);
+    assert.deepEqual(left(r), status, cmd);
+    assert.deepEqual(plain(r.run('stash show --name-status -u').lines), kept, cmd);
+    assert.ok(r.run('stash pop').ok, cmd);
+    assert.equal(left(r).length, was.length, `${cmd}: con pop vuelve todo`);
+  }
+  const r = at();
+  run(r, 'touch a', 'touch --new new');
+  const lost = (p) => `error: pathspec ':(,prefix:0)${p}' did not match any file(s) known to git\nDid you forget to 'git add'?`;
+  for (const [cmd, msg, ok] of [
+    ['stash push new', lost('new'), false],
+    ['stash push a nada', lost('nada'), false],
+    ['stash push b', 'No local changes to save', true],
+    ['stash a', "fatal: subcommand wasn't specified; 'push' can't be assumed due to unexpected token 'a'", false],
+  ]) {
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.deepEqual([res.ok, res.lines.join('\n')], [ok, msg], cmd);
+    assert.equal(Repo.print(r), before, cmd);
+  }
+  assert.equal(r.run('stash save a').lines[0], 'Saved working directory and index state On main: a', 'con save, lo que sigue es el mensaje');
+  run(r, 'mv a z', 'add -A');
+  assert.match(r.run('stash push z').lines[0], /half of a rename/);
+  // lo preparado que fue de paso: si se tiró, vuelve con el pop; si se guardó en un commit, no
+  for (const [mid, status] of [
+    ['reset --hard', [' M a', ' M b']],
+    ['commit -m b', [' M a']],
+  ]) {
+    const q = at();
+    run(q, 'touch a', 'touch b', 'add b', 'stash push a', mid, 'stash pop');
+    assert.deepEqual(left(q), status, mid);
+  }
+  // el -m de save, el `--` de los demás y una ruta que -u no encuentra
+  const s = at();
+  run(s, 'touch a', 'stash save -m hola');
+  assert.deepEqual(plain(s.run('stash list --').lines), ['stash@{0}: On main: hola']);
+  run(s, 'stash pop --');
+  assert.deepEqual(plain(s.run('stash push -u nada').lines), ['No local changes to save']);
+  assert.match(s.run('stash save -- hola').lines[0], /On main: -- hola$/);
+  // el mensaje de un merge --squash sigue ahí tras apartar solo una ruta
+  const m = at();
+  run(m, 'checkout -b f', 'touch --new ff', 'add .', 'commit -m f', 'checkout main', 'touch b', 'commit -am m', 'merge --squash f', 'touch a', 'stash push a');
+  assert.match(m.run('commit').lines[0], /Squashed commit of the following/);
+});
+
 test('stash show lista lo que guarda un stash sin devolverlo, antes y después de un pop', () => {
   const r = fresh();
   assert.deepEqual(plain(r.run('stash show').lines), ['error: No stash entries found.']);

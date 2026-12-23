@@ -6717,3 +6717,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1203 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 405, expansión: ítem 296 (Alertas de code scanning en la salud, Datos)
+
+### 2026-12-23 · Iteración 405 · Expansión · Datos
+
+- **Capacidad nueva: las alertas del análisis del código en la salud** (ítem 296 de la hoja de ruta). Con un token que puede leerlas, cuántas hay abiertas por gravedad, cuántas no llevan gravedad de seguridad y las herramientas que más encontraron, con el enlace a GitHub. Si el repo no tiene el análisis o el token no puede leerlo, dice cuál de los dos es. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, «alertas del análisis del código», con la API simulada (también 401, 403, 404 y 502), y la sección del smoke de las alertas de Dependabot.
+- README: la función, el permiso del token, Pruebas, Límites y Seguridad (de cada alerta solo cifras y nombres de herramienta).
+- QA: la sección en la demo, con token, sin permiso y sin token; no se probó contra la API de verdad; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "code scanning security alerts" → descartadas: bfigueroa99/skillsf99@security-scan (audita la carpeta .claude) y bfigueroa99/skillsf99@ruflo-security-scan (pide un MCP que el proyecto no declara)
+- Guías: ninguna: usa el mismo camino que las alertas de Dependabot.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 3 MEDIUM (culpaba al token cuando faltaba el análisis, el 403 sin probar y una prueba que el README nombraba sin estar) y 6 LOW, arreglados salvo uno (sin token la sección no sale, a propósito) · verificación=—
+- Reclamo: loop/405, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1204 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 406, expansión: ítem 300 (Leer los avisos en voz alta, Público)

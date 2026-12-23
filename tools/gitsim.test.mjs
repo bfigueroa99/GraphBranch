@@ -3694,6 +3694,32 @@ test('describe (ítem 304): la etiqueta anotada más cercana, los commits que va
   assert.equal(sha('v1.0-2-g0000000'), null);
 });
 
+test('.gitignore: status lee las reglas unas pocas veces, no una por archivo (un ejercicio compartido trae sus propias líneas)', () => {
+  const r = fresh();
+  run(r, 'echo "*.log" >> .gitignore', ...Array.from({ length: 30 }, (_, i) => `touch --new n${i}.log n${i}.txt`));
+  let reads = 0;
+  const { ignoreLines } = r;
+  r.ignoreLines = function () {
+    reads++;
+    return ignoreLines.call(this);
+  };
+  assert.equal(plain(r.run('status --ignored').lines).filter((l) => l.endsWith('.log')).length, 30);
+  r.run('clean -n');
+  r.run('add .');
+  assert.ok(reads < 15, `leyó las reglas ${reads} veces`);
+});
+
+test('.gitignore: un patrón con muchos ** no se vuelve lento, y con un emoji en la ruta sigue acertando', () => {
+  const r = fresh();
+  run(r, `echo "${'**/'.repeat(31)}z0" >> .gitignore`, 'echo "**/fin" >> .gitignore', 'touch --new x😀/b/fin');
+  for (let i = 0; i < 7; i++) r.run(`touch --new ${'a/'.repeat(29)}x${i}`);
+  assert.deepEqual(plain(r.run('check-ignore x😀/b/fin').lines), ['x😀/b/fin']);
+  const from = process.cpuUsage();
+  for (let i = 0; i < 17; i++) r.run('status -s --ignored');
+  const { user } = process.cpuUsage(from);
+  assert.ok(user < 2e6, `17 status tardaron ${Math.round(user / 1000)} ms de procesador`);
+});
+
 test('.gitignore (ítem 308): deja fuera lo nuevo que nombra, no lo que git ya sigue, como git 2.43', () => {
   const r = fresh();
   const says = (line, ...lines) => assert.deepEqual(plain(r.run(line).lines).join('\n'), lines.join('\n'), line);

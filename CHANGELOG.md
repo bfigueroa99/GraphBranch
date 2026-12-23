@@ -4,6 +4,8 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Constelación: ordenar por lo que falta publicar ([#539](https://github.com/bfigueroa99/GraphBranch/pull/539))
+- Qué issues cierra una MR de GitLab, en la ficha de su rama ([#538](https://github.com/bfigueroa99/GraphBranch/pull/538))
 - Los PRs abiertos en CSV, desde la salud ([#537](https://github.com/bfigueroa99/GraphBranch/pull/537))
 - QA: la práctica de git al derecho en árabe y hebreo, y controles de la salud más altos ([#536](https://github.com/bfigueroa99/GraphBranch/pull/536))
 - Alertas de secretos expuestos en la salud del repo ([#535](https://github.com/bfigueroa99/GraphBranch/pull/535))

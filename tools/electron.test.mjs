@@ -9,7 +9,7 @@
      node tools/electron.test.mjs     solo estas */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -80,4 +80,17 @@ test('las dependencias del instalador no bajan de lo que dejó la auditoría de 
     assert.ok(!menor(datos.version, piso), `package-lock.json trae ${nombre} ${datos.version} (${ruta}), por debajo de ${piso}`);
   }
   assert.ok(vistos.has('electron-builder'), 'package-lock.json no trae electron-builder');
+});
+
+test('todo lo que la página guarda como archivo se puede guardar en la app: su extensión está en la lista de electron/main.js', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const allowed = /\\\.\(([a-z\d|]+)\)\$\/\.test\(name\)/.exec(readFileSync(join(root, 'electron', 'main.js'), 'utf8'))?.[1].split('|') || [];
+  assert.ok(allowed.includes('png'), 'no se encontró la lista de saveDownload');
+  const used = new Set();
+  for (const f of readdirSync(join(root, 'js')).filter((x) => x.endsWith('.js'))) {
+    for (const m of readFileSync(join(root, 'js', f), 'utf8').matchAll(/fileName\([^\n]*?\bext: '([a-z\d]+)'|bitFile\('([a-z\d]+)'\)/g)) used.add(m[1] || m[2]);
+  }
+  for (const ext of ['png', ...[...readFileSync(join(root, 'js', 'snapshot.js'), 'utf8').matchAll(/\['video\/[^']+', '([a-z\d]+)'\]/g)].map((m) => m[1])]) used.add(ext); // el de por omisión y los del video
+  assert.ok(used.has('webm') && used.size >= 9, [...used].join());
+  assert.deepEqual([...used].filter((x) => !allowed.includes(x)), [], 'la app cancelaría esa descarga y la página diría que se guardó');
 });

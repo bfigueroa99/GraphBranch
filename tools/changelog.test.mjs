@@ -34,6 +34,7 @@ test('cada PR va en la primera promoción que lo trae, y lo que no salió, arrib
 
 test('un título no se vuelve HTML, énfasis ni enlace, y lo que va entre acentos graves queda igual', () => {
   assert.equal(plain('Usa <b> & `a_b*` en [x](y)'), 'Usa \\<b\\> \\& `a_b*` en \\[x\\](y)');
+  assert.equal(plain('``` <img> ` fin'), '\\`\\`\\` \\<img\\> \\` fin', 'dos corridas de distinto largo no cierran un tramo de código');
   const text = render([{ date: null, pr: null, items: [{ title: 'Uno_dos', pr: 7 }] }, { date: '2026-01-01', pr: 2, items: [{ title: 'Uno', pr: 1 }] }]);
   assert.match(text, /## Sin publicar\n\n- Uno\\_dos \(\[#7\]\(https:\/\/github\.com\/bfigueroa99\/GraphBranch\/pull\/7\)\)\n\n## 2026-01-01 · \[#2\]/);
   assert.deepEqual([...listed(text)], [7, 1]);

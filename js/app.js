@@ -2720,6 +2720,20 @@
     return `<section class="hl-sec" id="hl-replies"><h3>${U.esc(t('health.replies'))}</h3>${lines.map(([c, x]) => `<p class="${c}">${U.esc(x)}</p>`).join('')}</section>`;
   }
 
+  /** La caché de Actions (ítem 328): cuánto ocupa y cuántas son, el tope si se sabe, un aviso cuando está casi llena y el
+      enlace a su página, donde se borran. Con un fallo, lo dice; sin consulta o sin cachés, no sale. */
+  function cacheHtml(c) {
+    if (!c) return '';
+    const size = (bytes) => i18n.fmtUnit(...(GB.allspace.sizeParts(bytes / 1024) || [0, 'kilobyte']));
+    const line = (text) => `<p class="hl-line">${U.esc(text)}</p>`;
+    const body = c.state !== 'ok' ? `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`
+      : line(asideOf([size(c.bytes), t('health.cacheCount', { n: U.fmtNum(c.count) })])) +
+        (c.limit ? line(t('health.cacheLimit', { limit: size(c.limit), pct: i18n.fmtPct(c.pct / 100) })) : '') +
+        (c.full ? line(t('health.cacheFull')) : '') +
+        (U.safeUrl(c.url) ? `<ul class="hl-list"><li><a class="hl-row" id="hl-cache-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.cacheOpen'))}</span></a></li></ul>` : '');
+    return `<section class="hl-sec" id="hl-cache"><h3>${U.esc(t('health.cache'))}</h3>${body}</section>`;
+  }
+
   /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
   function waitingHtml(w) {
     if (!w) return '';
@@ -3056,6 +3070,7 @@
       }</section>` +
       (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
       waitingHtml(h.waiting) +
+      cacheHtml(h.cache) +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
         h.ci.prs || h.ci.fails30
           ? (h.ci.prs ? `<p class="hl-line">${U.esc(t('health.ciPrs', { failing: h.ci.prs.failing, total: h.ci.prs.total, pct: Math.round(h.ci.prs.rate * 100) }))}</p>` : '') +
@@ -3554,6 +3569,7 @@
     if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
     if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
+    if (asked.syncCache) asked.syncCache().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la caché de Actions: solo con el panel abierto y de GitHub
     if (asked.syncReplies) asked.syncReplies().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
     if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
     if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab

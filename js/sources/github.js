@@ -1524,6 +1524,30 @@
       );
     }
 
+    /** Cuánto ocupan las cachés de Actions (ítem 328, `data.cache`: `{ bytes, count, limit }`), al abrir la salud. Solo de GitHub. El
+        tope del repo (`limit`, en bytes) pide un token que lea Actions: sin él, o si GitHub no lo da, queda en null. */
+    syncCache() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const size = (n) => Number.isFinite(n) && n >= 0;
+      return this.askForHealth('cache', '/actions/cache/usage', async (d) => {
+        if (!size(d?.active_caches_size_in_bytes) || !size(d.active_caches_count)) return null;
+        let gb = null;
+        if (this.token && d.active_caches_count) {
+          try {
+            gb = (await this.api(`${this.base}/actions/cache/storage-limit`)).data?.max_cache_size_gb;
+          } catch (err) {
+            if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+            if (err?.kind !== 'notfound' && err?.status !== 403) {
+              // un fallo de paso: vale el tope que ya se tenía, y se pregunta otra vez en la próxima apertura
+              gb = (this.data.cache?.limit ?? NaN) / 1024 ** 3;
+              this.lastPoll.cache = 0;
+            }
+          }
+        }
+        return { state: 'ok', bytes: d.active_caches_size_in_bytes, count: d.active_caches_count, limit: Number.isFinite(gb) && gb > 0 ? gb * 1024 ** 3 : null };
+      });
+    }
+
     /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */
     syncWaiting() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);

@@ -2821,6 +2821,45 @@ test('corridas que esperan permiso para desplegar (ítem 321): la que más lleva
   assert.equal(await src.syncWaiting(), false);
 });
 
+test('la caché de Actions (ítem 328): cuánto ocupa, y el tope solo con token', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const GB1 = 1024 ** 3;
+  let usage = { body: { full_name: 'o/r', active_caches_size_in_bytes: 9 * GB1, active_caches_count: 4 } };
+  let limit = { body: { max_cache_size_gb: 10 } };
+  const asked = () => gh.calls.filter((c) => c.includes('/actions/cache/')).map((c) => c.split('/').pop());
+  gh.override = (path) => (path.endsWith('/actions/cache/usage') ? usage : path.endsWith('/actions/cache/storage-limit') ? limit : null);
+  const { src: anon, GB } = connect(gh);
+  await anon.cycle();
+  assert.deepEqual(asked(), [], 'solo al abrir la salud');
+  const view = (s) => JSON.parse(JSON.stringify(GB.health.compute(s.data, [], Date.now()).cache));
+  assert.equal(await anon.syncCache(), true);
+  assert.deepEqual([asked(), view(anon)], [['usage'], { state: 'ok', bytes: 9 * GB1, count: 4, limit: null, pct: null, full: false, url: 'https://github.com/o/r/actions/caches' }]);
+  const { src } = connect(gh, 'tok');
+  await src.cycle();
+  await src.syncCache();
+  assert.deepEqual([asked(), view(src).pct, view(src).full], [['usage', 'usage', 'storage-limit'], 90, true]);
+  const again = () => ((src.lastPoll.cache = 0), src.syncCache());
+  limit = { status: 500, body: {} };
+  await again();
+  assert.equal(view(src).pct, 90, 'con un fallo de paso queda el tope que se tenía');
+  limit = { status: 403, body: { message: 'Resource not accessible' } };
+  assert.equal(await src.syncCache(), true, 'y se pregunta otra vez sin esperar 15 minutos');
+  assert.deepEqual([view(src).bytes, view(src).pct], [9 * GB1, null], 'sin permiso para el tope, el tamaño sigue');
+  limit = { body: { max_cache_size_gb: 5 } };
+  await again();
+  assert.equal(view(src).pct, 100, 'pasada del tope no dice más de 100');
+  usage = { body: { active_caches_size_in_bytes: 0, active_caches_count: 0 } };
+  await again();
+  assert.equal(view(src), null, 'sin cachés, la sección no sale');
+  usage = { body: { message: 'no es un tamaño' } };
+  await again();
+  assert.deepEqual(view(src), { state: 'error' });
+  src.host = 'gitlab';
+  src.data.cache = null;
+  assert.equal(await src.syncCache(), false);
+});
+
 test('primera respuesta a un issue (ítem 322): cuenta el primer comentario de otra persona, solo en el tramo que se tiene entero', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

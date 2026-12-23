@@ -7435,3 +7435,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1302 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «con las notificaciones encendidas y la ventana oculta, el ícono lleva…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 453, expansión: ítem 316 (Los releases de los repos seguidos en un lector de noticias, Salidas)
+
+### 2026-12-23 · Iteración 453 · Expansión · Salidas
+
+- **Capacidad nueva: los releases en un lector de noticias** (ítem 316 de la hoja de ruta). La constelación guarda un `.opml` con la fuente Atom de releases de cada repo seguido (GitHub, GitLab, Codeberg y Forgejo, propios también). Los privados, los que no cargaron y los de otro servicio quedan afuera, y se dice cuántos. Sin consultas; el texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** tres de `tools/opml.test.mjs` (archivo nuevo, con `js/opml.js`) y un paso del smoke.
+- README: la función, Pruebas, Límites y Estructura.
+- QA: la fuente de GitLab se comprobó contra un repo público; la de GitHub, Codeberg y Forgejo no se pudieron abrir desde aquí (la red no deja llegar). No se importó en un lector de verdad. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "rss opml feed export" → descartada: bfigueroa99/skillsf99@cost-export (exporta costos, no fuentes de noticias)
+- Guías: ninguna: el molde es `js/ics.js`; de turno, de skillsf99, `performance-optimization` (medir antes de tocar: armar el .opml de 1.000 repos toma 3 ms, y con 10 no se nota; sin cambio)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 5 LOW (faltaban pruebas del aviso y de Forgejo; Límites no decía de un servidor que exige entrar ni que entran todos los seguidos), arreglados salvo el nombre del botón · verificación=—
+- Reclamo: loop/453, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1305 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 454, expansión: ítem 322 (Cuánto tarda la primera respuesta a un issue, Análisis)

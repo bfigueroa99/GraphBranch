@@ -168,6 +168,17 @@
     return { state: 'ok', rows: d.list.map((i) => ({ ...i, url: repoUrl ? `${repoUrl}/${d.path}/${i.number}` : null })) };
   }
 
+  /** Cuánto ocupan las cachés de Actions (`data.cache`, ítem 328): `pct` del tope (0 a 100, o null si no se sabe), `full` desde
+      CACHE_FULL y el enlace a su página; `{ state: 'error' }` con un fallo; null sin consulta o sin cachés. */
+  const CACHE_FULL = 90;
+  function cacheView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.count) return null;
+    const pct = d.limit ? Math.min(100, Math.floor((d.bytes / d.limit) * 100)) : null;
+    return { state: 'ok', bytes: d.bytes, count: d.count, limit: d.limit, pct, full: pct !== null && pct >= CACHE_FULL, url: repoUrl ? `${repoUrl}/actions/caches` : null };
+  }
+
   /** Las corridas que esperan un permiso para desplegar (`data.waiting`, ítem 321): hasta WAITING_SHOWN, la que empezó antes primero, con su
       enlace; `{ state: 'error' }` con un fallo; null sin consulta o si no espera ninguna. */
   const WAITING_SHOWN = 5;
@@ -1026,6 +1037,7 @@
       downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
       traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
+      cache: cacheView(data.cache, data.repo?.url), // la caché de Actions: null sin consulta o sin ninguna
       waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna
       replies: repliesView(data.replies), // cuánto espera quien abre un issue: null sin consulta, sin token o sin issues de gente de afuera
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork

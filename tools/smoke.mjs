@@ -8236,6 +8236,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
     const ci = (await page.$$eval('#hl-citimes h3, #hl-citimes .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (ci !== 'Cuánto tarda el CI en main (mediana de las últimas corridas con éxito) | CI 12 min · antes 8 min | Deploy 3 min · antes 3 min | Lint 39 s') throw new Error(`cuánto tarda el CI (ítem 259) dice «${ci}»`);
+    const falla = (await page.$$eval('#hl-cifails h3, #hl-cifails .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    if (falla !== 'Cuánto falla el CI en main (últimas corridas) | CI fallidas: 3 de 11 (27 %) · pasaron al repetirse: 2') throw new Error(`cuánto falla el CI (ítem 277) dice «${falla}»`);
     const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
     if (starters.length !== 3 || !/^SPAN Document the new filters #940 · hace 3 /.test(starters[0])) throw new Error(`los issues para empezar (ítem 272) de la demo: «${starters.join(' | ')}»`);
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));

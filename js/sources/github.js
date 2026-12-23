@@ -177,24 +177,37 @@
     open.sort((a, b) => (a.due && b.due ? a.due - b.due : a.due ? -1 : b.due ? 1 : 0) || a.number - b.number);
     return { state: 'ok', list: open.slice(0, MILESTONES_SHOWN), total: open.length, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
-  /** Cuánto tarda el CI (ítem 259): una página de las corridas de Actions con éxito en la rama por defecto, de la más nueva a
+  /** Cuánto tarda el CI (ítem 259): una página de las corridas de Actions terminadas en la rama por defecto, de la más nueva a
       la más vieja, como `{ state: 'ok', list }`, o null si la respuesta no es una lista. `list`: por workflow (su id), su
-      nombre y lo que tardó cada corrida en ms, desde que empezó su último intento. Las de un PR no cuentan: la rama de un
-      fork también puede llamarse `main`; ni las `dynamic`, que las arma GitHub (Dependabot, Pages) y no son el CI del repo. Una corrida sin fechas, o que «terminó» antes de empezar, se salta. */
-  const CI_RUNS_PAGE = 60;
+      nombre, lo que tardó cada corrida con éxito en ms, desde que empezó su último intento (`runs`), y cuánto falla (ítem 277):
+      cuántas terminaron bien o mal (`total`; una cancelada o saltada no dice nada del código), cuántas mal (`failed`) y cuántas
+      bien pero tras repetirse (`retried`). Las de un PR no cuentan: la rama de un
+      fork también puede llamarse `main`; ni las `dynamic`, que las arma GitHub (Dependabot, Pages) y no son el CI del repo. Una corrida sin fechas, o que «terminó» antes de empezar, no
+      da un tiempo. */
+  const CI_RUNS_PAGE = 100;
+  const CI_FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
   const CI_NAME = 80;
   const ciTimesOf = (body) => {
     if (!Array.isArray(body?.workflow_runs)) return null;
     const by = new Map();
     for (const r of body.workflow_runs.slice(0, CI_RUNS_PAGE)) {
-      if (r?.conclusion !== 'success' || !Number.isInteger(r.workflow_id) || /^(pull_request|dynamic)/.test(r.event || '')) continue;
+      const failed = CI_FAILED.has(r?.conclusion);
+      if (!(failed || r?.conclusion === 'success') || !Number.isInteger(r.workflow_id) || /^(pull_request|dynamic)/.test(r.event || '')) continue;
       const ms = Date.parse(r.updated_at) - Date.parse(r.run_started_at || r.created_at);
       const name = typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, CI_NAME) : '';
-      if (!(ms >= 0) || !name) continue;
-      if (!by.has(r.workflow_id)) by.set(r.workflow_id, { name, runs: [] });
-      by.get(r.workflow_id).runs.push(ms);
+      if (!name) continue;
+      if (!by.has(r.workflow_id)) by.set(r.workflow_id, { name, unnamed: r.conclusion === 'startup_failure', runs: [], total: 0, failed: 0, retried: 0 });
+      const w = by.get(r.workflow_id);
+      // un workflow que no pudo ni arrancar puede venir con su ruta de nombre: vale el de otra corrida
+      if (w.unnamed && r.conclusion !== 'startup_failure') Object.assign(w, { name, unnamed: false });
+      w.total++;
+      if (failed) w.failed++;
+      else {
+        if (r.run_attempt > 1) w.retried++;
+        if (ms >= 0) w.runs.push(ms);
+      }
     }
-    return { state: 'ok', list: [...by.values()] };
+    return { state: 'ok', list: [...by.values()].map(({ unnamed, ...w }) => w) };
   };
   /** El perfil de comunidad (ítem 262): el porcentaje que calcula GitHub y, de los archivos que recomienda, cuáles encontró,
       como `{ state: 'ok', pct, has: { readme: true… } }`, o null si la respuesta no es un perfil. */
@@ -1123,8 +1136,8 @@
       return true;
     }
 
-    /** Cuánto tarda el CI de la rama por defecto (ítem 259, `data.ciTimes`): una consulta de las últimas corridas con éxito
-        (`/actions/runs?branch=…&status=success`, con ETag), solo cuando el panel de salud lo pide, no más de una cada 15
+    /** Cuánto tarda y cuánto falla el CI de la rama por defecto (ítems 259 y 277, `data.ciTimes`): una consulta de las últimas
+        corridas terminadas (`/actions/runs?branch=…&status=completed`, con ETag), solo cuando el panel de salud lo pide, no más de una cada 15
         minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise, con token o sin él. Un 403 o un 404 (sin Actions, o
         un token sin ese permiso) quedan como «sin corridas»: la salud no muestra nada y en esta visita no se vuelve a
         preguntar. Otro fallo se reintenta en la próxima apertura; la cuota agotada lanza su error y no cambia nada.
@@ -1146,8 +1159,8 @@
       const key = `ci-times:${branch}`;
       let next;
       try {
-        const { data, fresh, headers } = await this.api(`${this.base}/actions/runs?branch=${encodeURIComponent(branch)}&status=success&exclude_pull_requests=true&per_page=${CI_RUNS_PAGE}`, { cacheKey: key });
-        // con un 304, lo de la vez anterior: junto a su ETag quedan solo las duraciones, no la página entera (pesa cientos de kB)
+        const { data, fresh, headers } = await this.api(`${this.base}/actions/runs?branch=${encodeURIComponent(branch)}&status=completed&exclude_pull_requests=true&per_page=${CI_RUNS_PAGE}`, { cacheKey: key });
+        // con un 304, lo de la vez anterior: junto a su ETag queda solo lo que se cuenta, no la página entera (pesa cientos de kB)
         next = fresh ? ciTimesOf(data) : data?.state === 'ok' ? { ...data } : null;
         const kept = this.etags.get(key);
         if (kept && next && (!fresh || kept.etag === headers?.get?.('ETag'))) kept.data = { ...next };

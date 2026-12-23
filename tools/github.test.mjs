@@ -2455,7 +2455,7 @@ test('perfil de comunidad (ítem 262): una consulta al pedirla, qué archivos ti
 
 /* Cuánto tarda el CI (ítem 259): /actions/runs de la rama por defecto, solo al abrir la salud. */
 
-const CI_RUNS = '/repos/o/r/actions/runs?branch=main&status=success&exclude_pull_requests=true&per_page=60';
+const CI_RUNS = '/repos/o/r/actions/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=100';
 const ciAsked = (gh) => gh.calls.filter((c) => c.includes('/actions/runs'));
 /** Una corrida como la da la API, `min` minutos después de empezar su último intento. */
 const ciRun = (id, name, min, extra = {}) => ({ id: Math.random(), workflow_id: id, name, event: 'push', conclusion: 'success', created_at: '2026-10-01T00:00:00Z', run_started_at: '2026-10-02T00:00:00Z', updated_at: new Date(Date.parse('2026-10-02T00:00:00Z') + min * 60000).toISOString(), repository: { full_name: 'o/r', description: 'relleno' }, ...extra });
@@ -2531,6 +2531,51 @@ test('cuánto tarda el CI (ítem 259): una consulta al abrir la salud, por workf
   assert.equal(ciAsked(gh).at(-1), CI_RUNS.replace('main', 'trunk%2Fa'));
   assert.equal(view().branch, 'trunk/a');
   assert.equal(errors.length, 0, 'el grafo no se entera');
+});
+
+test('cuánto falla el CI (ítem 277): qué parte de las últimas corridas falló y cuántas pasaron al repetirse, de la misma consulta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const bad = (id, name, conclusion = 'failure', extra = {}) => ciRun(id, name, 2, { conclusion, ...extra });
+  let runs = [
+    ciRun(1, 'CI', 10), bad(1, 'CI'), ciRun(1, 'CI', 10, { run_attempt: 2 }), bad(1, 'CI', 'timed_out', { run_attempt: 3 }),
+    bad(1, 'CI', 'cancelled'), bad(1, 'CI', 'skipped'), bad(1, 'CI', 'action_required'), bad(1, 'CI', null), // no dicen nada del código
+    bad(1, 'CI', 'failure', { event: 'pull_request' }), bad(9, 'pages', 'failure', { event: 'dynamic' }),
+    bad(2, 'Roto', 'startup_failure'), // siempre falla: no tiene cuánto tarda, pero sí cuánto falla
+    ciRun(3, 'Lint', 1, { run_attempt: 2 }), ciRun(3, 'Lint', 1),
+    bad(4, '.github/workflows/docs.yml', 'startup_failure'), ciRun(4, 'Docs', 1), ciRun(4, 'Docs', -5), // con las fechas mal, igual terminó bien
+  ];
+  gh.override = (path) => (path.includes('/actions/runs') ? { body: { workflow_runs: runs } } : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const health = () => plain(GB.health.compute(src.data, [], Date.now()));
+  assert.equal(health().ciFails, null, 'sin consulta, nada');
+  await src.syncCiTimes();
+  assert.equal(ciAsked(gh).length, 1, 'una sola consulta para las dos cosas');
+  assert.deepEqual(health().ciFails, {
+    branch: 'main', runs: 10, hidden: 0,
+    rows: [
+      { name: 'Roto', failed: 1, total: 1, rate: 1, retried: 0 },
+      { name: 'CI', failed: 2, total: 4, rate: 0.5, retried: 1 },
+      { name: 'Docs', failed: 1, total: 3, rate: 1 / 3, retried: 0 },
+      { name: 'Lint', failed: 0, total: 2, rate: 0, retried: 1 },
+    ],
+  });
+  assert.deepEqual(health().ciTimes.rows.map((r) => r.name), ['CI', 'Lint', 'Docs']);
+  const next = async (list) => {
+    runs = list;
+    src.lastPoll.ciTimes = 0;
+    await src.syncCiTimes();
+    return health();
+  };
+  assert.deepEqual((await next([ciRun(1, 'CI', 3), ciRun(2, 'Lint', 1)])).ciFails, { branch: 'main', runs: 2, rows: [], hidden: 0 }, 'nada falló: se puede decir');
+  const many = await next(Array.from({ length: 7 }, (_, i) => bad(i + 1, `W${i}`)));
+  assert.deepEqual([many.ciFails.rows.length, many.ciFails.hidden, many.ciTimes], [5, 2, null], 'si todo falla, no hay cuánto tarda');
+  assert.equal((await next([])).ciFails, null);
+  gh.override = (path) => (path.includes('/actions/runs') ? { status: 500, body: {} } : null);
+  src.lastPoll.ciTimes = 0;
+  await src.syncCiTimes();
+  assert.deepEqual([health().ciFails, health().ciTimes.state], [null, 'error'], 'el fallo se dice una sola vez');
 });
 
 test('cuánto tarda el CI: sin permiso o sin Actions no sale ni insiste, y solo pregunta GitHub', async () => {

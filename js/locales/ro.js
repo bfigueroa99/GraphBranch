@@ -630,6 +630,7 @@ GB.i18n.define('ro', {
   'health.starsWeekOnly': '{week} săptămâna aceasta (săptămâna trecută nu e încărcată complet)',
   'health.forksNewOnly': 'Fork-uri noi: {week} săptămâna aceasta (săptămâna trecută nu e încărcată complet)',
   'health.stale': 'Ramuri fără activitate de peste 30 de zile și fără pull request',
+  'health.unpushed': 'Ramuri cu commituri nepublicate',
   'health.stashes': 'Modificări puse deoparte cu git stash',
   'health.worktrees': 'Dosare de lucru (git worktree)',
   'health.worktreeGone': 'dosarul nu mai există',

@@ -622,6 +622,7 @@ GB.i18n.define('bg', {
   'health.starsWeekOnly': '{week} тази седмица (миналата седмица не е заредена изцяло)',
   'health.forksNewOnly': 'Нови форкове: {week} тази седмица (миналата седмица не е заредена изцяло)',
   'health.stale': 'Клонове без активност над 30 дни и без pull request',
+  'health.unpushed': 'Клонове с непубликувани къмити',
   'health.stashes': 'Промени, отложени с git stash',
   'health.worktrees': 'Работни папки (git worktree)',
   'health.worktreeGone': 'папката липсва',

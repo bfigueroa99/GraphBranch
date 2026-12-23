@@ -622,6 +622,7 @@ GB.i18n.define('zh-Hant', {
   'health.starsWeekOnly': '本週 {week}（上週的資料未完整載入）',
   'health.forksNewOnly': '新 fork：本週 {week}（上週的資料未完整載入）',
   'health.stale': '超過 30 天沒有動靜且沒有拉取請求的分支',
+  'health.unpushed': '有未發布提交的分支',
   'health.stashes': '用 git stash 暫存的變更',
   'health.worktrees': '工作資料夾 (git worktree)',
   'health.worktreeGone': '資料夾已不存在',

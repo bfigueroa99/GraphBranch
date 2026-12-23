@@ -319,6 +319,11 @@
       return this.fromGit('worktrees', async () => ({ list: await this.call('worktrees') }));
     }
 
+    /** Las ramas con commits que solo están en este equipo (ítem 363). */
+    syncUnpushed() {
+      return this.fromGit('unpushed', async () => ({ list: await this.call('unpushed') }));
+    }
+
     /* ---------- archivos (los planetas del modo galaxias) ---------- */
 
     async files({ sha, isDefault }) {

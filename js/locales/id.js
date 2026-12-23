@@ -622,6 +622,7 @@ GB.i18n.define('id', {
   'health.starsWeekOnly': '{week} minggu ini (minggu lalu belum dimuat penuh)',
   'health.forksNewOnly': 'Fork baru: {week} minggu ini (minggu lalu belum dimuat penuh)',
   'health.stale': 'Cabang tanpa aktivitas lebih dari 30 hari dan tanpa pull request',
+  'health.unpushed': 'Cabang dengan commit yang belum diterbitkan',
   'health.stashes': 'Perubahan yang disisihkan dengan git stash',
   'health.worktrees': 'Folder kerja (git worktree)',
   'health.worktreeGone': 'foldernya sudah tidak ada',

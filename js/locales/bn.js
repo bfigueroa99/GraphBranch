@@ -622,6 +622,7 @@ GB.i18n.define('bn', {
   'health.starsWeekOnly': 'এই সপ্তাহে {week} (গত সপ্তাহ পুরোপুরি লোড হয়নি)',
   'health.forksNewOnly': 'নতুন ফর্ক: এই সপ্তাহে {week} (গত সপ্তাহ পুরোপুরি লোড হয়নি)',
   'health.stale': '৩০ দিনের বেশি নিষ্ক্রিয় এবং pull request ছাড়া ব্রাঞ্চ',
+  'health.unpushed': 'অপ্রকাশিত কমিট আছে এমন ব্রাঞ্চ',
   'health.stashes': 'git stash দিয়ে তুলে রাখা পরিবর্তন',
   'health.worktrees': 'কাজের ফোল্ডার (git worktree)',
   'health.worktreeGone': 'ফোল্ডারটি আর নেই',

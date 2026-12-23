@@ -622,6 +622,7 @@ GB.i18n.define('sw', {
   'health.starsWeekOnly': '{week} wiki hii (wiki iliyopita haijapakiwa yote)',
   'health.forksNewOnly': 'Fork mpya: {week} wiki hii (wiki iliyopita haijapakiwa yote)',
   'health.stale': 'Matawi yasiyo na shughuli kwa zaidi ya siku 30 na yasiyo na pull request',
+  'health.unpushed': 'Matawi yenye commit ambazo hazijachapishwa',
   'health.stashes': 'Mabadiliko yaliyowekwa kando kwa git stash',
   'health.worktrees': 'Folda za kazi (git worktree)',
   'health.worktreeGone': 'folda haipo tena',

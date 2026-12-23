@@ -622,6 +622,7 @@ GB.i18n.define('fi', {
   'health.starsWeekOnly': '{week} tällä viikolla (edellistä viikkoa ei ole ladattu kokonaan)',
   'health.forksNewOnly': 'Uudet forkit: {week} tällä viikolla (edellistä viikkoa ei ole ladattu kokonaan)',
   'health.stale': 'Haarat, joissa ei ole ollut toimintaa yli 30 päivään ja joilla ei ole pull requestia',
+  'health.unpushed': 'Haarat, joissa on julkaisemattomia commiteja',
   'health.stashes': 'git stashilla talteen pannut muutokset',
   'health.worktrees': 'Työkansiot (git worktree)',
   'health.worktreeGone': 'kansiota ei enää ole',

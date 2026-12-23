@@ -425,6 +425,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('git:lines', guard((id, sha) => local.lines(id, sha))); // líneas por semana (ítem 354)
     ipcMain.handle('git:stashes', guard((id) => local.stashes(id))); // ítem 361
     ipcMain.handle('git:worktrees', guard((id) => local.worktrees(id))); // ítem 362
+    ipcMain.handle('git:unpushed', guard((id) => local.unpushed(id))); // ítem 363
     ipcMain.handle('git:sizes', guard((id, sha) => local.sizes(id, sha))); // bytes por extensión, para los lenguajes (ítem 355)
     ipcMain.handle('git:diff', guard((id, sha) => local.diff(id, sha)));
     ipcMain.handle('git:codeowners', guard((id) => local.codeOwners(id))); // el CODEOWNERS de HEAD (ítem 246): solo el id

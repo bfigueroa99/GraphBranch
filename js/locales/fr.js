@@ -623,6 +623,7 @@ GB.i18n.define('fr', {
   'health.starsWeekOnly': '{week} cette semaine (semaine précédente pas entièrement chargée)',
   'health.forksNewOnly': 'Nouveaux forks : {week} cette semaine (semaine précédente pas entièrement chargée)',
   'health.stale': 'Branches sans activité depuis plus de 30 jours et sans pull request',
+  'health.unpushed': 'Branches avec des commits non publiés',
   'health.stashes': 'Modifications mises de côté avec git stash',
   'health.worktrees': 'Dossiers de travail (git worktree)',
   'health.worktreeGone': 'le dossier n’existe plus',

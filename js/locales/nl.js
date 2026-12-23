@@ -623,6 +623,7 @@ GB.i18n.define('nl', {
   'health.starsWeekOnly': '{week} deze week (vorige week niet volledig geladen)',
   'health.forksNewOnly': 'Nieuwe forks: {week} deze week (vorige week niet volledig geladen)',
   'health.stale': 'Branches zonder activiteit gedurende meer dan 30 dagen en zonder pull request',
+  'health.unpushed': 'Branches met niet-gepubliceerde commits',
   'health.stashes': 'Met git stash opzijgezette wijzigingen',
   'health.worktrees': 'Werkmappen (git worktree)',
   'health.worktreeGone': 'de map bestaat niet meer',

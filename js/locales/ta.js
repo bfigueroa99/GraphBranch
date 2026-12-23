@@ -622,6 +622,7 @@ GB.i18n.define('ta', {
   'health.starsWeekOnly': 'இந்த வாரம் {week} (கடந்த வாரம் முழுதாக ஏற்றப்படவில்லை)',
   'health.forksNewOnly': 'புதிய ஃபோர்க்குகள்: இந்த வாரம் {week} (கடந்த வாரம் முழுதாக ஏற்றப்படவில்லை)',
   'health.stale': '30 நாட்களுக்கு மேல் செயல்பாடு இல்லாத, pull request இல்லாத கிளைகள்',
+  'health.unpushed': 'வெளியிடப்படாத கமிட்கள் உள்ள கிளைகள்',
   'health.stashes': 'git stash மூலம் ஒதுக்கி வைத்த மாற்றங்கள்',
   'health.worktrees': 'பணிக் கோப்புறைகள் (git worktree)',
   'health.worktreeGone': 'கோப்புறை இப்போது இல்லை',

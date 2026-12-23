@@ -622,6 +622,7 @@ GB.i18n.define('ko', {
   'health.starsWeekOnly': '이번 주 {week} (지난주는 전부 불러오지 않음)',
   'health.forksNewOnly': '새 포크: 이번 주 {week} (지난주는 전부 불러오지 않음)',
   'health.stale': '30일 넘게 활동이 없고 풀 리퀘스트도 없는 브랜치',
+  'health.unpushed': '게시하지 않은 커밋이 있는 브랜치',
   'health.stashes': 'git stash로 보관한 변경 사항',
   'health.worktrees': '작업 폴더 (git worktree)',
   'health.worktreeGone': '폴더가 더 이상 없음',

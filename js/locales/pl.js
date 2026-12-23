@@ -633,6 +633,7 @@ GB.i18n.define('pl', {
   'health.starsWeekOnly': '{week} w tym tygodniu (poprzedni nie jest wczytany w całości)',
   'health.forksNewOnly': 'Nowe forki: {week} w tym tygodniu (poprzedni nie jest wczytany w całości)',
   'health.stale': 'Gałęzie bez aktywności od ponad 30 dni i bez pull requesta',
+  'health.unpushed': 'Gałęzie z nieopublikowanymi commitami',
   'health.stashes': 'Zmiany odłożone przez git stash',
   'health.worktrees': 'Foldery robocze (git worktree)',
   'health.worktreeGone': 'folder już nie istnieje',

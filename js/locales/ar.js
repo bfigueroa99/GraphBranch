@@ -721,6 +721,7 @@ GB.i18n.define('ar', {
   'health.starsWeekOnly': '{week} هذا الأسبوع (الأسبوع الماضي غير محمَّل بالكامل)',
   'health.forksNewOnly': 'فروع جديدة: {week} هذا الأسبوع (الأسبوع الماضي غير محمَّل بالكامل)',
   'health.stale': 'فروع بلا نشاط منذ أكثر من 30 يومًا وبلا طلب سحب',
+  'health.unpushed': 'فروع فيها إيداعات غير منشورة',
   'health.stashes': 'تغييرات محفوظة بـ git stash',
   'health.worktrees': 'مجلدات العمل (git worktree)',
   'health.worktreeGone': 'المجلد غير موجود',

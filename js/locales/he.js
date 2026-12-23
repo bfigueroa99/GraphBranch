@@ -679,6 +679,7 @@ GB.i18n.define('he', {
   'health.starsWeekOnly': '{week} השבוע (השבוע שעבר לא נטען במלואו)',
   'health.forksNewOnly': 'פורקים חדשים: {week} השבוע (השבוע שעבר לא נטען במלואו)',
   'health.stale': 'ענפים בלי פעילות מעל 30 יום ובלי pull request',
+  'health.unpushed': 'ענפים עם קומיטים שלא פורסמו',
   'health.stashes': 'שינויים שנשמרו בצד עם git stash',
   'health.worktrees': 'תיקיות עבודה (git worktree)',
   'health.worktreeGone': 'התיקייה כבר לא קיימת',

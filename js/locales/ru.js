@@ -638,6 +638,7 @@ GB.i18n.define('ru', {
   'health.starsWeekOnly': '{week} на этой неделе (прошлая загружена не целиком)',
   'health.forksNewOnly': 'Новые форки: {week} на этой неделе (прошлая загружена не целиком)',
   'health.stale': 'Ветки без активности более 30 дней и без pull request',
+  'health.unpushed': 'Ветки с неопубликованными коммитами',
   'health.stashes': 'Изменения, отложенные через git stash',
   'health.worktrees': 'Рабочие папки (git worktree)',
   'health.worktreeGone': 'папки больше нет',

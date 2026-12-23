@@ -1047,6 +1047,7 @@
       stale: { total: stale.length, rows: stale.slice(0, ROWS) },
       stashes: data.stashes?.list?.length ? { total: data.stashes.list.length, rows: data.stashes.list.slice(0, ROWS).map((s) => ({ number: s.ref, message: s.message, age: Math.max(0, now - s.time * 1000) })) } : null, // lo guardado con git stash, en una carpeta local
       worktrees: data.worktrees?.list?.length ? { total: data.worktrees.list.length, rows: data.worktrees.list.slice(0, ROWS).map((w, i) => ({ number: `${i}:${w.folder}`, folder: w.folder, head: data.branches.has(w.branch) ? w.branch : '', on: w.branch || w.sha.slice(0, 7), gone: w.gone })) } : null, // las otras carpetas de trabajo (git worktree)
+      unpushed: data.unpushed?.list?.length ? { total: data.unpushed.list.length, rows: data.unpushed.list.slice(0, ROWS).map((b) => ({ name: b.name, n: b.n, age: Math.max(0, now - b.time * 1000) })) } : null, // ramas con commits que solo están en este equipo
       mergedBranches: mergedBranches(data, acts, now), // las que ya entraron en la rama por defecto y se pueden borrar
       prs: { total: prs.length, rows: prs.slice(0, ROWS) },
       forkPrs: { total: forkPrs.length, rows: forkPrs.slice(0, ROWS) },

@@ -633,6 +633,7 @@ GB.i18n.define('cs', {
   'health.starsWeekOnly': '{week} tento týden (minulý týden není načten celý)',
   'health.forksNewOnly': 'Nové forky: {week} tento týden (minulý týden není načten celý)',
   'health.stale': 'Větve bez aktivity přes 30 dní a bez pull requestu',
+  'health.unpushed': 'Větve s nezveřejněnými commity',
   'health.stashes': 'Změny odložené přes git stash',
   'health.worktrees': 'Pracovní složky (git worktree)',
   'health.worktreeGone': 'složka už neexistuje',

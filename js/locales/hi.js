@@ -622,6 +622,7 @@ GB.i18n.define('hi', {
   'health.starsWeekOnly': 'इस सप्ताह {week} (पिछला सप्ताह पूरा लोड नहीं हुआ)',
   'health.forksNewOnly': 'नए फ़ोर्क: इस सप्ताह {week} (पिछला सप्ताह पूरा लोड नहीं हुआ)',
   'health.stale': '30 दिन से अधिक निष्क्रिय और बिना pull request वाली ब्रांच',
+  'health.unpushed': 'अप्रकाशित कमिट वाली शाखाएँ',
   'health.stashes': 'git stash से अलग रखे बदलाव',
   'health.worktrees': 'काम के फ़ोल्डर (git worktree)',
   'health.worktreeGone': 'फ़ोल्डर अब मौजूद नहीं है',

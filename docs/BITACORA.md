@@ -7694,3 +7694,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1333 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 470, expansión: ítem 366 (La rama remota que sigue cada rama local, Datos)
+
+### 2026-12-23 · Iteración 470 · Expansión · Fuentes
+
+- **Capacidad nueva: el token de Hugging Face** (ítem 235 de la hoja de ruta). Con el token de Ajustes se leen los repos privados y los restringidos con acceso ya concedido. Va solo a huggingface.co y, en el escritorio, queda en el llavero. Un 401 con token lo dice y lleva a su campo. Los textos están en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** cinco de `tools/huggingface.test.mjs`, una de `tools/sentry.test.mjs` y un paso del smoke.
+- README: la función, Límites y Seguridad.
+- QA: con el Hub simulado; no se usó un token real. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "api token storage" → descartada: bfigueroa99/skillsf99@claude-api (es de la API de Claude)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `security-review` (el origen se comprueba antes de cada consulta y el limpiador de errores quita los `hf_`; sin hallazgos); se saltó `i18n-sync` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=sí · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 366 (La rama remota que sigue cada rama local, Datos); se toma el ítem 235, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/470, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1338 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 471, mantenimiento · Deuda: pendiente 1 (Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de …)

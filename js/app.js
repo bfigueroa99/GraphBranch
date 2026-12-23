@@ -2621,6 +2621,17 @@
     return `<section class="hl-sec" id="hl-starters">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="starters">${rows}${all}</ul></section>`;
   }
 
+  /** Las ramas ya fusionadas (ítem 302) y el comando que las borra: GraphBranch lo escribe y no lo corre. Nada sin ramas así. */
+  function mergedBranchesHtml(m, span) {
+    if (!m?.total) return '';
+    const title = t('health.mergedBranches', { branch: '\u2068' + m.branch + '\u2069' });
+    const cmd = m.command
+      ? `<p class="hl-none">${U.esc(t('health.mergedHelp'))}</p><p class="hl-none">${U.esc(t('health.mergedCheck'))}</p><pre class="hl-digest" id="cleanup-md" dir="ltr" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="cleanup-copy" aria-label="${U.esc(`${t('clone.copy')}: ${title}`)}">${U.esc(t('clone.copy'))}</button></div><div id="cleanup-out" role="status" aria-live="polite"></div>`
+      : '';
+    const left = m.left ? `<p class="hl-none">${U.esc(t('health.mergedLeft', { n: U.fmtNum(m.left) }))}</p>` : '';
+    return `<div id="hl-merged">${healthList('merged', title, m, (r) => [r.name, span(r.idle)]).replace(/<\/section>$/, `${cmd}${left}</section>`)}</div>`;
+  }
+
   /** Lo que falta publicar (ítem 284): los commits de la rama por defecto desde su último tag. Sin un tag cargado, no sale. */
   function unreleasedHtml(u) {
     if (!u) return '';
@@ -2778,6 +2789,7 @@
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
       healthList('stale', t('health.stale'), h.stale, (r) => [r.name, span(r.idle)]) +
+      mergedBranchesHtml(h.mergedBranches, span) +
       healthList('prs', t('health.prs'), h.prs, (r) => [`#${r.number} ${r.title}`, span(r.age)]) +
       `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
@@ -2841,6 +2853,7 @@
       renderHealth();
       $('#hl-forks-stars').focus();
     });
+    if ($('#cleanup-md')) wireDigest('cleanup', h.mergedBranches.command);
     const clashBtn = $('#hl-clash-go');
     if (!source.files) clashBtn.hidden = true;
     if (kept) {
@@ -3058,7 +3071,7 @@
         sel.addRange(range); // sin permiso del portapapeles: queda seleccionado para copiar a mano
       }
     });
-    $(`#${id}-save`).addEventListener('click', () => GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), GB.snapshot.fileName(name, { ext: 'md', kind })));
+    $(`#${id}-save`)?.addEventListener('click', () => GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), GB.snapshot.fileName(name, { ext: 'md', kind })));
     $(`#${id}-png`)?.addEventListener('click', () => {
       image().toBlob((b) => {
         if (!b) return;

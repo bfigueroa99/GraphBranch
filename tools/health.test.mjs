@@ -1104,3 +1104,53 @@ test('los archivos que más cambian (ítem 253): los que más commits tocaron en
   assert.equal(hotspots([{ date: NOW - day, parents: [] }], NOW), null);
   assert.deepEqual(JSON.parse(JSON.stringify(hotspots([c(70, ['x'])], NOW))), [], 'con archivos pero ninguno reciente: vacía');
 });
+
+test('ramas ya fusionadas (ítem 302): las que entraron por un merge, con un comando que borra cada una solo si no cambió', () => {
+  const { mergedBranches } = ctx.window.GB.health;
+  const id = (c) => c.repeat(40);
+  const c = (d, ...parents) => ({ date: ago(d), parents: parents.map(id) });
+  // main: 1 ← 2 (fusiona a) ← 3 (fusiona b); a y b salen de 1; e sale de 3 y no está fusionada
+  const commits = new Map([[id('1'), c(50)], [id('a'), c(40, '1')], [id('2'), c(30, '1', 'a')], [id('b'), c(20, '1')], [id('3'), c(10, '2', 'b')], [id('e'), c(5, '3')]]);
+  const con = (branches, pulls = [], more = {}) => ({
+    repo: { defaultBranch: 'main' },
+    commits,
+    branches: new Map([['main', id('3')], ...branches].map(([name, sha, extra]) => [name, { name, sha, isDefault: name === 'main', ...extra }])),
+    pulls: new Map(pulls.map((p, i) => [i, p])),
+    ...more,
+  });
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const got = plain(mergedBranches(con([['feat/b', id('b')], ['fix-a', id('a')], ['en-curso', id('e')], ['recien-creada', id('3')], ['vieja-en-la-linea', id('2')], ['sin-cargar', id('9')]]), [], NOW));
+  assert.deepEqual(got.rows.map((r) => [r.name, Math.round(r.idle / DAY)]), [['fix-a', 40], ['feat/b', 20]], 'la más quieta primero; ni la que sigue, ni la recién creada, ni la que no se sabe');
+  assert.equal(got.command, `git push origin --force-with-lease=refs/heads/fix-a:${id('a')} --force-with-lease=refs/heads/feat/b:${id('b')} :refs/heads/fix-a :refs/heads/feat/b`);
+  assert.deepEqual([got.branch, got.total, got.left], ['main', 2, 0]);
+  // lo que nadie quiere borrar, aunque esté fusionado
+  const fuera = [['develop', id('a')], ['release/2.0', id('a')], ['v1.x', id('a')], ['gh-pages', id('a')], ['protegida', id('a'), { protected: true }], ['con-pr', id('a')], ['base-de-pr', id('a')], ['integracion', id('a')]];
+  const pulls = [{ sameRepo: true, head: 'con-pr', base: 'main' }, { sameRepo: false, head: 'fix-a', base: 'base-de-pr' }];
+  assert.equal(mergedBranches(con(fuera, pulls), [{ kind: 'pr-merge', branch: 'integracion' }], NOW).total, 0);
+  // un nombre raro no va al comando: nada que una terminal pueda ejecutar
+  const raras = ['ñandú', 'a\u3164b', "x';rm -rf ~;'", 'a"b', 'a$(id)', 'a`id`', 'a;b', 'a&b', 'a|b', 'a%PATH%', 'a,b', 'a!b', 'a(b', 'a<b', 'a b', 'a\nb', '\u202eabc'];
+  const r = plain(mergedBranches(con([...raras.map((n) => [n, id('a')]), ['-empieza-con-guion', id('a')], ['a@b#1=+c', id('b')]]), [], NOW));
+  assert.deepEqual([r.total, r.left], [raras.length + 2, raras.length]);
+  assert.equal(r.command, `git push origin --force-with-lease=refs/heads/-empieza-con-guion:${id('a')} --force-with-lease=refs/heads/a@b#1=+c:${id('b')} :refs/heads/-empieza-con-guion :refs/heads/a@b#1=+c`);
+  const solo = mergedBranches(con([['a b', id('a')]]), [], NOW);
+  assert.deepEqual([solo.command, solo.left], ['', 1]);
+  // muchas: el comando cabe en cmd.exe y no borra ninguna que no esté en la lista; lo demás se cuenta
+  const muchas = mergedBranches(con(Array.from({ length: 90 }, (_, i) => [`feature/${'n'.repeat(60)}-${i}`, id('a')])), [], NOW);
+  assert.ok(muchas.command.length < 8191 && muchas.left > 0 && muchas.left === 90 - muchas.command.split(' :refs/heads/').length + 1, `${muchas.command.length} ${muchas.left}`);
+  const enComando = [...muchas.command.matchAll(/ :refs\/heads\/(\S+)/g)].map((m) => m[1]);
+  assert.ok(enComando.every((n) => muchas.rows.some((x) => x.name === n)));
+  for (const n of ['branch-3.5', 'REL_15_STABLE', '6-1-stable', '5.x-dev', 'v1.2.3-lts', 'release_2', 'main-v2', 'integration', 'dev/ana', 'preview', 'gh-readonly-queue/main/pr-1']) assert.equal(mergedBranches(con([[n, id('a')]]), [], NOW).total, 0, n);
+  for (const n of ['docs/leeme', 'test/login', '1234-arregla', 'edge-case', 'feature/main-menu']) assert.equal(mergedBranches(con([[n, id('a')]]), [], NOW).total, 1, n);
+  // una de vida larga con cualquier nombre: su línea ya había entrado con un merge anterior (la d, la de antes de la c)
+  const dos = new Map([...commits, [id('4'), c(9, '3', 'd')], [id('d'), c(12, '1')], [id('5'), c(3, '4', 'c')], [id('c'), c(4, 'd')]]);
+  const larga = { ...con([['equipo', id('c')], ['fix-a', id('a')]]), commits: dos };
+  larga.branches.get('main').sha = id('5');
+  assert.deepEqual(plain(mergedBranches(larga, [], NOW)).rows.map((x) => x.name), ['fix-a']);
+  // con un hueco en la línea de main, un commit viejo suyo al que solo se llega por otra rama no es una rama fusionada
+  const hueco = { ...con([['recien-creada', id('2')]]), commits: new Map([[id('7'), c(1, '8', '5')], [id('5'), c(3, '2')], [id('2'), c(9)]]) };
+  hueco.branches.get('main').sha = id('7');
+  assert.equal(mergedBranches(hueco, [], NOW).total, 0);
+  // sin un remoto de verdad no hay qué borrar: el ensayo lleva los nombres y los commits de un repo real, con merges que nadie hizo
+  for (const extra of [{ local: true }, { demo: true }, { practice: true }, { rehearsal: true }, { host: 'gerrit' }]) assert.equal(mergedBranches({ ...con([['fix-a', id('a')]]), repo: { defaultBranch: 'main', ...extra } }), null);
+  assert.equal(mergedBranches({ repo: { defaultBranch: 'main' }, commits, branches: new Map(), pulls: new Map() }), null, 'sin la rama por defecto cargada, nada');
+});

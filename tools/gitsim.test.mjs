@@ -558,6 +558,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['merge --squash feature', 'status', 'commit -m "Add profile page"'],
     ['log --oneline main..fix', 'rebase --onto main feature fix', 'log --oneline main..fix'],
     ['add .', 'commit --fixup HEAD~1', 'log --oneline main..feature', 'rebase -i --autosquash main'],
+    ['worktree add ../fix main', 'cd ../fix', 'commit -m "Fix login redirect"', 'cd ../app', 'worktree remove ../fix'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -1435,6 +1436,191 @@ test('la práctica dice «rama renombrada» en el panel, no una borrada y otra c
   assert.deepEqual(acts().map((a) => [a.kind, a.title.key]), [['branch-delete', 'act.branchDeleted']]);
 });
 
+/* git worktree (ítem 287). Las salidas son las de git 2.43 con las mismas órdenes, con la carpeta de la práctica. */
+const APP = '/home/you/app';
+
+test('worktree add: rama nueva, rama que ya existe o commit suelto, y dice lo que dice git', () => {
+  const r = fresh();
+  const tip = r.headSha;
+  const s = r.short(tip);
+  r.run('branch login');
+  const out = (cmd) => plain(r.run(cmd).lines);
+  assert.deepEqual(out('worktree add ../fix'), ["Preparing worktree (new branch 'fix')", `HEAD is now at ${s} ${r.subject(tip)}`]);
+  assert.equal(r.branches.get('fix'), tip);
+  assert.equal(out('worktree add ../login')[0], "Preparing worktree (checking out 'login')", 'la rama con el nombre de la carpeta ya existía');
+  const back = r.commits.get(tip).parents[0];
+  assert.deepEqual(out('worktree add ../old HEAD~1'), [`Preparing worktree (detached HEAD ${r.short(back)})`, `HEAD is now at ${r.short(back)} ${r.subject(back)}`]);
+  assert.equal(out('worktree add -b hot ../h HEAD~1')[0], "Preparing worktree (new branch 'hot')");
+  assert.equal(r.branches.get('hot'), back);
+  assert.equal(r.headSha, tip);
+  assert.deepEqual(out('worktree list'), [
+    `/home/you/app    ${s} [main]`,
+    `/home/you/fix    ${s} [fix]`,
+    `/home/you/h      ${r.short(back)} [hot]`,
+    `/home/you/login  ${s} [login]`,
+    `/home/you/old    ${r.short(back)} (detached HEAD)`,
+  ]);
+  assert.deepEqual(out('branch'), ['+ fix', '+ hot', '+ login', '* main']);
+});
+
+test('worktree add con una rama que solo está en origin la crea y la sigue', () => {
+  const r = fresh();
+  run(r, 'checkout -b docs', 'commit -m "Docs"', 'push origin docs', 'checkout main', 'branch -D docs');
+  const res = r.run('worktree add ../web docs');
+  assert.deepEqual(plain(res.lines.slice(0, 2)), ["Preparing worktree (new branch 'docs')", "branch 'docs' set up to track 'origin/docs'."]);
+  assert.equal(r.upstream.get('docs'), 'docs');
+});
+
+test('cada árbol tiene su HEAD, sus archivos y su reflog; ramas, stash y remoto son de todos', () => {
+  const r = fresh();
+  run(r, 'touch a.js', 'touch --new b.js', 'add a.js', 'worktree add ../fix');
+  const main = r.headSha;
+  const mine = plain(r.areas());
+  assert.deepEqual(plain(r.run('cd ../fix')), { ok: true, lines: [], changed: true });
+  assert.equal(r.treeName, 'fix');
+  assert.deepEqual(plain([r.areas().work, r.areas().index]), [[], []], 'el árbol nuevo parte limpio');
+  assert.equal(plain(r.run('reflog').lines).length, 1, 'llegar a un árbol no mueve su HEAD');
+  run(r, 'commit -m "Fix it"', 'touch c.js', 'stash');
+  assert.equal(r.commits.get(r.branches.get('fix')).parents[0], main);
+  assert.ok(r.run('cd ../app').ok);
+  assert.equal(r.treeName, '');
+  assert.equal(r.headSha, main);
+  assert.deepEqual(plain(r.areas()), mine, 'lo de este árbol sigue como estaba');
+  assert.equal(r.run('stash list').lines.length, 1, 'el stash hecho allá se ve acá');
+  assert.ok(!r.run('reflog').lines.join('\n').includes('Fix it'), 'su reflog es suyo');
+  // la rama vuelve a su sitio con undo, que también deshace un cd
+  r.run('undo');
+  assert.equal(r.treeName, 'fix');
+  run(r, 'cd .', 'undo', 'undo', 'undo');
+  assert.equal(r.branches.get('fix'), main);
+});
+
+test('una rama no se saca, borra ni pisa si está en otro árbol', () => {
+  const r = fresh();
+  run(r, 'branch other', 'worktree add ../fix');
+  const at = "used by worktree at '/home/you/fix'";
+  for (const [cmd, msg] of [
+    ['switch fix', `fatal: 'fix' is already ${at}`],
+    ['checkout fix', `fatal: 'fix' is already ${at}`],
+    ['rebase main fix', `fatal: 'fix' is already ${at}`],
+    ['worktree add ../two fix', `Preparing worktree (checking out 'fix')\nfatal: 'fix' is already ${at}`],
+    ['worktree add ../two main', `Preparing worktree (checking out 'main')\nfatal: 'main' is already used by worktree at '${APP}'`],
+    ['branch -d fix', `error: cannot delete branch 'fix' ${at}`],
+    ['branch -D fix', `error: cannot delete branch 'fix' ${at}`],
+    ['branch -f fix HEAD~1', `fatal: cannot force update the branch 'fix' ${at}`],
+    ['branch -M other fix', `fatal: cannot force update the branch 'fix' ${at}`],
+    ['branch -C other fix', `fatal: cannot force update the branch 'fix' ${at}`],
+  ]) {
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    assert.equal(res.lines.join('\n'), msg, cmd);
+    assert.equal(Repo.print(r), before, `${cmd} no cambia nada`);
+  }
+  // renombrarla sí se puede, y el otro árbol la sigue
+  assert.ok(r.run('branch -m fix fixed').ok);
+  assert.ok(r.run('worktree list').lines[1].endsWith('[fixed]'));
+  // un rebase a medias allá sigue ocupando su rama, aunque su HEAD esté suelto
+  run(r, 'commit -m "Ahead"', 'cd ../fix', 'commit -m one', 'commit -m two', 'rebase -i main', 'cd ../app');
+  assert.match(r.run('worktree list').lines[1], /\(detached HEAD\)$/);
+  assert.equal(r.run('switch fixed').lines[0], `fatal: 'fixed' is already ${at}`);
+  assert.equal(r.run('branch -m fixed x').lines[0], 'fatal: branch refs/heads/fixed is being rebased at /home/you/fix');
+  assert.ok(r.run('commit -m "Here"').ok, 'el rebase de allá no frena lo de acá');
+});
+
+test('worktree remove y prune: niega lo que se perdería, y la rama se queda', () => {
+  const r = fresh();
+  run(r, 'worktree add ../fix', 'worktree add ../gone', 'cd ../fix', 'touch --new n.js', 'cd ../app');
+  const say = (cmd) => r.run(cmd).lines.join('\n');
+  assert.equal(say('worktree remove ../fix'), "fatal: '../fix' contains modified or untracked files, use --force to delete it");
+  assert.equal(say('worktree remove ../nada'), "fatal: '../nada' is not a working tree");
+  assert.equal(say('worktree remove .'), "fatal: '.' is a main working tree");
+  assert.equal(say('worktree remove --force fix'), '');
+  assert.ok(r.branches.has('fix'));
+  assert.equal(r.run('cd ../fix').ok, false);
+  assert.equal(say('rm ../gone'), "rm: cannot remove '../gone': Is a directory");
+  assert.equal(say('rm -r ../gone'), '');
+  assert.match(say('worktree list'), /\/gone .* \[gone\] prunable$/);
+  assert.equal(say('worktree add ../gone gone'), "Preparing worktree (checking out 'gone')\nfatal: '../gone' is a missing but already registered worktree;\nuse 'add -f' to override, or 'prune' or 'remove' to clear");
+  assert.equal(say('branch -d gone'), "error: cannot delete branch 'gone' used by worktree at '/home/you/gone'", 'hasta podarlo, la rama sigue tomada');
+  const line = 'Removing worktrees/gone: gitdir file points to non-existent location';
+  assert.equal(say('worktree prune -n'), line);
+  assert.equal(r.trees.length, 2);
+  assert.ok(r.run('worktree add -f ../gone gone').ok, 'con -f lo repone');
+  run(r, 'rm -r ../gone');
+  assert.equal(say('worktree prune -v'), line);
+  assert.equal(r.trees.length, 1);
+  assert.ok(r.run('branch -d gone').ok);
+});
+
+test('worktree como git: -f repite una rama, -q calla, lo que nace de origin la sigue, y una fusión a medias no se pierde', () => {
+  const r = fresh();
+  const say = (cmd) => r.run(cmd).lines.join('\n');
+  run(r, 'worktree add ../fix');
+  assert.match(say('worktree add -f ../two fix'), /^Preparing worktree \(checking out 'fix'\)\nHEAD is now at/);
+  assert.equal(r.run('worktree list').lines.filter((l) => l.endsWith('[fix]')).length, 2);
+  assert.equal(say('worktree add -q ../calla'), '');
+  assert.equal(say('worktree add -b n ../n origin/main').split('\n')[1], "branch 'n' set up to track 'origin/main'.");
+  assert.equal(say('checkout -b m origin/main'), "branch 'm' set up to track 'origin/main'.\nSwitched to a new branch 'm'");
+  assert.equal(r.upstream.get('m'), 'main');
+  run(r, 'commit -m "En m"', 'cd ../calla', 'merge --no-ff --no-commit m', 'cd ../app');
+  assert.match(say('worktree remove ../calla'), /contains modified or untracked files/);
+  assert.equal(say('cd ../n'), '');
+  assert.equal(say('cd -'), '/home/you/app');
+  assert.equal(r.treeName, '');
+  assert.match(say('git -C ../n status'), /does not have git -C/);
+  run(r, 'commit -m dos', 'rebase -i main');
+  assert.equal(say('branch -D m'), "error: cannot delete branch 'm' used by worktree");
+});
+
+test('el ejercicio de worktree se resuelve de otras maneras razonables, y no sin usar la otra carpeta', () => {
+  const ex = EXERCISES.findIndex((e) => e.id === 'worktree');
+  const done = (...lines) => {
+    const r = start(ex, NOW);
+    for (const l of lines) assert.ok(r.run(l).ok, l);
+    return EXERCISES[ex].done(r);
+  };
+  const add = 'worktree add ../fix main';
+  assert.equal(done(add, 'cd ../fix', 'commit -m x', 'cd -', 'rm -rf ../fix', 'worktree prune'), true);
+  assert.equal(done(add, 'cd ../fix', 'commit -m x', 'commit -m y', 'cd ../app', 'worktree remove ../fix'), true);
+  assert.equal(done('worktree add -b hotfix ../fix main', 'cd ../fix', 'commit -m x', 'switch main', 'merge --no-ff hotfix', 'cd ../app', 'worktree remove fix'), true);
+  assert.equal(done('stash -u', 'stash pop', 'add .', add, 'cd ../fix', 'commit -m x', 'cd ../app', 'worktree remove ../fix'), true);
+  assert.equal(done(add, 'cd ../fix', 'commit -m x', 'cd ../app'), false, 'falta quitar la carpeta');
+  assert.equal(done('stash -u', 'checkout main', 'commit -m x', 'checkout feature', 'stash pop', 'worktree add ../x', 'worktree remove ../x'), false, 'con stash no se practicó worktree');
+});
+
+test('worktree mal escrito, y lo que la práctica no tiene, lo dicen sin tocar nada', () => {
+  const r = fresh();
+  run(r, 'worktree add ../fix');
+  for (const [cmd, re] of [
+    ['worktree', /^error: need a subcommand/],
+    ['worktree zzz', /^error: unknown subcommand: `zzz'/],
+    ['worktree constructor', /^error: unknown subcommand/],
+    ['worktree lock ../fix', /does not have worktree lock/],
+    ['worktree add', /^usage:/],
+    ['worktree add ../x nada', /^fatal: invalid reference: nada$/m],
+    ['worktree add -b n --detach ../x', /cannot be used together/],
+    ['worktree add inside', /beside the project/],
+    ['worktree add ../../etc', /beside the project/],
+    ['worktree add ../..', /beside the project/],
+    ['cd ..', /only goes from one working tree/],
+    ['cd', /only goes from one working tree/],
+    ['cd ../nada', /^cd: \.\.\/nada: No such file or directory$/],
+    ['rm -r ../app', /refusing/],
+    ['git cd ../fix', /not a git command/],
+  ]) {
+    const before = Repo.print(r);
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    assert.match(res.lines.join('\n'), re, cmd);
+    assert.equal(Repo.print(r), before, `${cmd} no cambia nada`);
+  }
+  assert.match(run(r, 'cd ../fix', 'worktree remove ../fix')[1].lines[0], /leave it first \(cd \.\.\/app\)/);
+  // como git: la rama de -b se crea antes de mirar la carpeta, y se queda
+  assert.equal(r.run('worktree add -b late ../app').lines.join('\n'), "Preparing worktree (new branch 'late')\nfatal: '../app' already exists");
+  assert.ok(r.branches.has('late'));
+});
+
 test('los números de la URL piden un ejercicio de la lista; lo demás se descarta', () => {
   assert.deepEqual(plain(decodeExercise('3')), { index: 2 });
   assert.deepEqual(plain(decodeExercise('12')), { index: 11 });
@@ -1445,7 +1631,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('17')), { index: 16 });
   assert.deepEqual(plain(decodeExercise('19')), { index: 18 });
   assert.deepEqual(plain(decodeExercise('20')), { index: 19 });
-  for (const bad of ['0', '21', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('21')), { index: 20 });
+  for (const bad of ['0', '22', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -2867,7 +3054,7 @@ test('a mitad de un conflicto, los comandos que lo tocan contestan como git y no
     ['reset --soft HEAD~1', 'fatal: Cannot do a soft reset in the middle of a merge.'],
     ['reset --soft', 'fatal: Cannot do a soft reset in the middle of a merge.'],
     ['git mv login.js b.js', 'fatal: conflicted, source=login.js, destination=b.js'],
-    ['switch -c nueva', "fatal: cannot switch branch while merging\nConclude it with 'commit', or cancel it with 'merge --abort'."],
+    ['switch -c nueva', "fatal: cannot switch branch while merging\nConclude it with 'commit', cancel it with 'merge --abort', or use 'worktree add'."],
   ]) {
     const r = at();
     const before = Repo.print(r);

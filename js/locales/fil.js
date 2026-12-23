@@ -811,6 +811,8 @@ GB.i18n.define('fil', {
   'practice.ex19.goal': 'Galing ang fix sa feature, na hindi pa handa, at hindi ito kailangan ng dalawa niyang commit. Tingnan ang laman nito sa log --oneline main..fix at ilipat sa main ang sarili lang nitong mga commit gamit ang rebase --onto main feature fix: ang bagong base, kung saan magsisimulang magbilang, at ang branch. Ulitin ang log: dalawang commit na lang niya ang natitira, at nasa dating lugar ang feature.',
   'practice.ex20.title': 'Ayusin ang mas naunang commit: --autosquash',
   'practice.ex20.goal': 'Kulang ang ikalawang commit ng feature ng test nito, ang totals.test.js, na nakakalat sa folder. Ihanda ito gamit ang add . at itutok sa commit na iyon gamit ang commit --fixup HEAD~1. Pagkatapos, pinagsasama ito roon ng rebase -i --autosquash main: naiiwan ang parehong tatlong commit, at may test na ang ikalawa.',
+  'practice.ex21.title': 'Dalawang branch nang sabay: worktree',
+  'practice.ex21.goal': 'Nasa kalagitnaan ka ng feature, may pagbabagong wala pang commit at isang bagong file, at kailangang ayusin ang main ngayon din. Huwag galawin ang anuman: buksan ang main sa ibang folder gamit ang worktree add ../fix main, pumunta roon gamit ang cd ../fix at i-save ang ayos gamit ang commit -m "Fix login redirect". Bumalik gamit ang cd ../app at burahin ang folder gamit ang worktree remove ../fix: mananatili ang commit sa main at ganoon pa rin ang gawa mo.',
   'practice.share': 'Kopyahin ang link ng ehersisyo',
   'practice.link': 'Link ng ehersisyo',
   'practice.copied': 'Nakopya ang link.',

@@ -810,6 +810,8 @@ GB.i18n.define('vi', {
   'practice.ex19.goal': 'fix tách ra từ feature, nhánh chưa sẵn sàng, và hai commit của nó không cần đến feature. Xem nó có gì bằng log --oneline main..fix rồi chỉ chuyển phần của nó lên main bằng rebase --onto main feature fix: gốc mới, đếm từ đâu và nhánh. Chạy lại log: chỉ còn hai commit của nó, còn feature vẫn ở chỗ cũ.',
   'practice.ex20.title': 'Sửa một commit trước đó: --autosquash',
   'practice.ex20.goal': 'Commit thứ hai trên feature thiếu bài kiểm thử totals.test.js, đang nằm riêng trong thư mục. Chuẩn bị nó bằng add . rồi nhắm vào commit đó bằng commit --fixup HEAD~1. Sau đó rebase -i --autosquash main gộp nó vào: vẫn là ba commit cũ, và commit thứ hai giờ đã có bài kiểm thử.',
+  'practice.ex21.title': 'Hai nhánh cùng lúc: worktree',
+  'practice.ex21.goal': 'Bạn đang làm dở feature, có một thay đổi chưa commit và một tệp mới, mà main cần sửa ngay. Cứ để nguyên mọi thứ: mở main ở thư mục khác bằng worktree add ../fix main, sang đó bằng cd ../fix và lưu bản sửa bằng commit -m "Fix login redirect". Quay lại bằng cd ../app và xóa thư mục đó bằng worktree remove ../fix: commit nằm trên main còn việc của bạn vẫn y như lúc để lại.',
   'practice.share': 'Sao chép liên kết bài tập',
   'practice.link': 'Liên kết bài tập',
   'practice.copied': 'Đã sao chép liên kết.',

@@ -810,6 +810,8 @@ GB.i18n.define('fi', {
   'practice.ex19.goal': 'fix lähti feature-haarasta, joka ei ole vielä valmis, eivätkä sen kaksi commitia tarvitse sitä. Katso komennolla log --oneline main..fix, mitä siinä on, ja siirrä vain sen omat main-haaran päälle komennolla rebase --onto main feature fix: uusi pohja, mistä lasketaan ja haara. Toista log: jäljellä ovat vain sen kaksi commitia, ja feature on paikallaan.',
   'practice.ex20.title': 'Korjaa aiempi commit: --autosquash',
   'practice.ex20.goal': 'Haaran feature toisesta commitista puuttuu sen testi, totals.test.js, joka on irrallaan kansiossa. Valmistele se komennolla add . ja kohdista se tuohon committiin komennolla commit --fixup HEAD~1. Sitten rebase -i --autosquash main yhdistää sen siihen: samat kolme committia jäävät, ja toisella on nyt testinsä.',
+  'practice.ex21.title': 'Kaksi haaraa yhtä aikaa: worktree',
+  'practice.ex21.goal': 'Työ feature-haarassa on kesken: yksi muutos ilman commitia ja uusi tiedosto, ja main pitää korjata heti. Jätä kaikki ennalleen: ota main toiseen kansioon komennolla worktree add ../fix main, siirry sinne komennolla cd ../fix ja tallenna korjaus komennolla commit -m "Fix login redirect". Palaa komennolla cd ../app ja poista kansio komennolla worktree remove ../fix: commit jää mainiin ja työsi on niin kuin sen jätit.',
   'practice.share': 'Kopioi tehtävän linkki',
   'practice.link': 'Tehtävän linkki',
   'practice.copied': 'Linkki kopioitu.',

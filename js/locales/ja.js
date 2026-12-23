@@ -810,6 +810,8 @@ GB.i18n.define('ja', {
   'practice.ex19.goal': 'fix はまだ準備のできていない feature から分かれましたが、その 2 つのコミットに feature は不要です。log --oneline main..fix で中身を見て、rebase --onto main feature fix で自分のコミットだけを main の上に移しましょう。順に、新しい土台、どこから数えるか、ブランチです。もう一度 log を実行すると、残るのは 2 つのコミットだけで、feature は元の場所のままです。',
   'practice.ex20.title': '前のコミットを直す: --autosquash',
   'practice.ex20.goal': 'feature の 2 番目のコミットには、テストの totals.test.js が入っていません。ファイルはフォルダーに置かれたままです。add . で準備し、commit --fixup HEAD~1 でそのコミットあてにします。次に rebase -i --autosquash main でそのコミットに混ぜ込みます。同じ 3 つのコミットが残り、2 番目にテストが入ります。',
+  'practice.ex21.title': '2つのブランチを同時に: worktree',
+  'practice.ex21.goal': 'feature の作業中で、コミットしていない変更と新しいファイルがありますが、main をすぐに直す必要があります。今の状態には触らず、worktree add ../fix main で main を別のフォルダーに取り出し、cd ../fix で移動して、commit -m "Fix login redirect" で修正を保存します。cd ../app で戻り、worktree remove ../fix でそのフォルダーを消します。コミットは main に残り、作業は元のままです。',
   'practice.share': '演習のリンクをコピー',
   'practice.link': '演習のリンク',
   'practice.copied': 'リンクをコピーしました。',

@@ -821,6 +821,8 @@ GB.i18n.define('cs', {
   'practice.ex19.goal': 'fix vyšla z feature, která ještě není hotová, a její dva commity ji nepotřebují. Podívej se, co nese, příkazem log --oneline main..fix a přenes na main jen ty její příkazem rebase --onto main feature fix: nový základ, odkud se počítá, a větev. Zopakuj log: zůstaly jen její dva commity a feature je tam, kde byla.',
   'practice.ex20.title': 'Oprava staršího commitu: --autosquash',
   'practice.ex20.goal': 'Druhému commitu ve feature chybí jeho test, totals.test.js, který leží volně ve složce. Připrav ho pomocí add . a nasměruj ho na ten commit pomocí commit --fixup HEAD~1. Pak ho rebase -i --autosquash main spojí s ním: zůstanou stejné tři commity a druhý už má svůj test.',
+  'practice.ex21.title': 'Dvě větve najednou: worktree',
+  'practice.ex21.goal': 'Jsi uprostřed práce na feature, máš změnu bez commitu a nový soubor, a main potřebuje opravu hned. Nech všechno, jak je: otevři main v jiné složce pomocí worktree add ../fix main, přejdi tam pomocí cd ../fix a ulož opravu pomocí commit -m "Fix login redirect". Vrať se pomocí cd ../app a složku smaž pomocí worktree remove ../fix: commit zůstane v main a tvoje práce je přesně taková, jakou jsi ji nechal.',
   'practice.share': 'Zkopírovat odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz zkopírován.',

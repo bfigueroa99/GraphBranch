@@ -811,6 +811,8 @@ GB.i18n.define('de', {
   'practice.ex19.goal': 'fix ging von feature ab, das noch nicht fertig ist, und seine zwei Commits brauchen es nicht. Sieh dir mit log --oneline main..fix an, was er enthält, und setze mit rebase --onto main feature fix nur seine eigenen auf main: die neue Basis, ab wo gezählt wird und der Branch. Wiederhole log: Es bleiben nur seine zwei Commits, und feature ist, wo es war.',
   'practice.ex20.title': 'Einen früheren Commit korrigieren: --autosquash',
   'practice.ex20.goal': 'Dem zweiten Commit auf feature fehlt sein Test, totals.test.js, der lose im Ordner liegt. Bereite ihn mit add . vor und richte ihn mit commit --fixup HEAD~1 auf diesen Commit. Danach fügt rebase -i --autosquash main ihn dort ein: Es bleiben dieselben drei Commits, und der zweite hat jetzt seinen Test.',
+  'practice.ex21.title': 'Zwei Branches gleichzeitig: worktree',
+  'practice.ex21.goal': 'Du steckst mitten in feature, mit einer Änderung ohne Commit und einer neuen Datei, und main braucht sofort eine Korrektur. Lass alles, wie es ist: Hol main mit worktree add ../fix main in einen anderen Ordner, wechsle mit cd ../fix dorthin und sichere die Korrektur mit commit -m "Fix login redirect". Geh mit cd ../app zurück und lösche den Ordner mit worktree remove ../fix: Der Commit bleibt auf main, und deine Arbeit ist so, wie du sie verlassen hast.',
   'practice.share': 'Link zur Übung kopieren',
   'practice.link': 'Link zur Übung',
   'practice.copied': 'Link kopiert.',

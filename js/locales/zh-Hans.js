@@ -810,6 +810,8 @@ GB.i18n.define('zh-Hans', {
   'practice.ex19.goal': 'fix 从尚未完成的 feature 分出，而它的两个提交并不需要 feature。用 log --oneline main..fix 看看它带了什么，再用 rebase --onto main feature fix 只把它自己的提交移到 main 上：依次是新的基底、从哪里开始算、以及分支。再执行一次 log：只剩它的两个提交，feature 还在原处。',
   'practice.ex20.title': '修正更早的提交：--autosquash',
   'practice.ex20.goal': 'feature 的第二个提交缺少它的测试 totals.test.js，这个文件还单独放在文件夹里。用 add . 暂存它，再用 commit --fixup HEAD~1 指向那个提交。然后 rebase -i --autosquash main 会把它并进去：仍是原来的三个提交，而第二个已经带上了测试。',
+  'practice.ex21.title': '同时处理两个分支：worktree',
+  'practice.ex21.goal': '你正在 feature 上做到一半，有一处未提交的改动和一个新文件，而 main 现在就要修复。保持一切原样：用 worktree add ../fix main 把 main 检出到另一个文件夹，用 cd ../fix 进入，再用 commit -m "Fix login redirect" 保存修复。用 cd ../app 回来，并用 worktree remove ../fix 删除那个文件夹：提交留在 main 上，你的工作原封不动。',
   'practice.share': '复制练习链接',
   'practice.link': '练习链接',
   'practice.copied': '链接已复制。',

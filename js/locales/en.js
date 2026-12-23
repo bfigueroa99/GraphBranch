@@ -816,6 +816,8 @@ GB.i18n.define('en', {
   'practice.ex19.goal': 'fix came out of feature, which is not ready yet, and its two commits do not need it. See what it carries with log --oneline main..fix and move only its own onto main with rebase --onto main feature fix: the new base, where to count from, and the branch. Repeat the log: only its two commits are left, and feature is where it was.',
   'practice.ex20.title': 'Fix an earlier commit: --autosquash',
   'practice.ex20.goal': 'The second commit on feature is missing its test, totals.test.js, which sits loose in the folder. Prepare it with add . and aim it at that commit with commit --fixup HEAD~1. Then rebase -i --autosquash main melds it in: the same three commits remain, and the second one now has its test.',
+  'practice.ex21.title': 'Two branches at once: worktree',
+  'practice.ex21.goal': 'You are halfway through feature, with an uncommitted change and a new file, and main needs a fix right now. Leave everything as it is: check out main in another folder with worktree add ../fix main, go there with cd ../fix and save the fix with commit -m "Fix login redirect". Come back with cd ../app and delete that folder with worktree remove ../fix: the commit stays on main and your work is just as you left it.',
   'practice.share': 'Copy exercise link',
   'practice.link': 'Exercise link',
   'practice.copied': 'Link copied.',

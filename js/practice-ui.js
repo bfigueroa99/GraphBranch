@@ -33,7 +33,7 @@
         <div class="pr-log" role="log" aria-live="polite" tabindex="0"></div>
         <p class="pr-status" role="status"></p>
         <div class="pr-line">
-          <span class="pr-prompt" aria-hidden="true">$ git</span>
+          <span class="pr-prompt" aria-hidden="true"><span class="pr-where"></span>$ git</span>
           <input class="pr-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off">
         </div>
         <div class="pr-cards" role="toolbar"></div>
@@ -56,6 +56,7 @@
           <button type="button" class="btn pr-m-go"></button>
         </details>`;
       this.sel = root.querySelector('.pr-ex');
+      this.prompt = root.querySelector('.pr-prompt');
       this.restart = root.querySelector('.pr-restart');
       this.share = root.querySelector('.pr-share');
       this.hint = root.querySelector('.pr-hint');
@@ -222,6 +223,9 @@
     renderAreas() {
       const t = i18n.t;
       const git = this.source?.git;
+      const name = git?.treeName || '';
+      this.prompt.querySelector('.pr-where').textContent = name && `${name} `;
+      this.input.setAttribute('aria-label', name ? `${t('practice.input')} (${name})` : t('practice.input'));
       const data = git?.areas ? git.areas() : { work: [], index: [], head: [] };
       this.areas.setAttribute('aria-label', t('practice.areas'));
       for (const box of this.areas.querySelectorAll('.pr-area')) {
@@ -312,6 +316,12 @@
       this.onMake(spec);
     }
 
+    /** La carpeta delante del `$`, como en una terminal, cuando se está en otro árbol de trabajo (git worktree). */
+    where() {
+      const name = this.source?.git?.treeName;
+      return name ? `${name} ` : '';
+    }
+
     print(text, cls = '') {
       const line = document.createElement('div');
       line.className = `pr-row ${cls}`.trim();
@@ -327,7 +337,7 @@
       this.history.push(text);
       this.cursor = this.history.length;
       this.input.value = '';
-      this.print(`$ ${GB.gitsim.typed(text)}`, 'pr-cmd');
+      this.print(`${this.where()}$ ${GB.gitsim.typed(text)}`, 'pr-cmd');
       const res = this.source.run(text);
       for (const l of res.lines) this.print(l, res.ok ? '' : 'pr-err');
       this.render();

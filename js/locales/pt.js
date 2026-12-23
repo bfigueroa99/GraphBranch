@@ -811,6 +811,8 @@ GB.i18n.define('pt', {
   'practice.ex19.goal': 'fix saiu de feature, que ainda não está pronto, e seus dois commits não precisam dele. Veja o que ele traz com log --oneline main..fix e passe para main só os dele com rebase --onto main feature fix: a nova base, de onde se conta e o branch. Repita o log: ficam só os dois commits dele, e feature continua onde estava.',
   'practice.ex20.title': 'Corrigir um commit mais antigo: --autosquash',
   'practice.ex20.goal': 'Falta ao segundo commit de feature o seu teste, totals.test.js, que está solto na pasta. Prepare-o com add . e aponte-o para esse commit com commit --fixup HEAD~1. Depois, rebase -i --autosquash main junta-o a ele: ficam os mesmos três commits, e o segundo já traz o seu teste.',
+  'practice.ex21.title': 'Dois branches ao mesmo tempo: worktree',
+  'practice.ex21.goal': 'Você está no meio do feature, com uma mudança sem commit e um arquivo novo, e o main precisa de uma correção agora. Deixe tudo como está: abra o main em outra pasta com worktree add ../fix main, vá até ela com cd ../fix e salve a correção com commit -m "Fix login redirect". Volte com cd ../app e apague essa pasta com worktree remove ../fix: o commit fica no main e o seu trabalho continua como estava.',
   'practice.share': 'Copiar link do exercício',
   'practice.link': 'Link do exercício',
   'practice.copied': 'Link copiado.',

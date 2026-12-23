@@ -49,6 +49,11 @@
     throw new GitError(msg);
   };
 
+  /** La carpeta donde vive el proyecto de la práctica: los demás árboles de trabajo se crean a su lado. */
+  const HOME = '/home/you';
+  /** Lo que cada árbol de trabajo tiene para sí; ramas, etiquetas, stash y remoto son de todos, como en git. */
+  const TREE_KEYS = ['head', 'work', 'staged', 'deleted', 'moved', 'untracked', 'merging', 'squash', 'conflicts', 'picking', 'rebasing', 'bisecting', 'reflog'];
+
   class Repo {
     /** `now`: el instante del primer commit; cada commit nuevo cae un rato después. */
     constructor({ now = Date.now(), branch = 'main' } = {}) {
@@ -93,6 +98,10 @@
       this.upstream = new Map(); // rama local -> rama del remoto que sigue (push -u, o la de partida del escenario)
       this.defaultBranch = branch;
       this.branches.set(branch, null);
+      this.trees = [{ path: `${HOME}/app`, state: null }]; // los árboles de trabajo (git worktree), el principal primero; `state` guarda lo propio de cada uno (TREE_KEYS) mientras se está en otro
+      this.here = this.trees[0].path; // en cuál se está: lo suyo son los campos de este repo, y su `state` es null
+      this.back = null; // el árbol de antes del último cd (cd -)
+      this.treesUsed = 0; // cuántos árboles con algo hecho en ellos se quitaron (worktree remove, o rm y worktree prune)
       this.undos = []; // { line, state }: la foto del repo antes de cada comando que lo cambió (undo la repone), la más nueva al final
     }
 
@@ -626,10 +635,10 @@
       if (this.conflicts.length) fail(`${this.conflicts.map((f) => `${f}: needs merge`).join('\n')}\nerror: you need to resolve your current index first`);
     }
 
-    /** Cambiar de rama con una fusión abierta, resuelta o no. La segunda línea no es la de git, que nombra dos opciones que
-        aquí no están (`merge --quit` y `worktree add`). */
+    /** Cambiar de rama con una fusión abierta, resuelta o no. La segunda línea no es la de git, que nombra una opción que
+        aquí no está (`merge --quit`). */
     notMerging() {
-      if (this.merging) fail("fatal: cannot switch branch while merging\nConclude it with 'commit', or cancel it with 'merge --abort'.");
+      if (this.merging) fail("fatal: cannot switch branch while merging\nConclude it with 'commit', cancel it with 'merge --abort', or use 'worktree add'.");
     }
 
     /** Lo que dice git al negarse a fusionar, traer, copiar o guardar con archivos en conflicto. */
@@ -646,11 +655,60 @@
       fail(`error: Your local changes to the following files would be overwritten by ${verb}:\n${this.dirty().map((f) => `\t${f}`).join('\n')}\nPlease commit your changes or stash them before you ${verb === 'checkout' ? 'switch branches' : verb}.\nAborting`);
     }
 
+    /* ---------- los árboles de trabajo ---------- */
+
+    /** Lo propio de un árbol: del que se está usando, los campos de este repo. */
+    ownOf(tree) {
+      return tree.state ?? this;
+    }
+
+    /** La ruta del otro árbol de trabajo que ocupa esa rama (la tiene fuera, o con un rebase o un bisect a medias), o null. */
+    usedElsewhere(name) {
+      const uses = (own) => own.head.branch === name || own.rebasing?.branch === name || own.bisecting?.from.branch === name;
+      return this.trees.find((w) => w.path !== this.here && uses(w.state))?.path ?? null;
+    }
+
+    /** Como git: una rama no puede estar fuera en dos árboles a la vez. */
+    needFree(name) {
+      const path = this.usedElsewhere(name);
+      if (path) fail(`fatal: '${name}' is already used by worktree at '${path}'`);
+    }
+
+    /** El nombre de la carpeta del árbol en que se está, o vacío en el principal: la línea de comandos lo muestra. */
+    get treeName() {
+      return this.here === this.trees[0].path ? '' : baseName(this.here);
+    }
+
+    /** Una rama que nace de una de seguimiento (origin/main) queda siguiéndola, y git lo dice. */
+    follow(name, start) {
+      const up = start == null || this.branches.has(start) ? null : this.trackingName(start);
+      if (up == null) return [];
+      this.upstream.set(name, up);
+      return [`branch '${name}' set up to track '${this.remote.name}/${up}'.`];
+    }
+
+    /** Olvida esos árboles; sus ramas se quedan. */
+    forget(gone) {
+      this.treesUsed += gone.filter((w) => w.state.reflog.length > 1).length;
+      this.trees = this.trees.filter((w) => !gone.includes(w));
+    }
+
+    /** Pasa a otro árbol: guarda lo propio del que se deja y repone lo del otro. */
+    enter(tree) {
+      const from = this.trees.find((w) => w.path === this.here);
+      if (tree === from) return;
+      this.back = from.path;
+      from.state = Object.fromEntries(TREE_KEYS.map((k) => [k, this[k]]));
+      Object.assign(this, tree.state);
+      tree.state = null;
+      this.here = tree.path;
+    }
+
     /* ---------- los comandos ---------- */
 
     /** Lo que mira run() para saber si un comando cambió el repo. */
     snapshot() {
-      return JSON.stringify([this.bisecting, [...this.branches], [...this.tags], [...this.tracking], this.remote && [...this.remote.branches], this.head, this.commits.size, this.merging, this.squash, this.conflicts, this.aborts, this.picking, this.pickAborts, this.revertAborts, this.rebasing, this.rebaseAborts]);
+      return JSON.stringify([this.bisecting, [...this.branches], [...this.tags], [...this.tracking], this.remote && [...this.remote.branches], this.head, this.commits.size, this.merging, this.squash, this.conflicts, this.aborts, this.picking, this.pickAborts, this.revertAborts, this.rebasing, this.rebaseAborts, this.trees, this.here]);
     }
 
     /** La foto de todo lo que un comando puede cambiar, para que undo la reponga. Los commits no se clonan uno por uno:
@@ -712,6 +770,7 @@
         // rm y mv sin «git» delante son los de la terminal: borran o mueven el archivo sin preparar nada
         const own = (list) => (Object.hasOwn(list, cmd) ? list[cmd] : null); // «constructor» no es un comando
         const handler = (!viaGit && own(SHELL)) || own(this.commands);
+        if (cmd === '-C') fail('fatal: this practice does not have git -C: go to that folder with cd first');
         if (!handler) fail(`git: '${cmd}' is not a git command. Try 'help'.`);
         const reading = cmd === 'stash' && (args[0] === 'list' || args[0] === 'show'); // solo leen: git los deja pasar
         if (this.rebasing && REBASE_BLOCKED.has(cmd) && !reading && !(cmd === 'rebase' && (args.includes('--abort') || args.includes('--continue')))) {
@@ -719,8 +778,9 @@
         }
         const lines = handler.call(this, readOptions(cmd, cmd === 'touch' || (!viaGit && !!SHELL[cmd]), args)) || [];
         // como git, el mensaje de un merge --squash se olvida al hacer el commit, al cambiar de rama y al apartar o tirar los cambios
-        if (this.headSha !== shaBefore || ['reset', 'switch', 'checkout'].includes(cmd) || (cmd === 'stash' && (!args[0] || args[0] === 'push' || args[0].startsWith('-')))) this.squash = null;
-        if (cmd !== 'reflog' && this.headSha && (this.headSha !== shaBefore || (this.head.branch ?? null) !== headBefore)) {
+        const moved = cmd !== 'cd'; // cd cambia de árbol: el HEAD de cada uno se queda donde estaba
+        if ((moved && this.headSha !== shaBefore) || ['reset', 'switch', 'checkout'].includes(cmd) || (cmd === 'stash' && (!args[0] || args[0] === 'push' || args[0].startsWith('-')))) this.squash = null;
+        if (cmd !== 'reflog' && moved && this.headSha && (this.headSha !== shaBefore || (this.head.branch ?? null) !== headBefore)) {
           this.reflog.push({ sha: this.headSha, msg: this.reflogMessage(cmd, args, headBefore ?? this.short(shaBefore ?? '')) });
           if (this.reflog.length > 100) this.reflog.shift();
         }
@@ -1011,6 +1071,8 @@
     rm: ['-f --force -r -R --recursive'],
     mv: ['-f --force'],
     touch: ['-n --new'],
+    worktree: ['-f --force -b= -d --detach -n --dry-run -v --verbose -q --quiet', 'worktree add [-f] [--detach | -b <new-branch>] <path> [<commit>] | worktree list | worktree remove [-f] <worktree> | worktree prune [-n] [-v]'],
+    cd: [''],
   };
   for (const [name, [list, usage]] of Object.entries(OPTIONS)) {
     const words = list.split(' ').filter(Boolean);
@@ -1110,6 +1172,9 @@
         'bisect start [<bad> [<good>...]]  search for the commit that broke something: it goes halfway, you say if it works',
         'bisect good|bad|skip [<commit>]  mark a commit (HEAD without one) and go to the next one to test',
         'bisect log | reset          what has been marked, or finish and go back to where you started',
+        'worktree add <path> [<branch>]  another working tree beside this one (../name), on its own branch (-b creates it): nothing here moves',
+        'worktree list | remove <path> | prune  the working trees, delete one (its branch stays), or forget the ones whose folder is gone',
+        'cd <path>                   not git: go to another working tree (cd ../name, and cd ../app to come back)',
         'npm test                    not git: run the project tests on the files of HEAD (to know if a commit is good or bad)',
         'undo                        not git: put the practice repo back as it was before the last command that changed it (also Ctrl+Z on an empty line)',
         'show [<commit>]             the sha, message and files of a commit (HEAD without one), moving nothing (--name-status, -s)',
@@ -1446,7 +1511,9 @@
         const out = [];
         for (const name of rest) {
           if (!this.branches.has(name)) fail(`error: branch '${name}' not found.`);
-          if (this.head.branch === name || this.bisecting?.from.branch === name) fail(`error: cannot delete branch '${name}' used by worktree`);
+          if (this.head.branch === name || this.rebasing?.branch === name || this.bisecting?.from.branch === name) fail(`error: cannot delete branch '${name}' used by worktree`);
+          const other = this.usedElsewhere(name);
+          if (other) fail(`error: cannot delete branch '${name}' used by worktree at '${other}'`);
           const tip = this.branches.get(name);
           if (!flags['-D'] && !this.isAncestor(tip, this.headSha)) {
             fail(`error: the branch '${name}' is not fully merged.\nIf you are sure you want to delete it, run 'branch -D ${name}'.`);
@@ -1468,7 +1535,7 @@
       const keep = (name, tip) => filters.every((f) => f.history.has(tip) === f.merged) && (!listing || !rest.length || rest.some((p) => globRe(p, true).test(name)));
       const remotes = () => (this.remote ? [...this.tracking.keys()].sort().filter((n) => keep(`${this.remote.name}/${n}`, this.tracking.get(n))).map((n) => `${this.remote.name}/${n}`) : []);
       if (flags['-r'] || flags['--remotes']) return remotes().map((n) => `  ${n}`);
-      const locals = () => [...this.branches.keys()].sort().filter((n) => keep(n, this.branches.get(n))).map((n) => `${this.head.branch === n ? '*' : ' '} ${n}`);
+      const locals = () => [...this.branches.keys()].sort().filter((n) => keep(n, this.branches.get(n))).map((n) => `${this.head.branch === n ? '*' : this.trees.some((w) => w.state?.head.branch === n) ? '+' : ' '} ${n}`); // + es de otro árbol
       if (flags['-a'] || flags['--all']) return [...locals(), ...remotes().map((n) => `  remotes/${n}`)];
       if (!rest.length || listing) return locals();
       const [name, start] = rest;
@@ -1476,11 +1543,13 @@
       if (this.branches.has(name)) {
         if (!flags['-f'] && !flags['--force']) fail(`fatal: a branch named '${name}' already exists`);
         if (this.head.branch === name || this.rebasing?.branch === name || this.bisecting?.from.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
+        const other = this.usedElsewhere(name);
+        if (other) fail(`fatal: cannot force update the branch '${name}' used by worktree at '${other}'`);
       }
       const from = start ? this.resolve(start) : this.headSha;
       if (!from) fail(start ? `fatal: not a valid object name: '${start}'` : 'fatal: not a valid object name: the current branch has no commits');
       this.branches.set(name, from);
-      return [];
+      return this.follow(name, start);
     },
 
     checkout(args) {
@@ -1494,10 +1563,10 @@
         const [start] = rest;
         if (!name) fail('fatal: missing branch name');
         if (!validName(name)) fail(`fatal: '${name}' is not a valid branch name`); // -b -q: el valor de -b es -q
-        this.commands.branch.call(this, start ? [name, start] : [name]);
+        const out = this.commands.branch.call(this, start ? [name, start] : [name]);
         this.head = { branch: name };
         this.merging = null; // como git: lo preparado se queda, pero ya no es una fusión
-        return [`Switched to a new branch '${name}'`];
+        return [...out, `Switched to a new branch '${name}'`];
       }
       const [target] = rest;
       if (!target) fail('fatal: missing branch or commit argument');
@@ -1512,6 +1581,7 @@
       }
       if (this.branches.has(target)) {
         if (this.head.branch === target) return [`Already on '${target}'`];
+        this.needFree(target);
         if (this.branches.get(target) !== this.headSha) this.needClean('checkout');
         this.head = { branch: target };
         return [`Switched to branch '${target}'`];
@@ -1628,6 +1698,7 @@
       const onto = newBase === undefined ? upstream : (this.resolve(newBase) ?? fail(`fatal: Does not point to a valid commit '${newBase}'`));
       if (!this.branches.has(branch)) fail(this.resolve(branch) ? `error: '${branch}' is not a branch: name the branch to move` : `fatal: no such branch/commit '${branch}'`);
       const tip = this.branches.get(branch) ?? fail(`fatal: no such branch/commit '${branch}'`);
+      if (rest[1]) this.needFree(branch);
       this.needResolved();
       if (this.dirty().length) fail('error: cannot rebase: You have unstaged changes.\nerror: Please commit or stash them.');
       this.head = { branch }; // con <rama>, primero se pasa a ella; sin cambios a la vista, lo que quedó a medias se olvida, como en git
@@ -1858,17 +1929,28 @@
     if (!this.branches.has(old)) fail(`fatal: no branch named '${old}'`);
     if (this.rebasing?.branch === old) fail(`fatal: branch refs/heads/${old} is being rebased`);
     if (this.bisecting?.from.branch === old) fail(`fatal: branch refs/heads/${old} is being bisected`);
+    for (const { path, state } of this.trees) {
+      if (state?.rebasing?.branch === old) fail(`fatal: branch refs/heads/${old} is being rebased at ${path}`);
+      if (state?.bisecting?.from.branch === old) fail(`fatal: branch refs/heads/${old} is being bisected at ${path}`);
+    }
     if (!validName(name)) fail(`fatal: '${name}' is not a valid branch name`);
     if (old === name) return [];
     if (this.branches.has(name)) {
       if (!force) fail(`fatal: a branch named '${name}' already exists`);
       if (this.head.branch === name || this.rebasing?.branch === name || this.bisecting?.from.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
+      const other = this.usedElsewhere(name);
+      if (other) fail(`fatal: cannot force update the branch '${name}' used by worktree at '${other}'`);
     }
     // en su mismo lugar de la lista: el grafo no reordena los carriles por un cambio de nombre
     const entries = [...this.branches].filter(([n]) => n !== name).map(([n, s]) => [n === old ? name : n, s]);
     this.branches.clear();
     for (const [n, s] of entries) this.branches.set(n, s);
     if (this.head.branch === old) this.head = { branch: name };
+    for (const { state } of this.trees) {
+      if (state?.head.branch !== old) continue;
+      state.head = { branch: name }; // el otro árbol que la tenía la sigue
+      if (this.branches.get(name)) state.reflog.push({ sha: this.branches.get(name), msg: `Branch: renamed refs/heads/${old} to refs/heads/${name}` });
+    }
     if (this.defaultBranch === old) this.defaultBranch = name;
     // como git: la rama renombrada sigue al mismo remoto, y la que se pisó con -M pierde el suyo
     this.upstream.delete(name);
@@ -1895,6 +1977,8 @@
     if (this.branches.has(name)) {
       if (!force) fail(`fatal: a branch named '${name}' already exists`);
       if (this.head.branch === name || this.rebasing?.branch === name || this.bisecting?.from.branch === name) fail(`fatal: cannot force update the branch '${name}' used by worktree`);
+      const other = this.usedElsewhere(name);
+      if (other) fail(`fatal: cannot force update the branch '${name}' used by worktree at '${other}'`);
     }
     this.branches.set(name, tip);
     return [];
@@ -2272,6 +2356,130 @@
     return [];
   };
 
+  /* ---------- worktree ---------- */
+
+  /** La ruta completa de lo que se escribió, desde el árbol en que se está: `../fix`, `.` o entera. */
+  function resolvePath(from, arg) {
+    const parts = arg[0] === '/' ? [] : from.split('/').filter(Boolean);
+    for (const p of arg.split('/')) {
+      if (p === '..') parts.pop();
+      else if (p && p !== '.') parts.push(p);
+    }
+    return `/${parts.join('/')}`;
+  }
+
+  const baseName = (path) => path.slice(path.lastIndexOf('/') + 1);
+
+  /** El árbol que nombra ese argumento: por su ruta o, como en git, por el final de ella (`fix` es `../fix`). */
+  function findTree(repo, arg) {
+    const path = resolvePath(repo.here, arg);
+    return repo.trees.find((w) => w.path === path) ?? repo.trees.find((w) => /^[\w.-]+$/.test(arg) && baseName(w.path) === arg);
+  }
+
+  /** Los demás árboles van a un lado del proyecto: la práctica no tiene más carpetas. */
+  function siblingPath(repo, arg) {
+    const path = resolvePath(repo.here, arg);
+    if (!path.startsWith(`${HOME}/`) || !/^[\w][\w.-]{0,60}$/.test(baseName(path)) || path !== `${HOME}/${baseName(path)}`) {
+      fail('fatal: this practice keeps every working tree beside the project: use a path like ../fix');
+    }
+    return path;
+  }
+
+  const WORKTREE = {
+    add(args) {
+      const { flags, rest } = parse(args, ['-b']);
+      const detach = !!(flags['--detach'] || flags['-d']);
+      if (!rest.length || rest.length > 2) fail(`usage: ${OPTIONS.worktree.usage}`);
+      if (detach && '-b' in flags) fail("fatal: options '-b', '-B', and '--detach' cannot be used together");
+      const [where, ref] = rest;
+      const path = siblingPath(this, where);
+      const start = ref ?? 'HEAD';
+      // sin decir cuál, la rama con el nombre de la carpeta: si ya existe se saca, y si no, se crea aquí
+      const follows = ref && !('-b' in flags) && !detach && !this.branches.has(ref) && this.remote && this.tracking.has(ref) && !this.resolve(ref);
+      const fresh = '-b' in flags ? flags['-b'] : follows ? ref : !ref && !detach && !this.branches.has(baseName(path)) ? baseName(path) : null;
+      const branch = fresh ?? (detach ? null : ref ? (this.branches.has(ref) ? ref : null) : baseName(path));
+      const sha = follows ? this.tracking.get(ref) : branch && !fresh ? this.branches.get(branch) : this.resolve(start);
+      if (!sha) fail(`fatal: invalid reference: ${start}`);
+      const out = [fresh ? `Preparing worktree (new branch '${fresh}')` : branch ? `Preparing worktree (checking out '${branch}')` : `Preparing worktree (detached HEAD ${this.short(sha)})`];
+      const stop = (msg) => fail([...out, msg].join('\n'));
+      if (fresh !== null) {
+        if (!validName(fresh)) stop(`fatal: '${fresh}' is not a valid branch name`);
+        if (this.branches.has(fresh)) stop(`fatal: a branch named '${fresh}' already exists`);
+        // como git: la rama se crea antes de mirar la carpeta, y se queda aunque lo que sigue falle
+        this.branches.set(fresh, sha);
+        if (follows) {
+          this.upstream.set(ref, ref);
+          out.push(`branch '${ref}' set up to track '${this.remote.name}/${ref}'.`);
+        } else out.push(...this.follow(fresh, ref));
+      }
+      const old = this.trees.find((w) => w.path === path);
+      if (old && !old.gone) stop(`fatal: '${where}' already exists`);
+      const force = flags['-f'] || flags['--force'];
+      if (old && !force) stop(`fatal: '${where}' is a missing but already registered worktree;\nuse 'add -f' to override, or 'prune' or 'remove' to clear`);
+      // con -f, git deja la misma rama en dos árboles
+      if (branch && !force) {
+        const other = this.trees.find((w) => w !== old && this.ownOf(w).head.branch === branch)?.path ?? (this.usedElsewhere(branch) !== path ? this.usedElsewhere(branch) : null);
+        const mine = this.rebasing?.branch === branch || this.bisecting?.from.branch === branch ? this.here : null;
+        if (other || mine) stop(`fatal: '${branch}' is already used by worktree at '${other || mine}'`);
+      }
+      const state = Object.fromEntries(TREE_KEYS.map((k) => [k, clone(BLANK[k])]));
+      state.head = branch ? { branch } : { sha };
+      state.reflog = [{ sha, msg: 'reset: moving to HEAD' }];
+      this.trees = [...this.trees.filter((w) => w !== old), { path, state }];
+      return flags['-q'] || flags['--quiet'] ? [] : [...out, `HEAD is now at ${this.short(sha)} ${this.subject(sha)}`];
+    },
+
+    list(args) {
+      const { flags, rest } = parse(args);
+      if (rest.length || Object.keys(flags).some((f) => !['-v', '--verbose'].includes(f))) fail(`usage: ${OPTIONS.worktree.usage}`);
+      const [main, ...others] = this.trees;
+      const width = Math.max(...this.trees.map((w) => w.path.length));
+      return [main, ...others.sort((a, b) => (a.path < b.path ? -1 : 1))].map((w) => {
+        const { branch, sha } = this.ownOf(w).head;
+        const tip = branch ? this.branches.get(branch) : sha;
+        return `${w.path.padEnd(width)}  ${tip ? this.short(tip) : '0000000'} ${branch ? `[${branch}]` : '(detached HEAD)'}${w.gone ? ' prunable' : ''}`;
+      });
+    },
+
+    remove(args) {
+      const { flags, rest } = parse(args);
+      if (rest.length !== 1) fail(`usage: ${OPTIONS.worktree.usage}`);
+      const [arg] = rest;
+      const tree = findTree(this, arg);
+      if (!tree) fail(`fatal: '${arg}' is not a working tree`);
+      if (tree === this.trees[0]) fail(`fatal: '${arg}' is a main working tree`);
+      const own = this.ownOf(tree);
+      // una fusión o un cherry-pick a medias tienen sus cambios preparados, aunque aquí no se anoten como archivos
+      const dirty = !tree.gone && (own.merging || own.picking || ['work', 'staged', 'deleted', 'untracked', 'conflicts'].some((k) => own[k].length));
+      if (dirty && !flags['-f'] && !flags['--force']) fail(`fatal: '${arg}' contains modified or untracked files, use --force to delete it`);
+      // git lo borra igual y deja la terminal en una carpeta que ya no existe
+      if (tree.path === this.here) fail(`fatal: you are inside '${tree.path}': in this practice, leave it first (cd ../${baseName(this.trees[0].path)})`);
+      this.forget([tree]);
+      return [];
+    },
+
+    prune(args) {
+      const { flags, rest } = parse(args);
+      if (rest.length) fail(`usage: ${OPTIONS.worktree.usage}`);
+      const dry = flags['-n'] || flags['--dry-run'];
+      const gone = this.trees.filter((w) => w.gone);
+      if (!dry) this.forget(gone);
+      return dry || flags['-v'] || flags['--verbose'] ? gone.map((w) => `Removing worktrees/${baseName(w.path)}: gitdir file points to non-existent location`) : [];
+    },
+  };
+
+  /** Un árbol recién sacado: nada a medias. */
+  const BLANK = { head: null, work: [], staged: [], deleted: [], moved: new Map(), untracked: [], merging: null, squash: null, conflicts: [], picking: null, rebasing: null, bisecting: null, reflog: [] };
+
+  /** `git worktree`: otra carpeta con otra rama fuera, sin tocar lo que hay en esta. */
+  Repo.prototype.commands.worktree = function (args) {
+    const [verb, ...rest] = args;
+    if (!verb) fail(`error: need a subcommand\nusage: ${OPTIONS.worktree.usage}`);
+    if (['lock', 'unlock', 'move', 'repair'].includes(verb)) fail(`error: this practice does not have worktree ${verb}\nusage: ${OPTIONS.worktree.usage}`);
+    if (!Object.hasOwn(WORKTREE, verb)) fail(`error: unknown subcommand: \`${verb}'\nusage: ${OPTIONS.worktree.usage}`);
+    return WORKTREE[verb].call(this, rest);
+  };
+
   /** rm y mv de la terminal (sin git delante): cambian el árbol y nada más; git los ve como borrado y archivo nuevo. */
   const SHELL = {
     /** Las pruebas del proyecto simulado: fallan en los commits que traen el que las rompió. Dicen si marcar good o bad. */
@@ -2281,10 +2489,30 @@
       if (this.bug && this.isAncestor(this.bug, this.headSha)) fail('FAIL  login keeps the session\nTests: 1 failed, 11 passed, 12 total');
       return ['PASS  login keeps the session', 'Tests: 12 passed, 12 total'];
     },
+    /** Va a otro árbol de trabajo: es la única carpeta a la que se puede ir. */
+    cd(args) {
+      const [to, ...more] = args;
+      if (more.length) fail('cd: too many arguments');
+      if (!to || to === '~') fail(`cd: this practice only goes from one working tree to another: cd ../${baseName(this.trees[0].path)}`);
+      if (to === '-' && !this.back) fail('cd: OLDPWD not set');
+      const path = to === '-' ? this.back : resolvePath(this.here, to);
+      const tree = this.trees.find((w) => w.path === path && !w.gone);
+      if (!tree) fail(path === HOME ? 'cd: this practice only goes from one working tree to another (see worktree list)' : `cd: ${to}: No such file or directory`);
+      this.enter(tree);
+      return to === '-' ? [path] : []; // como la terminal, que dice a dónde volvió
+    },
     rm(args) {
-      const { rest } = parse(args);
+      const { flags, rest } = parse(args);
       if (!rest.length) fail('rm: missing operand');
       for (const f of rest) {
+        const tree = f.includes('/') && this.trees.find((w) => w.path === resolvePath(this.here, f) && !w.gone);
+        if (tree) {
+          // la carpeta de otro árbol, borrada a mano: git lo sigue anotando hasta un worktree prune
+          if (!['-r', '-R', '--recursive'].some((o) => flags[o])) fail(`rm: cannot remove '${f}': Is a directory`);
+          if (tree === this.trees[0] || tree.path === this.here) fail(`rm: refusing to remove '${f}': in this practice, only another working tree can go`);
+          tree.gone = true;
+          continue;
+        }
         if (bad(f)) fail(`rm: cannot remove '${f}': No such file or directory`);
         if (this.untracked.includes(f)) {
           this.untracked = this.untracked.filter((u) => u !== f);
@@ -3030,6 +3258,22 @@
         // los tres commits de antes, con su mensaje, y la prueba dentro del segundo
         const own = r.log(feature, r.ancestors(main)).map((s) => r.commits.get(s));
         return own.map((c) => c.message).join() === 'Style the cart,Add cart totals,Add cart page' && own.map((c) => (c.files || []).join('+')).join() === 'cart.css,totals.js+totals.test.js,cart.js' && own.every((c) => !(c.removed || []).length);
+      },
+    },
+    {
+      id: 'worktree',
+      setup: (r) => {
+        r.commands.checkout.call(r, ['-b', 'feature']);
+        r.commit('Add profile page');
+        r.work = ['profile.js'];
+        r.untracked = ['avatar.js'];
+      },
+      done: (r) => {
+        const [main, feature] = ['main', 'feature'].map((b) => r.branches.get(b));
+        // el arreglo llegó a main desde otro árbol, que ya se quitó, y en este todo sigue a medias como estaba
+        if (!main || !feature || r.trees.length > 1 || !r.treesUsed || r.stashes.length || r.head.branch !== 'feature') return false;
+        const here = (f) => [...r.work, ...r.untracked, ...r.staged.map((s) => s.file)].includes(f);
+        return r.log(main, r.ancestors(feature)).length > 0 && r.isAncestor(r.commits.get(feature).parents[0], main) && r.log(feature, r.ancestors(main)).length === 1 && here('profile.js') && here('avatar.js');
       },
     },
   ];

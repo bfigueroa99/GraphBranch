@@ -853,6 +853,8 @@ GB.i18n.define('fa', {
   'practice.ex19.goal': 'fix از feature بیرون آمده که هنوز آماده نیست، و دو کامیتش به آن نیازی ندارند. با log --oneline main..fix ببین چه دارد و فقط کامیت‌های خودش را با rebase --onto main feature fix روی main ببر: پایهٔ تازه، از کجا شمرده شود، و شاخه. log را تکرار کن: فقط دو کامیت خودش می‌ماند و feature همان‌جاست که بود.',
   'practice.ex20.title': 'اصلاح یک commit قدیمی‌تر: --autosquash',
   'practice.ex20.goal': 'commit دوم feature آزمونش، totals.test.js، را کم دارد که رها در پوشه مانده است. با add . آماده‌اش کنید و با commit --fixup HEAD~1 آن را به همان commit نشانه بروید. سپس rebase -i --autosquash main آن را در همان ادغام می‌کند: همان سه commit می‌مانند و دومی حالا آزمونش را دارد.',
+  'practice.ex21.title': 'دو شاخه هم‌زمان: worktree',
+  'practice.ex21.goal': 'وسط کار روی feature هستید، با یک تغییر بدون commit و یک فایل تازه، و main همین حالا باید اصلاح شود. همه‌چیز را همان‌طور که هست بگذارید: main را با worktree add ../fix main در پوشه‌ای دیگر باز کنید، با cd ../fix به آنجا بروید و اصلاح را با commit -m "Fix login redirect" ذخیره کنید. با cd ../app برگردید و آن پوشه را با worktree remove ../fix پاک کنید: commit در main می‌ماند و کار شما همان‌طور است که رهایش کردید.',
   'practice.share': 'کپی پیوند تمرین',
   'practice.link': 'پیوند تمرین',
   'practice.copied': 'پیوند کپی شد.',

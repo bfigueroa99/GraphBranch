@@ -811,6 +811,8 @@ GB.i18n.define('nl', {
   'practice.ex19.goal': 'fix kwam uit feature, die nog niet klaar is, en de twee commits hebben die niet nodig. Kijk met log --oneline main..fix wat erin zit en zet alleen de eigen commits op main met rebase --onto main feature fix: de nieuwe basis, vanaf waar je telt en de branch. Herhaal log: alleen de twee commits blijven over, en feature staat waar die stond.',
   'practice.ex20.title': 'Een eerdere commit herstellen: --autosquash',
   'practice.ex20.goal': 'De tweede commit op feature mist zijn test, totals.test.js, die los in de map staat. Zet hem klaar met add . en richt hem op die commit met commit --fixup HEAD~1. Daarna voegt rebase -i --autosquash main hem daarin samen: dezelfde drie commits blijven over, en de tweede heeft nu zijn test.',
+  'practice.ex21.title': 'Twee branches tegelijk: worktree',
+  'practice.ex21.goal': 'Je zit midden in feature, met een wijziging zonder commit en een nieuw bestand, en main moet nu gerepareerd worden. Laat alles zoals het is: haal main op in een andere map met worktree add ../fix main, ga erheen met cd ../fix en bewaar de reparatie met commit -m "Fix login redirect". Ga terug met cd ../app en verwijder die map met worktree remove ../fix: de commit blijft op main en je werk is zoals je het achterliet.',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

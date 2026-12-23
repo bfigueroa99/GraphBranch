@@ -314,6 +314,8 @@ GB.i18n.define('el', {
   'tip.ahead': 'Σε σχέση με το <code>{base}</code>: μπροστά {ahead} · πίσω {behind}',
   'tip.aheadBusy': 'Σύγκριση του κλάδου…',
   'tip.aheadFail': 'Δεν ήταν δυνατή η σύγκριση του κλάδου.',
+  'tip.upstreamNone': 'Δεν έχει δημοσιευτεί: δεν παρακολουθεί κανέναν απομακρυσμένο κλάδο',
+  'tip.upstreamGone': 'Το {base} δεν υπάρχει πια στο απομακρυσμένο',
   'tip.rules': 'Προστατευμένος: {list}',
   'rule.pr': 'απαιτεί PR',
   'rule.prReviews': 'απαιτεί PR με εγκρίσεις: {n}',

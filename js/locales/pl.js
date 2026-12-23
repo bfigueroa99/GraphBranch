@@ -319,6 +319,8 @@ GB.i18n.define('pl', {
   'tip.ahead': 'Względem <code>{base}</code>: {ahead} do przodu · {behind} w tyle',
   'tip.aheadBusy': 'Porównywanie gałęzi…',
   'tip.aheadFail': 'Nie udało się porównać gałęzi.',
+  'tip.upstreamNone': 'Nieopublikowana: nie śledzi żadnej zdalnej gałęzi',
+  'tip.upstreamGone': '{base} nie istnieje już w zdalnym repozytorium',
   'tip.rules': 'Chroniona: {list}',
   'rule.pr': 'wymaga PR',
   'rule.prReviews': 'wymaga PR z zatwierdzeniami: {n}',

@@ -314,6 +314,8 @@ GB.i18n.define('zh-Hans', {
   'tip.ahead': '与 <code>{base}</code> 相比：领先 {ahead} · 落后 {behind}',
   'tip.aheadBusy': '正在比较分支…',
   'tip.aheadFail': '无法比较该分支。',
+  'tip.upstreamNone': '未发布：没有跟踪任何远程分支',
+  'tip.upstreamGone': '远程仓库中已没有 {base}',
   'tip.rules': '受保护：{list}',
   'rule.pr': '需要 PR',
   'rule.prReviews': '需要 PR，批准数：{n}',

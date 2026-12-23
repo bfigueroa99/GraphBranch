@@ -314,6 +314,8 @@ GB.i18n.define('ca', {
   'tip.ahead': 'Respecte de <code>{base}</code>: per davant {ahead} · per darrere {behind}',
   'tip.aheadBusy': 'S’està comparant la branca…',
   'tip.aheadFail': 'No s’ha pogut comparar la branca.',
+  'tip.upstreamNone': 'Sense publicar: no segueix cap branca remota',
+  'tip.upstreamGone': '{base} ja no existeix al remot',
   'tip.rules': 'Protegida: {list}',
   'rule.pr': 'demana un PR',
   'rule.prReviews': 'demana un PR amb aprovacions: {n}',

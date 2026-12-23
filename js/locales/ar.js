@@ -384,6 +384,8 @@ GB.i18n.define('ar', {
   'tip.ahead': 'مقارنةً بـ <code>{base}</code>: متقدّم بـ {ahead} · متأخّر بـ {behind}',
   'tip.aheadBusy': 'جارٍ مقارنة الفرع…',
   'tip.aheadFail': 'تعذّرت مقارنة الفرع.',
+  'tip.upstreamNone': 'غير منشور: لا يتتبع أي فرع بعيد',
+  'tip.upstreamGone': 'لم يعد {base} موجودًا على المستودع البعيد',
   'tip.rules': 'محمي: {list}',
   'rule.pr': 'يتطلب PR',
   'rule.prReviews': 'يتطلب PR مع موافقات: {n}',

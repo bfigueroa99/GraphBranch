@@ -314,6 +314,8 @@ GB.i18n.define('ta', {
   'tip.ahead': '<code>{base}</code> உடன் ஒப்பிட்டால்: {ahead} முன்னே · {behind} பின்னே',
   'tip.aheadBusy': 'கிளை ஒப்பிடப்படுகிறது…',
   'tip.aheadFail': 'கிளையை ஒப்பிட முடியவில்லை.',
+  'tip.upstreamNone': 'வெளியிடப்படவில்லை: எந்தத் தொலை கிளையையும் பின்தொடரவில்லை',
+  'tip.upstreamGone': '{base} இனி தொலை களஞ்சியத்தில் இல்லை',
   'tip.rules': 'பாதுகாக்கப்பட்டது: {list}',
   'rule.pr': 'PR தேவை',
   'rule.prReviews': 'PR தேவை, ஒப்புதல்கள்: {n}',

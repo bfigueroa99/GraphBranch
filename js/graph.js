@@ -469,6 +469,12 @@
 
   /** Llena «por delante y por detrás» de la ficha recién abierta (ítem 260): `load(nombre)` da `{ base, ahead, behind }` o
       null (la línea se va). Si mientras tanto se abrió otra ficha, la línea ya no está en la página y no se toca nada. */
+  function aheadHTML(r) {
+    if (r.none) return U.esc(tr('tip.upstreamNone'));
+    const base = U.truncate(r.base, 28);
+    return r.gone ? i18n.html('tip.upstreamGone', { base }) : i18n.html('tip.ahead', { base, ahead: U.fmtNum(r.ahead), behind: U.fmtNum(r.behind) });
+  }
+
   async function fillAhead(view, load) {
     const row = view.tip.querySelector('.tip-ahead');
     if (!row) return;
@@ -477,7 +483,8 @@
       const r = await load?.(row.dataset.branch);
       // sin nada por delante no hay PR que abrir: la rama se fusionó antes de lo que está cargado
       if (r?.ahead === 0) view.tip.querySelector('.tip-openpr')?.remove();
-      if (r) html = i18n.html('tip.ahead', { base: U.truncate(r.base, 28), ahead: U.fmtNum(r.ahead), behind: U.fmtNum(r.behind) });
+      // una carpeta local da dos: frente a la rama por defecto y frente a la remota que sigue (ítem 366)
+      html = [r].flat().filter(Boolean).map(aheadHTML).join('<br>');
     } catch (e) {
       console.warn('No se pudo comparar la rama:', e?.message || e);
       html = U.esc(tr('tip.aheadFail'));

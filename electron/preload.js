@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     isAncestor: (id, a, b) => ipcRenderer.invoke('git:ancestor', String(id), String(a), String(b)),
     /** Cuántos commits tiene `to` por delante y por detrás de `from` → { ahead, behind }. */
     ahead: (id, from, to) => ipcRenderer.invoke('git:ahead', String(id), String(from), String(to)),
+    /** La remota que sigue una rama local → { base, ahead, behind }, { base, gone }, { none } o null. */
+    upstream: (id, name) => ipcRenderer.invoke('git:upstream', String(id), String(name)),
     files: (id, sha, base) => ipcRenderer.invoke('git:files', String(id), String(sha), base == null ? null : String(base)),
     /** Cuándo cambió por última vez cada archivo → { at: [[ruta, ms]…], before } o null. */
     ages: (id, sha, base) => ipcRenderer.invoke('git:ages', String(id), String(sha), base == null ? null : String(base)),

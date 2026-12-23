@@ -314,6 +314,8 @@ GB.i18n.define('fil', {
   'tip.ahead': 'Kumpara sa <code>{base}</code>: nauuna ng {ahead} · nahuhuli ng {behind}',
   'tip.aheadBusy': 'Kinukumpara ang branch…',
   'tip.aheadFail': 'Hindi maikumpara ang branch.',
+  'tip.upstreamNone': 'Hindi pa nailalathala: walang sinusundang remote na branch',
+  'tip.upstreamGone': 'Wala na ang {base} sa remote',
   'tip.rules': 'Protektado: {list}',
   'rule.pr': 'kailangan ng PR',
   'rule.prReviews': 'kailangan ng PR na may pag-apruba: {n}',

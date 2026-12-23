@@ -239,6 +239,21 @@ async function ahead(id, from, to) {
   return { ahead: more, behind };
 }
 
+/** La rama remota que sigue la local `name` y cuánto les falta a una y a otra (ítem 366): { base, ahead, behind },
+    { base, gone: true } si ya no está en el remoto (lo último que trajo un fetch) o { none: true } si no sigue a ninguna.
+    null si `name` no es una rama local. */
+async function upstream(id, name) {
+  const dir = dirOf(id);
+  const ref = `refs/heads/${String(name)}`;
+  const line = (await git(dir, ['for-each-ref', '--format=%(refname)%09%(objectname)%09%(upstream)%09%(upstream:track)', ref])).split('\n').find((l) => l.startsWith(`${ref}\t`));
+  if (!line) return null;
+  const [, sha, up, track] = line.split('\t');
+  if (!up) return { none: true };
+  const base = up.replace(/^refs\/(remotes|heads)\//, '');
+  if (track === '[gone]') return { base, gone: true };
+  return { base, ...(await ahead(id, (await git(dir, ['rev-parse', '--verify', `${up}^{commit}`])).trim(), sha)) };
+}
+
 const AGES_MAX = 3000; // los commits que se miran para saber cuándo cambió cada archivo
 
 /** Cuándo cambió por última vez cada archivo, visto desde `sha` (ítem 241): { at: [[ruta, ms]…], before }. `before` es una
@@ -406,4 +421,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, files, ages, diff, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, files, ages, diff, codeOwners, watch, repos, git };

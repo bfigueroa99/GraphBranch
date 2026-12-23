@@ -314,6 +314,8 @@ GB.i18n.define('id', {
   'tip.ahead': 'Dibanding <code>{base}</code>: {ahead} di depan · {behind} di belakang',
   'tip.aheadBusy': 'Membandingkan branch…',
   'tip.aheadFail': 'Branch tidak dapat dibandingkan.',
+  'tip.upstreamNone': 'Belum diterbitkan: tidak melacak branch remote mana pun',
+  'tip.upstreamGone': '{base} sudah tidak ada di remote',
   'tip.rules': 'Dilindungi: {list}',
   'rule.pr': 'wajib PR',
   'rule.prReviews': 'wajib PR dengan persetujuan: {n}',

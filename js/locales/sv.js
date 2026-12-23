@@ -314,6 +314,8 @@ GB.i18n.define('sv', {
   'tip.ahead': 'Jämfört med <code>{base}</code>: {ahead} före · {behind} efter',
   'tip.aheadBusy': 'Jämför grenen…',
   'tip.aheadFail': 'Det gick inte att jämföra grenen.',
+  'tip.upstreamNone': 'Inte publicerad: följer ingen fjärrgren',
+  'tip.upstreamGone': '{base} finns inte längre på fjärrförrådet',
   'tip.rules': 'Skyddad: {list}',
   'rule.pr': 'kräver en PR',
   'rule.prReviews': 'kräver en PR med godkännanden: {n}',

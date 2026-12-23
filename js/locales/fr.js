@@ -314,6 +314,8 @@ GB.i18n.define('fr', {
   'tip.ahead': 'Par rapport à <code>{base}</code> : {ahead} en avance · {behind} en retard',
   'tip.aheadBusy': 'Comparaison de la branche…',
   'tip.aheadFail': 'Impossible de comparer la branche.',
+  'tip.upstreamNone': 'Non publiée : elle ne suit aucune branche distante',
+  'tip.upstreamGone': '{base} n\'existe plus sur le dépôt distant',
   'tip.rules': 'Protégée : {list}',
   'rule.pr': 'exige une PR',
   'rule.prReviews': 'exige une PR avec approbations : {n}',

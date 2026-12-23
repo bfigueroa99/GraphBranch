@@ -314,6 +314,8 @@ GB.i18n.define('ms', {
   'tip.ahead': 'Berbanding <code>{base}</code>: {ahead} di hadapan · {behind} di belakang',
   'tip.aheadBusy': 'Membandingkan cabang…',
   'tip.aheadFail': 'Cabang tidak dapat dibandingkan.',
+  'tip.upstreamNone': 'Belum diterbitkan: tidak menjejaki mana-mana cawangan jauh',
+  'tip.upstreamGone': '{base} tidak lagi wujud di remote',
   'tip.rules': 'Dilindungi: {list}',
   'rule.pr': 'perlu PR',
   'rule.prReviews': 'perlu PR dengan kelulusan: {n}',

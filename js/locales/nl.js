@@ -314,6 +314,8 @@ GB.i18n.define('nl', {
   'tip.ahead': 'Vergeleken met <code>{base}</code>: {ahead} voor · {behind} achter',
   'tip.aheadBusy': 'Branch vergelijken…',
   'tip.aheadFail': 'De branch kon niet worden vergeleken.',
+  'tip.upstreamNone': 'Niet gepubliceerd: volgt geen externe branch',
+  'tip.upstreamGone': '{base} bestaat niet meer op de remote',
   'tip.rules': 'Beschermd: {list}',
   'rule.pr': 'vereist een PR',
   'rule.prReviews': 'vereist een PR met goedkeuringen: {n}',

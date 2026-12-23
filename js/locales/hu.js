@@ -314,6 +314,8 @@ GB.i18n.define('hu', {
   'tip.ahead': 'Ehhez képest: <code>{base}</code> – előrébb {ahead} · lemaradva {behind}',
   'tip.aheadBusy': 'Ág összehasonlítása…',
   'tip.aheadFail': 'Az ágat nem sikerült összehasonlítani.',
+  'tip.upstreamNone': 'Nincs közzétéve: nem követ távoli ágat',
+  'tip.upstreamGone': '{base} már nem létezik a távoli tárolóban',
   'tip.rules': 'Védett: {list}',
   'rule.pr': 'PR szükséges',
   'rule.prReviews': 'PR szükséges, jóváhagyások: {n}',

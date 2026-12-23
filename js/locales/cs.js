@@ -319,6 +319,8 @@ GB.i18n.define('cs', {
   'tip.ahead': 'Oproti <code>{base}</code>: napřed {ahead} · pozadu {behind}',
   'tip.aheadBusy': 'Porovnávání větve…',
   'tip.aheadFail': 'Větev se nepodařilo porovnat.',
+  'tip.upstreamNone': 'Nepublikováno: nesleduje žádnou vzdálenou větev',
+  'tip.upstreamGone': '{base} už na vzdáleném úložišti neexistuje',
   'tip.rules': 'Chráněná: {list}',
   'rule.pr': 'vyžaduje PR',
   'rule.prReviews': 'vyžaduje PR se schváleními: {n}',

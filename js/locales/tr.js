@@ -314,6 +314,8 @@ GB.i18n.define('tr', {
   'tip.ahead': '<code>{base}</code> ile karşılaştırıldığında: {ahead} ileride · {behind} geride',
   'tip.aheadBusy': 'Dal karşılaştırılıyor…',
   'tip.aheadFail': 'Dal karşılaştırılamadı.',
+  'tip.upstreamNone': 'Yayımlanmadı: hiçbir uzak dalı izlemiyor',
+  'tip.upstreamGone': '{base} artık uzak depoda yok',
   'tip.rules': 'Korumalı: {list}',
   'rule.pr': 'PR gerekli',
   'rule.prReviews': 'PR gerekli, onay sayısı: {n}',

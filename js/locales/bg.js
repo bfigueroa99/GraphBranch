@@ -314,6 +314,8 @@ GB.i18n.define('bg', {
   'tip.ahead': 'Спрямо <code>{base}</code>: напред {ahead} · назад {behind}',
   'tip.aheadBusy': 'Сравняване на клона…',
   'tip.aheadFail': 'Клонът не можа да се сравни.',
+  'tip.upstreamNone': 'Непубликуван: не следи отдалечен клон',
+  'tip.upstreamGone': '{base} вече не съществува в отдалеченото хранилище',
   'tip.rules': 'Защитен: {list}',
   'rule.pr': 'изисква PR',
   'rule.prReviews': 'изисква PR с одобрения: {n}',

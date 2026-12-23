@@ -623,6 +623,7 @@ GB.i18n.define('fr', {
   'health.starsWeekOnly': '{week} cette semaine (semaine précédente pas entièrement chargée)',
   'health.forksNewOnly': 'Nouveaux forks : {week} cette semaine (semaine précédente pas entièrement chargée)',
   'health.stale': 'Branches sans activité depuis plus de 30 jours et sans pull request',
+  'health.stashes': 'Modifications mises de côté avec git stash',
   'health.mergedBranches': 'Branches déjà fusionnées dans {branch} et toujours présentes sur le dépôt distant',
   'health.mergedHelp': 'Cette commande les supprime du dépôt distant « origin », chacune seulement si personne n’y a ajouté de commits depuis que GraphBranch l’a lue. GraphBranch ne supprime rien : vérifiez-la et lancez-la vous-même.',
   'health.mergedCheck': 'Avant de la lancer, vérifiez la liste : « origin » doit être ce dépôt et non votre fork, et il peut y avoir des branches protégées ou des pull requests ouvertes que GraphBranch n’a pas chargées.',

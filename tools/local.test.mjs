@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
@@ -69,6 +69,7 @@ function load() {
       year: (id, sha) => gitMain.year(id, sha),
       lines: (id, sha) => gitMain.lines(id, sha),
       sizes: (id, sha) => gitMain.sizes(id, sha),
+      stashes: (id) => gitMain.stashes(id),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -450,4 +451,24 @@ test('los lenguajes, en una carpeta local (ítem 355): por extensión, sin datos
   assert.equal(await src.syncLanguages(), true);
   assert.deepEqual(JSON.parse(JSON.stringify(src.data.languages.list)), [{ name: 'Python', bytes: 600 }, { name: 'TypeScript', bytes: 300 }, { name: 'Makefile', bytes: 100 }]);
   assert.deepEqual(healthOf(GB, src).languages.rows[0], { name: 'Python', share: 0.6 });
+});
+
+test('lo guardado con git stash (ítem 361): lo más nuevo primero, con su mensaje y su edad; sin nada, la sección no sale', async () => {
+  const dir = makeRepo();
+  commit(dir, 'a.txt', 'uno', 'uno');
+  const { src, GB } = await open(dir, { depth: 5 });
+  await settle(src, true);
+  assert.equal(await src.syncStashes(), true);
+  assert.equal(healthOf(GB, src).stashes, null);
+  for (const text of ['dos', 'tres']) {
+    writeFileSync(join(dir, 'a.txt'), text);
+    git(dir, 'stash', 'push', '-m', `a medias: ${text}`);
+  }
+  assert.equal(await src.syncStashes(), false, 'no más de una vez por minuto');
+  src.lastPoll.stashes = 0;
+  assert.equal(await src.syncStashes(), true);
+  const s = JSON.parse(JSON.stringify(healthOf(GB, src).stashes));
+  assert.equal(s.total, 2);
+  assert.deepEqual(s.rows.map((r) => [r.number, r.message]), [['stash@{0}', 'On main: a medias: tres'], ['stash@{1}', 'On main: a medias: dos']]);
+  assert.ok(s.rows.every((r) => r.age >= 0));
 });

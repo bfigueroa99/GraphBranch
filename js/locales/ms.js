@@ -622,6 +622,7 @@ GB.i18n.define('ms', {
   'health.starsWeekOnly': '{week} minggu ini (minggu lepas tidak dimuatkan sepenuhnya)',
   'health.forksNewOnly': 'Fork baharu: {week} minggu ini (minggu lepas tidak dimuatkan sepenuhnya)',
   'health.stale': 'Cabang tanpa aktiviti lebih 30 hari dan tanpa pull request',
+  'health.stashes': 'Perubahan yang diketepikan dengan git stash',
   'health.mergedBranches': 'Cabang yang sudah digabungkan ke {branch} tetapi masih ada di remote',
   'health.mergedHelp': 'Perintah ini memadamkannya daripada remote “origin”, setiap satu hanya jika tiada sesiapa menambah komit sejak GraphBranch membacanya. GraphBranch tidak memadam apa-apa: semak dan jalankan sendiri.',
   'health.mergedCheck': 'Semak senarai sebelum menjalankannya: “origin” mestilah repositori ini dan bukan fork anda, dan mungkin ada cabang dilindungi atau pull request terbuka yang tidak dimuatkan oleh GraphBranch.',

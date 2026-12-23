@@ -1045,6 +1045,7 @@
       deploys: { total: deploys.length, rows: deploys.slice(0, ROWS), failed: !!data.deploysFailed && !deploys.length }, // failed: como en los forks
       forks: { total: forks.length, rows: forks.slice(0, ROWS), failed: !!data.forksFailed && !forks.length }, // failed: la consulta falló y no hay una lista anterior
       stale: { total: stale.length, rows: stale.slice(0, ROWS) },
+      stashes: data.stashes?.list?.length ? { total: data.stashes.list.length, rows: data.stashes.list.slice(0, ROWS).map((s) => ({ number: s.ref, message: s.message, age: Math.max(0, now - s.time * 1000) })) } : null, // lo guardado con git stash, en una carpeta local
       mergedBranches: mergedBranches(data, acts, now), // las que ya entraron en la rama por defecto y se pueden borrar
       prs: { total: prs.length, rows: prs.slice(0, ROWS) },
       forkPrs: { total: forkPrs.length, rows: forkPrs.slice(0, ROWS) },

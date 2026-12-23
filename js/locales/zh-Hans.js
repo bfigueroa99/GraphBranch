@@ -622,6 +622,7 @@ GB.i18n.define('zh-Hans', {
   'health.starsWeekOnly': '本周 {week}（上周的数据未完整加载）',
   'health.forksNewOnly': '新 fork：本周 {week}（上周的数据未完整加载）',
   'health.stale': '超过 30 天没有动静且没有拉取请求的分支',
+  'health.stashes': '用 git stash 暂存的更改',
   'health.mergedBranches': '已合并到 {branch} 但仍在远程仓库中的分支',
   'health.mergedHelp': '此命令会从远程仓库“origin”中删除它们，且仅当 GraphBranch 读取之后没有人添加提交时才会删除。GraphBranch 不会删除任何内容：请检查后自行运行。',
   'health.mergedCheck': '运行前请检查列表：“origin”必须是此仓库，而不是你的复刻；可能还有 GraphBranch 未加载的受保护分支或未关闭的拉取请求。',

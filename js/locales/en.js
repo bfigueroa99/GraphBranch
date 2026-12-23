@@ -628,6 +628,7 @@ GB.i18n.define('en', {
   'health.starsWeekOnly': '{week} this week (last week not fully loaded)',
   'health.forksNewOnly': 'New forks: {week} this week (last week not fully loaded)',
   'health.stale': 'Branches idle for 30+ days with no pull request',
+  'health.stashes': 'Changes set aside with git stash',
   'health.mergedBranches': 'Branches already merged into {branch} that are still on the remote',
   'health.mergedHelp': 'This command deletes them from the “origin” remote, each one only if nobody has added commits since GraphBranch read it. GraphBranch deletes nothing: check it and run it yourself.',
   'health.mergedCheck': 'Check the list before you run it: “origin” must be this repository and not your fork, and there may be protected branches or open pull requests that GraphBranch has not loaded.',

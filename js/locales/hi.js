@@ -622,6 +622,7 @@ GB.i18n.define('hi', {
   'health.starsWeekOnly': 'इस सप्ताह {week} (पिछला सप्ताह पूरा लोड नहीं हुआ)',
   'health.forksNewOnly': 'नए फ़ोर्क: इस सप्ताह {week} (पिछला सप्ताह पूरा लोड नहीं हुआ)',
   'health.stale': '30 दिन से अधिक निष्क्रिय और बिना pull request वाली ब्रांच',
+  'health.stashes': 'git stash से अलग रखे बदलाव',
   'health.mergedBranches': '{branch} में पहले ही मर्ज हो चुकी शाखाएँ जो अब भी रिमोट पर हैं',
   'health.mergedHelp': 'यह कमांड उन्हें “origin” रिमोट से हटाती है, हर एक को तभी जब GraphBranch के पढ़ने के बाद किसी ने उसमें कमिट न जोड़े हों। GraphBranch कुछ नहीं हटाता: इसे जाँचें और खुद चलाएँ।',
   'health.mergedCheck': 'चलाने से पहले सूची जाँचें: “origin” यही रिपॉज़िटरी होनी चाहिए, आपका fork नहीं; और ऐसी सुरक्षित शाखाएँ या खुले pull request हो सकते हैं जो GraphBranch ने लोड नहीं किए।',

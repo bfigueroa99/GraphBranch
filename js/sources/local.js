@@ -309,6 +309,11 @@
       });
     }
 
+    /** Lo guardado con `git stash` (ítem 361): trabajo que no está en ninguna rama y se olvida. */
+    syncStashes() {
+      return this.fromGit('stashes', async () => ({ list: await this.call('stashes') }));
+    }
+
     /* ---------- archivos (los planetas del modo galaxias) ---------- */
 
     async files({ sha, isDefault }) {

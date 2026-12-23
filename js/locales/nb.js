@@ -622,6 +622,7 @@ GB.i18n.define('nb', {
   'health.starsWeekOnly': '{week} denne uken (uken før er ikke lastet helt)',
   'health.forksNewOnly': 'Nye forks: {week} denne uken (uken før er ikke lastet helt)',
   'health.stale': 'Grener uten aktivitet på over 30 dager og uten pull request',
+  'health.stashes': 'Endringer lagt til side med git stash',
   'health.mergedBranches': 'Greiner som allerede er flettet inn i {branch}, men fortsatt ligger på fjernlageret',
   'health.mergedHelp': 'Denne kommandoen sletter dem fra fjernlageret «origin», hver av dem bare hvis ingen har lagt til commits siden GraphBranch leste den. GraphBranch sletter ingenting: se over den og kjør den selv.',
   'health.mergedCheck': 'Se over listen før du kjører den: «origin» må være dette repositoriet og ikke forken din, og det kan finnes beskyttede greiner eller åpne pull requests som GraphBranch ikke har lastet inn.',

@@ -433,6 +433,16 @@ async function lines(id, sha) {
   return weeks;
 }
 
+/** Lo guardado con `git stash` (ítem 361), lo más nuevo primero: `[{ ref, time (segundos), message }]`, hasta 200. */
+async function stashes(id) {
+  const out = await git(dirOf(id), ['stash', 'list', '--max-count=200', `--format=%gd${US}%ct${US}%gs`, '--date=default']);
+  return out
+    .split('\n')
+    .map((line) => line.split(US))
+    .filter((r) => r.length === 3)
+    .map(([ref, time, message], i) => ({ ref: `stash@{${i}}`, time: Number(time), message }));
+}
+
 /** Los bytes de cada extensión en el árbol de `sha` (ítem 355): `[[extensión en minúsculas, bytes]…]`; un archivo sin extensión va con
     su nombre. Sin lo de terceros ni lo generado, que no dice de qué está hecho el repo. */
 const VENDORED = /(^|\/)(node_modules|bower_components|vendor|third[-_]party|dist|build|\.yarn)\/|\.min\.(js|css)$|(^|\/)(package-lock\.json|.*\.lock)$/i;
@@ -582,4 +592,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, sizes, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, stashes, sizes, codeOwners, watch, repos, git };

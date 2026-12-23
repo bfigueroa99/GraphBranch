@@ -622,6 +622,7 @@ GB.i18n.define('zh-Hant', {
   'health.starsWeekOnly': '本週 {week}（上週的資料未完整載入）',
   'health.forksNewOnly': '新 fork：本週 {week}（上週的資料未完整載入）',
   'health.stale': '超過 30 天沒有動靜且沒有拉取請求的分支',
+  'health.stashes': '用 git stash 暫存的變更',
   'health.mergedBranches': '已合併到 {branch} 但仍在遠端儲存庫中的分支',
   'health.mergedHelp': '此指令會從遠端儲存庫「origin」刪除它們，且僅當 GraphBranch 讀取之後沒有人加入提交時才會刪除。GraphBranch 不會刪除任何內容：請檢查後自行執行。',
   'health.mergedCheck': '執行前請檢查清單：「origin」必須是此儲存庫，而不是你的分叉；可能還有 GraphBranch 未載入的受保護分支或未關閉的拉取請求。',

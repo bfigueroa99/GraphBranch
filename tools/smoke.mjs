@@ -2030,7 +2030,9 @@ if (seccion('Escritorio (1280×800)'))
       num: Number(document.querySelector('#graph .tip').textContent.match(/PR #(\d+)(?: \([^)]*\))? → /)?.[1] || 0),
       closes: document.querySelector('#graph .tip .tip-closes')?.textContent || '', // ítem 283: qué issues cierra
       viewSize: document.querySelector('.tip-prbody .pv-size')?.textContent || '', // su vista no lo repite
+      fuera: Math.round(document.querySelector('#graph .tip').getBoundingClientRect().bottom - document.querySelector('#graph').getBoundingClientRect().bottom), // creció: se vuelve a ubicar dentro del grafo
     }));
+    if (r.fuera > 1) throw new Error(`con la vista del PR la ficha se sale ${r.fuera} px del grafo`);
     if (r.expanded !== 'true' || !r.body.trim() || !r.n || r.focus !== 'tip-prview') throw new Error('vista del PR rota: ' + JSON.stringify(r));
     const sized = /^(Size|Tamaño): \u2066\+\d+ −\d+\u2069 · \d+ (file|files|archivo|archivos)$/; // «+N −M» aislado de izquierda a derecha
     if (!sized.test(r.size) || r.viewSize) throw new Error(`el tamaño del PR (ítem 254): ficha «${r.size}», y la vista no lo repite: «${r.viewSize}»`);
@@ -6577,6 +6579,61 @@ if (seccion('Fijar una rama con el teclado'))
     const back = await where();
     if (!back.head) throw new Error(`${view}: tras Esc, el foco quedó en ${back.tag}`);
   };
+  await step(page, 'en una pantalla baja la ficha cabe en el grafo, sus botones se ven iguales y se llega al último', async () => {
+    const vistas = [['2d', '#graph', '#graph svg .head[role=button]']];
+    if (await page.locator('#graph3d canvas').count()) vistas.push(['3d', '#graph3d', '#graph3d .g3-head']);
+    try {
+      for (const [vista, raiz, etiqueta] of vistas) {
+        await page.keyboard.press('Escape');
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.click(`#view-${vista}`);
+        const head = await page.waitForSelector(etiqueta, { timeout: T(10000) });
+        await head.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForSelector(`${raiz} .tip.pinned:not([hidden]) .tip-solo`, { timeout: T(5000) });
+        // la ventana se achica con la ficha abierta: se vuelve a medir y a poner
+        await page.setViewportSize({ width: 320, height: 640 });
+        const mide = () => page.evaluate((donde) => {
+          const tip = document.querySelector(`${donde} .tip.pinned:not([hidden])`);
+          if (!tip) return { dentro: false, sin: 'ficha' };
+          const caja = tip.offsetParent.getBoundingClientRect();
+          const b = tip.getBoundingClientRect();
+          return { dentro: b.top >= caja.top - 1 && b.bottom <= caja.bottom + 1, alto: Math.round(b.height), caja: Math.round(caja.height), recorre: tip.scrollHeight > tip.clientHeight };
+        }, raiz);
+        let r = await mide();
+        for (let i = 0; i < 30 && !(r.dentro && r.recorre); i++) {
+          await page.waitForTimeout(100);
+          r = await mide();
+        }
+        if (!r.dentro || !r.recorre) throw new Error(`${vista}: la ficha no cabe en el grafo: ${JSON.stringify(r)}`);
+        const ultimo = await page.evaluate((donde) => {
+          const tip = document.querySelector(`${donde} .tip.pinned:not([hidden])`);
+          const botones = [...tip.querySelectorAll('.tip-actions button')];
+          const el = botones[botones.length - 1];
+          el.scrollIntoView({ block: 'nearest' });
+          const c = el.getBoundingClientRect();
+          return { toca: el.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)), iguales: getComputedStyle(tip.querySelector('.tip-diff')).borderRadius === getComputedStyle(tip.querySelector('.tip-copylink')).borderRadius };
+        }, raiz);
+        if (!ultimo.toca || !ultimo.iguales) throw new Error(`${vista}: ${JSON.stringify(ultimo)}`);
+        // la ficha es siempre el mismo elemento: cerrada abajo, la que sigue se abre por arriba
+        await page.keyboard.press('Escape');
+        const arriba = await page.evaluate((s) => {
+          const h = [...document.querySelectorAll(s)].find((x) => x.checkVisibility?.() ?? true);
+          h.focus();
+          if (h instanceof HTMLElement) h.click();
+          else h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          const tip = document.querySelector(`${s.split(' ')[0]} .tip`);
+          return tip.hidden ? 'cerrada' : tip.scrollTop;
+        }, etiqueta);
+        if (arriba !== 0) throw new Error(`${vista}: la ficha se abrió desplazada: ${arriba}`);
+      }
+    } finally {
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.click('#view-2d');
+    }
+  });
+
   await step(page, 'Enter en una etiqueta lleva el foco a su ficha (2D), y Esc lo devuelve', () => focusRoundTrip('2d', '#graph svg .head[role=button]'));
   if (await page.locator('#graph3d canvas').count()) {
     await step(page, 'Enter en una etiqueta lleva el foco a su ficha (3D), y Esc lo devuelve', () => focusRoundTrip('3d', '#graph3d .g3-head'));

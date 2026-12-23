@@ -3750,6 +3750,11 @@ kbd {
 }
 .tip.pinned {
   pointer-events: auto;
+  /* con todos sus botones la ficha es más alta que un grafo bajo: se recorre por dentro antes que quedar cortada */
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px; /* el foco de un botón del borde se ve entero */
 }
 /* abierta con el teclado, la ficha tiene el foco: se marca como los demás controles */
 .tip:focus {
@@ -3870,6 +3875,7 @@ kbd {
 .tip-prbody .pv-time {
   color: var(--ink-2);
 }
+.tip-diff,
 .tip-prview,
 .tip-switch,
 .tip-copylink,
@@ -3889,6 +3895,7 @@ kbd {
   font-weight: 600;
   cursor: pointer;
 }
+.tip-diff:hover,
 .tip-prview:hover,
 .tip-switch:hover,
 .tip-copylink:hover,
@@ -6959,7 +6966,9 @@ html.tv .agk-btn {
   flex: 1;
   min-width: 12em;
 }
-.sr-row select {
+.sr-row select,
+.cs-order select,
+.cs-order input {
   min-width: 0;
   max-width: 100%;
   min-height: 32px;

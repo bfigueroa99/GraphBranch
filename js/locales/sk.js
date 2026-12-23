@@ -834,6 +834,8 @@ GB.i18n.define('sk', {
   'health.yearPending': 'GitHub ešte počíta commity za rok: o chvíľu panel otvorte znova.',
   'health.history': 'Kto držal projekt počas celej jeho histórie',
   'health.historyActive': 'S commitmi za posledné 3 mesiace: {n} z {total}',
+  'health.historyHalf': 'Ľudia, ktorí urobili polovicu commitov: {n} z {total}',
+  'health.historyCsv': 'Uložiť prispievateľov (.csv)',
   'health.historyPending': 'GitHub ešte počíta históriu prispievateľov: o chvíľu panel otvorte znova.',
   'health.hotspots': 'Najčastejšie menené súbory, posledných {n} týždňov',
   'health.commitTypes': 'Commity podľa typu, posledných {n} týždňov: {list}',

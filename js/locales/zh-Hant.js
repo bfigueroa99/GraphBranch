@@ -823,6 +823,8 @@ GB.i18n.define('zh-Hant', {
   'health.yearPending': 'GitHub 仍在計算全年的提交：請稍後重新開啟面板。',
   'health.history': '在整個歷史中支撐專案的人',
   'health.historyActive': '最近 3 個月有提交：{n}/{total}',
+  'health.historyHalf': '完成一半提交的人數：{total} 人中的 {n} 人',
+  'health.historyCsv': '儲存貢獻者 (.csv)',
   'health.historyPending': 'GitHub 仍在計算貢獻者的歷史：請稍後重新開啟面板。',
   'health.hotspots': '變更最多的檔案，最近 {n} 週',
   'health.commitTypes': '依類型統計的提交，最近 {n} 週：{list}',

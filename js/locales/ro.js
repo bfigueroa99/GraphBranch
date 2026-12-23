@@ -831,6 +831,8 @@ GB.i18n.define('ro', {
   'health.yearPending': 'GitHub încă calculează commiturile din ultimul an: redeschide panoul peste câteva momente.',
   'health.history': 'Cine a susținut proiectul de-a lungul istoriei sale',
   'health.historyActive': 'Cu commituri în ultimele 3 luni: {n} din {total}',
+  'health.historyHalf': 'Cine a făcut jumătate din commituri: {n} din {total}',
+  'health.historyCsv': 'Salvează contribuitorii (.csv)',
   'health.historyPending': 'GitHub încă calculează istoricul contribuitorilor: redeschide panoul peste câteva momente.',
   'health.hotspots': 'Fișierele care se schimbă cel mai des, ultimele {n} săptămâni',
   'health.commitTypes': 'Commituri după tip, ultimele {n} săptămâni: {list}',

@@ -823,6 +823,8 @@ GB.i18n.define('id', {
   'health.yearPending': 'GitHub masih menghitung commit setahun: buka lagi panelnya sebentar lagi.',
   'health.history': 'Siapa yang menopang proyek sepanjang sejarahnya',
   'health.historyActive': 'Dengan commit dalam 3 bulan terakhir: {n} dari {total}',
+  'health.historyHalf': 'Orang di balik separuh commit: {n} dari {total}',
+  'health.historyCsv': 'Simpan para kontributor (.csv)',
   'health.historyPending': 'GitHub masih menghitung riwayat kontributor: buka lagi panelnya sebentar lagi.',
   'health.hotspots': 'Berkas yang paling sering berubah, {n} minggu terakhir',
   'health.commitTypes': 'Commit menurut jenis, {n} minggu terakhir: {list}',

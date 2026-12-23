@@ -823,6 +823,8 @@ GB.i18n.define('ja', {
   'health.yearPending': 'GitHub は 1 年分のコミットをまだ計算中です。少ししてからパネルを開き直してください。',
   'health.history': 'これまでの歴史を通じてプロジェクトを支えた人',
   'health.historyActive': '直近 3 か月にコミットした人: {total} 人中 {n} 人',
+  'health.historyHalf': 'コミットの半分を担った人: {total} 人中 {n} 人',
+  'health.historyCsv': '貢献者を保存 (.csv)',
   'health.historyPending': 'GitHub は貢献者の履歴をまだ計算中です。少ししてからパネルを開き直してください。',
   'health.hotspots': 'よく変更されるファイル（直近 {n} 週間）',
   'health.commitTypes': '種類別のコミット（直近 {n} 週間）: {list}',

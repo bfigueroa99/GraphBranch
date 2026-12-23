@@ -823,6 +823,8 @@ GB.i18n.define('vi', {
   'health.yearPending': 'GitHub vẫn đang tính commit của cả năm: hãy mở lại bảng sau giây lát.',
   'health.history': 'Ai đã duy trì dự án trong suốt lịch sử của nó',
   'health.historyActive': 'Có commit trong 3 tháng qua: {n} trên {total}',
+  'health.historyHalf': 'Những người tạo một nửa số commit: {n} trong {total}',
+  'health.historyCsv': 'Lưu danh sách người đóng góp (.csv)',
   'health.historyPending': 'GitHub vẫn đang tính lịch sử của những người đóng góp: hãy mở lại bảng sau giây lát.',
   'health.hotspots': 'Các tệp thay đổi nhiều nhất, {n} tuần gần đây',
   'health.commitTypes': 'Commit theo loại, {n} tuần gần đây: {list}',

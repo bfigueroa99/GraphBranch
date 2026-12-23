@@ -823,6 +823,8 @@ GB.i18n.define('tr', {
   'health.yearPending': 'GitHub yılın commit\'lerini hâlâ hesaplıyor: paneli birazdan yeniden açın.',
   'health.history': 'Tüm geçmişi boyunca projeyi kim ayakta tuttu',
   'health.historyActive': 'Son 3 ayda commit\'i olanlar: {n} / {total}',
+  'health.historyHalf': 'Commit’lerin yarısını yapanlar: {total} kişiden {n}',
+  'health.historyCsv': 'Katkıda bulunanları kaydet (.csv)',
   'health.historyPending': 'GitHub katkıda bulunanların geçmişini hâlâ hesaplıyor: paneli birazdan yeniden açın.',
   'health.hotspots': 'En çok değişen dosyalar, son {n} hafta',
   'health.commitTypes': 'Türe göre commit’ler, son {n} hafta: {list}',

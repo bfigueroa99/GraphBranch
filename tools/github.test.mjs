@@ -1564,6 +1564,7 @@ test('quién hizo commits en toda la historia (ítem 313): el 202 mientras se ca
   assert.equal(await src.syncHistory(), true);
   const v = view();
   assert.deepEqual([v.total, v.active], [3, 1], 'sin el bot ni quien no tiene commits');
+  assert.equal(v.half, 1, 'ana sola pasa la mitad (ítem 359)');
   assert.deepEqual(v.rows.map((r) => [r.login, r.total, r.first, r.url]), [
     ['ana', 41, now - 697 * 864e5, 'https://github.com/o/r/commits?author=ana'],
     ['fuga', 10, now - 1397 * 864e5, 'https://github.com/o/r/commits?author=fuga'],

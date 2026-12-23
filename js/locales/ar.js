@@ -922,6 +922,8 @@ GB.i18n.define('ar', {
   'health.yearPending': 'لا يزال GitHub يحسب إيداعات السنة: أعد فتح اللوحة بعد قليل.',
   'health.history': 'من حمل المشروع عبر تاريخه',
   'health.historyActive': 'لديهم إيداعات في آخر 3 أشهر: {n} من {total}',
+  'health.historyHalf': 'من كتبوا نصف الإيداعات: {n} من {total}',
+  'health.historyCsv': 'حفظ قائمة المساهمين (.csv)',
   'health.historyPending': 'لا يزال GitHub يحسب من شارك في تاريخ المشروع: أعد فتح اللوحة بعد قليل.',
   'health.hotspots': 'الملفات الأكثر تغييرًا، آخر {n} أسابيع',
   'health.commitTypes': 'الإيداعات حسب النوع، آخر {n} أسابيع: {list}',

@@ -823,6 +823,8 @@ GB.i18n.define('ca', {
   'health.yearPending': 'GitHub encara està calculant els commits de l’any: torna a obrir el tauler d’aquí a un moment.',
   'health.history': 'Qui ha sostingut el projecte en tota la seva història',
   'health.historyActive': 'Amb commits en els últims 3 mesos: {n} de {total}',
+  'health.historyHalf': 'Qui ha fet la meitat dels commits: {n} de {total}',
+  'health.historyCsv': 'Desa qui ha contribuït (.csv)',
   'health.historyPending': 'GitHub encara està calculant la història de qui hi ha contribuït: torna a obrir el tauler d’aquí a un moment.',
   'health.hotspots': 'Els fitxers que més canvien, últimes {n} setmanes',
   'health.commitTypes': 'Commits per tipus, últimes {n} setmanes: {list}',

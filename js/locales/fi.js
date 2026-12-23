@@ -823,6 +823,8 @@ GB.i18n.define('fi', {
   'health.yearPending': 'GitHub laskee vielä vuoden commiteja: avaa paneeli uudelleen hetken päästä.',
   'health.history': 'Ketkä ovat kannatelleet projektia koko sen historian ajan',
   'health.historyActive': 'Commiteja viimeisten 3 kuukauden aikana: {n}/{total}',
+  'health.historyHalf': 'Puolet commiteista tehneet: {n}/{total}',
+  'health.historyCsv': 'Tallenna osallistujat (.csv)',
   'health.historyPending': 'GitHub laskee vielä osallistujien historiaa: avaa paneeli uudelleen hetken päästä.',
   'health.hotspots': 'Eniten muuttuvat tiedostot, viimeiset {n} viikkoa',
   'health.commitTypes': 'Commitit tyypin mukaan, viimeiset {n} viikkoa: {list}',

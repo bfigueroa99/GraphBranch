@@ -823,6 +823,8 @@ GB.i18n.define('el', {
   'health.yearPending': 'Το GitHub υπολογίζει ακόμη τα commit του έτους: ανοίξτε ξανά τον πίνακα σε λίγο.',
   'health.history': 'Ποιος στήριξε το έργο σε όλη την ιστορία του',
   'health.historyActive': 'Με commit τους τελευταίους 3 μήνες: {n} από {total}',
+  'health.historyHalf': 'Όσοι έκαναν τα μισά commit: {n} από {total}',
+  'health.historyCsv': 'Αποθήκευση όσων συνεισέφεραν (.csv)',
   'health.historyPending': 'Το GitHub υπολογίζει ακόμη το ιστορικό των συνεισφερόντων: ανοίξτε ξανά τον πίνακα σε λίγο.',
   'health.hotspots': 'Τα αρχεία που αλλάζουν περισσότερο, τελευταίες {n} εβδομάδες',
   'health.commitTypes': 'Commits ανά τύπο, τελευταίες {n} εβδομάδες: {list}',

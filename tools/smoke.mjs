@@ -9470,6 +9470,10 @@ if (seccion('Salud del repo directa (?health=1)'))
       await p2.waitForSelector('#health[open] #hl-history .hl-row', { state: 'attached', timeout: T(10000) });
       const v = await p2.evaluate(() => ({ line: document.querySelector('#hl-history .hl-line').textContent, filas: [...document.querySelectorAll('#hl-history a.hl-row')].map((e) => `${e.textContent} ${e.getAttribute('href')}`), barras: [...document.querySelectorAll('#hl-history .hl-spark')].map((e) => [...e.children].filter((i) => i.getBoundingClientRect().height > 0).length) }));
       if (!/: 1 de 2$/.test(v.line) || v.filas.length !== 2 || !/^ana.*1[.\s]?200.*https:\/\/github\.com\/o\/calc\/commits\?author=ana$/.test(v.filas[0]) || !v.filas[1].startsWith('fuga') || String(v.barras) !== '2,1') throw new Error('quién sostuvo el proyecto: ' + JSON.stringify(v));
+      if (!/: 1 de 2$/.test(await p2.textContent('#hl-half'))) throw new Error('la mitad de los commits: ' + (await p2.textContent('#hl-half')));
+      const [dl] = await Promise.all([p2.waitForEvent('download', { timeout: T(5000) }), p2.click('#hl-people-csv')]);
+      const csv = (await readFile(await dl.path(), 'utf8')).split('\r\n');
+      if (!/contributors-[\d-]+\.csv$/.test(dl.suggestedFilename()) || csv.length !== 4 || !csv[1].startsWith('ana,1200,') || !(await p2.textContent('#hl-people-out')).endsWith(dl.suggestedFilename())) throw new Error('el .csv de quienes contribuyeron: ' + JSON.stringify(csv));
     } finally {
       await p2.unroute(pattern);
     }

@@ -831,6 +831,8 @@ GB.i18n.define('hr', {
   'health.yearPending': 'GitHub još računa commitove za godinu: ponovno otvorite ploču za trenutak.',
   'health.history': 'Tko je nosio projekt kroz cijelu njegovu povijest',
   'health.historyActive': 'S commitovima u zadnja 3 mjeseca: {n} od {total}',
+  'health.historyHalf': 'Osobe iza polovice commitova: {n} od {total}',
+  'health.historyCsv': 'Spremi suradnike (.csv)',
   'health.historyPending': 'GitHub još računa povijest suradnika: ponovno otvorite ploču za trenutak.',
   'health.hotspots': 'Datoteke koje se najviše mijenjaju, zadnjih {n} tjedana',
   'health.commitTypes': 'Commitovi po vrsti, zadnjih {n} tjedana: {list}',

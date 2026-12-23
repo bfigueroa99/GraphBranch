@@ -823,6 +823,8 @@ GB.i18n.define('hu', {
   'health.yearPending': 'A GitHub még számolja az év commitjait: nyisd meg újra a panelt egy pillanat múlva.',
   'health.history': 'Kik vitték a projektet a teljes története során',
   'health.historyActive': 'Volt commitjuk az elmúlt 3 hónapban: {n} / {total}',
+  'health.historyHalf': 'A commitok felét készítők: {n} / {total}',
+  'health.historyCsv': 'Közreműködők mentése (.csv)',
   'health.historyPending': 'A GitHub még számolja a közreműködők történetét: nyisd meg újra a panelt egy pillanat múlva.',
   'health.hotspots': 'A legtöbbet változó fájlok, az elmúlt {n} hét',
   'health.commitTypes': 'Commitok típus szerint, utolsó {n} hét: {list}',

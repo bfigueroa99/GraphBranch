@@ -496,7 +496,12 @@
     });
     const top = Math.max(...rows.flatMap((r) => r.sums));
     for (const r of rows) r.bars = r.sums.map((n) => (n ? Math.max(8, Math.round((100 * n) / top)) : 0)); // con uno solo ya se ve
-    return { pending: false, total: people.length, active: people.filter((p) => now - p.weeks.at(-1)[0] < 14 * WEEK_MS).length, rows };
+    // cuántas hacen falta para la mitad de los commits (ítem 359): el factor de ausencia, aquí sobre la historia entera
+    const totals = people.map((p) => p.total).sort((a, b) => b - a);
+    const all = totals.reduce((sum, n) => sum + n, 0);
+    let half = 0;
+    for (let sum = 0; sum * 2 < all; half++) sum += totals[half];
+    return { pending: false, total: people.length, half, active: people.filter((p) => now - p.weeks.at(-1)[0] < 14 * WEEK_MS).length, rows };
   }
 
   /** Cuántos autores distintos hicieron commits en cada una de las últimas WEEKS semanas, con los commits

@@ -457,22 +457,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 491 · Mantenimiento · Accesibilidad
-
-- **Arreglo: crear un perfil sin nombre dice qué falta**. El botón solo movía el foco al campo, sin decir por qué. Ahora el aviso del navegador pide el nombre, y ese aviso lo lee un lector de pantalla. El texto está en los 40 idiomas.
-- **Reproducción:** el paso de los perfiles del smoke, sin el cambio → no hay aviso.
-- **Hallazgos:** 1 nuevo, arreglado.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "form error message" → descartada: bfigueroa99/skillsf99@error-handling (es de errores en el código; el aviso siguió `ux-copy`)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `ux-copy` (el aviso dice qué hacer, «Escribe un nombre para el perfil», y no «campo obligatorio»); se saltó `codebase-design` (se leyó; en esta tanda se usa en la iteración donde calza)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
-- Orden: `--siguiente` daba Seguridad; se toma Accesibilidad, lo que sigue en la tanda de 50 que pidió Benjamin.
-- Reclamo: loop/491, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1375 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 492, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
-
 ### 2026-12-23 · Iteración 492 · Expansión · Datos
 
 - **Capacidad nueva: los tags de un repo de Codeberg** (ítem 349 de la hoja de ruta). También en un Forgejo propio: los 50 más nuevos, cada uno sobre su commit, con una consulta cada 15 minutos.
@@ -578,3 +562,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1383 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 499, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 499 · Mantenimiento · Seguridad
+
+- **Arreglo: el mailmap que nombra la configuración del repo no se lee**. `mailmap.file` puede apuntar a cualquier archivo del equipo, y la app lo leía al abrir un repo ajeno. Se anula; el `.mailmap` de la raíz sigue valiendo.
+- **Reproducción:** `node --test tools/local-git-config.test.mjs` sin el cambio → el nombre del archivo de afuera sale como autor.
+- **Hallazgos:** 1 nuevo, arreglado. CSP, `innerHTML` y tokens, sin cambios que mirar. Electron 45.8.2 es la última.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "git config security" → descartada: bfigueroa99/skillsf99@django-security (es de Django)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `security-review` (la configuración de un repo ajeno es entrada hostil: se repasó qué claves suyas abren archivos); se saltó `tech-debt` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: el pendiente 2 de Seguridad sigue abierto; esta auditoría encontró algo que falla hoy y se arregla antes.
+- Reclamo: loop/499, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1384 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 500, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)

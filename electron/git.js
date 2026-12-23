@@ -42,6 +42,9 @@ const OVERRIDES = [
   `gpg.ssh.program=${NOWHERE}`,
   `gpg.x509.program=${NOWHERE}`,
   'credential.helper=',
+  // `%aN` lee además el .mailmap que diga el repo, y podría ser cualquier archivo de este equipo; el de la raíz vale igual
+  'mailmap.file=',
+  'mailmap.blob=',
 ].flatMap((kv) => ['-c', kv]);
 
 const ENV = {

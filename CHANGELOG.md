@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Las líneas añadidas y borradas por semana, también en una carpeta local (ítem 354) ([#612](https://github.com/bfigueroa99/GraphBranch/pull/612))
+- El calendario de commits del último año, también en una carpeta local (ítem 353) ([#611](https://github.com/bfigueroa99/GraphBranch/pull/611))
+- Quién sostuvo el proyecto en toda su historia, también en una carpeta local (ítem 352) ([#610](https://github.com/bfigueroa99/GraphBranch/pull/610))
+- Carpetas locales: el sondeo de cada 4 segundos lanza dos procesos de git en vez de seis ([#609](https://github.com/bfigueroa99/GraphBranch/pull/609))
 - Los tags de una carpeta de este equipo, en el grafo (ítem 351) ([#608](https://github.com/bfigueroa99/GraphBranch/pull/608))
 - Los tags de un repo de Bitbucket, en la nube o propio, en el grafo (ítem 350) ([#607](https://github.com/bfigueroa99/GraphBranch/pull/607))
 - Los tags de un repo de Codeberg o de un Forgejo propio, en el grafo (ítem 349) ([#606](https://github.com/bfigueroa99/GraphBranch/pull/606))

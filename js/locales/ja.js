@@ -675,6 +675,8 @@ GB.i18n.define('ja', {
   'health.panelError': 'このデータを取得できませんでした。次にこのパネルを開いたときに再試行します。',
   'health.starters': '貢献を始めるのに向いた Issue',
   'health.startersAll': 'GitHub ですべて見る',
+  'health.parents': 'サブ Issue のある Issue',
+  'health.subClosed': 'クローズ済み',
   'health.downloads': '最新リリースのダウンロード数',
   'health.downloadsRow': 'ダウンロード: {n} · ファイル: {files}',
   'health.traffic': '閲覧とクローン（過去14日間）',

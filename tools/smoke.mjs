@@ -2652,6 +2652,11 @@ function fakeGitHub() {
       // al abrir la salud: los issues para empezar; la API mezcla los PRs, y el título lo escribe cualquiera
       return { body: m[1] === 'o/m' ? [{ number: 31, title: 'Un PR que no va', created_at: '2026-01-02T00:00:00Z', pull_request: {} }, ...Array.from({ length: 9 }, (_, i) => ({ number: 30 - i, title: i ? `Arreglo ${i}` : '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', created_at: '2026-01-01T00:00:00Z' }))] : [] };
     }
+    if (rest === '/issues' && q.get('sort') === 'updated') {
+      // al abrir la salud: los issues con sub-issues (ítem 314), mezclados con los PRs y con los que no tienen
+      return { body: m[1] === 'o/m' ? [{ number: 41, title: 'Un PR', pull_request: {}, sub_issues_summary: { total: 2, completed: 1 } }, { number: 42, title: '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', sub_issues_summary: { total: 2, completed: 1 } }, { number: 43, title: 'Sin partes', sub_issues_summary: { total: 0, completed: 0 } }] : [] };
+    }
+    if (rest === '/issues/42/sub_issues') return { body: [{ number: 44, title: 'Parte <b>lista</b>', state: 'closed', html_url: 'https://evil.example/x' }, { number: 7, title: 'Parte en otro repo', state: 'open', repository_url: 'https://api.github.com/repos/o/b' }] };
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
@@ -9164,6 +9169,13 @@ if (seccion('Hitos de GitHub en la salud'))
     if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 /.test(downs)) throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
     const visitas = (await page.$$eval('#hl-traffic h3, #hl-traffic .hl-line, #hl-traffic h4, #hl-traffic .hl-row', (els) => els.map((e) => [...e.childNodes].map((x) => (x.classList?.contains('sr-only') ? '' : x.textContent)).join(' ').replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (visitas !== 'Visitas y clones, últimos 14 días | Visitas: 1508 · únicas: 389 | Por día: 82 · 75 · 31 · 28 · 90 · 104 · 97 · 88 · 79 · 35 · 30 · 412 · 236 · 121 | Clones: 119 · únicos: 64 | Por día: 9 · 7 · 2 · 0 · 11 · 8 · 12 · 6 · 9 · 1 · 3 · 24 · 17 · 10 | De dónde llegan | github.com Visitas: 502 · únicas: 168 | Google Visitas: 311 · únicas: 122 | news.ycombinator.com Visitas: 287 · únicas: 201 | dev.to Visitas: 44 · únicas: 31') throw new Error(`las visitas y los clones (ítem 288) dicen «${visitas}»`);
+    // los issues con sub-issues (ítem 314): cuántos lleva cerrados, y su lista al abrir la fila, con el foco en ella
+    const padre = await page.$eval('#hl-parents [data-subs]', (b) => [b.innerText.replace(/\s+/g, ' ').trim(), b.getAttribute('aria-expanded'), document.querySelectorAll('#hl-parents .hl-subs').length]);
+    await page.click('#hl-parents [data-subs]');
+    const hijos = await page.evaluate(() => [document.activeElement?.dataset.subs, document.activeElement?.getAttribute('aria-expanded'), ...[...document.querySelectorAll('#hl-parents .hl-subs .hl-row')].map((e) => e.innerText.replace(/\s+/g, ' ').trim())]);
+    if (!/^Offline mode #921 · 3 de 4 cerrados \(75 %\)$/.test(padre[0]) || padre[1] !== 'false' || padre[2] || hijos.length !== 6 || hijos[0] !== '921' || hijos[1] !== 'true' || hijos[2] !== 'Sync when the network is back #922' || hijos[3] !== 'Cache the last graph #923 · cerrado') throw new Error(`los sub-issues (ítem 314) de la demo: ${JSON.stringify([padre, hijos])}`);
+    await page.click('#hl-parents [data-subs]');
+    if (await page.$('#hl-parents .hl-subs')) throw new Error('la fila de los sub-issues no se cierra');
     const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
     if (starters.length !== 3 || !/^SPAN Document the new filters #940 · hace 3 /.test(starters[0])) throw new Error(`los issues para empezar (ítem 272) de la demo: «${starters.join(' | ')}»`);
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));
@@ -9197,6 +9209,11 @@ if (seccion('Hitos de GitHub en la salud'))
     if (!/^Hitos guardados \(2\): /.test(await page.$eval('#hl-milestones-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, '')))) throw new Error('no dice qué guardó');
     const starters = await page.$$eval('#hl-starters a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href')]));
     if (starters.length !== 9 || starters[0][1] !== 'https://github.com/o/m/issues/30' || !starters[0][0].startsWith('<img') || starters[8][1] !== 'https://github.com/o/m/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22') throw new Error(`los issues para empezar (ítem 272): ${JSON.stringify(starters)}`);
+    await page.waitForSelector('#hl-parents [data-subs="42"]', { timeout: T(5000) });
+    await page.click('#hl-parents [data-subs="42"]');
+    await page.waitForSelector('#hl-parents .hl-subs a.hl-row', { timeout: T(5000) });
+    const partes = await page.$$eval('#hl-parents [data-subs], #hl-parents .hl-subs a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href'), document.activeElement === e]));
+    if (partes.length !== 4 || !partes[0][0].startsWith('<img') || !partes[0][2] || partes[1][1] !== 'https://github.com/o/b/issues/7' || partes[2][0] !== 'Parte <b>lista</b>' || partes[2][1] !== 'https://github.com/o/m/issues/44' || partes[3][1] !== 'https://github.com/o/m/issues/42') throw new Error(`los sub-issues de un repo de GitHub (ítem 314): ${JSON.stringify(partes)}`);
     await page.waitForSelector('#hl-downloads .hl-row', { timeout: T(5000) });
     const down = await page.$eval('#hl-downloads a.hl-row', (e) => `${e.querySelector('.hl-main').textContent} ${e.getAttribute('href')} ${e.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, '')}`);
     if (!down.startsWith('<img src=x> https://github.com/o/m/releases/tag/%3Cimg%20src%3Dx%3E descargas: 12 · archivos: 2 · ')) throw new Error(`las descargas de un repo de GitHub: «${down}»`);

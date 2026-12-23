@@ -5838,6 +5838,15 @@ a.hl-row:focus-visible {
   color: var(--ink-3);
   font: 12px var(--font-mono);
 }
+/* los sub-issues de un issue (ítem 314), bajo su fila */
+.hl-subs {
+  margin-inline-start: 14px;
+  padding-inline-start: 6px;
+  border-inline-start: 2px solid var(--line);
+}
+.hl-done bdi {
+  text-decoration: line-through;
+}
 /* los lenguajes (ítem 271): la barra va bajo su fila, del mismo color en todos; el nombre y el porcentaje dicen cuál es */
 .hl-lang-bar {
   display: block;

@@ -676,6 +676,8 @@ GB.i18n.define('de', {
   'health.panelError': 'Diese Daten konnten nicht abgerufen werden. Beim nächsten Öffnen dieses Panels wird es erneut versucht.',
   'health.starters': 'Issues für den ersten Beitrag',
   'health.startersAll': 'Alle auf GitHub ansehen',
+  'health.parents': 'Issues mit Unter-Issues',
+  'health.subClosed': 'geschlossen',
   'health.downloads': 'Downloads der neuesten Releases',
   'health.downloadsRow': 'Downloads: {n} · Dateien: {files}',
   'health.traffic': 'Aufrufe und Klone, letzte 14 Tage',

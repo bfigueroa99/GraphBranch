@@ -676,6 +676,8 @@ GB.i18n.define('nl', {
   'health.panelError': 'Deze gegevens konden niet worden opgehaald. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',
   'health.starters': 'Issues om mee te beginnen',
   'health.startersAll': 'Bekijk ze allemaal op GitHub',
+  'health.parents': 'Issues met sub-issues',
+  'health.subClosed': 'gesloten',
   'health.downloads': 'Downloads van de nieuwste releases',
   'health.downloadsRow': 'downloads: {n} · bestanden: {files}',
   'health.traffic': 'Bezoeken en klonen, laatste 14 dagen',

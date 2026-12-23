@@ -675,6 +675,8 @@ GB.i18n.define('nb', {
   'health.panelError': 'Dataene kunne ikke hentes. Det prøves igjen neste gang du åpner dette panelet.',
   'health.starters': 'Issues for å begynne å bidra',
   'health.startersAll': 'Se alle på GitHub',
+  'health.parents': 'Issues med underissues',
+  'health.subClosed': 'lukket',
   'health.downloads': 'Nedlastinger av de siste utgivelsene',
   'health.downloadsRow': 'nedlastinger: {n} · filer: {files}',
   'health.traffic': 'Besøk og kloner, siste 14 dager',

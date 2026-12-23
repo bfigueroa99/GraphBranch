@@ -77,6 +77,9 @@
     return { state: 'ok', total: count(d.total), active: count(d.active), types: Array.isArray(d.types) ? d.types : [], more: !!d.more, url: repoUrl ? `${repoUrl}/security/secret-scanning` : null };
   }
 
+  /** La parte cerrada, en porcentaje: 100 solo cuando no falta ninguno. */
+  const donePct = (closed, total) => (closed >= total ? 100 : Math.min(99, Math.round((100 * closed) / total)));
+
   /** Los hitos abiertos que trajo la fuente al abrir el panel (`data.milestones`, ítem 236) listos para mostrar: null sin
       consulta (otra fuente, un repo local), sin hitos o con un repo que no los tiene (la sección no sale); `{ state:
       'error' }` con un fallo (también un estado que no se conoce); y con la respuesta, cada hito con su avance (cerrados
@@ -90,7 +93,7 @@
       .map((m) => {
         const open = count(m.open), closed = count(m.closed), total = open + closed;
         const due = Number.isFinite(m.due) && m.due > 0 ? m.due : null;
-        return { number: m.number, title: m.title, open, closed, total, pct: total ? Math.round((closed / total) * 100) : null, due, overdue: !!due && due < now, url: repoUrl ? `${repoUrl}/milestone/${m.number}` : null };
+        return { number: m.number, title: m.title, open, closed, total, pct: total ? donePct(closed, total) : null, due, overdue: !!due && due < now, url: repoUrl ? `${repoUrl}/milestone/${m.number}` : null };
       });
     if (!rows.length) return null;
     return { state: 'ok', rows, hidden: Math.max(0, count(d.total) - rows.length), more: !!d.more };
@@ -155,6 +158,25 @@
     const rows = d.list.slice(0, STARTERS_SHOWN).map((i) => ({ ...i, url: repoUrl ? `${repoUrl}/issues/${i.number}` : null }));
     const url = repoUrl ? `${repoUrl}/issues?q=${encodeURIComponent('is:issue is:open label:"good first issue"')}` : null;
     return { state: 'ok', rows, total: d.list.length, more: d.more, url };
+  }
+
+  /** El avance de los issues con sub-issues (`data.parents`, ítem 314): null sin consulta o sin ninguno; `{ state: 'error' }` con un
+      fallo; y si no, los PARENTS_SHOWN movidos hace menos, cada uno con cuántos lleva cerrados y, si ya se pidieron, sus sub-issues
+      (`subs`, como `data['subs:n']`). Los enlaces se arman con la dirección del servicio. */
+  const PARENTS_SHOWN = 8;
+  function parentsView(data) {
+    const d = data.parents;
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length) return null;
+    const url = data.repo?.url || '';
+    const web = url.split('/').slice(0, -2).join('/'); // sin el dueño y el nombre
+    const rows = d.list.slice(0, PARENTS_SHOWN).map((i) => {
+      const s = data[`subs:${i.number}`];
+      const list = s?.state === 'ok' ? s.list.map((x) => ({ ...x, url: url ? `${x.repo ? `${web}/${x.repo}` : url}/issues/${x.number}` : null })) : null;
+      return { ...i, pct: donePct(i.closed, i.total), url: url ? `${url}/issues/${i.number}` : null, subs: s ? { state: s.state, list } : null };
+    });
+    return { state: 'ok', rows, total: d.list.length, more: d.more, url: url && (d.more || d.list.length > rows.length) ? `${url}/issues` : null };
   }
 
   /** Las visitas y los clones de los últimos 14 días y de dónde llegan (ítem 288): null sin consulta o sin permiso para leerlos;
@@ -924,6 +946,7 @@
       languages: languagesView(data.languages), // de qué está hecho el repo: null sin consulta o sin código; un fallo, o cada lenguaje con su parte
       downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
       traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
+      parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
       starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
@@ -1021,5 +1044,5 @@
     return !(q && typeof q.has === 'function' && q.has('forks') && /^(0|false|no|off)$/i.test(String(q.get('forks')).trim()));
   }
 
-  GB.health = { compute, prState, prChecks, mergedBranches, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS, SIZE_SMALL, SIZE_LARGE };
+  GB.health = { donePct, compute, prState, prChecks, mergedBranches, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS, SIZE_SMALL, SIZE_LARGE };
 })(window.GB);

@@ -676,6 +676,8 @@ GB.i18n.define('fr', {
   'health.panelError': 'Impossible d’obtenir ces données. Nouvel essai à la prochaine ouverture de ce panneau.',
   'health.starters': 'Issues pour commencer à contribuer',
   'health.startersAll': 'Les voir toutes sur GitHub',
+  'health.parents': 'Issues avec sous-issues',
+  'health.subClosed': 'fermée',
   'health.downloads': 'Téléchargements des dernières releases',
   'health.downloadsRow': 'téléchargements : {n} · fichiers : {files}',
   'health.traffic': 'Visites et clones, 14 derniers jours',

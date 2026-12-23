@@ -675,6 +675,8 @@ GB.i18n.define('vi', {
   'health.panelError': 'Không lấy được dữ liệu này. Sẽ thử lại vào lần tới bạn mở bảng này.',
   'health.starters': 'Issue để bắt đầu đóng góp',
   'health.startersAll': 'Xem tất cả trên GitHub',
+  'health.parents': 'Issue có issue con',
+  'health.subClosed': 'đã đóng',
   'health.downloads': 'Lượt tải của các bản phát hành gần nhất',
   'health.downloadsRow': 'lượt tải: {n} · tệp: {files}',
   'health.traffic': 'Lượt xem và bản sao, 14 ngày qua',

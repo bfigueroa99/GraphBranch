@@ -675,6 +675,8 @@ GB.i18n.define('ca', {
   'health.panelError': 'No s’han pogut obtenir aquestes dades. Es tornarà a provar la propera vegada que obris aquest panell.',
   'health.starters': 'Issues per començar a contribuir',
   'health.startersAll': 'Mostra’ls tots a GitHub',
+  'health.parents': 'Issues amb sub-issues',
+  'health.subClosed': 'tancat',
   'health.downloads': 'Baixades de les últimes versions',
   'health.downloadsRow': 'baixades: {n} · fitxers: {files}',
   'health.traffic': 'Visites i clons, últims 14 dies',

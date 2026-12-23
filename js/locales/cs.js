@@ -686,6 +686,8 @@ GB.i18n.define('cs', {
   'health.panelError': 'Tyto údaje se nepodařilo získat. Zkusí se to znovu, až tento panel příště otevřete.',
   'health.starters': 'Issues pro první příspěvek',
   'health.startersAll': 'Zobrazit všechny na GitHubu',
+  'health.parents': 'Issues s dílčími issues',
+  'health.subClosed': 'uzavřeno',
   'health.downloads': 'Stažení posledních vydání',
   'health.downloadsRow': 'stažení: {n} · soubory: {files}',
   'health.traffic': 'Návštěvy a klony za posledních 14 dní',

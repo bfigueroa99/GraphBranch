@@ -545,6 +545,7 @@ GB.i18n.define('id', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profil diganti di jendela lain. Muat ulang jendela ini; sampai saat itu reponya tidak disimpan.',
   'profile.full': 'Tidak dapat menyimpan: penyimpanan browser penuh. Tidak ada yang berubah.',
+  'profile.needName': 'Masukkan nama untuk profil.',
   'settings.azureTokenHelp': 'Untuk proyek privat di dev.azure.com: token akses pribadi dengan cakupan <code>Code (Read)</code>. Proyek publik tidak memerlukannya.',
   'settings.azureTokenWhere': 'Token hanya disimpan di browser ini dan hanya dikirim ke dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Token hanya disimpan di komputer ini, dienkripsi dengan keychain sistem, dan hanya dikirim ke dev.azure.com.',

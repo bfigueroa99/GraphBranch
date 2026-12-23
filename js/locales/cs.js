@@ -556,6 +556,7 @@ GB.i18n.define('cs', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profil byl změněn v jiném okně. Načtěte toto okno znovu; do té doby své repozitáře neukládá.',
   'profile.full': 'Nepodařilo se uložit: úložiště prohlížeče je plné. Nic se nezměnilo.',
+  'profile.needName': 'Zadejte název profilu.',
   'settings.azureTokenHelp': 'Pro soukromé projekty na dev.azure.com: osobní přístupový token s oprávněním <code>Code (Read)</code>. Veřejné projekty ho nepotřebují.',
   'settings.azureTokenWhere': 'Token se ukládá jen v tomto prohlížeči a odesílá se pouze na dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Token se ukládá jen v tomto počítači, zašifrovaný pomocí systémové klíčenky, a odesílá se pouze na dev.azure.com.',

@@ -602,6 +602,7 @@ GB.i18n.define('he', {
   'profile.to': 'פרופיל: {name}',
   'profile.stale': 'הפרופיל הוחלף בחלון אחר. יש לטעון מחדש את החלון הזה; עד אז הוא לא שומר את המאגרים שלו.',
   'profile.full': 'לא ניתן לשמור: האחסון של הדפדפן מלא. דבר לא השתנה.',
+  'profile.needName': 'יש להזין שם לפרופיל.',
   'settings.azureTokenHelp': 'לפרויקטים פרטיים ב-dev.azure.com: token גישה אישי עם ההרשאה <code>Code (Read)</code>. פרויקטים ציבוריים לא צריכים אותו.',
   'settings.azureTokenWhere': 'ה-token נשמר רק בדפדפן הזה ונשלח רק אל dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'ה-token נשמר רק במחשב הזה, מוצפן באמצעות מחזיק המפתחות של המערכת, ונשלח רק אל dev.azure.com.',

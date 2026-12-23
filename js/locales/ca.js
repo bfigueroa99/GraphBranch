@@ -545,6 +545,7 @@ GB.i18n.define('ca', {
   'profile.to': 'Perfil: {name}',
   'profile.stale': 'S’ha canviat de perfil en una altra finestra. Recarrega aquesta; mentrestant no desa els seus repos.',
   'profile.full': 'No s’ha pogut desar: l’emmagatzematge del navegador és ple. No ha canviat res.',
+  'profile.needName': 'Escriu un nom per al perfil.',
   'settings.azureTokenHelp': 'Per als projectes privats de dev.azure.com: un token d\'accés personal amb l\'abast <code>Code (Read)</code>. Els projectes públics no en necessiten.',
   'settings.azureTokenWhere': 'El token només es desa en aquest navegador i només s\'envia a dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'El token només es desa en aquest ordinador, xifrat amb el clauer del sistema, i només s\'envia a dev.azure.com.',

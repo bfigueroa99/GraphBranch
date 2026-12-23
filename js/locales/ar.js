@@ -644,6 +644,7 @@ GB.i18n.define('ar', {
   'profile.to': 'ملف التعريف: {name}',
   'profile.stale': 'تغيّر ملف التعريف في نافذة أخرى. أعد تحميل هذه النافذة؛ وإلى ذلك الحين لا تحفظ مستودعاتها.',
   'profile.full': 'تعذّر الحفظ: مساحة تخزين المتصفح ممتلئة. لم يتغير شيء.',
+  'profile.needName': 'اكتب اسمًا لملف التعريف.',
   'settings.azureTokenHelp': 'للمشاريع الخاصة على dev.azure.com: رمز وصول شخصي بصلاحية <code>Code (Read)</code>. المشاريع العامة لا تحتاج إليه.',
   'settings.azureTokenWhere': 'يُحفظ الرمز في هذا المتصفح فقط ولا يُرسل إلا إلى dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'يُحفظ الرمز على هذا الحاسوب فقط، مشفّرًا بسلسلة مفاتيح النظام، ولا يُرسل إلا إلى dev.azure.com.',

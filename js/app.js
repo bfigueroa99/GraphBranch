@@ -5820,6 +5820,7 @@
     connectRepo(el.repoInput.value);
   });
   el.repoInput.addEventListener('input', () => el.repoInput.setCustomValidity(''));
+  for (const type of ['input', 'blur']) el.profileName.addEventListener(type, () => el.profileName.setCustomValidity('')); // que no frene guardar los demás ajustes
   el.demoBtn.addEventListener('click', startDemo);
   el.mineBtn.addEventListener('click', () => connectAccount());
   /** «Mis repos», solo con un token de GitHub: sin él, GitHub no dice de quién es uno (en el anfitrión el token es suyo). */
@@ -6423,7 +6424,8 @@
   const useProfile = (id) => goToProfile(GB.profiles.change(GB.profiles.read(U.store), GB.profiles.now(U.store), id));
   function addProfile() {
     const name = el.profileName.value.trim();
-    if (!name) return el.profileName.focus();
+    el.profileName.setCustomValidity(name ? '' : t('profile.needName')); // el globo del navegador lo dice y el lector de pantalla lo lee
+    if (!name) return el.profileName.reportValidity();
     goToProfile(GB.profiles.create(GB.profiles.read(U.store), GB.profiles.now(U.store), { id: 'p' + Date.now().toString(36), name, first: t('profile.first') }));
   }
 

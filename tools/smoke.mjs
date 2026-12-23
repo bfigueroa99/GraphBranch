@@ -6117,7 +6117,12 @@ if (seccion('Perfiles'))
     await page.evaluate(() => localStorage.setItem('graphbranch:token', JSON.stringify('ghp_smoke')));
     await settings(page);
     if (await page.locator('#profiles-list').isVisible()) throw new Error('hay una lista de perfiles sin haber creado ninguno');
+    await page.fill('#profile-name', '  ');
+    await page.click('#profile-add');
+    const vacio = await page.$eval('#profile-name', (n) => [n.validationMessage, document.activeElement === n]);
+    if (vacio.join() !== 'Escribe un nombre para el perfil.,true') throw new Error('sin nombre no dice qué falta: ' + vacio);
     await page.fill('#profile-name', 'Trabajo');
+    if (await page.$eval('#profile-name', (n) => !n.checkValidity())) throw new Error('con el nombre puesto sigue el aviso');
     await Promise.all([page.waitForNavigation({ timeout: T(15000) }), page.press('#profile-name', 'Enter')]);
     await loaded(page);
     const url = new URL(page.url());

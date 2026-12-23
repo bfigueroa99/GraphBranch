@@ -551,6 +551,7 @@ GB.i18n.define('en', {
   'profile.to': 'Profile: {name}',
   'profile.stale': 'The profile was changed in another window. Reload this one; until then it does not save its repos.',
   'profile.full': 'Could not save: the browser storage is full. Nothing changed.',
+  'profile.needName': 'Enter a name for the profile.',
   'settings.azureTokenHelp': 'For private projects on dev.azure.com: a personal access token with the <code>Code (Read)</code> scope. Public projects don\'t need one.',
   'settings.azureTokenWhere': 'The token is stored only in this browser and is sent only to dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'The token is stored only on this computer, encrypted with the system keychain, and is sent only to dev.azure.com.',

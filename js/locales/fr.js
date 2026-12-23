@@ -546,6 +546,7 @@ GB.i18n.define('fr', {
   'profile.to': 'Profil : {name}',
   'profile.stale': 'Le profil a été changé dans une autre fenêtre. Rechargez celle-ci ; d’ici là, elle n’enregistre pas ses dépôts.',
   'profile.full': 'Enregistrement impossible : le stockage du navigateur est plein. Rien n’a changé.',
+  'profile.needName': 'Saisissez un nom pour le profil.',
   'settings.azureTokenHelp': 'Pour les projets privés sur dev.azure.com : un jeton d’accès personnel avec la portée <code>Code (Read)</code>. Les projets publics n’en ont pas besoin.',
   'settings.azureTokenWhere': 'Le jeton est conservé uniquement dans ce navigateur et n’est envoyé qu’à dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Le jeton est conservé uniquement sur cet ordinateur, chiffré avec le trousseau du système, et n’est envoyé qu’à dev.azure.com.',

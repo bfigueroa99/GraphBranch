@@ -545,6 +545,7 @@ GB.i18n.define('sv', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profilen byttes i ett annat fönster. Ladda om det här; tills dess sparar det inte sina repon.',
   'profile.full': 'Det gick inte att spara: webbläsarens lagring är full. Inget ändrades.',
+  'profile.needName': 'Ange ett namn för profilen.',
   'settings.azureTokenHelp': 'För privata projekt på dev.azure.com: en personlig åtkomsttoken med behörigheten <code>Code (Read)</code>. Offentliga projekt behöver ingen.',
   'settings.azureTokenWhere': 'Token sparas bara i den här webbläsaren och skickas bara till dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Token sparas bara på den här datorn, krypterad med systemets nyckelring, och skickas bara till dev.azure.com.',

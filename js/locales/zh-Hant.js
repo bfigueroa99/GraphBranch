@@ -545,6 +545,7 @@ GB.i18n.define('zh-Hant', {
   'profile.to': '設定檔：{name}',
   'profile.stale': '已在另一個視窗切換設定檔。請重新載入此視窗；在那之前它不會儲存其儲存庫。',
   'profile.full': '無法儲存：瀏覽器儲存空間已滿。沒有任何變更。',
+  'profile.needName': '請輸入設定檔的名稱。',
   'settings.azureTokenHelp': '用於 dev.azure.com 上的私人專案：具有 <code>Code (Read)</code> 範圍的個人存取權杖。公開專案不需要。',
   'settings.azureTokenWhere': '權杖只會儲存在此瀏覽器中，並且只會傳送到 dev.azure.com。',
   'settings.azureTokenWhereKeychain': '權杖只會儲存在這台電腦上，並由系統鑰匙圈加密，只會傳送到 dev.azure.com。',

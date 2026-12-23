@@ -545,6 +545,7 @@ GB.i18n.define('ko', {
   'profile.to': '프로필: {name}',
   'profile.stale': '다른 창에서 프로필이 바뀌었습니다. 이 창을 새로 고치세요. 그때까지 저장소를 저장하지 않습니다.',
   'profile.full': '저장할 수 없습니다. 브라우저 저장 공간이 가득 찼습니다. 바뀐 것은 없습니다.',
+  'profile.needName': '프로필 이름을 입력하세요.',
   'settings.azureTokenHelp': 'dev.azure.com의 비공개 프로젝트용: <code>Code (Read)</code> 범위가 있는 개인 액세스 토큰입니다. 공개 프로젝트에는 필요하지 않습니다.',
   'settings.azureTokenWhere': '토큰은 이 브라우저에만 저장되고 dev.azure.com으로만 전송됩니다.',
   'settings.azureTokenWhereKeychain': '토큰은 시스템 키체인으로 암호화되어 이 컴퓨터에만 저장되고 dev.azure.com으로만 전송됩니다.',

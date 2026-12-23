@@ -545,6 +545,7 @@ GB.i18n.define('zh-Hans', {
   'profile.to': '配置文件：{name}',
   'profile.stale': '已在另一个窗口切换配置文件。请重新加载此窗口；在此之前它不会保存其仓库。',
   'profile.full': '无法保存：浏览器存储空间已满。没有任何更改。',
+  'profile.needName': '请输入配置文件的名称。',
   'settings.azureTokenHelp': '用于 dev.azure.com 上的私有项目：具有 <code>Code (Read)</code> 权限的个人访问令牌。公开项目不需要。',
   'settings.azureTokenWhere': '令牌仅保存在此浏览器中，并且只会发送到 dev.azure.com。',
   'settings.azureTokenWhereKeychain': '令牌仅保存在这台电脑上，并由系统钥匙串加密，只会发送到 dev.azure.com。',

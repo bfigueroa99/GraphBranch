@@ -193,19 +193,21 @@
       return sha;
     }
 
-    /** Commits de la historia de `sha` (o de varios, juntos), del más nuevo al más viejo (los padres siempre después del hijo). */
-    log(sha) {
+    /** Commits de la historia de `sha` (o de varios, juntos), del más nuevo al más viejo (los padres siempre después del hijo).
+        Los de `without` (un conjunto) no entran. */
+    log(sha, without = new Set()) {
       const set = new Set();
-      for (const tip of Array.isArray(sha) ? sha : [sha]) for (const s of this.ancestors(tip)) set.add(s);
+      for (const tip of Array.isArray(sha) ? sha : [sha]) for (const s of this.ancestors(tip)) if (!without.has(s)) set.add(s);
       const out = [];
       const children = new Map([...set].map((s) => [s, 0]));
-      for (const s of set) for (const p of this.commits.get(s).parents) children.set(p, children.get(p) + 1);
+      for (const s of set) for (const p of this.commits.get(s).parents) if (set.has(p)) children.set(p, children.get(p) + 1);
       const ready = [...set].filter((s) => children.get(s) === 0);
       while (ready.length) {
         ready.sort((a, b) => this.commits.get(a).date - this.commits.get(b).date || (a < b ? -1 : 1));
         const s = ready.pop();
         out.push(s);
         for (const p of this.commits.get(s).parents) {
+          if (!set.has(p)) continue;
           children.set(p, children.get(p) - 1);
           if (children.get(p) === 0) ready.push(p);
         }
@@ -214,17 +216,18 @@
     }
 
     /** Lo mismo en el orden de --graph: cada línea de historia seguida, sin mezclarla con las otras. */
-    topoLog(tips) {
+    topoLog(tips, without = new Set()) {
       const set = new Set();
-      for (const tip of tips) for (const s of this.ancestors(tip)) set.add(s);
+      for (const tip of tips) for (const s of this.ancestors(tip)) if (!without.has(s)) set.add(s);
       const children = new Map([...set].map((s) => [s, 0]));
-      for (const s of set) for (const p of this.commits.get(s).parents) children.set(p, children.get(p) + 1);
+      for (const s of set) for (const p of this.commits.get(s).parents) if (set.has(p)) children.set(p, children.get(p) + 1);
       const ready = tips.filter((s) => children.get(s) === 0).sort((a, b) => this.commits.get(a).date - this.commits.get(b).date);
       const out = [];
       while (ready.length) {
         const s = ready.pop();
         out.push(s);
         for (const p of this.commits.get(s).parents) {
+          if (!set.has(p)) continue;
           children.set(p, children.get(p) - 1);
           if (children.get(p) === 0) ready.push(p);
         }
@@ -962,7 +965,7 @@
   const OPTIONS = {
     commit: ['-a --all -m= --message= --amend --no-edit --allow-empty -q --quiet', 'commit [-a] [--amend] [-m "msg"]'],
     status: ['-s --short -b --branch --porcelain', 'status [-s [-b]]'],
-    log: ['--oneline --all --graph --decorate', 'log [--oneline] [--graph] [--all] [<commit>...]'],
+    log: ['--oneline --all --graph --decorate -n= --max-count=', 'log [--oneline] [--graph] [--all] [-<n>] [<commit>...] [<from>..<to>] [^<commit>]'],
     branch: ['-d -D --delete -m -M --move -c -C --copy -f --force -r --remotes -a --all -l --list -q --quiet', 'branch [-r | -a] [--list | --merged [<commit>] | --no-merged [<commit>]] [<pattern>...]\n   or: branch <name> [<commit>] | (-d | -D) <name>... | (-m | -M | -c | -C) [<old>] <new>'],
     checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
     switch: ['-c= --create= -d --detach -q --quiet', 'switch [-c <new-branch> | --detach] [<branch> | <commit>]'],
@@ -1070,6 +1073,7 @@
         'tag [name] [-d name]        list, create or delete tags on a commit',
         'tag -a <name> -m "msg"      an annotated tag, with its message (tag -n lists the messages, -l "v1*" filters)',
         'log [--oneline] [--graph]   the history that leads to HEAD; --graph draws its lines, --all adds every branch',
+        'log -3 | log main..feature  only the last 3 commits, or what feature has and main does not',
         'bisect start [<bad> [<good>...]]  search for the commit that broke something: it goes halfway, you say if it works',
         'bisect good|bad|skip [<commit>]  mark a commit (HEAD without one) and go to the next one to test',
         'bisect log | reset          what has been marked, or finish and go back to where you started',
@@ -1255,11 +1259,34 @@
     },
 
     log(args) {
-      const { flags, rest } = parse(args);
-      // log <ref>… desde esos commits (origin/main tras un fetch); --all, desde todas las ramas, las de seguimiento y las etiquetas
-      const tips = rest.map((ref) => this.resolve(ref) ?? fail(`fatal: ambiguous argument '${ref}': unknown revision or path not in the working tree.`));
+      // -3 es -n 3; de varios, vale el último, y uno negativo con -n no pone tope
+      const valued = (i) => ['-n', '--max-count'].includes(args[i - 1]);
+      const { flags, rest } = parse(args.flatMap((a, i) => (valued(i) ? [a] : a === '--max-count' ? ['-n'] : /^-\d/.test(a) ? ['-n', a.slice(1)] : [a])), ['-n']);
+      const n = flags['-n'] ?? '-1';
+      if (!/^[+-]?\d+$/.test(n)) fail(`fatal: '${n}': not ${/^\d/.test(n) ? 'a non-negative' : 'an'} integer`);
+      const max = Number(n) < 0 ? Infinity : Number(n);
+      // log <ref>… desde esos commits (origin/main tras un fetch), sin lo que ya tiene cada ^<ref>; a..b es b ^a, y a...b, lo
+      // que está en uno de los dos y no en el otro. --all, desde todas las ramas, las de seguimiento y las etiquetas
+      const tips = [];
+      const without = new Set();
+      const hide = (sha) => this.ancestors(sha).forEach((s) => without.add(s));
+      for (const ref of rest) {
+        const find = (name) => this.resolve(name) ?? fail(`fatal: ambiguous argument '${ref}': unknown revision or path not in the working tree.`);
+        const range = /^(.*?)(\.{2,3})(.*)$/.exec(ref);
+        if (range && ref !== '..') {
+          const [a, b] = [find(range[1] || 'HEAD'), find(range[3] || 'HEAD')];
+          tips.push(b);
+          if (range[2] === '..') hide(a);
+          else {
+            tips.push(a);
+            const theirs = this.ancestors(b);
+            for (const s of this.ancestors(a)) if (theirs.has(s)) without.add(s);
+          }
+        } else if (ref[0] === '^') hide(this.resolve(ref.slice(1)) ?? fail(`fatal: bad revision '${ref}'`));
+        else tips.push(find(ref));
+      }
       if (flags['--all']) tips.push(...[...this.branches.values(), ...(this.remote ? this.tracking.values() : []), ...this.tags.values()].filter(Boolean));
-      if (!tips.length) {
+      if (!tips.length && !rest.length) {
         if (!this.headSha) fail('fatal: your current branch does not have any commits yet');
         tips.push(this.headSha);
       } else if (flags['--all'] && this.headSha) tips.push(this.headSha);
@@ -1270,9 +1297,13 @@
         const merge = c.parents.length > 1 ? [`Merge: ${c.parents.map((p) => this.short(p)).join(' ')}`] : [];
         return [`commit ${s}${this.decorations(s)}`, ...merge, `Author: ${c.author.name}`, '', ...c.message.trimEnd().split('\n').map((l) => `    ${l}`)]; // en un ensayo, los commits traen su mensaje entero
       };
-      const from = [...new Set(tips)];
-      if (flags['--graph']) return graphLog(this.topoLog(from).map((s) => this.commits.get(s)), text, !oneline);
-      return this.log(from).flatMap((s) => [...text(s), ...(oneline ? [] : [''])]);
+      const from = [...new Set(tips)].filter((s) => !without.has(s));
+      if (flags['--graph']) {
+        // lo que el rango deja fuera no se dibuja: la línea del commit que sale de ahí termina en él
+        const shown = this.topoLog(from, without).slice(0, max).map((s) => this.commits.get(s));
+        return graphLog(shown.map(({ sha, parents }) => ({ sha, parents: parents.filter((p) => !without.has(p)) })), text, !oneline);
+      }
+      return this.log(from, without).slice(0, max).flatMap((s) => [...text(s), ...(oneline ? [] : [''])]);
     },
 
     /**

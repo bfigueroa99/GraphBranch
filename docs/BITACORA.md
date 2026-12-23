@@ -6303,3 +6303,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1153 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 378, expansión: ítem 268 (PRs abiertos con conflicto, Datos)
+
+### 2026-12-22 · Iteración 378 · Expansión · Datos
+
+- **Capacidad nueva: los PRs abiertos con conflictos** (ítem 268 de la hoja de ruta). La ficha de la rama dice que su PR choca con la base, el Launchpad los junta en el grupo «Con conflictos», la salud y la vista de texto los cuentan, la bitácora del PM avisa y Enjambre no los da por listos. En GitHub sale de `mergeable`, pedido en la consulta de PRs de siempre; en GitLab, de `has_conflicts`; en Azure DevOps, de `mergeStatus`. Mientras el servidor lo calcula, vale lo último que dijo. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs tools/gitlab.test.mjs tools/azure.test.mjs tools/overview.test.mjs tools/demo.test.mjs`, los casos «ítem 268», y el paso de la cola de fusión del smoke.
+- README: la función, Pruebas y Límites.
+- QA: la demo, que arranca con un PR con conflictos y los resuelve con un push; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "merge conflicts pull request" → descartadas: bfigueroa99/skillsf99@git-workflow (cómo resolver un conflicto, no detectarlo), bfigueroa99/skillsf99@engineering-code-review (revisa el código)
+- Guías: ninguna: sigue a los grupos del Launchpad.
+- OMC: plan=— · revisión=10 hallazgos (10 arreglados), sin CRITICAL ni HIGH: 4 MEDIUM y 6 LOW, de un revisor en subagente en los dos ejes · verificación=—
+- Reclamo: loop/378, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1157 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «al llegar a una galaxia, el lector de pantalla oye el nombre una vez…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 379, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)

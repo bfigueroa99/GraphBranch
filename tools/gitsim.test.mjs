@@ -886,6 +886,36 @@ test('el remoto: push sube la rama, fetch trae lo ajeno y status dice el adelant
   assert.deepEqual(plain(r.run('merge origin/main').lines.slice(1)), ['Fast-forward']);
 });
 
+test('log -n y los rangos dan lo mismo que git', () => {
+  // main y feature se separan, y feature trae main una vez: la salida de git 2.43 para esa historia
+  const r = fresh();
+  run(r, 'checkout -b feature', 'commit -m f1', 'commit -m f2', 'checkout main', 'commit -m m1', 'checkout feature', 'merge main -m junta', 'commit -m f3', 'checkout main', 'commit -m m2');
+  const log = (args) => plain(r.run(`log --oneline ${args}`).lines.map((l) => l.replace(/[0-9a-f]{7}( \([^)]*\))? /, '')));
+  assert.deepEqual(log('main..feature'), ['f3', 'junta', 'f2', 'f1']);
+  assert.deepEqual(log('..feature'), log('main..feature'), 'sin un lado, es HEAD');
+  assert.deepEqual(log('feature ^main'), log('main..feature'));
+  assert.deepEqual(log('^main'), [], 'solo lo que se quita: nada, no la historia de HEAD');
+  assert.deepEqual(log('feature..'), ['m2']);
+  assert.deepEqual(log('main...feature'), ['m2', 'f3', 'junta', 'f2', 'f1']);
+  assert.deepEqual(log('--graph main..feature'), ['* f3', '* junta', '* f2', '* f1'], 'la raya que va a main no se dibuja');
+  for (const n of ['-2', '-n 2', '-n2', '--max-count=2', '--max-count 2', '-5 -2']) assert.deepEqual(log(`${n} main..feature`), ['f3', 'junta'], n);
+  assert.deepEqual(log('-0'), []);
+  assert.deepEqual(log('-n -1'), log(''), 'un número negativo no pone tope');
+  assert.deepEqual(log('--graph -2 feature'), ['* f3', '*   junta', '|\\'], 'el tope sí deja las rayas de lo que sigue');
+  for (const [cmd, error] of [
+    ['log -n abc', "fatal: 'abc': not an integer"],
+    ['log -3x', "fatal: '3x': not a non-negative integer"],
+    ['log nope..main', /^fatal: ambiguous argument 'nope\.\.main': unknown revision/],
+    ['log ^nope', "fatal: bad revision '^nope'"],
+    ['log ..', /unknown revision/],
+  ]) {
+    const res = r.run(cmd);
+    assert.equal(res.ok, false, cmd);
+    if (typeof error === 'string') assert.equal(res.lines[0], error);
+    else assert.match(res.lines[0], error);
+  }
+});
+
 test('push de una rama nueva: pide -u, la sigue después y fetch, checkout y switch la conocen', () => {
   const r = fresh();
   run(r, 'checkout -b feature', 'commit -m uno');

@@ -312,11 +312,6 @@ cada iteración lo repite (`node tools/loop.mjs --salud` lo imprime) y se quita 
    la sesión de la rotación y de OpenCode, y el permiso
    `Bash(python3 .claude/skills/sentry-debug-issue/scripts/sentry_issues.py:*)` en `.claude/settings.json`. Se quita
    cuando una iteración de Errores o de QA lea los issues.
-7. **Ideas nuevas de alcance amplio** (desde 2026-12-22). Al reponer la hoja de ruta en la iteración 342, la tabla de ideas
-   de `docs/investigacion.md` ya no tenía candidatas sin ítem, y de Replica y del Mapa de alcance salieron 6 ítems
-   de los que solo 3 son de alcance 2 o 3 (243, 244 y 245), no los 5 que pide la reposición. Abrir un frente nuevo
-   (otro público, otra plataforma, otra herramienta de referencia) es tuyo: un issue con lo que quieras que el loop
-   investigue, o una línea aquí.
 
 ## Mapa de alcance
 
@@ -436,31 +431,27 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 ### Media
 
-1. [Deuda] Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi siempre con la máquina cargada (la rotación corre seis proyectos a la vez en 2 CPU, con carga de 7 a 19). Quedan: «salud del repo: listas y ritmo…» (arreglado en la 327, #429, a confirmar en las puertas siguientes: el paso espera las marcas en vez de 800 ms fijos y, si el punto de separación no está dibujado, lo lleva a la vista con su fila y lo mira ahí; el fallo dice `viaFila`; antes, iteraciones 300, 301 y 306: `comparar ramas: el grafo no marca los tramos ni el punto de separación`, con `{"a":6,"b":13,"base":0,"dim":18}`: a y b marcados y el punto de separación no; hipótesis: su commit no estaba dibujado, porque el 2D crea cada commit al entrar en pantalla; en 14 mediciones del paso, con la demo viva 5 min y carga 8, siempre lo estuvo; desde la 307 el fallo dice `baseSha`, `baseDibujado` y `dibujados`; en la 308, con carga 9 en 2 CPU, `{"a":7,"b":8,"base":0,"dim":16,"baseSha":"fff15d7","baseDibujado":false,"dibujados":31}`: el commit del punto de separación no estaba dibujado, la primera medición que apoya la hipótesis; en la 312, con carga de 7 a 13, `{"a":6,"b":10,"base":0,"dim":22,"baseSha":"ab31c3d","baseDibujado":false,"dibujados":38}`, la segunda; en la 315, con carga de 5 a 8, `{"a":7,"b":14,"base":0,"dim":21,"baseSha":"0769f8f","baseDibujado":false,"dibujados":42}`, la tercera; en la 317, `{"a":5,"b":13,"base":0,"dim":29,"baseSha":"aaaa7f2","baseDibujado":false,"dibujados":47}` con carga de 7 a 10 , `{"a":4,"b":17,"base":0,"dim":8,"baseSha":"088583c","baseDibujado":false,"dibujados":29}` con carga 1 , `{"a":7,"b":19,"base":0,"dim":6,"baseSha":"8fa7499","baseDibujado":false,"dibujados":32}` con carga menor que 1 y `{"a":4,"b":20,"base":0,"dim":4,"baseSha":"6ac7246","baseDibujado":false,"dibujados":28}`, de la cuarta a la séptima), «filtro por ruta: atenúa los commits que no la tocaron…» (301, 306 y 308: `el filtro no acota: 53 atenuados de 53`; hipótesis: el commit del primer resultado, del que sale la palabra, todavía no estaba dibujado; desde la 307 el fallo dice la palabra, el aviso y si ese commit estaba dibujado, y en la 308 lo estaba (`«memoriza», Commits que tocaron «memoriza»: 2; el commit 63606b8 está dibujado`): el aviso cuenta 2 y el grafo atenúa los 53, así que la hipótesis no alcanza; en la 312, en la 315 y en la 317 falló en otra parte: `quitar el filtro no deja el grafo como estaba`, como «filtro por autor…»; en la 317 también `60 atenuados de 60` y `41 atenuados de 41 («ejecuciones», Commits que tocaron «ejecuciones»: 1; el commit 9406d64 está dibujado)`), «filtro por autor…» (248, 284 y 317: `quitar el filtro no deja el grafo como estaba (3 etiquetas, con el filtro 3, antes 6)`, y en la 317 `4 etiquetas, con el filtro 5, antes 7` y `7 etiquetas, con el filtro 7, antes 8`: la demo viva sumó y fusionó ramas entre las tres cuentas; hipótesis: lee las etiquetas antes de que el grafo se repinte), «vista de un PR…» (284, el 2026-11-14, 306, 308 y 317: `ninguna ficha de rama con PR trae «Ver descripción y comentarios»`; la mitad de la causa, ningún PR abierto, se arregló en la 317 (abajo), pero en la segunda puerta de la 317 falló así otra vez con un PR abierto, mientras que con la demo viva 8 min, en 24 mediciones de 20 en 20 s con algún PR, la ficha de su rama siempre traía el botón: la causa es lo que dejan los pasos anteriores de la sección; desde la 317 el fallo dice la cifra de PRs, la URL y los botones de la ficha de cada punta), «editar el código: desde los cambios de un commit…» (244, 256 y 284: `page.waitForFunction: Timeout 15000ms exceeded`; 316, con carga de 12 a 20 en 4 CPU compartidas con otros ocho proyectos: `page.waitForSelector: Timeout 15000ms exceeded`, la ficha ya abierta con «Ver cambios»), «el ejercicio de push y fetch…» (284: `Timeout 15000ms exceeded`), «lo que llega mientras se ve la 2D no se acumula para la 3D» (306: `acumuló 1 efectos`), «abre la salud con los choques ya buscados…» (306: `«Buscar choques» no deja la vista en la URL`), «abre la búsqueda ya escrita, con resultados, y mantiene el texto en la URL» (315: `?q= no lista resultados`; hipótesis sin medir: la palabra sale de un commit de la primera carga de la demo viva y la segunda carga todavía no lo tiene) y «pasar a 2D en pleno salto no deja mal el campo de visión» (301: `el salto no llegó al túnel (campo de visión 45.7°)`). En la 318 (2026-11-23, carga de 7 a 17 en 2 CPU), la primera puerta falló en 6 pasos de 3 secciones, más de lo que repite sola: «parar la grabación a mano…» (`page.waitForEvent: Timeout 45000ms exceeded while waiting for event "download"`; arreglado en la 307, volvió con la carga), «vista de texto: árbol con teclado…» (`la región viva no cuenta los commits con tag: Commits con release: 3. PRs abiertos con CI fallando: 1. Forks activos: 2`, una forma nueva: el resumen sin los tags), «vista de texto: filtra por rama…» (`al abrir, la región viva ya anuncia algo más que los tags y releases`, con el mismo texto), «lo que llega mientras se ve la 2D…» (`acumuló 1 efectos y 0 commits por desvanecer`), «abre la búsqueda ya escrita…» (`?q= no lista resultados`) y «cambios de un commit: un clic en el grafo…» (un error de la app, arreglado en la 319); repetidas esas tres secciones, «salud del repo…» (`{"a":4,"b":14,"base":0,"dim":16,"baseSha":"3d86cde","baseDibujado":false,"dibujados":34}`, la octava medición que apoya su hipótesis), «filtro por ruta…» (`52 atenuados de 52 («inválidas», Commits que tocaron «inválidas»: 5; el commit 8e3a861 está dibujado)`) y otra vez «abre la búsqueda ya escrita…», que después pasó 3 de 3 sola: la demo siembra su azar con `Date.now() % 100000` en cada carga (`js/sources/demo.js`), así que la palabra de la primera carga puede no estar en la segunda, lo que apoya su hipótesis. En la segunda puerta de la 318 (carga de 4 a 6), en verde al repetir su sección: «salud del repo…» (`{"a":3,"b":18,"base":0,"dim":22,"baseSha":"2bb6e36","baseDibujado":false,"dibujados":43}`, la novena), «filtro por ruta…» (`quitar el filtro no deja el grafo como estaba`) y, nuevo, «avisos en mazo: el más nuevo entero y los anteriores asomando detrás…» (`profundidades:  (se espera un solo aviso al frente)`: ningún aviso a la vista al medir, en la primera repetición de la sección). En la puerta de la 319 (carga de 1 a 4), en verde al repetir su sección: «avisos en mazo…» otra vez, con otro fallo (`el mazo no se pliega: al frente 60 px, detrás 16, 61 px`), y «lo que llega mientras se ve la 2D…» (`acumuló 1 efectos y 0 commits por desvanecer`: la cola de la 3D, `window.__g3.pending`, que el arreglo de los efectos del 2D no toca). En la puerta del PR del grafo 3D (2026-11-30, una sesión fuera del loop, que solo tocó la 3D), «vista de un PR…» falló una vez de otra forma, `elementHandle.focus: Element is not attached to the DOM` (una punta del 2D que la demo viva repintó entre listarla y enfocarla), y pasó al repetir su sección; en la segunda puerta de ese PR, ya con `dev` integrado (el modo anfitrión), otra vez igual, junto con «salud del repo…» (`{"a":4,"b":12,"base":0,"dim":13,"baseSha":"f9440f2","baseDibujado":false,"dibujados":29}`, otra medición que apoya su hipótesis) y «filtro por ruta…» (`40 atenuados de 40 («ejecuciones», Commits que tocaron «ejecuciones»: 4; el commit fa378bc está dibujado)`), los tres en verde al repetir su sección; y en la del PR siguiente (los detalles del grafo 3D), «vista de un PR…» otra vez igual, también en verde al repetir su sección; y en la del PR de «Mis repos» (2026-12-02, otra sesión fuera del loop, carga de 3 a 4), otra vez igual, también en verde al repetir su sección; y en la del PR de las partes plegables del tablero de agentes (2026-12-07, otra sesión fuera del loop, que solo tocó el tablero y el pliegue de la actividad en TV), otra vez igual, también en verde al repetir su sección. En la 321 (2026-12-07, la rotación de doce repos en 4 CPU, con carga de 8 a 29), en la puerta: «salud del repo…» (`{"a":5,"b":21,"base":0,"dim":13,"baseSha":"da37d18","baseDibujado":false,"dibujados":39}`, la novena medición que apoya su hipótesis), «filtro por ruta…» (`quitar el filtro no deja el grafo como estaba`) y «el interruptor de columnas también pone…» (`al apagar las columnas también se fueron los mensajes de los commits`), las tres en verde al repetir su sección; y en «Escritorio (1280×800)» sola, con el `js/digest.js` de `dev`, otra vez «salud del repo…» (`{"a":8,"b":26,"base":0,"dim":15,"baseSha":"7d99639","baseDibujado":false,"dibujados":49}`, la décima), «filtro por ruta…» igual y «avisos en mazo…» (`page.hover: Timeout 30000ms exceeded`: un aviso tapaba el puntero). Ya arreglados: la cascada de «Escritorio (1280×800)» tras la grabación (305), los avisos con el foco (306), la ficha de un commit de agente (291) y, en la 307, «parar la grabación a mano…» (su tope fijo de 5 s contaba lo que tarda Playwright en dar el clic) y «?ocultar= y ?solo=…» («Ver todas» se comparaba con las ramas de otra carga de la demo viva) y, en la 317, «vista de texto: árbol con teclado…» (306, 308 y 317: `{"named":0,"chips":0,"total":0}`: la demo viva, pasados unos minutos, pasa ratos sin ningún PR abierto, 17 de 95 muestras en 8 min; ahora espera a que tenga uno y la pausa, `quietaConPr` en `tools/smoke.mjs`, como «vista de un PR…»). En la 325, «filtro por autor: el grafo y el árbol de texto…» y «vista de un PR…» (`elementHandle.focus: Element is not attached to the DOM`: la punta se redibujó entre el `$$` y el foco), las dos en verde al repetir su sección. En la 339 se arregló esa forma de «vista de un PR…»: un repintado del 2D (un cambio de idioma vuelve a crear las 6 etiquetas) entre listar las puntas y enfocarlas las suelta, medido con un script del scratchpad (`antes: elementHandle.focus: Element is not attached to the DOM`, `ahora: ok`). Ahora ese paso y `openBranchTip` buscan cada punta por su rama justo antes de usarla y, si se soltó en ese instante, la buscan otra vez (`cadaPunta` en `tools/smoke.mjs`). Su otra forma, `ninguna ficha de rama con PR trae…`, sigue abierta. Lo que enseñaron: antes de suponer, medir el paso solo, repetido y con la demo corriendo lo que corre en su sección (un script en el scratchpad con la lógica del paso), porque las hipótesis del repintado fueron falsas dos veces (291 y 307); y la demo viva crea y fusiona ramas desde el primer segundo (de 6 a 5, 7 u 8 etiquetas en los primeros 6 s, y `feature/login` se fusiona hacia los 5 s), así que un paso no compara cuentas tomadas en dos momentos o en dos cargas sin `quieta()`. En la 330 (2026-12-16, cinco sesiones de la rotación a la vez) falló una vez «vista de un PR: la ficha de una rama con PR muestra su descripción y comentarios al pulsar…» (la demo, sección que el cambio de Gerrit no toca) y pasó al repetir su sección. En la 348 (2026-12-22, una sola sesión en la máquina) falló una vez «a 320 px, una etiqueta 3D tapada por otra no recibe el toque (sigue accesible con Tab)» (`ninguna etiqueta quedó tapada: el caso no se probó`: la demo viva no dejó ninguna etiqueta encima de otra en ese momento; la sección que el cambio de la vista de texto no toca) y pasó al repetir su sección. En la 352 (2026-12-22), «avisos en mazo…» otra vez (`el mazo no se pliega: al frente 60 px, detrás 61, 16 px`, como en la 319), en verde al repetir su sección. En la 359 se arregló «a 320 px, una etiqueta 3D tapada por otra no recibe el toque…» (348, 354 y 356: `ninguna etiqueta quedó tapada: el caso no se probó`): medido con un script del scratchpad, la demo viva casi nunca deja una etiqueta tapada (de 0 a 8 muestras de 30 de un segundo, y con la CPU de Chromium frenada ×4, en una de tres cargas ninguna en 30 s), y alejar la cámara no la provoca; ahora el paso arma el caso con un repo simulado quieto de 30 ramas a 320 px (10 de 10 en verde con su sección sola). Reproducción: `node tools/smoke.mjs` repetido, con la máquina cargada → una de esas líneas. En la 375: «filtro por ruta…» con todo atenuado es la cascada de «salud del repo…», que al fallar deja puestas las marcas de «Comparar ramas» (`cmpClass` de `js/graph.js` atenúa con la misma clase `pfx`); «salud del repo…» volvió a fallar así una vez en 4 corridas de su sección, también después de pulsar su fila (`"viaFila":true,"baseDibujado":false`); «abre la búsqueda ya escrita…» ahora saca su palabra del commit más viejo de la lista; y cada corrida dice la semilla de su demo.
-2. [Deuda] Dos pasos ajenos del smoke fallaron en las puertas de la iteración 258 (2026-11-11), cada uno en una corrida
-    distinta y en secciones que el cambio no toca: «el interruptor de columnas pone «SHA · autor · fecha» junto a los
-    commits del 2D…» (`page.click: Timeout 30000ms exceeded`: un `<dialog open id="search">` tapaba el clic, o sea que un
-    paso anterior dejó abierto el diálogo de búsqueda) y «al llegar a una galaxia, el lector de pantalla oye el nombre una
-    vez y sin glifos» (lo que se lee cambió 4 veces: el «hace 5 s» del resumen se actualizó y entró en otra galaxia
-    mientras se medía). Hipótesis: el primero, un diálogo que el paso anterior no cierra (cerrarlo al empezar el paso); el
-    segundo, el reloj relativo que repinta la región viva (fijar el tiempo o medir solo hasta el primer cambio de galaxia).
-    En la puerta del PR de «Mis repos» (2026-12-02, una sesión fuera del loop, carga de 3 a 4) volvió el segundo, igual
-    (cambió 4 veces, de «Entrando en develop…» a «Entrando en main…»), y pasó al repetir su sección.
-    Reproducción: `node tools/smoke.mjs` repetido → `el interruptor de columnas…: page.click: Timeout 30000ms exceeded` o
-    `al llegar a una galaxia…: lo que se lee cambió 4 veces`.
+1. [Deuda] Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi siempre con la máquina cargada. La
+    lista larga, con cada medición, está en la entrada de la iteración 399 hacia atrás en la historia de este archivo. Desde la
+    340 solo quedan dos vistos: «avisos en mazo: el más nuevo entero…» (318, 319, 321 y 352: ningún aviso al frente, el mazo a
+    medio plegar o un aviso sobre el puntero) y «vista de un PR…» en su forma `ninguna ficha de rama con PR trae…` (317 y 330;
+    el fallo ya dice los botones de cada punta). Los demás no volvieron en las puertas de la 340 a la 398. Antes de suponer, medir
+    el paso solo, repetido y con la demo corriendo lo que corre en su sección; un paso no compara cuentas tomadas en dos
+    momentos o en dos cargas sin `quieta()`.
+    Reproducción: `node tools/smoke.mjs --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
 
 ### Baja
 
-3. [Deuda] Más pruebas: modo GraphQL y mapeo de eventos (`mapEvent`) con la API simulada; separar
+2. [Deuda] Más pruebas: modo GraphQL y mapeo de eventos (`mapEvent`) con la API simulada; separar
     `github.js` (1.200 líneas) en HTTP/cuota, los tres modos y el mapeo.
-4. [Deuda] `CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan en `(#N)`) y
+3. [Deuda] `CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan en `(#N)`) y
     versión en `package.json` en cada iteración de mantenimiento; el tag y el Release con instaladores
     los hace Benjamin (sin credencial para crearlo ni instaladores en este entorno). Sin regla
     bloqueante en `--check`.
-5. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
+4. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
     entrada con `node --test` y `npx playwright test --list --grep-invert @lento`, como aviso y con un
     flag `--sin-suites` que pasen `loop.test.mjs` y `npm run check` (evita la recursión).
-6. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
+5. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
     ninguna dentro de la app. Igual en la 351 (2026-12-22) y en la 383 (2026-12-23), y `npm audit --omit=dev` da 0: `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
     `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo está en la 8.0.2); `plist` (alto), por `@electron/osx-sign` y
     `@electron/universal`, lo que firma y junta el instalador de macOS; y `minimatch` y `semver` (moderados), por
@@ -471,17 +462,13 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
     es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
     `10 vulnerabilities (5 moderate, 5 high)`.
-7. [Deuda] Los PRs pospuestos del Launchpad vencidos (y los de PRs ya cerrados) quedan en `graphbranch:prsnooze` hasta
-    que se pospone o se fija otro: `setPrSnooze` (`js/app.js`) es lo único que limpia. Inocuo (`liveSnoozes` los ignora),
-    pero crece sin tope. Limpiar también al leer. Reproducción: posponer un PR, adelantar el reloj un día y recargar →
-    la entrada sigue en `localStorage`.
-8. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
+6. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
     como `&`, `<` y `>` dentro de un bloque `plain_text` (si no, un título con `&` se vería escapado), ni si un flujo de
     Workflow Builder da formato `mrkdwn` a la variable `text` (le llega sin bloques; un `*` de un título se notaría). Probarlo
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
 
-9. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
+7. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
     contribuyeron por su clave (la cuenta o, sin ella, el nombre), así que la misma persona puede salir dos veces: como
     `@bob` (autor del PR, por su cuenta) y como «Bob Smith» (sus commits firmados sin cuenta). Encontrado en la revisión
     de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
@@ -490,15 +477,15 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-10. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-11. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+8. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
+9. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
     segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
     Reproducción: leer `put` en `tickClock`.
-12. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+10. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
     `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
     sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
     `makeItem`.
-13. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
+11. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
     vuelven a mirarla si el nombre cambia de IP entre la comprobación y el envío. Hace falta un dominio de quien ataca puesto
     a mano como webhook, así que el riesgo es bajo. Arreglo posible: conectar a la IP ya comprobada (`lookup` propio en la
     petición) con el nombre en `Host` y en SNI. Reproducción: leer el camino del envío; sin servidor DNS propio no se probó.
@@ -506,25 +493,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 391 · Mantenimiento · Errores
-
-- **Arreglo: la salud del repo no borra lo que ya se pidió en ella** (pendiente 11). Cuando llegaba otro dato con el panel abierto, se perdían la comparación de ramas, los choques y las ramas elegidas. Tampoco se pierde una respuesta que sigue en camino, ni se mezclan los archivos de dos repos si se cambia a mitad.
-- **Arreglo: el modo TV cabe a 320 px** (pendiente 15): en un celular, «Salir del modo TV» queda con su ícono y conserva su nombre, y ningún botón sale de la pantalla.
-- **Arreglo: «sin ninguna revisión» solo sale donde se sabe** (pendiente 13): en Codeberg, Forgejo y Bitbucket la lista ya no acusa a PRs que quizá sí se revisaron. Azure DevOps la conserva, porque trae los votos.
-- **La auditoría deja de marcar las cartas de la práctica** (pendiente 12): están en una fila que se desplaza de lado dentro de la pantalla. Un diálogo o un panel que se corta sigue contando.
-- **Hallazgos:** 0 nuevos. Los pendientes 7 (el enlace de los avisos a Discord) y 10 (la semana incompleta de las estrellas) se reprodujeron y ya estaban resueltos: se cierran sin cambio.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/health.test.mjs`, y dos pasos del smoke: rehacer la salud con una comparación pedida y el modo TV a 320 px en es, el, ta y ar.
-- README: Pruebas y Límites.
-- QA: el modo TV a 320 px y la salud con datos que llegan tarde; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "discord webhook truncation errors" → descartadas: bfigueroa99/skillsf99@error-handling (patrones de código de servidor) y bfigueroa99/skillsf99@canary-watch (vigila un sitio desplegado)
-- Guías: ninguna: los pendientes ya traían su reproducción.
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 2 HIGH y 4 LOW, arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/391, sin colisión
-- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 392, expansión: ítem 278 (Más contraste, Plataformas)
 
 ### 2026-12-23 · Iteración 392 · Expansión · Plataformas
 
@@ -631,3 +599,22 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1194 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «el interruptor de columnas también pone «SHA · autor · fecha» bajo el…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 399, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-23 · Iteración 399 · Mantenimiento · Deuda
+
+- **Arreglo: al llegar a una galaxia, el lector de pantalla la lee una sola vez** (pendiente 2). La edad del último commit cambiaba con el reloj («hace 5 s», «hace 6 s») y el lector repetía el rótulo entero. Era lo que hacía fallar a ratos su paso del smoke.
+- **Arreglo: los PRs pospuestos ya vencidos se borran al leerlos** (pendiente 7).
+- **Causa encontrada de «filtro por ruta…» del smoke** (pendiente 1): fallaba siempre junto con «salud del repo…», que al cortarse a mitad dejaba marcada su comparación de ramas, y esas marcas atenúan los demás commits. Ahora el paso las quita primero y corre con la demo en pausa. El pendiente queda con los dos pasos que siguen vistos.
+- El paso de las columnas (pendiente 2) no volvió a fallar desde la iteración 258, ni en 20 repeticiones con la CPU frenada 6 veces: se cierra sin cambio.
+- **Hallazgos:** 1, la lectura repetida, arreglado. Benjamin contestó #451: el loop sigue mejorando lo que ya existe, sin un frente nuevo; sale de «Para Benjamin».
+- **Pruebas que fallan sin el arreglo:** el paso del smoke de la llegada a una galaxia, con el reloj adelantado, y el del Launchpad con un PR pospuesto y vencido.
+- README: sin cambios de función.
+- QA: las secciones de las galaxias y de la cola de fusión; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "flaky test hardening" → descartadas: bfigueroa99/skillsf99@testing-strategy (planes de prueba) y bfigueroa99/skillsf99@e2e-testing (patrones generales de Playwright)
+- Guías: ninguna: se midió repitiendo las secciones que fallaban.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 2 LOW (la edad del rótulo al cambiar de idioma y al llegar otro commit), arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/399, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1194 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 400, expansión: ítem 286 (Avisos a ntfy, Salidas)

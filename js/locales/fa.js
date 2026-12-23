@@ -320,6 +320,8 @@ GB.i18n.define('fa', {
   'tip.copyLink': 'کپی پیوند این کامیت',
   'commit.notInView': 'کامیت {sha} پیوند دیده نمی‌شود: میان بارگذاری‌شده‌ها نیست یا فیلتری آن را پنهان کرده است.',
   'tip.switch': 'رونوشت <code>{cmd}</code>',
+  'tip.codespace': 'باز کردن در Codespace',
+  'tip.codespaceHelp': 'شاخه را در ویرایشگری درون مرورگر باز می‌کند. به حساب GitHub شما نیاز دارد و از ساعت‌های Codespaces شما مصرف می‌کند.',
   'tip.more': 'بارگیری تاریخچهٔ بیشتر <code>{branch}</code>',
   'tip.moreDone': 'تاریخچهٔ بیشتری بارگیری شد',
   'tip.moreEnd': 'تاریخچهٔ قدیمی‌تری نیست',

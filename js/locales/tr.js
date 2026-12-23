@@ -290,6 +290,8 @@ GB.i18n.define('tr', {
   'tip.copyLink': 'Bu commit\'in bağlantısını kopyala',
   'commit.notInView': 'Bağlantıdaki {sha} commit\'i görünmüyor: yüklenenler arasında değil ya da bir filtre onu gizliyor.',
   'tip.switch': '<code>{cmd}</code> kopyala',
+  'tip.codespace': 'Codespace\'te aç',
+  'tip.codespaceHelp': 'Dalı tarayıcıdaki bir düzenleyicide açar. GitHub hesabını ister ve Codespaces saatlerini kullanır.',
   'tip.more': '<code>{branch}</code> dalının daha fazla geçmişini yükle',
   'tip.moreDone': 'Daha fazla geçmiş yüklendi',
   'tip.moreEnd': 'Daha eski geçmiş yok',

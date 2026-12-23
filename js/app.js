@@ -1862,6 +1862,8 @@
     canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
     canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
+    // abrir la rama en un Codespace (ítem 317): solo de un repo de github.com, y no dentro de otra app, que frena los enlaces
+    codespace: !EMBED && !HOST && tab === active && !allOn && GB.clone.codespace(tab.source, 'x') ? (name) => GB.clone.codespace(tab.source, name) : null,
     // copiar el enlace que abre el repo con ese commit a la vista (ítem 269): de un repo que otra persona puede abrir en la web
     linkTo: !EMBED && !HOST && tab === active && !allOn && commitLink(tab, '0') ? (sha) => commitLink(tab, sha) : null,
     jira: GB.jira.siteFor(tab.key), // claves de Jira como enlaces en la ficha (ítem 244); sin sitio, null

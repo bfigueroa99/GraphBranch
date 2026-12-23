@@ -290,6 +290,8 @@ GB.i18n.define('fil', {
   'tip.copyLink': 'Kopyahin ang link sa commit na ito',
   'commit.notInView': 'Hindi makita ang commit na {sha} mula sa link: wala ito sa mga na-load, o itinatago ito ng filter.',
   'tip.switch': 'Kopyahin ang <code>{cmd}</code>',
+  'tip.codespace': 'Buksan sa isang Codespace',
+  'tip.codespaceHelp': 'Binubuksan ang branch sa isang editor sa loob ng browser. Hinihingi ang iyong GitHub account at ginagamit ang iyong mga oras sa Codespaces.',
   'tip.more': 'Mag-load ng higit pang kasaysayan ng <code>{branch}</code>',
   'tip.moreDone': 'Nag-load ng higit pang kasaysayan',
   'tip.moreEnd': 'Wala nang mas lumang kasaysayan',

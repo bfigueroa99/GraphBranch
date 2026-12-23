@@ -290,6 +290,8 @@ GB.i18n.define('ja', {
   'tip.copyLink': 'このコミットへのリンクをコピー',
   'commit.notInView': 'リンクのコミット {sha} は表示されていません。読み込み済みに含まれていないか、フィルターで隠れています。',
   'tip.switch': '<code>{cmd}</code> をコピー',
+  'tip.codespace': 'Codespace で開く',
+  'tip.codespaceHelp': 'ブランチをブラウザー内のエディターで開きます。GitHub アカウントが必要で、あなたの Codespaces の利用時間を消費します。',
   'tip.more': '<code>{branch}</code> の履歴をさらに読み込む',
   'tip.moreDone': '履歴をさらに読み込みました',
   'tip.moreEnd': 'これより古い履歴はありません',

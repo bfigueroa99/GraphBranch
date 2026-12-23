@@ -290,6 +290,8 @@ GB.i18n.define('th', {
   'tip.copyLink': 'คัดลอกลิงก์ไปยังคอมมิตนี้',
   'commit.notInView': 'ไม่เห็นคอมมิต {sha} จากลิงก์: ไม่อยู่ในรายการที่โหลดไว้ หรือถูกตัวกรองซ่อนไว้',
   'tip.switch': 'คัดลอก <code>{cmd}</code>',
+  'tip.codespace': 'เปิดใน Codespace',
+  'tip.codespaceHelp': 'เปิด branch ในตัวแก้ไขภายในเบราว์เซอร์ ต้องใช้บัญชี GitHub ของคุณและใช้ชั่วโมง Codespaces ของคุณ',
   'tip.more': 'โหลดประวัติของ <code>{branch}</code> เพิ่ม',
   'tip.moreDone': 'โหลดประวัติเพิ่มแล้ว',
   'tip.moreEnd': 'ไม่มีประวัติที่เก่ากว่านี้',

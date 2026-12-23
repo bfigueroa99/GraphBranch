@@ -290,6 +290,8 @@ GB.i18n.define('vi', {
   'tip.copyLink': 'Sao chép liên kết tới commit này',
   'commit.notInView': 'Không thấy commit {sha} trong liên kết: nó không nằm trong số đã tải, hoặc bị bộ lọc ẩn đi.',
   'tip.switch': 'Sao chép <code>{cmd}</code>',
+  'tip.codespace': 'Mở trong Codespace',
+  'tip.codespaceHelp': 'Mở nhánh trong trình soạn thảo ngay trên trình duyệt. Cần tài khoản GitHub của bạn và dùng giờ Codespaces của bạn.',
   'tip.more': 'Tải thêm lịch sử của <code>{branch}</code>',
   'tip.moreDone': 'Đã tải thêm lịch sử',
   'tip.moreEnd': 'Không có lịch sử cũ hơn',

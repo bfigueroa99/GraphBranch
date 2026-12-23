@@ -290,6 +290,8 @@ GB.i18n.define('sw', {
   'tip.copyLink': 'Nakili kiungo cha commit hii',
   'commit.notInView': 'Commit {sha} ya kiungo haionekani: haipo kati ya zilizopakiwa, au kichujio kinaificha.',
   'tip.switch': 'Nakili <code>{cmd}</code>',
+  'tip.codespace': 'Fungua katika Codespace',
+  'tip.codespaceHelp': 'Hufungua tawi katika kihariri ndani ya kivinjari. Huomba akaunti yako ya GitHub na hutumia saa zako za Codespaces.',
   'tip.more': 'Pakia historia zaidi ya <code>{branch}</code>',
   'tip.moreDone': 'Historia zaidi imepakiwa',
   'tip.moreEnd': 'Hakuna historia ya zamani zaidi',

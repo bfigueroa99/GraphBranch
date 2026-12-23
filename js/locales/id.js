@@ -290,6 +290,8 @@ GB.i18n.define('id', {
   'tip.copyLink': 'Salin tautan ke commit ini',
   'commit.notInView': 'Commit {sha} dari tautan tidak terlihat: tidak ada di antara yang dimuat, atau disembunyikan filter.',
   'tip.switch': 'Salin <code>{cmd}</code>',
+  'tip.codespace': 'Buka di Codespace',
+  'tip.codespaceHelp': 'Membuka branch di editor dalam browser. Meminta akun GitHub Anda dan memakai jam Codespaces Anda.',
   'tip.more': 'Muat riwayat <code>{branch}</code> lainnya',
   'tip.moreDone': 'Riwayat lainnya dimuat',
   'tip.moreEnd': 'Tidak ada riwayat yang lebih lama',

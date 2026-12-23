@@ -290,6 +290,8 @@ GB.i18n.define('sv', {
   'tip.copyLink': 'Kopiera länk till den här commiten',
   'commit.notInView': 'Commit {sha} från länken syns inte: den finns inte bland de inlästa, eller så döljer ett filter den.',
   'tip.switch': 'Kopiera <code>{cmd}</code>',
+  'tip.codespace': 'Öppna i ett Codespace',
+  'tip.codespaceHelp': 'Öppnar grenen i en redigerare i webbläsaren. Kräver ditt GitHub-konto och använder dina Codespaces-timmar.',
   'tip.more': 'Läs in mer historik för <code>{branch}</code>',
   'tip.moreDone': 'Mer historik har lästs in',
   'tip.moreEnd': 'Ingen äldre historik',

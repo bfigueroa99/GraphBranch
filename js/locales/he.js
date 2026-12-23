@@ -330,6 +330,8 @@ GB.i18n.define('he', {
   'tip.copyLink': 'העתקת קישור לקומיט הזה',
   'commit.notInView': 'הקומיט {sha} שבקישור אינו מוצג: הוא לא בין אלה שנטענו, או שמסנן מסתיר אותו.',
   'tip.switch': 'העתקת <code>{cmd}</code>',
+  'tip.codespace': 'פתיחה ב־Codespace',
+  'tip.codespaceHelp': 'פותח את הענף בעורך בתוך הדפדפן. דורש את חשבון GitHub שלכם ומשתמש בשעות Codespaces שלכם.',
   'tip.more': 'טעינת היסטוריה נוספת של <code>{branch}</code>',
   'tip.moreDone': 'נטענה היסטוריה נוספת',
   'tip.moreEnd': 'אין היסטוריה ישנה יותר',

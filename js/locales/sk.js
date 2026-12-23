@@ -295,6 +295,8 @@ GB.i18n.define('sk', {
   'tip.copyLink': 'Kopírovať odkaz na tento commit',
   'commit.notInView': 'Commit {sha} z odkazu nie je vidieť: nie je medzi načítanými alebo ho skrýva filter.',
   'tip.switch': 'Kopírovať <code>{cmd}</code>',
+  'tip.codespace': 'Otvoriť v Codespace',
+  'tip.codespaceHelp': 'Otvorí vetvu v editore v prehliadači. Vyžaduje váš účet GitHub a míňa vaše hodiny Codespaces.',
   'tip.more': 'Načítať ďalšiu históriu <code>{branch}</code>',
   'tip.moreDone': 'Načítaná ďalšia história',
   'tip.moreEnd': 'Staršia história už nie je',

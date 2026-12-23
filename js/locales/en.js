@@ -295,6 +295,8 @@ GB.i18n.define('en', {
   'tip.copyLink': 'Copy link to this commit',
   'commit.notInView': 'Commit {sha} from the link is not in view: it is not among the loaded ones, or a filter hides it.',
   'tip.switch': 'Copy <code>{cmd}</code>',
+  'tip.codespace': 'Open in a Codespace',
+  'tip.codespaceHelp': 'Opens the branch in an editor in the browser. It asks for your GitHub account and uses your Codespaces hours.',
   'tip.more': 'Load more history of <code>{branch}</code>',
   'tip.moreDone': 'More history loaded',
   'tip.moreEnd': 'No older history',

@@ -313,6 +313,22 @@
       .map((i) => ({ number: i.number, title: shortTitle(i.title), created: Date.parse(i.created_at) || null }));
     return { state: 'ok', list, more: body.length >= STARTERS_PAGE };
   };
+  /** Los issues abiertos con más 👍 (ítem 315), el más pedido primero: `{ list: [{ number, title, up, created }], path }`, sin los que no
+      tienen ninguno ni los que llegan repetidos. GitHub los manda en `items`, con `number` y `reactions`; GitLab, en una lista, con `iid` y
+      `upvotes`. `path`: dónde vive un issue en la web de cada uno. */
+  const WANTED_PAGE = 5;
+  const wantedOf = (body) => {
+    const lab = Array.isArray(body);
+    const items = lab ? body : body?.items;
+    if (!Array.isArray(items)) return null;
+    const list = items
+      .filter((i) => i && !i.pull_request)
+      .map((i) => ({ number: lab ? i.iid : i.number, title: shortTitle(i.title), up: Number(lab ? i.upvotes : i.reactions?.['+1']) || 0, created: Date.parse(i.created_at) || null }))
+      .filter((i) => Number.isInteger(i.number) && i.number > 0 && i.up > 0 && i.title)
+      .sort((a, b) => b.up - a.up)
+      .slice(0, WANTED_PAGE);
+    return { state: 'ok', list, path: lab ? '-/issues' : 'issues' };
+  };
   /** Los issues abiertos que tienen sub-issues (ítem 314), en el orden en que llegan: `{ list: [{ number, title, total, closed }], more }`.
       `more`: la página vino llena y puede haber otros más atrás. */
   const PARENTS_PAGE = 100;
@@ -1398,7 +1414,7 @@
         vez. `read` pasa la respuesta a lo que se muestra, o a null si no se entiende. Un 403, un 404 o un 410 (los
         issues desactivados) quedan como «no hay» y en esta visita no se vuelve a preguntar; otro fallo se dice y se reintenta en la próxima apertura; la cuota agotada lanza su
         error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
-    askForHealth(key, path, read) {
+    askForHealth(key, path, read, base = this.base) {
       const prev = this.data[key];
       if (prev?.state === 'none') return Promise.resolve(false);
       const going = this.healthAsks.get(key);
@@ -1408,10 +1424,10 @@
       const ask = (async () => {
         let next;
         try {
-          next = read((await this.api(`${this.base}${path}`)).data);
+          next = read((await this.api(`${base}${path}`)).data);
         } catch (err) {
           if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
-          if (err?.kind === 'notfound' || [403, 404, 410].includes(err?.status)) next = { state: 'none' };
+          if (err?.kind === 'notfound' || [403, 404, 410, 422].includes(err?.status)) next = { state: 'none' };
         }
         this.data[key] = next || { state: 'error', at: Date.now() };
         return true;
@@ -1436,6 +1452,22 @@
     syncStarters() {
       if ((this.host && this.host !== 'github') || this.data.repo.private !== false) return Promise.resolve(false);
       return this.askForHealth('starters', `/issues?labels=${encodeURIComponent('good first issue')}&state=open&sort=created&direction=desc&per_page=${STARTERS_PAGE}`, startersOf);
+    }
+
+    /** Los issues abiertos con más 👍 (ítem 315, `data.wanted`), al abrir la salud. En GitHub solo su búsqueda ordena por reacciones: tiene
+        una cuota aparte y chica, así que agotarla es un fallo de esta sección y no corta lo demás; no sigue los renombres, así que va el
+        nombre vigente; y contesta 422 a un repo que el token no puede buscar. GitLab lo ordena en su lista. */
+    syncWanted() {
+      if (this.host === 'gitlab') return this.askForHealth('wanted', `/issues?state=opened&order_by=popularity&sort=desc&per_page=${WANTED_PAGE}`, wantedOf);
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      const { owner, name } = this.data.repo;
+      const q = encodeURIComponent(`repo:${owner || this.owner}/${name || this.name} is:issue is:open`);
+      return this.askForHealth('wanted', `/search/issues?q=${q}&sort=${encodeURIComponent('reactions-+1')}&order=desc&per_page=${WANTED_PAGE}`, wantedOf, '').catch((err) => {
+        if (err?.kind !== 'rate') throw err;
+        if (this.data.wanted?.state === 'ok') return false; // la lista de antes sigue sirviendo
+        this.data.wanted = { state: 'error', at: Date.now() };
+        return true;
+      });
     }
 
     /** Los issues abiertos con sub-issues (ítem 314, `data.parents`), al abrir la salud: de los 100 movidos hace menos, que ya

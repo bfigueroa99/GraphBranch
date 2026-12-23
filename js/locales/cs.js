@@ -687,6 +687,7 @@ GB.i18n.define('cs', {
   'health.languagesRest': 'Ostatní',
   'health.panelError': 'Tyto údaje se nepodařilo získat. Zkusí se to znovu, až tento panel příště otevřete.',
   'health.starters': 'Issues pro první příspěvek',
+  'health.wanted': 'Co lidé chtějí nejvíc',
   'health.startersAll': 'Zobrazit všechny na GitHubu',
   'health.parents': 'Issues s dílčími issues',
   'health.subClosed': 'uzavřeno',

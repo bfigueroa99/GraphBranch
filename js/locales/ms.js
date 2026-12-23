@@ -676,6 +676,7 @@ GB.i18n.define('ms', {
   'health.languagesRest': 'Lain-lain',
   'health.panelError': 'Data ini tidak dapat diperoleh. Akan dicuba semula apabila anda membuka panel ini lain kali.',
   'health.starters': 'Issue untuk mula menyumbang',
+  'health.wanted': 'Yang paling banyak diminta orang ramai',
   'health.startersAll': 'Lihat semuanya di GitHub',
   'health.parents': 'Isu dengan sub-isu',
   'health.subClosed': 'ditutup',

@@ -996,6 +996,21 @@ test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, si
   assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
 });
 
+test('lo que más pide la gente (ítem 315): los issues con más 👍 de un proyecto de GitLab', async () => {
+  const gl = fakeGitLab();
+  gl.push('main', 'a1');
+  gl.override = (path) => (path.includes('/issues?state=opened&order_by=popularity') ? { body: [{ iid: 8, id: 99, title: 'Modo oscuro', upvotes: 31, created_at: '2026-01-01T00:00:00Z', web_url: 'https://evil.example/x' }, { iid: 2, title: 'Sin votos', upvotes: 0 }] } : null);
+  const { src, GB } = connect(gl);
+  await src.cycle();
+  assert.equal(await src.syncWanted(), true);
+  assert.deepEqual(gl.calls.filter((c) => c.includes('popularity')), [`${PROJECT}/issues?state=opened&order_by=popularity&sort=desc&per_page=5`]);
+  const v = JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).wanted));
+  assert.equal(v.rows.length, 1);
+  assert.deepEqual([v.rows[0].number, v.rows[0].up], [8, 31]);
+  assert.match(v.rows[0].url, /\/-\/issues\/8$/);
+  assert.ok(!v.rows[0].url.includes('evil'));
+});
+
 /* Lenguajes del repo (ítem 295): la ruta de GitLab, que da porcentajes, solo al abrir la salud. */
 test('lenguajes del proyecto: una consulta con su token al pedirlos, cada uno con su parte, y un fallo se dice', async () => {
   const gl = project();

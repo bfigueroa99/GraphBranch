@@ -687,6 +687,7 @@ GB.i18n.define('sk', {
   'health.languagesRest': 'Ostatné',
   'health.panelError': 'Tieto údaje sa nepodarilo získať. Skúsi sa to znova, keď tento panel nabudúce otvoríte.',
   'health.starters': 'Issues pre prvý príspevok',
+  'health.wanted': 'Čo ľudia žiadajú najviac',
   'health.startersAll': 'Zobraziť všetky na GitHube',
   'health.parents': 'Issues s čiastkovými issues',
   'health.subClosed': 'zatvorené',

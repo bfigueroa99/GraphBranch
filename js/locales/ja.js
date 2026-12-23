@@ -676,6 +676,7 @@ GB.i18n.define('ja', {
   'health.languagesRest': 'その他',
   'health.panelError': 'このデータを取得できませんでした。次にこのパネルを開いたときに再試行します。',
   'health.starters': '貢献を始めるのに向いた Issue',
+  'health.wanted': '最も要望の多い issue',
   'health.startersAll': 'GitHub ですべて見る',
   'health.parents': 'サブ Issue のある Issue',
   'health.subClosed': 'クローズ済み',

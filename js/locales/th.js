@@ -677,6 +677,7 @@ GB.i18n.define('th', {
   'health.languagesRest': 'อื่น ๆ',
   'health.panelError': 'ดึงข้อมูลนี้ไม่ได้ จะลองใหม่เมื่อคุณเปิดแผงนี้ครั้งถัดไป',
   'health.starters': 'issue สำหรับเริ่มมีส่วนร่วม',
+  'health.wanted': 'สิ่งที่ผู้คนขอมากที่สุด',
   'health.startersAll': 'ดูทั้งหมดบน GitHub',
   'health.parents': 'Issue ที่มี issue ย่อย',
   'health.subClosed': 'ปิดแล้ว',

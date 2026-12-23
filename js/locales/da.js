@@ -676,6 +676,7 @@ GB.i18n.define('da', {
   'health.languagesRest': 'Andre',
   'health.panelError': 'Dataene kunne ikke hentes. Der prøves igen, næste gang du åbner dette panel.',
   'health.starters': 'Issues til et første bidrag',
+  'health.wanted': 'Det folk beder mest om',
   'health.startersAll': 'Se dem alle på GitHub',
   'health.parents': 'Issues med underissues',
   'health.subClosed': 'lukket',

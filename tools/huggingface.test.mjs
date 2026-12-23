@@ -499,7 +499,7 @@ test('con «Mostrar tags» apagado no se guardan tags; el resto de lo que el Hub
   const { src } = connect(hf, { marks: false });
   await src.cycle();
   assert.equal(src.data.tags.size, 0);
-  for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncParents', 'syncSubs', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncFirstCommits', 'syncPrReviews'])
+  for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncWanted', 'syncParents', 'syncSubs', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncFirstCommits', 'syncPrReviews'])
     assert.equal(src[k], null, `${k}: la app ve que no está`);
   assert.equal(src.canEdit(), false);
   assert.equal(src.givesReviews(), false);

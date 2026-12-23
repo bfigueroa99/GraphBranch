@@ -8787,9 +8787,12 @@ if (seccion('Hitos de GitHub en la salud'))
   const now = Date.now();
   const hito = (n, title, open, closed, due) => ({ number: n, state: 'open', title, open_issues: open, closed_issues: closed, due_on: due ? new Date(due).toISOString() : null, description: 'descripcion-secreta', html_url: `https://evil.example/${n}` });
   await page.unroute('https://api.github.com/**');
+  let despliegues = { body: '{"message":"no es una lista"}' }; // un 5xx dejaría su error en la consola
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
     const headers = { 'access-control-allow-origin': '*' };
+    if (u.pathname === '/repos/o/m/deployments') return r.fulfill({ ...despliegues, contentType: 'application/json', headers }); // iteración 415
+    if (u.pathname === '/repos/o/m/deployments/1/statuses') return r.fulfill({ contentType: 'application/json', headers, body: '[{"state":"failure"}]' });
     if (u.pathname === '/repos/o/m/forks') return r.fulfill({ contentType: 'application/json', headers, body: '{"message":"no es una lista"}' }); // iteración 407: una respuesta que no sirve (un 5xx ensucia la consola)
     if (!u.pathname.endsWith('/milestones')) return gh.handle(r);
     asked.push(u.pathname + u.search);
@@ -8839,6 +8842,8 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(8000) });
     const forks = await page.waitForSelector('#hl-forks-error', { timeout: T(5000) }).then((e) => e.textContent(), () => 'nada');
     if (!/^No se pudieron traer estos datos/.test(forks) || (await page.$('#hl-forks .hl-n'))) throw new Error(`con la consulta de los forks caída la sección dice «${forks}» en vez de avisarlo`);
+    const deploys = await page.waitForSelector('#hl-deploys-error', { timeout: T(5000) }).then((e) => e.textContent(), () => 'nada');
+    if (!/^No se pudieron traer estos datos/.test(deploys)) throw new Error(`con los despliegues caídos la salud dice «${deploys}»`);
     const got = await rows();
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
     if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);
@@ -8859,8 +8864,15 @@ if (seccion('Hitos de GitHub en la salud'))
     if (/descripcion-secreta|evil\.example|<img/.test(html)) throw new Error('la descripción o el enlace de la API entraron a la página');
     if (await page.evaluate(() => document.body.dataset.pwned)) throw new Error('un título corrió código');
     await page.keyboard.press('Escape');
+    despliegues = { body: JSON.stringify([{ id: 1, sha: 'a'.repeat(40), ref: 'main', environment: 'producción' }]) };
     await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-milestones .hl-row', { timeout: T(5000) });
+    await page.waitForSelector('#hl-deploys .hl-row', { timeout: T(5000) }).catch(() => {
+      throw new Error('al volver a abrir la salud no pidió otra vez los despliegues que habían fallado');
+    });
+    await page.waitForFunction(() => /falló/.test(document.querySelector('#hl-deploys')?.textContent), null, { timeout: T(5000) }).catch(() => {
+      throw new Error('los despliegues que llegaron al reintentar no dicen cómo terminaron');
+    });
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
     await page.keyboard.press('Escape');

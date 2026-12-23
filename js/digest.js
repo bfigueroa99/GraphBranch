@@ -538,7 +538,7 @@
       (el del commit más nuevo que alcanza su punta; en un mismo commit, la versión más alta), los PRs fusionados en
       ella después (de sus commits: «Merge pull request #N» y «Título (#N)»; y de la actividad «PR fusionado» en esa
       rama, por su commit o, sin él, por la fecha), cada uno una vez, y quienes contribuyeron (los autores de los
-      commits de la versión y de sus PRs). Sin tags, todo lo cargado. null si la rama por defecto no está cargada. */
+      commits de la versión y de sus PRs), cada quien una vez aunque firme commits sin su cuenta. Sin tags, todo lo cargado. null si la rama por defecto no está cargada. */
   function releaseNotes(data, acts = [], text = (x) => x) {
     const since = sinceTag(data);
     if (!since) return null;
@@ -558,6 +558,19 @@
       if (n != null) older.add(n);
     }
 
+    // un nombre sin cuenta es la cuenta cuyos commits cargados firma ese mismo nombre, si es una sola (dos «Ana López» con cuenta
+    // no se juntan; una que firma sin cuenta y se llama igual que la única con cuenta, sí: es el borrador, se revisa antes de publicarlo)
+    const accounts = new Map();
+    for (const { author } of data.commits.values()) {
+      if (!author?.login || !author.name) continue;
+      const key = String(author.name).trim().toLowerCase();
+      accounts.set(key, accounts.has(key) && accounts.get(key) !== author.login ? null : author.login);
+    }
+    const personOf = (p) => {
+      const login = !p?.login && p?.name ? accounts.get(String(p.name).trim().toLowerCase()) : null;
+      return whoOf(login ? { login } : p);
+    };
+
     const prs = new Map(); // número -> { number, title, who, author, url, time }
     for (const c of line) {
       const [head, ...rest] = String(c.message || '').split('\n');
@@ -565,11 +578,11 @@
       if (m) {
         const tipAuthor = c.parents?.[1] && data.commits.get(c.parents[1])?.author;
         const body = rest.map((l) => l.trim()).find(Boolean);
-        prs.set(+m[1], { number: +m[1], title: body || m[2], who: whoOf(tipAuthor), url: null, time: at(c.date) });
+        prs.set(+m[1], { number: +m[1], title: body || m[2], who: personOf(tipAuthor), url: null, time: at(c.date) });
         continue;
       }
       m = /^(.*\S)\s+\(#(\d+)\)\s*$/.exec(head);
-      if (m && !prs.has(+m[2])) prs.set(+m[2], { number: +m[2], title: m[1], who: whoOf(c.author), url: null, time: at(c.date) });
+      if (m && !prs.has(+m[2])) prs.set(+m[2], { number: +m[2], title: m[1], who: personOf(c.author), url: null, time: at(c.date) });
     }
 
     const opener = new Map(); // número -> la actividad «PR abierto» más vieja (quien lo abrió)
@@ -587,10 +600,10 @@
       const prev = prs.get(a.number);
       const title = text(a.detail) || prev?.title || text(a.title);
       const url = a.url && /^https?:\/\//.test(a.url) ? a.url : prev?.url || null;
-      prs.set(a.number, { number: a.number, title, who: prev?.who || null, author: prev?.author || whoOf(a.author), url, time: prev?.time || at(a.time) });
+      prs.set(a.number, { number: a.number, title, who: prev?.who || null, author: prev?.author || personOf(a.author), url, time: prev?.time || at(a.time) });
     }
     // el autor: el que dice la actividad; si no, quien abrió el PR; si no, el de sus commits (la punta del PR o el aplastado)
-    for (const r of prs.values()) r.who = r.author || whoOf(opener.get(r.number)?.actor) || r.who;
+    for (const r of prs.values()) r.who = r.author || personOf(opener.get(r.number)?.actor) || r.who;
 
     const people = new Map(); // nombre -> { name, at, commits }
     const add = (who, n) => {
@@ -599,7 +612,7 @@
       p.commits += n;
       people.set(who.name, p);
     };
-    for (const c of range) add(whoOf(c.author), 1);
+    for (const c of range) add(personOf(c.author), 1);
     const rows = [...prs.values()].sort((a, b) => b.time - a.time || b.number - a.number);
     for (const r of rows) add(r.who, 0);
     return {

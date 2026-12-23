@@ -852,7 +852,7 @@
 
     const code = codeWeekly(data.codeFreq, now);
     return {
-      deploys: { total: deploys.length, rows: deploys.slice(0, ROWS) },
+      deploys: { total: deploys.length, rows: deploys.slice(0, ROWS), failed: !!data.deploysFailed && !deploys.length }, // failed: como en los forks
       forks: { total: forks.length, rows: forks.slice(0, ROWS), failed: !!data.forksFailed && !forks.length }, // failed: la consulta falló y no hay una lista anterior
       stale: { total: stale.length, rows: stale.slice(0, ROWS) },
       mergedBranches: mergedBranches(data, acts, now), // las que ya entraron en la rama por defecto y se pueden borrar

@@ -941,7 +941,8 @@
     }
 
     /** Tags (nombre -> commit) y último despliegue de cada entorno: 2 consultas cada 15 minutos, con ETag.
-        Si fallan (repo sin permisos, sin despliegues) el grafo sigue sin ellas; la cuota agotada o la red caída cortan el ciclo. */
+        Si fallan (repo sin permisos, sin despliegues) el grafo sigue sin ellas; la cuota agotada o la red caída cortan el ciclo.
+        Un fallo del servicio al pedir los despliegues queda en `data.deploysFailed`: la salud lo dice y vuelve a preguntar. */
     async syncMarks() {
       this.lastPoll.marks = Date.now();
       const get = async (path, cacheKey) => {
@@ -949,7 +950,7 @@
           return (await this.api(`${this.base}/${path}`, { cacheKey })).data;
         } catch (err) {
           if (!SOFT.has(err.kind)) throw err; // cuota, red o corte: el ciclo lo maneja
-          return null;
+          return err.status >= 500 ? undefined : null; // undefined: falló el servicio, no es que no haya
         }
       };
       const tags = await get('tags?per_page=50', 'tags');
@@ -963,6 +964,7 @@
         this.data.tags = byCommit;
       }
       const deploys = await get('deployments?per_page=30', 'deploys');
+      this.data.deploysFailed = deploys !== null && !Array.isArray(deploys);
       if (Array.isArray(deploys)) {
         const byEnv = new Map();
         for (const d of deploys) if (typeof d?.sha === 'string' && typeof d.environment === 'string' && !byEnv.has(d.environment)) byEnv.set(d.environment, { id: Number.isSafeInteger(d.id) ? d.id : null, sha: d.sha, ref: typeof d.ref === 'string' ? d.ref : '', at: typeof d.created_at === 'string' ? d.created_at : '' }); // el más nuevo va primero
@@ -1153,7 +1155,8 @@
         (`/security-advisories?state=published&sort=published&direction=desc&per_page=100`, con ETag), solo cuando el
         panel de salud lo pide, no más de una cada 15 minutos y nunca dos a la vez. Solo de GitHub y GitHub Enterprise (las
         fuentes que heredan de esta no la hacen); con token o sin él, porque los avisos publicados de un repo público los ve
-        cualquiera. Un 404 (un repo que el token ya no ve, o un GitHub Enterprise sin esta API) o un 403 que no es la cuota
+        cualquiera: a un token de grano fino sin ese permiso GitHub le responde 403, y en un repo público se pregunta otra vez
+        sin el token. Un 404 (un repo que el token ya no ve, o un GitHub Enterprise sin esta API) o un 403 que no es la cuota
         quedan como «sin avisos que mostrar», y la salud no muestra la sección; en esta visita no se vuelve a preguntar.
         Otro fallo (un 5xx, la red, una respuesta que no es una lista) queda como fallo y se vuelve a preguntar en la
         próxima apertura; la cuota agotada lanza su error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
@@ -1172,7 +1175,15 @@
     async askAdvisories() {
       let next;
       try {
-        const { data, fresh, headers } = await this.api(`${this.base}/security-advisories?state=published&sort=published&direction=desc&per_page=${ADVISORIES_PAGE}`, { cacheKey: 'advisories' });
+        const path = `${this.base}/security-advisories?state=published&sort=published&direction=desc&per_page=${ADVISORIES_PAGE}`;
+        const { data, fresh, headers } = await this.api(path, { cacheKey: 'advisories' }).catch(async (err) => {
+          if (err?.status !== 403 || err.kind === 'rate' || !this.token || this.data.repo.private !== false) throw err;
+          // sin pasar por la cuenta de la cuota: esta consulta gasta la de quien no trae token, no la del token
+          const { res, body } = await this.request(this.ep.api + path, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+          const limited = res.status === 429 || Number(res.headers.get('Retry-After')) > 0 || res.headers.get('X-RateLimit-Remaining') === '0' || /rate limit/i.test(body?.message || '');
+          if (!res.ok) throw res.status >= 500 || limited ? new ApiError(M('err.network'), { kind: 'http' }) : err;
+          return { data: body, fresh: true, headers: res.headers };
+        });
         // con un 304, lo de la vez anterior: junto a su ETag se guarda solo lo que muestra la salud, no la página entera
         next = fresh ? advisoriesOf(data, headers) : data?.state === 'ok' ? { ...data } : null;
         const kept = this.etags.get('advisories');

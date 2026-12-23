@@ -6702,3 +6702,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1203 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 404, expansión: ítem 282 (El grafo en una ventana flotante, Plataformas)
+
+### 2026-12-23 · Iteración 404 · Expansión · Plataformas
+
+- **Capacidad nueva: el grafo 2D en una ventana chica siempre encima** (ítem 282 de la hoja de ruta). Un botón junto a «Guardar en SVG» abre una ventana flotante (Document Picture-in-Picture) con el dibujo del grafo y lo último que pasó; se pone al día sola, también con la pestaña tapada, y se cierra con el mismo botón o al pasar a otra vista. Donde el navegador no la trae, el botón no sale. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** la sección «El grafo en una ventana flotante» del smoke, cinco pasos.
+- README: la función, Cómo se usa, Pruebas, Estructura (`js/pip.js`), Límites y Seguridad (es una imagen, no abre conexiones).
+- Hoja: repuesta con 11 ítems (296 a 306), con sus fuentes en `docs/investigacion.md`.
+- QA: la sección en Chromium, y el revisor la miró 70 s con la pestaña oculta de verdad; en Firefox no se probó; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "floating window always on top" → descartada: bfigueroa99/skillsf99@windows-desktop-e2e (pruebas de apps de Windows)
+- Guías: ninguna: la API se leyó en MDN (ver `docs/investigacion.md`).
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (Firefox ya la trae y el README decía que no) y 5 LOW, arreglados (el Replay con la pestaña tapada, dicho en Límites) · verificación=—
+- Reclamo: loop/404, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1203 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 405, expansión: ítem 296 (Alertas de code scanning en la salud, Datos)

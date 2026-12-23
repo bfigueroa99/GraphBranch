@@ -7222,6 +7222,56 @@ if (seccion('Avisos en voz alta'))
   await page.context().close();
 }
 
+if (seccion('La cuenta en el ícono de la app'))
+{
+  // ítem 285: el ícono se reemplaza por uno que anota lo que se le pide, y la ventana se da por oculta sin ocultarla
+  const page = await openPage({ viewport: { width: 1280, height: 800 }, permissions: ['notifications'] });
+  await page.addInitScript(() => {
+    window.__icono = [];
+    navigator.setAppBadge = async (n) => void window.__icono.push(n);
+    navigator.clearAppBadge = async () => void window.__icono.push(0);
+    window.Notification = class {
+      static permission = 'granted';
+      close() {}
+    };
+    let oculta = false;
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => oculta });
+    window.__ocultar = (v) => {
+      oculta = v;
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+  });
+  await step(page, 'con las notificaciones encendidas y la ventana oculta, el ícono lleva la cuenta del título, y al volver se borra', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    const icono = () => page.evaluate(() => window.__icono);
+    if (JSON.stringify(await icono()) !== '[0]') throw new Error(`al abrir no borra la cuenta de antes: ${JSON.stringify(await icono())}`);
+    const titulo = () => page.waitForFunction(() => /^\(\d+\)/.test(document.title), null, { timeout: T(40000) });
+    // apagadas: el título cuenta y el ícono no
+    await page.evaluate(() => window.__ocultar(true));
+    await titulo();
+    if ((await icono()).length !== 1) throw new Error('con las notificaciones apagadas toca el ícono');
+    await page.evaluate(() => window.__ocultar(false));
+    await clickMas(page, '#notify-btn');
+    await page.evaluate(() => window.__ocultar(true));
+    await titulo();
+    const [n, enTitulo] = await page.evaluate(() => [window.__icono.at(-1), Number(/^\((\d+)\)/.exec(document.title)[1])]);
+    if (!n || n !== enTitulo) throw new Error(`el ícono dice ${n} y el título ${enTitulo}`);
+    await page.evaluate(() => window.__ocultar(false));
+    if ((await icono()).at(-1) !== 0) throw new Error('al volver no se borra');
+    // otra ventana de la app pudo dejar su cuenta: volver la borra aunque esta no haya puesto ninguna
+    const antes = (await icono()).length;
+    await page.evaluate(() => (window.__ocultar(true), window.__ocultar(false)));
+    const despues = await icono();
+    if (despues.length <= antes || despues.at(-1) !== 0) throw new Error('al volver no borra la cuenta de otra ventana');
+    await page.evaluate(() => window.__ocultar(true));
+    await titulo();
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    if ((await icono()).at(-1) !== 0) throw new Error('al cerrar con la cuenta puesta no se borra');
+  });
+  await page.context().close();
+}
+
 if (seccion('Zumbido del espacio'))
 {
   const page = await openPage({ viewport: { width: 1280, height: 800 } });

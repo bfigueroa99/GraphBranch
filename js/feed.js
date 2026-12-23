@@ -83,6 +83,7 @@
       this.notifySupported = typeof window.Notification === 'function';
       this.notify = this.notifySupported && U.store.get('notify', false) && Notification.permission === 'granted';
       this.unread = 0;
+      this.badge = null; // lo último que se puso en el ícono de la app (null: nada todavía)
       this.baseTitle = document.title;
       this.synth = new GB.Synth();
       this.panOf = panOf; // lado de la pantalla de cada actividad, para el sonido
@@ -91,9 +92,15 @@
       // primera actividad (en un repo sin actividad reciente, para siempre; también en el modo TV)
       this.render();
       setInterval(() => this.refreshTimes(), 20000);
+      this.updateBadge();
+      window.addEventListener('pagehide', () => {
+        if (this.badge) navigator.clearAppBadge().catch(() => {}); // cerrada con la cuenta puesta, nadie más la borraría
+        this.badge = null;
+      });
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           this.unread = 0;
+          this.badge = null; // el ícono es de toda la app: se borra aunque la cuenta la haya puesto otra ventana
           this.updateTitle();
         }
       });
@@ -370,6 +377,20 @@
 
     updateTitle() {
       document.title = this.unread ? `(${this.unread}) ${this.baseTitle}` : this.baseTitle;
+      this.updateBadge();
+    }
+
+    /** Instalada (o en el escritorio), el ícono de la app lleva la misma cuenta que el título, con las notificaciones
+        encendidas: es lo que se ve con la ventana detrás de otras. Una pestaña suelta no tiene ícono donde ponerla y el
+        navegador lo ignora o lo niega. La cuenta de una visita anterior se borra al abrir. */
+    updateBadge() {
+      const n = this.notify && Notification.permission === 'granted' ? this.unread : 0;
+      // dentro de un marco (el widget) el ícono es el de otra ventana
+      if (n === this.badge || !navigator.setAppBadge || (window.top && window.top !== window)) return;
+      this.badge = n;
+      (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {
+        if (this.badge === n) this.badge = null; // no se aceptó: la próxima vez se vuelve a pedir
+      });
     }
 
     setBaseTitle(title) {
@@ -396,6 +417,7 @@
       if (!on || !this.notifySupported) {
         this.notify = false;
         U.store.set('notify', false);
+        this.updateBadge();
         return false;
       }
       let perm = Notification.permission;
@@ -408,6 +430,7 @@
       }
       this.notify = perm === 'granted';
       U.store.set('notify', this.notify);
+      this.updateBadge();
       return this.notify;
     }
 

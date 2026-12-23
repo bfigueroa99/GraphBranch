@@ -971,15 +971,22 @@
     }
 
     /** Forks con actividad reciente: una consulta, solo cuando el panel de salud los pide (y no más de una cada 15
-        minutos). Si falla (repo sin permisos) la lista queda como estaba; la cuota agotada o la red caída se avisan igual. */
+        minutos). Si falla, la lista queda como estaba, `data.forksFailed` lo dice (la salud no lo confunde con un repo sin
+        forks) y se vuelve a pedir al abrir el panel otra vez; la cuota agotada o la red caída, además, se lanzan. Solo de
+        GitHub: las demás fuentes no dan esta lista, y de una carpeta local mandaría su nombre a la API. */
     async syncForks() {
+      if (this.host && this.host !== 'github') return false;
       if (this.lastPoll.forks && Date.now() - this.lastPoll.forks < 15 * 60000) return false;
       this.lastPoll.forks = Date.now();
       try {
         const { data } = await this.api(`${this.base}/forks?sort=newest&per_page=100`, { cacheKey: 'forks' });
         if (Array.isArray(data)) this.data.forks = recentForks(data);
+        this.data.forksFailed = !Array.isArray(data);
       } catch (err) {
+        this.data.forksFailed = true;
         if (!SOFT.has(err.kind)) throw err;
+      } finally {
+        if (this.data.forksFailed) this.lastPoll.forks = 0;
       }
       return true;
     }
@@ -1021,6 +1028,7 @@
         La cuota agotada o la red caída cortan la consulta (lanza, como `syncForks`) y se vuelve a pedir pasado el tope.
         Devuelve si preguntó. */
     syncCodeFrequency() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false); // las demás no la tienen, y una carpeta local no sale del equipo
       if (this.codeFreqAsk) return this.codeFreqAsk.then(() => false);
       const wait = this.data.codeFreq?.state === 'pending' ? 60000 : 15 * 60000;
       if (this.lastPoll.codeFreq && Date.now() - this.lastPoll.codeFreq < wait) return Promise.resolve(false);

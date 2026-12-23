@@ -1258,6 +1258,33 @@ test('forks: sin la API el grafo sigue y la lista queda vacía', async () => {
   assert.equal(on.src.data.forks.length, 0);
 });
 
+test('forks: una consulta que falla queda dicha, no pasa por «sin forks», y se repite al volver a abrir', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const hace = (d) => new Date(Date.now() - d * 864e5).toISOString();
+  gh.forks = [{ full_name: 'b/x', html_url: 'https://github.com/b/x', created_at: hace(9), pushed_at: hace(1), stargazers_count: 0 }];
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const forks = () => ({ ...GB.health.compute(src.data, [], Date.now()).forks, rows: undefined });
+  assert.equal(forks().failed, false, 'sin preguntar todavía no es un fallo');
+  gh.failOnce = (path) => path.includes('/forks');
+  await assert.rejects(src.syncForks()); // la red
+  assert.equal(forks().failed, true);
+  gh.override = (path) => (path.includes('/forks') ? { status: 500, body: {} } : null);
+  assert.equal(await src.syncForks(), true, 'se pregunta de nuevo sin esperar los 15 minutos');
+  assert.equal(forks().failed, true);
+  gh.override = (path) => (path.includes('/forks') ? { body: { message: 'otra cosa' } } : null);
+  await src.syncForks();
+  assert.equal(forks().failed, true, 'una respuesta que no es una lista tampoco es «sin forks»');
+  gh.override = null;
+  await src.syncForks();
+  assert.deepEqual([forks().failed, forks().total], [false, 1]);
+  src.lastPoll.forks = 1; // pasaron los 15 minutos
+  gh.override = (path) => (path.includes('/forks') ? { status: 500, body: {} } : null);
+  await src.syncForks();
+  assert.deepEqual([forks().failed, forks().total], [false, 1], 'con una lista de antes, sigue esa');
+});
+
 /* Líneas añadidas y borradas por semana: /stats/code_frequency, solo al abrir la salud, con ETag. */
 
 test('líneas por semana: una consulta al pedirlas (con ETag), el 202 queda «calculando» y se reintenta, el 204 queda vacío', async () => {

@@ -786,7 +786,7 @@
     const code = codeWeekly(data.codeFreq, now);
     return {
       deploys: { total: deploys.length, rows: deploys.slice(0, ROWS) },
-      forks: { total: forks.length, rows: forks.slice(0, ROWS) },
+      forks: { total: forks.length, rows: forks.slice(0, ROWS), failed: !!data.forksFailed && !forks.length }, // failed: la consulta falló y no hay una lista anterior
       stale: { total: stale.length, rows: stale.slice(0, ROWS) },
       prs: { total: prs.length, rows: prs.slice(0, ROWS) },
       prStates,

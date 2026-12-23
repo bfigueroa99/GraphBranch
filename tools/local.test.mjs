@@ -264,3 +264,17 @@ test('una carpeta recién creada, sin commits, se dice vacía; y un fallo del gi
   assert.ok(src.status.nextAt - Date.now() <= 4000, 'se mira tan seguido como cualquier carpeta');
   assert.equal(GB.U.statusKey({ state: 'error', error: src.toError({ message: 'fatal: bad object' }) }), 'status.errorGit');
 });
+
+test('abrir la salud de una carpeta no pregunta nada por la red: su nombre no sale del equipo (iteración 407)', async () => {
+  const dir = makeRepo();
+  commit(dir, 'a.txt', '1', 'uno');
+  const { src, ctx } = await open(dir);
+  const pedidas = [];
+  ctx.fetch = async (url) => (pedidas.push(String(url)), Promise.reject(new TypeError('Failed to fetch')));
+  await settle(src, true);
+  const deLaSalud = [...code('app.js').matchAll(/asked\.(sync\w+)\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.ok(deLaSalud.includes('syncForks') && deLaSalud.includes('syncCodeFrequency') && deLaSalud.length > 12, deLaSalud.join(' '));
+  for (const k of new Set(deLaSalud)) await src[k]?.(k === 'syncFirstCommits' || k === 'syncPrReviews' ? [1] : undefined).catch(() => {});
+  assert.deepEqual(pedidas, []);
+  assert.ok(!src.data.forksFailed, 'y no lo cuenta como un fallo');
+});

@@ -347,7 +347,7 @@
       this.data.wanted = { state: 'ok', path: 'issues', list: [['Offline mode', 128, 921, 140], ['Keyboard shortcuts for the board', 47, 744, 390], ['Export to CSV', 12, 868, 75]].map(([title, up, number, days]) => ({ number, title, up, created: Date.now() - days * 86400000 })) };
       this.data.starters = { state: 'ok', more: false, list: [['Document the new filters', 3], ['Typo in the welcome message', 11], ['Add an empty state to the search', 26]].map(([title, days], i) => ({ number: 940 - i * 7, title, created: Date.now() - days * 86400000 })) };
       // dos issues con sub-issues, como los daría la fuente de GitHub (ítem 314)
-      this.data.parents = { state: 'ok', more: false, list: [{ number: 921, title: 'Offline mode', total: 4, closed: 3 }, { number: 902, title: 'Accessibility review', total: 6, closed: 1 }] };
+      this.data.parents = { state: 'ok', more: false, about: { total: 8, bare: 2, kinds: 3, labels: [['bug', 4], ['good first issue', 3], ['docs', 1]] }, list: [{ number: 921, title: 'Offline mode', total: 4, closed: 3 }, { number: 902, title: 'Accessibility review', total: 6, closed: 1 }] };
       const subs = (from, titles, closed) => ({ state: 'ok', list: titles.map((title, i) => ({ number: from + i, title, closed: i >= titles.length - closed, repo: '' })) });
       this.data['subs:921'] = subs(922, ['Sync when the network is back', 'Cache the last graph', 'Offline banner', 'Service worker'], 3);
       this.data['subs:902'] = subs(903, ['Keyboard order in settings', 'Labels in the map', 'Contrast in dark mode', 'Focus after closing', 'Reduced motion', 'Alt text'], 1);

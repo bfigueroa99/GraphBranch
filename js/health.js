@@ -233,6 +233,19 @@
     return { state: 'ok', rows, total: d.list.length, more: d.more, url: url && (d.more || d.list.length > rows.length) ? `${url}/issues` : null };
   }
 
+  /** De qué hablan los issues abiertos (ítem 332): las LABELS_SHOWN etiquetas más usadas en los que trajo la consulta de arriba, cuántos
+      llevan cada una, qué parte son y su lista en GitHub; al final, los que no llevan ninguna. `more`: hay más issues que los mirados,
+      que son los movidos hace menos. Null sin consulta, con un fallo (ya lo dice la sección de sub-issues) o si nadie usa etiquetas. */
+  const LABELS_SHOWN = 6;
+  function labelsView({ parents: d, repo }) {
+    if (d?.state !== 'ok' || !d.about?.labels.length) return null;
+    const { total, bare, kinds, labels } = d.about;
+    const find = (q) => (repo?.url ? `${repo.url}/issues?q=${encodeURIComponent(`is:issue is:open ${q}`)}` : null);
+    const rows = labels.slice(0, LABELS_SHOWN).map(([name, n]) => ({ name, n, share: n / total, url: /["\\]/.test(name) ? null : find(`label:"${name}"`) }));
+    if (bare) rows.push({ name: null, n: bare, share: bare / total, url: find('no:label') });
+    return { total, more: d.more, rest: Math.max(0, kinds - LABELS_SHOWN), rows };
+  }
+
   /** Las visitas y los clones de los últimos 14 días y de dónde llegan (ítem 288): null sin consulta o sin permiso para leerlos;
       `{ state: 'error' }` si fallan las visitas; y si no, `views` y `clones` con su suma, los únicos y las cifras por día (del
       más viejo a hoy, en cero los días que GitHub no manda), y los 5 sitios de los que más llegan. Clones o sitios que
@@ -1036,6 +1049,7 @@
       languages: languagesView(data.languages), // de qué está hecho el repo: null sin consulta o sin código; un fallo, o cada lenguaje con su parte
       downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
       traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
+      labels: labelsView(data), // las etiquetas de los issues abiertos: null sin consulta o sin ninguna
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
       cache: cacheView(data.cache, data.repo?.url), // la caché de Actions: null sin consulta o sin ninguna
       waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna

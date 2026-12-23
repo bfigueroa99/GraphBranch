@@ -569,6 +569,22 @@
     }
   }
 
+  const CACHE_KEYS = 300; // cabezas
+  const CACHE_FILES = 150000; // archivos, entre todas: el árbol de un repo grande trae decenas de miles, y otro con cada push
+  /** Saca de `cache` las listas de archivos más viejas hasta que quepa. Queda siempre la de `keep` (la que se está mirando),
+      aunque sola pase del tope, y las que se están pidiendo. */
+  function trimFiles(cache, keep, maxKeys = CACHE_KEYS, maxFiles = CACHE_FILES) {
+    const sizeOf = (e) => e.data?.files?.length || 0;
+    let files = 0;
+    for (const e of cache.values()) files += sizeOf(e);
+    for (const [key, e] of cache) {
+      if (cache.size <= maxKeys && files <= maxFiles) return;
+      if (key === keep || e.state === 'loading') continue;
+      files -= sizeOf(e);
+      cache.delete(key);
+    }
+  }
+
   class Galaxy {
     constructor(g) {
       this.g = g;
@@ -2045,7 +2061,6 @@
       if (have && (have.state !== 'error' || now - have.at < RETRY_MS)) return;
       const entry = { state: 'loading', at: now };
       this.cache.set(key, entry);
-      if (this.cache.size > 300) this.cache.delete(this.cache.keys().next().value);
       this.renderCard();
       const gen = this.gen;
       Promise.resolve()
@@ -2060,6 +2075,12 @@
           entry.state = 'error';
           entry.err = err;
           entry.at = performance.now();
+        })
+        .then(() => {
+          if (gen !== this.gen) return;
+          trimFiles(this.cache, key); // también lo que falló cuenta
+          const held = new Set([...this.cache.values()].map((e) => e.data));
+          for (const [name, data] of this.lastData) if (name !== G.name && !held.has(data)) this.lastData.delete(name); // lo que se soltó, se suelta entero
         })
         .then(() => {
           if (gen !== this.gen || !this.on || this.focus?.name !== G.name || this.focus.sha !== G.sha) return;
@@ -2593,5 +2614,6 @@
     }
   }
 
+  Galaxy.trimFiles = trimFiles;
   GB.Galaxy = Galaxy;
 })(window.GB);

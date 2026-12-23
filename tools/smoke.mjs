@@ -5467,7 +5467,7 @@ function fakeCodeberg() {
     const sha = createHash('sha1').update(`cb:${++n}`).digest('hex');
     const parent = branches.get(branch);
     const date = new Date(Date.now() - 3600e3 + n * 1000).toISOString();
-    commits.set(sha, { sha, html_url: `${WEB}/commit/${sha}`, parents: parent ? [{ sha: parent }] : [], commit: { message: title, author: { name: 'Bea', date }, committer: { date } }, author: { login: 'bea', avatar_url: null } });
+    commits.set(sha, { sha, html_url: `${WEB}/commit/${sha}`, parents: parent ? [{ sha: parent }] : [], commit: { message: title, author: { name: 'Bea', date }, committer: { date }, verification: { verified: branch === 'main', reason: branch === 'main' ? 'Bea / 3AA5C34371567BD2' : 'gpg.error.no_gpg_keys_found', signature: 'x', payload: 'x' } }, author: { login: 'bea', avatar_url: null } });
     branches.set(branch, sha);
   };
   for (let i = 0; i < 4; i++) commit('main', `inicio ${i}`);
@@ -5529,6 +5529,13 @@ if (seccion('Codeberg'))
     if ((await label.textContent()) !== '#3') throw new Error(`la etiqueta dice ${await label.textContent()}`);
     const names = await page.$$eval('#graph .head', (hs) => hs.map((h) => h.getAttribute('aria-label')).join(' | '));
     if (!names.includes('feature/x') || !names.includes('main')) throw new Error(`ramas: ${names}`);
+  });
+
+  await step(page, 'la ficha de una rama de Codeberg dice la firma de su último commit, con el motivo de GitHub (ítem 247)', async () => {
+    const said = (await (await openBranchTip(page, '.tip-sig')).textContent()).trim();
+    if (!['✓ Firma verificada', '✗ Firma sin verificar (UNKNOWN_KEY)'].includes(said)) throw new Error(`dice «${said}»`);
+    if (cb.calls.some((c) => /verification=false/.test(c))) throw new Error('pidió los commits sin su firma');
+    await page.keyboard.press('Escape');
   });
 
   // ítem 217: Codeberg no da las revisiones de sus PRs, así que la salud no parte el tiempo de ciclo en etapas y lo dice

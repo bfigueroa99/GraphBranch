@@ -113,3 +113,17 @@ test('la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ni
     assert.notEqual(boton, estado, `${f}: el botón «${dict['follow.live']}» se llama como el estado de la conexión`);
   }
 });
+
+test('el reloj de un tablero no arma un formato de fecha nuevo cada segundo', () => {
+  let nuevos = 0;
+  const contado = (O) => new Proxy(O, { construct: (T, args) => (nuevos++, new T(...args)) });
+  const { i18n } = cargar({ Intl: { DateTimeFormat: contado(Intl.DateTimeFormat), NumberFormat: contado(Intl.NumberFormat), PluralRules: Intl.PluralRules, RelativeTimeFormat: Intl.RelativeTimeFormat, ListFormat: Intl.ListFormat } });
+  const t0 = new Date(2026, 0, 5, 10, 0, 0).getTime(); // un lunes
+  assert.match(i18n.fmtDayClock(t0), /^Mon 10:00:00/);
+  const antes = nuevos;
+  assert.ok(antes > 0, 'la cuenta mira lo que se usa');
+  for (let i = 1; i <= 60; i++) i18n.fmtDayClock(t0 + i * 1000);
+  assert.match(i18n.fmtDayClock(t0 + 61000), /10:01:01/);
+  assert.equal(nuevos, antes);
+  assert.equal(i18n.fmtPct(0.256), '26%');
+});

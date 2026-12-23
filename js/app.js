@@ -3173,8 +3173,7 @@
   let cortex = null; // la corteza 3D: una sola, sobrevive a que el tablero se rehaga (ver pushCortex)
   let swarmView = null; // lo último que se armó para ella: { model, text }, o null si no hay a quién mostrar
   const r2 = (x) => Math.round(x * 100) / 100;
-  const fmtPct = (x) => new Intl.NumberFormat(i18n.locale, { style: 'percent', maximumFractionDigits: 0 }).format(x);
-  const fmtClock = (ms) => new Intl.DateTimeFormat(i18n.locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(ms);
+  const { fmtPct, fmtClock } = i18n;
 
   /** Las partes del enjambre en el tablero: los indicadores, la corteza (con la ficha de quien está elegido), el ingreso
       de tareas, el hilo de un agente, el ritmo, las barras por agente y el log. Deja en `swarmView` lo que recibe la
@@ -3417,7 +3416,7 @@
     if (!agentsOn || !el.agentsClock) return;
     const put = () => {
       const now = Date.now();
-      el.agentsClock.textContent = `${new Intl.DateTimeFormat(i18n.locale, { weekday: 'short' }).format(now)} ${fmtClock(now)}`;
+      el.agentsClock.textContent = i18n.fmtDayClock(now);
       el.agentsClock.dateTime = new Date(now).toISOString();
     };
     put();

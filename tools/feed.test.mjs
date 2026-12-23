@@ -23,3 +23,20 @@ test('Feed.add deduplica eventos dentro de un mismo lote y respecto de los anter
   assert.deepEqual(Array.from(feed.items, (item) => item.id), ['b', 'a', 'old']);
   assert.deepEqual(alerts, [2, 2]);
 });
+
+test('el panel lee el sitio de Jira de cada repo una vez por dibujado, no una por elemento', () => {
+  const nodo = () => ({ children: [], hidden: false, textContent: '', firstChild: null, nextSibling: null, querySelector: () => null, insertBefore() {}, remove() {} });
+  const leidos = [];
+  const GB = { U: { fmtNum: String }, i18n: { t: (k) => k }, jira: { siteFor: (repo) => (leidos.push(repo), `https://${repo}.example`) } };
+  vm.runInNewContext(readFileSync(new URL('../js/feed.js', import.meta.url), 'utf8'), { window: { GB } });
+  const items = Array.from({ length: 40 }, (_, i) => ({ id: String(i), repo: i % 2 ? 'a' : 'b', kind: 'push', time: i }));
+  const hechos = [];
+  const feed = Object.assign(Object.create(GB.Feed.prototype), { items, els: new Map(), list: nodo(), empty: nodo(), countEl: nodo(), chipsEl: nodo(), filters: { has: () => true }, makeItem: (a, where) => (hechos.push([a.repo, where]), nodo()) });
+  feed.render();
+  assert.deepEqual(leidos, ['b', 'a']);
+  assert.equal(hechos.length, 40);
+  assert.ok(hechos.every(([repo, where]) => where === `https://${repo}.example`), 'cada fila, con el sitio de su repo');
+  feed.els.clear();
+  feed.render();
+  assert.equal(leidos.length, 4, 'otro dibujado los vuelve a leer: el sitio pudo cambiar');
+});

@@ -756,6 +756,8 @@ GB.i18n.define('ta', {
   'practice.ex16.goal': 'பிரிந்ததிலிருந்து main, feature இரண்டுமே login.js-ஐ மாற்றியுள்ளன. merge மூலம் feature-ஐ main-இல் இணைக்கவும்: git ஒரு முரண்பாட்டில் நிற்கும். status-ஐப் பாருங்கள் (login.js both modified எனக் காட்டப்படும்), add login.js மூலம் அதைத் தீர்ந்ததாகக் குறித்து, commit மூலம் இணைப்பை முடிக்கவும். குழம்பினால் merge --abort அதை ரத்து செய்யும்.',
   'practice.ex17.title': 'சோதனைகளை உடைத்த commit-ஐக் கண்டறிதல்',
   'practice.ex17.goal': 'main-இல் உள்ள ஏதோ ஒரு commit சோதனைகளை உடைத்துவிட்டது; npm test நீங்கள் இருக்கும் இடத்தில் அவை தோல்வியடைகின்றனவா என்பதை மட்டுமே சொல்லும். bisect மூலம் அதைக் கண்டறியுங்கள்: bisect start, bisect bad (இங்கே தோல்வி), bisect good HEAD~10 (அங்கே வெற்றி). git உங்களை நடுவே கொண்டு செல்லும்: ஒவ்வொரு நிறுத்தத்திலும் npm test-ஐ இயக்கி, காரணமான commit-ஐ அது சொல்லும் வரை bisect good அல்லது bisect bad எனக் குறிக்கவும். bisect reset மூலம் திரும்பவும்.',
+  'practice.ex18.title': 'ஒரு கிளை ஒரே commit-இல்: merge --squash',
+  'practice.ex18.goal': 'feature-இல் மூன்று சிறிய commit-கள் உள்ளன; main-இல் ஒன்று மட்டுமே வேண்டும். merge --squash feature மூலம் அதன் மாற்றங்களைக் கொண்டு வாருங்கள்: HEAD நகராது, எல்லாம் தயாராக இருக்கும். status மூலம் பார்த்து, commit -m "Add profile page" மூலம் சேமியுங்கள். வழக்கமான merge-உடன் ஒப்பிடுங்கள்: இந்த commit-க்கு ஒரே ஒரு பெற்றோர்; git-ஐப் பொறுத்தவரை feature இன்னும் இணைக்கப்படவில்லை (branch -d மறுக்கும்).',
   'practice.share': 'பயிற்சி இணைப்பை நகலெடு',
   'practice.link': 'பயிற்சி இணைப்பு',
   'practice.copied': 'இணைப்பு நகலெடுக்கப்பட்டது.',

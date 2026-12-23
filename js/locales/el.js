@@ -756,6 +756,8 @@ GB.i18n.define('el', {
   'practice.ex16.goal': 'Τα main και feature άλλαξαν και τα δύο το login.js από τότε που χώρισαν. Συγχώνευσε το feature στο main με merge: το git σταματά σε σύγκρουση. Δες το status (το login.js εμφανίζεται ως both modified), σήμανέ το ως επιλυμένο με add login.js και ολοκλήρωσε τη συγχώνευση με commit. Αν μπερδευτείς, το merge --abort την ακυρώνει.',
   'practice.ex17.title': 'Βρες το commit που χάλασε τα τεστ',
   'practice.ex17.goal': 'Κάποιο commit του main χάλασε τα τεστ και το npm test λέει μόνο αν αποτυγχάνουν εκεί που βρίσκεσαι. Βρες το με το bisect: bisect start, bisect bad (εδώ αποτυγχάνουν) και bisect good HEAD~10 (εκεί περνούσαν). Το git σε πηγαίνει στη μέση: σε κάθε στάση τρέξε npm test και σημείωσε bisect good ή bisect bad, ώσπου να κατονομάσει τον ένοχο. Γύρνα πίσω με bisect reset.',
+  'practice.ex18.title': 'Ένα branch σε ένα commit: merge --squash',
+  'practice.ex18.goal': 'Το feature έχει τρία μικρά commits και στο main θέλεις μόνο ένα. Φέρε τις αλλαγές του με merge --squash feature: το HEAD δεν μετακινείται και όλα μένουν έτοιμα. Δες το με status και αποθήκευσέ το με commit -m "Add profile page". Σύγκρινε με ένα κανονικό merge: το commit έχει έναν μόνο γονέα και, για το git, το feature δεν έχει συγχωνευτεί ακόμη (το branch -d αρνείται).',
   'practice.share': 'Αντιγραφή συνδέσμου άσκησης',
   'practice.link': 'Σύνδεσμος άσκησης',
   'practice.copied': 'Ο σύνδεσμος αντιγράφηκε.',

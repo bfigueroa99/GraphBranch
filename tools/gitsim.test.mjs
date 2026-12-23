@@ -432,6 +432,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['pull', 'fetch --prune', 'branch -d feature', 'push origin --delete experiment'],
     ['merge feature', 'status', 'add login.js', 'commit'],
     ['bisect start', 'bisect bad', 'bisect good HEAD~10', 'bisect good', 'bisect bad', 'bisect bad', 'bisect reset'],
+    ['merge --squash feature', 'status', 'commit -m "Add profile page"'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -1268,7 +1269,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('15')), { index: 14 });
   assert.deepEqual(plain(decodeExercise('16')), { index: 15 });
   assert.deepEqual(plain(decodeExercise('17')), { index: 16 });
-  for (const bad of ['0', '18', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('18')), { index: 17 });
+  for (const bad of ['0', '19', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -1595,6 +1597,127 @@ test('el ejercicio de abort no se resuelve con una fusión confirmada ni con una
   const b = start(i, NOW);
   run(b, 'merge feature');
   assert.equal(EXERCISES[i].done(b), false, 'fusionar de verdad no cuenta');
+});
+
+test('merge --squash (ítem 270): deja preparado lo de la rama sin mover HEAD, y el commit que sigue tiene un solo padre', () => {
+  // las líneas son las de git 2.43; `main` tiene un commit y `feature` dos más, uno borra lo que nació en el otro
+  const start270 = () => {
+    const r = new Repo({ now: NOW });
+    const git = (c) => {
+      const res = r.run(`git ${c}`);
+      return res.lines;
+    };
+    r.commit('Base');
+    git('checkout -b feature');
+    for (const c of ['touch --new p.js tmp.js', 'git add p.js tmp.js', 'git commit -m "Add profile page"', 'git rm tmp.js', 'touch base.js', 'git add base.js', 'git commit -m "Drop the scratch file"', 'git checkout main']) assert.ok(r.run(c).ok, c);
+    return { r, git, main: r.branches.get('main'), feature: r.branches.get('feature') };
+  };
+  {
+    // avance rápido: main podría moverse, pero --squash no la mueve
+    const { r, git, main, feature } = start270();
+    assert.deepEqual(plain(git('merge --squash feature')), [`Updating ${main.slice(0, 7)}..${feature.slice(0, 7)}`, 'Fast-forward', 'Squash commit -- not updating HEAD']);
+    assert.equal(r.headSha, main);
+    assert.equal(r.merging, null, 'no queda una fusión abierta');
+    assert.deepEqual(plain(git('status -s')), ['M  base.js', 'A  p.js'], 'lo que nació y se borró en la rama no llega');
+    assert.equal(git('merge --abort')[0], 'fatal: There is no merge to abort (MERGE_HEAD missing).');
+    // sin -m, el mensaje cuenta los commits de la rama
+    assert.match(git('commit')[0], /^\[main [0-9a-f]{7}\] Squashed commit of the following:$/);
+    const tip = r.commits.get(r.headSha);
+    assert.deepEqual(plain(tip.parents), [main]);
+    const [own, first] = r.log(feature);
+    assert.equal(tip.message, ['Squashed commit of the following:', '', `commit ${own}`, 'Author: You', '', '    Drop the scratch file', '', `commit ${first}`, 'Author: You', '', '    Add profile page'].join('\n').replaceAll('Author: You', `Author: ${tip.author.name}`));
+    // para git feature sigue sin fusionar: por eso branch -d se niega
+    assert.equal(r.isAncestor(feature, r.headSha), false);
+    assert.match(git('branch -d feature')[0], /not fully merged/);
+    assert.equal(r.squash, null);
+    assert.match(git('commit')[0], /Aborting commit due to empty commit message/, 'el mensaje vale una vez');
+  }
+  {
+    // cada una por su lado, con -m; undo repone el mensaje
+    const { r, git } = start270();
+    r.commit('Fix');
+    const before = r.headSha;
+    assert.deepEqual(plain(git('merge --squash feature')), ['Automatic merge went well; stopped before committing as requested', 'Squash commit -- not updating HEAD']);
+    assert.match(git('commit -m "Add profile page"')[0], /\] Add profile page$/);
+    assert.deepEqual(plain(r.commits.get(r.headSha).parents), [before]);
+    r.run('undo');
+    assert.equal(r.headSha, before);
+    assert.ok(r.squash);
+    git('stash list');
+    assert.ok(r.squash, 'mirar no lo olvida');
+    // tirar lo preparado o cambiar de rama olvida el mensaje
+    git('reset --hard');
+    assert.equal(r.squash, null);
+    git('merge --squash feature');
+    git('stash');
+    assert.equal(r.squash, null);
+    assert.equal(git('merge --squash main')[0], 'Already up to date. (nothing to squash)');
+    assert.equal(git('merge --squash --no-ff feature')[0], "fatal: options '--squash' and '--no-ff' cannot be used together");
+  }
+  {
+    // con un choque: no hay fusión abierta, solo el archivo por resolver
+    const { r, git } = start270();
+    r.run('touch p.js');
+    git('add p.js');
+    git('commit -m Mine');
+    const before = r.headSha;
+    assert.deepEqual(plain(git('merge --squash feature')), ['Auto-merging p.js', 'CONFLICT (content): Merge conflict in p.js', 'Squash commit -- not updating HEAD', 'Automatic merge failed; fix conflicts and then commit the result.']);
+    assert.deepEqual(plain(git('status')), ['On branch main', 'Changes to be committed:', '  (use "git restore --staged <file>..." to unstage)', '\tmodified:   base.js', 'Unmerged paths:', '  (use "git restore --staged <file>..." to unstage)', '  (use "git add <file>..." to mark resolution)', '\tboth modified:   p.js']);
+    assert.match(git('commit -m x')[0], /^error: Committing is not possible because you have unmerged files\.$/);
+    git('add p.js');
+    assert.match(git('commit -m Resolved')[0], /\] Resolved$/);
+    assert.deepEqual(plain(r.commits.get(r.headSha).parents), [before]);
+    assert.equal(r.conflictMerges, 0);
+  }
+  {
+    // con el choque sin resolver, ni --amend ni reset --soft pasan
+    const { r, git } = start270();
+    for (const c of ['touch p.js', 'git add p.js', 'git commit -m Mine', 'git merge --squash feature']) r.run(c);
+    assert.match(git('commit --amend')[0], /^error: Committing is not possible because you have unmerged files\.$/);
+    assert.equal(git('reset --soft HEAD~1')[0], 'fatal: Cannot do a soft reset in the middle of a merge.');
+    assert.deepEqual(plain(r.conflicts), ['p.js']);
+  }
+  // checkout, aunque se quede en el mismo commit, olvida el mensaje como switch
+  for (const c of ['checkout main', 'checkout -b otra', 'switch main']) {
+    const { r, git } = start270();
+    git('merge --squash feature');
+    assert.ok(r.run(c).ok, c);
+    assert.match(git('commit')[0], /Aborting commit due to empty commit message/, c);
+  }
+  {
+    // el mensaje de varias líneas sale en una donde git lo dice en una
+    const { r, git } = start270();
+    assert.equal(git('merge --squash -m x feature')[1], 'Fast-forward (no commit created; -m option ignored)');
+    git('commit');
+    const said = 'Squashed commit of the following:';
+    assert.equal(git('reset --hard HEAD')[0], `HEAD is now at ${r.headSha.slice(0, 7)} ${said}`);
+    assert.equal(git('reflog')[0], `${r.headSha.slice(0, 7)} HEAD@{0}: commit: ${said}`);
+    assert.equal(git('show --oneline -s').length, 1);
+    assert.deepEqual(plain(git('show').filter((l) => /commit [0-9a-f]{40}/.test(l)).map((l) => l.slice(0, 11))), [`commit ${r.headSha.slice(0, 4)}`, '    commit ', '    commit '], 'show sangra el mensaje');
+    git('revert HEAD');
+    assert.equal(r.commits.get(r.headSha).message, `Revert "${said}"`);
+  }
+  {
+    // no pisa un archivo sin seguir
+    const { r, git, main } = start270();
+    r.run('touch --new p.js');
+    assert.deepEqual(plain(git('merge --squash feature')), ['error: The following untracked working tree files would be overwritten by merge:', '\tp.js', 'Please move or remove them before you merge.', 'Aborting']);
+    assert.deepEqual([r.headSha, r.squash, r.staged.length], [main, null, 0]);
+  }
+});
+
+test('el ejercicio de merge --squash se resuelve también si se rehízo lo preparado, y no con media rama', () => {
+  const at = EXERCISES.findIndex((e) => e.id === 'squash');
+  const play = (...lines) => {
+    const r = start(at, NOW);
+    for (const c of lines) assert.ok(r.run(c).ok, c);
+    return EXERCISES[at].done(r);
+  };
+  assert.equal(play('merge --squash feature', 'stash', 'stash pop', 'add .', 'commit -m "Add profile page"'), true);
+  assert.equal(play('merge --squash feature', 'commit', 'branch -D feature'), true);
+  assert.equal(play('merge --squash feature'), false);
+  assert.equal(play('merge --squash feature~1', 'commit -m "Add profile page"'), false);
+  assert.equal(play('merge feature'), false);
 });
 
 test('cherry-pick --no-commit espera su commit y --abort lo cancela', () => {
@@ -2864,7 +2987,7 @@ test('una opción que la práctica no conoce se niega con el usage del comando y
     'checkout -f otra': "unknown switch `f'",
     'checkout -B otra': "unknown switch `B'",
     'switch -C otra': "unknown switch `C'",
-    'merge --squash otra': "unknown option `squash'",
+    'merge --quit': "unknown option `quit'",
     'rebase --onto main otra': "unknown option `onto'",
     'cherry-pick -x HEAD': "unknown switch `x'",
     'revert --zzz HEAD': "unknown option `zzz'",

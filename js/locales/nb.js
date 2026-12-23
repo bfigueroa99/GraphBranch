@@ -756,6 +756,8 @@ GB.i18n.define('nb', {
   'practice.ex16.goal': 'Både main og feature har endret login.js siden de skilte lag. Slå sammen feature inn i main med merge: git stopper på en konflikt. Se på status (login.js vises som both modified), merk den som løst med add login.js og fullfør sammenslåingen med commit. Går du deg vill, avbryter merge --abort den.',
   'practice.ex17.title': 'Finn commiten som ødela testene',
   'practice.ex17.goal': 'En commit i main ødela testene, og npm test sier bare om de feiler der du står. Finn den med bisect: bisect start, bisect bad (her feiler de) og bisect good HEAD~10 (der besto de). Git flytter deg til midten: kjør npm test ved hvert stopp og merk med bisect good eller bisect bad til den skyldige blir navngitt. Gå tilbake med bisect reset.',
+  'practice.ex18.title': 'En gren i én commit: merge --squash',
+  'practice.ex18.goal': 'feature har tre små commits, og du vil bare ha én på main. Hent endringene med merge --squash feature: HEAD flytter seg ikke, og alt ligger klart. Se på det med status, og lagre det med commit -m "Add profile page". Sammenlign med en vanlig merge: commiten har bare én forelder, og for git er feature fortsatt ikke flettet (branch -d nekter).',
   'practice.share': 'Kopier lenken til oppgaven',
   'practice.link': 'Oppgavelenke',
   'practice.copied': 'Lenken er kopiert.',

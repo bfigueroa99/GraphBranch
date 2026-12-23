@@ -772,6 +772,8 @@ GB.i18n.define('uk', {
   'practice.ex16.goal': 'І main, і feature змінили login.js відтоді, як розійшлися. Злийте feature в main командою merge: git зупиниться на конфлікті. Подивіться status (login.js показано як both modified), позначте його розв’язаним через add login.js і завершіть злиття командою commit. Якщо заплутаєтеся, merge --abort його скасує.',
   'practice.ex17.title': 'Знайти коміт, що зламав тести',
   'practice.ex17.goal': 'Якийсь коміт у main зламав тести, а npm test каже лише, чи падають вони там, де ви зараз. Знайдіть його за допомогою bisect: bisect start, bisect bad (тут падають) і bisect good HEAD~10 (там проходили). Git переносить вас на середину: на кожній зупинці запускайте npm test і позначайте bisect good або bisect bad, доки він не назве винуватця. Поверніться командою bisect reset.',
+  'practice.ex18.title': 'Уся гілка одним комітом: merge --squash',
+  'practice.ex18.goal': 'У feature три маленькі коміти, а в main потрібен лише один. Перенесіть її зміни командою merge --squash feature: HEAD не рухається, і все лишається підготовленим. Перегляньте через status і збережіть через commit -m "Add profile page". Порівняйте зі звичайним злиттям: коміт має одного предка, і для git гілку feature досі не злито (branch -d відмовляється).',
   'practice.share': 'Копіювати посилання на вправу',
   'practice.link': 'Посилання на вправу',
   'practice.copied': 'Посилання скопійовано.',

@@ -764,6 +764,8 @@ GB.i18n.define('ro', {
   'practice.ex16.goal': 'Atât main, cât și feature au modificat login.js de când s-au despărțit. Unește feature în main cu merge: git se oprește la un conflict. Uită-te la status (login.js apare ca both modified), marchează-l ca rezolvat cu add login.js și încheie unirea cu commit. Dacă te încurci, merge --abort o anulează.',
   'practice.ex17.title': 'Găsirea commitului care a stricat testele',
   'practice.ex17.goal': 'Un commit din main a stricat testele, iar npm test spune doar dacă eșuează acolo unde ești. Găsește-l cu bisect: bisect start, bisect bad (aici eșuează) și bisect good HEAD~10 (acolo treceau). Git te duce la mijloc: la fiecare oprire rulează npm test și marchează bisect good sau bisect bad până îl numește pe vinovat. Întoarce-te cu bisect reset.',
+  'practice.ex18.title': 'O ramură într-un singur commit: merge --squash',
+  'practice.ex18.goal': 'feature are trei commituri mici și pe main vrei doar unul. Adu-i modificările cu merge --squash feature: HEAD nu se mișcă și totul rămâne pregătit. Verifică cu status și salvează cu commit -m "Add profile page". Compară cu un merge obișnuit: commitul are un singur părinte și, pentru git, feature încă nu este îmbinată (branch -d refuză).',
   'practice.share': 'Copiază linkul exercițiului',
   'practice.link': 'Linkul exercițiului',
   'practice.copied': 'Link copiat.',

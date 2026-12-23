@@ -757,6 +757,8 @@ GB.i18n.define('th', {
   'practice.ex16.goal': 'ทั้ง main และ feature แก้ login.js ตั้งแต่แยกกัน รวม feature เข้า main ด้วย merge แล้ว git จะหยุดที่ conflict ดู status (login.js จะแสดงเป็น both modified) ทำเครื่องหมายว่าแก้แล้วด้วย add login.js และปิดการรวมด้วย commit ถ้าสับสน merge --abort จะยกเลิกให้',
   'practice.ex17.title': 'หา commit ที่ทำให้การทดสอบพัง',
   'practice.ex17.goal': 'มี commit หนึ่งใน main ทำให้การทดสอบพัง และ npm test บอกได้แค่ว่าการทดสอบไม่ผ่านตรงจุดที่คุณอยู่หรือไม่ หามันด้วย bisect: bisect start, bisect bad (ตรงนี้ไม่ผ่าน) และ bisect good HEAD~10 (ตรงนั้นเคยผ่าน) git จะพาคุณไปตรงกลาง ทุกครั้งที่หยุดให้รัน npm test แล้วทำเครื่องหมาย bisect good หรือ bisect bad จนกว่าจะบอกชื่อตัวต้นเหตุ กลับมาด้วย bisect reset',
+  'practice.ex18.title': 'ทั้งแบรนช์ใน commit เดียว: merge --squash',
+  'practice.ex18.goal': 'feature มี commit เล็ก ๆ สามอัน แต่คุณอยากได้แค่อันเดียวบน main นำการเปลี่ยนแปลงมาด้วย merge --squash feature: HEAD ไม่ขยับ และทุกอย่างถูกเตรียมไว้แล้ว ดูด้วย status แล้วบันทึกด้วย commit -m "Add profile page" ลองเทียบกับ merge ปกติ: commit นี้มีพ่อแม่เดียว และสำหรับ git feature ยังไม่ถูกรวม (branch -d จะปฏิเสธ)',
   'practice.share': 'คัดลอกลิงก์แบบฝึกหัด',
   'practice.link': 'ลิงก์แบบฝึกหัด',
   'practice.copied': 'คัดลอกลิงก์แล้ว',

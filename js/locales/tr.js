@@ -756,6 +756,8 @@ GB.i18n.define('tr', {
   'practice.ex16.goal': 'main ve feature ayrıldıklarından beri ikisi de login.js dosyasını değiştirdi. feature dalını merge ile main dalına birleştir: git bir çakışmada durur. status çıktısına bak (login.js both modified olarak görünür), add login.js ile çözüldü olarak işaretle ve birleştirmeyi commit ile bitir. Kafan karışırsa merge --abort onu iptal eder.',
   'practice.ex17.title': 'Testleri bozan commit’i bulma',
   'practice.ex17.goal': 'main’deki bir commit testleri bozdu ve npm test yalnızca bulunduğunuz yerde başarısız olup olmadıklarını söylüyor. Onu bisect ile bulun: bisect start, bisect bad (burada başarısızlar) ve bisect good HEAD~10 (orada geçiyorlardı). Git sizi ortaya götürür: her durakta npm test çalıştırın ve suçluyu söyleyene kadar bisect good veya bisect bad ile işaretleyin. bisect reset ile geri dönün.',
+  'practice.ex18.title': 'Bir dal tek commit\'te: merge --squash',
+  'practice.ex18.goal': 'feature\'da üç küçük commit var ve main\'de yalnızca bir tane istiyorsun. Değişikliklerini merge --squash feature ile getir: HEAD yerinden oynamaz ve her şey hazırlanmış olur. status ile bak, commit -m "Add profile page" ile kaydet. Normal bir merge ile karşılaştır: commit\'in tek bir ebeveyni vardır ve git\'e göre feature hâlâ birleştirilmemiştir (branch -d reddeder).',
   'practice.share': 'Alıştırma bağlantısını kopyala',
   'practice.link': 'Alıştırma bağlantısı',
   'practice.copied': 'Bağlantı kopyalandı.',

@@ -799,6 +799,8 @@ GB.i18n.define('fa', {
   'practice.ex16.goal': 'main و feature هر دو از زمان جدا شدن، login.js را تغییر داده‌اند. feature را با merge در main ادغام کنید: git در یک تعارض متوقف می‌شود. status را ببینید (login.js به‌صورت both modified نشان داده می‌شود)، آن را با add login.js حل‌شده علامت بزنید و ادغام را با commit تمام کنید. اگر سردرگم شدید، merge --abort آن را لغو می‌کند.',
   'practice.ex17.title': 'یافتن کامیتی که آزمون‌ها را خراب کرد',
   'practice.ex17.goal': 'یکی از کامیت‌های main آزمون‌ها را خراب کرده و npm test فقط می‌گوید در جایی که هستید شکست می‌خورند یا نه. با bisect پیدایش کنید: bisect start، سپس bisect bad (اینجا شکست می‌خورند) و bisect good HEAD~10 (آنجا موفق بودند). git شما را به میانه می‌برد: در هر توقف npm test را اجرا کنید و با bisect good یا bisect bad علامت بزنید تا مقصر را نام ببرد. با bisect reset برگردید.',
+  'practice.ex18.title': 'یک شاخه در یک commit: merge --squash',
+  'practice.ex18.goal': 'feature سه commit کوچک دارد و تو در main فقط یکی می‌خواهی. تغییراتش را با merge --squash feature بیاور: HEAD جابه‌جا نمی‌شود و همه‌چیز آماده می‌ماند. با status نگاهش کن و با commit -m "Add profile page" ذخیره‌اش کن. با یک ادغام معمولی مقایسه کن: این commit فقط یک والد دارد و از نظر git هنوز feature ادغام نشده است (branch -d نمی‌پذیرد).',
   'practice.share': 'کپی پیوند تمرین',
   'practice.link': 'پیوند تمرین',
   'practice.copied': 'پیوند کپی شد.',

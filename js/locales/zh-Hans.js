@@ -756,6 +756,8 @@ GB.i18n.define('zh-Hans', {
   'practice.ex16.goal': '自分开以来，main 和 feature 都改了 login.js。用 merge 把 feature 合并进 main：git 会停在一个冲突上。看看 status（login.js 显示为 both modified），用 add login.js 标记为已解决，再用 commit 完成合并。如果弄乱了，merge --abort 可以取消。',
   'practice.ex17.title': '找出弄坏测试的提交',
   'practice.ex17.goal': 'main 中的某个提交弄坏了测试,而 npm test 只告诉你在当前位置测试是否失败。用 bisect 找到它:bisect start、bisect bad(这里失败)和 bisect good HEAD~10(那里是通过的)。git 会把你带到中间:每停一次就运行 npm test,并用 bisect good 或 bisect bad 标记,直到它指出罪魁祸首。用 bisect reset 回来。',
+  'practice.ex18.title': '把整个分支变成一个提交：merge --squash',
+  'practice.ex18.goal': 'feature 上有三个小提交，而你只想在 main 上留一个。用 merge --squash feature 带入它的改动：HEAD 不动，所有内容都已暂存。用 status 查看，再用 commit -m "Add profile page" 保存。和普通合并比较一下：这个提交只有一个父提交，而且对 git 来说 feature 仍未合并（branch -d 会拒绝）。',
   'practice.share': '复制练习链接',
   'practice.link': '练习链接',
   'practice.copied': '链接已复制。',

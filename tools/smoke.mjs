@@ -3754,6 +3754,32 @@ if (seccion('Varios repos a la vez'))
     await lab.waitForFunction(() => document.querySelector('.pr-log')?.textContent.includes('Revert "Break checkout totals"'), null, { timeout: T(5000) });
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
+  await step(lab, 'el ejercicio de merge --squash: lo de la rama queda preparado sin mover el grafo, y un commit de un solo padre lo guarda', async () => {
+    await lab.goto(`${base}/index.html?lang=es&practice=18`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('merge --squash'), null, { timeout: T(5000) });
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('el ejercicio parte resuelto');
+    const run = async (cmd, sale) => {
+      await lab.fill('.pr-input', cmd);
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((s) => document.querySelector('.pr-log')?.textContent.includes(s), sale, { timeout: T(5000) });
+    };
+    const head = async () => {
+      const antes = await lab.evaluate(() => document.querySelector('.pr-log').textContent.length);
+      await lab.fill('.pr-input', 'log --oneline');
+      await lab.press('.pr-input', 'Enter');
+      await lab.waitForFunction((n) => document.querySelector('.pr-log').textContent.slice(n).includes('HEAD -> main'), antes, { timeout: T(5000) });
+      return lab.evaluate((n) => /([0-9a-f]{7}) \(HEAD -> main/.exec(document.querySelector('.pr-log').textContent.slice(n))[1], antes);
+    };
+    const antes = await head();
+    await run('merge --squash feature', 'Squash commit -- not updating HEAD');
+    await run('status', 'new file:   profile.js');
+    if ((await head()) !== antes) throw new Error('merge --squash movió HEAD');
+    if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('se resolvió sin el commit');
+    await run('commit -m "Add profile page"', '] Add profile page');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    await run('branch -d feature', 'not fully merged');
+  });
   await step(lab, 'el ejercicio de bisect: npm test dice si fallan, git salta a la mitad en el grafo y nombra al commit que rompió las pruebas', async () => {
     await lab.goto(`${base}/index.html?lang=es&practice=17`);
     await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });

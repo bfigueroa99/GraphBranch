@@ -855,6 +855,8 @@ GB.i18n.define('ar', {
   'practice.ex16.goal': 'غيّر كلٌّ من main وfeature الملف login.js منذ أن افترقا. ادمج feature في main باستخدام merge: سيتوقف git عند تعارض. انظر إلى status (يظهر login.js على أنه both modified)، وعلِّمه محلولًا باستخدام add login.js ثم أنهِ الدمج باستخدام commit. إذا تهت، فإن merge --abort يلغيه.',
   'practice.ex17.title': 'العثور على commit الذي كسر الاختبارات',
   'practice.ex17.goal': 'أحد commits في main كسر الاختبارات، وnpm test يقول فقط إن كانت تفشل حيث تقف. ابحث عنه باستخدام bisect: نفّذ bisect start ثم bisect bad (هنا تفشل) ثم bisect good HEAD~10 (هناك كانت تنجح). ينقلك git إلى المنتصف: في كل توقف شغّل npm test وعلِّمه بـ bisect good أو bisect bad حتى يسمّي المذنب. ثم عُد باستخدام bisect reset.',
+  'practice.ex18.title': 'فرع كامل في commit واحد: merge --squash',
+  'practice.ex18.goal': 'في feature ثلاثة commits صغيرة وتريد واحدًا فقط في main. اجلب تغييراته باستخدام merge --squash feature: لا يتحرك HEAD ويبقى كل شيء مجهزًا. راجعه بـ status واحفظه بـ commit -m "Add profile page". قارنه بدمج عادي: لهذا الـ commit أب واحد، وبالنسبة إلى git ما زال feature غير مدموج (يرفض branch -d حذفه).',
   'practice.share': 'نسخ رابط التمرين',
   'practice.link': 'رابط التمرين',
   'practice.copied': 'تم نسخ الرابط.',

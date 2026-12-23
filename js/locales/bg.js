@@ -756,6 +756,8 @@ GB.i18n.define('bg', {
   'practice.ex16.goal': 'main и feature промениха login.js, откакто се разделиха. Слей feature в main с merge: git спира при конфликт. Виж status (login.js се показва като both modified), отбележи го като разрешен с add login.js и завърши сливането с commit. Ако се объркаш, merge --abort го отменя.',
   'practice.ex17.title': 'Намиране на commit-а, който счупи тестовете',
   'practice.ex17.goal': 'Някой commit в main счупи тестовете, а npm test казва само дали се провалят там, където си. Намери го с bisect: bisect start, bisect bad (тук се провалят) и bisect good HEAD~10 (там минаваха). Git те отвежда по средата: на всяка спирка пусни npm test и отбележи с bisect good или bisect bad, докато назове виновника. Върни се с bisect reset.',
+  'practice.ex18.title': 'Един клон в един commit: merge --squash',
+  'practice.ex18.goal': 'feature има три малки commit-а, а в main искаш само един. Вземи промените му с merge --squash feature: HEAD не се мести и всичко остава подготвено. Прегледай го със status и го запази с commit -m "Add profile page". Сравни с обикновено сливане: commit-ът има един родител и за git feature още не е слят (branch -d отказва).',
   'practice.share': 'Копиране на връзката към упражнението',
   'practice.link': 'Връзка към упражнението',
   'practice.copied': 'Връзката е копирана.',

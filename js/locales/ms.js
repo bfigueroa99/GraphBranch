@@ -756,6 +756,8 @@ GB.i18n.define('ms', {
   'practice.ex16.goal': 'main dan feature kedua-duanya mengubah login.js sejak berpisah. Gabungkan feature ke dalam main dengan merge: git berhenti pada konflik. Lihat status (login.js dipaparkan sebagai both modified), tandakannya selesai dengan add login.js dan tamatkan penggabungan dengan commit. Jika keliru, merge --abort membatalkannya.',
   'practice.ex17.title': 'Mencari commit yang merosakkan ujian',
   'practice.ex17.goal': 'Ada commit dalam main yang merosakkan ujian, dan npm test hanya memberitahu sama ada ujian gagal di tempat anda berada. Cari dengan bisect: bisect start, bisect bad (di sini gagal) dan bisect good HEAD~10 (di sana lulus). Git membawa anda ke tengah: di setiap hentian jalankan npm test dan tandakan bisect good atau bisect bad sehingga puncanya dinamakan. Kembali dengan bisect reset.',
+  'practice.ex18.title': 'Satu branch dalam satu commit: merge --squash',
+  'practice.ex18.goal': 'feature ada tiga commit kecil dan anda mahu satu sahaja pada main. Bawa masuk perubahannya dengan merge --squash feature: HEAD tidak bergerak dan semuanya sudah disediakan. Lihat dengan status dan simpan dengan commit -m "Add profile page". Bandingkan dengan merge biasa: commit ini hanya ada satu induk dan, bagi git, feature masih belum digabungkan (branch -d menolak).',
   'practice.share': 'Salin pautan latihan',
   'practice.link': 'Pautan latihan',
   'practice.copied': 'Pautan disalin.',

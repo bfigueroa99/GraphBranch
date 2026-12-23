@@ -756,6 +756,8 @@ GB.i18n.define('ko', {
   'practice.ex16.goal': '갈라진 뒤로 main과 feature가 모두 login.js를 바꿨습니다. merge로 feature를 main에 병합하세요. git은 충돌에서 멈춥니다. status를 보고(login.js가 both modified로 나옵니다), add login.js로 해결됨으로 표시한 뒤 commit으로 병합을 마치세요. 헷갈리면 merge --abort로 취소할 수 있습니다.',
   'practice.ex17.title': '테스트를 깨뜨린 커밋 찾기',
   'practice.ex17.goal': 'main의 어떤 커밋이 테스트를 깨뜨렸고, npm test는 지금 있는 곳에서 실패하는지만 알려 줍니다. bisect로 찾아보세요. bisect start, bisect bad(여기서는 실패), bisect good HEAD~10(거기서는 통과)을 입력합니다. git이 중간 지점으로 옮겨 주면, 멈출 때마다 npm test를 실행하고 bisect good 또는 bisect bad로 표시하세요. 그러면 원인 커밋을 알려 줍니다. bisect reset으로 돌아옵니다.',
+  'practice.ex18.title': '브랜치를 커밋 하나로: merge --squash',
+  'practice.ex18.goal': 'feature에는 작은 커밋이 세 개 있지만 main에는 하나만 두고 싶습니다. merge --squash feature로 변경 사항을 가져오세요. HEAD는 움직이지 않고 모두 스테이지됩니다. status로 확인하고 commit -m "Add profile page"로 저장하세요. 일반 병합과 비교해 보세요. 이 커밋의 부모는 하나뿐이고, git에게 feature는 아직 병합되지 않은 브랜치입니다(branch -d가 거부합니다).',
   'practice.share': '연습 링크 복사',
   'practice.link': '연습 링크',
   'practice.copied': '링크를 복사했습니다.',

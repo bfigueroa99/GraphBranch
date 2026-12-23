@@ -756,6 +756,8 @@ GB.i18n.define('ca', {
   'practice.ex16.goal': 'main i feature han canviat login.js des que es van separar. Fusiona feature a main amb merge: git s’atura en un conflicte. Mira status (login.js surt com a both modified), marca’l com a resolt amb add login.js i tanca la fusió amb commit. Si t’embolics, merge --abort la cancel·la.',
   'practice.ex17.title': 'Trobar el commit que va trencar les proves',
   'practice.ex17.goal': 'Algun commit de main va trencar les proves, i npm test només diu si fallen on ets. Troba’l amb bisect: bisect start, bisect bad (aquí fallen) i bisect good HEAD~10 (allà passaven). Git et porta a la meitat: a cada parada executa npm test i marca bisect good o bisect bad fins que digui quin és el culpable. Torna amb bisect reset.',
+  'practice.ex18.title': 'Una branca en un sol commit: merge --squash',
+  'practice.ex18.goal': 'feature porta tres commits petits i en vols un de sol a main. Porta\'n els canvis amb merge --squash feature: HEAD no es mou i tot queda preparat. Mira-ho amb status i desa-ho amb commit -m "Add profile page". Compara-ho amb un merge normal: el commit té un sol pare i, per a git, feature continua sense fusionar (branch -d s\'hi nega).',
   'practice.share': 'Copia l\'enllaç de l\'exercici',
   'practice.link': 'Enllaç de l\'exercici',
   'practice.copied': 'Enllaç copiat.',

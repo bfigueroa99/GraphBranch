@@ -756,6 +756,8 @@ GB.i18n.define('sw', {
   'practice.ex16.goal': 'main na feature zote zimebadilisha login.js tangu zitengane. Unganisha feature ndani ya main kwa merge: git itasimama kwenye mgongano. Tazama status (login.js inaonekana kama both modified), iweke alama kuwa imetatuliwa kwa add login.js na umalize muungano kwa commit. Ukipotea, merge --abort inaughairi.',
   'practice.ex17.title': 'Tafuta commit iliyoharibu majaribio',
   'practice.ex17.goal': 'Kuna commit katika main iliyoharibu majaribio, na npm test inasema tu kama yanashindwa hapo ulipo. Itafute kwa bisect: bisect start, bisect bad (hapa yanashindwa) na bisect good HEAD~10 (kule yalifaulu). Git inakupeleka katikati: kila unaposimama endesha npm test na uweke alama kwa bisect good au bisect bad hadi iitaje commit yenye kosa. Rudi kwa bisect reset.',
+  'practice.ex18.title': 'Tawi zima katika commit moja: merge --squash',
+  'practice.ex18.goal': 'feature ina commit tatu ndogo na unataka moja tu kwenye main. Lete mabadiliko yake kwa merge --squash feature: HEAD haisogei na kila kitu kiko tayari. Kitazame kwa status na ukihifadhi kwa commit -m "Add profile page". Linganisha na merge ya kawaida: commit ina mzazi mmoja tu na, kwa git, feature bado haijaunganishwa (branch -d inakataa).',
   'practice.share': 'Nakili kiungo cha zoezi',
   'practice.link': 'Kiungo cha zoezi',
   'practice.copied': 'Kiungo kimenakiliwa.',

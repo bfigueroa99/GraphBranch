@@ -2913,6 +2913,7 @@
       `<section class="hl-sec" id="hl-cmp"><h3>${U.esc(t('cmp.title'))}</h3><p class="hl-none">${U.esc(t('cmp.help'))}</p><div class="sr-row"><select id="cmp-a" aria-label="${U.esc(t('cmp.a'))}"></select><select id="cmp-b" aria-label="${U.esc(t('cmp.b'))}"></select></div><button type="button" class="btn btn-ghost" id="cmp-go">${U.esc(t('cmp.go'))}</button><div id="cmp-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-digest"><h3>${U.esc(digestTitle())}</h3><p class="hl-none">${U.esc(t(digestDays === 7 ? 'digest.help' : 'digest.helpAny'))}</p><div class="sr-row"><select id="digest-days" aria-label="${U.esc(t('digest.span'))}">${DIGEST_SPANS.map((n) => `<option value="${n}"${n === digestDays ? ' selected' : ''}>${U.esc(i18n.fmtDays(n))}</option>`).join('')}</select></div><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(digestTitle())}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-notes"><h3>${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
+      standupHtml() +
       orgDigestHtml() +
       `<div class="hl-stats">${stat(t('health.merges7'), h.pace.merges7)}${stat(t('health.merges30'), h.pace.merges30)}${stat(t('health.releases30'), h.pace.releases30)}</div>`;
     $('#hl-tight-go')?.addEventListener('click', () => {
@@ -2969,6 +2970,7 @@
     setupCompare(data, kept);
     setupDigest(data, acts);
     setupNotes(data, acts);
+    setupStandup(data, acts);
     setupOrgDigest();
     el.healthBody.querySelectorAll('.hl-list').forEach((ul) =>
       ul.querySelectorAll('[data-go]').forEach((b) =>
@@ -3217,6 +3219,31 @@
     const label = (k) => t('notes.' + k);
     const labels = { head: label('head'), since: label('since'), noTag: label('noTag'), tagsOut: label('tagsOut'), prs: label('prs'), people: label('people'), breaking: label('breaking'), added: label('added'), changed: label('changed'), fixed: label('fixed'), other: label('other') }; // las secciones: ítem 257
     wireDigest('notes', GB.digest.toMarkdownNotes(n, repoName, labels, GB.i18n.fmtDate, t('health.none')), repoName, null, 'notas');
+  }
+
+  /** Qué hizo cada quien desde el último día hábil (ítem 309): del repo activo o, con varios abiertos, de todos. */
+  let standupAll = U.store.get('standup-all', false) === true;
+  const canStandupAll = () => !!active && !active.demo && realTabs().length > 1;
+  function standupHtml() {
+    const title = t('standup.title');
+    const opt = (v, text, on) => `<option value="${v}"${on ? ' selected' : ''}>${U.esc(text)}</option>`;
+    const pick = canStandupAll() ? `<div class="sr-row"><select id="standup-repos" aria-label="${U.esc(t('standup.repos'))}">${opt('one', nameOf(active), !standupAll)}${opt('all', t('all.prs.allRepos'), standupAll)}</select></div>` : '';
+    return `<section class="hl-sec" id="hl-standup"><h3>${U.esc(title)}</h3><p class="hl-none">${U.esc(t('standup.help'))}</p>${pick}<pre class="hl-digest" id="standup-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="standup-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="standup-save">${U.esc(t('digest.save'))}</button></div><div id="standup-out" role="status" aria-live="polite"></div></section>`;
+  }
+  function setupStandup(data, acts) {
+    const all = standupAll && canStandupAll();
+    const entries = all
+      ? realTabs().filter((x) => x.source.data.loaded).map((x, _, list) => ({ repo: list.some((y) => y !== x && nameOf(y) === nameOf(x)) ? savedName(x) : nameOf(x), data: x.source.view ? x.source.view() : x.source.data, acts: feed.items.filter((a) => a.repo === x.key) }))
+      : [{ repo: active?.demo ? 'demo' : active ? nameOf(active) : data.repo.name || '', data, acts }];
+    const name = all ? t('all.prs.allRepos') : entries[0].repo;
+    const labels = { title: t('standup.title'), short: t('digest.short'), opened: t('digest.opened'), merged: t('digest.merged'), reviewed: t('standup.reviewed') };
+    wireDigest('standup', GB.digest.toMarkdownStandup(GB.digest.standup(entries, Date.now(), GB.i18n.text), name, labels, GB.i18n.fmtDate, t('health.none')), all ? 'repos' : name, null, 'dia-habil');
+    $('#standup-repos')?.addEventListener('change', (e) => {
+      standupAll = e.target.value === 'all';
+      U.store.set('standup-all', standupAll);
+      renderHealth();
+      $('#standup-repos').focus();
+    });
   }
 
   /** El de toda la organización: los repos abiertos de la misma organización seguida, sin consultas nuevas. */

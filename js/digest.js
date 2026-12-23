@@ -288,6 +288,104 @@
     return { since, now, days, repos: rows.length, commits: sum((d) => d.commits), newcomers, mergers, openers, closers, merged: sum((d) => d.merged.total), opened: sum((d) => d.opened.total), closed: sum((d) => d.closed.total), dropped: sum((d) => d.dropped.total), releases: sum((d) => d.releases.total), newBranches: sum((d) => d.newBranches), rows: busy.slice(0, ORG_REPOS), hidden: Math.max(0, busy.length - ORG_REPOS) };
   }
 
+  /** Desde cuándo mira la reunión diaria (ítem 309): el comienzo del último día hábil antes de hoy, de lunes a viernes y en
+      la hora del equipo. Un martes, el lunes; un lunes (o un fin de semana), el viernes. Los feriados no se saben. */
+  function lastWorkday(now = Date.now()) {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    do d.setDate(d.getDate() - 1);
+    while (d.getDay() === 0 || d.getDay() === 6);
+    d.setHours(0, 0, 0, 0); // si la hora cambió en medio, puede haber quedado en la 1
+    return d.getTime();
+  }
+
+  /** Qué hizo cada quien desde el último día hábil (ítem 309), en uno o varios repos: `entries` como en computeOrg. Por
+      persona, sus commits (sin los de fusión; quien firma con otro también cuenta) y los PRs que abrió, fusionó o revisó
+      (contestar en el propio no es revisarlo), cada uno una vez. Una persona es su cuenta o, sin ella, su nombre; los bots
+      y los agentes no van a la reunión, pero sí quien firma con ellos. */
+  function standup(entries, now = Date.now(), text = (x) => x) {
+    const since = lastWorkday(now);
+    const recent = (time) => time >= since && time <= now;
+    const low = (x) => String(x ?? '').trim().toLowerCase();
+    const accounts = new Map(); // nombre -> cuenta, para quien a veces firma sin ella; null si dos cuentas se llaman igual
+    const known = (p) => {
+      if (!p?.login || !low(p.name) || low(p.name) === low(p.login)) return;
+      const had = accounts.get(low(p.name));
+      accounts.set(low(p.name), had === undefined || low(had) === low(p.login) ? p.login : null);
+    };
+    for (const { data, acts = [] } of entries) {
+      for (const c of data.commits.values()) known(c.author);
+      for (const p of data.pulls?.values() || []) known(p.user);
+      for (const a of acts) known(a.actor);
+    }
+    const people = new Map();
+    const nameOf = (p) => p?.login || (p?.name && accounts.get(low(p.name))) || p?.name || '';
+    const of = (p) => {
+      const name = String(nameOf(p));
+      if (!name || p.bot || /\[bot\]$/i.test(name) || GB.agents?.detectActor?.({ login: name }) || GB.agents?.detectActor?.(p)) return null;
+      const key = low(name);
+      if (!people.has(key)) people.set(key, { name, commits: [], opened: [], merged: [], reviewed: [] });
+      return people.get(key);
+    };
+    const seen = new Set(); // un commit que está en dos repos (un fork) cuenta una vez
+    let from = 0;
+    for (const [i, { repo, data, acts = [] }] of entries.entries()) {
+      from = Math.max(from, loadedFrom(data, since) || 0);
+      const onGitHub = /^https:\/\/github\.com\//i.test(data.repo?.url || '');
+      for (const c of data.commits.values()) {
+        const time = at(c.date);
+        if (!recent(time) || (c.parents?.length || 0) > 1 || seen.has(c.sha)) continue;
+        seen.add(c.sha);
+        const co = (GB.agents?.withOf(c) || []).map((p) => (onGitHub ? p : { name: p.name }));
+        for (const who of new Set([c.author, ...co].map(of))) who?.commits.push({ repo, sha: c.sha, title: String(c.message || '').split('\n')[0], url: c.url || null, time });
+      }
+      // de cada PR: su título (el detalle de una revisión es lo que escribió quien revisó) y quién lo abrió, la primera vez
+      const prs = new Map();
+      const pr = (n) => prs.get(n) || prs.set(n, {}).get(n);
+      for (const p of data.pulls?.values() || []) Object.assign(pr(p.number), { title: text(p.title), url: p.url || null, user: p.user, time: at(p.createdAt) || 0 });
+      for (const a of acts) {
+        if (a.number == null || !a.time || (a.kind !== 'pr-open' && a.kind !== 'pr-merge')) continue;
+        const x = pr(a.number);
+        x.title ||= text(a.detail) || text(a.title);
+        x.url ||= a.url || null;
+        if (a.kind === 'pr-merge' && a.author) Object.assign(x, { user: x.user || a.author, time: x.time || a.openedAt || 0 });
+        else if (a.kind === 'pr-open' && !data.pulls?.has(a.number) && !(x.time <= a.time && x.user)) Object.assign(x, { user: a.actor, time: a.time }); // reabrirlo no es abrirlo
+      }
+      const add = (list, number, time, url) => list.some((r) => r.i === i && r.number === number) || list.push({ i, repo, number, title: pr(number).title || '', url: url || pr(number).url || null, time });
+      for (const [n, x] of prs) if (recent(x.time)) {
+        const who = of(x.user);
+        if (who) add(who.opened, n, x.time);
+      }
+      for (const a of acts) {
+        if (!a.time || !recent(a.time) || a.number == null) continue;
+        const merge = a.kind === 'pr-merge';
+        if (!merge && (a.request || !['review', 'review-ok', 'review-changes'].includes(a.kind) || low(nameOf(a.actor)) === low(nameOf(pr(a.number).user)))) continue;
+        const who = of(merge && 'mergedBy' in a ? a.mergedBy : a.actor);
+        if (who) add(merge ? who.merged : who.reviewed, a.number, a.time, a.url);
+      }
+    }
+    const size = (p) => p.commits.length + p.opened.length + p.merged.length + p.reviewed.length;
+    const rows = [...people.values()].filter(size).sort((a, b) => size(b) - size(a) || (low(a.name) < low(b.name) ? -1 : 1));
+    for (const p of rows) for (const list of [p.commits, p.opened, p.merged, p.reviewed]) list.sort((a, b) => b.time - a.time);
+    return { since, now, from: from || null, repos: entries.length, people: rows };
+  }
+
+  /** Markdown de la reunión diaria: una sección por persona. `t`: { title, short, opened, merged, reviewed }. */
+  function toMarkdownStandup(s, name, t, fmtDate = (ms) => new Date(ms).toISOString().slice(0, 10), none = '—') {
+    const quiet = (x) => md(x).replace(/@/g, '@\u200b'); // pegado en un issue o en el chat del equipo, no avisa a nadie
+    const link = (r, label) => (r.url && /^https?:\/\//.test(r.url) ? `[${label}](${r.url.replace(/[()\s]/g, encodeURIComponent)})` : label);
+    const where = (r) => (s.repos > 1 ? `${quiet(r.repo)}: ` : '');
+    const cap = (list, f, more = '') => [...list.slice(0, LIST).map(f), ...(list.length > LIST ? [`${more}… +${list.length - LIST}`] : [])];
+    const out = [`# ${quiet(`${t.title} · ${name}`)}`, '', `${fmtDate(s.since)} – ${fmtDate(s.now)}`];
+    if (s.from) out.push('', `> ${t.short.replace('{date}', fmtDate(s.from))}`);
+    if (!s.people.length) out.push('', none);
+    for (const p of s.people) {
+      out.push('', `## ${quiet(p.name)}`, '', ...cap(p.commits, (c) => `- ${where(c)}${link(c, c.sha.slice(0, 7))} ${quiet(c.title)}`.trimEnd(), '- '));
+      for (const k of ['opened', 'merged', 'reviewed']) if (p[k].length) out.push(`- ${t[k]}: ${cap(p[k], (r) => `${where(r)}${link(r, `#${r.number}${r.title ? ` ${quiet(r.title)}` : ''}`)}`).join(', ')}`);
+    }
+    return out.join('\n') + '\n';
+  }
+
   /** La lista corta de una sección por repo: sus filas y, si la semana trae más, cuántas faltan. */
   const shortList = (sec, f) => sec.rows.map(f).join(', ') + (sec.total > sec.rows.length ? ` … +${sec.total - sec.rows.length}` : '');
 
@@ -669,5 +767,5 @@
     return out.join('\n') + '\n';
   }
 
-  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, toMarkdownNotes, conventional };
+  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, lastWorkday, standup, toMarkdownStandup, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, toMarkdownNotes, conventional };
 })(window.GB);

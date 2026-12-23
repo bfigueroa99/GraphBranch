@@ -2744,6 +2744,9 @@
     return `<section class="hl-sec" id="hl-community"><h3>${U.esc(t('health.community'))}</h3>${body}</section>`;
   }
 
+  /** Lo que se cerró de un hito, sobre el total. */
+  const milestoneProgress = (r) => (r.total ? t('health.milestoneProgress', { closed: U.fmtNum(r.closed), total: U.fmtNum(r.total), pct: U.fmtNum(r.pct) }) : t('health.milestoneEmpty'));
+
   /** Los hitos abiertos de GitHub (ítem 236): hasta 10, el de fecha más cercana primero, cada uno con su avance (issues
       cerrados sobre el total), su fecha y, si ya pasó, «venció»; cada fila lleva a la página del hito, salvo en la demo.
       Con un fallo, lo dice; sin consulta o sin hitos, no sale. El título lo escribió alguien: va como texto. */
@@ -2752,14 +2755,14 @@
     if (m.state !== 'ok') return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))}</h3><p class="hl-none" id="hl-milestones-error">${U.esc(t('health.milestonesError'))}</p></section>`;
     const rows = m.rows
       .map((r) => {
-        const progress = r.total ? t('health.milestoneProgress', { closed: U.fmtNum(r.closed), total: U.fmtNum(r.total), pct: U.fmtNum(r.pct) }) : t('health.milestoneEmpty');
-        const when = r.due ? t(r.overdue ? 'health.milestoneOverdue' : 'health.milestoneDue', { date: U.fmtDate(r.due) }) : t('health.milestoneNoDue');
+        const progress = milestoneProgress(r);
+        const when = r.due ? t(r.overdue ? 'health.milestoneOverdue' : 'health.milestoneDue', { date: i18n.fmtDayUTC(r.due) }) : t('health.milestoneNoDue') /* en UTC, como lo cuenta GitHub: el mismo día que lleva el .ics */;
         const body = `<span class="hl-main">${U.esc(r.title)}</span><span class="hl-aside">${U.esc(progress)} · <span class="${r.overdue ? 'hl-overdue' : 'hl-due'}">${U.esc(when)}</span></span>`;
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
       })
       .join('');
     const tail = m.more || m.hidden ? t(m.more ? 'health.milestonesMany' : 'health.milestonesMore', { n: U.fmtNum(m.rows.length + m.hidden), shown: U.fmtNum(m.rows.length) }) : '';
-    return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}</section>`;
+    return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}${m.rows.some((r) => r.due) ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-milestones-ics">${U.esc(t('health.milestonesIcs'))}</button></div><div id="hl-milestones-out" role="status" aria-live="polite"></div>` : ''}</section>`;
   }
 
   /** Las discusiones de GitHub sin respuesta (ítem 238): cuántas hay y las más viejas, cada una con su categoría y hace
@@ -2896,6 +2899,14 @@
       U.store.set('digest-days', digestDays);
       renderHealth();
       $('#digest-days').focus();
+    });
+    // los hitos con fecha que muestra la salud, en un .ics (js/ics.js): sin consultas
+    $('#hl-milestones-ics')?.addEventListener('click', () => {
+      const repo = nameOf(active);
+      const { text, count } = GB.ics.milestones(h.milestones.rows, { repo, note: milestoneProgress });
+      const file = GB.snapshot.fileName(active.demo ? 'demo' : repo, { ext: 'ics', kind: 'hitos' });
+      GB.snapshot.download(new Blob([text], { type: 'text/calendar;charset=utf-8' }), file);
+      $('#hl-milestones-out').textContent = t('health.milestonesIcsDone', { n: U.fmtNum(count), file });
     });
     $('#hl-forks-stars')?.addEventListener('change', (e) => {
       forksByStars = e.target.checked;

@@ -60,6 +60,9 @@ test('Guardar imagen deja un PNG en la carpeta de descargas, sin pisar el anteri
   await page.click('#textview-csv');
   await expect(page.locator('#textview-csv-note')).toContainText('graphbranch-demo-commits-');
   await expect.poll(() => readdirSync(dir).filter((f) => /^graphbranch-demo-commits-.*\.csv$/.test(f)).length, { timeout: 10_000 }).toBe(1);
+  // y lo demás que la página guarda como texto: un calendario, un informe y un estado
+  for (const ext of ['html', 'ics', 'md', 'json']) await page.evaluate((e) => GB.snapshot.download(new Blob(['x']), `prueba.${e}`), ext);
+  await expect.poll(() => readdirSync(dir).filter((f) => f.startsWith('prueba.')).sort(), { timeout: 10_000 }).toEqual(['prueba.ics', 'prueba.json', 'prueba.md']); // el .html, pedido primero, no
   expect(page.url()).toMatch(/^app:\/\/graphbranch\//); // la ventana no navegó al blob
   await app.close();
 });

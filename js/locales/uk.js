@@ -703,6 +703,8 @@ GB.i18n.define('uk', {
   'health.milestonesMore': 'На GitHub відкритих віх: {n}; тут {shown} з найближчим терміном.',
   'health.milestonesMany': 'На GitHub відкритих віх більше {n}; тут {shown} з найближчим терміном.',
   'health.milestonesError': 'Не вдалося отримати віхи. Спробуємо знову, коли ви наступного разу відкриєте цю панель.',
+  'health.milestonesIcs': 'Зберегти дати в календар (.ics)',
+  'health.milestonesIcsDone': 'Збережені віхи ({n}): {file}',
   'health.discussions': 'Обговорення без відповіді',
   'health.discussionsOldest': 'Це {shown} найстаріших.',
   'health.discussionsZero': 'Жодне обговорення-питання не чекає на відповідь.',

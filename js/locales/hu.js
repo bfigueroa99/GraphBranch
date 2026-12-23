@@ -687,6 +687,8 @@ GB.i18n.define('hu', {
   'health.milestonesMore': 'A GitHubon {n} nyitott van: itt a {shown} legközelebbi határidejű.',
   'health.milestonesMany': 'A GitHubon több mint {n} nyitott van: itt a {shown} legközelebbi határidejű.',
   'health.milestonesError': 'Nem sikerült beolvasni a mérföldköveket. A panel következő megnyitásakor újra próbálkozik.',
+  'health.milestonesIcs': 'Dátumok mentése naptárba (.ics)',
+  'health.milestonesIcsDone': 'Mentett mérföldkövek ({n}): {file}',
   'health.discussions': 'Megválaszolatlan beszélgetések',
   'health.discussionsOldest': 'Ezek a(z) {shown} legrégebbiek.',
   'health.discussionsZero': 'Egyetlen kérdés-beszélgetés sem vár válaszra.',

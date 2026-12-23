@@ -730,6 +730,8 @@ GB.i18n.define('fa', {
   'health.milestonesMore': 'در GitHub {n} مورد باز است: این‌ها {shown} مورد با نزدیک‌ترین سررسیدند.',
   'health.milestonesMany': 'در GitHub بیش از {n} مورد باز است: این‌ها {shown} مورد با نزدیک‌ترین سررسیدند.',
   'health.milestonesError': 'نقاط عطف خوانده نشد. دفعهٔ بعد که این پنل را باز کنید دوباره تلاش می‌شود.',
+  'health.milestonesIcs': 'ذخیرهٔ تاریخ‌ها در تقویم (.ics)',
+  'health.milestonesIcsDone': 'نقاط عطف ذخیره‌شده ({n}): {file}',
   'health.discussions': 'بحث‌های بی‌پاسخ',
   'health.discussionsOldest': 'این‌ها {shown} مورد قدیمی‌ترند.',
   'health.discussionsZero': 'هیچ بحث پرسشی منتظر پاسخ نیست.',

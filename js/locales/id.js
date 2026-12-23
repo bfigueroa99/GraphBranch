@@ -687,6 +687,8 @@ GB.i18n.define('id', {
   'health.milestonesMore': 'Di GitHub ada {n} yang terbuka: ini {shown} dengan tenggat terdekat.',
   'health.milestonesMany': 'Di GitHub ada lebih dari {n} yang terbuka: ini {shown} dengan tenggat terdekat.',
   'health.milestonesError': 'Milestone tidak dapat dibaca. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
+  'health.milestonesIcs': 'Simpan tanggal ke kalender (.ics)',
+  'health.milestonesIcsDone': 'Milestone tersimpan ({n}): {file}',
   'health.discussions': 'Diskusi tanpa jawaban',
   'health.discussionsOldest': 'Ini {shown} yang paling lama.',
   'health.discussionsZero': 'Tidak ada diskusi pertanyaan yang menunggu jawaban.',

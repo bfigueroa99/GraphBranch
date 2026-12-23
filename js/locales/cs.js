@@ -698,6 +698,8 @@ GB.i18n.define('cs', {
   'health.milestonesMore': 'Na GitHubu je otevřených {n}: zde je {shown} s nejbližším termínem.',
   'health.milestonesMany': 'Na GitHubu je otevřených více než {n}: zde je {shown} s nejbližším termínem.',
   'health.milestonesError': 'Milníky se nepodařilo načíst. Zkusí se to znovu, až příště otevřete tento panel.',
+  'health.milestonesIcs': 'Uložit data do kalendáře (.ics)',
+  'health.milestonesIcsDone': 'Uložené milníky ({n}): {file}',
   'health.discussions': 'Diskuse bez odpovědi',
   'health.discussionsOldest': 'Toto je {shown} nejstarších.',
   'health.discussionsZero': 'Žádná diskuse s otázkou nečeká na odpověď.',

@@ -687,6 +687,8 @@ GB.i18n.define('ca', {
   'health.milestonesMore': "A GitHub n'hi ha {n} d'obertes: aquí hi ha les {shown} de data més propera.",
   'health.milestonesMany': "A GitHub n'hi ha més de {n} d'obertes: aquí hi ha les {shown} de data més propera.",
   'health.milestonesError': "No s'han pogut llegir les fites. Es torna a provar la propera vegada que obris aquest tauler.",
+  'health.milestonesIcs': 'Desa les dates en un calendari (.ics)',
+  'health.milestonesIcsDone': 'Fites desades ({n}): {file}',
   'health.discussions': 'Discussions sense resposta',
   'health.discussionsOldest': 'Aquí hi ha les {shown} més antigues.',
   'health.discussionsZero': 'Cap discussió de preguntes espera resposta.',

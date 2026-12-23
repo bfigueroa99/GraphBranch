@@ -8552,7 +8552,7 @@ if (seccion('Salud del repo directa (?health=1)'))
   });
   await step(page, 'a 320 px el panel de salud no se desborda hacia el lado (en español y en tamil)', async () => {
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const lang of ['es', 'ta']) {
+    for (const lang of ['es', 'ta', 'de']) {
       await page.goto(`${base}/index.html?lang=${lang}&health=1`);
       await loaded(page);
       await page.waitForSelector('#health[open]', { timeout: T(5000) });
@@ -8933,6 +8933,12 @@ if (seccion('Hitos de GitHub en la salud'))
     if (JSON.stringify(got.map((r) => [r.title, r.overdue])) !== JSON.stringify([['<img src=x onerror="document.body.dataset.pwned=1">', true], ['Próximo', false], ['Sin fecha', false]])) throw new Error(`el orden o la marca: ${JSON.stringify(got)}`);
     if (got[0].href !== 'https://github.com/o/m/milestone/2' || !/^3 de 4 cerrados \(75 %\)/.test(got[0].aside)) throw new Error(`la fila del vencido: ${JSON.stringify(got[0])}`);
     await page.waitForSelector('#hl-starters .hl-row', { timeout: T(5000) });
+    // las fechas en un calendario (ítem 293): los dos con fecha, sin otra consulta
+    const [bajada] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-milestones-ics')]);
+    const ics = readFileSync(await bajada.path(), 'utf8');
+    const dia = (ms) => new Date(ms).toISOString().slice(0, 10).replaceAll('-', '');
+    if (!/^graphbranch-o-m-hitos-.*\.ics$/.test(bajada.suggestedFilename()) || ics.match(/BEGIN:VEVENT/g)?.length !== 2 || !ics.includes(`DTSTART;VALUE=DATE:${dia(now + 9 * 864e5)}`) || !ics.includes('URL:https://github.com/o/m/milestone/3')) throw new Error(`el calendario ${bajada.suggestedFilename()}: ${ics}`);
+    if (!/^Hitos guardados \(2\): /.test(await page.$eval('#hl-milestones-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, '')))) throw new Error('no dice qué guardó');
     const starters = await page.$$eval('#hl-starters a.hl-row', (els) => els.map((e) => [e.querySelector('.hl-main').textContent, e.getAttribute('href')]));
     if (starters.length !== 9 || starters[0][1] !== 'https://github.com/o/m/issues/30' || !starters[0][0].startsWith('<img') || starters[8][1] !== 'https://github.com/o/m/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22') throw new Error(`los issues para empezar (ítem 272): ${JSON.stringify(starters)}`);
     await page.waitForSelector('#hl-downloads .hl-row', { timeout: T(5000) });
@@ -9744,7 +9750,7 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
     const back = page.url();
     await page.setViewportSize({ width: 320, height: 640 });
     try {
-      for (const lang of ['es', 'ta']) {
+      for (const lang of ['es', 'ta', 'de']) {
         await page.goto(`${base}/index.html?lang=${lang}&agents=1`);
         await loaded(page);
         await page.waitForSelector('#agents:not([hidden]) #sw-kpis', { timeout: T(5000) });

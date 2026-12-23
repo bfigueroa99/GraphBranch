@@ -687,6 +687,8 @@ GB.i18n.define('ja', {
   'health.milestonesMore': 'GitHub には未完了が {n} 件あります。ここには期限が近い {shown} 件を表示しています。',
   'health.milestonesMany': 'GitHub には未完了が {n} 件以上あります。ここには期限が近い {shown} 件を表示しています。',
   'health.milestonesError': 'マイルストーンを読み込めませんでした。次にこのパネルを開いたときに再試行します。',
+  'health.milestonesIcs': '期日をカレンダーに保存 (.ics)',
+  'health.milestonesIcsDone': '保存したマイルストーン ({n}): {file}',
   'health.discussions': '未回答のディスカッション',
   'health.discussionsOldest': '古い順に {shown} 件です。',
   'health.discussionsZero': '回答を待っている質問のディスカッションはありません。',

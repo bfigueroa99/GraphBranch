@@ -58,16 +58,17 @@
 
     const voice = () => pick(o.synth.getVoices(), o.lang(), o.region?.());
 
-    function next() {
+    /** `later`: sigue con lo que se juntó mientras hablaba; si entretanto empezaron las horas sin avisos, eso ya no se dice. */
+    function next(later = false) {
       clearTimeout(timer);
       current = null;
       const v = waiting.length ? voice() : null;
-      if (!v) return void (waiting = []);
+      if (!v || (later && o.quiet?.())) return void (waiting = []);
       const lines = waiting.splice(0).sort((a, b) => (b.rank || 0) - (a.rank || 0)); // lo grave primero: si son muchos, no queda en «N más»
       const u = new o.Utterance(batch(lines.map((l) => l.text), o.more).join('. '));
       u.voice = v;
       u.lang = v.lang;
-      const done = () => current === u && next();
+      const done = () => current === u && next(true);
       u.onend = u.onerror = done;
       current = u;
       const watch = (left) => {

@@ -277,6 +277,21 @@
       .sort((a, b) => (b.time || 0) - (a.time || 0)); // GitHub ordena por la fecha del commit, no por la de publicación
     return { state: 'ok', list };
   };
+  /** Visitas o clones de los últimos 14 días (ítem 288): `/traffic/views` o `/traffic/clones` como `{ state: 'ok', count,
+      uniques, days: [{ day, n }] }` (el día, su medianoche UTC; GitHub no manda los días sin nada), o null si no se entiende. */
+  const TRAFFIC_DAYS = 15; // 14 días, más el de hoy a medias
+  const trafficCount = (x) => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
+  const trafficOf = (key) => (body) => {
+    if (!body || !Array.isArray(body[key])) return null;
+    const days = body[key].slice(0, TRAFFIC_DAYS).map((d) => ({ day: Date.parse(d?.timestamp), n: trafficCount(d?.count) })).filter((d) => d.day);
+    return { state: 'ok', count: trafficCount(body.count), uniques: trafficCount(body.uniques), days };
+  };
+  /** De dónde llegan las visitas: `/traffic/popular/referrers`, hasta 10, el de más visitas primero. */
+  const referrersOf = (body) => {
+    if (!Array.isArray(body)) return null;
+    const list = body.slice(0, 10).filter((r) => typeof r?.referrer === 'string' && r.referrer);
+    return { state: 'ok', list: list.map((r) => ({ name: U.truncate(r.referrer, 80), count: trafficCount(r.count), uniques: trafficCount(r.uniques) })) };
+  };
   /** Discusiones de GitHub sin respuesta (ítem 238): una página de `repository.discussions(answered: false)` por GraphQL, de
       la más vieja a la más nueva. La salud muestra hasta DISCUSSIONS_SHOWN. */
   const DISCUSSIONS_PAGE = 100; // el máximo de GraphQL: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -1277,6 +1292,17 @@
     syncDownloads() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
       return this.askForHealth('downloads', `/releases?per_page=${DOWNLOADS_PAGE}`, downloadsOf);
+    }
+
+    /** Las visitas, los clones y de dónde llegan (ítem 288, `data.views`, `data.clones` y `data.referrers`), al abrir la salud.
+        Solo de GitHub y con token: los ve quien puede escribir en el repo. Primero las visitas: si el token no puede leerlas,
+        lo demás no se pide. */
+    async syncTraffic() {
+      if ((this.host && this.host !== 'github') || !this.token) return false;
+      const ran = await this.askForHealth('views', '/traffic/views', trafficOf('views'));
+      if (this.data.views?.state !== 'ok') return ran;
+      const rest = await Promise.all([this.askForHealth('clones', '/traffic/clones', trafficOf('clones')), this.askForHealth('referrers', '/traffic/popular/referrers', referrersOf)]);
+      return ran || rest.some(Boolean);
     }
 
     /** Las discusiones sin respuesta del repo (ítem 238, `data.discussions`): una consulta por GraphQL (las discusiones con

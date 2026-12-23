@@ -134,6 +134,28 @@
     return { state: 'ok', rows, total: d.list.length, more: d.more, url };
   }
 
+  /** Las visitas y los clones de los últimos 14 días y de dónde llegan (ítem 288): null sin consulta o sin permiso para leerlos;
+      `{ state: 'error' }` si fallan las visitas; y si no, `views` y `clones` con su suma, los únicos y las cifras por día (del
+      más viejo a hoy, en cero los días que GitHub no manda), y los 5 sitios de los que más llegan. Clones o sitios que
+      fallan quedan en null y no se muestran. */
+  const TRAFFIC_FROM = 5;
+  const DAY_MS = 86400000;
+  function trafficView({ views, clones, referrers }, now) {
+    if (!views || views.state === 'none') return null;
+    if (views.state !== 'ok') return { state: 'error' };
+    const today = Math.floor(now / DAY_MS) * DAY_MS;
+    const first = Math.min(...[views, clones].flatMap((x) => (x?.state === 'ok' ? x.days.map((d) => d.day) : [])), today - 13 * DAY_MS);
+    const start = Math.max(first, today - 14 * DAY_MS); // la ventana de GitHub puede empezar un día antes; los dos, con los mismos días
+    const side = (x) => {
+      if (x?.state !== 'ok') return null;
+      const by = new Map(x.days.map((d) => [d.day, d.n]));
+      const days = [];
+      for (let day = start; day <= today; day += DAY_MS) days.push({ day, n: by.get(day) || 0 });
+      return { count: x.count, uniques: x.uniques, days };
+    };
+    return { state: 'ok', views: side(views), clones: side(clones), from: referrers?.state === 'ok' ? referrers.list.slice(0, TRAFFIC_FROM) : [] };
+  }
+
   /** Las descargas de los últimos releases (`data.downloads`, ítem 281): null sin consulta o sin releases con archivos;
       `{ state: 'error' }` con un fallo; y si no, cada release con las suyas y su enlace (en la demo no hay), y la suma. */
   function downloadsView(d, repoUrl) {
@@ -777,6 +799,7 @@
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
       languages: languagesView(data.languages), // de qué está hecho el repo: null sin consulta o sin código; un fallo, o cada lenguaje con su parte
       downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
+      traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
       starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas

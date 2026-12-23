@@ -2573,6 +2573,26 @@
     return `<section class="hl-sec" id="hl-unreleased"><h3>${U.esc(t('health.unreleased'))}</h3>${lines.filter(Boolean).map((l) => `<p class="hl-line">${U.esc(l)}</p>`).join('')}</section>`;
   }
 
+  /** Las visitas y los clones de los últimos 14 días (ítem 288): cuántos, cuántos únicos y cada día, y de dónde llegan las
+      visitas. Se ven las cifras con «·»; un lector de pantalla lee cada una con su fecha. */
+  function trafficHtml(x) {
+    if (!x) return '';
+    const head = `<h3>${U.esc(t('health.traffic'))}</h3>`;
+    if (x.state !== 'ok') return `<section class="hl-sec" id="hl-traffic">${head}<p class="hl-none" id="hl-traffic-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const side = (id, key, s) => {
+      if (!s) return '';
+      const vals = s.days.map((d) => U.fmtNum(d.n));
+      const said = i18n.fmtList(s.days.map((d, i) => `${vals[i]} (${i18n.fmtDayUTC(d.day)})`));
+      const [before, after = ''] = t('health.trafficDays', { list: '\u0001' }).split('\u0001');
+      return (
+        `<p class="hl-line" id="hl-${id}">${U.esc(t(key, { n: U.fmtNum(s.count), unique: U.fmtNum(s.uniques) }))}</p>` +
+        (s.count ? `<p class="hl-line" id="hl-${id}-days">${U.esc(before)}<span class="hl-vals" aria-hidden="true">${U.esc(vals.join(' · '))}</span><span class="sr-only">${U.esc(said)}</span>${U.esc(after)}</p>` : '')
+      );
+    };
+    const from = x.from.map((r) => `<li><span class="hl-row"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(t('health.trafficViews', { n: U.fmtNum(r.count), unique: U.fmtNum(r.uniques) }))}</span></span></li>`);
+    return `<section class="hl-sec" id="hl-traffic">${head}${side('views', 'health.trafficViews', x.views)}${side('clones', 'health.trafficClones', x.clones)}${from.length ? `<div class="hl-sub"><h4 id="hl-from-h">${U.esc(t('health.trafficFrom'))}</h4><ul class="hl-list" data-list="from" aria-labelledby="hl-from-h">${from.join('')}</ul></div>` : ''}</section>`;
+  }
+
   /** Las descargas de los últimos releases (ítem 281): la suma en el título y una fila por release, el más nuevo primero, a su
       página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. */
   function downloadsHtml(d) {
@@ -2727,6 +2747,7 @@
       languagesHtml(h.languages) +
       unreleasedHtml(GB.digest.unreleased(data)) +
       downloadsHtml(h.downloads) +
+      trafficHtml(h.traffic) +
       startersHtml(h.starters) +
       communityHtml(h.community) +
       discussionsHtml(h.discussions) +
@@ -3049,6 +3070,7 @@
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
     if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // lenguajes: solo con el panel abierto y de GitHub
+    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // visitas y clones: solo con el panel abierto, de GitHub y con token
     if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // descargas de los releases: solo con el panel abierto y de GitHub
     if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub

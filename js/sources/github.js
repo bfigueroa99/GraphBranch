@@ -2024,8 +2024,8 @@
     }
 
     /** `{ sig }` para sumarle a un commit su firma (ítem 230), o nada: solo GitHub (y GitHub Enterprise) la da así. Las
-        fuentes que heredan de esta pasan su commit por `addCommit`, y la de Codeberg y Forgejo trae su propio
-        `verification` (con otros motivos, en texto libre): ninguna dice la firma hasta que la lea a su manera. */
+        fuentes que heredan de esta pasan su commit por `addCommit`; la de Codeberg y Forgejo lee ahí su propio
+        `verification` (con otros motivos, ítem 247), y las demás no dicen la firma. */
     signed(sig) {
       return sig && (!this.host || this.host === 'github') ? { sig } : {};
     }

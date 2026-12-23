@@ -630,6 +630,7 @@ GB.i18n.define('hr', {
   'health.starsWeekOnly': '{week} ovaj tjedan (prošli tjedan nije učitan u cijelosti)',
   'health.forksNewOnly': 'Novi forkovi: {week} ovaj tjedan (prošli tjedan nije učitan u cijelosti)',
   'health.stale': 'Grane bez aktivnosti dulje od 30 dana i bez pull requesta',
+  'health.unpushed': 'Grane s neobjavljenim commitovima',
   'health.stashes': 'Promjene spremljene s git stash',
   'health.worktrees': 'Radne mape (git worktree)',
   'health.worktreeGone': 'mapa više ne postoji',

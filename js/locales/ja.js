@@ -622,6 +622,7 @@ GB.i18n.define('ja', {
   'health.starsWeekOnly': '今週 {week}（先週分は全部読み込まれていません）',
   'health.forksNewOnly': '新しいフォーク: 今週 {week}（先週分は全部読み込まれていません）',
   'health.stale': '30日以上動きがなく、プルリクエストもないブランチ',
+  'health.unpushed': '未公開のコミットがあるブランチ',
   'health.stashes': 'git stash で退避した変更',
   'health.worktrees': '作業フォルダー (git worktree)',
   'health.worktreeGone': 'フォルダーがありません',

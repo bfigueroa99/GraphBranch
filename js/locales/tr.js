@@ -622,6 +622,7 @@ GB.i18n.define('tr', {
   'health.starsWeekOnly': 'bu hafta {week} (geçen hafta tamamen yüklenmedi)',
   'health.forksNewOnly': 'Yeni fork\'lar: bu hafta {week} (geçen hafta tamamen yüklenmedi)',
   'health.stale': '30 günden uzun süredir hareketsiz ve pull request’i olmayan dallar',
+  'health.unpushed': 'Yayımlanmamış commit’i olan dallar',
   'health.stashes': 'git stash ile kenara konan değişiklikler',
   'health.worktrees': 'Çalışma klasörleri (git worktree)',
   'health.worktreeGone': 'klasör artık yok',

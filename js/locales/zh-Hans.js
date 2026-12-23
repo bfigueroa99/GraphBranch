@@ -622,6 +622,7 @@ GB.i18n.define('zh-Hans', {
   'health.starsWeekOnly': '本周 {week}（上周的数据未完整加载）',
   'health.forksNewOnly': '新 fork：本周 {week}（上周的数据未完整加载）',
   'health.stale': '超过 30 天没有动静且没有拉取请求的分支',
+  'health.unpushed': '有未发布提交的分支',
   'health.stashes': '用 git stash 暂存的更改',
   'health.worktrees': '工作文件夹 (git worktree)',
   'health.worktreeGone': '文件夹已不存在',

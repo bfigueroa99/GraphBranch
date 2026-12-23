@@ -622,6 +622,7 @@ GB.i18n.define('sv', {
   'health.starsWeekOnly': '{week} den här veckan (förra veckan är inte helt inläst)',
   'health.forksNewOnly': 'Nya forkar: {week} den här veckan (förra veckan är inte helt inläst)',
   'health.stale': 'Grenar utan aktivitet på över 30 dagar och utan pull request',
+  'health.unpushed': 'Grenar med opublicerade commitar',
   'health.stashes': 'Ändringar undanlagda med git stash',
   'health.worktrees': 'Arbetsmappar (git worktree)',
   'health.worktreeGone': 'mappen finns inte längre',

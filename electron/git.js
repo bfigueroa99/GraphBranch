@@ -462,6 +462,24 @@ async function worktrees(id) {
     .map((w) => ({ folder: path.basename(w.get('worktree')), branch: (w.get('branch') || '').replace(/^refs\/heads\//, ''), sha: w.get('HEAD'), locked: w.has('locked'), gone: w.has('prunable') || !fs.existsSync(w.get('worktree')) }));
 }
 
+/** Las ramas locales con commits que no están en ninguna rama remota conocida (ítem 363): `[{ name, n, time }]`, las de cambio más
+    nuevo primero. null si el repo no tiene ramas remotas: no hay con qué comparar. Mira hasta 200 ramas. */
+async function unpushed(id) {
+  const dir = dirOf(id);
+  if (!(await git(dir, ['for-each-ref', '--count=1', 'refs/remotes'])).trim()) return null;
+  const heads = (await git(dir, ['for-each-ref', '--count=200', '--sort=-committerdate', '--format=%(objectname) %(committerdate:unix) %(refname)', 'refs/heads'])).split('\n').filter(Boolean);
+  if (!Number(await git(dir, ['rev-list', '--count', '--max-count=1', '--branches', '--not', '--remotes']))) return []; // lo corriente: todo publicado
+  const out = [];
+  const until = Date.now() + 20000;
+  for (const line of heads) {
+    if (Date.now() > until) break; // en un repo enorme, las de cambio más nuevo
+    const [sha, time, ...ref] = line.split(' ');
+    const n = Number(await git(dir, ['rev-list', '--count', sha, '--not', '--remotes']).catch(() => 0)); // una rama dañada no tapa a las demás
+    if (n) out.push({ name: ref.join(' ').replace(/^refs\/heads\//, ''), n, time: Number(time) });
+  }
+  return out;
+}
+
 /** Los bytes de cada extensión en el árbol de `sha` (ítem 355): `[[extensión en minúsculas, bytes]…]`; un archivo sin extensión va con
     su nombre. Sin lo de terceros ni lo generado, que no dice de qué está hecho el repo. */
 const VENDORED = /(^|\/)(node_modules|bower_components|vendor|third[-_]party|dist|build|\.yarn)\/|\.min\.(js|css)$|(^|\/)(package-lock\.json|.*\.lock)$/i;
@@ -611,4 +629,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, stashes, worktrees, sizes, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, stashes, worktrees, unpushed, sizes, codeOwners, watch, repos, git };

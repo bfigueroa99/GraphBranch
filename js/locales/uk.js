@@ -638,6 +638,7 @@ GB.i18n.define('uk', {
   'health.starsWeekOnly': '{week} цього тижня (минулий тиждень завантажено не повністю)',
   'health.forksNewOnly': 'Нові форки: {week} цього тижня (минулий тиждень завантажено не повністю)',
   'health.stale': 'Гілки без активності понад 30 днів і без pull request',
+  'health.unpushed': 'Гілки з неопублікованими комітами',
   'health.stashes': 'Зміни, відкладені через git stash',
   'health.worktrees': 'Робочі теки (git worktree)',
   'health.worktreeGone': 'теки більше немає',

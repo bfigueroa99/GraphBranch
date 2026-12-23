@@ -71,6 +71,7 @@ function load() {
       sizes: (id, sha) => gitMain.sizes(id, sha),
       stashes: (id) => gitMain.stashes(id),
       worktrees: (id) => gitMain.worktrees(id),
+      unpushed: (id) => gitMain.unpushed(id),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -499,4 +500,24 @@ test('las otras carpetas de trabajo (ítem 362): su rama o su commit, la que ya 
   const linked = await open(at('arreglo con espacio'), { depth: 5 });
   assert.deepEqual(JSON.parse(JSON.stringify(await gitMain.worktrees(linked.src.id))).map((w) => w.folder).sort(), [basename(dir), `${basename(dir)}-suelta`]);
   rmSync(at('arreglo con espacio'), { recursive: true, force: true });
+});
+
+test('ramas con commits sin publicar (ítem 363): cuántos no están en ninguna remota, aunque la rama no siga a nadie', async () => {
+  const dir = makeRepo();
+  commit(dir, 'a.txt', 'uno', 'uno');
+  const { src, GB } = await open(dir, { depth: 5 });
+  await settle(src, true);
+  await src.syncUnpushed();
+  assert.equal(healthOf(GB, src).unpushed, null, 'sin remotas no hay con qué comparar');
+  git(dir, 'update-ref', 'refs/remotes/origin/main', 'HEAD'); // lo último que se publicó
+  git(dir, 'checkout', '-q', '-b', 'nueva');
+  commit(dir, 'b.txt', 'dos', 'dos');
+  commit(dir, 'b.txt', 'tres', 'tres');
+  git(dir, 'branch', 'publicada', 'main');
+  await settle(src);
+  src.lastPoll.unpushed = 0;
+  assert.equal(await src.syncUnpushed(), true);
+  const { total, rows } = JSON.parse(JSON.stringify(healthOf(GB, src).unpushed));
+  assert.equal(total, 1);
+  assert.deepEqual([rows[0].name, rows[0].n], ['nueva', 2]);
 });

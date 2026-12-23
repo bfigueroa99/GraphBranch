@@ -623,6 +623,7 @@ GB.i18n.define('th', {
   'health.starsWeekOnly': 'สัปดาห์นี้ {week} (สัปดาห์ก่อนโหลดมาไม่ครบ)',
   'health.forksNewOnly': 'ฟอร์กใหม่: สัปดาห์นี้ {week} (สัปดาห์ก่อนโหลดมาไม่ครบ)',
   'health.stale': 'บรานช์ที่ไม่มีความเคลื่อนไหวเกิน 30 วันและไม่มี pull request',
+  'health.unpushed': 'แบรนช์ที่มีคอมมิตยังไม่เผยแพร่',
   'health.stashes': 'การเปลี่ยนแปลงที่พักไว้ด้วย git stash',
   'health.worktrees': 'โฟลเดอร์ทำงาน (git worktree)',
   'health.worktreeGone': 'ไม่มีโฟลเดอร์นี้แล้ว',

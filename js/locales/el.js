@@ -622,6 +622,7 @@ GB.i18n.define('el', {
   'health.starsWeekOnly': '{week} αυτή την εβδομάδα (η προηγούμενη δεν έχει φορτωθεί ολόκληρη)',
   'health.forksNewOnly': 'Νέα forks: {week} αυτή την εβδομάδα (η προηγούμενη δεν έχει φορτωθεί ολόκληρη)',
   'health.stale': 'Κλάδοι χωρίς δραστηριότητα πάνω από 30 ημέρες και χωρίς pull request',
+  'health.unpushed': 'Κλάδοι με αδημοσίευτα commit',
   'health.stashes': 'Αλλαγές αποθηκευμένες με git stash',
   'health.worktrees': 'Φάκελοι εργασίας (git worktree)',
   'health.worktreeGone': 'ο φάκελος δεν υπάρχει πια',

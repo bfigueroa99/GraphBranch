@@ -622,6 +622,7 @@ GB.i18n.define('hu', {
   'health.starsWeekOnly': '{week} ezen a héten (az előző hét nincs teljesen betöltve)',
   'health.forksNewOnly': 'Új forkok: {week} ezen a héten (az előző hét nincs teljesen betöltve)',
   'health.stale': '30 napnál régebben inaktív, pull request nélküli ágak',
+  'health.unpushed': 'Ágak nem közzétett commitokkal',
   'health.stashes': 'git stash-sel félretett módosítások',
   'health.worktrees': 'Munkamappák (git worktree)',
   'health.worktreeGone': 'a mappa már nem létezik',

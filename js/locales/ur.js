@@ -665,6 +665,7 @@ GB.i18n.define('ur', {
   'health.starsWeekOnly': 'اس ہفتے {week} (پچھلا ہفتہ پورا لوڈ نہیں ہوا)',
   'health.forksNewOnly': 'نئے فورکس: اس ہفتے {week} (پچھلا ہفتہ پورا لوڈ نہیں ہوا)',
   'health.stale': '30 دن سے زیادہ غیر فعال اور بغیر pull request والی برانچیں',
+  'health.unpushed': 'غیر شائع شدہ کمٹس والی شاخیں',
   'health.stashes': 'git stash سے الگ رکھی تبدیلیاں',
   'health.worktrees': 'کام کے فولڈر (git worktree)',
   'health.worktreeGone': 'فولڈر اب موجود نہیں',

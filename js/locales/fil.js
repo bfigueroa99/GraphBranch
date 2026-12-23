@@ -623,6 +623,7 @@ GB.i18n.define('fil', {
   'health.starsWeekOnly': '{week} ngayong linggo (hindi buong na-load ang nakaraang linggo)',
   'health.forksNewOnly': 'Mga bagong fork: {week} ngayong linggo (hindi buong na-load ang nakaraang linggo)',
   'health.stale': 'Mga branch na walang aktibidad nang mahigit 30 araw at walang pull request',
+  'health.unpushed': 'Mga branch na may mga commit na hindi pa nailalathala',
   'health.stashes': 'Mga pagbabagong itinabi gamit ang git stash',
   'health.worktrees': 'Mga folder ng trabaho (git worktree)',
   'health.worktreeGone': 'wala na ang folder',

@@ -622,6 +622,7 @@ GB.i18n.define('ca', {
   'health.starsWeekOnly': '{week} aquesta setmana (la setmana anterior no està carregada sencera)',
   'health.forksNewOnly': 'Forks nous: {week} aquesta setmana (la setmana anterior no està carregada sencera)',
   'health.stale': 'Branques sense activitat fa més de 30 dies i sense pull request',
+  'health.unpushed': 'Branques amb commits sense publicar',
   'health.stashes': 'Canvis desats amb git stash',
   'health.worktrees': 'Carpetes de treball (git worktree)',
   'health.worktreeGone': 'la carpeta ja no hi és',

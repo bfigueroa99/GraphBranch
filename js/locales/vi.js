@@ -622,6 +622,7 @@ GB.i18n.define('vi', {
   'health.starsWeekOnly': '{week} tuần này (tuần trước chưa tải đủ)',
   'health.forksNewOnly': 'Fork mới: {week} tuần này (tuần trước chưa tải đủ)',
   'health.stale': 'Nhánh không hoạt động hơn 30 ngày và không có pull request',
+  'health.unpushed': 'Nhánh có commit chưa xuất bản',
   'health.stashes': 'Thay đổi cất tạm bằng git stash',
   'health.worktrees': 'Thư mục làm việc (git worktree)',
   'health.worktreeGone': 'thư mục không còn nữa',

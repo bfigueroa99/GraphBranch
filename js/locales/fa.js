@@ -665,6 +665,7 @@ GB.i18n.define('fa', {
   'health.starsWeekOnly': '{week} این هفته (هفتهٔ قبل کامل بارگیری نشده)',
   'health.forksNewOnly': 'فورک‌های تازه: {week} این هفته (هفتهٔ قبل کامل بارگیری نشده)',
   'health.stale': 'شاخه‌های بدون فعالیت بیش از ۳۰ روز و بدون pull request',
+  'health.unpushed': 'شاخه‌های دارای کامیت منتشرنشده',
   'health.stashes': 'تغییرات کنارگذاشته با git stash',
   'health.worktrees': 'پوشه‌های کاری (git worktree)',
   'health.worktreeGone': 'پوشه دیگر وجود ندارد',

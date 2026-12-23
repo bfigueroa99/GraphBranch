@@ -622,6 +622,7 @@ GB.i18n.define('nb', {
   'health.starsWeekOnly': '{week} denne uken (uken før er ikke lastet helt)',
   'health.forksNewOnly': 'Nye forks: {week} denne uken (uken før er ikke lastet helt)',
   'health.stale': 'Grener uten aktivitet på over 30 dager og uten pull request',
+  'health.unpushed': 'Grener med upubliserte commiter',
   'health.stashes': 'Endringer lagt til side med git stash',
   'health.worktrees': 'Arbeidsmapper (git worktree)',
   'health.worktreeGone': 'mappen finnes ikke lenger',

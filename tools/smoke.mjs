@@ -9499,6 +9499,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
   gh.push('o/q', 'feat/fuera', 'cambio fuera de la cola');
   gh.repo('o/a');
   const sent = [];
+  let faltan = 0; // PRs abiertos que la consulta cuenta y no trae
   const prs = {
     'o/q': [
       { number: 7, title: 'En la cola', head: 'feat/cola', entry: { position: 2, state: 'AWAITING_CHECKS', estimatedTimeToMerge: 1200 } },
@@ -9525,7 +9526,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
       Object.assign(repository, {
         defaultBranchRef: { name: 'main', target: target(R.branches.get('main')) },
         all: { totalCount: R.branches.size },
-        pullRequests: { totalCount: nodes.length, nodes },
+        pullRequests: { totalCount: nodes.length + faltan, nodes },
       });
       if (query.includes('page: refs(')) repository.page = { totalCount: R.branches.size, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [...R.branches].map(([name, s]) => ({ name, target: target(s) })) };
     }
@@ -9642,6 +9643,26 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     const cortado = await page.$$eval('#all-prs .ap-t, #all-prs .ap-m', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).textOverflow === 'ellipsis').map((e) => e.textContent));
     if (cortado.length) throw new Error(`a 320 px el Launchpad corta «${cortado.join('», «')}»`);
     await page.setViewportSize({ width: 1280, height: 800 });
+  }, { allow: /404/ });
+  await step(page, 'la salud guarda los PRs abiertos en un .csv, sin otra consulta, y dice si hay más de los que trajo', async () => {
+    faltan = 118;
+    await page.goto(`${base}/index.html?lang=es&repo=o/q&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-prs-csv', { timeout: T(10000) });
+    const [bajada] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-prs-csv')]);
+    const filas = readFileSync(await bajada.path(), 'utf8').split('\r\n');
+    if (!/^graphbranch-o-q-prs-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 4 || !filas[0].startsWith('\ufeffnumber,title,author,state,') || !/^7,En la cola,bea,approved,approved,success,.*,feat\/cola,main,.*,https:\/\/github\.com\/o\/q\/pull\/7$/.test(filas[1]) || !/^8,Fuera de la cola,bea,conflict,/.test(filas[2])) throw new Error(`el archivo ${bajada.suggestedFilename()}: ${JSON.stringify(filas)}`);
+    const dice = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+    if (!/^PRs guardados \(2\): graphbranch-o-q-prs-.*\.csv Hay 120 abiertos: el archivo trae los 2 que la página tiene cargados\.$/.test(dice)) throw new Error(`dice «${dice}»`);
+    // una fuente que no da el total (GitHub sin token, GitLab, Bitbucket, Azure) y una página llena: puede haber más
+    faltan = 0;
+    prs['o/q'].push(...Array.from({ length: 48 }, (_, i) => ({ number: 100 + i, title: `PR ${i}`, head: `x/${i}`, entry: null })));
+    await page.reload();
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-prs-csv', { timeout: T(10000) });
+    await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-prs-csv')]);
+    const llena = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+    if (!/^PRs guardados \(50\): .*\.csv Puede haber más: el archivo trae los 50 que la página tiene cargados\.$/.test(llena)) throw new Error(`con una página llena dice «${llena}»`);
   }, { allow: /404/ });
   await page.context().close();
 }

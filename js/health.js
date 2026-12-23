@@ -669,6 +669,13 @@
     return { reviews: true, merged: merges.size, open: of(stage.open), review: of(stage.review), merge: of(stage.merge), noReview, noApproval, early, fetched };
   }
 
+  /** Los checks de un PR abierto: los suyos o, si la rama es de este repo, los de ella ('success', 'failure', 'pending' o null). */
+  const prChecks = (p, data) => p.ci || (p.sameRepo && data.ci?.get(p.head)) || null;
+
+  /** En qué está un PR abierto: borrador, con conflictos con su base (ítem 268), con los checks en rojo, aprobado o
+      esperando revisión, en ese orden de precedencia. */
+  const prState = (p, data) => (p.draft ? 'draft' : p.conflict ? 'conflict' : prChecks(p, data) === 'failure' ? 'failing' : p.review === 'approved' ? 'approved' : 'waiting');
+
   /** `data`: el estado del repo (ramas, commits, PRs abiertos); `acts`: su actividad ya cargada; `opts.reviews` en false,
       una fuente que no da las revisiones de sus PRs (el tiempo de ciclo no se parte en etapas).
       Devuelve las listas ordenadas (lo peor primero) con su total, y el ritmo. */
@@ -689,13 +696,10 @@
       .map((p) => ({ number: p.number, title: p.title, head: p.sameRepo ? p.head : null, draft: !!p.draft, url: p.url, age: now - at(p.createdAt) }))
       .sort((a, b) => b.age - a.age);
 
-    // estado de cada PR: borrador, con conflictos con su base (ítem 268), con los checks en rojo, aprobado o esperando
-    // revisión (en ese orden de precedencia)
+    // estado de cada PR (prState)
     const states = { draft: [], conflict: [], failing: [], approved: [], waiting: [] };
     for (const r of prs) {
-      const p = data.pulls.get(r.number);
-      const ci = p.ci || (p.sameRepo && data.ci?.get(p.head)) || null;
-      const key = r.draft ? 'draft' : p.conflict ? 'conflict' : ci === 'failure' ? 'failing' : p.review === 'approved' ? 'approved' : 'waiting';
+      const key = prState(data.pulls.get(r.number), data);
       states[key].push({ ...r, state: key });
     }
     const prStates = {};
@@ -987,5 +991,5 @@
     return !(q && typeof q.has === 'function' && q.has('forks') && /^(0|false|no|off)$/i.test(String(q.get('forks')).trim()));
   }
 
-  GB.health = { compute, mergedBranches, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS, SIZE_SMALL, SIZE_LARGE };
+  GB.health = { compute, prState, prChecks, mergedBranches, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS, SIZE_SMALL, SIZE_LARGE };
 })(window.GB);

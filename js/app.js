@@ -2824,10 +2824,10 @@
   let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel
   function renderHealth() {
     const had = healthFocusKey();
-    // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques) sigue ahí cuando llega otro dato
+    // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
     const kept =
       el.health.open && healthOf?.source === source && healthOf.locale === i18n.locale
-        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
+        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), prs: $('#hl-prs-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
         : null;
     const inKept = kept && [kept.cmp, kept.clash].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
     healthOf = { source, locale: i18n.locale };
@@ -2862,7 +2862,7 @@
       `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
-        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}</section>` +
+        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}</section>` +
       prSizesHtml(h.prSizes) +
       (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
       reviewersHtml(h.reviewers) +
@@ -2917,6 +2917,16 @@
       renderHealth();
       $('#digest-days').focus();
     });
+    // los PRs abiertos que ya están cargados, en un .csv (js/csv.js): sin consultas
+    $('#hl-prs-csv')?.addEventListener('click', () => {
+      const { text, count } = GB.csv.pulls(data, { state: GB.health.prState, checks: GB.health.prChecks });
+      const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'csv', kind: 'prs' });
+      GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+      // el total solo lo dan algunas fuentes: donde no, una página llena (50) puede haber dejado PRs afuera
+      const n = U.fmtNum(count);
+      const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
+      $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
+    });
     // los hitos con fecha que muestra la salud, en un .ics (js/ics.js): sin consultas
     $('#hl-milestones-ics')?.addEventListener('click', () => {
       const repo = nameOf(active);
@@ -2937,6 +2947,7 @@
       $('#cmp-out').replaceWith(kept.cmp);
       $('#hl-clash-out').replaceWith(kept.clash);
       clashBtn.disabled = kept.clashing;
+      if (kept.prs) $('#hl-prs-out')?.replaceWith(kept.prs); // qué archivo se guardó y si quedó algún PR afuera
     }
     clashBtn.addEventListener('click', () => findClashes(data, clashBtn));
     setupCompare(data, kept);

@@ -7769,3 +7769,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1358 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 475, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 475 · Mantenimiento · QA
+
+- **Arreglo: dos perfiles no pueden llamarse igual**. Con dos perfiles iguales no se sabía cuál se abría ni cuál se quitaba. El segundo lleva un número, al crearlo y al cambiarle el nombre.
+- **Reproducción:** `node --test tools/profiles.test.mjs` sin el cambio → «dos perfiles no se llaman igual» falla.
+- **Hallazgos:** 3 nuevos: dos perfiles con el mismo nombre (arreglado aquí), crear uno sin nombre no decía nada y los avisos de la salud se borraban solos (en sus iteraciones de esta tanda).
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "exploratory qa duplicate names" → descartada: bfigueroa99/skillsf99@browser-qa (pide una página desplegada; aquí se usó Playwright con el servidor local)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `cazar-bugs` (clase «bordes»: nombre vacío, repetido y solo con espacios); se saltó `motion-foundations` (se leyó; en esta tanda se usa en la iteración donde calza)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Reclamo: loop/475, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1359 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 476, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

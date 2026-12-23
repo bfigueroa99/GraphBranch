@@ -7545,7 +7545,21 @@ if (seccion('Galaxias: cortar un salto hiperespacial'))
     const cortas = await page.evaluate(async () => {
       await document.fonts.ready;
       window.__g3.onFonts();
-      return [...window.__g3.heads.values()].filter((it) => it.el?.offsetWidth).map((it) => [it.data.name, it.w, Math.round(it.el.getBoundingClientRect().width * 10) / 10, it.el.offsetHeight]).filter(([, w, real, alto]) => Math.abs(real - w) > 2 || alto !== 24);
+      // de cada una se mide una copia a la vista: la cámara esconde etiquetas, y la de la rama por defecto solo se medía a veces
+      const medir = (it) => {
+        const c = it.el.cloneNode(true);
+        c.hidden = false;
+        c.style.display = '';
+        it.el.after(c);
+        const r = [it.data.name, it.w, Math.round(c.getBoundingClientRect().width * 10) / 10, c.offsetHeight];
+        c.remove();
+        return r;
+      };
+      const heads = [...window.__g3.heads.values()];
+      for (const it of heads) if (!it.el) window.__g3.makeHead(it);
+      if (!heads.some((it) => it.parts.isDefault)) return ['falta la rama por defecto'];
+      const todas = heads.map(medir);
+      return todas.filter(([, w, real, alto]) => Math.abs(real - w) > 2 || alto !== 24);
     });
     if (cortas.length) throw new Error(`reservado y real no coinciden: ${JSON.stringify(cortas)}`);
   });

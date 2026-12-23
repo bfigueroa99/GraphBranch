@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Quién tocó un archivo y el filtro por ruta en Azure DevOps (ítem 342) ([#596](https://github.com/bfigueroa99/GraphBranch/pull/596))
+- Quién tocó un archivo y el filtro por ruta en Bitbucket, también el propio (ítem 341) ([#595](https://github.com/bfigueroa99/GraphBranch/pull/595))
+- Quién tocó un archivo y el filtro por ruta en GitLab (ítem 340) ([#594](https://github.com/bfigueroa99/GraphBranch/pull/594))
+- El grafo 2D dice qué es al recibir el foco: rol y nombre en su contenedor ([#593](https://github.com/bfigueroa99/GraphBranch/pull/593))
 - Quién tocó un archivo y el filtro por ruta, también en una carpeta local (ítem 339) ([#592](https://github.com/bfigueroa99/GraphBranch/pull/592))
 - La rama remota que sigue cada rama de una carpeta local: cuánto falta publicar (ítem 366) ([#591](https://github.com/bfigueroa99/GraphBranch/pull/591))
 - Por delante y por detrás de la rama por defecto, también en una carpeta local (ítem 365) ([#590](https://github.com/bfigueroa99/GraphBranch/pull/590))

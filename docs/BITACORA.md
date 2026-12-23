@@ -7967,3 +7967,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1373 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 488, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
+
+### 2026-12-23 · Iteración 488 · Expansión · Análisis
+
+- **Capacidad nueva: los hitos abiertos de un repo de Codeberg** (ítem 346 de la hoja de ruta). Con su avance, su fecha y el enlace a su página, y sin nombrar un número que Forgejo no les da. La línea del total está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/codeberg.test.mjs` y un paso del smoke.
+- README: la función y Límites.
+- QA: con la API simulada. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "milestone progress list" → descartada: bfigueroa99/skillsf99@replica-recon (estudia otra app; ya está en el repo)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `i18n-sync` (la frase nueva no nombra a GitHub y conserva `{shown}` y `{n}` en los 40 idiomas); se saltó `security-and-hardening` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos); se toma el ítem 346, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/488, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1373 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 489, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)

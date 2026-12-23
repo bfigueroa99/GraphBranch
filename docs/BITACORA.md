@@ -6580,3 +6580,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1190 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 396, expansión: ítem 281 (Descargas de cada release, Análisis)
+
+### 2026-12-23 · Iteración 396 · Expansión · Análisis
+
+- **Capacidad nueva: descargas de cada release** (ítem 281 de la hoja de ruta). Al abrir la salud de un repo de GitHub, una sección dice cuántas veces se bajaron los archivos de sus 10 últimos releases: la suma y cada release con las suyas. Una consulta, no más de una cada 15 minutos. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, «descargas de cada release», y dos pasos del smoke (la demo y un repo simulado con una etiqueta que trae HTML).
+- README: la función, Pruebas, Límites (no cuenta el código fuente ni npm o PyPI) y Seguridad.
+- QA: la sección en la demo y en un repo simulado; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "release download stats" → descartadas: bfigueroa99/skillsf99@sentry-setup-releases (releases en Sentry) y bfigueroa99/skillsf99@video-downloader (baja videos)
+- Guías: ninguna: sigue a las secciones de lenguajes y de issues para empezar.
+- OMC: plan=— · revisión=sí, junto con la 395, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH y 3 LOW (el orden por fecha de publicación y dos precisiones del README), arreglados · verificación=—
+- Reclamo: loop/396, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1191 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 397, expansión: ítem 283 (Qué issues cierra cada PR, Datos)

@@ -673,6 +673,21 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://git-scm.com/docs/git-worktree (consultada el 2026-12-23)
 - **Implica:** lo que falta en la práctica para quien trabaja en dos ramas, o con agentes, a la vez.
 
+### 2026-12-23 · Alertas de code scanning y de secretos en GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/code-scanning/alerts` (con `state` y `severity`; cada alerta trae `rule` y `tool`) y
+  `GET /repos/{owner}/{repo}/secret-scanning/alerts`, que por defecto trae el secreto y con `hide_secret=true` no. Piden un token con
+  «Code scanning alerts» o «Secret scanning alerts» de lectura.
+- **Fuente:** https://docs.github.com/en/rest/code-scanning/code-scanning y https://docs.github.com/en/rest/secret-scanning/secret-scanning (consultada el 2026-12-23)
+- **Implica:** van como las de Dependabot: solo con permiso, y de los secretos solo la cuenta y el tipo.
+
+### 2026-12-23 · Accesos directos en el manifiesto
+
+- **Qué es:** `shortcuts`, una lista con `name` y `url` (y `short_name`, `description` e `icons` si se quiere), que el sistema muestra en el
+  menú del ícono de una app instalada. La `url` va dentro del alcance de la app. MDN la marca «Limited availability».
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/shortcuts (consultada el 2026-12-23)
+- **Implica:** no necesita código: las URL ya existen.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -923,6 +938,17 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Los hitos en el calendario | Salidas | 1×2/1 | 2,0 | idea propia | ítem 293 |
 | El resumen de más de una semana | Salidas | 2×2/1 | 4,0 | idea propia | ítem 294 |
 | Los lenguajes del repo en GitLab | Datos | 1×2/1 | 2,0 | (ítem 271) | ítem 295 |
+| Alertas de code scanning en la salud | Datos | 2×2/1 | 4,0 | Alertas de code scanning y de secretos en GitHub | ítem 296 |
+| Secretos expuestos: cuántas alertas hay abiertas | Datos | 1×2/1 | 2,0 | Alertas de code scanning y de secretos en GitHub | ítem 297 |
+| Accesos directos en el ícono de la app instalada | Plataformas | 1×2/1 | 2,0 | Accesos directos en el manifiesto | ítem 298 |
+| Los PRs abiertos en CSV | Salidas | 1×2/1 | 2,0 | idea propia | ítem 299 |
+| Leer los avisos en voz alta | Público | 2×2/1 | 4,0 | Voz del navegador (Web Speech API) | ítem 300 |
+| Qué issues cierra una MR de GitLab | Datos | 1×2/1 | 2,0 | Issues que cierra una MR de GitLab | ítem 301 |
+| Borrar las ramas ya fusionadas | Análisis | 2×2/1 | 4,0 | idea propia | ítem 302 |
+| Constelación: ordenar por lo que falta publicar | Escala | 1×2/1 | 2,0 | idea propia | ítem 303 |
+| Práctica: `describe` | Público | 1×2/1 | 2,0 | git describe | ítem 304 |
+| Horas sin avisos | Plataformas | 2×2/1 | 4,0 | idea propia | ítem 305 |
+| Los repos de la constelación en CSV | Escala | 1×2/1 | 2,0 | idea propia | ítem 306 |
 
 ## Públicos
 

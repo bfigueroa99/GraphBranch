@@ -28,6 +28,7 @@
     { id: 'fullscreen', btn: '#fullscreen-btn', key: 'fullscreen.label' },
     { id: 'snap', btn: '#snap-btn', key: 'snap.label' },
     { id: 'svg', btn: '#svg-btn', key: 'svg.label' },
+    { id: 'pip', btn: '#pip-btn', key: 'pip.label' }, // solo donde el navegador la tiene (js/pip.js)
     { id: 'mermaid', btn: '#mermaid-btn', key: 'mermaid.label' },
     { id: 'csv', btn: '#textview-csv', key: 'textview.csv' },
     { id: 'pause', btn: '#pause-btn', key: 'ctl.pause' },

@@ -1305,7 +1305,7 @@
     requestDraw(full = true) {
       if (full) this.full = true;
       if (this.raf) return;
-      this.raf = requestAnimationFrame(() => {
+      this.raf = GB.pip.frame(() => {
         this.raf = 0;
         const now = performance.now();
         let more = false;

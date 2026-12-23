@@ -403,6 +403,34 @@
     return { pending: false, total, active, best, months, weeks };
   }
 
+  /** Quién sostuvo el proyecto en toda su historia (ítem 313): null sin consulta o sin nadie; `{ pending: true }` mientras GitHub la
+      calcula; y si no, las HISTORY_SHOWN personas con más commits, cada una con su total, la semana de su primer y su último
+      commit y sus commits en hasta HISTORY_BINS tramos de semanas enteras (partidas, un ritmo parejo saldría con picos), desde el
+      primer commit que GitHub da. `h` va de 0 a 100 sobre el tramo más alto de
+      todas, para compararlas entre sí. `active`: cuántas hicieron commits en las últimas 13 semanas. */
+  const HISTORY_SHOWN = 8;
+  const HISTORY_BINS = 40;
+  function historyView(history, url, now) {
+    if (!history) return null;
+    const people = history.weeks || [];
+    if (!people.length) return history.state === 'pending' ? { pending: true } : null;
+    const WEEK_MS = 7 * DAY;
+    const start = Math.min(...people.map((p) => p.weeks[0][0]));
+    const lapse = Math.max(1, Math.ceil((now - start) / WEEK_MS));
+    const per = Math.ceil(lapse / HISTORY_BINS);
+    const bins = Math.ceil(lapse / per);
+    const middle = (time) => Math.min(now, time + 3 * DAY); // solo se sabe la semana: su mitad cae en el mes que más le toca
+    const rows = people.slice(0, HISTORY_SHOWN).map((p) => {
+      const sums = Array(bins).fill(0);
+      for (const [time, n] of p.weeks) sums[Math.min(bins - 1, Math.floor(Math.round((time - start) / WEEK_MS) / per))] += n;
+      const enc = encodeURIComponent(p.login);
+      return { login: p.login, total: p.total, first: middle(p.weeks[0][0]), last: middle(p.weeks.at(-1)[0]), sums, url: url && p.login ? `${url}/commits?author=${enc}` : null };
+    });
+    const top = Math.max(...rows.flatMap((r) => r.sums));
+    for (const r of rows) r.bars = r.sums.map((n) => (n ? Math.max(8, Math.round((100 * n) / top)) : 0)); // con uno solo ya se ve
+    return { pending: false, total: people.length, active: people.filter((p) => now - p.weeks.at(-1)[0] < 14 * WEEK_MS).length, rows };
+  }
+
   /** Cuántos autores distintos hicieron commits en cada una de las últimas WEEKS semanas, con los commits
       cargados. Un autor es su usuario o, sin usuario, su nombre (como en la búsqueda por autor); un commit
       sin autor no suma. Cuenta personas distintas, nunca cuánto hizo cada una. */
@@ -938,6 +966,7 @@
       stars: { week: starWeeks[WEEKS - 1], prev: fullPrev ? starWeeks[WEEKS - 2] : null }, // estrellas nuevas en los últimos 7 días y en los 7 anteriores (null: sin medir)
       code: data.codeFreq ? { pending: data.codeFreq.state === 'pending' } : null, // las líneas por semana: null sin consulta; pending si GitHub todavía las calcula (202)
       year: yearView(data.commitYear, now), // los commits por día del último año: null sin consulta o sin ninguno; pending como arriba
+      history: historyView(data.history, data.repo?.url, now), // quién hizo commits en toda la historia: null sin consulta o sin nadie; pending como arriba
       scorecard: scorecardView(data.scorecard), // OpenSSF Scorecard: null sin consulta; sin análisis, un fallo, o el puntaje con las comprobaciones más bajas
       advisories: advisoriesView(data.advisories, data.repo?.url), // los avisos de seguridad publicados: null sin consulta; un fallo, o las cifras por gravedad y los últimos 5
       ciFails: ciFailsView(data.ciTimes), // cuánto falla, de las mismas corridas

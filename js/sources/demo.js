@@ -293,6 +293,9 @@
       // los commits por día del último año, como los daría /stats/commit_activity: un ritmo propio, siempre el mismo, con una pausa
       const sunday = Math.floor((Date.now() / 864e5 + 4) / 7) * 7 - 4; // el 1 de enero de 1970 fue jueves
       this.data.commitYear = { state: 'ok', weeks: Array.from({ length: 52 }, (_, w) => ({ time: (sunday - (51 - w) * 7) * 864e5, days: Array.from({ length: 7 }, (_, d) => (w > 17 && w < 21 ? 0 : Math.max(0, ((w * 7 + d) * 37) % 11 - (d === 0 || d === 6 ? 8 : 4) + (w > 40 ? 2 : 0)))) })) };
+      // quién hizo commits en toda la historia, como lo daría /stats/contributors: quien empezó, quien se fue y quienes siguen
+      const lapse = (login, from, to, n) => { const weeks = Array.from({ length: from - to + 1 }, (_, i) => [(sunday - (from - i) * 7) * 864e5, Math.max(1, (i * 5 + n) % (n + 3))]); return { login, weeks, total: weeks.reduce((s, w) => s + w[1], 0) }; };
+      this.data.history = { state: 'ok', weeks: [lapse('vrojas', 150, 0, 9), lapse('msoto', 170, 62, 11), lapse('cfuentes', 96, 0, 6), lapse('dmunoz', 70, 1, 5), lapse('jperez', 48, 20, 4), lapse('taraya', 14, 0, 3)].sort((a, b) => b.total - a.total) };
       // el puntaje de OpenSSF Scorecard, como lo daría api.scorecard.dev (sus motivos van en inglés, como los de la API):
       // un análisis de hace 3 días, con las comprobaciones de un proyecto chico y una no concluyente (-1)
       this.data.scorecard = {

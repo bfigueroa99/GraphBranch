@@ -2697,6 +2697,20 @@
     return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
   }
 
+  /** Quién sostuvo el proyecto en toda su historia (ítem 313): por persona, cuántos commits, entre qué meses y una barra por tramo. */
+  function historyHtml(v) {
+    if (!v) return '';
+    const head = `<h3>${U.esc(t('health.history'))}${v.pending ? '' : ` <span class="hl-n">${U.fmtNum(v.total)}</span>`}</h3>`;
+    if (v.pending) return `<section class="hl-sec" id="hl-history">${head}<p class="hl-none" id="hl-historypending">${U.esc(t('health.historyPending'))}</p></section>`;
+    const months = new Intl.DateTimeFormat(i18n.locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const rows = v.rows.map((r) => {
+      const body = `<span class="hl-main"><bdi>${U.esc(r.login || t('author.unknown'))}</bdi></span><span class="hl-aside">${U.esc(`${t('galaxy.commits', { n: r.total })} · ${months.formatRange(r.first, r.last)}`)}</span>`;
+      const row = U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.login)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row">${body}</span>`;
+      return `<li>${row}<span class="hl-spark" aria-hidden="true">${r.bars.map((h) => `<i style="height:${h}%"></i>`).join('')}</span></li>`;
+    });
+    return `<section class="hl-sec" id="hl-history">${head}<p class="hl-line">${U.esc(t('health.historyActive', { n: U.fmtNum(v.active), total: U.fmtNum(v.total) }))}</p><ul class="hl-list" data-list="history">${rows.join('')}</ul></section>`;
+  }
+
   /** El avance de los issues con sub-issues (ítem 314): cada fila dice cuántos lleva cerrados y, al abrirla, los trae y los lista. */
   function parentsHtml(p) {
     if (!p) return '';
@@ -2921,6 +2935,7 @@
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${yearCalendar(h.year)}${commitTypeLines(h.pace.commitTypes)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      historyHtml(h.history) +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${
         h.dora.deploys30 || h.dora.gap != null || h.dora.lead != null || h.dora.weeks.some(Boolean)
@@ -3049,7 +3064,7 @@
     /* Lo que aparece con el panel ya abierto y pide hacer algo se anuncia: el cuerpo se rehace entero, así que la región viva
        está fuera de él y ya existía (WCAG 4.1.3). Lo que ya estaba al abrir no: esa línea se lee en su lugar, y otro
        cambio del panel (los forks, una casilla) no tiene por qué volver a decirla. */
-    const waiting = [h.year?.pending && 'health.yearPending', h.code?.pending && 'health.codePending'].filter(Boolean);
+    const waiting = [h.year?.pending && 'health.yearPending', h.history?.pending && 'health.historyPending', h.code?.pending && 'health.codePending'].filter(Boolean);
     const news = waiting.filter((k) => !statsWaiting.includes(k));
     if (!waiting.length || !el.health.open) el.healthLive.textContent = '';
     else if (news.length) el.healthLive.textContent = waiting.map((k) => t(k)).join(' '); // todos: llegan en dibujos seguidos y uno taparía al otro
@@ -3354,6 +3369,7 @@
     asked.healthAt = Date.now();
     const cut = (err) => cutHealth(asked, err);
     if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
+    if (asked.syncHistory) asked.syncHistory().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // quién hizo commits en toda la historia: solo con el panel abierto y en GitHub
     if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
     if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
     const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);

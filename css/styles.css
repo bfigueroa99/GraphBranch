@@ -5863,6 +5863,20 @@ a.hl-row:focus-visible {
   border-radius: 2px;
   background: var(--s1);
 }
+.hl-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 20px;
+  margin: 0 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.hl-spark > i {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--s1);
+  forced-color-adjust: none;
+}
 .hl-overdue {
   font-weight: 700;
   color: var(--ink);
@@ -9926,7 +9940,8 @@ html.tv #sw-log .sw-log-list {
   /* las barras y las casillas se leen por su relleno, y el navegador quita los fondos al imprimir */
   #health .hl-punch *,
   #health .hl-lang-bar,
-  #health .hl-lang-bar > span {
+  #health .hl-lang-bar > span,
+  #health .hl-spark > i {
     print-color-adjust: exact;
   }
 }

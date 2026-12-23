@@ -2661,7 +2661,7 @@ function fakeGitHub() {
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
     if (rest.startsWith('/compare/')) return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, commits: [], files: [] } }; // y la de otra
-    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/stats/commit_activity' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
+    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/stats/commit_activity' || rest === '/stats/contributors' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
       let s = r.branches.get(q.get('sha')) || q.get('sha');
       const out = [];
@@ -8826,14 +8826,27 @@ if (seccion('Salud del repo directa (?health=1)'))
       await p2.unroute(pattern);
     }
   });
-  await step(p2, 'si GitHub calcula las dos estadísticas, se anuncian las dos (iteración 434)', async () => {
+  await step(p2, 'quién sostuvo el proyecto en toda su historia: por persona, sus fechas y sus barras (ítem 313)', async () => {
+    const pattern = 'https://api.github.com/repos/o/calc/stats/contributors';
+    const week = (ago, c) => ({ w: Math.floor(Date.now() / 1000) - ago * 604800, a: 0, d: 0, c });
+    await p2.route(pattern, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ author: { login: 'fuga', type: 'User' }, total: 3, weeks: [week(300, 3)] }, { author: { login: 'ana', type: 'User' }, total: 1200, weeks: [week(200, 1100), week(1, 100)] }, { author: { login: 'x[bot]', type: 'Bot' }, total: 9, weeks: [week(1, 9)] }]) }));
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForSelector('#health[open] #hl-history .hl-row', { state: 'attached', timeout: T(10000) });
+      const v = await p2.evaluate(() => ({ line: document.querySelector('#hl-history .hl-line').textContent, filas: [...document.querySelectorAll('#hl-history a.hl-row')].map((e) => `${e.textContent} ${e.getAttribute('href')}`), barras: [...document.querySelectorAll('#hl-history .hl-spark')].map((e) => [...e.children].filter((i) => i.getBoundingClientRect().height > 0).length) }));
+      if (!/: 1 de 2$/.test(v.line) || v.filas.length !== 2 || !/^ana.*1[.\s]?200.*https:\/\/github\.com\/o\/calc\/commits\?author=ana$/.test(v.filas[0]) || !v.filas[1].startsWith('fuga') || String(v.barras) !== '2,1') throw new Error('quién sostuvo el proyecto: ' + JSON.stringify(v));
+    } finally {
+      await p2.unroute(pattern);
+    }
+  });
+  await step(p2, 'si GitHub calcula las tres estadísticas, se anuncian todas (iteración 434)', async () => {
     const pattern = 'https://api.github.com/repos/o/calc/stats/*';
     await p2.route(pattern, (r) => r.fulfill({ status: 202, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
     try {
       await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
-      await p2.waitForFunction(() => document.querySelector('#hl-yearpending') && document.querySelector('#hl-codepending'), null, { timeout: T(10000) });
+      await p2.waitForFunction(() => document.querySelector('#hl-yearpending') && document.querySelector('#hl-codepending') && document.querySelector('#hl-historypending'), null, { timeout: T(10000) });
       const dicho = await p2.$eval('#health-live', (e) => e.textContent);
-      if (!/commits del año/.test(dicho) || !/líneas añadidas/.test(dicho)) throw new Error(`se anuncia solo «${dicho}»`);
+      if (!/commits del año/.test(dicho) || !/líneas añadidas/.test(dicho) || !/historia de quienes/.test(dicho)) throw new Error(`se anuncia solo «${dicho}»`);
     } finally {
       await p2.unroute(pattern);
     }

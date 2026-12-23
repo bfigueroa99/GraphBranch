@@ -624,7 +624,7 @@ GB.i18n.define('he', {
   'settings.bbdcTokenWherePlain': 'האסימון נשמר רק במחשב הזה, אבל ללא הצפנה: אין למערכת מחזיק מפתחות זמין. הוא קשור ל-{host} ונשלח רק לשם.',
   'settings.forgeToken': 'אסימון לשרת Forgejo או Gitea שלך',
   'settings.forgeTokenHelp': 'עבור Forgejo או Gitea משלך: אסימון גישה עם ההיקף <code>read:repository</code> לצפייה במאגרים פרטיים. מאגרים ציבוריים אינם זקוקים לו.',
-  'settings.hooks': 'התראות ל-Slack, ל-Discord, ל-Teams, ל-Mattermost, ל-Google Chat, ל-Matrix, ל-ntfy ול-Gotify',
+  'settings.hooks': 'התראות ל-Slack, ל-Discord, ל-Teams, ל-Mattermost, ל-Google Chat, ל-Matrix, ל-ntfy, ל-Gotify ול-Zulip',
   'settings.hooksHelp': 'כל webhook מקבל את האירועים שסימנת: גרסאות, מיזוגים לענף ברירת המחדל, CI שהופך לאדום ו-force-push אליו. הכתובת היא סוד: היא נשארת במחשב הזה (מוצפנת אם למערכת יש מחזיקת מפתחות) ונשלחת רק לשירות שלה.',
   'settings.webhook': 'webhook של {service}',
   'settings.hooksTest': 'שליחת בדיקה',

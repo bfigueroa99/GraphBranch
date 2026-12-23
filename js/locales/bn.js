@@ -567,7 +567,7 @@ GB.i18n.define('bn', {
   'settings.bbdcTokenWherePlain': 'টোকেনটি শুধু এই কম্পিউটারে রাখা হয়, তবে এনক্রিপ্ট ছাড়া: সিস্টেমে কোনো কিচেইন নেই। এটি {host}-এর সাথে বাঁধা এবং শুধু সেখানেই পাঠানো হয়।',
   'settings.forgeToken': 'আপনার Forgejo বা Gitea সার্ভারের টোকেন',
   'settings.forgeTokenHelp': 'নিজস্ব Forgejo বা Gitea-র জন্য: ব্যক্তিগত রিপোজিটরি দেখতে <code>read:repository</code> স্কোপসহ একটি অ্যাক্সেস টোকেন। পাবলিকগুলোর জন্য লাগে না।',
-  'settings.hooks': 'Slack, Discord, Teams, Mattermost, Google Chat, Matrix, ntfy ও Gotify-এ বিজ্ঞপ্তি',
+  'settings.hooks': 'Slack, Discord, Teams, Mattermost, Google Chat, Matrix, ntfy, Gotify ও Zulip-এ বিজ্ঞপ্তি',
   'settings.hooksHelp': 'প্রতিটি webhook আপনার বেছে নেওয়া ঘটনাগুলো পায়: রিলিজ, ডিফল্ট ব্রাঞ্চে মার্জ, CI লাল হওয়া এবং সেখানে ফোর্স-পুশ। URL একটি গোপন বিষয়: এটি এই কম্পিউটারেই থাকে (সিস্টেমে কিচেইন থাকলে এনক্রিপ্টেড) এবং শুধু নিজের সেবাতেই পাঠানো হয়।',
   'settings.webhook': '{service} webhook',
   'settings.hooksTest': 'পরীক্ষা পাঠান',

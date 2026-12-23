@@ -610,7 +610,7 @@ GB.i18n.define('ur', {
   'settings.bbdcTokenWherePlain': 'ٹوکن صرف اسی کمپیوٹر پر محفوظ ہوتا ہے، مگر بغیر خفیہ کیے: سسٹم میں کوئی کی چین دستیاب نہیں۔ یہ {host} سے بندھا ہے اور صرف وہیں بھیجا جاتا ہے۔',
   'settings.forgeToken': 'آپ کے Forgejo یا Gitea سرور کا ٹوکن',
   'settings.forgeTokenHelp': 'اپنے Forgejo یا Gitea کے لیے: نجی ریپوزٹریز دیکھنے کے لیے <code>read:repository</code> اسکوپ والا رسائی ٹوکن۔ عوامی ریپوزٹریز کو اس کی ضرورت نہیں۔',
-  'settings.hooks': 'Slack، Discord، Teams، Mattermost، Google Chat، Matrix، ntfy اور Gotify کو اطلاعات',
+  'settings.hooks': 'Slack، Discord، Teams، Mattermost، Google Chat، Matrix، ntfy، Gotify اور Zulip کو اطلاعات',
   'settings.hooksHelp': 'ہر webhook کو وہ واقعات ملتے ہیں جو آپ منتخب کرتے ہیں: ریلیز، ڈیفالٹ برانچ میں انضمام، سرخ ہوتا CI اور اس پر فورس پش۔ URL ایک راز ہے: یہ اسی کمپیوٹر پر رہتا ہے (اگر سسٹم میں کی چین ہو تو خفیہ کردہ) اور صرف اپنی سروس کو بھیجا جاتا ہے۔',
   'settings.webhook': '{service} webhook',
   'settings.hooksTest': 'ٹیسٹ بھیجیں',

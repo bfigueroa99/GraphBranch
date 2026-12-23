@@ -7104,3 +7104,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1254 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 431, mantenimiento · Rendimiento: pendiente 5 (Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 …)
+
+### 2026-12-23 · Iteración 431 · Mantenimiento · Rendimiento
+
+- **La salud ya no gasta la cuota del grafo** (pendiente 5): abrirla puede hacer hasta unas 25 consultas, y sin token hay 60 por hora. Con menos de 30 muestra lo cargado, dice cuántas quedan y pide lo demás con un botón, o sola cuando la hora se renueva. Con token, o con cuota de sobra, todo sigue igual.
+- **Lo ya pedido en esta hora no se repite** al reabrir el panel con poca cuota, y si se acaba a medias vuelve el aviso en vez de un panel incompleto que no lo dice.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/github.test.mjs` (cuándo avisa y cuándo no) y un paso en «Hitos de GitHub en la salud» del smoke: con 24 consultas no pide de más, el botón trae lo que falta y al renovarse la hora se pide solo.
+- **Hallazgos:** 1: la salud abierta por la dirección no se pone al día con lo que llega después; queda en Mantenimiento.
+- QA: con GitHub simulado; las consultas de la API de verdad no se contaron. Los textos, en los 40 idiomas. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "rate limit quota api" → descartada: bfigueroa99/skillsf99@cost-export (mide costos de un agente, no la cuota de una API)
+- Guías: ninguna: el arreglo decide cuándo pedir.
+- OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: 0 CRITICAL, 1 HIGH (con la cuota renovada y el panel abierto no pedía lo que faltaba), 2 MEDIUM (el aviso volvía a los 15 minutos con todo cargado; no decía que se acabó a medias) y 2 LOW (nada se anunciaba al pulsar; el paso del smoke podía contagiar a otros) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/431, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1256 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 432, expansión: ítem 308 (Práctica: `.gitignore`, Público)

@@ -452,36 +452,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-5. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
-    más o menos una de cada dos veces. Reproducción: `node tools/audit.mjs --escenario celular-320-3d`, tres o cuatro veces.
-6. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
+5. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
-7. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
+6. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
     que ya tiene su prueba. Reproducción: `wc -l js/sources/github.js`.
-8. [Errores] La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese momento: las ramas y commits que llegan
+7. [Errores] La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese momento: las ramas y commits que llegan
     después no la ponen al día hasta que otra consulta la redibuja, y puede quedar sin «Ramas ya fusionadas» o sin puntas para
     comparar. Con la máquina cargada, dos pasos del smoke fallaron así en la iteración 409. Reproducción: `openHealth` en `js/app.js`.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 431 · Mantenimiento · Rendimiento
-
-- **La salud ya no gasta la cuota del grafo** (pendiente 5): abrirla puede hacer hasta unas 25 consultas, y sin token hay 60 por hora. Con menos de 30 muestra lo cargado, dice cuántas quedan y pide lo demás con un botón, o sola cuando la hora se renueva. Con token, o con cuota de sobra, todo sigue igual.
-- **Lo ya pedido en esta hora no se repite** al reabrir el panel con poca cuota, y si se acaba a medias vuelve el aviso en vez de un panel incompleto que no lo dice.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/github.test.mjs` (cuándo avisa y cuándo no) y un paso en «Hitos de GitHub en la salud» del smoke: con 24 consultas no pide de más, el botón trae lo que falta y al renovarse la hora se pide solo.
-- **Hallazgos:** 1: la salud abierta por la dirección no se pone al día con lo que llega después; queda en Mantenimiento.
-- QA: con GitHub simulado; las consultas de la API de verdad no se contaron. Los textos, en los 40 idiomas. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "rate limit quota api" → descartada: bfigueroa99/skillsf99@cost-export (mide costos de un agente, no la cuota de una API)
-- Guías: ninguna: el arreglo decide cuándo pedir.
-- OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: 0 CRITICAL, 1 HIGH (con la cuota renovada y el panel abierto no pedía lo que faltaba), 2 MEDIUM (el aviso volvía a los 15 minutos con todo cargado; no decía que se acabó a medias) y 2 LOW (nada se anunciaba al pulsar; el paso del smoke podía contagiar a otros) · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/431, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1256 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 432, expansión: ítem 308 (Práctica: `.gitignore`, Público)
 
 ### 2026-12-23 · Iteración 432 · Expansión · Público
 
@@ -589,3 +571,18 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1271 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 439, mantenimiento · Errores: pendiente 5 (Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama níti…)
+
+### 2026-12-23 · Iteración 439 · Mantenimiento · Errores
+
+- **Arreglo: las etiquetas de las ramas ya no se pisan en el 3D a 320 px** (pendiente 5). El sitio que se le reserva a cada una se suma sin medir la página, y a la cuenta le faltaba la marca del CI (✓, ✗ o ●): unos 13 px por etiqueta. También se reservaban 22 px de alto en vez de los 24 que ocupa, y una etiqueta armada antes de que llegara la fuente quedaba medida con otra.
+- **Hallazgos:** la causa, leyendo en el navegador el ancho reservado y el real de dos etiquetas pisadas. `node tools/audit.mjs --escenario celular-320-3d` las daba en una de cada tres o cuatro corridas; con el arreglo, ninguna en seis.
+- **Pruebas que fallan sin el arreglo:** una de `node --test tools/grafo3d.test.mjs` y un paso de «Galaxias: cortar un salto hiperespacial» del smoke, que compara lo reservado con lo real.
+- QA: la demo a 320 px y a 1280 px. Auditoría: el escenario de arriba y, completa, con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "overlapping labels root cause" → bfigueroa99/skillsf99@systematic-debugging, consultada (medir antes de tocar)
+- Guías: `systematic-debugging` (reproducir, y medir lo reservado contra lo real).
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (una fuente que llega más tarde no volvía a medir) y 4 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/439, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 440, expansión: ítem 315 (Lo que más pide la gente, Análisis)

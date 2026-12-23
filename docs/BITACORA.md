@@ -6922,3 +6922,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1243 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 419, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-23 · Iteración 419 · Mantenimiento · Deuda
+
+- **Arreglo: dos pasos del smoke que fallaban sin que nada estuviera mal** (pendiente 1). «Avisos en mazo» y las columnas del 3D miraban la página en dos momentos con la demo corriendo: entre uno y otro llegaba un aviso, o un rótulo se ocultaba. Ahora esperan a ver todo en un mismo cuadro.
+- **Pruebas: cada tipo de evento de GitHub, con su texto, su enlace y su detalle** (pendiente 2). Son 34 casos de la conversión del feed, de la que solo se probaban los PR y sus comentarios. Todos estaban bien.
+- **Hallazgos:** los dos pasos salen de las 16 puertas guardadas de la 363 a la 401: uno falló una vez en cada una de dos. Lo que queda de los dos pendientes, más chico, son dos nuevos.
+- **Pruebas que fallan sin el arreglo:** son las pruebas mismas; un mazo que no se pliega, o unas columnas que no se apagan, siguen fallando.
+- README: sin cambios, ninguna función cambió.
+- QA: las dos secciones del smoke, con otras dos puertas corriendo a la vez; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "flaky e2e test" → descartada: bfigueroa99/skillsf99@e2e-testing (Playwright en general; aquí el defecto era mirar dos veces)
+- Guías: ninguna: el arreglo sale de leer cada fallo.
+- OMC: plan=— · revisión=`APPROVE`, sin hallazgos que cambiar. · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/419, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1244 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 420, expansión: ítem 295 (Los lenguajes del repo en GitLab, Datos)

@@ -291,6 +291,8 @@
       gl_FragColor = vec4( col, ( core + glow ) * fall * bands * uOpacity );
     }`;
 
+  const focused = (m) => m.el === document.activeElement; // una marca de la brújula con el foco del teclado
+
   class World {
     /* `segs` y `clouds`: facetas del terreno por lado y nubes, del nivel de calidad del 3D (ver quality.js). */
     constructor(g, { segs = 150, clouds = 70 } = {}) {
@@ -803,6 +805,8 @@
       if (near.length > MAX_MARKS) near.sort((a, b) => a.d - b.d).length = MAX_MARKS;
       const want = new Set(near.map((n) => n.name));
       if (this.waypoint && g.heads.has(this.waypoint)) want.add(this.waypoint);
+      // la que tiene el foco del teclado no se quita al girar: el foco se iría de la página a mitad del vuelo
+      for (const [name, m] of this.marks) if (focused(m) && g.heads.has(name)) want.add(name);
       for (const [name, m] of this.marks) {
         if (want.has(name)) continue;
         m.el.style.display = 'none';
@@ -916,8 +920,9 @@
         let vis = x > 10 && x < W - 10;
         if (isDest) {
           dest = { name, d, h };
-          if (!vis) (x = clamp(x, 10, W - 10)), (vis = true); // el destino queda en el borde, del lado hacia donde girar
         }
+        // el destino (y la que tiene el foco) queda en el borde, del lado hacia donde girar
+        if (!vis && (isDest || focused(m))) (x = clamp(x, 10, W - 10)), (vis = true);
         const dy = p.y - cam.y;
         const tilt = Math.abs(dy) > 6 && Math.abs(dy) > d * 0.35 ? (dy > 0 ? ' up' : ' down') : '';
         if (m.tilt !== tilt) {

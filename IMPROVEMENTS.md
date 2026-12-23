@@ -458,11 +458,11 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     entrada con `node --test` y `npx playwright test --list --grep-invert @lento`, como aviso y con un
     flag `--sin-suites` que pasen `loop.test.mjs` y `npm run check` (evita la recursión).
 6. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
-    ninguna dentro de la app. En la iteración 351 (2026-12-22): `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
+    ninguna dentro de la app. Igual en la 351 (2026-12-22) y en la 383 (2026-12-23), y `npm audit --omit=dev` da 0: `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
     `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo está en la 8.0.2); `plist` (alto), por `@electron/osx-sign` y
     `@electron/universal`, lo que firma y junta el instalador de macOS; y `minimatch` y `semver` (moderados), por
     `app-builder-lib` y sus vecinos. `npm audit fix` no cambia nada, y `npm audit fix --force` bajaría `electron-builder` a la 24.
-    `electron-builder` 26.18.0 sigue siendo la última (`npm view electron-builder version`, 2026-12-22). Se van cuando
+    `electron-builder` 26.18.0 sigue siendo la última (`npm view electron-builder version`, 2026-12-23). Se van cuando
     `electron-builder` suba sus rangos: mirar en cada auditoría de Seguridad `npm view electron-builder version`,
     subirlo fijado exacto con su piso en `PISOS_DESARROLLO` de `tools/electron.test.mjs` y comprobar que
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
@@ -485,12 +485,11 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 11. [Errores] Salud del repo: al llegar después de abrir el panel los forks, las líneas por semana, los despliegues o el primer commit de los PRs, `renderHealth` (`js/app.js`) rehace el panel entero y borra lo que la persona ya pidió en él: el resultado de «Comparar ramas» (`#cmp-out`), el de los choques (`#hl-clash-out`) y las ramas elegidas en los dos selectores (el foco ya se conserva desde la iteración 283). Rehacer solo las secciones de datos, o volver a poner lo pedido. Reproducción: API simulada que tarda 3 s en `/stats/code_frequency`, `index.html?repo=o/r&health=1`, comparar dos ramas antes de que llegue → `#cmp-out` vacío.
 
-12. [Seguridad] El sha de un padre entra literal en la consulta GraphQL de historia (`object(oid: "…")` de `historyQuery` en `js/sources/github.js`, de antes y que ahora usa también «Cargar más»; iteración 293, revisión de seguridad): una API hostil (un `?api=` de GitHub Enterprise comprometido) podría cambiar la consulta, aunque solo hacia su propio host, con el mismo token y sin mutaciones. Reproducción: un commit falso con `parents: [{ oid: 'x") { __typename } } #' }]` en una prueba de `tools/github.test.mjs` y mirar la consulta enviada. Arreglo: pasar los oid como variables `GitObjectID!` (o validarlos como hex de 40).
-13. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
+12. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
     su `code` y su `span.pr-card-desc`) se salen del borde en es, ar, de y ta (12 hallazgos `borde` de la auditoría
     completa en la iteración 295, fuera de la base; la de la puerta no corre ese escenario). Reproducción:
     `node tools/audit.mjs` → `Baja [Errores] borde · practica-320-es · #practice > div.pr-cards[role=toolbar] > button.pr-card`.
-14. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
+13. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
     Codeberg, Forgejo, Bitbucket y Bitbucket Data Center cada PR abierto de más de 7 días que no es borrador, aunque esas
     fuentes no digan si se revisó: su `mapPull` no trae `review` ni votos y su actividad no trae revisiones
     (`givesReviews()` en false, iteración 300). Encontrado en la revisión de la iteración 300: el tiempo de ciclo por
@@ -498,18 +497,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     la fuente no da revisiones, como el tiempo de ciclo (o se lee el estado de revisión de su API, si lo tiene).
     Reproducción: `node --test` con `compute()` sobre un PR de 10 días sin `review` y sin actividad → `unreviewed.total`
     1; en la app, `?repo=codeberg:…` con un PR de más de 7 días → sale en la lista.
-15. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
+14. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
     contribuyeron por su clave (la cuenta o, sin ella, el nombre), así que la misma persona puede salir dos veces: como
     `@bob` (autor del PR, por su cuenta) y como «Bob Smith» (sus commits firmados sin cuenta). Encontrado en la revisión
     de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
     nombre. Reproducción: `node --test` con `releaseNotes()` sobre un PR de `bob` (actividad con `author.login`) cuyos
     commits traen `author: { name: 'Bob Smith', login: null }` → `people.rows` con `bob` y `Bob Smith`.
-16. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
+15. [QA] Un repo local (escritorio) cuyo `git` falla (`err.gitLocal` de `js/sources/local.js`) sale con `kind: 'http'`, así que
     desde la iteración 303 el indicador dice «Error del servicio» (antes, «Sin conexión»): mejor, pero no hay servicio de por
     medio. Arreglo posible: su propio `kind` (`git`), que `local.js` siga tratando como hoy donde mira `'http'`, y un rótulo
     «Error de git» en los 40 idiomas. Reproducción: `toError({ message: 'fatal: bad object' })` de la fuente local →
     `kind: 'http'` → `U.statusKey` da `status.errorService`.
-17. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
+16. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
     máximo) crece hacia la izquierda con el texto de «Salir del modo TV» y deja fuera de la pantalla, sin poder tocarlo,
     «Agentes e interacciones» en 37 de los 40 idiomas (todos menos coreano y chino), y también «Pausar» en 14 y «Sonido en
     cada alerta» en griego y tamil; a 390 px pasa en griego y tamil, y con un repo de GitHub en tamil la página se desborda
@@ -517,14 +516,14 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     máximo y, a ≤ 560 px, «Salir del modo TV» solo con su ícono (con su nombre accesible), o la barra en dos filas.
     Reproducción: Playwright a 320 × 844 con `index.html?lang=es&tv=1` → `#tv-agents` de -26 a 8 px (`#tv-bar` de -31 a
     287).
-18. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
+17. [QA] Sin red (`navigator.onLine` en false), un repo de GitHub, GitLab, Codeberg o Bitbucket dice el error genérico
     de red: «No se pudo conectar con api.github.com. Revisa la conexión; si abriste GraphBranch dentro de un visor que
     bloquea la red, usa la versión de GitHub Pages o el archivo local», cuando el navegador ya sabe que no hay red (el
     indicador dice «Sin conexión» y la fuente espera el evento `online` para reintentar, `js/sources/github.js`): la
     segunda mitad manda a buscar una causa que no es. Arreglo posible: con `offline`, un texto propio («Sin conexión a
     internet: GraphBranch vuelve a intentarlo cuando vuelva la red», 40 idiomas). Reproducción: con el service worker
     instalado, `context.setOffline(true)` y `index.html?repo=acme/web` → el panel de error dice la frase del visor.
-19. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
+18. [QA] Con un repo que no es de GitHub (Hugging Face, Azure DevOps, GitLab…), la caja del repo de la barra de arriba
     dice `dueño/nombre` sin su prefijo (`nameOf` de `js/app.js`) detrás de un `github.com/` fijo (`.repo-prefix` de
     `index.html`): se lee como el repo de GitHub de ese nombre, y pulsar «Conectar» sin tocarla abre ese repo de GitHub
     en otra pestaña. Visto en la QA de la iteración 320. Arreglo posible: la caja con el nombre que se guarda
@@ -534,38 +533,24 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-20. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-21. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+19. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
+20. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
     segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
     Reproducción: leer `put` en `tickClock`.
-22. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+21. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
     `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
     sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
     `makeItem`.
-23. [QA] Un proyecto vacío de GitLab (sin ningún commit) no dice «Repo vacío»: la carga termina sin error, «en vivo» y con 0 ramas, mientras GitHub (por REST y, desde la iteración 355, por GraphQL) da el rótulo y reintenta con calma.
+22. [QA] Un proyecto vacío de GitLab (sin ningún commit) no dice «Repo vacío»: la carga termina sin error, «en vivo» y con 0 ramas, mientras GitHub (por REST y, desde la iteración 355, por GraphQL) da el rótulo y reintenta con calma.
     Ver también Codeberg, Bitbucket y Azure DevOps, que tampoco usan `err.empty`. Reproducción: en `tools/gitlab.test.mjs`, `connect(fakeGitLab())` sin ningún `push` y `src.cycle()` → `errors` vacío y `src.status.state` `live`.
+23. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
+    vuelven a mirarla si el nombre cambia de IP entre la comprobación y el envío. Hace falta un dominio de quien ataca puesto
+    a mano como webhook, así que el riesgo es bajo. Arreglo posible: conectar a la IP ya comprobada (`lookup` propio en la
+    petición) con el nombre en `Host` y en SNI. Reproducción: leer el camino del envío; sin servidor DNS propio no se probó.
+
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-22 · Iteración 375 · Mantenimiento · Rendimiento
-
-- **Arreglo: sin tarjeta gráfica, el 3D arranca en su nivel más liviano** (pendiente 26). Cuando el navegador dice que WebGL lo dibuja el procesador (una máquina virtual, un escritorio remoto), GraphBranch arma el 3D en `low` en vez de `high`. No se recuerda como nivel del equipo, y si un anfitrión pidió otro, se respeta el suyo.
-- **Medido:** la demo en 3D a 1280×800, 8 s, con SwiftShader: `high` 15,8 cuadros por segundo, `medium` 27,7, `low` 40,8; sin nivel guardado, de 15,8 a 39,7. Casi todo es el relleno: el antialias y los efectos, no el JavaScript del cuadro.
-- **Hallazgos:** 1 nuevo, dicho en el pendiente 1: una falla de «Comparar ramas» en el smoke arrastra al filtro por ruta.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/quality.test.mjs`, «software: los rasterizadores del procesador, y no las tarjetas», y un paso nuevo del smoke que abre la demo sin tarjeta.
-- **De paso, en las pruebas:** la demo del smoke lleva una semilla por corrida (`GB_SMOKE_SEED` la repite), que sale al empezar; y el smoke prueba el 3D entero diciendo que hay tarjeta (`tools/tarjeta.mjs`, que usan también la auditoría y las capturas de los mundos), porque el de casi todos es ese.
-- Hoja: repuesta con 13 ítems (268 a 280), con sus fuentes en `docs/investigacion.md`.
-- README: el nivel del 3D y el smoke.
-- QA: la sección «Calidad del 3D» y la de «Escritorio (1280×800)» del smoke, sueltas y en la puerta; la carga del anfitrión sin cambios. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "webgl software renderer performance" → descartadas: bfigueroa99/skillsf99@web-perf (carga de la página, no cuadros de WebGL)
-- Guías: ninguna: sigue a la medición de la 347.
-- OMC: plan=— · revisión=sí (0 CRITICAL y 0 HIGH; 4 MEDIUM: la auditoría y las capturas de los mundos pasaban a medir en `low`, perder el contexto y quedar sin tarjeta no bajaba de nivel, se creaban dos contextos de WebGL al arrancar y el README no decía qué recuerda el anfitrión; arreglados, y el paso del smoke comprueba el nivel, también con uno guardado) · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/375, sin colisión. El reclamo daba el pendiente 1 (Deuda): se avanzó con la semilla y la causa de la cascada, y lo principal de la iteración fue el 26
-- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: 1150 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 376, expansión: ítem 268 (PRs abiertos con conflicto, Datos)
 
 ### 2026-12-22 · Iteración 376 · Expansión · Público
 
@@ -667,3 +652,22 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1165 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 383, mantenimiento · Seguridad: pendiente 6 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 383 · Mantenimiento · Seguridad
+
+- **Arreglo: un enlace de la práctica ya no puede congelar la pestaña.** Los patrones de `git branch --list`, `git tag -l` y `git clean` se comparaban con una expresión regular armada desde el texto. Un enlace `?practice=` con muchos asteriscos (`*a*a*a…`) dejaba la pestaña 73 segundos sin responder. Ahora se comparan sin expresión regular, en tiempo proporcional al largo.
+- **Arreglo: el sha de un padre viaja como variable de GraphQL** (pendiente 12), no escrito dentro de la consulta de historia.
+- **Arreglo: un fork sin dirección válida sale como texto**, no como un enlace vacío que recarga la página.
+- **Arreglo: `tools/loop.mjs` volvía a leer mal la bitácora.** `docs/BITACORA.md` pasó de 1 MiB y Node cortaba ahí la salida de `git show`: `--reclamar` elegía sin las entradas viejas. En esta iteración dijo QA y tocaba Seguridad, lo que sí daba `--siguiente`. Ahora acepta hasta 256 MiB, y `--ref` respeta `--repo`.
+- **Hallazgos:** 1 nuevo (el DNS que cambia entre la comprobación y el envío de un aviso de escritorio). El pendiente 6 (`npm audit`) se miró y sigue igual: 10 avisos, todos en dependencias de desarrollo, sin una versión nueva de `electron-builder`.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/gitsim.test.mjs tools/github.test.mjs tools/loop.test.mjs`: los patrones con muchos asteriscos contra el reloj, los padres como variables, la partición de la consulta y «--siguiente --ref lee la bitácora vieja aunque pese más de 1 MiB».
+- README: Seguridad.
+- QA: la práctica con el enlace que la congelaba y la cola de fusión con la API simulada. El arreglo de `tools/loop.mjs` entró con la puerta ya corriendo: no toca la app, y después se repitieron todas las pruebas de `node --test`. La puerta corrió con el resto del código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "security review GraphQL injection", "regex ReDoS", "npm audit dependencies" → descartadas: bfigueroa99/skillsf99@security-review (lista para servidores con base de datos; la revisión la hizo omc-security-reviewer)
+- Guías: ninguna: la revisión de seguridad de omc cubre el repaso.
+- OMC: plan=— · revisión=sí, de seguridad, en subagente (0 CRITICAL, 0 HIGH, 2 MEDIUM: el patrón que congela y las fórmulas del CSV tras «;», que se arreglan con el CSV en la 386; 3 LOW: 2 arreglados y el DNS, anotado) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/383, sin colisión (`--reclamar` dijo QA por el fallo de la bitácora; se hizo Seguridad, lo que da la regla con la bitácora entera)
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1168 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 384, expansión: ítem 272 (Issues para empezar a contribuir, Público)

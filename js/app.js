@@ -2584,8 +2584,9 @@
     const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false, requestedStays: !!source.requestedStays?.() });
     const span = (ms) => GB.i18n.fmtSpan(ms);
     const stat = (label, n) => `<div class="hl-stat"><b>${U.fmtNum(n)}</b><span>${U.esc(label)}</span></div>`;
+    // sin una dirección válida, una fila sin enlace: uno vacío abriría esta misma página
     const forkRows = h.forks.rows
-      .map((r) => `<li><a class="hl-row" data-key="${U.esc(r.fullName)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(r.fullName)}</span><span class="hl-aside">${r.stars ? `★ ${U.fmtNum(r.stars)} · ` : ''}${U.esc(span(r.idle))}</span></a></li>`)
+      .map((r) => `<li><${U.safeUrl(r.url) ? 'a' : 'span'} class="hl-row" data-key="${U.esc(r.fullName)}"${U.safeUrl(r.url) ? ` href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer"` : ''}><span class="hl-main">${U.esc(r.fullName)}</span><span class="hl-aside">${r.stars ? `★ ${U.fmtNum(r.stars)} · ` : ''}${U.esc(span(r.idle))}</span></${U.safeUrl(r.url) ? 'a' : 'span'}></li>`)
       .join('');
     const delta = (w, p) => (w > p ? `+${U.fmtNum(w - p)}` : w < p ? `−${U.fmtNum(p - w)}` : '±0'); // la diferencia de esta semana frente a la anterior
     // forks nuevos de la semana frente a la anterior, de la actividad ya cargada (sin consultas): solo si alguna de las dos tiene alguno

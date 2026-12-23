@@ -2388,15 +2388,17 @@
 
     /** Si GitHub no alcanza a resolver la consulta (demasiado pesada), se parte en dos, hasta dos veces. */
     async historyQuery(chunk, added, tries = 2) {
-      const query = `query($owner: String!, $name: String!) {
+      // los sha salen de lo que contestó la API: van como variables, no pegados al texto, para que no puedan cambiar la consulta
+      const oids = Object.fromEntries(chunk.map((j, i) => [`o${i}`, j.from]));
+      const query = `query($owner: String!, $name: String!${chunk.map((j, i) => `, $o${i}: GitObjectID!`).join('')}) {
         rateLimit { cost remaining limit resetAt }
         repository(owner: $owner, name: $name) {
-          ${chunk.map((j, i) => `h${i}: object(oid: "${j.from}") { ... on Commit { history(first: ${j.n}) { nodes { ${GQL_COMMIT} } } } }`).join('\n')}
+          ${chunk.map((j, i) => `h${i}: object(oid: $o${i}) { ... on Commit { history(first: ${j.n}) { nodes { ${GQL_COMMIT} } } } }`).join('\n')}
         }
       }`;
       let data;
       try {
-        data = await this.gql(query);
+        data = await this.gql(query, oids);
       } catch (err) {
         const heavy = err.kind === 'graphql' || err.status === 502 || err.status === 504;
         if (!heavy) throw err;

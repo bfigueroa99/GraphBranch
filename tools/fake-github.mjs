@@ -139,7 +139,7 @@ export function fakeGraphQL(gh, ci, commit = {}) {
   const fetch = gh.fetch;
   gh.fetch = (url, opts = {}) => {
     if (!url.endsWith('/graphql')) return fetch(url, opts);
-    const { query } = JSON.parse(opts.body);
+    const { query, variables = {} } = JSON.parse(opts.body);
     const target = (sha, state) => ({ oid: sha, committedDate: '2026-01-01T00:00:00Z', statusCheckRollup: state ? { state } : null });
     const repository = {};
     if (query.includes('defaultBranchRef')) {
@@ -152,8 +152,8 @@ export function fakeGraphQL(gh, ci, commit = {}) {
         },
       });
     }
-    for (const m of query.matchAll(/(h\d+): object\(oid: "([^"]+)"/g)) {
-      repository[m[1]] = { history: { nodes: [{ oid: m[2], url: 'u', committedDate: '2026-01-01T00:00:00Z', messageHeadline: 'c', author: null, parents: { nodes: [] }, ...commit }] } };
+    for (const m of query.matchAll(/(h\d+): object\(oid: \$(o\d+)\)/g)) {
+      repository[m[1]] = { history: { nodes: [{ oid: variables[m[2]], url: 'u', committedDate: '2026-01-01T00:00:00Z', messageHeadline: 'c', author: null, parents: { nodes: [] }, ...commit }] } };
     }
     const body = JSON.stringify({ data: { rateLimit: { cost: 1, remaining: 4000, limit: 5000, resetAt: '2030-01-01T00:00:00Z' }, repository } });
     return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) });

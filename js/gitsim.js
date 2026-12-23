@@ -1395,9 +1395,8 @@
         if (!sha) fail(`error: malformed object name ${f.ref}`);
         f.history = this.ancestors(sha);
       }
-      const glob = (p) => new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
       const listing = filters.length > 0 || !!(flags['-l'] || flags['--list'] || flags['-r'] || flags['--remotes'] || flags['-a'] || flags['--all']); // con --list, lo suelto también son patrones y no una rama nueva
-      const keep = (name, tip) => filters.every((f) => f.history.has(tip) === f.merged) && (!listing || !rest.length || rest.some((p) => glob(p).test(name)));
+      const keep = (name, tip) => filters.every((f) => f.history.has(tip) === f.merged) && (!listing || !rest.length || rest.some((p) => globRe(p, true).test(name)));
       const remotes = () => (this.remote ? [...this.tracking.keys()].sort().filter((n) => keep(`${this.remote.name}/${n}`, this.tracking.get(n))).map((n) => `${this.remote.name}/${n}`) : []);
       if (flags['-r'] || flags['--remotes']) return remotes().map((n) => `  ${n}`);
       const locals = () => [...this.branches.keys()].sort().filter((n) => keep(n, this.branches.get(n))).map((n) => `${this.head.branch === n ? '*' : ' '} ${n}`);
@@ -1706,8 +1705,7 @@
       const listing = flags['-n'] || flags['-l'];
       if (listing && (annotated || flags['-f'])) fail(`fatal: -n and -l are only for listing tags\n${usage}`);
       // tag -l <patrón>…: solo las que coinciden con alguno (`*` y `?`, como git)
-      const glob = (p) => new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`);
-      const names = () => [...this.tags.keys()].sort().filter((n) => !listing || !rest.length || rest.some((p) => glob(p).test(n)));
+      const names = () => [...this.tags.keys()].sort().filter((n) => !listing || !rest.length || rest.some((p) => globRe(p, true).test(n)));
       if (flags['-n']) {
         // como git: la primera línea del mensaje de la anotada; de una ligera, el titular de su commit
         return names().map((name) => `${name.padEnd(15)} ${(this.notes.get(name)?.message ?? this.commits.get(this.tags.get(name))?.message ?? '').split('\n')[0]}`);
@@ -2240,11 +2238,36 @@
     },
   };
 
-  /** Un patrón de git a expresión regular: `*` y `?` (con `slash`, también cruzan carpetas, como en una ruta de git). */
+  /** Un patrón de git: `*` y `?` (con `slash`, también cruzan carpetas, como en una ruta de git). Sin expresión regular: un patrón con
+      varios `*` contra un nombre largo la dejaba probando combinaciones por minutos, y un enlace ?practice= puede traerlo. */
   function globRe(pat, slash) {
-    const any = slash ? '.*' : '[^/]*';
-    const one = slash ? '.' : '[^/]';
-    return new RegExp(`^${pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, any).replace(/\?/g, one)}$`);
+    if (slash) return { test: (s) => wild(pat, s) };
+    const parts = pat.split('/'); // sin cruzar carpetas, cada tramo del patrón va con el suyo
+    return {
+      test: (s) => {
+        const own = s.split('/');
+        return own.length === parts.length && parts.every((p, i) => wild(p, own[i]));
+      },
+    };
+  }
+
+  /** ¿El patrón `p` cubre `s` entera? Al fallar solo retrocede hasta el último `*`: cuesta a lo más |p| × |s|. */
+  function wild(p, s) {
+    let i = 0, j = 0, star = -1, at = 0;
+    while (i < s.length) {
+      if (p[j] === '*') {
+        star = j++;
+        at = i;
+      } else if (j < p.length && (p[j] === '?' || p[j] === s[i])) {
+        i++;
+        j++;
+      } else if (star >= 0) {
+        j = star + 1;
+        i = ++at;
+      } else return false;
+    }
+    while (p[j] === '*') j++;
+    return j === p.length;
   }
 
   /** Si una ruta de `clean` (un archivo, una carpeta, `.` o un patrón con `*`) alcanza al archivo. */

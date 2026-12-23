@@ -6256,3 +6256,22 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1148 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 375, mantenimiento · Rendimiento: pendiente 26 (Sin GPU, la demo en 3D a 1280×800 dibuja de 15 a 21 cuadros por segundo, y casi…)
+
+### 2026-12-22 · Iteración 375 · Mantenimiento · Rendimiento
+
+- **Arreglo: sin tarjeta gráfica, el 3D arranca en su nivel más liviano** (pendiente 26). Cuando el navegador dice que WebGL lo dibuja el procesador (una máquina virtual, un escritorio remoto), GraphBranch arma el 3D en `low` en vez de `high`. No se recuerda como nivel del equipo, y si un anfitrión pidió otro, se respeta el suyo.
+- **Medido:** la demo en 3D a 1280×800, 8 s, con SwiftShader: `high` 15,8 cuadros por segundo, `medium` 27,7, `low` 40,8; sin nivel guardado, de 15,8 a 39,7. Casi todo es el relleno: el antialias y los efectos, no el JavaScript del cuadro.
+- **Hallazgos:** 1 nuevo, dicho en el pendiente 1: una falla de «Comparar ramas» en el smoke arrastra al filtro por ruta.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/quality.test.mjs`, «software: los rasterizadores del procesador, y no las tarjetas», y un paso nuevo del smoke que abre la demo sin tarjeta.
+- **De paso, en las pruebas:** la demo del smoke lleva una semilla por corrida (`GB_SMOKE_SEED` la repite), que sale al empezar; y el smoke prueba el 3D entero diciendo que hay tarjeta (`tools/tarjeta.mjs`, que usan también la auditoría y las capturas de los mundos), porque el de casi todos es ese.
+- Hoja: repuesta con 13 ítems (268 a 280), con sus fuentes en `docs/investigacion.md`.
+- README: el nivel del 3D y el smoke.
+- QA: la sección «Calidad del 3D» y la de «Escritorio (1280×800)» del smoke, sueltas y en la puerta; la carga del anfitrión sin cambios. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "webgl software renderer performance" → descartadas: bfigueroa99/skillsf99@web-perf (carga de la página, no cuadros de WebGL)
+- Guías: ninguna: sigue a la medición de la 347.
+- OMC: plan=— · revisión=sí (0 CRITICAL y 0 HIGH; 4 MEDIUM: la auditoría y las capturas de los mundos pasaban a medir en `low`, perder el contexto y quedar sin tarjeta no bajaba de nivel, se creaban dos contextos de WebGL al arrancar y el README no decía qué recuerda el anfitrión; arreglados, y el paso del smoke comprueba el nivel, también con uno guardado) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/375, sin colisión. El reclamo daba el pendiente 1 (Deuda): se avanzó con la semilla y la causa de la cascada, y lo principal de la iteración fue el 26
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1150 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 376, expansión: ítem 268 (PRs abiertos con conflicto, Datos)

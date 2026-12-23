@@ -1741,13 +1741,15 @@ test('cargar más (GraphQL): una consulta de la historia de esa rama desde su co
   src.mode = 'graphql';
   src.token = 'tok';
   const sent = [];
+  const vars = [];
   gh.override = (path, opts) => {
     if (path !== '/graphql') return null;
-    const { query } = JSON.parse(opts.body);
+    const { query, variables } = JSON.parse(opts.body);
     sent.push(query);
-    const m = query.match(/h0: object\(oid: "([^"]+)"\) \{ \.\.\. on Commit \{ history\(first: (\d+)\)/);
+    vars.push(variables);
+    const m = query.match(/h0: object\(oid: \$o0\) \{ \.\.\. on Commit \{ history\(first: (\d+)\)/);
     const nodes = [];
-    for (let i = Number(m[1].slice(1)), k = 0; i >= 1 && k < Number(m[2]); i--, k++) {
+    for (let i = Number(variables.o0.slice(1)), k = 0; i >= 1 && k < Number(m[1]); i--, k++) {
       nodes.push({ oid: 'm' + i, url: 'u', committedDate: '2026-01-01T00:00:00Z', messageHeadline: 'c', author: null, parents: { nodes: i > 1 ? [{ oid: 'm' + (i - 1) }] : [] } });
     }
     return { body: { data: { rateLimit: { cost: 1, remaining: 4000, limit: 5000, resetAt: '2030-01-01T00:00:00Z' }, repository: { h0: { history: { nodes } } } } } };
@@ -1755,11 +1757,50 @@ test('cargar más (GraphQL): una consulta de la historia de esa rama desde su co
   gh.calls.length = 0;
   assert.equal(await src.loadMore('feat'), 10, 'la ficha de feat trae lo que sigue de su historia (que baja por main)');
   assert.equal(sent.length, 1);
-  assert.match(sent[0], /h0: object\(oid: "m30"\)/);
+  assert.match(sent[0], /^query\(\$owner: String!, \$name: String!, \$o0: GitObjectID!\)/);
+  assert.equal(vars[0].o0, 'm30');
   assert.match(sent[0], /history\(first: 10\)/);
   assert.equal(/h1:/.test(sent[0]), false, 'solo esa rama');
   assert.deepEqual(gh.calls, ['/graphql']);
   assert.ok(src.data.commits.has('m21') && !src.data.commits.has('m20'));
+});
+
+test('historia (GraphQL): un sha que inventó la API viaja como dato y no puede cambiar la consulta', async () => {
+  const { gh, src } = longRepo(5, 10);
+  await src.cycle();
+  src.token = 'tok';
+  const raro = 'x") { __typename } } otra: repository(owner: "acme", name: "privado") { a: object(oid: "y';
+  const sent = [];
+  gh.override = (path, opts) => {
+    if (path !== '/graphql') return null;
+    sent.push(JSON.parse(opts.body));
+    return { body: { data: { repository: { h0: { history: { nodes: [] } }, h1: null } } } };
+  };
+  await src.historyQuery([{ head: 'a', from: raro, n: 5 }, { head: 'b', from: 'b'.repeat(40), n: 5 }], new Set());
+  assert.equal(sent.length, 1);
+  assert.ok(!sent[0].query.includes('privado') && !sent[0].query.includes('__typename'), 'el texto de la consulta no lo lleva');
+  assert.deepEqual([sent[0].variables.o0, sent[0].variables.o1, sent[0].variables.owner], [raro, 'b'.repeat(40), 'o']);
+  assert.match(sent[0].query, /h1: object\(oid: \$o1\)/);
+});
+
+test('historia (GraphQL): al partir una consulta pesada, cada mitad lleva sus propios sha', async () => {
+  const { gh, src } = longRepo(5, 10);
+  await src.cycle();
+  src.token = 'tok';
+  const got = [];
+  gh.override = (path, opts) => {
+    if (path !== '/graphql') return null;
+    const { query, variables } = JSON.parse(opts.body);
+    const pide = [...query.matchAll(/h(\d+): object\(oid: \$o(\d+)\)/g)];
+    if (pide.length > 10) return { status: 502, body: {} };
+    assert.deepEqual(pide.map((m) => m[1]), pide.map((m) => m[2]));
+    assert.equal(Object.keys(variables).filter((k) => /^o\d+$/.test(k)).length, pide.length, 'ni una variable de más');
+    got.push(...pide.map((m) => variables[`o${m[2]}`]));
+    return { body: { data: { repository: Object.fromEntries(pide.map((m) => [`h${m[1]}`, null])) } } };
+  };
+  const jobs = Array.from({ length: 40 }, (_, i) => ({ head: 'x', from: `sha${i}`, n: 5 }));
+  await src.historyQuery(jobs, new Set());
+  assert.deepEqual(got, jobs.map((j) => j.from));
 });
 
 test('cargar más: sin corte no consulta nada, y un corte que GitHub no devuelve es un error, no «no hay más»', async () => {
@@ -1923,11 +1964,11 @@ test('la firma de cada commit (GraphQL): verificada, sin firma o firmada sin ver
   const fetch = gh.fetch;
   gh.fetch = (url, opts = {}) => {
     if (!url.endsWith('/graphql')) return fetch(url, opts);
-    const { query } = JSON.parse(opts.body);
+    const { query, variables } = JSON.parse(opts.body);
     sent.push(query);
     if (!query.includes('history(')) return fetch(url, opts);
     const repository = {};
-    for (const m of query.matchAll(/(h\d+): object\(oid: "([^"]+)"/g)) repository[m[1]] = { history: { nodes: chain.slice(chain.findIndex((c) => c.oid === m[2])) } };
+    for (const m of query.matchAll(/(h\d+): object\(oid: \$(o\d+)\)/g)) repository[m[1]] = { history: { nodes: chain.slice(chain.findIndex((c) => c.oid === variables[m[2]])) } };
     const body = JSON.stringify({ data: { rateLimit: { cost: 1, remaining: 4000, limit: 5000, resetAt: '2030-01-01T00:00:00Z' }, repository } });
     return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) });
   };

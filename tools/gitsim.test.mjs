@@ -1138,6 +1138,25 @@ test('Repo vacío: commit crea el primero', () => {
 
 const MINE = { title: 'Fusiona «ñ» 日本', goal: 'Trae feature a main.', setup: ['checkout -b feature', 'commit -m uno', 'checkout main', 'commit -m dos'], checks: ['merge-commit:main', 'merged:feature>main'] };
 
+test('un patrón con muchos comodines contra un nombre largo no congela la página, tampoco desde un enlace ?practice=', () => {
+  const largo = 'a'.repeat(110);
+  const malo = `"${'*a'.repeat(14)}*b"`;
+  const t = performance.now();
+  decodeExercise(encodeExercise({ ...MINE, setup: ['checkout -b feature', 'commit -m uno', `branch ${largo}`, `branch --list ${malo}`, `tag -l ${malo}`, 'checkout main'] }));
+  const r = new Repo({ now: NOW });
+  run(r, 'commit -m m0', `branch ${largo}`, `tag ${largo}`);
+  const lista = (cmd) => plain(r.run(cmd).lines).map((l) => l.replace(/^[* ] /, ''));
+  assert.deepEqual([lista(`branch --list ${malo}`), lista(`tag -l ${malo}`)], [[], []]);
+  assert.ok(performance.now() - t < 2000, 'antes, más de un minuto');
+  // y los patrones siguen cubriendo lo mismo
+  run(r, 'branch feat/uno', 'branch feat/dos', 'tag v1.0', 'tag v1x0');
+  assert.deepEqual(lista('branch --list "feat/*"'), ['feat/dos', 'feat/uno']);
+  assert.deepEqual(lista('branch --list "*t/?no"'), ['feat/uno']);
+  assert.deepEqual(lista('branch --list "feat"'), []);
+  assert.deepEqual(lista('tag -l "v1.*"'), ['v1.0'], 'el punto es un punto');
+  assert.deepEqual(lista('tag -l "v**0"'), ['v1.0', 'v1x0']);
+});
+
 test('un ejercicio propio ida y vuelta por la URL, con acentos y sin caracteres raros', () => {
   const code = encodeExercise(MINE);
   assert.match(code, /^[\w-]+$/);

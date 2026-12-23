@@ -3582,6 +3582,7 @@
     U.store.set('agentsFolded', agentsFolded.size ? [...agentsFolded] : null);
     setCardFold(sec, on);
     if (sec.id === 'sw-cortex-card') cortex?.setActive(cortexLive());
+    wideAgents();
     markCut();
   }
   // el botón o el título: el título es lo que queda a la vista plegado y el blanco más grande
@@ -3742,6 +3743,7 @@
     agentsHtml = html;
     el.agentsBody.innerHTML = html;
     foldAgents(); // los botones de plegar, también antes: cuentan entre los controles
+    wideAgents(); // y lo que se desplaza de lado
     pushCortex(); // antes de devolver el foco: sus rótulos cuentan entre los controles
     if (at >= 0) (focusables()[at] || focusables().pop() || el.agentsOnly).focus({ preventScroll: true });
     // en vivo: lo que no estaba en la vuelta anterior se anima (una interacción nueva, un vínculo que suma una vez)
@@ -3758,6 +3760,17 @@
     agentsSeen = { mode, ev: new Set([...(agentsSeen?.ev || []), ...evs.map((n) => n.dataset.ev)]), edges: new Map(edges.map((g) => [edgeKey(g), Number(g.dataset.n)])) };
     if (agentsLit) lightAgent([...el.agentsBody.querySelectorAll('.ag-net .ag-n[data-key]')].find((n) => n.dataset.key === agentsLit) || null);
     markCut();
+  }
+  /** La red y la línea de tiempo se desplazan de lado cuando no caben (una pantalla angosta): entonces, y solo entonces,
+      reciben el foco con el nombre de su sección, para recorrerlas con las flechas también donde el navegador no enfoca
+      solo lo que se desplaza (Safari). */
+  function wideAgents() {
+    for (const box of el.agentsBody.querySelectorAll('.ab-scroll')) {
+      const wide = box.scrollWidth > box.clientWidth + 1;
+      if (wide === box.hasAttribute('tabindex') || (!wide && box === document.activeElement)) continue; // enfocada, lo conserva: sin él el foco caería a la página
+      const attrs = { tabindex: '0', role: 'region', 'aria-label': box.closest('section').querySelector('h3').firstChild.textContent };
+      for (const [k, v] of Object.entries(attrs)) wide ? box.setAttribute(k, v) : box.removeAttribute(k);
+    }
   }
   /** En el modo TV el tablero no se desplaza: lo último y el log muestran lo que cabe y, si algo queda cortado (lo más
       viejo: abajo en lo último, arriba en el log), lo dicen desvaneciéndose de ese lado. */
@@ -5650,6 +5663,7 @@
     graph3d?.gx?.pokeAmbience();
   });
   window.addEventListener('resize', tvScale);
+  window.addEventListener('resize', wideAgents);
   document.addEventListener('visibilitychange', () => !document.hidden && lockScreen());
   // en segundo plano no hay cuadros que bajen los zumbidos (el motor del vuelo y el del espacio): se
   // callan al ocultarse y se vuelven a pedir al volver. Los avisos de actividad siguen sonando.

@@ -30,6 +30,29 @@ function touches(b, px, py, rr) {
   return b.x < px + h + 4 && px - h < b.x + b.w + 4 && b.y < py + h + 2 && py - h < b.y + b.h + 2;
 }
 
+test('labelFade: lejos se atenúa, pero el nombre de una rama y la fecha de un día siguen en 4,5:1 o más, de día y de noche', () => {
+  const range = 100;
+  assert.equal(G.labelFade(10, range), 1);
+  assert.ok(G.labelFade(60, range) < 1 && G.labelFade(60, range) > G.labelFade(400, range), 'con la distancia se atenúa');
+  const css = readFileSync(join(root, 'css', 'styles.css'), 'utf8');
+  const theme = (sel) => {
+    const block = css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)));
+    return (name) => [1, 3, 5].map((i) => parseInt(new RegExp(`--${name}: (#[0-9a-f]{6})`).exec(block)[1].slice(i, i + 2), 16));
+  };
+  const lum = (c) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const dim = G.labelFade(1e6, range);
+  for (const sel of [':root {', ':root[data-theme="dark"]']) {
+    const of = theme(sel);
+    const bg = of('surface');
+    for (const ink of ['ink', 'ink-2']) {
+      const [a, b] = [lum(of(ink).map((v, i) => v * dim + bg[i] * (1 - dim))), lum(bg)].sort((x, y) => y - x);
+      assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `${sel} --${ink} al ${dim}: ${((a + 0.05) / (b + 0.05)).toFixed(2)}:1`);
+    }
+  }
+  assert.doesNotMatch(css, /\.h3-pr[^{]*\{[^}]*--ink-3/, 'el número de un PR, también el de un borrador');
+  assert.match(css, /\.g3-day \{[^}]*color: var\(--ink-2\)/, 'la fecha, con una tinta que aguanta atenuarse');
+});
+
 test('labelOffset: la etiqueta queda fuera de su propia esfera en cualquier dirección, por grande que se vea', () => {
   const w = 84;
   const h = 22;

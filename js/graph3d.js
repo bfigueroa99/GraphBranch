@@ -37,6 +37,7 @@
   const HEAD_SCALE = 1.55;
   const NODE_GLOW_DARK = 0.36; // la luz propia de un commit de noche (era 0,5: los colores claros se quemaban a blanco)
   const LINE_GLOW_DARK = 0.26; // la de un tubo (era 0,42)
+  const LABEL_DIM = 0.8; // lo más tenue de una etiqueta con texto: con menos, su tinta baja de 4,5:1 (WCAG 1.4.3)
   const FAR_GLOW_DARK = 0.55; // de noche, la luz propia que gana lo que se mete en la niebla (ver FAR_GLOW_GLSL)
   const EDGE_DARK = 0.42; // cuánto se oscurece el borde de una esfera: separa dos commits que se tapan en la pantalla
   const OBSTACLE_PX = 1.5; // desde este radio en pantalla, un commit es un obstáculo para las etiquetas
@@ -65,6 +66,12 @@
     const screen = 1 / Math.max(1e-3, near * Math.tan((fov * Math.PI) / 360)); // su radio, en mitades del alto
     const big = clamp((1.25 - screen) / 0.8, 0.12, 1);
     return clamp((near - 1.1) / 1.2, 0, 1) * clamp(edgeOn * 3, 0.25, 1) * big;
+  }
+  /** Cuánto se ve una etiqueta con texto (el nombre de una rama, la fecha de un día) según lo lejos que esté: más tenue
+      con la distancia, como lo que nombra en la bruma, pero no bajo LABEL_DIM, porque se sigue leyendo. Quien la llama solo
+      baja de ahí la que otra tapa y las que no son de la rama resaltada. */
+  function labelFade(dist, range) {
+    return clamp(1.15 - (dist - 30) / range, LABEL_DIM, 1);
   }
   const GHOST_R = 0.035;
   const RADIAL = 12; // lados de los tubos (de cerca, menos se ven como facetas)
@@ -3343,7 +3350,7 @@
           shown++;
         }
         if (!it.el) this.makeHead(it);
-        const fade = clamp(1.15 - (s.dist - 30) / range, 0.42, 1); // lejos, más tenue (como su punta en la bruma) pero legible
+        const fade = labelFade(s.dist, range);
         let op = hit ? fade * 0.22 : fade;
         if (it.tapada !== hit) it.el.classList.toggle('tapada', (it.tapada = hit));
         // con una rama resaltada, su etiqueta pasa al frente y las demás se apagan
@@ -3377,7 +3384,7 @@
         this.setStyle(d, 'display', vis ? '' : 'none');
         if (vis) {
           this.setStyle(d, 'transform', `translate(${Math.round(p.x)}px,${Math.round(p.y)}px) translate(-50%,0)`);
-          this.setStyle(d, 'opacity', clamp(1.1 - (dist - 30) / range, 0.25, 1).toFixed(2));
+          this.setStyle(d, 'opacity', labelFade(dist, range).toFixed(2));
         }
       }
       if (space) for (const d of this.days.values()) this.setStyle(d, 'display', 'none');
@@ -3563,6 +3570,7 @@
   Graph3D.labelOffset = labelOffset;
   Graph3D.ringSeen = ringSeen;
   Graph3D.labelLost = labelLost;
+  Graph3D.labelFade = labelFade;
   Graph3D.LABEL_TRIES = LABEL_TRIES;
   Graph3D.pxAt = pxAt;
   Graph3D.MIN_PX = MIN_PX;

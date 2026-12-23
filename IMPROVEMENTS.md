@@ -617,5 +617,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (Firefox ya la trae y el README decía que no) y 5 LOW, arreglados (el Replay con la pestaña tapada, dicho en Límites) · verificación=—
 - Reclamo: loop/404, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1203 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 405, expansión: ítem 296 (Alertas de code scanning en la salud, Datos)

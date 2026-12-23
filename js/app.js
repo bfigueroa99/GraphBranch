@@ -2448,6 +2448,27 @@
     return `<div class="hl-punch" id="hl-hours" role="group" aria-labelledby="hl-hours-head"><p class="hl-line hl-weekly-head" id="hl-hours-head">${U.esc(t('health.commitHours'))}</p><div class="hl-pgrid" aria-hidden="true"><span></span>${head}${rows}</div><ul class="sr-only">${said}</ul>${ch.peak.n > 1 ? `<p class="hl-line" id="hl-peak">${U.esc(t('health.commitPeak', { when: both.format(when(ch.peak.day, ch.peak.hour)), n: U.fmtNum(ch.peak.n) }))}</p>` : ''}</div>`;
   }
 
+  /* El calendario de commits del último año (ítem 310): una columna por semana y una fila por día, más oscuro cuantos más
+     commits, con un mes cada 12 semanas arriba. Un lector de pantalla oye los commits de cada mes, no los 365 días. */
+  function yearCalendar(y) {
+    if (!y) return '';
+    if (y.pending) return `<p class="hl-none" id="hl-yearpending">${U.esc(t('health.yearPending'))}</p>`;
+    const fmt = (opts) => new Intl.DateTimeFormat(i18n.locale, { ...opts, timeZone: 'UTC' });
+    const [day, month, monthYear] = [{ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }, { month: 'short' }, { month: 'long', year: 'numeric' }].map(fmt);
+    let last = -99;
+    const head = y.weeks
+      .map((days, i) => {
+        const first = days.find((d) => d && new Date(d.time).getUTCDate() <= 7);
+        if (!first || i - last < 12 || i > y.weeks.length - 6) return '';
+        last = i;
+        return `<span class="hl-ym" style="grid-column-start:${i + 1}">${U.esc(month.format(first.time))}</span>`;
+      })
+      .join('');
+    const cells = y.weeks.map((days) => days.map((d) => (d ? `<i class="y${d.level}" title="${U.esc(`${day.format(d.time)}: ${U.fmtNum(d.n)}`)}"></i>` : '<b></b>')).join('')).join('');
+    const said = y.months.map((m) => `<li>${U.esc(`${monthYear.format(m.time)}: ${U.fmtNum(m.n)}`)}</li>`).join('');
+    return `<div class="hl-punch" id="hl-year" role="group" aria-labelledby="hl-year-head"><p class="hl-line hl-weekly-head" id="hl-year-head">${U.esc(t('health.yearDays', { n: U.fmtNum(y.total) }))}</p><div class="hl-ygrid" style="--weeks:${y.weeks.length}" aria-hidden="true">${head}<div class="hl-ydays">${cells}</div></div><ul class="sr-only">${said}</ul><p class="hl-line" id="hl-year-line">${U.esc(t('health.yearWeeks', { n: U.fmtNum(y.active), total: U.fmtNum(y.weeks.length) }))} · ${U.esc(t('health.yearBest', { when: day.format(y.best.time), n: U.fmtNum(y.best.n) }))}</p></div>`;
+  }
+
   /* Los commits por tipo (ítem 256, Conventional Commits): el tipo es un dato y va sin traducir; los demás, al final. En otra línea, los que rompen la compatibilidad, si hay. Sin ninguno con tipo, no sale. */
   function commitTypeLines(ct) {
     if (!ct) return '';
@@ -2825,7 +2846,7 @@
     return `<section class="hl-sec" id="hl-signed"><h3>${U.esc(t('health.signed'))}</h3><p class="hl-line" id="hl-signed-count">${U.esc(t('health.signedCount', { branch: '\u2068' + s.branch + '\u2069', weeks: GB.health.SIGN_DAYS / 7, n: U.fmtNum(s.unverified), total: U.fmtNum(s.total) }))}</p>${rows ? `<ul class="hl-list" data-list="signed">${rows}</ul>` : ''}</section>`;
   }
 
-  let codeWaiting = false; // el último dibujo del panel ya decía que GitHub calcula las líneas por semana
+  let statsWaiting = []; // lo que el último dibujo del panel ya decía que GitHub está calculando
   let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel
   let tightTimer = 0; // hasta que se renueve la cuota, con el aviso a la vista
   function renderHealth() {
@@ -2879,7 +2900,7 @@
       reviewersHtml(h.reviewers) +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
-      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${commitTypeLines(h.pace.commitTypes)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${yearCalendar(h.year)}${commitTypeLines(h.pace.commitTypes)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${
         h.dora.deploys30 || h.dora.gap != null || h.dora.lead != null || h.dora.weeks.some(Boolean)
@@ -2986,10 +3007,12 @@
     /* Lo que aparece con el panel ya abierto y pide hacer algo se anuncia: el cuerpo se rehace entero, así que la región viva
        está fuera de él y ya existía (WCAG 4.1.3). Lo que ya estaba al abrir no: esa línea se lee en su lugar, y otro
        cambio del panel (los forks, una casilla) no tiene por qué volver a decirla. */
-    const waiting = !!h.code?.pending;
-    if (!waiting || !el.health.open) el.healthLive.textContent = '';
-    else if (!codeWaiting) el.healthLive.textContent = t('health.codePending');
-    codeWaiting = waiting;
+    const waiting = [h.year?.pending && 'health.yearPending', h.code?.pending && 'health.codePending'].filter(Boolean);
+    const news = waiting.filter((k) => !statsWaiting.includes(k));
+    if (!waiting.length || !el.health.open) el.healthLive.textContent = '';
+    else if (news.length) el.healthLive.textContent = waiting.map((k) => t(k)).join(' '); // todos: llegan en dibujos seguidos y uno taparía al otro
+    else if (statsWaiting.some((k) => !waiting.includes(k))) el.healthLive.textContent = ''; // ya no es cierto
+    statsWaiting = waiting;
     if (inKept) inKept.focus();
     else if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus(); // la fila que ya no está: el foco queda en el panel
   }
@@ -3288,6 +3311,7 @@
       if (left !== null) el.healthLive.textContent = t('health.tight', { n: U.fmtNum(left) });
     };
     if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
+    if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
     if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
     const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
     // los despliegues fallaron al cargar el repo: se piden otra vez al abrir el panel, de a una vez, y con ellos cómo terminaron

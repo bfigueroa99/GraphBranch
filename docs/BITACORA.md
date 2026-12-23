@@ -7027,3 +7027,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1249 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 426, expansión: ítem 303 (Constelación: ordenar por lo que falta publicar, Escala)
+
+### 2026-12-23 · Iteración 426 · Expansión · Escala
+
+- **Capacidad nueva: qué repo se está atrasando en publicar** (ítem 303 de la hoja de ruta). La constelación se ordena por los commits que cada repo lleva en su rama por defecto desde su último tag, con «Lo que falta publicar» en el selector o `?order=release`. Cada galaxia lo dice en su globo y en el nombre que lee el lector de pantalla. Con lo ya cargado, sin consultas; si el tag quedó más atrás de lo cargado, cuentan todos los commits cargados y lo dice; los repos sin tags van al final.
+- Sin textos nuevos: usa los de «Lo que falta publicar» de la salud.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/constellation.test.mjs` y la sección «Varios repos a la vez» del smoke, con tres repos simulados.
+- README: la función y Límites.
+- QA: con repos simulados, no con uno de verdad; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "release backlog prioritization" → descartada: bfigueroa99/skillsf99@sentry-setup-releases (configura releases en Sentry)
+- Guías: ninguna: sigue los órdenes que ya tenía la constelación.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 427: 1 MEDIUM (un repo con el tag fuera de lo cargado iba al final) y 2 LOW (punto y coma juntos, paréntesis vacíos), arreglados · verificación=—
+- Reclamo: loop/426, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1249 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 427, mantenimiento · Accesibilidad: auditoría (sin pendientes de Accesibilidad)

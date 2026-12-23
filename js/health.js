@@ -352,6 +352,35 @@
     return { added, deleted };
   }
 
+  /** El calendario de commits del último año (ítem 310), con las semanas de `/stats/commit_activity` (días en UTC, desde el
+      domingo): el total, cuántas semanas tienen commits, el día con más, los de cada mes, y cada día con su nivel de 1 a 4
+      (0: ninguno). Los días que todavía no llegan son null. null sin consulta o sin commits en el año. */
+  function yearView(year, now) {
+    if (!year) return null;
+    const weeks = [];
+    const months = [];
+    let total = 0;
+    let active = 0;
+    let best = null;
+    for (const w of year.weeks || []) {
+      const days = w.days.map((n, i) => {
+        const time = w.time + i * DAY;
+        if (time > now) return null;
+        total += n;
+        if (n > (best?.n || 0)) best = { time, n };
+        const month = new Date(time).toISOString().slice(0, 7);
+        if (months.at(-1)?.month !== month) months.push({ month, time, n: 0 });
+        months.at(-1).n += n;
+        return { time, n };
+      });
+      if (days.some((d) => d?.n)) active++;
+      weeks.push(days);
+    }
+    if (!total) return year.state === 'pending' ? { pending: true } : null;
+    for (const days of weeks) for (const d of days) if (d) d.level = d.n && 1 + Math.floor(3 * Math.sqrt((d.n - 1) / (Math.max(4, best.n) - 1))); // la raíz: un día de locos no apaga a los demás
+    return { pending: false, total, active, best, months, weeks };
+  }
+
   /** Cuántos autores distintos hicieron commits en cada una de las últimas WEEKS semanas, con los commits
       cargados. Un autor es su usuario o, sin usuario, su nombre (como en la búsqueda por autor); un commit
       sin autor no suma. Cuenta personas distintas, nunca cuánto hizo cada una. */
@@ -886,6 +915,7 @@
       forkTrend: { week: forkWeeks[WEEKS - 1], prev: fullPrev ? forkWeeks[WEEKS - 2] : null }, // forks nuevos en los últimos 7 días y en los 7 anteriores (null: sin medir)
       stars: { week: starWeeks[WEEKS - 1], prev: fullPrev ? starWeeks[WEEKS - 2] : null }, // estrellas nuevas en los últimos 7 días y en los 7 anteriores (null: sin medir)
       code: data.codeFreq ? { pending: data.codeFreq.state === 'pending' } : null, // las líneas por semana: null sin consulta; pending si GitHub todavía las calcula (202)
+      year: yearView(data.commitYear, now), // los commits por día del último año: null sin consulta o sin ninguno; pending como arriba
       scorecard: scorecardView(data.scorecard), // OpenSSF Scorecard: null sin consulta; sin análisis, un fallo, o el puntaje con las comprobaciones más bajas
       advisories: advisoriesView(data.advisories, data.repo?.url), // los avisos de seguridad publicados: null sin consulta; un fallo, o las cifras por gravedad y los últimos 5
       ciFails: ciFailsView(data.ciTimes), // cuánto falla, de las mismas corridas

@@ -2656,7 +2656,7 @@ function fakeGitHub() {
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
     if (rest.startsWith('/compare/')) return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, commits: [], files: [] } }; // y la de otra
-    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
+    if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/stats/commit_activity' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
       let s = r.branches.get(q.get('sha')) || q.get('sha');
       const out = [];
@@ -8801,6 +8801,38 @@ if (seccion('Salud del repo directa (?health=1)'))
   const p2 = await openPage({ viewport: { width: 1280, height: 800 } });
   await p2.unroute('https://api.github.com/**');
   await p2.route('https://api.github.com/**', gh.handle);
+  await step(p2, 'los commits por día del último año: se calculan, llegan y se leen por mes (ítem 310)', async () => {
+    const pattern = 'https://api.github.com/repos/o/calc/stats/commit_activity';
+    const sunday = Date.UTC(2026, 0, 4) / 1000 + Math.floor((Date.now() / 1000 - Date.UTC(2026, 0, 4) / 1000) / 604800) * 604800;
+    let ready = false;
+    await p2.route(pattern, (r) =>
+      r.fulfill({ status: ready ? 200 : 202, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: ready ? JSON.stringify(Array.from({ length: 52 }, (_, i) => ({ week: sunday - (51 - i) * 604800, total: i === 50 ? 9 : 0, days: i === 50 ? [0, 2, 7, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 0, 0] }))) : '{}' }));
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForSelector('#health[open] #hl-yearpending', { state: 'attached', timeout: T(10000) });
+      const dicho = await p2.$eval('#health-live', (e) => e.textContent);
+      if (!/commits del año/.test(dicho)) throw new Error(`no se anuncia que se calcula: «${dicho}»`);
+      ready = true;
+      await p2.reload();
+      await p2.waitForSelector('#health[open] #hl-year', { state: 'attached', timeout: T(10000) });
+      const v = await p2.evaluate(() => ({ head: document.querySelector('#hl-year-head').textContent, line: document.querySelector('#hl-year-line').textContent, dias: document.querySelectorAll('.hl-ydays i:not(.y0)').length, celdas: document.querySelectorAll('.hl-ydays > *').length, meses: document.querySelectorAll('#hl-year .sr-only li').length, alto: document.querySelector('.hl-ydays').getBoundingClientRect().height }));
+      if (!/: 9$/.test(v.head) || !/1 de 52 · .*\(7\)$/.test(v.line) || v.dias !== 2 || v.celdas !== 364 || v.meses < 12 || v.alto < 40) throw new Error('calendario del año: ' + JSON.stringify(v));
+    } finally {
+      await p2.unroute(pattern);
+    }
+  });
+  await step(p2, 'si GitHub calcula las dos estadísticas, se anuncian las dos (iteración 434)', async () => {
+    const pattern = 'https://api.github.com/repos/o/calc/stats/*';
+    await p2.route(pattern, (r) => r.fulfill({ status: 202, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+    try {
+      await p2.goto(`${base}/index.html?lang=es&repo=o/calc&health=1`);
+      await p2.waitForFunction(() => document.querySelector('#hl-yearpending') && document.querySelector('#hl-codepending'), null, { timeout: T(10000) });
+      const dicho = await p2.$eval('#health-live', (e) => e.textContent);
+      if (!/commits del año/.test(dicho) || !/líneas añadidas/.test(dicho)) throw new Error(`se anuncia solo «${dicho}»`);
+    } finally {
+      await p2.unroute(pattern);
+    }
+  });
   await step(p2, 'que GitHub todavía calcula las líneas por semana se anuncia aunque llegue con la salud abierta (WCAG 4.1.3)', async () => {
     let release;
     const held = new Promise((r) => (release = r));

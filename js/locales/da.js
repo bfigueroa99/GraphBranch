@@ -694,6 +694,7 @@ GB.i18n.define('da', {
   'health.unreleasedOldest': 'Den ældste: {ago}',
   'health.unreleasedNone': 'Intet: {branch} har ingen nye commits siden {tag}',
   'health.unreleasedPartial': 'Talt ud fra den indlæste historik: tallet er måske ikke præcist.',
+  'health.unreleasedNext': 'Næste version ifølge commits: {tag} ({list})',
   'health.fileLicense': 'licens',
   'health.fileContributing': 'vejledning til bidrag',
   'health.fileConduct': 'adfærdskodeks',

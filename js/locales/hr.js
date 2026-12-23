@@ -702,6 +702,7 @@ GB.i18n.define('hr', {
   'health.unreleasedOldest': 'Najstariji: {ago}',
   'health.unreleasedNone': 'Ništa: {branch} nema novih commitova od {tag}',
   'health.unreleasedPartial': 'Izbrojeno iz učitane povijesti: možda nije točno.',
+  'health.unreleasedNext': 'Sljedeća verzija prema commitovima: {tag} ({list})',
   'health.fileLicense': 'licenca',
   'health.fileContributing': 'vodič za doprinose',
   'health.fileConduct': 'kodeks ponašanja',

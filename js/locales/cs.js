@@ -705,6 +705,7 @@ GB.i18n.define('cs', {
   'health.unreleasedOldest': 'Nejstarší: {ago}',
   'health.unreleasedNone': 'Nic: {branch} nemá od {tag} nové commity',
   'health.unreleasedPartial': 'Spočítáno z načtené historie: nemusí být přesné.',
+  'health.unreleasedNext': 'Další verze podle commitů: {tag} ({list})',
   'health.fileLicense': 'licence',
   'health.fileContributing': 'průvodce přispíváním',
   'health.fileConduct': 'kodex chování',

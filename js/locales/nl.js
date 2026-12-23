@@ -695,6 +695,7 @@ GB.i18n.define('nl', {
   'health.unreleasedOldest': 'De oudste: {ago}',
   'health.unreleasedNone': 'Niets: {branch} heeft geen nieuwe commits sinds {tag}',
   'health.unreleasedPartial': 'Geteld in de geladen geschiedenis: het kan afwijken.',
+  'health.unreleasedNext': 'Volgende versie volgens de commits: {tag} ({list})',
   'health.fileLicense': 'licentie',
   'health.fileContributing': 'gids voor bijdragen',
   'health.fileConduct': 'gedragscode',

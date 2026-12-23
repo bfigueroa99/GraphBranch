@@ -793,6 +793,7 @@ GB.i18n.define('ar', {
   'health.unreleasedOldest': 'الأقدم: {ago}',
   'health.unreleasedNone': 'لا شيء: لا توجد إيداعات جديدة على {branch} منذ {tag}',
   'health.unreleasedPartial': 'العدد بحسب السجل المحمّل: قد لا يكون دقيقًا.',
+  'health.unreleasedNext': 'الإصدار التالي وفق الـ commits: {tag} ({list})',
   'health.fileLicense': 'الترخيص',
   'health.fileContributing': 'دليل المساهمة',
   'health.fileConduct': 'مدونة السلوك',

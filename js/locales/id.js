@@ -694,6 +694,7 @@ GB.i18n.define('id', {
   'health.unreleasedOldest': 'Yang tertua: {ago}',
   'health.unreleasedNone': 'Tidak ada: {branch} tidak punya commit baru sejak {tag}',
   'health.unreleasedPartial': 'Dihitung dari riwayat yang dimuat: mungkin tidak tepat.',
+  'health.unreleasedNext': 'Versi berikutnya menurut commit: {tag} ({list})',
   'health.fileLicense': 'lisensi',
   'health.fileContributing': 'panduan kontribusi',
   'health.fileConduct': 'kode etik',

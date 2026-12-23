@@ -618,9 +618,38 @@
     return { branch, tip, all, tag, before, range };
   }
 
+  /** Qué versión sigue (ítem 319): Conventional Commits 1.0.0 empareja `fix` con PATCH, `feat` con MINOR y lo que rompe (con `!`
+      o el pie «BREAKING CHANGE:») con MAJOR; los demás tipos no cambian la versión. Antes de 1.0.0 lo que rompe sube el número
+      del medio: ahí SemVer no promete nada y pasar a 1.0.0 lo decide una persona. `{ tag, breaking, feat, fix }`, o null si el último
+      tag no es una versión de tres números (con `v` o sin ella), si la mayoría de los commits no sigue la convención (los
+      merges sin tipo no cuentan), si ninguno pide versión o si esa ya está publicada en otra rama. */
+  function nextVersion(tag, commits, taken) {
+    const v = /^(v?)(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/i.exec(tag);
+    if (!v) return null;
+    const n = { breaking: 0, feat: 0, fix: 0 };
+    let follow = 0;
+    let rest = 0;
+    for (const c of commits) {
+      const message = String(c.message || '');
+      const title = message.trim().split('\n')[0].trim();
+      const breaks = !!c.breaking || /^BREAKING[ -]CHANGE: *\S/m.test(message);
+      const cc = conventional(title);
+      if (cc || breaks) follow++;
+      else if ((c.parents || []).length < 2) rest++;
+      const type = CC.exec(title)?.[1].toLowerCase();
+      if (breaks || cc?.section === 'breaking') n.breaking++;
+      else if (type === 'feat' || type === 'fix') n[type]++;
+    }
+    if (follow <= rest || !(n.breaking + n.feat + n.fix)) return null;
+    const [major, minor, patch] = v.slice(2).map(Number);
+    const up = n.breaking && major ? [major + 1, 0, 0] : n.breaking || n.feat ? [major, minor + 1, 0] : [major, minor, patch + 1];
+    const next = v[1] + up.join('.');
+    return taken.has(next) ? null : { tag: next, ...n };
+  }
+
   /** Lo que falta publicar (ítem 284): cuántos commits lleva la rama por defecto desde su último tag, y de cuándo es el más viejo.
       `partial`: la cuenta puede no ser exacta, porque a alguno le falta un padre por cargar, o porque la historia del tag está
-      cortada y entre ellos hay uno más viejo que él, que quizá ya estaba publicado. null sin un tag en la historia cargada. */
+      cortada y entre ellos hay uno más viejo que él, que quizá ya estaba publicado. `next`: la versión que sigue (nextVersion). null sin un tag en la historia cargada. */
   function unreleased(data) {
     const s = sinceTag(data);
     if (!s?.tag) return null;
@@ -630,6 +659,7 @@
       branch: s.branch,
       tag: s.tag,
       commits: s.range.length,
+      next: nextVersion(s.tag.name, s.range, new Set([...data.tags.values()].flat().map(String))),
       oldest: times.length ? times.reduce((a, b) => Math.min(a, b)) : null,
       partial: s.range.some(cut) || (times.some((x) => x < s.tag.time) && [...s.before].some((sha) => cut(data.commits.get(sha)))),
     };

@@ -694,6 +694,7 @@ GB.i18n.define('fi', {
   'health.unreleasedOldest': 'Vanhin: {ago}',
   'health.unreleasedNone': 'Ei mitään: haarassa {branch} ei ole uusia committeja version {tag} jälkeen',
   'health.unreleasedPartial': 'Laskettu ladatusta historiasta: luku ei ehkä ole tarkka.',
+  'health.unreleasedNext': 'Seuraava versio committien perusteella: {tag} ({list})',
   'health.fileLicense': 'lisenssi',
   'health.fileContributing': 'osallistumisohje',
   'health.fileConduct': 'käytännesäännöt',

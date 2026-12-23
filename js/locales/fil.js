@@ -695,6 +695,7 @@ GB.i18n.define('fil', {
   'health.unreleasedOldest': 'Ang pinakaluma: {ago}',
   'health.unreleasedNone': 'Wala: walang bagong commit ang {branch} mula noong {tag}',
   'health.unreleasedPartial': 'Bilang batay sa na-load na history: maaaring hindi eksakto.',
+  'health.unreleasedNext': 'Susunod na bersyon batay sa mga commit: {tag} ({list})',
   'health.fileLicense': 'lisensya',
   'health.fileContributing': 'gabay sa pag-ambag',
   'health.fileConduct': 'kodigo ng asal',

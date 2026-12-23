@@ -695,6 +695,7 @@ GB.i18n.define('th', {
   'health.unreleasedOldest': 'เก่าที่สุด: {ago}',
   'health.unreleasedNone': 'ไม่มี: {branch} ไม่มีคอมมิตใหม่ตั้งแต่ {tag}',
   'health.unreleasedPartial': 'นับจากประวัติที่โหลดแล้ว: อาจไม่ตรงทั้งหมด',
+  'health.unreleasedNext': 'เวอร์ชันถัดไปตามคอมมิต: {tag} ({list})',
   'health.fileLicense': 'สัญญาอนุญาต',
   'health.fileContributing': 'คู่มือการมีส่วนร่วม',
   'health.fileConduct': 'จรรยาบรรณ',

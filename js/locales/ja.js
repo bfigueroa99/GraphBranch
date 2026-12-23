@@ -694,6 +694,7 @@ GB.i18n.define('ja', {
   'health.unreleasedOldest': '最も古いもの: {ago}',
   'health.unreleasedNone': 'なし: {tag} 以降、{branch} に新しいコミットはありません',
   'health.unreleasedPartial': '読み込み済みの履歴から数えた値です。正確でない場合があります。',
+  'health.unreleasedNext': 'コミットから見た次のバージョン：{tag}（{list}）',
   'health.fileLicense': 'ライセンス',
   'health.fileContributing': '貢献ガイド',
   'health.fileConduct': '行動規範',

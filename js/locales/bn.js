@@ -694,6 +694,7 @@ GB.i18n.define('bn', {
   'health.unreleasedOldest': 'সবচেয়ে পুরোনো: {ago}',
   'health.unreleasedNone': 'কিছু নেই: {tag}-এর পর {branch}-এ নতুন কমিট নেই',
   'health.unreleasedPartial': 'লোড হওয়া ইতিহাস অনুযায়ী গোনা: সঠিক না-ও হতে পারে।',
+  'health.unreleasedNext': 'কমিট অনুযায়ী পরের সংস্করণ: {tag} ({list})',
   'health.fileLicense': 'লাইসেন্স',
   'health.fileContributing': 'অবদানের নির্দেশিকা',
   'health.fileConduct': 'আচরণবিধি',

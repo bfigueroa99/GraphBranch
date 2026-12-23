@@ -710,6 +710,7 @@ GB.i18n.define('uk', {
   'health.unreleasedOldest': 'Найстаріший: {ago}',
   'health.unreleasedNone': 'Нічого: у {branch} немає нових комітів після {tag}',
   'health.unreleasedPartial': 'Пораховано за завантаженою історією: може бути неточно.',
+  'health.unreleasedNext': 'Наступна версія за комітами: {tag} ({list})',
   'health.fileLicense': 'ліцензія',
   'health.fileContributing': 'посібник для учасників',
   'health.fileConduct': 'кодекс поведінки',

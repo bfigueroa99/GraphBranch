@@ -624,6 +624,34 @@ test('quién cerró más issues: cuenta los issues cerrados de la semana por qui
 
 const { releaseNotes, toMarkdownNotes } = ctx.window.GB.digest;
 
+test('la versión que sigue (ítem 319): según los tipos de los commits desde el último tag', () => {
+  const { unreleased } = ctx.window.GB.digest;
+  const next = (tag, ...messages) => {
+    const commits = new Map([['t', { sha: 't', date: 1, parents: [], message: 'feat: lo publicado' }]]);
+    messages.forEach((m, i) => commits.set(`c${i}`, { sha: `c${i}`, date: i + 2, parents: [i ? `c${i - 1}` : 't', ...(String(m).startsWith('Merge') ? ['t'] : [])], ...(typeof m === 'string' ? { message: m } : m) }));
+    const data = { repo: { defaultBranch: 'main' }, branches: new Map([['main', { sha: messages.length ? `c${messages.length - 1}` : 't' }]]), commits, tags: new Map([['t', [tag]], ['en-otra-rama', ['v3.1.0']]]) };
+    return JSON.parse(JSON.stringify(unreleased(data).next));
+  };
+  assert.deepEqual(next('v1.4.2', 'fix: uno', 'docs: dos', 'fix(ui): tres'), { tag: 'v1.4.3', breaking: 0, feat: 0, fix: 2 });
+  assert.equal(next('1.4.2', 'fix: uno', 'feat: dos').tag, '1.5.0', 'sin la v, sigue sin ella');
+  assert.deepEqual(next('v1.9.2', 'feat!: uno', 'fix: dos'), { tag: 'v2.0.0', breaking: 1, feat: 0, fix: 1 });
+  assert.equal(next('v1.9.2', 'chore: x\n\nCuerpo\n\nBREAKING CHANGE: cambia la API').tag, 'v2.0.0', 'el pie rompe con cualquier tipo');
+  assert.equal(next('v1.9.2', { message: 'fix: uno', breaking: true }).tag, 'v2.0.0', 'con token el pie llega aparte: el mensaje es solo el título');
+  assert.deepEqual(next('v1.0.0', 'feat: uno\r\n\r\nCuerpo', ' fix: dos'), { tag: 'v1.1.0', breaking: 0, feat: 1, fix: 1 }, 'con saltos de Windows o un espacio delante');
+  assert.equal(next('v0.3.1', 'feat!: uno').tag, 'v0.4.0', 'antes de 1.0.0 no se salta a 1.0.0');
+  assert.equal(next('v1.0.0', 'Merge pull request #1 from o/x', 'Merge branch main', 'fix: uno').tag, 'v1.0.1', 'los merges no cuentan en contra');
+  for (const [porque, ...caso] of [
+    ['ninguno pide versión', 'v1.0.0', 'docs: x', 'chore: y'],
+    ['la mitad no sigue la convención', 'v1.0.0', 'feat: x', 'Arreglo suelto'],
+    ['no son tres números', 'v1.4', 'feat: x'],
+    ['una versión de prueba', 'v1.4.0-rc.1', 'feat: x'],
+    ['el tag de un paquete', 'app@1.4.0', 'feat: x'],
+    ['nada desde el tag', 'v1.4.0'],
+    ['una fecha', 'v2026.01.05', 'fix: x'],
+    ['ya publicada en otra rama', 'v3.0.4', 'feat: x'],
+  ]) assert.equal(next(...caso), null, porque);
+});
+
 test('unreleased (ítem 284): los commits de la rama por defecto desde su último tag, los de un merge incluidos, y si falta historia lo dice', () => {
   const { unreleased } = ctx.window.GB.digest;
   const day = 86400000;
@@ -632,7 +660,7 @@ test('unreleased (ítem 284): los commits de la rama por defecto desde su últim
   const commits = new Map([c('0', 1), c('t', 5, '0'), c('a', 6, 't'), c('r', 3, '0'), c('m', 7, 'a', 'r'), c('x', 9, 't')]);
   const data = { repo: { defaultBranch: 'main' }, branches: new Map([['main', { sha: 'm' }], ['x', { sha: 'x' }]]), commits, tags: new Map([['0', ['v0']], ['t', ['v1-rc', 'v1']], ['x', ['v9']]]) };
   const at = () => JSON.parse(JSON.stringify(unreleased(data)));
-  assert.deepEqual(at(), { branch: 'main', tag: { name: 'v1', sha: 't', time: 5 * day }, commits: 3, oldest: 3 * day, partial: false }, 'el tag de otra rama no cuenta');
+  assert.deepEqual(at(), { branch: 'main', tag: { name: 'v1', sha: 't', time: 5 * day }, commits: 3, next: null, oldest: 3 * day, partial: false }, 'el tag de otra rama no cuenta');
   commits.get('t').parents = ['no-cargado'];
   assert.deepEqual([at().commits, at().partial], [4, true], 'la historia del tag está cortada: «0» y «r», más viejos, quizá ya se publicaron');
   commits.get('t').parents = ['0'];

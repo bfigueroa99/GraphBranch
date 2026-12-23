@@ -694,6 +694,7 @@ GB.i18n.define('ta', {
   'health.unreleasedOldest': 'மிகப் பழையது: {ago}',
   'health.unreleasedNone': 'எதுவும் இல்லை: {tag} க்குப் பிறகு {branch} இல் புதிய கமிட் இல்லை',
   'health.unreleasedPartial': 'ஏற்றப்பட்ட வரலாற்றிலிருந்து எண்ணப்பட்டது: துல்லியமாக இல்லாமல் இருக்கலாம்.',
+  'health.unreleasedNext': 'கமிட்களின்படி அடுத்த பதிப்பு: {tag} ({list})',
   'health.fileLicense': 'உரிமம்',
   'health.fileContributing': 'பங்களிப்பு வழிகாட்டி',
   'health.fileConduct': 'நடத்தை விதிகள்',

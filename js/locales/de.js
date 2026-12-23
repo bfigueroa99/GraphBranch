@@ -695,6 +695,7 @@ GB.i18n.define('de', {
   'health.unreleasedOldest': 'Der älteste: {ago}',
   'health.unreleasedNone': 'Nichts: {branch} hat seit {tag} keine neuen Commits',
   'health.unreleasedPartial': 'Aus dem geladenen Verlauf gezählt: Die Zahl kann abweichen.',
+  'health.unreleasedNext': 'Nächste Version laut den Commits: {tag} ({list})',
   'health.fileLicense': 'Lizenz',
   'health.fileContributing': 'Leitfaden für Beiträge',
   'health.fileConduct': 'Verhaltenskodex',

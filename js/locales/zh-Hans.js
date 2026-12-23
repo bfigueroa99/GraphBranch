@@ -694,6 +694,7 @@ GB.i18n.define('zh-Hans', {
   'health.unreleasedOldest': '最早的：{ago}',
   'health.unreleasedNone': '没有：自 {tag} 以来 {branch} 没有新提交',
   'health.unreleasedPartial': '根据已加载的历史统计，可能不准确。',
+  'health.unreleasedNext': '根据提交推算的下一个版本：{tag}（{list}）',
   'health.fileLicense': '许可证',
   'health.fileContributing': '贡献指南',
   'health.fileConduct': '行为准则',

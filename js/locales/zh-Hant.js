@@ -694,6 +694,7 @@ GB.i18n.define('zh-Hant', {
   'health.unreleasedOldest': '最早的：{ago}',
   'health.unreleasedNone': '沒有：自 {tag} 以來 {branch} 沒有新提交',
   'health.unreleasedPartial': '根據已載入的歷史統計，可能不準確。',
+  'health.unreleasedNext': '依提交推算的下一個版本：{tag}（{list}）',
   'health.fileLicense': '授權條款',
   'health.fileContributing': '貢獻指南',
   'health.fileConduct': '行為準則',

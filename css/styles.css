@@ -1991,7 +1991,7 @@ kbd {
   font-size: 11px;
 }
 .h3-pr.draft {
-  color: var(--ink-3);
+  font-style: italic; /* no con una tinta más clara: lejos bajaba de 4,5:1 */
 }
 .h3-ci {
   font-size: 11px;
@@ -2010,7 +2010,7 @@ kbd {
   padding: 1px 6px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--surface) 80%, transparent);
-  color: var(--ink-3);
+  color: var(--ink-2); /* lejos se atenúa (LABEL_DIM): la tinta terciaria bajaba de 4,5:1 */
   font: 500 11px var(--font-mono);
   white-space: nowrap;
 }
@@ -8888,8 +8888,10 @@ html.tv .rc-card.rc-news {
   color: var(--ink-3);
   font: 500 10px/1.25 var(--font-mono);
 }
+/* lejos se apaga la caja, no la letra: con el rótulo entero al 60 % su rol quedaba en 2,4:1 (WCAG 1.4.3) */
 .sw-label.is-far {
-  opacity: 0.6;
+  border-color: color-mix(in srgb, var(--agc) 25%, var(--line));
+  color: var(--ink-3);
 }
 /* un rótulo que se pisaría con otro se esconde, pero se puede enfocar: al enfocarlo, se ve */
 .sw-label.is-hidden {
@@ -8897,6 +8899,7 @@ html.tv .rc-card.rc-news {
   pointer-events: none;
 }
 .sw-label:focus-visible {
+  z-index: 1; /* encima del que lo tapaba: el enfocado nunca queda a medias (WCAG 2.4.11) */
   opacity: 1;
   outline: 2px solid var(--accent, var(--ag2));
   outline-offset: 2px;

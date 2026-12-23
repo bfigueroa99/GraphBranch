@@ -9930,6 +9930,59 @@ if (seccion('Agentes e interacciones, en vivo, en el lugar del grafo (?agents=1)
       await page.waitForSelector('#agents:not([hidden]) .ag-net', { timeout: T(5000) });
     }
   });
+  await step(page, 'en la corteza, un rótulo lejano se lee y el que se enfoca queda encima del que lo tapaba; a 320 px, la red que se desplaza recibe el foco con su nombre', async () => {
+    const r = await page.evaluate(() => {
+      const host = document.querySelector('#sw-cortex .sw-labels');
+      const mk = (cls, text) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sw-label ${cls}`;
+        b.innerHTML = `<b>${text}</b><span>escribe</span>`;
+        b.style.transform = 'translate(20px, 20px)';
+        b.style.transition = 'none';
+        host.append(b);
+        return b;
+      };
+      const oculto = mk('is-hidden is-far', 'Tapado');
+      const encima = mk('', 'El que lo tapa');
+      const at = () => {
+        const q = oculto.getBoundingClientRect();
+        return document.elementsFromPoint(q.left + 8, q.top + 8).find((x) => x.closest('.sw-label'))?.closest('.sw-label') === oculto;
+      };
+      host.scrollIntoView({ block: 'center' });
+      oculto.focus({ focusVisible: true, preventScroll: true });
+      oculto.style.pointerEvents = 'auto'; // escondido no recibe el puntero; aquí solo se mira quién queda arriba
+      const out = { arriba: at(), op: getComputedStyle(oculto).opacity };
+      oculto.blur();
+      const lejos = mk('is-far', 'Lejos');
+      out.lejos = getComputedStyle(lejos).opacity;
+      out.wide = document.querySelectorAll('#agents .ab-scroll[tabindex]').length;
+      for (const b of [oculto, encima, lejos]) b.remove();
+      return out;
+    });
+    if (!r.arriba || r.op !== '1') throw new Error('el rótulo enfocado quedó debajo de otro: ' + JSON.stringify(r));
+    if (r.lejos !== '1') throw new Error(`el texto de un rótulo lejano se atenúa al ${r.lejos}: su rol baja de 4,5:1`);
+    if (r.wide) throw new Error('lo que cabe entero no necesita una parada del tabulador');
+    await page.setViewportSize({ width: 320, height: 640 });
+    try {
+      await page
+        .waitForFunction(() => {
+          const b = document.querySelector('#ag-net .ab-scroll');
+          return b && b.tabIndex === 0 && b.getAttribute('role') === 'region' && !!b.getAttribute('aria-label');
+        }, null, { timeout: T(3000) })
+        .catch(() => {
+          throw new Error('a 320 px la red se desplaza de lado y el teclado no llega a ella');
+        });
+      const left = await page.evaluate(() => {
+        const b = document.querySelector('#ag-net .ab-scroll');
+        b.focus();
+        return document.activeElement === b && b.getAttribute('aria-label');
+      });
+      if (!left) throw new Error('la red no toma el foco');
+    } finally {
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
+  });
   await step(page, 'en modo TV el tablero de agentes entra entero en la pantalla: entrar desde la vista lo conserva, el robot de la barra y la A pasan al grafo y vuelven, y al salir queda la vista de antes sin guardar nada', async () => {
     const st = () =>
       page.evaluate(() => ({

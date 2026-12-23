@@ -597,5 +597,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: guardar solo la casilla reconectaba todos los repos, sin almacenamiento no hacía nada, la salud impresa seguía en verde y rojo, y la ayuda no decía que de la novena rama en adelante hay que mirar el nombre. · verificación=—
 - Reclamo: loop/416, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1231 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 417, expansión: ítem 293 (Los hitos en el calendario, Salidas)

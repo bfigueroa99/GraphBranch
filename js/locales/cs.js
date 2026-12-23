@@ -1069,6 +1069,8 @@ GB.i18n.define('cs', {
   'constellation.due': 'Termín odevzdání',
   'constellation.late': 'push po termínu',
   'constellation.dueCount': 'Push po termínu: {n} z {m}',
+  'constellation.csv': 'Uložit repozitáře (.csv)',
+  'constellation.csvDone': 'Uložené repozitáře ({n}): {file}',
   'all.tab': 'Vše',
   'all.tabTitle': 'Zobrazit všechny sledované repozitáře najednou, bez přepínání karet',
   'all.tabLabel': 'Vše – repozitáře ({n})',

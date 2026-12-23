@@ -1058,6 +1058,8 @@ GB.i18n.define('ko', {
   'constellation.due': '제출 마감일',
   'constellation.late': '마감일 이후 푸시',
   'constellation.dueCount': '마감일 이후 푸시: {m}개 중 {n}개',
+  'constellation.csv': '저장소 목록 저장(.csv)',
+  'constellation.csvDone': '저장한 저장소({n}): {file}',
   'all.tab': '전체',
   'all.tabTitle': '탭을 바꾸지 않고 팔로우 중인 모든 저장소를 한 번에 보기',
   'all.tabLabel': '전체 저장소 ({n})',

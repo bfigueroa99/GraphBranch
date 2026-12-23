@@ -1058,6 +1058,8 @@ GB.i18n.define('ms', {
   'constellation.due': 'Tarikh akhir',
   'constellation.late': 'push selepas tarikh akhir',
   'constellation.dueCount': 'Push selepas tarikh akhir: {n} daripada {m}',
+  'constellation.csv': 'Simpan repositori (.csv)',
+  'constellation.csvDone': 'Repositori disimpan ({n}): {file}',
   'all.tab': 'Semua',
   'all.tabTitle': 'Lihat semua repositori yang diikuti serentak, tanpa menukar tab',
   'all.tabLabel': 'Semua repositori ({n})',

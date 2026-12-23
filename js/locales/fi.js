@@ -1058,6 +1058,8 @@ GB.i18n.define('fi', {
   'constellation.due': 'Palautuksen määräaika',
   'constellation.late': 'push määräajan jälkeen',
   'constellation.dueCount': 'Push määräajan jälkeen: {n} / {m}',
+  'constellation.csv': 'Tallenna repositoriot (.csv)',
+  'constellation.csvDone': 'Tallennetut repositoriot ({n}): {file}',
   'all.tab': 'Kaikki',
   'all.tabTitle': 'Näytä kaikki seuratut repositoriot kerralla vaihtamatta välilehteä',
   'all.tabLabel': 'Kaikki repositoriot ({n})',

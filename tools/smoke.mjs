@@ -4302,6 +4302,16 @@ if (seccion('Varios repos a la vez'))
           await rec.selectOption('#constellation-order', 'release');
           const releaseSaid = await rec.$eval('#constellation-status', (e) => e.textContent.trim());
           if (releaseSaid !== 'Ordenadas por Lo que falta publicar') throw new Error('el orden por lo que falta publicar no se anuncia: ' + releaseSaid);
+          // los repos en un .csv (ítem 306), en el orden que se ve y sin otra consulta
+          let consultas = 0;
+          const contar = () => consultas++;
+          rec.on('request', contar);
+          const [bajada] = await Promise.all([rec.waitForEvent('download', { timeout: T(5000) }), rec.click('#constellation-csv')]);
+          rec.off('request', contar);
+          const filas = readFileSync(await bajada.path(), 'utf8').split('\r\n');
+          if (!/^graphbranch-repos-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 5 || !filas[0].startsWith('\ufeffrepository,url,') || filas.slice(1, 4).map((f) => f.split(',')[0]).join(' ') !== 'rec/dos rec/tres rec/uno' || !/,v1\.0\.0,1,no,$/.test(filas[1]) || !/,v1\.0\.0,0,no,$/.test(filas[2]) || !/,,,,$/.test(filas[3])) throw new Error('el .csv de los repos: ' + JSON.stringify([bajada.suggestedFilename(), filas]));
+          const guardados = await rec.$eval('#constellation-csv-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+          if (!/^Repos guardados \(3\): graphbranch-repos-.*\.csv$/.test(guardados) || consultas) throw new Error(`al guardar los repos dice «${guardados}», con ${consultas} consulta(s)`);
         } finally {
           await rec.context().close();
         }

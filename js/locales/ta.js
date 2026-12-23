@@ -1058,6 +1058,8 @@ GB.i18n.define('ta', {
   'constellation.due': 'கடைசி நாள்',
   'constellation.late': 'கடைசி நாளுக்குப் பிறகு புஷ்',
   'constellation.dueCount': 'கடைசி நாளுக்குப் பிறகு புஷ்: {m}-ல் {n}',
+  'constellation.csv': 'களஞ்சியங்களைச் சேமி (.csv)',
+  'constellation.csvDone': 'சேமித்த களஞ்சியங்கள் ({n}): {file}',
   'all.tab': 'அனைத்தும்',
   'all.tabTitle': 'தாவலை மாற்றாமல் பின்தொடரும் எல்லாக் களஞ்சியங்களையும் ஒரே நேரத்தில் பார்க்கவும்',
   'all.tabLabel': 'அனைத்தும்: களஞ்சியங்கள் ({n})',

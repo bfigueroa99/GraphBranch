@@ -1066,6 +1066,8 @@ GB.i18n.define('hr', {
   'constellation.due': 'Rok predaje',
   'constellation.late': 'push nakon roka',
   'constellation.dueCount': 'Push nakon roka: {n} od {m}',
+  'constellation.csv': 'Spremi repozitorije (.csv)',
+  'constellation.csvDone': 'Spremljeni repozitoriji ({n}): {file}',
   'all.tab': 'Sve',
   'all.tabTitle': 'Pogledajte sve praćene repozitorije odjednom, bez mijenjanja kartica',
   'all.tabLabel': 'Sve – repozitoriji ({n})',

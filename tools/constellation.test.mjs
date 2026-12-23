@@ -200,6 +200,13 @@ test('issues abiertos con lo ya cargado: aparte si la API los da aparte; si vien
   assert.equal(C.openIssues({ repo: { openItems: 2 }, totalPulls: 5 }), 0, 'nunca negativo (el total del repo es de antes)');
   assert.equal(C.openIssues({ repo: {} }), null, 'sin dato (Bitbucket, Azure, un repo local): null');
   assert.equal(C.openIssues({ repo: { openItems: null } }), null);
+  assert.equal(C.openIssues({ repo: { openItems: 9 }, pullsUnknown: true, pulls: new Map() }), null, 'un token que no puede ver los PRs: no se sabe cuántos restar');
+  const prs = (d) => ({ ...C.openPrs(d) });
+  const lista = (n) => new Map(Array.from({ length: n }, (_, i) => [i, {}]));
+  assert.deepEqual(prs({ repo: {}, pulls: lista(3), totalPulls: 0 }), { n: 3, partial: false });
+  assert.deepEqual(prs({ repo: {}, pulls: lista(50) }), { n: 50, partial: true }, 'una página entera sin total: puede haber más');
+  assert.deepEqual(prs({ repo: {}, pulls: lista(50), totalPulls: 200 }), { n: 200, partial: false });
+  for (const d of [{ repo: { local: true } }, { repo: { practice: true } }, { repo: {}, pullsUnknown: true, pulls: lista(0) }]) assert.deepEqual(prs(d), { n: null, partial: false });
   assert.equal(C.openIssues(null), null);
 });
 

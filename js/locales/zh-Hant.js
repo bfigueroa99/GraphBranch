@@ -1058,6 +1058,8 @@ GB.i18n.define('zh-Hant', {
   'constellation.due': '繳交截止日期',
   'constellation.late': '截止日期後推送',
   'constellation.dueCount': '截止日期後推送：{m} 個中的 {n} 個',
+  'constellation.csv': '儲存儲存庫清單 (.csv)',
+  'constellation.csvDone': '已儲存的儲存庫 ({n})：{file}',
   'all.tab': '全部',
   'all.tabTitle': '不必切換分頁，同時查看所有已關注的儲存庫',
   'all.tabLabel': '全部儲存庫（{n}）',

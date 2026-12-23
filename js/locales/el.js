@@ -1058,6 +1058,8 @@ GB.i18n.define('el', {
   'constellation.due': 'Προθεσμία',
   'constellation.late': 'push μετά την προθεσμία',
   'constellation.dueCount': 'Push μετά την προθεσμία: {n} από {m}',
+  'constellation.csv': 'Αποθήκευση των αποθετηρίων (.csv)',
+  'constellation.csvDone': 'Αποθηκευμένα αποθετήρια ({n}): {file}',
   'all.tab': 'Όλα',
   'all.tabTitle': 'Δείτε όλα τα αποθετήρια που ακολουθείτε μαζί, χωρίς αλλαγή καρτέλας',
   'all.tabLabel': 'Όλα τα αποθετήρια ({n})',

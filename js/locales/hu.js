@@ -1058,6 +1058,8 @@ GB.i18n.define('hu', {
   'constellation.due': 'Beadási határidő',
   'constellation.late': 'push a határidő után',
   'constellation.dueCount': 'Push a határidő után: {n} / {m}',
+  'constellation.csv': 'Tárolók mentése (.csv)',
+  'constellation.csvDone': 'Mentett tárolók ({n}): {file}',
   'all.tab': 'Mind',
   'all.tabTitle': 'Az összes követett repozitórium egyszerre, lapváltás nélkül',
   'all.tabLabel': 'Mind – repozitóriumok ({n})',

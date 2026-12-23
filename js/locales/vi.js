@@ -1058,6 +1058,8 @@ GB.i18n.define('vi', {
   'constellation.due': 'Hạn nộp',
   'constellation.late': 'push sau hạn nộp',
   'constellation.dueCount': 'Push sau hạn nộp: {n} trên {m}',
+  'constellation.csv': 'Lưu các kho mã (.csv)',
+  'constellation.csvDone': 'Kho mã đã lưu ({n}): {file}',
   'all.tab': 'Tất cả',
   'all.tabTitle': 'Xem cùng lúc mọi kho đang theo dõi, không cần đổi tab',
   'all.tabLabel': 'Tất cả các kho ({n})',

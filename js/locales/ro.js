@@ -1066,6 +1066,8 @@ GB.i18n.define('ro', {
   'constellation.due': 'Termen de predare',
   'constellation.late': 'push după termen',
   'constellation.dueCount': 'Push după termen: {n} din {m}',
+  'constellation.csv': 'Salvează depozitele (.csv)',
+  'constellation.csvDone': 'Depozite salvate ({n}): {file}',
   'all.tab': 'Toate',
   'all.tabTitle': 'Vezi toate depozitele urmărite deodată, fără să schimbi fila',
   'all.tabLabel': 'Toate depozitele ({n})',

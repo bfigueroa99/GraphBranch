@@ -1074,6 +1074,8 @@ GB.i18n.define('uk', {
   'constellation.due': 'Термін здачі',
   'constellation.late': 'push після терміну',
   'constellation.dueCount': 'Push після терміну: {n} з {m}',
+  'constellation.csv': 'Зберегти репозиторії (.csv)',
+  'constellation.csvDone': 'Збережені репозиторії ({n}): {file}',
   'all.tab': 'Усі',
   'all.tabTitle': 'Усі відстежувані репозиторії разом, без перемикання вкладок',
   'all.tabLabel': 'Усі репозиторії ({n})',

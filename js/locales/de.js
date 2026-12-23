@@ -1059,6 +1059,8 @@ GB.i18n.define('de', {
   'constellation.due': 'Abgabefrist',
   'constellation.late': 'Push nach der Abgabefrist',
   'constellation.dueCount': 'Push nach der Abgabefrist: {n} von {m}',
+  'constellation.csv': 'Repositorys speichern (.csv)',
+  'constellation.csvDone': 'Repositorys gespeichert ({n}): {file}',
   'all.tab': 'Alle',
   'all.tabTitle': 'Alle gefolgten Repositorys auf einmal sehen, ohne den Tab zu wechseln',
   'all.tabLabel': 'Alle Repositorys ({n})',

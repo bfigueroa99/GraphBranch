@@ -1157,6 +1157,8 @@ GB.i18n.define('ar', {
   'constellation.due': 'الموعد النهائي',
   'constellation.late': 'push بعد الموعد النهائي',
   'constellation.dueCount': 'push بعد الموعد النهائي: {n} من {m}',
+  'constellation.csv': 'حفظ المستودعات (⁦.csv⁩)',
+  'constellation.csvDone': 'المستودعات المحفوظة ({n}): {file}',
   'all.tab': 'الكل',
   'all.tabTitle': 'اعرض كل المستودعات المتابَعة معًا دون التنقل بين الألسنة',
   'all.tabLabel': 'الكل: المستودعات المتابَعة ({n})',

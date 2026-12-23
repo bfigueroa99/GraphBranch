@@ -4840,17 +4840,21 @@
     // las entregas de las tareas seguidas (org:curso/tarea-1-*), con el último push de esa misma lista: el plazo las mide
     const tasks = Object.fromEntries(Object.entries(ownerLists).filter(([k]) => U.parseOwner('@' + k)?.prefix));
     const subs = GB.constellation.submissions(tasks, keyOf);
-    const asSub = (it) => (subs.has(it.key) ? { ...it, sub: true, pushed: subs.get(it.key) } : it);
+    const pushes = GB.constellation.submissions(ownerLists, keyOf); // el último push de los que están en alguna lista ya pedida
+    const asSub = (it) => (subs.has(it.key) ? { ...it, sub: true, pushed: subs.get(it.key) } : pushes.has(it.key) ? { ...it, pushed: pushes.get(it.key) } : it);
     constellation.render(
       tabs
         .filter((x) => x.source)
         .map((x) => ({
           key: x.key,
           name: nameOf(x),
+          url: x.source.data.repo?.url,
           commits: x.source.data.commits?.size || 0,
           last: lastCommitAt(x.source.data),
           branches: x.source.data.branches?.size || 0,
-          prs: Math.max(x.source.data.totalPulls || 0, x.source.data.pulls?.size || 0),
+          loaded: !!x.source.data.loaded,
+          prs: GB.constellation.openPrs(x.source.data).n,
+          prsPartial: GB.constellation.openPrs(x.source.data).partial,
           issues: GB.constellation.openIssues(x.source.data),
           stars: GB.constellation.starsOf(x.source.data),
           forks: GB.constellation.forksOf(x.source.data),
@@ -4863,9 +4867,19 @@
         .concat(ghosts)
         .map(asSub),
     );
+    $('#constellation-csv').disabled = !constellation.rows().items.length;
+    $('#constellation-csv-out').textContent = '';
     if (typeof el.constellation.showModal === 'function') el.constellation.showModal();
     else el.constellation.setAttribute('open', '');
     ($('#constellation-body .cs-gx[aria-current]') || $('#constellation-body .cs-gx'))?.focus();
+  });
+  // los repos que se ven, en su orden, en un .csv (js/csv.js): sin consultas
+  $('#constellation-csv').addEventListener('click', () => {
+    const { items, late } = constellation.rows();
+    const { text, count } = GB.csv.repos(items, { late });
+    const file = GB.snapshot.fileName('repos', { ext: 'csv' });
+    GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+    $('#constellation-csv-out').textContent = t('constellation.csvDone', { n: U.fmtNum(count), file });
   });
   $('#constellation-close').addEventListener('click', () => el.constellation.close?.() ?? el.constellation.removeAttribute('open'));
 

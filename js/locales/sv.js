@@ -1058,6 +1058,8 @@ GB.i18n.define('sv', {
   'constellation.due': 'Sista inlämningsdag',
   'constellation.late': 'push efter sista inlämningsdagen',
   'constellation.dueCount': 'Push efter sista inlämningsdagen: {n} av {m}',
+  'constellation.csv': 'Spara arkiven (.csv)',
+  'constellation.csvDone': 'Sparade arkiv ({n}): {file}',
   'all.tab': 'Alla',
   'all.tabTitle': 'Se alla repon du följer på en gång, utan att byta flik',
   'all.tabLabel': 'Alla repon ({n})',

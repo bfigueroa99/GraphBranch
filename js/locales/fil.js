@@ -1059,6 +1059,8 @@ GB.i18n.define('fil', {
   'constellation.due': 'Takdang petsa',
   'constellation.late': 'may push pagkalipas ng takdang petsa',
   'constellation.dueCount': 'May push pagkalipas ng takdang petsa: {n} sa {m}',
+  'constellation.csv': 'I-save ang mga repository (.csv)',
+  'constellation.csvDone': 'Mga na-save na repository ({n}): {file}',
   'all.tab': 'Lahat',
   'all.tabTitle': 'Tingnan nang sabay ang lahat ng sinusundang repository, nang hindi nagpapalit ng tab',
   'all.tabLabel': 'Lahat ng repository ({n})',

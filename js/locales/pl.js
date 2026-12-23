@@ -1069,6 +1069,8 @@ GB.i18n.define('pl', {
   'constellation.due': 'Termin oddania',
   'constellation.late': 'push po terminie',
   'constellation.dueCount': 'Push po terminie: {n} z {m}',
+  'constellation.csv': 'Zapisz repozytoria (.csv)',
+  'constellation.csvDone': 'Zapisane repozytoria ({n}): {file}',
   'all.tab': 'Wszystkie',
   'all.tabTitle': 'Zobacz wszystkie obserwowane repozytoria naraz, bez przełączania kart',
   'all.tabLabel': 'Wszystkie repozytoria ({n})',

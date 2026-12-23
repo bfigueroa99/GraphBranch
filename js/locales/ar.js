@@ -317,6 +317,7 @@ GB.i18n.define('ar', {
 
   /* ---------- branches and commit details ---------- */
   'branch.aria': 'الفرع {name}',
+  'branch.foldAria': '{name}، الفروع المطوية: {n}',
   'branch.ariaDefault': 'الفرع {name} (الافتراضي)',
   'branch.pinned': 'فرع مثبَّت',
   'branch.prAria': 'PR #{num} إلى {base}',
@@ -354,6 +355,8 @@ GB.i18n.define('ar', {
   'tip.unpin': 'إلغاء تثبيت <code>{branch}</code>',
   'tip.hide': 'إخفاء <code>{branch}</code>',
   'tip.solo': 'عرض <code>{branch}</code> فقط',
+  'tip.fold': 'طي <code>{prefix}</code> ({n})',
+  'tip.unfold': 'توسيع <code>{prefix}</code> ({n})',
   'tip.copyLink': 'نسخ رابط هذا الإيداع',
   'commit.notInView': 'الإيداع {sha} الوارد في الرابط غير ظاهر: ليس ضمن المحمّلة أو يخفيه مرشّح.',
   'tip.switch': 'نسخ <code>{cmd}</code>',

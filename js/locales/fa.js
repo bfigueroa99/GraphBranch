@@ -281,6 +281,7 @@ GB.i18n.define('fa', {
 
   /* ---------- branches and commit details ---------- */
   'branch.aria': 'شاخه {name}',
+  'branch.foldAria': '{name}، شاخه‌های جمع‌شده: {n}',
   'branch.ariaDefault': 'شاخه {name} (پیش‌فرض)',
   'branch.pinned': 'شاخه سنجاق‌شده',
   'branch.prAria': 'PR #{num} به {base}',
@@ -314,6 +315,8 @@ GB.i18n.define('fa', {
   'tip.unpin': 'برداشتن سنجاق <code>{branch}</code>',
   'tip.hide': 'پنهان کردن <code>{branch}</code>',
   'tip.solo': 'نمایش فقط <code>{branch}</code>',
+  'tip.fold': 'جمع کردن <code>{prefix}</code> ({n})',
+  'tip.unfold': 'باز کردن <code>{prefix}</code> ({n})',
   'tip.copyLink': 'کپی پیوند این کامیت',
   'commit.notInView': 'کامیت {sha} پیوند دیده نمی‌شود: میان بارگذاری‌شده‌ها نیست یا فیلتری آن را پنهان کرده است.',
   'tip.switch': 'رونوشت <code>{cmd}</code>',

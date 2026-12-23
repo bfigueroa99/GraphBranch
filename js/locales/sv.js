@@ -254,6 +254,7 @@ GB.i18n.define('sv', {
 
   /* ---------- brancher och commitdetaljer ---------- */
   'branch.aria': 'Branch {name}',
+  'branch.foldAria': '{name}, ihopfällda grenar: {n}',
   'branch.ariaDefault': 'Branch {name} (standard)',
   'branch.pinned': 'Fäst branch',
   'branch.prAria': 'PR #{num} till {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('sv', {
   'tip.unpin': 'Sluta fästa <code>{branch}</code>',
   'tip.hide': 'Dölj <code>{branch}</code>',
   'tip.solo': 'Visa bara <code>{branch}</code>',
+  'tip.fold': 'Fäll ihop <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Fäll ut <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopiera länk till den här commiten',
   'commit.notInView': 'Commit {sha} från länken syns inte: den finns inte bland de inlästa, eller så döljer ett filter den.',
   'tip.switch': 'Kopiera <code>{cmd}</code>',

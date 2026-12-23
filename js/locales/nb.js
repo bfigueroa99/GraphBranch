@@ -254,6 +254,7 @@ GB.i18n.define('nb', {
 
   /* ---------- branches og commitdetaljer ---------- */
   'branch.aria': 'Branch {name}',
+  'branch.foldAria': '{name}, sammenfoldede grener: {n}',
   'branch.ariaDefault': 'Branch {name} (standard)',
   'branch.pinned': 'Festet branch',
   'branch.prAria': 'PR #{num} til {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('nb', {
   'tip.unpin': 'Løsne <code>{branch}</code>',
   'tip.hide': 'Skjul <code>{branch}</code>',
   'tip.solo': 'Vis bare <code>{branch}</code>',
+  'tip.fold': 'Fold sammen <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Fold ut <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopier lenke til denne committen',
   'commit.notInView': 'Commit {sha} fra lenken vises ikke: den er ikke blant de innlastede, eller et filter skjuler den.',
   'tip.switch': 'Kopier <code>{cmd}</code>',

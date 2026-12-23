@@ -254,6 +254,7 @@ GB.i18n.define('hu', {
 
   /* ---------- ágak és commit részletei ---------- */
   'branch.aria': 'Ág: {name}',
+  'branch.foldAria': '{name}, összecsukott ágak: {n}',
   'branch.ariaDefault': 'Ág: {name} (alapértelmezett)',
   'branch.pinned': 'Kitűzött ág',
   'branch.prAria': 'PR #{num}, cél: {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('hu', {
   'tip.unpin': 'Kitűzés megszüntetése: <code>{branch}</code>',
   'tip.hide': '<code>{branch}</code> elrejtése',
   'tip.solo': 'Csak <code>{branch}</code> mutatása',
+  'tip.fold': 'Összecsukás: <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Kibontás: <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Hivatkozás másolása erre a commitra',
   'commit.notInView': 'A hivatkozásban szereplő {sha} commit nem látszik: nincs a betöltöttek között, vagy egy szűrő elrejti.',
   'tip.switch': '<code>{cmd}</code> másolása',

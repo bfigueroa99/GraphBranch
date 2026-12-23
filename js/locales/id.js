@@ -254,6 +254,7 @@ GB.i18n.define('id', {
 
   /* ---------- branch dan detail commit ---------- */
   'branch.aria': 'Branch {name}',
+  'branch.foldAria': '{name}, branch yang dilipat: {n}',
   'branch.ariaDefault': 'Branch {name} (default)',
   'branch.pinned': 'Branch yang disematkan',
   'branch.prAria': 'PR #{num} ke {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('id', {
   'tip.unpin': 'Lepas sematan <code>{branch}</code>',
   'tip.hide': 'Sembunyikan <code>{branch}</code>',
   'tip.solo': 'Tampilkan hanya <code>{branch}</code>',
+  'tip.fold': 'Lipat <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Buka lipatan <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Salin tautan ke commit ini',
   'commit.notInView': 'Commit {sha} dari tautan tidak terlihat: tidak ada di antara yang dimuat, atau disembunyikan filter.',
   'tip.switch': 'Salin <code>{cmd}</code>',

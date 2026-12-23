@@ -8171,6 +8171,59 @@ if (seccion('Ramas ocultas o solas desde la URL (?solo=, ?ocultar=)'))
     const after = await page.evaluate(() => location.search);
     if (/solo=|ocultar=/.test(after)) throw new Error('«Ver todas» deja la rama en la URL: ' + after);
   });
+
+  await step(page, 'plegar las ramas de un prefijo: una sola línea con su cuenta, en la URL, y la misma ficha las despliega', async () => {
+    const heads = () => page.evaluate(() => [...document.querySelectorAll('#graph svg .head:not(.exit)')].map((h) => ({ name: h.__name, text: h.querySelector('.h-name').textContent, aria: h.getAttribute('aria-label') })));
+    const pulsa = async (name, rotulo) => {
+      await page.evaluate((n) => {
+        const h = [...document.querySelectorAll('#graph svg .head[role=button]:not(.exit)')].find((x) => x.__name === n);
+        h.focus();
+        h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      }, name);
+      const boton = page.locator('#graph .tip-fold');
+      await boton.waitFor({ timeout: T(3000) });
+      const dice = await boton.textContent();
+      if (!rotulo.test(dice)) throw new Error(`la ficha de ${name} dice «${dice}»`);
+      await boton.click();
+      await page.waitForFunction(() => document.querySelector('#graph .tip-fold')?.offsetParent == null, null, { timeout: T(3000) });
+    };
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await clickMas(page, '#view-2d');
+    await quieta(page, async () => {
+      const antes = await heads();
+      const juntas = antes.filter((h) => h.name.startsWith('feature/'));
+      if (juntas.length < 2) throw new Error('la demo no trae dos ramas feature/: ' + antes.map((h) => h.name).join(', '));
+      await pulsa(juntas[0].name, new RegExp(`^Plegar feature/ \\(${juntas.length}\\)$`));
+      await page.waitForFunction((n) => document.querySelectorAll('#graph svg .head:not(.exit)').length === n, antes.length - juntas.length + 1, { timeout: T(5000) });
+      const una = (await heads()).filter((h) => h.name.startsWith('feature/'));
+      if (una.length !== 1 || una[0].text !== `feature/… ×${juntas.length}` || una[0].aria !== `feature/… ×${juntas.length}, ramas plegadas: ${juntas.length}`) throw new Error('el pliegue no se lee: ' + JSON.stringify(una));
+      // la que no representa al grupo se va: el foco no se pierde con su etiqueta, y saltar a ella lleva a la línea plegada
+      await page.waitForTimeout(600);
+      if (await page.evaluate(() => document.activeElement === document.body)) throw new Error('plegar deja el foco en ninguna parte');
+      // al volver del Replay, el pliegue sigue con su rótulo
+      await clickMas(page, '#replay-btn');
+      await page.waitForSelector('#replay-btn[aria-pressed=true]', { timeout: T(5000) });
+      await clickMas(page, '#replay-btn');
+      await page.waitForFunction((t) => [...document.querySelectorAll('#graph svg .head:not(.exit) .h-name')].some((n) => n.textContent === t), una[0].text, { timeout: T(5000) }).catch(() => {
+        throw new Error('al salir del Replay el pliegue pierde su rótulo');
+      });
+      if (!(await page.evaluate(() => new URLSearchParams(location.search).get('plegar') === 'feature/'))) throw new Error('la URL no lleva plegar');
+      await pulsa(una[0].name, new RegExp(`^Desplegar feature/ \\(${juntas.length}\\)$`));
+      await page.waitForFunction((n) => document.querySelectorAll('#graph svg .head:not(.exit)').length === n, antes.length, { timeout: T(5000) });
+      if (/plegar=/.test(await page.evaluate(() => location.search))) throw new Error('desplegar deja plegar en la URL');
+    });
+    // desde la URL
+    await page.goto(`${base}/index.html?lang=es&plegar=feature/`);
+    await loaded(page);
+    await page.waitForFunction(() => [...document.querySelectorAll('#graph svg .head .h-name')].some((t) => /^feature\/… ×\d+$/.test(t.textContent)), null, { timeout: T(5000) });
+    // y en el 3D, si esta máquina lo dibuja
+    if (await page.evaluate(() => document.querySelector('#view-3d').disabled)) return;
+    await clickMas(page, '#view-3d');
+    await page.waitForFunction(() => [...document.querySelectorAll('.g3-head .h3-name')].some((t) => /^feature\/… ×\d+$/.test(t.textContent)), null, { timeout: T(10000) }).catch(() => {
+      throw new Error('el 3D no rotula el pliegue');
+    });
+  });
   await page.context().close();
 }
 

@@ -254,6 +254,7 @@ GB.i18n.define('ms', {
 
   /* ---------- branch dan butiran commit ---------- */
   'branch.aria': 'Branch {name}',
+  'branch.foldAria': '{name}, cawangan yang dilipat: {n}',
   'branch.ariaDefault': 'Branch {name} (lalai)',
   'branch.pinned': 'Branch yang disematkan',
   'branch.prAria': 'PR #{num} ke {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('ms', {
   'tip.unpin': 'Nyahsemat <code>{branch}</code>',
   'tip.hide': 'Sembunyikan <code>{branch}</code>',
   'tip.solo': 'Tunjuk <code>{branch}</code> sahaja',
+  'tip.fold': 'Lipat <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Buka lipatan <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Salin pautan ke commit ini',
   'commit.notInView': 'Commit {sha} daripada pautan tidak kelihatan: ia tiada antara yang dimuatkan, atau disembunyikan penapis.',
   'tip.switch': 'Salin <code>{cmd}</code>',

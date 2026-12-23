@@ -254,6 +254,7 @@ GB.i18n.define('ko', {
 
   /* ---------- 브랜치와 커밋 상세 ---------- */
   'branch.aria': '브랜치 {name}',
+  'branch.foldAria': '{name}, 접힌 브랜치: {n}',
   'branch.ariaDefault': '브랜치 {name} (기본)',
   'branch.pinned': '고정된 브랜치',
   'branch.prAria': '{base} 대상 PR #{num}',
@@ -284,6 +285,8 @@ GB.i18n.define('ko', {
   'tip.unpin': '<code>{branch}</code> 고정 해제',
   'tip.hide': '<code>{branch}</code> 숨기기',
   'tip.solo': '<code>{branch}</code>만 보기',
+  'tip.fold': '접기: <code>{prefix}</code> ({n})',
+  'tip.unfold': '펼치기: <code>{prefix}</code> ({n})',
   'tip.copyLink': '이 커밋 링크 복사',
   'commit.notInView': '링크의 커밋 {sha}이(가) 보이지 않습니다. 불러온 커밋에 없거나 필터가 숨기고 있습니다.',
   'tip.switch': '<code>{cmd}</code> 복사',

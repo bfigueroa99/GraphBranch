@@ -254,6 +254,7 @@ GB.i18n.define('vi', {
 
   /* ---------- nhánh và chi tiết commit ---------- */
   'branch.aria': 'Nhánh {name}',
+  'branch.foldAria': '{name}, các nhánh đã thu gọn: {n}',
   'branch.ariaDefault': 'Nhánh {name} (mặc định)',
   'branch.pinned': 'Nhánh đã ghim',
   'branch.prAria': 'PR #{num} vào {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('vi', {
   'tip.unpin': 'Bỏ ghim <code>{branch}</code>',
   'tip.hide': 'Ẩn <code>{branch}</code>',
   'tip.solo': 'Chỉ hiện <code>{branch}</code>',
+  'tip.fold': 'Thu gọn <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Mở rộng <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Sao chép liên kết tới commit này',
   'commit.notInView': 'Không thấy commit {sha} trong liên kết: nó không nằm trong số đã tải, hoặc bị bộ lọc ẩn đi.',
   'tip.switch': 'Sao chép <code>{cmd}</code>',

@@ -254,6 +254,7 @@ GB.i18n.define('sw', {
 
   /* ---------- matawi na maelezo ya commit ---------- */
   'branch.aria': 'Tawi {name}',
+  'branch.foldAria': '{name}, matawi yaliyokunjwa: {n}',
   'branch.ariaDefault': 'Tawi {name} (chaguomsingi)',
   'branch.pinned': 'Tawi lililobandikwa',
   'branch.prAria': 'PR #{num} kwenda {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('sw', {
   'tip.unpin': 'Acha kubandika <code>{branch}</code>',
   'tip.hide': 'Ficha <code>{branch}</code>',
   'tip.solo': 'Onyesha <code>{branch}</code> pekee',
+  'tip.fold': 'Kunja <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Kunjua <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Nakili kiungo cha commit hii',
   'commit.notInView': 'Commit {sha} ya kiungo haionekani: haipo kati ya zilizopakiwa, au kichujio kinaificha.',
   'tip.switch': 'Nakili <code>{cmd}</code>',

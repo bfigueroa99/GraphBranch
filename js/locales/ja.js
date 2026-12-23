@@ -254,6 +254,7 @@ GB.i18n.define('ja', {
 
   /* ---------- ブランチとコミットの詳細 ---------- */
   'branch.aria': 'ブランチ {name}',
+  'branch.foldAria': '{name}、折りたたんだブランチ：{n}',
   'branch.ariaDefault': 'ブランチ {name}（デフォルト）',
   'branch.pinned': 'ピン留めしたブランチ',
   'branch.prAria': '{base} への PR #{num}',
@@ -284,6 +285,8 @@ GB.i18n.define('ja', {
   'tip.unpin': '<code>{branch}</code> のピン留めを解除',
   'tip.hide': '<code>{branch}</code> を非表示',
   'tip.solo': '<code>{branch}</code> だけ表示',
+  'tip.fold': '折りたたむ: <code>{prefix}</code> ({n})',
+  'tip.unfold': '展開する: <code>{prefix}</code> ({n})',
   'tip.copyLink': 'このコミットへのリンクをコピー',
   'commit.notInView': 'リンクのコミット {sha} は表示されていません。読み込み済みに含まれていないか、フィルターで隠れています。',
   'tip.switch': '<code>{cmd}</code> をコピー',

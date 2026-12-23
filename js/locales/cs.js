@@ -259,6 +259,7 @@ GB.i18n.define('cs', {
 
   /* ---------- větve a podrobnosti commitu ---------- */
   'branch.aria': 'Větev {name}',
+  'branch.foldAria': '{name}, sbalené větve: {n}',
   'branch.ariaDefault': 'Větev {name} (výchozí)',
   'branch.pinned': 'Připnutá větev',
   'branch.prAria': 'PR #{num} do {base}',
@@ -289,6 +290,8 @@ GB.i18n.define('cs', {
   'tip.unpin': 'Odepnout <code>{branch}</code>',
   'tip.hide': 'Skrýt <code>{branch}</code>',
   'tip.solo': 'Zobrazit jen <code>{branch}</code>',
+  'tip.fold': 'Sbalit <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Rozbalit <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopírovat odkaz na tento commit',
   'commit.notInView': 'Commit {sha} z odkazu není vidět: není mezi načtenými nebo ho skrývá filtr.',
   'tip.switch': 'Kopírovat <code>{cmd}</code>',

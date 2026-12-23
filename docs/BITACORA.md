@@ -6731,3 +6731,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1204 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 406, expansión: ítem 300 (Leer los avisos en voz alta, Público)
+
+### 2026-12-23 · Iteración 406 · Expansión · Público
+
+- **Capacidad nueva: los avisos en voz alta** (ítem 300 de la hoja de ruta). En Ajustes, apagado de entrada: dice cada aviso nuevo con una voz instalada en el equipo, en el idioma de la app, y junta los que llegan de golpe. Una voz que manda el texto por la red no se usa: un aviso puede ser de un repo privado. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/voice.test.mjs` y la sección «Avisos en voz alta» del smoke, con la voz simulada.
+- README: la función, Pruebas, Estructura (`js/voice.js`), Límites y Seguridad.
+- QA: con una voz simulada; no se escuchó con una de verdad (la máquina no tiene sonido); auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "speech synthesis accessibility" → descartadas: bfigueroa99/skillsf99@accessibility-review y bfigueroa99/skillsf99@accessibility (auditorías de pantallas; aquí se agrega una casilla con su ayuda)
+- Guías: ninguna: la guía de la API es la de MDN.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (hablaba en modo TV, delante de toda la sala), 4 MEDIUM (cortaba frases de más de 30 s, el orden por gravedad, la voz elegida en el sistema y la casilla sin voz con el teclado) y 8 LOW, arreglados o dichos en Límites · verificación=—
+- Reclamo: loop/406, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1207 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 407, mantenimiento · QA: auditoría (sin pendientes de QA)

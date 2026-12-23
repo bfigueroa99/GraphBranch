@@ -258,6 +258,7 @@ GB.i18n.define('ro', {
 
   /* ---------- ramuri și detalii commit ---------- */
   'branch.aria': 'Ramura {name}',
+  'branch.foldAria': '{name}, ramuri restrânse: {n}',
   'branch.ariaDefault': 'Ramura {name} (implicită)',
   'branch.pinned': 'Ramură fixată',
   'branch.prAria': 'PR #{num} către {base}',
@@ -288,6 +289,8 @@ GB.i18n.define('ro', {
   'tip.unpin': 'Anulați fixarea pentru <code>{branch}</code>',
   'tip.hide': 'Ascunde <code>{branch}</code>',
   'tip.solo': 'Arată doar <code>{branch}</code>',
+  'tip.fold': 'Restrânge <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Extinde <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Copiază linkul către acest commit',
   'commit.notInView': 'Commitul {sha} din link nu este vizibil: nu este printre cele încărcate sau îl ascunde un filtru.',
   'tip.switch': 'Copiază <code>{cmd}</code>',

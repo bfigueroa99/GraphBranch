@@ -259,6 +259,7 @@ GB.i18n.define('pl', {
 
   /* ---------- gałęzie i szczegóły commita ---------- */
   'branch.aria': 'Gałąź {name}',
+  'branch.foldAria': '{name}, zwinięte gałęzie: {n}',
   'branch.ariaDefault': 'Gałąź {name} (domyślna)',
   'branch.pinned': 'Przypięta gałąź',
   'branch.prAria': 'PR #{num} do {base}',
@@ -289,6 +290,8 @@ GB.i18n.define('pl', {
   'tip.unpin': 'Odepnij <code>{branch}</code>',
   'tip.hide': 'Ukryj <code>{branch}</code>',
   'tip.solo': 'Pokaż tylko <code>{branch}</code>',
+  'tip.fold': 'Zwiń <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Rozwiń <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopiuj link do tego commita',
   'commit.notInView': 'Commita {sha} z linku nie widać: nie ma go wśród wczytanych albo ukrywa go filtr.',
   'tip.switch': 'Kopiuj <code>{cmd}</code>',

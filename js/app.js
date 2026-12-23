@@ -1749,25 +1749,33 @@
 
   /* Ramas ocultas o «solo esta» (desde la ficha de una rama): el grafo muestra menos. Se guarda por repo; la rama por
      defecto siempre queda. Sin consultas. */
-  let branchView = { hidden: [], solo: '' };
+  let branchView = { hidden: [], solo: '', folded: [] };
   const loadBranchView = (key) => {
     const v = U.store.get('bview:' + key, null);
-    return { hidden: Array.isArray(v?.hidden) ? v.hidden.filter((n) => typeof n === 'string') : [], solo: typeof v?.solo === 'string' ? v.solo : '' };
+    const names = (list) => (Array.isArray(list) ? list.filter((n) => typeof n === 'string') : []);
+    return { hidden: names(v?.hidden), solo: typeof v?.solo === 'string' ? v.solo : '', folded: names(v?.folded) };
   };
-  const branchViewOn = () => !!(branchView.hidden.length || branchView.solo);
-  /** Lo que se dibuja: los filtros por autor y por rama, uno sobre el otro. */
-  const viewOf = (data) => {
-    const v = GB.search.byBranches(authorView(data).data, branchView);
+  const lessBranches = () => !!(branchView.hidden.length || branchView.solo); // ramas quitadas, sin contar las plegadas
+  const branchViewOn = () => lessBranches() || !!lastRender?.folds?.size; // un prefijo guardado que ya no junta nada no filtra
+  const foldView = () => ({ ...branchView, pins: source.data.repo?.demo ? null : getPins() }); // una rama fijada no se pliega
+  /** Lo que se dibuja: los filtros por autor y por rama, uno sobre el otro. Con `folds`, las ramas de un prefijo plegado
+      en una sola (el grafo); sin él, todas (la vista de texto y las copias, donde nada tapa a nada). */
+  const viewOf = (data, folds = false) => {
+    const v = GB.search.byBranches(authorView(data).data, folds ? foldView() : { ...branchView, folded: [] });
     return firstParentOn ? { ...v, data: GB.search.firstParent(v.data) } : v;
   };
-  /** La dirección sigue a las ramas quitadas: ?solo=rama, o ?ocultar= una vez por rama. */
+  /** La dirección sigue a las ramas quitadas: ?solo=rama, o ?ocultar= una vez por rama y ?plegar= una por prefijo. */
   function setBranchViewUrl() {
     try {
       const url = new URL(location.href);
       url.searchParams.delete('solo');
       url.searchParams.delete('ocultar');
+      url.searchParams.delete('plegar');
       if (branchView.solo) url.searchParams.set('solo', branchView.solo);
-      else for (const n of branchView.hidden) url.searchParams.append('ocultar', n);
+      else {
+        for (const n of branchView.hidden) url.searchParams.append('ocultar', n);
+        for (const p of branchView.folded || []) url.searchParams.append('plegar', p);
+      }
       history.replaceState(null, '', url);
     } catch {
       /* algunos visores no permiten cambiar la URL */
@@ -1775,20 +1783,26 @@
   }
   function setBranchView(next) {
     branchView = next;
-    U.store.set('bview:' + repoKey(), branchViewOn() ? next : null);
+    U.store.set('bview:' + repoKey(), lessBranches() || next.folded?.length ? next : null);
     setBranchViewUrl();
-    syncFiltered();
-    branchViewStatus();
     if (lastRender) {
       const { data, L } = drawGraph(false, true);
       renderSummary(data, L);
     }
+    syncFiltered();
+    branchViewStatus();
   }
-  /** «Ocultar» o «Solo esta» de la ficha de `name`; repetir «Solo esta» sobre la misma vuelve a verlas todas. */
+  /** «Ocultar», «Solo esta» o «Plegar» (las de su prefijo) de la ficha de `name`; repetir «Solo esta» sobre la misma
+      vuelve a verlas todas, y repetir «Plegar», a ver las de ese prefijo. */
   function onBranchView(name, how) {
-    if (how === 'solo') return setBranchView({ hidden: [], solo: branchView.solo === name ? '' : name });
+    const folded = branchView.folded || [];
+    if (how === 'solo') return setBranchView({ hidden: [], solo: branchView.solo === name ? '' : name, folded: [] });
+    if (how === 'fold') {
+      const prefix = GB.search.prefixOf(name);
+      return setBranchView({ hidden: branchView.hidden, solo: '', folded: folded.includes(prefix) ? folded.filter((p) => p !== prefix) : [...folded, prefix] });
+    }
     const hidden = branchView.hidden.includes(name) ? branchView.hidden : [...branchView.hidden, name];
-    setBranchView({ hidden, solo: '' });
+    setBranchView({ hidden, solo: '', folded });
   }
 
   /** ¿La historia cargada de la rama `name` se corta antes de su raíz y se puede traer más? (la ficha ofrece «Cargar
@@ -1845,19 +1859,28 @@
     recordDay: acts.some((a) => a.kind === 'push') && isRecordDay(data),
   });
 
+  /** El contexto del dibujo de ahora (`lastRender`) con sus pliegues: el rótulo de cada uno y qué ofrece plegar una ficha. */
+  const withFolds = (gctx) => {
+    gctx.folds = lastRender.folds;
+    if (!EMBED && gctx.canHide && !branchView.solo) gctx.foldOf = (name) => GB.search.foldOf(authorView(lastRender.data).data, foldView(), GB.search.prefixOf(name));
+    return gctx;
+  };
+
   /** Calcula el layout del repo a la vista y dibuja el grafo (salvo durante el Replay). `agents`: también las
       interacciones sobre el grafo (onUpdate las dibuja después, cuando la actividad nueva ya está en el panel). */
   function drawGraph(initial, calm = false, agents = true) {
     const data = source.view ? source.view() : source.data;
-    const only = embedBranch ? GB.search.byBranches(viewOf(data).data, { solo: embedBranch }).data : viewOf(data).data; // &branch=: solo la capa embebida
+    const view = viewOf(data, !EMBED); // la capa embebida no pliega: tiene sus propios filtros en la URL
+    const only = embedBranch ? GB.search.byBranches(view.data, { solo: embedBranch }).data : view.data; // &branch=: solo la capa embebida
     const withPr = embedPr ? GB.search.withOpenPr(only) : only; // &pr=1: solo la capa embebida
     const shownData = GB.search.limitBranches(withPr, embedMax); // &max=N: solo la capa embebida
     const L = layout.compute(shownData);
-    lastRender = { data, L };
+    lastRender = { data, L, folds: view.folds };
+    syncFiltered();
     if (embedMax || embedBranch || embedPr) document.querySelector('.graph-stage')?.setAttribute('data-embed-branches', String(L.heads.filter((h) => h.color !== 'ghost').length)); // lo que comprueba el smoke
     // durante el Replay el grafo muestra el pasado; lo nuevo sigue llegando al panel y se dibuja al volver
     if (!replay.active) {
-      const gctx = liveCtx(shownData, initial, calm);
+      const gctx = withFolds(liveCtx(shownData, initial, calm));
       graph2d.update(L, gctx);
       graph3d?.update(L, gctx);
     }
@@ -2207,7 +2230,7 @@
     graph2d.clear();
     graph3d?.clear();
     if (!lastRender) return;
-    const gctx = liveCtx(lastRender.data, true);
+    const gctx = withFolds(liveCtx(lastRender.data, true));
     graph2d.update(lastRender.L, gctx);
     graph3d?.update(lastRender.L, gctx);
     paintAgentGraph(lastRender.data);
@@ -4468,7 +4491,7 @@
       textview.say(GB.textview.viewNote(how, name, branchView.solo, t));
     },
     onReset: () => {
-      setBranchView({ hidden: [], solo: '' });
+      setBranchView({ hidden: [], solo: '', folded: branchView.folded });
       textview.update(textTree(viewOf(source.view ? source.view() : source.data).data), textScope());
       textview.say(GB.textview.viewNote('all', '', '', t));
     },
@@ -4484,7 +4507,7 @@
   function textScope() {
     const v = viewOf(source.view ? source.view() : source.data);
     const name = authorFilter && (GB.search.authors(source.data).find((a) => a.key === authorFilter)?.name || authorFilter);
-    return authorFilter || pathShas || branchViewOn() || firstParentOn ? { author: name, shown: v.shown, total: v.total, branches: branchViewOn() ? { shown: v.shown, total: v.total } : null, path: pathShas ? pathText : '', count: pathShas ? pathShas.size : 0 } : null;
+    return authorFilter || pathShas || lessBranches() || firstParentOn ? { author: name, shown: v.shown, total: v.total, branches: lessBranches() ? { shown: v.shown, total: v.total } : null, path: pathShas ? pathText : '', count: pathShas ? pathShas.size : 0 } : null;
   }
   function openTextview() {
     textview.render(textTree(viewOf(source.view ? source.view() : source.data).data), textScope());
@@ -4867,11 +4890,11 @@
   function branchViewStatus() {
     const on = branchViewOn();
     branchViewReset.hidden = !on;
-    const { shown, total } = viewOf(source.view ? source.view() : source.data);
+    const { shown, total } = viewOf(source.view ? source.view() : source.data, true);
     $('#branch-view-status').textContent = on ? t('branchview.status', { n: shown, total }) : '';
   }
   branchViewReset.addEventListener('click', () => {
-    setBranchView({ hidden: [], solo: '' });
+    setBranchView({ hidden: [], solo: '', folded: [] });
     graphAuthor.focus(); // el botón se esconde: el foco no se pierde
   });
   const columnsEl = $('#graph-columns');
@@ -5653,7 +5676,7 @@
       if (active) graph3d.world?.load(active.key);
       director?.setTV(!!old.director?.tv);
       director?.setOn(!!old.director?.on);
-      if (lastRender && !replay.active) graph3d.update(lastRender.L, liveCtx(lastRender.data, true));
+      if (lastRender && !replay.active) graph3d.update(lastRender.L, withFolds(liveCtx(lastRender.data, true)));
       paintAgentGraph(lastRender?.data);
     }
     el.view3d.disabled = !graph3d;

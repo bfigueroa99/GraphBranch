@@ -254,6 +254,7 @@ GB.i18n.define('zh-Hant', {
 
   /* ---------- 分支與提交詳細資料 ---------- */
   'branch.aria': '分支 {name}',
+  'branch.foldAria': '{name}，已摺疊的分支：{n}',
   'branch.ariaDefault': '分支 {name}（預設）',
   'branch.pinned': '已釘選的分支',
   'branch.prAria': '指向 {base} 的 PR #{num}',
@@ -284,6 +285,8 @@ GB.i18n.define('zh-Hant', {
   'tip.unpin': '取消釘選 <code>{branch}</code>',
   'tip.hide': '隱藏 <code>{branch}</code>',
   'tip.solo': '只顯示 <code>{branch}</code>',
+  'tip.fold': '摺疊 <code>{prefix}</code> ({n})',
+  'tip.unfold': '展開 <code>{prefix}</code> ({n})',
   'tip.copyLink': '複製此提交的連結',
   'commit.notInView': '看不到連結中的提交 {sha}：它不在已載入的提交中，或被篩選器隱藏。',
   'tip.switch': '複製 <code>{cmd}</code>',

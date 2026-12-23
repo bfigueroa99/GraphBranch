@@ -726,7 +726,10 @@
       this.tip.setAttribute('aria-label', tr('tip.aria'));
       wrap.appendChild(this.tip);
       GB.graphShared.wirePinButton(this.tip, (name) => this.opts.onTogglePin?.(name));
-      GB.graphShared.wireViewButtons(this.tip, (name, how) => this.opts.onBranchView?.(name, how));
+      GB.graphShared.wireViewButtons(this.tip, (name, how) => {
+        if (how === 'fold') this.unpin(); // su ficha ya no diría la verdad (ver graph.js)
+        this.opts.onBranchView?.(name, how);
+      });
       GB.graphShared.wireMoreButton(this.tip, this.opts.onMore);
       GB.graphShared.wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
       GB.graphShared.wirePrButton(this.tip, (n) => this.opts.onPrView?.(n));
@@ -1345,17 +1348,18 @@
     /** Contenido de la etiqueta de una rama. Se arma como texto y se escribe en el DOM solo si cambió
         y la etiqueta existe (en cada sondeo llegan las mismas ramas). */
     buildHead(it, h, ctx) {
-      const pr = ctx.prs?.get(h.name);
+      const fold = ctx.folds?.get(h.name); // las de un prefijo en una (ver graph.js)
+      const pr = fold ? null : ctx.prs?.get(h.name);
       const pinned = ctx.pins?.has(h.name);
       it.cls = `g3-head ${h.color}${h.isDefault ? ' default' : ''}`;
       if (it.el) {
         const cls = it.cls + (it.el.classList.contains('moved') ? ' moved' : '') + (it.el.classList.contains('tapada') ? ' tapada' : '');
         if (it.el.className !== cls) it.el.className = cls;
       }
-      const { prRef, prKey, CI_MARK, ciText, headAria } = GB.graphShared;
-      const name = U.truncate(h.name, 34);
-      const aria = headAria(h, name, pr);
-      const ci = ctx.ci?.get(h.name);
+      const { prRef, prKey, CI_MARK, ciText, headAria, foldName, foldAria } = GB.graphShared;
+      const name = fold ? foldName(fold, (s) => s.length <= 34) : U.truncate(h.name, 34);
+      const aria = fold ? [foldAria(fold, name)] : headAria(h, name, pr);
+      const ci = fold ? '' : ctx.ci?.get(h.name);
       if (pr) aria.push(tr(prKey(pr, pr.draft ? 'branch.prDraftAria' : 'branch.prAria'), { num: pr.number, base: pr.base }));
       if (ci) aria.push(ciText(ci));
       if (pinned) aria.push(tr('branch.pinned'));
@@ -1701,8 +1705,9 @@
     }
 
     focusBranch(name) {
-      const h = this.heads.get(name);
+      const h = GB.graphShared.shownFor(this.heads, this.ctx, name);
       if (!h) return false;
+      name = h.data.name;
       const G = this.galaxy && this.gx.galaxyOf(name);
       if (G) {
         // entrar en la galaxia: su sistema entero desde el mirador (fuera de la última órbita, algo por

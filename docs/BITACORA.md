@@ -7136,3 +7136,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1260 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «elegir a alguien en la red centra las listas en él; Enter lo suelta y…», «elegir a alguien en la corteza (o en una pestaña del hilo) lo elige e…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 433, expansión: ítem 309 (Qué hizo cada quien desde el último día hábil, Salidas)
+
+### 2026-12-23 · Iteración 433 · Expansión · Salidas
+
+- **Capacidad nueva: el texto de la reunión diaria, hecho** (ítem 309 de la hoja de ruta). En la salud, una sección por persona con sus commits y los pull requests que abrió, fusionó o revisó desde el último día hábil: un lunes mira al viernes. Del repo que se ve o, con varios abiertos, de todos; se copia o se guarda en `.md`. Sin consultas nuevas; los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** cuatro de `node --test tools/digest.test.mjs` (el día de partida, las personas en uno y en dos repos, la historia que falta) y un paso de «Varios repos a la vez» del smoke.
+- README: la función, Pruebas y Límites (sin feriados; semana de lunes a viernes).
+- Hoja: repuesta con 5 ítems (313 a 317), con sus fuentes en `docs/investigacion.md`. Se descartó leer el SBOM de GitHub: su consulta directa se anunció cerrada desde el 13 de noviembre de 2026 y la que queda baja el informe de otra dirección. Réplica: paridad, sin pasada nueva.
+- QA: solo en español en el navegador; las traducciones no las revisó un hablante de cada idioma. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "standup daily report commits" → bfigueroa99/skillsf99@standup, consultada (el formato por persona; los bloqueos no salen de los commits)
+- Guías: ninguna: usa `js/digest.js` y la misma sección de copiar y guardar de los otros resúmenes.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 2 HIGH (los bots del feed salían; la revisión mostraba su comentario como título), 4 MEDIUM (personas repetidas en GitLab, PRs abiertos antes de entrar, espejos, responder en el propio PR) y 8 LOW; arreglados menos el escape de `~~` y `#N`, el costo de rehacerlo y el aviso de repos sin cargar · verificación=—
+- Reclamo: loop/433, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1264 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 434, expansión: ítem 310 (Calendario de commits del último año, Análisis)

@@ -835,6 +835,8 @@ GB.i18n.define('th', {
   'practice.ex21.goal': 'คุณกำลังทำ feature ค้างอยู่ มีการแก้ไขที่ยังไม่ commit และไฟล์ใหม่ แต่ main ต้องแก้เดี๋ยวนี้ ปล่อยทุกอย่างไว้ตามเดิม: เปิด main ในอีกโฟลเดอร์ด้วย worktree add ../fix main ไปที่นั่นด้วย cd ../fix แล้วบันทึกการแก้ด้วย commit -m "Fix login redirect" กลับมาด้วย cd ../app และลบโฟลเดอร์นั้นด้วย worktree remove ../fix: commit จะอยู่ใน main และงานของคุณยังเหมือนตอนที่ทิ้งไว้',
   'practice.ex22.title': 'แก้ข้อขัดแย้งของ rebase',
   'practice.ex22.goal': 'main และ feature ต่างแก้ login.js ตั้งแต่แยกกัน และคุณอยู่ที่ feature ย้ายไปไว้บน main ด้วย rebase main: git จะหยุดที่คอมมิตที่ขัดแย้ง ทำเครื่องหมายว่าแก้แล้วด้วย add login.js แล้วไปต่อด้วย rebase --continue ถ้าหลงทาง rebase --abort จะคืนทุกอย่างให้เหมือนเดิม',
+  'practice.ex23.title': 'commit นี้คือเวอร์ชันไหน? describe',
+  'practice.ex23.goal': 'มีคนแจ้งบั๊กในเวอร์ชัน v1.0-2 คือสองคอมมิตหลังแท็ก v1.0 ใช้ describe ดูว่าคุณอยู่ที่เวอร์ชันไหน แล้วหาเวอร์ชันนั้นด้วย describe HEAD~1 และ describe HEAD~2 จากนั้นสร้างแบรนช์ fix ตรงนั้นโดยไม่ย้าย main: branch fix HEAD~2',
   'practice.share': 'คัดลอกลิงก์แบบฝึกหัด',
   'practice.link': 'ลิงก์แบบฝึกหัด',
   'practice.copied': 'คัดลอกลิงก์แล้ว',

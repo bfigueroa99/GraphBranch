@@ -834,6 +834,8 @@ GB.i18n.define('tr', {
   'practice.ex21.goal': 'feature üzerinde işin ortasındasın; commit edilmemiş bir değişiklik ve yeni bir dosya var, ama main hemen düzeltilmeli. Her şeyi olduğu gibi bırak: main dalını worktree add ../fix main ile başka bir klasörde aç, cd ../fix ile oraya git ve düzeltmeyi commit -m "Fix login redirect" ile kaydet. cd ../app ile geri dön ve klasörü worktree remove ../fix ile sil: commit main üzerinde kalır, işin de bıraktığın gibidir.',
   'practice.ex22.title': 'Bir rebase çakışmasını çöz',
   'practice.ex22.goal': 'main ve feature ayrıldıklarından beri ikisi de login.js dosyasını değiştirdi ve sen feature üzerindesin. rebase main ile onu main’in üstüne taşı: git çakışan commit’te durur. add login.js ile çözüldü olarak işaretle ve rebase --continue ile devam et. Kaybolursan rebase --abort her şeyi eski hâline getirir.',
+  'practice.ex23.title': 'Bu commit hangi sürüm? describe',
+  'practice.ex23.goal': 'v1.0-2 sürümünde bir hata bildirildi: v1.0 etiketinden iki commit sonrası. describe ile hangi sürümde olduğuna bak, describe HEAD~1 ve describe HEAD~2 ile o sürümü bul. main dalını oynatmadan orada fix dalını oluştur: branch fix HEAD~2.',
   'practice.share': 'Alıştırma bağlantısını kopyala',
   'practice.link': 'Alıştırma bağlantısı',
   'practice.copied': 'Bağlantı kopyalandı.',

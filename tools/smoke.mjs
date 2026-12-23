@@ -3948,6 +3948,14 @@ if (seccion('Varios repos a la vez'))
     await run('add login.js', '$ git add login.js');
     await run('rebase --continue', 'Successfully rebased and updated refs/heads/feature.');
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    // el de describe (ítem 304): el nombre de versión de cada commit, y la rama en el que se busca
+    await lab.goto(`${base}/index.html?lang=es&practice=23`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('describe HEAD~2'), null, { timeout: T(5000) });
+    await run('describe', 'v1.0-4-g');
+    await run('describe HEAD~2', 'v1.0-2-g');
+    await run('branch fix HEAD~2', '$ git branch fix HEAD~2');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
   await step(lab, 'el ejercicio de merge --squash: lo de la rama queda preparado sin mover el grafo, y un commit de un solo padre lo guarda', async () => {
     await lab.goto(`${base}/index.html?lang=es&practice=18`);

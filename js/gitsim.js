@@ -186,6 +186,12 @@
         const hits = [...this.commits.keys()].filter((s) => s.startsWith(base.toLowerCase()));
         if (hits.length !== 1) return null;
         sha = hits[0];
+      } else if (/-g[0-9a-f]{4,40}$/i.test(base)) {
+        // lo que escribe describe (v1.0-2-g1a2b3c4): git solo mira el sha del final
+        const tail = base.slice(base.lastIndexOf('-g') + 2).toLowerCase();
+        const hits = [...this.commits.keys()].filter((s) => s.startsWith(tail));
+        if (hits.length !== 1) return null;
+        sha = hits[0];
       } else return null;
       if (sha == null) return null;
       for (const [, op, n] of m[2].matchAll(/([~^])(\d*)/g)) {
@@ -1206,6 +1212,7 @@
     touch: ['-n --new'],
     worktree: ['-f --force -b= -d --detach -n --dry-run -v --verbose -q --quiet', 'worktree add [-f] [--detach | -b <new-branch>] <path> [<commit>] | worktree list | worktree remove [-f] <worktree> | worktree prune [-n] [-v]'],
     cd: [''],
+    describe: ['--tags --always --long --exact-match --dirty --abbrev=', 'describe [--tags] [--always] [--long] [--exact-match] [--abbrev=<n>] [<commit>...] | describe --dirty'],
   };
   for (const [name, [list, usage]] of Object.entries(OPTIONS)) {
     const words = list.split(' ').filter(Boolean);
@@ -1243,6 +1250,7 @@
         else if (!spec.known.has(opt)) unknown('option', opt.slice(2));
         else if (cut >= 0 && !spec.known.get(opt)) fail(`error: option \`${opt.slice(2)}' takes no value`);
         else if (cut >= 0) out.push(opt, a.slice(cut + 1));
+        else if (opt === '--abbrev') out.push(opt, '7'); // su valor es opcional y solo va pegado con «=»
         else if (spec.known.get(opt)) need(opt);
         else out.push(opt);
         continue;
@@ -1302,6 +1310,7 @@
         'revert --abort             cancel a revert that is waiting for its commit',
         'tag [name] [-d name]        list, create or delete tags on a commit',
         'tag -a <name> -m "msg"      an annotated tag, with its message (tag -n lists the messages, -l "v1*" filters)',
+        'describe [<commit>]         the version name of a commit (HEAD without one): v1.0-2-g1a2b3c4 is 2 commits after the tag v1.0, at 1a2b3c4 (--tags also counts the tags without a message, --always falls back to the sha)',
         'log [--oneline] [--graph]   the history that leads to HEAD; --graph draws its lines, --all adds every branch',
         'log -3 | log main..feature  only the last 3 commits, or what feature has and main does not',
         'bisect start [<bad> [<good>...]]  search for the commit that broke something: it goes halfway, you say if it works',
@@ -2052,6 +2061,49 @@
       this.notes.delete(name);
       if (annotated) this.notes.set(name, { message, sha: hash(`tag|${name}|${sha}|${message}|${this.clock}`) });
       return old ? [`Updated tag '${name}' (was ${this.short(old)})`] : [];
+    },
+
+    /**
+     * describe [--tags] [--always] [--long] [--exact-match] [--abbrev=<n>] [<commit>…] | describe --dirty: el nombre de
+     * versión de un commit. La etiqueta anotada más cercana de su historia, cuántos commits hay desde ella y el sha
+     * («v1.0-2-g1a2b3c4»), o la etiqueta sola si está justo ahí. Las ligeras solo cuentan con --tags.
+     */
+    describe(args) {
+      const { flags, rest } = parse(args, ['--abbrev']);
+      const abbrev = flags['--abbrev'] === undefined ? 7 : /^\d+$/.test(flags['--abbrev']) ? Number(flags['--abbrev']) : fail("error: option `abbrev' expects a numerical value");
+      if (flags['--long'] && !abbrev) fail("fatal: options '--long' and '--abbrev=0' cannot be used together");
+      const short = (sha) => (abbrev ? sha.slice(0, Math.max(4, abbrev)) : sha);
+      // una etiqueta por commit: antes una anotada (la última que se hizo) que una ligera (la primera por orden)
+      const named = new Map();
+      for (const name of [...this.tags.keys()].filter((n) => !this.notes.has(n)).sort().reverse()) named.set(this.tags.get(name), { name, light: true });
+      for (const name of this.notes.keys()) named.set(this.tags.get(name), { name, light: false });
+      if (!named.size && !flags['--always']) fail('fatal: No names found, cannot describe anything.');
+      if (flags['--dirty'] && rest.length) fail("fatal: option '--dirty' and commit-ishes cannot be used together");
+      const out = [];
+      const stop = (msg) => fail([...out, msg].join('\n')); // con varios commits, git escribe los que ya resolvió antes del error
+      const counts = (tag) => tag && (flags['--tags'] || !tag.light);
+      const nameOf = (sha) => {
+        const own = named.get(sha);
+        if (counts(own)) return flags['--long'] ? `${own.name}-0-g${short(sha)}` : own.name;
+        if (flags['--exact-match']) stop(`fatal: no tag exactly matches '${sha}'`);
+        const mine = this.log(sha);
+        let best = null; // la que deja menos commits fuera; empatadas, la más nueva
+        for (const s of mine) {
+          if (!counts(named.get(s))) continue;
+          const n = mine.length - this.ancestors(s).size;
+          if (!best || n < best.n) best = { name: named.get(s).name, n };
+        }
+        if (best) return abbrev ? `${best.name}-${best.n}-g${short(sha)}` : best.name;
+        if (flags['--always']) return short(sha);
+        if (mine.some((s) => named.has(s))) stop(`fatal: No annotated tags can describe '${sha}'.\nHowever, there were unannotated tags: try --tags.`);
+        stop(`fatal: No tags can describe '${sha}'.\nTry --always, or create some tags.`);
+      };
+      const dirty = flags['--dirty'] && (this.staged.length || this.work.length || this.deleted.length || this.conflicts.length) ? '-dirty' : '';
+      for (const ref of rest.length ? rest : ['HEAD']) {
+        const sha = this.resolve(ref) ?? stop(`fatal: Not a valid object name ${ref}`);
+        out.push(nameOf(sha) + dirty);
+      }
+      return out;
     },
 
     reset(args) {
@@ -3469,6 +3521,20 @@
         // los dos commits de feature, en su orden y sobre main, que no se movió: saltarse el que choca no cuenta
         const own = r.log(feature, r.ancestors(main)).map((s) => r.commits.get(s));
         return own.length === 2 && own.every((c) => c.parents.length === 1) && own[0].files?.includes('profile.js') && own[1].files?.includes('login.js') && r.log(main).length === BASE.length + 1;
+      },
+    },
+    {
+      id: 'describe',
+      setup: (r) => {
+        r.commands.tag.call(r, ['-a', 'v1.0', '-m', 'First release']);
+        for (const m of ['Add cart page', 'Add coupons', 'Add cart totals', 'Add footer links']) r.commit(m);
+      },
+      done: (r) => {
+        const [main, fix] = ['main', 'fix'].map((b) => r.branches.get(b));
+        if (!main || !fix) return false;
+        // fix sale de v1.0-2 (dos commits después de la etiqueta), ni antes ni después, y main no se movió
+        const line = r.log(main);
+        return line.length === BASE.length + 4 && r.isAncestor(line[2], fix) && !r.isAncestor(line[1], fix);
       },
     },
   ];

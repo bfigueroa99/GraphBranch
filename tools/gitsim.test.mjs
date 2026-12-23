@@ -560,6 +560,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['add .', 'commit --fixup HEAD~1', 'log --oneline main..feature', 'rebase -i --autosquash main'],
     ['worktree add ../fix main', 'cd ../fix', 'commit -m "Fix login redirect"', 'cd ../app', 'worktree remove ../fix'],
     ['rebase main', 'status', 'add login.js', 'rebase --continue'],
+    ['describe', 'describe HEAD~1', 'describe HEAD~2', 'branch fix HEAD~2'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -1634,7 +1635,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('20')), { index: 19 });
   assert.deepEqual(plain(decodeExercise('21')), { index: 20 });
   assert.deepEqual(plain(decodeExercise('22')), { index: 21 });
-  for (const bad of ['0', '23', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('23')), { index: 22 });
+  for (const bad of ['0', '24', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -3645,4 +3647,47 @@ test('opciones: el valor que falta, lo que va tras -- y las que se contradicen n
   const amended = r.headSha;
   r.run('commit -m x -- --amend');
   assert.equal(r.commits.get(r.headSha).parents[0], amended, 'tras -- no hay opciones: es otro commit');
+});
+
+test('describe (ítem 304): la etiqueta anotada más cercana, los commits que van desde ella y el sha, como git 2.43', () => {
+  const r = fresh();
+  const says = (line, ...lines) => assert.deepEqual(plain(r.run(line).lines).join('\n'), lines.join('\n'), line);
+  const sha = (ref) => r.resolve(ref);
+  says('describe', 'fatal: No names found, cannot describe anything.');
+  says('describe --always', sha('HEAD').slice(0, 7));
+  run(r, 'tag nightly HEAD~1');
+  says('describe', `fatal: No annotated tags can describe '${sha('HEAD')}'.\nHowever, there were unannotated tags: try --tags.`);
+  says('describe --tags', `nightly-1-g${sha('HEAD').slice(0, 7)}`);
+  says('describe HEAD~2', `fatal: No tags can describe '${sha('HEAD~2')}'.\nTry --always, or create some tags.`);
+  run(r, 'tag -a v1.0 -m "Uno"', 'tag ligera');
+  says('describe', 'v1.0');
+  says('describe --tags', 'v1.0'); // la anotada gana a la ligera del mismo commit
+  says('describe --long', `v1.0-0-g${sha('HEAD').slice(0, 7)}`);
+  // dos ramas que se juntan: cuentan todos los commits que v1.0 no tiene, no solo los de la primera línea
+  run(r, 'checkout -b feature', 'commit -m "a"', 'commit -m "b"', 'checkout main', 'commit -m "c"', 'merge --no-ff feature -m "m"');
+  says('describe', `v1.0-4-g${sha('main').slice(0, 7)}`);
+  says('describe main feature --abbrev=10', `v1.0-4-g${sha('main').slice(0, 10)}`, `v1.0-2-g${sha('feature').slice(0, 10)}`);
+  says('describe --abbrev=0', 'v1.0');
+  says('describe --exact-match', `fatal: no tag exactly matches '${sha('main')}'`);
+  // entre dos de su historia, la que deja menos commits fuera
+  run(r, 'tag -a v1.1 feature -m "Dos"');
+  says('describe', `v1.1-2-g${sha('main').slice(0, 7)}`);
+  // con cambios sin commit; un archivo nuevo no cuenta
+  run(r, 'touch --new nuevo.txt');
+  says('describe --dirty', `v1.1-2-g${sha('main').slice(0, 7)}`);
+  run(r, 'touch a.txt');
+  says('describe --dirty', `v1.1-2-g${sha('main').slice(0, 7)}-dirty`);
+  says('describe --dirty HEAD', "fatal: option '--dirty' and commit-ishes cannot be used together");
+  says('describe --long --abbrev=0', "fatal: options '--long' and '--abbrev=0' cannot be used together");
+  says('describe nada', 'fatal: Not a valid object name nada');
+  says('describe --abbrev 4', 'fatal: Not a valid object name 4'); // el valor solo va pegado con «=»
+  says('describe --abbrev', `v1.1-2-g${sha('main').slice(0, 7)}`);
+  says('describe v1.1 nada', 'v1.1', 'fatal: Not a valid object name nada');
+  says('describe --exact-match v1.1 main', 'v1.1', `fatal: no tag exactly matches '${sha('main')}'`); // lo ya resuelto sale igual
+  assert.equal(r.run('describe --contains').ok, false, 'una opción que la práctica no tiene se niega');
+  assert.equal(r.run('describe').changed, false);
+  // el nombre que da describe sirve para volver al commit, como en git: solo cuenta el sha del final
+  assert.equal(sha(`v1.0-2-g${sha('feature').slice(0, 7)}`), sha('feature'));
+  assert.equal(sha(`otra-cosa-g${sha('feature').slice(0, 7)}~1`), sha('feature~1'));
+  assert.equal(sha('v1.0-2-g0000000'), null);
 });

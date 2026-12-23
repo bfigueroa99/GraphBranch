@@ -835,6 +835,8 @@ GB.i18n.define('nl', {
   'practice.ex21.goal': 'Je zit midden in feature, met een wijziging zonder commit en een nieuw bestand, en main moet nu gerepareerd worden. Laat alles zoals het is: haal main op in een andere map met worktree add ../fix main, ga erheen met cd ../fix en bewaar de reparatie met commit -m "Fix login redirect". Ga terug met cd ../app en verwijder die map met worktree remove ../fix: de commit blijft op main en je werk is zoals je het achterliet.',
   'practice.ex22.title': 'Een rebase-conflict oplossen',
   'practice.ex22.goal': 'main en feature hebben sinds hun splitsing allebei login.js gewijzigd, en je zit op feature. Zet die boven op main met rebase main: git stopt bij de commit met het conflict. Markeer hem als opgelost met add login.js en ga verder met rebase --continue. Raak je de weg kwijt, dan zet rebase --abort alles terug.',
+  'practice.ex23.title': 'Welke versie is deze commit? describe',
+  'practice.ex23.goal': 'Er is een fout gemeld in versie v1.0-2: twee commits na de tag v1.0. Kijk met describe op welke versie je staat en zoek die andere met describe HEAD~1 en describe HEAD~2. Maak daar de branch fix zonder main te verplaatsen: branch fix HEAD~2.',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

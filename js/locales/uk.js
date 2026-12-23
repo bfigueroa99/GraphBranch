@@ -850,6 +850,8 @@ GB.i18n.define('uk', {
   'practice.ex21.goal': 'Ви посеред роботи над feature: є зміна без коміту і новий файл, а main треба виправити просто зараз. Залиште все як є: відкрийте main в іншій теці командою worktree add ../fix main, перейдіть туди командою cd ../fix і збережіть виправлення командою commit -m "Fix login redirect". Поверніться командою cd ../app і видаліть теку командою worktree remove ../fix: коміт залишиться в main, а ваша робота — такою, якою ви її залишили.',
   'practice.ex22.title': 'Розв’язати конфлікт під час rebase',
   'practice.ex22.goal': 'main і feature змінили login.js відтоді, як розійшлися, а ви на feature. Перенесіть її поверх main командою rebase main: git зупиниться на коміті з конфліктом. Позначте його розв’язаним через add login.js і продовжте з rebase --continue. Якщо заплутаєтеся, rebase --abort поверне все як було.',
+  'practice.ex23.title': 'Яка це версія? describe',
+  'practice.ex23.goal': 'Повідомили про помилку у версії v1.0-2: два коміти після тега v1.0. Подивись командою describe, на якій ти версії, і знайди ту за допомогою describe HEAD~1 та describe HEAD~2. Створи там гілку fix, не зсуваючи main: branch fix HEAD~2.',
   'practice.share': 'Копіювати посилання на вправу',
   'practice.link': 'Посилання на вправу',
   'practice.copied': 'Посилання скопійовано.',

@@ -834,6 +834,8 @@ GB.i18n.define('hu', {
   'practice.ex21.goal': 'A feature közepén tartasz, egy commit nélküli módosítással és egy új fájllal, a main pedig azonnali javításra szorul. Hagyj mindent úgy, ahogy van: vedd elő a maint egy másik mappában ezzel: worktree add ../fix main, menj oda ezzel: cd ../fix, és mentsd a javítást ezzel: commit -m "Fix login redirect". Térj vissza ezzel: cd ../app, és töröld a mappát ezzel: worktree remove ../fix. A commit a mainen marad, a munkád pedig olyan, ahogy hagytad.',
   'practice.ex22.title': 'Rebase-ütközés feloldása',
   'practice.ex22.goal': 'A main és a feature is módosította a login.js fájlt a szétválásuk óta, és te a feature ágon vagy. Vidd a main tetejére a rebase main paranccsal: a git megáll az ütköző commitnál. Jelöld megoldottnak az add login.js paranccsal, és folytasd a rebase --continue paranccsal. Ha elakadsz, a rebase --abort mindent visszaállít.',
+  'practice.ex23.title': 'Melyik verzió ez a commit? describe',
+  'practice.ex23.goal': 'Hibát jelentettek a v1.0-2 verzióban: két commit a v1.0 címke után. A describe megmutatja, melyik verzión állsz; a describe HEAD~1 és a describe HEAD~2 segítségével keresd meg azt a másikat. Hozd létre ott a fix ágat a main mozgatása nélkül: branch fix HEAD~2.',
   'practice.share': 'Feladat linkjének másolása',
   'practice.link': 'A feladat linkje',
   'practice.copied': 'Link másolva.',

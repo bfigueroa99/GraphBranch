@@ -835,6 +835,8 @@ GB.i18n.define('pt', {
   'practice.ex21.goal': 'Você está no meio do feature, com uma mudança sem commit e um arquivo novo, e o main precisa de uma correção agora. Deixe tudo como está: abra o main em outra pasta com worktree add ../fix main, vá até ela com cd ../fix e salve a correção com commit -m "Fix login redirect". Volte com cd ../app e apague essa pasta com worktree remove ../fix: o commit fica no main e o seu trabalho continua como estava.',
   'practice.ex22.title': 'Resolver um conflito de rebase',
   'practice.ex22.goal': 'main e feature mudaram login.js desde que se separaram, e você está em feature. Passe-a para cima de main com rebase main: o git para no commit em conflito. Marque-o como resolvido com add login.js e siga com rebase --continue. Se você se perder, rebase --abort deixa tudo como estava.',
+  'practice.ex23.title': 'Que versão é este commit? describe',
+  'practice.ex23.goal': 'Avisaram de um erro na versão v1.0-2: dois commits depois da tag v1.0. Veja com describe em que versão você está e, com describe HEAD~1 e describe HEAD~2, encontre aquela. Crie ali o branch fix sem mover main: branch fix HEAD~2.',
   'practice.share': 'Copiar link do exercício',
   'practice.link': 'Link do exercício',
   'practice.copied': 'Link copiado.',

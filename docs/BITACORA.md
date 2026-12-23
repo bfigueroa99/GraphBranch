@@ -6939,3 +6939,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1244 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 420, expansión: ítem 295 (Los lenguajes del repo en GitLab, Datos)
+
+### 2026-12-23 · Iteración 420 · Expansión · Datos
+
+- **Capacidad nueva: los lenguajes del proyecto también en GitLab** (ítem 295 de la hoja de ruta). La sección de la salud que ya había para GitHub, con la misma ruta (`/languages`) en gitlab.com o en uno propio, con su token si lo hay. GitLab da la parte de cada uno en vez de los bytes, y solo de los 5 que más pesan: lo que falta para el total sale como «Otros», sin decir cuántos.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitlab.test.mjs` y un paso de la sección «GitLab» del smoke.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: la forma de la respuesta, contra la documentación de GitLab y contra un proyecto público de gitlab.com; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "gitlab api" → descartada: bfigueroa99/skillsf99@api-connector-builder (el conector ya existe: es una ruta más)
+- Guías: ninguna: la sección y su texto ya estaban.
+- OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: GitLab solo da los 5 lenguajes que más pesan, y repartirlos a 100 % los inflaba (en graphviz, C salía 78 % en vez de 70 %). Lo que falta va como «Otros». · verificación=—
+- Reclamo: loop/420, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1245 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 421, expansión: ítem 298 (Accesos directos en el ícono de la app instalada, Plataformas)

@@ -834,6 +834,8 @@ GB.i18n.define('id', {
   'practice.ex21.goal': 'Anda di tengah pekerjaan pada feature, dengan satu perubahan tanpa commit dan satu berkas baru, dan main perlu diperbaiki sekarang. Biarkan semuanya: buka main di folder lain dengan worktree add ../fix main, pergi ke sana dengan cd ../fix dan simpan perbaikannya dengan commit -m "Fix login redirect". Kembali dengan cd ../app dan hapus folder itu dengan worktree remove ../fix: commit tetap di main dan pekerjaan Anda persis seperti saat ditinggalkan.',
   'practice.ex22.title': 'Selesaikan konflik rebase',
   'practice.ex22.goal': 'main dan feature sama-sama mengubah login.js sejak berpisah, dan Anda berada di feature. Pindahkan ke atas main dengan rebase main: git berhenti di commit yang konflik. Tandai selesai dengan add login.js dan lanjutkan dengan rebase --continue. Jika tersesat, rebase --abort mengembalikan semuanya.',
+  'practice.ex23.title': 'Commit ini versi berapa? describe',
+  'practice.ex23.goal': 'Ada laporan bug di versi v1.0-2: dua commit setelah tag v1.0. Lihat dengan describe kamu berada di versi mana, lalu temukan versi itu dengan describe HEAD~1 dan describe HEAD~2. Buat branch fix di sana tanpa memindahkan main: branch fix HEAD~2.',
   'practice.share': 'Salin tautan latihan',
   'practice.link': 'Tautan latihan',
   'practice.copied': 'Tautan disalin.',

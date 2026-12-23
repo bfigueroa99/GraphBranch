@@ -834,6 +834,8 @@ GB.i18n.define('ca', {
   'practice.ex21.goal': 'Ets a mitges a feature, amb un canvi sense commit i un fitxer nou, i cal arreglar main ara mateix. No toquis res: treu main en una altra carpeta amb worktree add ../fix main, vés-hi amb cd ../fix i desa l’arranjament amb commit -m "Fix login redirect". Torna amb cd ../app i elimina aquella carpeta amb worktree remove ../fix: el commit queda a main i la teva feina segueix com estava.',
   'practice.ex22.title': 'Resoldre un conflicte de rebase',
   'practice.ex22.goal': 'main i feature han canviat login.js des que es van separar, i ets a feature. Passa-la damunt de main amb rebase main: git s’atura al commit que xoca. Marca’l resolt amb add login.js i continua amb rebase --continue. Si t’emboliques, rebase --abort ho deixa tot com estava.',
+  'practice.ex23.title': 'Quina versió és aquest commit? describe',
+  'practice.ex23.goal': 'Han avisat d’un error a la versió v1.0-2: dos commits després de l’etiqueta v1.0. Mira amb describe en quina versió ets, i amb describe HEAD~1 i describe HEAD~2 troba aquella. Crea-hi la branca fix sense moure main: branch fix HEAD~2.',
   'practice.share': 'Copia l\'enllaç de l\'exercici',
   'practice.link': 'Enllaç de l\'exercici',
   'practice.copied': 'Enllaç copiat.',

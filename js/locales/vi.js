@@ -834,6 +834,8 @@ GB.i18n.define('vi', {
   'practice.ex21.goal': 'Bạn đang làm dở feature, có một thay đổi chưa commit và một tệp mới, mà main cần sửa ngay. Cứ để nguyên mọi thứ: mở main ở thư mục khác bằng worktree add ../fix main, sang đó bằng cd ../fix và lưu bản sửa bằng commit -m "Fix login redirect". Quay lại bằng cd ../app và xóa thư mục đó bằng worktree remove ../fix: commit nằm trên main còn việc của bạn vẫn y như lúc để lại.',
   'practice.ex22.title': 'Giải quyết xung đột khi rebase',
   'practice.ex22.goal': 'main và feature đều đã sửa login.js từ khi tách ra, và bạn đang ở feature. Đưa nó lên trên main bằng rebase main: git dừng ở commit bị xung đột. Đánh dấu đã giải quyết bằng add login.js rồi tiếp tục bằng rebase --continue. Nếu bị rối, rebase --abort đưa mọi thứ về như cũ.',
+  'practice.ex23.title': 'Commit này là phiên bản nào? describe',
+  'practice.ex23.goal': 'Có người báo lỗi ở phiên bản v1.0-2: hai commit sau thẻ v1.0. Dùng describe để xem bạn đang ở phiên bản nào, rồi tìm phiên bản đó bằng describe HEAD~1 và describe HEAD~2. Tạo nhánh fix ở đó mà không di chuyển main: branch fix HEAD~2.',
   'practice.share': 'Sao chép liên kết bài tập',
   'practice.link': 'Liên kết bài tập',
   'practice.copied': 'Đã sao chép liên kết.',

@@ -834,6 +834,8 @@ GB.i18n.define('sw', {
   'practice.ex21.goal': 'Uko katikati ya kazi kwenye feature, una badiliko lisilo na commit na faili jipya, na main inahitaji kurekebishwa sasa hivi. Acha kila kitu kilivyo: fungua main katika folda nyingine kwa worktree add ../fix main, nenda huko kwa cd ../fix na uhifadhi rekebisho kwa commit -m "Fix login redirect". Rudi kwa cd ../app na ufute folda hiyo kwa worktree remove ../fix: commit inabaki kwenye main na kazi yako iko kama ulivyoiacha.',
   'practice.ex22.title': 'Tatua mgongano wa rebase',
   'practice.ex22.goal': 'main na feature zote zilibadilisha login.js tangu zitengane, nawe uko kwenye feature. Iweke juu ya main kwa rebase main: git husimama kwenye commit yenye mgongano. Iweke alama ya kutatuliwa kwa add login.js kisha endelea kwa rebase --continue. Ukichanganyikiwa, rebase --abort hurudisha kila kitu.',
+  'practice.ex23.title': 'Commit hii ni toleo gani? describe',
+  'practice.ex23.goal': 'Hitilafu imeripotiwa katika toleo v1.0-2: commit mbili baada ya lebo v1.0. Tazama kwa describe uko kwenye toleo gani, kisha utafute toleo hilo kwa describe HEAD~1 na describe HEAD~2. Unda tawi fix hapo bila kusogeza main: branch fix HEAD~2.',
   'practice.share': 'Nakili kiungo cha zoezi',
   'practice.link': 'Kiungo cha zoezi',
   'practice.copied': 'Kiungo kimenakiliwa.',

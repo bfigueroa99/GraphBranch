@@ -843,6 +843,8 @@ GB.i18n.define('hu', {
   'textview.hidden': '{name} elrejtve',
   'textview.soloed': 'Csak {name} látszik',
   'textview.hideHelp': 'Egy ágon a H elrejti, az S pedig csak azt mutatja.',
+  'textview.csv': 'Commitok mentése (.csv)',
+  'textview.csvDone': 'Commitok elmentve ({n}): {file}',
   'search.title': 'Commitok keresése',
   'search.help': 'Keressen üzenet, SHA vagy szerző (@név) alapján. A lefelé nyíl az eredményekre lép, az Enter a commithoz repít.',
   'search.placeholder': 'Üzenet, SHA vagy @szerző…',

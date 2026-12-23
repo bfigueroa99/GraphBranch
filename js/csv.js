@@ -1,0 +1,82 @@
+/* GraphBranch — los commits en CSV: una fila por commit de los que ya están cargados, para abrirlos en una hoja de
+   cálculo. Sin consultas. El archivo sigue el RFC 4180 (comas, comillas dobles y CRLF) y empieza con la marca de UTF-8,
+   que Excel necesita para leer los acentos.
+
+   Un título de commit lo escribe cualquiera, y una hoja de cálculo ejecuta como fórmula la celda que empieza con =, +, -
+   o @: esas celdas llevan delante un apóstrofo, que las deja como texto (la defensa que recomienda OWASP).
+
+   Sirve en el navegador (window.GB.csv) y en Node (require: lo usa tools/csv.test.mjs). */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else (root.GB = root.GB || {}).csv = api;
+})(typeof window !== 'undefined' ? window : globalThis, function () {
+  'use strict';
+
+  /** Las columnas, siempre en inglés: el archivo lo leen también programas, y no cambia con el idioma de la página. */
+  const HEAD = ['sha', 'date', 'author', 'branch', 'parents', 'title'];
+
+  /** Una celda: sin fórmulas y, si hace falta, entre comillas. También los signos de ancho completo, que en japonés o en
+      chino Excel lee como los otros, los que van tras espacios y los que siguen a un punto y coma o a un tabulador, que en
+      un equipo en español son los que separan las celdas; ahí las comillas quedan a mitad de campo y no protegen, así que un
+      salto de línea (también un `\r` suelto) abriría otra fila: va como espacio. */
+  function cell(value) {
+    let s = String(value ?? '').replace(/[\r\n\u2028\u2029\u0085]+/g, ' ');
+    if (/^[\s"]*[=+\-@＝＋－＠]|^\t/.test(s)) s = `'${s}`;
+    s = s.replace(/([;\t][\s"]*)(?=[=+\-@＝＋－＠])/g, "$1'");
+    return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  const dateOf = (c) => {
+    const t = typeof c?.date === 'number' ? c.date : Date.parse(c?.date);
+    return Number.isFinite(t) ? t : 0;
+  };
+
+  /** De qué rama es cada commit: la primera que lo alcanza por su primer padre, la por defecto antes que las demás y
+      después las de punta más reciente. Lo que solo se alcanza por otro padre (la rama ya borrada de un merge) no tiene. */
+  function owners(data) {
+    const def = data.repo?.defaultBranch;
+    const isDef = (b) => (b.isDefault || b.name === def ? 1 : 0);
+    const list = [...data.branches.values()]
+      .filter((b) => b.sha && data.commits.has(b.sha))
+      .sort((a, b) => isDef(b) - isDef(a) || dateOf(data.commits.get(b.sha)) - dateOf(data.commits.get(a.sha)) || (a.name < b.name ? -1 : 1));
+    const owner = new Map();
+    for (const b of list) for (let sha = b.sha; sha && data.commits.has(sha) && !owner.has(sha); sha = data.commits.get(sha).parents?.[0]) owner.set(sha, b.name);
+    return owner;
+  }
+
+  /** Los commits que se alcanzan desde las ramas de `data`: los que dibuja el grafo. Los filtros quitan ramas y dejan todos
+      los commits en el mapa. */
+  function visible(data) {
+    const seen = new Set();
+    const stack = [...data.branches.values()].map((b) => b.sha);
+    while (stack.length) {
+      const sha = stack.pop();
+      if (seen.has(sha) || !data.commits.has(sha)) continue;
+      seen.add(sha);
+      stack.push(...(data.commits.get(sha).parents || []));
+    }
+    return seen;
+  }
+
+  /** El CSV de los commits de `data` (el estado del repo ya filtrado por quien llama), del más nuevo al más viejo. `paths`
+      (un Set de shas, el filtro por ruta): solo esos. Devuelve { text, count }. */
+  function commits(data, { paths = null } = {}) {
+    const owner = owners(data);
+    const rows = [...visible(data)]
+      .filter((sha) => !paths || paths.has(sha))
+      .map((sha) => [sha, data.commits.get(sha)])
+      .sort(([a, x], [b, y]) => dateOf(y) - dateOf(x) || (a < b ? -1 : 1))
+      .map(([sha, c]) => [
+        sha,
+        dateOf(c) ? new Date(dateOf(c)).toISOString() : '',
+        c.author?.name || c.author?.login || '',
+        owner.get(sha) || '',
+        (c.parents || []).join(' '),
+        String(c.message || '').split(/\r?\n/)[0],
+      ]);
+    return { text: '\ufeff' + [HEAD, ...rows].map((r) => r.map(cell).join(',') + '\r\n').join(''), count: rows.length };
+  }
+
+  return { cell, commits, owners };
+});

@@ -843,6 +843,8 @@ GB.i18n.define('vi', {
   'textview.hidden': 'Đã ẩn {name}',
   'textview.soloed': 'Đang chỉ hiện {name}',
   'textview.hideHelp': 'Trên một nhánh, H ẩn nhánh đó và S chỉ hiện nhánh đó.',
+  'textview.csv': 'Lưu các commit (.csv)',
+  'textview.csvDone': 'Đã lưu các commit ({n}): {file}',
   'search.title': 'Tìm commit',
   'search.help': 'Tìm theo thông điệp, SHA hoặc tác giả (@tên). Mũi tên xuống đi tới kết quả, Enter bay tới commit.',
   'search.placeholder': 'Thông điệp, SHA hoặc @tác giả…',

@@ -1984,7 +1984,7 @@
       await navigator.clipboard.writeText(text);
       snapNote(t('mermaid.copied', { commits: graph.commits, branches: graph.branches }));
     } catch (err) {
-      // la app de escritorio solo deja bajar imágenes y videos (electron/main.js): ahí no hay .md que guardar
+      // la app de escritorio solo deja bajar imágenes, videos y .csv (electron/main.js): ahí no hay .md que guardar
       if (desktop) {
         console.error(err);
         return snapNote(t('mermaid.failed'));
@@ -4258,11 +4258,23 @@
   }
   function showTextview() {
     openTextview();
+    $('#textview-csv-note').textContent = '';
+    $('#textview-csv').disabled = !source.data.commits.size;
     if (typeof el.textview.showModal === 'function') el.textview.showModal();
     else el.textview.setAttribute('open', '');
     el.textviewBody.querySelector('[tabindex="0"]')?.focus();
   }
   $('#textview-btn').addEventListener('click', showTextview);
+  /** Los commits cargados en un .csv (js/csv.js), con los filtros del grafo: los mismos que dice la nota de esta vista. */
+  $('#textview-csv').addEventListener('click', () => {
+    if (!active || !source) return;
+    const { text, count } = GB.csv.commits(viewOf(source.view ? source.view() : source.data).data, { paths: pathText && !pathShas ? new Set() : pathShas }); // una ruta que ningún commit toca no es «sin filtro»
+    const file = GB.snapshot.fileName(active.demo ? 'demo' : nameOf(active), { ext: 'csv', kind: 'commits' });
+    GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+    const note = t('textview.csvDone', { n: U.fmtNum(count), file });
+    if (el.textview.open) $('#textview-csv-note').textContent = note;
+    else snapNote(note); // desde la paleta de comandos, sin la vista abierta
+  });
   let initialCommit = ''; // ?commit=<sha>: ese commit a la vista y con su ficha abierta, una vez
   let commitTab = ''; // la pestaña del repo de ese enlace: en otra no se busca
   /** Lleva al commit que pide la URL. Si no está dibujado, espera a las ramas que faltan traer; después lo dice. Sale de la
@@ -4557,6 +4569,8 @@
           const b = cmdBtn(a);
           // plegar el panel de actividad solo tiene sentido con el panel al lado del grafo (en una columna va debajo)
           if (a.id === 'feedFold' && !matchMedia('(min-width: 861px)').matches) return false;
+          // los commits en .csv son de un repo: no en la vista de todos, ni antes de que cargue
+          if (a.id === 'csv') return !allOn && !!source?.data.commits.size;
           return !!b && !b.disabled && !b.closest('[hidden]');
         },
         run: (a) => cmdBtn(a)?.click(),

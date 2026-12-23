@@ -843,6 +843,8 @@ GB.i18n.define('fi', {
   'textview.hidden': '{name} piilotettu',
   'textview.soloed': 'Näytetään vain {name}',
   'textview.hideHelp': 'Haaralla H piilottaa sen ja S näyttää vain sen.',
+  'textview.csv': 'Tallenna commitit (.csv)',
+  'textview.csvDone': 'Commitit tallennettu ({n}): {file}',
   'search.title': 'Hae commiteja',
   'search.help': 'Hae viestillä, SHA:lla tai tekijällä (@nimi). Nuoli alas siirtyy tuloksiin, Enter lentää commitiin.',
   'search.placeholder': 'Viesti, SHA tai @tekijä…',

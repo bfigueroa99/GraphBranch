@@ -843,6 +843,8 @@ GB.i18n.define('bn', {
   'textview.hidden': '{name} লুকানো হয়েছে',
   'textview.soloed': 'শুধু {name} দেখাচ্ছে',
   'textview.hideHelp': 'ব্র্যাঞ্চে H সেটি লুকায়, S শুধু সেটিই দেখায়।',
+  'textview.csv': 'কমিট সংরক্ষণ (.csv)',
+  'textview.csvDone': 'কমিট সংরক্ষিত হয়েছে ({n}): {file}',
   'search.title': 'কমিট খুঁজুন',
   'search.help': 'বার্তা, SHA বা লেখক (@নাম) দিয়ে খুঁজুন। নিচের তীর ফলাফলে যায়, Enter কমিটে উড়ে যায়।',
   'search.placeholder': 'বার্তা, SHA বা @লেখক…',

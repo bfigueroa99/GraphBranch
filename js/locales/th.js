@@ -844,6 +844,8 @@ GB.i18n.define('th', {
   'textview.hidden': 'ซ่อน {name} แล้ว',
   'textview.soloed': 'กำลังแสดงเฉพาะ {name}',
   'textview.hideHelp': 'บนเบรนช์ H ซ่อนเบรนช์นั้น และ S แสดงเฉพาะเบรนช์นั้น',
+  'textview.csv': 'บันทึกคอมมิต (.csv)',
+  'textview.csvDone': 'บันทึกคอมมิตแล้ว ({n}): {file}',
   'search.title': 'ค้นหาคอมมิต',
   'search.help': 'ค้นหาด้วยข้อความ SHA หรือผู้เขียน (@ชื่อ) ลูกศรลงไปที่ผลลัพธ์ Enter บินไปยังคอมมิต',
   'search.placeholder': 'ข้อความ SHA หรือ @ผู้เขียน…',

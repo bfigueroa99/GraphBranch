@@ -843,6 +843,8 @@ GB.i18n.define('ms', {
   'textview.hidden': '{name} disembunyikan',
   'textview.soloed': 'Hanya menunjukkan {name}',
   'textview.hideHelp': 'Pada cabang, H menyembunyikannya dan S hanya menunjukkan cabang itu.',
+  'textview.csv': 'Simpan commit (.csv)',
+  'textview.csvDone': 'Commit disimpan ({n}): {file}',
   'search.title': 'Cari commit',
   'search.help': 'Cari mengikut mesej, SHA atau penulis (@nama). Anak panah bawah ke hasil, Enter terbang ke commit.',
   'search.placeholder': 'Mesej, SHA atau @penulis…',

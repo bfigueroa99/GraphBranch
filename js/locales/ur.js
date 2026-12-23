@@ -886,6 +886,8 @@ GB.i18n.define('ur', {
   'textview.hidden': '{name} چھپا دی گئی',
   'textview.soloed': 'صرف {name} دکھائی جا رہی ہے',
   'textview.hideHelp': 'برانچ پر H اسے چھپاتا ہے اور S صرف اسی کو دکھاتا ہے۔',
+  'textview.csv': 'کمٹس محفوظ کریں (.csv)',
+  'textview.csvDone': 'کمٹس محفوظ ہو گئیں ({n}): {file}',
   'search.title': 'کمٹس تلاش کریں',
   'search.help': 'پیغام، SHA یا مصنف (@نام) سے تلاش کریں۔ نیچے کا تیر نتائج پر جاتا ہے، Enter کمٹ تک اڑاتا ہے۔',
   'search.placeholder': 'پیغام، SHA یا ‎@مصنف…',

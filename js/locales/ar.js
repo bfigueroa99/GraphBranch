@@ -942,6 +942,8 @@ GB.i18n.define('ar', {
   'textview.hidden': 'تم إخفاء {name}',
   'textview.soloed': 'يظهر {name} فقط',
   'textview.hideHelp': 'على فرع، H يخفيه وS يعرضه وحده.',
+  'textview.csv': 'حفظ الإيداعات (.csv)',
+  'textview.csvDone': 'حُفظت الإيداعات ({n}): {file}',
   'search.title': 'البحث في الـ commits',
   'search.help': 'ابحث بالرسالة أو SHA أو المؤلف (@الاسم). السهم لأسفل ينتقل إلى النتائج وEnter يطير إلى الـ commit.',
   'search.placeholder': 'رسالة أو SHA أو ‎@مؤلف…',

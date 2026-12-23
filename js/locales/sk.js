@@ -854,6 +854,8 @@ GB.i18n.define('sk', {
   'textview.hidden': '{name} je skrytá',
   'textview.soloed': 'Zobrazuje sa iba {name}',
   'textview.hideHelp': 'Pri vetve H ju skryje a S zobrazí iba ju.',
+  'textview.csv': 'Uložiť commity (.csv)',
+  'textview.csvDone': 'Commity uložené ({n}): {file}',
   'search.title': 'Hľadať commity',
   'search.help': 'Hľadajte podľa správy, SHA alebo autora (@meno). Šípka nadol prejde na výsledky, Enter preletí ku commitu.',
   'search.placeholder': 'Správa, SHA alebo @autor…',

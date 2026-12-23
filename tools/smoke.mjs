@@ -5988,6 +5988,40 @@ if (seccion('Diagrama Mermaid'))
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.__copied.length === 2, null, { timeout: T(3000) });
   });
+  await step(page, 'commits en CSV: la vista de texto guarda los que dejan los filtros, y la paleta de comandos tiene la acción', async () => {
+    const filas = async (dl) => {
+      const name = dl.suggestedFilename();
+      if (!/^graphbranch-demo-commits-\d{4}-\d\d-\d\d-\d{4}\.csv$/.test(name)) throw new Error(`nombre inesperado: ${name}`);
+      const body = (await readFile(await dl.path(), 'utf8')).toString();
+      if (!body.startsWith('\ufeffsha,date,author,branch,parents,title\r\n') || !body.endsWith('\r\n')) throw new Error('el .csv no empieza con su cabecera: ' + JSON.stringify(body.slice(0, 80)));
+      return { name, rows: body.split('\r\n').slice(1, -1) };
+    };
+    await page.click('#textview-btn');
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#textview-csv')]);
+    const todo = await filas(dl);
+    if (todo.rows.length < 20 || !todo.rows.every((r) => /^[0-9a-f]{40},\d{4}-\d\d-\d\dT[\d:.]+Z,/.test(r))) throw new Error(`faltan filas, o las hay sin sha o sin fecha (${todo.rows.length})`);
+    const note = await page.textContent('#textview-csv-note');
+    if (!note.startsWith('Commits guardados (') || !note.endsWith(todo.name)) throw new Error('no dice qué guardó: ' + note);
+    // con una sola rama a la vista, solo los commits de su historia; desde la paleta, el aviso sale sobre el grafo
+    await page.goto(`${base}/index.html?lang=es&view=2d&solo=main`);
+    await loaded(page);
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('#cmdk[open]', { timeout: T(3000) });
+    await page.fill('#cmdk-input', 'csv');
+    const [dl2] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.keyboard.press('Enter')]);
+    const otra = await filas(dl2);
+    const ramas = new Set(otra.rows.map((r) => r.split(',')[3]));
+    const padres = new Map(otra.rows.map((r) => [r.slice(0, 40), r.split(',')[4].split(' ').filter(Boolean)]));
+    const alcanza = new Set();
+    for (const cola = [otra.rows.find((r) => r.split(',')[3] === 'main')?.slice(0, 40)]; cola.length; ) {
+      const sha = cola.pop();
+      if (alcanza.has(sha) || !padres.has(sha)) continue;
+      alcanza.add(sha);
+      cola.push(...padres.get(sha));
+    }
+    if ([...ramas].some((b) => b && b !== 'main') || !alcanza.size || alcanza.size !== otra.rows.length) throw new Error(`con solo main salen ${otra.rows.length} commits y desde su punta se llega a ${alcanza.size}: ${[...ramas].join(', ')}`);
+    await page.waitForFunction((n) => document.querySelector('#snap-note').textContent.endsWith(n), otra.name, { timeout: T(3000) });
+  });
   await page.context().close();
 }
 

@@ -851,6 +851,8 @@ GB.i18n.define('hr', {
   'textview.hidden': '{name} je skrivena',
   'textview.soloed': 'Prikazuje se samo {name}',
   'textview.hideHelp': 'Na grani H je skriva, a S prikazuje samo nju.',
+  'textview.csv': 'Spremi commitove (.csv)',
+  'textview.csvDone': 'Commitovi spremljeni ({n}): {file}',
   'search.title': 'Traži commitove',
   'search.help': 'Traži po poruci, SHA-u ili autoru (@ime). Strelica dolje ide na rezultate, Enter leti do commita.',
   'search.placeholder': 'Poruka, SHA ili @autor…',

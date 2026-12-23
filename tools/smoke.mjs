@@ -4278,6 +4278,22 @@ if (seccion('Varios repos a la vez'))
           await rec.selectOption('#constellation-order', 'recent');
           const recentSaid = await rec.$eval('#constellation-status', (e) => e.textContent.trim());
           if (!/Último commit/.test(recentSaid) || /undefined|constellation\./.test(recentSaid)) throw new Error('el orden por último commit no se anuncia: ' + recentSaid);
+          // ?order=release (ítem 303): dos lleva un commit desde su tag, tres está al día y uno no tiene tags
+          await rec.route(/\/repos\/rec\/(dos|tres)\/tags/, (r) => {
+            const R = gh.repo(r.request().url().match(/rec\/\w+/)[0]);
+            const tip = R.branches.get('main');
+            const sha = /dos/.test(r.request().url()) ? R.commits.get(tip).parents[0].sha : tip;
+            return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ name: 'v1.0.0', commit: { sha } }]) });
+          });
+          await rec.goto(`${base}/index.html?lang=es&order=release&repo=rec/uno&repo=rec/tres&repo=rec/dos`);
+          await rec.waitForFunction(() => { const t = [...document.querySelectorAll('#repo-tabs .rt')]; return t.length === 3 && t.every((x) => x.dataset.state === 'live'); }, null, { timeout: T(15000) });
+          await clickMas(rec, '#constellation-btn');
+          await rec.waitForSelector('#constellation[open]', { timeout: T(3000) });
+          const porPublicar = await rec.$$eval('#constellation .cs-gx', (bs) => bs.map((b) => [b.dataset.key, b.title]));
+          if (porPublicar.map(([k]) => k).join(' ') !== 'rec/dos rec/tres rec/uno' || !/ · 1 commit en main desde v1\.0\.0 \(/.test(porPublicar[0][1]) || porPublicar.slice(1).some(([, title]) => /desde/.test(title))) throw new Error('?order=release: ' + JSON.stringify(porPublicar));
+          await rec.selectOption('#constellation-order', 'release');
+          const releaseSaid = await rec.$eval('#constellation-status', (e) => e.textContent.trim());
+          if (releaseSaid !== 'Ordenadas por Lo que falta publicar') throw new Error('el orden por lo que falta publicar no se anuncia: ' + releaseSaid);
         } finally {
           await rec.context().close();
         }

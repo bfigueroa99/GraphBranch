@@ -1001,6 +1001,8 @@ GB.i18n.define('ca', {
   'textview.hideHelp': 'En una branca, H l’amaga i S mostra només aquesta.',
   'textview.csv': 'Desa els commits (.csv)',
   'textview.csvDone': 'Commits desats ({n}): {file}',
+  'textview.dot': 'Desa com a Graphviz (.gv)',
+  'health.saved': 'Desat: {file}',
   'search.title': 'Cerca commits',
   'search.help': 'Cerca per missatge, SHA o autor (@nom). La fletxa avall va als resultats, Intro vola fins al commit.',
   'search.placeholder': 'Missatge, SHA o @autor…',

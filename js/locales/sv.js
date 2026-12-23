@@ -1001,6 +1001,8 @@ GB.i18n.define('sv', {
   'textview.hideHelp': 'På en gren döljer H den och S visar bara den.',
   'textview.csv': 'Spara commits (.csv)',
   'textview.csvDone': 'Commits sparade ({n}): {file}',
+  'textview.dot': 'Spara som Graphviz (.gv)',
+  'health.saved': 'Sparat: {file}',
   'search.title': 'Sök commits',
   'search.help': 'Sök på meddelande, SHA eller författare (@namn). Pil ned går till resultaten, Enter flyger till committen.',
   'search.placeholder': 'Meddelande, SHA eller @författare…',

@@ -6578,6 +6578,9 @@ if (seccion('Diagrama Mermaid'))
     if (todo.rows.length < 20 || !todo.rows.every((r) => /^[0-9a-f]{40},\d{4}-\d\d-\d\dT[\d:.]+Z,/.test(r))) throw new Error(`faltan filas, o las hay sin sha o sin fecha (${todo.rows.length})`);
     const note = await page.textContent('#textview-csv-note');
     if (!note.startsWith('Commits guardados (') || !note.endsWith(todo.name)) throw new Error('no dice qué guardó: ' + note);
+    const [gv] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#textview-dot')]);
+    const dot = (await readFile(await gv.path(), 'utf8')).toString();
+    if (!/^graphbranch-demo-graphviz-[\d-]+\.gv$/.test(gv.suggestedFilename()) || !dot.startsWith('digraph GraphBranch {') || !dot.includes('"branch:main" -> ')) throw new Error('el .gv no trae el grafo: ' + gv.suggestedFilename());
     // con una sola rama a la vista, solo los commits de su historia; desde la paleta, el aviso sale sobre el grafo
     await page.goto(`${base}/index.html?lang=es&view=2d&solo=main`);
     await loaded(page);

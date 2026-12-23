@@ -1001,6 +1001,8 @@ GB.i18n.define('ta', {
   'textview.hideHelp': 'கிளையில் H அதை மறைக்கும், S அதை மட்டும் காட்டும்.',
   'textview.csv': 'கமிட்களைச் சேமி (.csv)',
   'textview.csvDone': 'கமிட்கள் சேமிக்கப்பட்டன ({n}): {file}',
+  'textview.dot': 'Graphviz ஆகச் சேமி (.gv)',
+  'health.saved': 'சேமிக்கப்பட்டது: {file}',
   'search.title': 'கமிட்களைத் தேடு',
   'search.help': 'செய்தி, SHA அல்லது ஆசிரியர் (@பெயர்) மூலம் தேடுங்கள். கீழ் அம்பு முடிவுகளுக்குச் செல்லும்; Enter கமிட்டுக்குப் பறக்கும்.',
   'search.placeholder': 'செய்தி, SHA அல்லது @ஆசிரியர்…',

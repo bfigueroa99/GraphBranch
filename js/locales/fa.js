@@ -1044,6 +1044,8 @@ GB.i18n.define('fa', {
   'textview.hideHelp': 'روی یک شاخه، H آن را پنهان و S فقط همان را نشان می‌دهد.',
   'textview.csv': 'ذخیرهٔ کامیت‌ها (\u2066.csv\u2069)',
   'textview.csvDone': 'کامیت‌ها ذخیره شدند ({n}): {file}',
+  'textview.dot': 'ذخیره به‌صورت Graphviz ‏(.gv)',
+  'health.saved': 'ذخیره شد: {file}',
   'search.title': 'جستجوی کامیت‌ها',
   'search.help': 'با پیام، SHA یا نویسنده (@نام) جستجو کنید. پیکان پایین به نتایج می‌رود و Enter به کامیت پرواز می‌کند.',
   'search.placeholder': 'پیام، SHA یا ‎@نویسنده…',

@@ -1001,6 +1001,8 @@ GB.i18n.define('vi', {
   'textview.hideHelp': 'Trên một nhánh, H ẩn nhánh đó và S chỉ hiện nhánh đó.',
   'textview.csv': 'Lưu các commit (.csv)',
   'textview.csvDone': 'Đã lưu các commit ({n}): {file}',
+  'textview.dot': 'Lưu dưới dạng Graphviz (.gv)',
+  'health.saved': 'Đã lưu: {file}',
   'search.title': 'Tìm commit',
   'search.help': 'Tìm theo thông điệp, SHA hoặc tác giả (@tên). Mũi tên xuống đi tới kết quả, Enter bay tới commit.',
   'search.placeholder': 'Thông điệp, SHA hoặc @tác giả…',

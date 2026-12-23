@@ -1007,6 +1007,8 @@ GB.i18n.define('en', {
   'textview.hideHelp': 'On a branch, H hides it and S shows only that one.',
   'textview.csv': 'Save the commits (.csv)',
   'textview.csvDone': 'Commits saved ({n}): {file}',
+  'textview.dot': 'Save as Graphviz (.gv)',
+  'health.saved': 'Saved: {file}',
   'search.title': 'Search commits',
   'search.help': 'Search by message, SHA or author (@name). Down arrow goes to the results, Enter flies to the commit.',
   'search.placeholder': 'Message, SHA or @author…',

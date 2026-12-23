@@ -1002,6 +1002,8 @@ GB.i18n.define('fil', {
   'textview.hideHelp': 'Sa isang branch, itinatago ito ng H at ipinapakita lang ito ng S.',
   'textview.csv': 'I-save ang mga commit (.csv)',
   'textview.csvDone': 'Na-save ang mga commit ({n}): {file}',
+  'textview.dot': 'I-save bilang Graphviz (.gv)',
+  'health.saved': 'Na-save: {file}',
   'search.title': 'Maghanap ng commit',
   'search.help': 'Maghanap ayon sa mensahe, SHA o may-akda (@pangalan). Ang pababang arrow ay papunta sa mga resulta, ang Enter ay lilipad sa commit.',
   'search.placeholder': 'Mensahe, SHA o @may-akda…',

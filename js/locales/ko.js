@@ -1001,6 +1001,8 @@ GB.i18n.define('ko', {
   'textview.hideHelp': '브랜치에서 H는 숨기고 S는 그 브랜치만 보여 줍니다.',
   'textview.csv': '커밋 저장 (.csv)',
   'textview.csvDone': '커밋 저장됨 ({n}): {file}',
+  'textview.dot': 'Graphviz로 저장 (.gv)',
+  'health.saved': '저장됨: {file}',
   'search.title': '커밋 검색',
   'search.help': '메시지, SHA 또는 작성자(@이름)로 검색합니다. 아래쪽 화살표는 결과로 이동하고 Enter는 그 커밋으로 날아갑니다.',
   'search.placeholder': '메시지, SHA 또는 @작성자…',

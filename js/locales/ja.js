@@ -1001,6 +1001,8 @@ GB.i18n.define('ja', {
   'textview.hideHelp': 'ブランチ上で H は非表示、S はそのブランチだけを表示します。',
   'textview.csv': 'コミットを保存 (.csv)',
   'textview.csvDone': 'コミットを保存しました ({n}): {file}',
+  'textview.dot': 'Graphviz 形式で保存 (.gv)',
+  'health.saved': '保存しました: {file}',
   'search.title': 'コミットを検索',
   'search.help': 'メッセージ、SHA、作者（@名前）で検索します。下矢印で結果へ移動し、Enter でそのコミットへ飛びます。',
   'search.placeholder': 'メッセージ、SHA、@作者…',

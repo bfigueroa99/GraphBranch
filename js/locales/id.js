@@ -1001,6 +1001,8 @@ GB.i18n.define('id', {
   'textview.hideHelp': 'Pada sebuah cabang, H menyembunyikannya dan S hanya menampilkan cabang itu.',
   'textview.csv': 'Simpan commit (.csv)',
   'textview.csvDone': 'Commit disimpan ({n}): {file}',
+  'textview.dot': 'Simpan sebagai Graphviz (.gv)',
+  'health.saved': 'Tersimpan: {file}',
   'search.title': 'Cari commit',
   'search.help': 'Cari berdasarkan pesan, SHA, atau penulis (@nama). Panah bawah menuju hasil, Enter terbang ke commit.',
   'search.placeholder': 'Pesan, SHA, atau @penulis…',

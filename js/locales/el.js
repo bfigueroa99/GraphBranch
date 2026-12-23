@@ -1001,6 +1001,8 @@ GB.i18n.define('el', {
   'textview.hideHelp': 'Σε έναν κλάδο, το H τον κρύβει και το S δείχνει μόνο αυτόν.',
   'textview.csv': 'Αποθήκευση commit (.csv)',
   'textview.csvDone': 'Τα commit αποθηκεύτηκαν ({n}): {file}',
+  'textview.dot': 'Αποθήκευση ως Graphviz (.gv)',
+  'health.saved': 'Αποθηκεύτηκε: {file}',
   'search.title': 'Αναζήτηση commits',
   'search.help': 'Αναζήτηση με μήνυμα, SHA ή συγγραφέα (@όνομα). Το κάτω βέλος πάει στα αποτελέσματα, το Enter πετά στο commit.',
   'search.placeholder': 'Μήνυμα, SHA ή @συγγραφέας…',

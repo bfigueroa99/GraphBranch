@@ -1012,6 +1012,8 @@ GB.i18n.define('pl', {
   'textview.hideHelp': 'Na gałęzi H ją ukrywa, a S pokazuje tylko ją.',
   'textview.csv': 'Zapisz commity (.csv)',
   'textview.csvDone': 'Zapisano commity ({n}): {file}',
+  'textview.dot': 'Zapisz jako Graphviz (.gv)',
+  'health.saved': 'Zapisano: {file}',
   'search.title': 'Szukaj commitów',
   'search.help': 'Szukaj po komunikacie, SHA lub autorze (@nazwa). Strzałka w dół przechodzi do wyników, Enter leci do commita.',
   'search.placeholder': 'Komunikat, SHA lub @autor…',

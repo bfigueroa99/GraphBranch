@@ -1058,6 +1058,8 @@ GB.i18n.define('he', {
   'textview.hideHelp': 'בענף, H מסתיר אותו ו-S מציג רק אותו.',
   'textview.csv': 'שמירת הקומיטים (\u2066.csv\u2069)',
   'textview.csvDone': 'הקומיטים נשמרו ({n}): {file}',
+  'textview.dot': 'שמירה כ-Graphviz ‏(.gv)',
+  'health.saved': 'נשמר: {file}',
   'search.title': 'חיפוש קומיטים',
   'search.help': 'חפשו לפי הודעה, SHA או כותב (@שם). חץ למטה עובר לתוצאות, Enter טס אל הקומיט.',
   'search.placeholder': 'הודעה, SHA או ‎@כותב…',

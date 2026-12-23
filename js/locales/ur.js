@@ -320,6 +320,8 @@ GB.i18n.define('ur', {
   'tip.copyLink': 'اس کمٹ کا لنک کاپی کریں',
   'commit.notInView': 'لنک کا کمٹ {sha} نظر نہیں آ رہا: وہ لوڈ شدہ کمٹس میں نہیں، یا کوئی فلٹر اسے چھپا رہا ہے۔',
   'tip.switch': '<code>{cmd}</code> کاپی کریں',
+  'tip.codespace': 'Codespace میں کھولیں',
+  'tip.codespaceHelp': 'برانچ کو براؤزر کے اندر ایڈیٹر میں کھولتا ہے۔ آپ کا GitHub اکاؤنٹ مانگتا ہے اور آپ کے Codespaces گھنٹے خرچ کرتا ہے۔',
   'tip.more': '<code>{branch}</code> کی مزید تاریخ لوڈ کریں',
   'tip.moreDone': 'مزید تاریخ لوڈ ہو گئی',
   'tip.moreEnd': 'اس سے پرانی تاریخ نہیں ہے',

@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado y el `git switch` que trae una rama. Solo arma texto:
+   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama y la página que la abre en un Codespace. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -43,5 +43,13 @@
   /** El comando que trae una rama del repo a un clon ya hecho, o '' si su nombre no puede ir tal cual en una terminal. */
   const switchTo = (branch) => (SAFE_BRANCH.test(String(branch ?? '')) ? `git fetch origin && git switch ${branch}` : '');
 
-  GB.clone = { urlOf, command, apps, switchTo };
+  /** La página de GitHub que abre una rama en un Codespace (ítem 317), o '' si el repo no es de github.com. Con `quickstart`,
+      GitHub ofrece retomar el que ya tengas de esa rama. Es solo un enlace: el nombre va codificado y no lleva token. */
+  function codespace(src, branch) {
+    const url = urlOf(src);
+    const at = /^https:\/\/github\.com\/([^/]+\/[^/]+)\.git$/.exec(url);
+    return at && branch ? `https://codespaces.new/${at[1]}/tree/${segs(branch)}?quickstart=1` : '';
+  }
+
+  GB.clone = { urlOf, command, apps, switchTo, codespace };
 })((window.GB = window.GB || {}));

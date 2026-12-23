@@ -290,6 +290,8 @@ GB.i18n.define('zh-Hant', {
   'tip.copyLink': '複製此提交的連結',
   'commit.notInView': '看不到連結中的提交 {sha}：它不在已載入的提交中，或被篩選器隱藏。',
   'tip.switch': '複製 <code>{cmd}</code>',
+  'tip.codespace': '在 Codespace 中開啟',
+  'tip.codespaceHelp': '在瀏覽器內的編輯器中開啟該分支。需要你的 GitHub 帳號，並消耗你的 Codespaces 時數。',
   'tip.more': '載入 <code>{branch}</code> 的更多歷史',
   'tip.moreDone': '已載入更多歷史',
   'tip.moreEnd': '沒有更早的歷史',

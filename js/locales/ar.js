@@ -360,6 +360,8 @@ GB.i18n.define('ar', {
   'tip.copyLink': 'نسخ رابط هذا الإيداع',
   'commit.notInView': 'الإيداع {sha} الوارد في الرابط غير ظاهر: ليس ضمن المحمّلة أو يخفيه مرشّح.',
   'tip.switch': 'نسخ <code>{cmd}</code>',
+  'tip.codespace': 'فتح في Codespace',
+  'tip.codespaceHelp': 'يفتح الفرع في محرر داخل المتصفح. يتطلب حسابك على GitHub ويستهلك ساعات Codespaces الخاصة بك.',
   'tip.more': 'تحميل المزيد من سجل <code>{branch}</code>',
   'tip.moreDone': 'تم تحميل المزيد من السجل',
   'tip.moreEnd': 'لا يوجد سجل أقدم',

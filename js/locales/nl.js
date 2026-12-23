@@ -290,6 +290,8 @@ GB.i18n.define('nl', {
   'tip.copyLink': 'Link naar deze commit kopiëren',
   'commit.notInView': 'Commit {sha} uit de link is niet in beeld: hij zit niet bij de geladen commits, of een filter verbergt hem.',
   'tip.switch': '<code>{cmd}</code> kopiëren',
+  'tip.codespace': 'Openen in een Codespace',
+  'tip.codespaceHelp': 'Opent de branch in een editor in de browser. Vraagt om je GitHub-account en verbruikt je Codespaces-uren.',
   'tip.more': 'Meer geschiedenis van <code>{branch}</code> laden',
   'tip.moreDone': 'Meer geschiedenis geladen',
   'tip.moreEnd': 'Geen oudere geschiedenis',

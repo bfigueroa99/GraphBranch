@@ -1320,7 +1320,7 @@ if (seccion('Escritorio (1280×800)'))
   });
 
   await step(page, 'la demo no se clona: «Clonar o abrir» no se ofrece', async () => {
-    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch'))) throw new Error('la demo ofrece clonar un repo que no existe');
+    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch, .tip-codespace'))) throw new Error('la demo ofrece clonar un repo que no existe');
   });
 
   await step(page, 'menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera', async () => {
@@ -6638,6 +6638,8 @@ if (seccion('Fijar una rama con el teclado'))
     await page.waitForFunction(() => window.__copiado.length === 1, null, { timeout: T(3000) });
     const [cmd, rama] = await page.evaluate(() => [window.__copiado[0], document.querySelector('#graph .tip .tip-switch').dataset.branch]);
     if (cmd !== `git fetch origin && git switch ${rama}`) throw new Error('copió ' + cmd);
+    const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
+    if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
     await page.keyboard.press('Escape');
   });
   await step(page, 'el enlace a un commit (ítem 269): la ficha lo copia, abrirlo deja ese commit a la vista con su ficha, en 2D y en 3D, y uno que no está lo dice', async () => {

@@ -294,6 +294,8 @@ GB.i18n.define('ro', {
   'tip.copyLink': 'Copiază linkul către acest commit',
   'commit.notInView': 'Commitul {sha} din link nu este vizibil: nu este printre cele încărcate sau îl ascunde un filtru.',
   'tip.switch': 'Copiază <code>{cmd}</code>',
+  'tip.codespace': 'Deschide într-un Codespace',
+  'tip.codespaceHelp': 'Deschide ramura într-un editor în browser. Cere contul tău GitHub și consumă orele tale Codespaces.',
   'tip.more': 'Încarcă mai mult istoric pentru <code>{branch}</code>',
   'tip.moreDone': 'S-a încărcat mai mult istoric',
   'tip.moreEnd': 'Nu există istoric mai vechi',

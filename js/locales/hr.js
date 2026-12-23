@@ -294,6 +294,8 @@ GB.i18n.define('hr', {
   'tip.copyLink': 'Kopiraj poveznicu na ovaj commit',
   'commit.notInView': 'Commit {sha} iz poveznice nije vidljiv: nije među učitanima ili ga skriva filtar.',
   'tip.switch': 'Kopiraj <code>{cmd}</code>',
+  'tip.codespace': 'Otvori u Codespaceu',
+  'tip.codespaceHelp': 'Otvara granu u uređivaču unutar preglednika. Traži tvoj GitHub račun i troši tvoje sate za Codespaces.',
   'tip.more': 'Učitaj još povijesti grane <code>{branch}</code>',
   'tip.moreDone': 'Učitano je još povijesti',
   'tip.moreEnd': 'Nema starije povijesti',

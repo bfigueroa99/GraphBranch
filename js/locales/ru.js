@@ -300,6 +300,8 @@ GB.i18n.define('ru', {
   'tip.copyLink': 'Скопировать ссылку на этот коммит',
   'commit.notInView': 'Коммит {sha} из ссылки не виден: его нет среди загруженных или его скрывает фильтр.',
   'tip.switch': 'Копировать <code>{cmd}</code>',
+  'tip.codespace': 'Открыть в Codespace',
+  'tip.codespaceHelp': 'Открывает ветку в редакторе прямо в браузере. Требует ваш аккаунт GitHub и расходует ваши часы Codespaces.',
   'tip.more': 'Загрузить ещё историю <code>{branch}</code>',
   'tip.moreDone': 'Загружена ещё история',
   'tip.moreEnd': 'Более старой истории нет',

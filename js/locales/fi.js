@@ -290,6 +290,8 @@ GB.i18n.define('fi', {
   'tip.copyLink': 'Kopioi linkki tähän commitiin',
   'commit.notInView': 'Linkin commit {sha} ei näy: se ei ole ladattujen joukossa tai suodatin piilottaa sen.',
   'tip.switch': 'Kopioi <code>{cmd}</code>',
+  'tip.codespace': 'Avaa Codespacessa',
+  'tip.codespaceHelp': 'Avaa haaran selaimessa toimivassa editorissa. Vaatii GitHub-tilisi ja kuluttaa Codespaces-tuntejasi.',
   'tip.more': 'Lataa lisää haaran <code>{branch}</code> historiaa',
   'tip.moreDone': 'Lisää historiaa ladattu',
   'tip.moreEnd': 'Vanhempaa historiaa ei ole',

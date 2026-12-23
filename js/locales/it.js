@@ -290,6 +290,8 @@ GB.i18n.define('it', {
   'tip.copyLink': 'Copia il link a questo commit',
   'commit.notInView': 'Il commit {sha} del link non è in vista: non è tra quelli caricati o lo nasconde un filtro.',
   'tip.switch': 'Copia <code>{cmd}</code>',
+  'tip.codespace': 'Apri in un Codespace',
+  'tip.codespaceHelp': 'Apre il ramo in un editor nel browser. Chiede il tuo account GitHub e consuma le tue ore di Codespaces.',
   'tip.more': 'Carica altra cronologia di <code>{branch}</code>',
   'tip.moreDone': 'Caricata altra cronologia',
   'tip.moreEnd': 'Nessuna cronologia più vecchia',

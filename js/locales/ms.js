@@ -290,6 +290,8 @@ GB.i18n.define('ms', {
   'tip.copyLink': 'Salin pautan ke commit ini',
   'commit.notInView': 'Commit {sha} daripada pautan tidak kelihatan: ia tiada antara yang dimuatkan, atau disembunyikan penapis.',
   'tip.switch': 'Salin <code>{cmd}</code>',
+  'tip.codespace': 'Buka dalam Codespace',
+  'tip.codespaceHelp': 'Membuka cawangan dalam editor di pelayar. Meminta akaun GitHub anda dan menggunakan jam Codespaces anda.',
   'tip.more': 'Muatkan lebih banyak sejarah <code>{branch}</code>',
   'tip.moreDone': 'Lebih banyak sejarah dimuatkan',
   'tip.moreEnd': 'Tiada sejarah yang lebih lama',

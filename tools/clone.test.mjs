@@ -32,7 +32,7 @@ run('sources/github.js');
 for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHubSource/.test(readFileSync(join(root, 'js', 'sources', f), 'utf8'))) run('sources/' + f);
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo } = GB.clone;
+const { urlOf, command, apps, switchTo, codespace } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -71,6 +71,14 @@ test('nada que una terminal pueda interpretar se ofrece para copiar', () => {
   }
   for (const b of ['$(id)', 'a$(id)', 'a`id`', 'a;id', 'a&id', 'a|id', "a'b", 'a"b', '-f', '--orphan', 'a>b', 'a b', 'a\nid', 'a%PATH%', '!x', '@', 'a#b', '', null]) assert.equal(switchTo(b), '', String(b));
   for (const b of ['main', 'feat/x-1', 'dependabot/npm_and_yarn/a-1.2.3', 'año/ñandú', '修正/甲', 'feat/@scope/x']) assert.equal(switchTo(b), `git fetch origin && git switch ${b}`);
+});
+
+test('abrir una rama en un Codespace (ítem 317): solo de github.com, con el nombre codificado y sin token', () => {
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r.js', token: 'ghp_x' });
+  assert.equal(codespace(src, 'main'), 'https://codespaces.new/o/r.js/tree/main?quickstart=1');
+  assert.equal(codespace(src, 'feat/$(id)?a#b&c'), 'https://codespaces.new/o/r.js/tree/feat/%24(id)%3Fa%23b%26c?quickstart=1');
+  assert.equal(codespace(src, ''), '');
+  for (const otro of [new GB.GitHubSource({ owner: 'o', name: 'r', apiUrl: 'https://ghe.example.com/api/v3' }), new GB.GitLabSource({ path: 'o/r' }), new GB.CodebergSource({ owner: 'o', name: 'r' }), new GB.LocalGitSource({ id: 'x', name: 'c' }), { data: { repo: { url: 'https://github.com/o/r', demo: true } } }]) assert.equal(codespace(otro, 'main'), '');
 });
 
 test('los enlaces a los programas llevan la dirección codificada, y la app de escritorio solo abre esos', () => {

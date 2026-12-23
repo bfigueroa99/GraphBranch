@@ -290,6 +290,8 @@ GB.i18n.define('de', {
   'tip.copyLink': 'Link zu diesem Commit kopieren',
   'commit.notInView': 'Commit {sha} aus dem Link ist nicht zu sehen: Er ist nicht unter den geladenen, oder ein Filter blendet ihn aus.',
   'tip.switch': '<code>{cmd}</code> kopieren',
+  'tip.codespace': 'In einem Codespace öffnen',
+  'tip.codespaceHelp': 'Öffnet den Branch in einem Editor im Browser. Braucht dein GitHub-Konto und verbraucht deine Codespaces-Stunden.',
   'tip.more': 'Mehr Verlauf von <code>{branch}</code> laden',
   'tip.moreDone': 'Mehr Verlauf geladen',
   'tip.moreEnd': 'Kein älterer Verlauf vorhanden',

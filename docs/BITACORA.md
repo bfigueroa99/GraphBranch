@@ -7090,3 +7090,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1252 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 430, expansión: ítem 307 (Coautores de un commit, Datos)
+
+### 2026-12-23 · Iteración 430 · Expansión · Datos
+
+- **Capacidad nueva: ver a todas las personas que firman un commit** (ítem 307 de la hoja de ruta). La ficha de un commit, en 2D y en 3D, nombra a sus coautores (`Co-authored-by:`), que es lo que queda al aplastar un PR; `@nombre` encuentra sus commits y las notas de la versión los cuentan. Sin agentes, bots ni correos, y sin consultas nuevas. El texto, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** casos nuevos en `tools/agents.test.mjs`, `tools/github.test.mjs`, `tools/search.test.mjs` y `tools/digest.test.mjs`, y un paso en «Fijar una rama con el teclado» del smoke, con un nombre que trae HTML.
+- README: la función, Pruebas y Límites (nadie comprueba la firma; el resumen de la semana sigue contando solo al autor).
+- QA: con GitHub simulado, no con un repo real; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "coauthor commit trailers" → descartada: bfigueroa99/skillsf99@conventional-commit-review (redacta mensajes, no los lee)
+- Guías: ninguna: es una línea más de la ficha.
+- OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: 0 CRITICAL, 1 HIGH (quien firma con su correo como nombre lo mostraba), 1 MEDIUM (Dependabot, Renovate y GitHub Actions sin «[bot]» salían como personas) y 3 LOW (contar dos veces en un commit, mencionar una cuenta de GitHub desde otro servicio; que una persona llamada Claude o Jules no salga queda dicho en Límites) · verificación=—
+- Reclamo: loop/430, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1254 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 431, mantenimiento · Rendimiento: pendiente 5 (Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 …)

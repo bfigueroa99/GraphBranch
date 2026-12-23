@@ -290,6 +290,8 @@ GB.i18n.define('bn', {
   'tip.copyLink': 'এই কমিটের লিংক কপি করুন',
   'commit.notInView': 'লিংকের কমিট {sha} দেখা যাচ্ছে না: এটি লোড হওয়াগুলোর মধ্যে নেই, অথবা কোনো ফিল্টার এটি লুকিয়েছে।',
   'tip.switch': '<code>{cmd}</code> কপি করুন',
+  'tip.codespace': 'Codespace-এ খুলুন',
+  'tip.codespaceHelp': 'ব্রাউজারের একটি এডিটরে শাখাটি খোলে। আপনার GitHub অ্যাকাউন্ট লাগে এবং আপনার Codespaces ঘণ্টা খরচ হয়।',
   'tip.more': '<code>{branch}</code>-এর আরও ইতিহাস লোড করুন',
   'tip.moreDone': 'আরও ইতিহাস লোড হয়েছে',
   'tip.moreEnd': 'এর আগে আর কোনো ইতিহাস নেই',

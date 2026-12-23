@@ -290,6 +290,8 @@ GB.i18n.define('bg', {
   'tip.copyLink': 'Копиране на връзка към този commit',
   'commit.notInView': 'Commit {sha} от връзката не се вижда: не е сред заредените или го скрива филтър.',
   'tip.switch': 'Копиране на <code>{cmd}</code>',
+  'tip.codespace': 'Отваряне в Codespace',
+  'tip.codespaceHelp': 'Отваря клона в редактор в браузъра. Изисква вашия акаунт в GitHub и харчи вашите часове в Codespaces.',
   'tip.more': 'Зареди още история на <code>{branch}</code>',
   'tip.moreDone': 'Заредена е още история',
   'tip.moreEnd': 'Няма по-стара история',

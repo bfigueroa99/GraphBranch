@@ -2717,6 +2717,57 @@ test('visitas y clones (ítem 288): sin token no se piden; sin permiso (403), un
   assert.equal(asked().length, 1);
 });
 
+/* El avance de los issues con sub-issues (ítem 314): una consulta al abrir la salud, y otra al abrir cada fila. */
+test('issues con sub-issues (ítem 314): cuántos lleva cerrados cada uno, y sus sub-issues solo al pedirlos', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const issue = (number, summary, extra = {}) => ({ number, title: `Issue  ${number}\n`, state: 'open', body: 'secreta', sub_issues_summary: summary, ...extra });
+  let reply = { body: [issue(9, { total: 8, completed: 3 }), issue(8, { total: 0, completed: 0 }), issue(7, null), issue(6, { total: 2, completed: 5 }), issue(5, { total: 1, completed: 0 }, { pull_request: {} }), null] };
+  gh.override = (path) => (path.startsWith('/repos/o/r/issues?state=open&sort=updated') ? reply : path.startsWith('/repos/o/r/issues/9/sub_issues') ? { body: [issue(11, null, { state: 'closed' }), issue(10, null), issue(3, null, { repository_url: 'https://api.github.com/repos/o/otro' }), { number: 'x' }] } : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const asked = () => gh.calls.filter((c) => c.includes('/issues'));
+  assert.deepEqual(await Promise.all([src.syncParents(), src.syncParents()]), [true, false]);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).parents);
+  assert.deepEqual(view(), { state: 'ok', total: 2, more: false, url: null, rows: [
+    { number: 9, title: 'Issue 9', total: 8, closed: 3, pct: 38, url: 'https://github.com/o/r/issues/9', subs: null },
+    { number: 6, title: 'Issue 6', total: 2, closed: 2, pct: 100, url: 'https://github.com/o/r/issues/6', subs: null },
+  ] });
+  assert.equal(asked().length, 1, 'los sub-issues no se piden solos');
+  assert.equal(await src.syncSubs(9), true);
+  assert.equal(await src.syncSubs(9), false, 'otra vez, no');
+  assert.deepEqual(view().rows[0].subs.list.map((s) => [s.number, s.closed, s.url]), [[10, false, 'https://github.com/o/r/issues/10'], [3, false, 'https://github.com/o/otro/issues/3'], [11, true, 'https://github.com/o/r/issues/11']]);
+  assert.ok(!/secreta/.test(JSON.stringify([src.data.parents, src.data['subs:9']])), 'solo queda lo que se muestra');
+  const again = (r) => ((reply = r), (src.lastPoll.parents = 0), src.syncParents());
+  await again({ body: Array.from({ length: 100 }, (_, i) => issue(200 - i, { total: 1, completed: 0 })) });
+  assert.deepEqual([view().rows.length, view().total, view().more, view().url], [8, 100, true, 'https://github.com/o/r/issues']);
+  await again({ body: { message: 'x' } });
+  assert.deepEqual(view(), { state: 'error' });
+  await again({ body: [issue(8, { total: 0 })] });
+  assert.equal(view(), null, 'ninguno: la sección no sale');
+  // si la consulta de una fila falla lo dice y se puede repetir; un 404 no se repite; sin cuota no queda nada a medias
+  gh.override = (path) => (/\/issues\/\d+\/sub_issues/.test(path) ? sub : null);
+  let sub = { status: 500, body: {} };
+  assert.equal(await src.syncSubs(8), true);
+  assert.equal(src.data['subs:8'].state, 'error');
+  sub = { body: [issue(12, null, { state: 'closed' })] };
+  assert.equal(await src.syncSubs(8), true);
+  assert.equal(src.data['subs:8'].list.length, 1);
+  sub = { status: 404, body: {} };
+  await src.syncSubs(7);
+  assert.equal(src.data['subs:7'].state, 'none');
+  assert.equal(await src.syncSubs(7), false);
+  sub = { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.ceil(Date.now() / 1000) + 60) }, body: { message: 'API rate limit exceeded' } };
+  await assert.rejects(src.syncSubs(6), (err) => err.kind === 'rate');
+  assert.equal(src.data['subs:6'], undefined);
+  src.data.parents = { state: 'ok', more: false, list: [{ number: 1, title: 'x', total: 200, closed: 199 }] };
+  assert.equal(view().rows[0].pct, 99, '100 % es cuando no falta ninguno');
+  src.host = 'gitlab';
+  src.data.parents = null;
+  assert.equal(await src.syncParents(), false);
+  assert.equal(await src.syncSubs(4), false);
+});
+
 /* Issues para empezar a contribuir (ítem 272): los de la etiqueta «good first issue», al abrir la salud de un repo público. */
 test('issues para empezar (ítem 272): los más nuevos con la etiqueta, sin los PRs que mezcla la API y con el enlace armado con el repo', async () => {
   const gh = fakeGitHub();

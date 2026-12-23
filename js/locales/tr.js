@@ -675,6 +675,8 @@ GB.i18n.define('tr', {
   'health.panelError': 'Bu veriler alınamadı. Bu paneli bir sonraki açışınızda yeniden denenecek.',
   'health.starters': 'Katkıya başlamak için issue\'lar',
   'health.startersAll': 'Hepsini GitHub\'da gör',
+  'health.parents': 'Alt issue\'ları olan issue\'lar',
+  'health.subClosed': 'kapalı',
   'health.downloads': 'Son sürümlerin indirilmeleri',
   'health.downloadsRow': 'indirme: {n} · dosya: {files}',
   'health.traffic': 'Ziyaretler ve klonlar, son 14 gün',

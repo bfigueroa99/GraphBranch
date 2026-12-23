@@ -288,17 +288,39 @@
       `more` dice que la página vino llena: puede haber más. */
   const STARTERS_PAGE = 50;
   const STARTER_TITLE = 120;
+  /** Un título de afuera en una línea y con tope, para una fila de la salud. */
+  const shortTitle = (s) => {
+    const letters = [...String(s || '').replace(/\s+/g, ' ').trim()]; // por caracteres: cortar por el medio de un emoji deja un «�»
+    return letters.length > STARTER_TITLE ? `${letters.slice(0, STARTER_TITLE - 1).join('')}…` : letters.join('');
+  };
   const startersOf = (body) => {
-    const short = (s) => {
-      const letters = [...s]; // por caracteres: cortar por el medio de un emoji deja un «�»
-      return letters.length > STARTER_TITLE ? `${letters.slice(0, STARTER_TITLE - 1).join('')}…` : s;
-    };
     if (!Array.isArray(body)) return null;
     const list = body
       .filter((i) => i && !i.pull_request && Number.isInteger(i.number) && i.number > 0 && typeof i.title === 'string' && i.title.trim())
       .slice(0, STARTERS_PAGE)
-      .map((i) => ({ number: i.number, title: short(i.title.replace(/\s+/g, ' ').trim()), created: Date.parse(i.created_at) || null }));
+      .map((i) => ({ number: i.number, title: shortTitle(i.title), created: Date.parse(i.created_at) || null }));
     return { state: 'ok', list, more: body.length >= STARTERS_PAGE };
+  };
+  /** Los issues abiertos que tienen sub-issues (ítem 314), en el orden en que llegan: `{ list: [{ number, title, total, closed }], more }`.
+      `more`: la página vino llena y puede haber otros más atrás. */
+  const PARENTS_PAGE = 100;
+  const parentsOf = (body) => {
+    if (!Array.isArray(body)) return null;
+    const list = body
+      .filter((i) => i && !i.pull_request && Number.isInteger(i.number) && i.number > 0 && i.sub_issues_summary?.total > 0)
+      .map((i) => ({ number: i.number, title: shortTitle(i.title), total: i.sub_issues_summary.total, closed: Math.min(i.sub_issues_summary.total, Math.max(0, Number(i.sub_issues_summary.completed) || 0)) }));
+    return { state: 'ok', list, more: body.length >= PARENTS_PAGE };
+  };
+  /** Los sub-issues de uno, los abiertos primero: `{ list: [{ number, title, closed, repo }] }`; `repo` solo si es de otro. */
+  const subsOf = (home) => (body) => {
+    if (!Array.isArray(body)) return null;
+    const list = body
+      .filter((i) => i && Number.isInteger(i.number) && i.number > 0)
+      .map((i) => {
+        const repo = /\/repos\/([\w-]+\/[\w.-]+)$/.exec(i.repository_url || '')?.[1] || home;
+        return { number: i.number, title: shortTitle(i.title), closed: i.state === 'closed', repo: repo.toLowerCase() === home.toLowerCase() ? '' : repo };
+      });
+    return { state: 'ok', list: [...list.filter((i) => !i.closed), ...list.filter((i) => i.closed)] };
   };
   /** Los issues que cierra un PR (ítem 283): `{ list: [{ number, title, repo, url }], total }`, o null sin ninguno. `repo` solo si es
       de otro; el enlace se arma con sus partes. */
@@ -1392,6 +1414,19 @@
     syncStarters() {
       if ((this.host && this.host !== 'github') || this.data.repo.private !== false) return Promise.resolve(false);
       return this.askForHealth('starters', `/issues?labels=${encodeURIComponent('good first issue')}&state=open&sort=created&direction=desc&per_page=${STARTERS_PAGE}`, startersOf);
+    }
+
+    /** Los issues abiertos con sub-issues (ítem 314, `data.parents`), al abrir la salud: de los 100 movidos hace menos, que ya
+        dicen cuántos tiene cada uno. Solo de GitHub. */
+    syncParents() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('parents', `/issues?state=open&sort=updated&direction=desc&per_page=${PARENTS_PAGE}`, parentsOf);
+    }
+
+    /** Los sub-issues del issue `n` (`data['subs:n']`), cuando alguien abre su fila. */
+    syncSubs(n) {
+      if ((this.host && this.host !== 'github') || !Number.isInteger(n) || n < 1) return Promise.resolve(false);
+      return this.askForHealth(`subs:${n}`, `/issues/${n}/sub_issues?per_page=100`, subsOf(`${this.owner}/${this.name}`));
     }
 
     /** Las descargas de los últimos releases (ítem 281, `data.downloads`), al abrir la salud. Solo de GitHub. */

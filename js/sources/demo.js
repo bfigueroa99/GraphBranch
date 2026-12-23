@@ -339,6 +339,11 @@
       this.data.referrers = { state: 'ok', list: [['github.com', 502, 168], ['Google', 311, 122], ['news.ycombinator.com', 287, 201], ['dev.to', 44, 31]].map(([name, count, uniques]) => ({ name, count, uniques })) };
       // los issues para empezar a contribuir, como los daría la fuente de GitHub (ítem 272)
       this.data.starters = { state: 'ok', more: false, list: [['Document the new filters', 3], ['Typo in the welcome message', 11], ['Add an empty state to the search', 26]].map(([title, days], i) => ({ number: 940 - i * 7, title, created: Date.now() - days * 86400000 })) };
+      // dos issues con sub-issues, como los daría la fuente de GitHub (ítem 314)
+      this.data.parents = { state: 'ok', more: false, list: [{ number: 921, title: 'Offline mode', total: 4, closed: 3 }, { number: 902, title: 'Accessibility review', total: 6, closed: 1 }] };
+      const subs = (from, titles, closed) => ({ state: 'ok', list: titles.map((title, i) => ({ number: from + i, title, closed: i >= titles.length - closed, repo: '' })) });
+      this.data['subs:921'] = subs(922, ['Sync when the network is back', 'Cache the last graph', 'Offline banner', 'Service worker'], 3);
+      this.data['subs:902'] = subs(903, ['Keyboard order in settings', 'Labels in the map', 'Contrast in dark mode', 'Focus after closing', 'Reduced motion', 'Alt text'], 1);
       // el perfil de comunidad, como lo daría la fuente de GitHub (ítem 262)
       this.data.community = { state: 'ok', pct: 71, has: { readme: true, license: true, contributing: true, code_of_conduct: false, issue_template: true, pull_request_template: false } };
       // los hitos abiertos, como los daría la fuente de GitHub (ítem 236): uno vencido, uno con fecha, uno sin issues y uno

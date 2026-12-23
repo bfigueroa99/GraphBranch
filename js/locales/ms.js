@@ -675,6 +675,8 @@ GB.i18n.define('ms', {
   'health.panelError': 'Data ini tidak dapat diperoleh. Akan dicuba semula apabila anda membuka panel ini lain kali.',
   'health.starters': 'Issue untuk mula menyumbang',
   'health.startersAll': 'Lihat semuanya di GitHub',
+  'health.parents': 'Isu dengan sub-isu',
+  'health.subClosed': 'ditutup',
   'health.downloads': 'Muat turun keluaran terkini',
   'health.downloadsRow': 'muat turun: {n} · fail: {files}',
   'health.traffic': 'Lawatan dan klon, 14 hari terakhir',

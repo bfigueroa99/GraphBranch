@@ -675,6 +675,8 @@ GB.i18n.define('fi', {
   'health.panelError': 'Näitä tietoja ei saatu. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',
   'health.starters': 'Issuet ensimmäiseen osallistumiseen',
   'health.startersAll': 'Näytä kaikki GitHubissa',
+  'health.parents': 'Issuet, joilla on ali-issueita',
+  'health.subClosed': 'suljettu',
   'health.downloads': 'Uusimpien julkaisujen lataukset',
   'health.downloadsRow': 'lataukset: {n} · tiedostot: {files}',
   'health.traffic': 'Käynnit ja kloonaukset, viimeiset 14 päivää',

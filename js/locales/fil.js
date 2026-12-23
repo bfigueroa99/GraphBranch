@@ -676,6 +676,8 @@ GB.i18n.define('fil', {
   'health.panelError': 'Hindi nakuha ang datos na ito. Susubukan ulit sa susunod na buksan mo ang panel na ito.',
   'health.starters': 'Mga issue para magsimulang mag-ambag',
   'health.startersAll': 'Tingnan lahat sa GitHub',
+  'health.parents': 'Mga issue na may sub-issue',
+  'health.subClosed': 'sarado',
   'health.downloads': 'Mga download ng pinakabagong release',
   'health.downloadsRow': 'mga download: {n} · mga file: {files}',
   'health.traffic': 'Mga pagbisita at clone, nakaraang 14 araw',

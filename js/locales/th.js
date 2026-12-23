@@ -676,6 +676,8 @@ GB.i18n.define('th', {
   'health.panelError': 'ดึงข้อมูลนี้ไม่ได้ จะลองใหม่เมื่อคุณเปิดแผงนี้ครั้งถัดไป',
   'health.starters': 'issue สำหรับเริ่มมีส่วนร่วม',
   'health.startersAll': 'ดูทั้งหมดบน GitHub',
+  'health.parents': 'Issue ที่มี issue ย่อย',
+  'health.subClosed': 'ปิดแล้ว',
   'health.downloads': 'ยอดดาวน์โหลดของรีลีสล่าสุด',
   'health.downloadsRow': 'ดาวน์โหลด: {n} · ไฟล์: {files}',
   'health.traffic': 'การเข้าชมและการโคลน 14 วันล่าสุด',

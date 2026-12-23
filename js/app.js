@@ -2697,6 +2697,26 @@
     return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
   }
 
+  /** El avance de los issues con sub-issues (ítem 314): cada fila dice cuántos lleva cerrados y, al abrirla, los trae y los lista. */
+  function parentsHtml(p) {
+    if (!p) return '';
+    const head = (n) => `<h3>${U.esc(t('health.parents'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (p.state !== 'ok') return `<section class="hl-sec" id="hl-parents">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
+    const link = (key, url, body, cls = '') => `<li>${U.safeUrl(url) ? `<a class="hl-row${cls}" data-key="${U.esc(key)}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row${cls}" data-key="${U.esc(key)}">${body}</span>`}</li>`;
+    const subs = (r) => {
+      if (!r.subs) return `<p class="hl-none">${U.esc(t('spend.loading'))}</p>`;
+      if (r.subs.state === 'error') return `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`;
+      const rows = (r.subs.list || []).map((s) => link(`${r.number}>${s.repo}#${s.number}`, s.url, `<span class="hl-main"><bdi>${U.esc(s.title)}</bdi></span><span class="hl-aside">${U.esc([`${s.repo}#${s.number}`, s.closed ? t('health.subClosed') : ''].filter(Boolean).join(' · '))}</span>`, s.closed ? ' hl-done' : ''));
+      return `<ul class="hl-list hl-subs" data-list="parents">${rows.join('')}${r.url ? link(`${r.number}>`, r.url, `<span class="hl-main">${U.esc(t('feed.openGithub'))}</span><span class="hl-aside">#${r.number}</span>`) : ''}</ul>`;
+    };
+    const rows = p.rows.map((r) => {
+      const open = source.openSubs?.has(r.number);
+      return `<li><button type="button" class="hl-row" data-key="${r.number}" data-subs="${r.number}" aria-expanded="${!!open}"><span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${U.esc(`#${r.number} · ${milestoneProgress(r)}`)}</span></button><span class="hl-lang-bar" aria-hidden="true"><span style="width:${r.pct}%"></span></span>${open ? subs(r) : ''}</li>`;
+    });
+    if (p.url) rows.push(link('all', p.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    return `<section class="hl-sec" id="hl-parents">${head(U.fmtNum(p.total) + (p.more ? '+' : ''))}<ul class="hl-list" data-list="parents">${rows.join('')}</ul></section>`;
+  }
+
   /** Los issues para empezar a contribuir (ítem 272): los más nuevos con la etiqueta «good first issue», cada uno a su página
       salvo en la demo, y si hay más, el enlace a todos. Con un fallo, lo dice; sin ninguno, no sale. El título lo escribió
       alguien: va como texto. */
@@ -2922,6 +2942,7 @@
       unreleasedHtml(GB.digest.unreleased(data)) +
       downloadsHtml(h.downloads) +
       trafficHtml(h.traffic) +
+      parentsHtml(h.parents) +
       startersHtml(h.starters) +
       communityHtml(h.community) +
       discussionsHtml(h.discussions) +
@@ -2965,6 +2986,27 @@
       const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
       $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
     });
+    // los sub-issues de un issue (ítem 314): se piden al abrir su fila, una vez
+    el.healthBody.querySelectorAll('[data-subs]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const n = Number(b.dataset.subs);
+        const asked = source;
+        const open = (asked.openSubs ||= new Set());
+        if (!open.delete(n)) open.add(n);
+        const say = (text) => source === asked && el.health.open && (renderHealth(), (el.healthLive.textContent = text)); // el dibujo vacía la región viva
+        const progress = (closed, total) => milestoneProgress({ closed, total, pct: GB.health.donePct(closed, total) });
+        const loaded = () => {
+          const got = asked.data[`subs:${n}`];
+          say(got?.state === 'ok' ? progress(got.list.filter((i) => i.closed).length, got.list.length) : got?.state === 'error' ? t('health.panelError') : '');
+        };
+        const fail = (err) => (open.delete(n), say(t('health.panelError')), cutHealth(asked, err)); // sin cuota se cierra: abrirla otra vez la vuelve a pedir
+        renderHealth();
+        if (open.has(n) && asked.syncSubs) {
+          if (!asked.data[`subs:${n}`]) say(t('spend.loading'));
+          asked.syncSubs(n).then((ran) => ran && loaded(), fail);
+        }
+      }),
+    );
     // los hitos con fecha que muestra la salud, en un .ics (js/ics.js): sin consultas
     $('#hl-milestones-ics')?.addEventListener('click', () => {
       const repo = nameOf(active);
@@ -3298,18 +3340,19 @@
     if (showForks && asked.syncForks) asked.syncForks().then((ran) => ran && again(), again);
   }
   let initialHealth = false; // ?health=1: el panel de salud se abre solo en cuanto el repo a la vista tiene grafo
+  /** Si la cuota se acaba a medias, vuelve el aviso con las que quedan (cero) en vez de un panel incompleto que no lo dice. */
+  function cutHealth(asked, err) {
+    if (err?.kind !== 'rate' || asked.token || !asked.healthAt) return;
+    asked.healthAt = 0;
+    if (source !== asked || !el.health.open) return;
+    renderHealth();
+    const left = asked.healthTight?.() ?? null;
+    if (left !== null) el.healthLive.textContent = t('health.tight', { n: U.fmtNum(left) });
+  }
   /** Lo demás que la salud le pide a la fuente, al abrirla. Sin token y con poca cuota espera a que alguien lo pida (`#hl-tight-go`). */
   function askHealthRest(asked) {
     asked.healthAt = Date.now();
-    // si la cuota se acaba a medias, vuelve el aviso con las que quedan (cero) en vez de un panel incompleto que no lo dice
-    const cut = (err) => {
-      if (err?.kind !== 'rate' || asked.token || !asked.healthAt) return;
-      asked.healthAt = 0;
-      if (source !== asked || !el.health.open) return;
-      renderHealth();
-      const left = asked.healthTight?.() ?? null;
-      if (left !== null) el.healthLive.textContent = t('health.tight', { n: U.fmtNum(left) });
-    };
+    const cut = (err) => cutHealth(asked, err);
     if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
     if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
     if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
@@ -3333,6 +3376,8 @@
     if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // lenguajes: solo con el panel abierto y de GitHub
     if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // visitas y clones: solo con el panel abierto, de GitHub y con token
     if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
+    if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
+    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
     if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // hitos abiertos: solo con el panel abierto y de GitHub

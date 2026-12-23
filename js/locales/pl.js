@@ -686,6 +686,8 @@ GB.i18n.define('pl', {
   'health.panelError': 'Nie udało się pobrać tych danych. Ponowna próba nastąpi przy następnym otwarciu tego panelu.',
   'health.starters': 'Issues na pierwszy wkład',
   'health.startersAll': 'Zobacz wszystkie na GitHubie',
+  'health.parents': 'Issue z podrzędnymi issue',
+  'health.subClosed': 'zamknięte',
   'health.downloads': 'Pobrania najnowszych wydań',
   'health.downloadsRow': 'pobrania: {n} · pliki: {files}',
   'health.traffic': 'Odwiedziny i klonowania, ostatnie 14 dni',

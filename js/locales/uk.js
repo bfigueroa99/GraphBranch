@@ -691,6 +691,8 @@ GB.i18n.define('uk', {
   'health.panelError': 'Не вдалося отримати ці дані. Спробу буде повторено, коли ви наступного разу відкриєте цю панель.',
   'health.starters': 'Issues для першого внеску',
   'health.startersAll': 'Показати всі на GitHub',
+  'health.parents': 'Issues із підзавданнями',
+  'health.subClosed': 'закрито',
   'health.downloads': 'Завантаження останніх релізів',
   'health.downloadsRow': 'завантаження: {n} · файли: {files}',
   'health.traffic': 'Перегляди та клонування за останні 14 днів',

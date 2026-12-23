@@ -675,6 +675,8 @@ GB.i18n.define('el', {
   'health.panelError': 'Δεν ήταν δυνατή η λήψη αυτών των δεδομένων. Θα γίνει νέα προσπάθεια την επόμενη φορά που θα ανοίξετε αυτό το πλαίσιο.',
   'health.starters': 'Issues για να ξεκινήσετε να συνεισφέρετε',
   'health.startersAll': 'Δείτε τα όλα στο GitHub',
+  'health.parents': 'Issues με υπο-issues',
+  'health.subClosed': 'κλειστό',
   'health.downloads': 'Λήψεις των τελευταίων εκδόσεων',
   'health.downloadsRow': 'λήψεις: {n} · αρχεία: {files}',
   'health.traffic': 'Επισκέψεις και κλώνοι, τελευταίες 14 ημέρες',

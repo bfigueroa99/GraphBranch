@@ -113,7 +113,7 @@ function fakeGitLab(web = 'https://gitlab.com') {
     const u = new URL(gl.web + '/api/v4' + path);
     const p = u.pathname.replace(new URL(gl.web).pathname.replace(/\/$/, '') + '/api/v4', '');
     const q = u.searchParams;
-    if (p === PROJECT) return { body: { id: 7, path_with_namespace: 'g/sub/p', default_branch: 'main', web_url: gl.web + '/g/sub/p', visibility: gl.visibility, description: 'un proyecto', open_issues_count: 4, star_count: 11, forks_count: 6 } };
+    if (p === PROJECT) return { body: { id: 7, path_with_namespace: 'g/sub/p', default_branch: 'main', web_url: gl.web + '/g/sub/p', visibility: gl.visibility, description: 'un proyecto', open_issues_count: 4, star_count: 11, forks_count: 6, ...gl.extra } };
     const grp = p.match(/^\/groups\/([^/]+)\/projects$/);
     if (grp) {
       const g = decodeURIComponent(grp[1]);
@@ -169,6 +169,7 @@ function fakeGitLab(web = 'https://gitlab.com') {
       return { body: list.slice(0, Number(q.get('per_page'))) };
     }
     if (/\/merge_requests\/\d+\/closes_issues$/.test(p)) return gl.closes;
+    if (p === PROJECT + '/merge_trains') return gl.trains;
     if (p === PROJECT + '/pipelines') {
       if (gl.noPipelines) return { status: 403, body: { message: '403 Forbidden' } };
       const ref = q.get('ref');
@@ -345,6 +346,58 @@ test('qué issues cierra una MR (ítem 301): los abiertos, con su enlace; una co
   assert.equal(await src.closesIssues(5), null);
   await src.closesIssues(5);
   assert.equal(pedidas(), 3, 'sin permiso no se insiste');
+});
+
+test('merge trains (ítem 248): el puesto de cada MR entre las de su rama de destino y su estado, aunque la lista de MRs no cambie', async () => {
+  const gl = project();
+  gl.extra = { merge_trains_enabled: true };
+  gl.mr(5, 'feature', 'main');
+  gl.mr(6, 'feature', 'main');
+  gl.mr(7, 'feature', 'prod');
+  gl.mr(8, 'feature', 'main');
+  const car = (id, iid, target, status, ci) => ({ id, merge_request: { iid }, target_branch: target, status, merged_at: null, pipeline: ci ? { status: ci } : null });
+  // desordenadas y de dos trenes, como las puede dar GitLab
+  gl.trains = { body: [car(12, 6, 'main', 'fresh', 'running'), car(10, 5, 'main', 'fresh', 'success'), car(11, 7, 'prod', 'idle'), null, { id: 'x' }] };
+  const { src } = connect(gl, { token: 'glpat-bueno' });
+  const pedidas = () => gl.calls.filter((c) => /merge_trains/.test(c));
+  const seats = () => [5, 6, 7, 8].map((n) => { const q = src.data.pulls.get(n).queue; return q ? `${q.position} ${q.state}` : ''; });
+  await src.cycle();
+  assert.deepEqual(seats(), ['1 MERGEABLE', '2 AWAITING_CHECKS', '1 QUEUED', '']);
+  assert.equal(pedidas().length, 1);
+  assert.match(pedidas()[0], /scope=active&sort=asc/);
+
+  // la primera se fusiona fuera de la lista: el tren avanza y la lista de MRs responde 304
+  gl.trains = { body: [car(12, 6, 'main', 'stale', 'failed')] };
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.deepEqual(seats(), ['', '1 QUEUED', '', ''], 'un pipeline viejo (stale) no dice el estado');
+
+  // un fallo pasajero deja lo último que se supo, y sin permiso no se insiste
+  gl.trains = { status: 500, body: {} };
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.equal(seats()[1], '1 QUEUED');
+  gl.trains = { status: 403, body: { message: '403 Forbidden' } };
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.deepEqual(seats(), ['', '', '', '']);
+  const n = pedidas().length;
+  src.lastPoll.pulls = 0;
+  await src.cycle();
+  assert.equal(pedidas().length, n);
+});
+
+test('merge trains (ítem 248): ni una consulta sin token, sin trenes en el proyecto o sin MRs abiertas', async () => {
+  for (const [extra, token, mrs] of [[{ merge_trains_enabled: true }, '', 1], [{ merge_trains_enabled: false }, 'glpat-bueno', 1], [{}, 'glpat-bueno', 1], [{ merge_trains_enabled: true }, 'glpat-bueno', 0]]) {
+    const gl = project();
+    gl.extra = extra;
+    gl.trains = { body: [] };
+    if (mrs) gl.mr(5, 'feature', 'main');
+    const { src } = connect(gl, { token });
+    await src.cycle();
+    assert.equal(src.data.pulls.size, mrs);
+    assert.equal(gl.calls.filter((c) => /merge_trains/.test(c)).length, 0);
+  }
 });
 
 test('en vivo: push, rama nueva, MR abierta y fusionada, force-push y rama borrada', async () => {

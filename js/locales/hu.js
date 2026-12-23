@@ -819,6 +819,8 @@ GB.i18n.define('hu', {
   'practice.ex20.goal': 'A feature második commitjából hiányzik a tesztje, a totals.test.js, amely külön hever a mappában. Készítsd elő az add . paranccsal, és irányítsd arra a commitra a commit --fixup HEAD~1 paranccsal. Ezután a rebase -i --autosquash main beleolvasztja: ugyanaz a három commit marad, és a másodikban már benne van a tesztje.',
   'practice.ex21.title': 'Két ág egyszerre: worktree',
   'practice.ex21.goal': 'A feature közepén tartasz, egy commit nélküli módosítással és egy új fájllal, a main pedig azonnali javításra szorul. Hagyj mindent úgy, ahogy van: vedd elő a maint egy másik mappában ezzel: worktree add ../fix main, menj oda ezzel: cd ../fix, és mentsd a javítást ezzel: commit -m "Fix login redirect". Térj vissza ezzel: cd ../app, és töröld a mappát ezzel: worktree remove ../fix. A commit a mainen marad, a munkád pedig olyan, ahogy hagytad.',
+  'practice.ex22.title': 'Rebase-ütközés feloldása',
+  'practice.ex22.goal': 'A main és a feature is módosította a login.js fájlt a szétválásuk óta, és te a feature ágon vagy. Vidd a main tetejére a rebase main paranccsal: a git megáll az ütköző commitnál. Jelöld megoldottnak az add login.js paranccsal, és folytasd a rebase --continue paranccsal. Ha elakadsz, a rebase --abort mindent visszaállít.',
   'practice.share': 'Feladat linkjének másolása',
   'practice.link': 'A feladat linkje',
   'practice.copied': 'Link másolva.',

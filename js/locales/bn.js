@@ -819,6 +819,8 @@ GB.i18n.define('bn', {
   'practice.ex20.goal': 'feature-এর দ্বিতীয় commit-এ তার পরীক্ষা totals.test.js নেই, ফাইলটি ফোল্ডারে আলাদা পড়ে আছে। add . দিয়ে সেটি প্রস্তুত করুন এবং commit --fixup HEAD~1 দিয়ে ওই commit-এর দিকে নির্দেশ করুন। তারপর rebase -i --autosquash main সেটিকে তার সঙ্গে মিলিয়ে দেয়: একই তিনটি commit থাকে, আর দ্বিতীয়টিতে এখন তার পরীক্ষা আছে।',
   'practice.ex21.title': 'একসঙ্গে দুটি ব্রাঞ্চ: worktree',
   'practice.ex21.goal': 'আপনি feature-এর কাজের মাঝপথে, একটি পরিবর্তন commit হয়নি আর একটি নতুন ফাইল আছে, অথচ main এখনই ঠিক করতে হবে। সব যেমন আছে তেমনই রাখুন: worktree add ../fix main দিয়ে main আরেকটি ফোল্ডারে খুলুন, cd ../fix দিয়ে সেখানে যান এবং commit -m "Fix login redirect" দিয়ে সংশোধনটি সংরক্ষণ করুন। cd ../app দিয়ে ফিরে আসুন এবং worktree remove ../fix দিয়ে ফোল্ডারটি মুছুন: commit-টি main-এ থাকে আর আপনার কাজ যেমন ছিল তেমনই থাকে।',
+  'practice.ex22.title': 'rebase-এর দ্বন্দ্ব মেটানো',
+  'practice.ex22.goal': 'আলাদা হওয়ার পর main ও feature দুটোই login.js বদলেছে, আর আপনি feature-এ আছেন। rebase main দিয়ে এটিকে main-এর উপর নিন: যে কমিটে দ্বন্দ্ব, git সেখানে থামে। add login.js দিয়ে মীমাংসিত চিহ্নিত করুন এবং rebase --continue দিয়ে এগিয়ে যান। গুলিয়ে ফেললে rebase --abort সব আগের মতো করে দেয়।',
   'practice.share': 'অনুশীলনীর লিংক কপি করুন',
   'practice.link': 'অনুশীলনীর লিংক',
   'practice.copied': 'লিংক কপি হয়েছে।',

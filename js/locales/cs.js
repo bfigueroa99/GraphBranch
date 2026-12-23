@@ -830,6 +830,8 @@ GB.i18n.define('cs', {
   'practice.ex20.goal': 'Druhému commitu ve feature chybí jeho test, totals.test.js, který leží volně ve složce. Připrav ho pomocí add . a nasměruj ho na ten commit pomocí commit --fixup HEAD~1. Pak ho rebase -i --autosquash main spojí s ním: zůstanou stejné tři commity a druhý už má svůj test.',
   'practice.ex21.title': 'Dvě větve najednou: worktree',
   'practice.ex21.goal': 'Jsi uprostřed práce na feature, máš změnu bez commitu a nový soubor, a main potřebuje opravu hned. Nech všechno, jak je: otevři main v jiné složce pomocí worktree add ../fix main, přejdi tam pomocí cd ../fix a ulož opravu pomocí commit -m "Fix login redirect". Vrať se pomocí cd ../app a složku smaž pomocí worktree remove ../fix: commit zůstane v main a tvoje práce je přesně taková, jakou jsi ji nechal.',
+  'practice.ex22.title': 'Vyřešit konflikt při rebase',
+  'practice.ex22.goal': 'main i feature od rozdělení změnily login.js a vy jste na feature. Přesuňte ji na main příkazem rebase main: git se zastaví u commitu, který koliduje. Označte ho za vyřešený pomocí add login.js a pokračujte rebase --continue. Když se zamotáte, rebase --abort vrátí vše zpět.',
   'practice.share': 'Zkopírovat odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz zkopírován.',

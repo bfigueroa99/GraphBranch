@@ -918,6 +918,8 @@ GB.i18n.define('ar', {
   'practice.ex20.goal': 'ينقص الـ commit الثاني في feature اختباره، totals.test.js، وهو متروك في المجلد. جهّزه بالأمر add . ثم وجّهه إلى ذلك الـ commit بالأمر commit --fixup HEAD~1. بعدها يدمجه rebase -i --autosquash main فيه: تبقى الـ commits الثلاثة نفسها، والثاني صار معه اختباره.',
   'practice.ex21.title': 'فرعان في الوقت نفسه: worktree',
   'practice.ex21.goal': 'أنت في منتصف العمل على feature، ولديك تغيير دون commit وملف جديد، وmain يحتاج إلى إصلاح الآن. اترك كل شيء كما هو: افتح main في مجلد آخر بالأمر worktree add ../fix main، وانتقل إليه بالأمر cd ../fix، واحفظ الإصلاح بالأمر commit -m "Fix login redirect". ثم عُد بالأمر cd ../app واحذف ذلك المجلد بالأمر worktree remove ../fix: يبقى الـ commit في main ويبقى عملك كما تركته.',
+  'practice.ex22.title': 'حل تعارض في rebase',
+  'practice.ex22.goal': 'غيّر كل من main وfeature الملف login.js منذ انفصالهما، وأنت على feature. انقلها فوق main بالأمر rebase main: يتوقف git عند الإيداع المتعارض. علّمه محلولًا بالأمر add login.js ثم تابع بالأمر rebase --continue. إن ارتبكت، يعيد rebase --abort كل شيء كما كان.',
   'practice.share': 'نسخ رابط التمرين',
   'practice.link': 'رابط التمرين',
   'practice.copied': 'تم نسخ الرابط.',

@@ -862,6 +862,8 @@ GB.i18n.define('ur', {
   'practice.ex20.goal': 'feature کے دوسرے commit میں اس کا ٹیسٹ totals.test.js نہیں ہے، جو فولڈر میں الگ پڑا ہے۔ اسے add . سے تیار کریں اور commit --fixup HEAD~1 سے اسی commit کی طرف لگائیں۔ پھر rebase -i --autosquash main اسے اس میں ملا دیتا ہے: وہی تین commits رہتے ہیں، اور دوسرے میں اب اس کا ٹیسٹ ہے۔',
   'practice.ex21.title': 'ایک ساتھ دو شاخیں: worktree',
   'practice.ex21.goal': 'آپ feature کے کام کے بیچ میں ہیں، ایک تبدیلی بغیر commit کے ہے اور ایک نئی فائل ہے، اور main کو ابھی ٹھیک کرنا ہے۔ سب کچھ ویسا ہی رہنے دیں: worktree add ../fix main سے main کو دوسرے فولڈر میں کھولیں، cd ../fix سے وہاں جائیں اور commit -m "Fix login redirect" سے درستی محفوظ کریں۔ cd ../app سے واپس آئیں اور worktree remove ../fix سے وہ فولڈر مٹا دیں: commit main میں رہتا ہے اور آپ کا کام ویسا ہی ہے جیسا آپ نے چھوڑا تھا۔',
+  'practice.ex22.title': 'rebase کا تصادم حل کریں',
+  'practice.ex22.goal': 'الگ ہونے کے بعد main اور feature دونوں نے login.js بدلی ہے، اور آپ feature پر ہیں۔ rebase main سے اسے main کے اوپر لے جائیں: git اس کمٹ پر رک جاتا ہے جس میں تصادم ہے۔ add login.js سے اسے حل شدہ نشان زد کریں اور rebase --continue سے آگے بڑھیں۔ الجھ جائیں تو rebase --abort سب پہلے جیسا کر دیتا ہے۔',
   'practice.share': 'مشق کا لنک کاپی کریں',
   'practice.link': 'مشق کا لنک',
   'practice.copied': 'لنک کاپی ہو گیا۔',

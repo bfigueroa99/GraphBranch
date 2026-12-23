@@ -819,6 +819,8 @@ GB.i18n.define('sw', {
   'practice.ex20.goal': 'Commit ya pili ya feature inakosa jaribio lake, totals.test.js, lililo peke yake kwenye folda. Liandae kwa add . na ulielekeze kwenye commit hiyo kwa commit --fixup HEAD~1. Kisha rebase -i --autosquash main huliunganisha humo: zinabaki commit tatu zilezile, na ya pili sasa ina jaribio lake.',
   'practice.ex21.title': 'Matawi mawili kwa pamoja: worktree',
   'practice.ex21.goal': 'Uko katikati ya kazi kwenye feature, una badiliko lisilo na commit na faili jipya, na main inahitaji kurekebishwa sasa hivi. Acha kila kitu kilivyo: fungua main katika folda nyingine kwa worktree add ../fix main, nenda huko kwa cd ../fix na uhifadhi rekebisho kwa commit -m "Fix login redirect". Rudi kwa cd ../app na ufute folda hiyo kwa worktree remove ../fix: commit inabaki kwenye main na kazi yako iko kama ulivyoiacha.',
+  'practice.ex22.title': 'Tatua mgongano wa rebase',
+  'practice.ex22.goal': 'main na feature zote zilibadilisha login.js tangu zitengane, nawe uko kwenye feature. Iweke juu ya main kwa rebase main: git husimama kwenye commit yenye mgongano. Iweke alama ya kutatuliwa kwa add login.js kisha endelea kwa rebase --continue. Ukichanganyikiwa, rebase --abort hurudisha kila kitu.',
   'practice.share': 'Nakili kiungo cha zoezi',
   'practice.link': 'Kiungo cha zoezi',
   'practice.copied': 'Kiungo kimenakiliwa.',

@@ -819,6 +819,8 @@ GB.i18n.define('el', {
   'practice.ex20.goal': 'Από το δεύτερο commit του feature λείπει η δοκιμή του, το totals.test.js, που βρίσκεται σκόρπιο στον φάκελο. Ετοίμασέ το με add . και στόχευσε εκείνο το commit με commit --fixup HEAD~1. Μετά το rebase -i --autosquash main το ενώνει μαζί του: μένουν τα ίδια τρία commits και το δεύτερο έχει πια τη δοκιμή του.',
   'practice.ex21.title': 'Δύο κλάδοι ταυτόχρονα: worktree',
   'practice.ex21.goal': 'Είσαι στη μέση του feature, με μια αλλαγή χωρίς commit και ένα νέο αρχείο, και το main θέλει διόρθωση τώρα. Άφησέ τα όλα όπως είναι: άνοιξε το main σε άλλον φάκελο με worktree add ../fix main, πήγαινε εκεί με cd ../fix και αποθήκευσε τη διόρθωση με commit -m "Fix login redirect". Γύρνα με cd ../app και διάγραψε τον φάκελο με worktree remove ../fix: το commit μένει στο main και η δουλειά σου είναι όπως την άφησες.',
+  'practice.ex22.title': 'Επίλυση σύγκρουσης στο rebase',
+  'practice.ex22.goal': 'Το main και το feature άλλαξαν το login.js από τότε που χωρίστηκαν, και είστε στο feature. Μεταφέρετέ το πάνω στο main με rebase main: το git σταματά στο commit που συγκρούεται. Σημειώστε το ως λυμένο με add login.js και συνεχίστε με rebase --continue. Αν μπερδευτείτε, το rebase --abort τα επαναφέρει όλα.',
   'practice.share': 'Αντιγραφή συνδέσμου άσκησης',
   'practice.link': 'Σύνδεσμος άσκησης',
   'practice.copied': 'Ο σύνδεσμος αντιγράφηκε.',

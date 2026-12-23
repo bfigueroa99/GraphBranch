@@ -3916,6 +3916,15 @@ if (seccion('Varios repos a la vez'))
     if ((await lab.textContent('.pr-status')).trim() !== '') throw new Error('sale resuelto antes de quitar la carpeta');
     await run('worktree remove ../fix', '$ git worktree remove ../fix');
     await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
+    // el de rebase con conflicto (ítem 292): el archivo que choca se ve en la columna, y --continue lo da por resuelto
+    await lab.goto(`${base}/index.html?lang=es&practice=22`);
+    await lab.waitForSelector('#practice:not([hidden]) .pr-make', { timeout: T(15000) });
+    await lab.waitForFunction(() => document.querySelector('.pr-goal')?.textContent.includes('rebase --continue'), null, { timeout: T(5000) });
+    await run('rebase main', 'CONFLICT (content): Merge conflict in login.js');
+    if (!/login\.js/.test(await lab.textContent('#practice [data-state="C"]'))) throw new Error('el archivo que choca no se ve en conflicto');
+    await run('add login.js', '$ git add login.js');
+    await run('rebase --continue', 'Successfully rebased and updated refs/heads/feature.');
+    await lab.waitForFunction(() => document.querySelector('.pr-status')?.textContent.trim() !== '', null, { timeout: T(5000) });
   });
   await step(lab, 'el ejercicio de merge --squash: lo de la rama queda preparado sin mover el grafo, y un commit de un solo padre lo guarda', async () => {
     await lab.goto(`${base}/index.html?lang=es&practice=18`);

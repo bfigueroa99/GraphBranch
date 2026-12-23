@@ -819,6 +819,8 @@ GB.i18n.define('ja', {
   'practice.ex20.goal': 'feature の 2 番目のコミットには、テストの totals.test.js が入っていません。ファイルはフォルダーに置かれたままです。add . で準備し、commit --fixup HEAD~1 でそのコミットあてにします。次に rebase -i --autosquash main でそのコミットに混ぜ込みます。同じ 3 つのコミットが残り、2 番目にテストが入ります。',
   'practice.ex21.title': '2つのブランチを同時に: worktree',
   'practice.ex21.goal': 'feature の作業中で、コミットしていない変更と新しいファイルがありますが、main をすぐに直す必要があります。今の状態には触らず、worktree add ../fix main で main を別のフォルダーに取り出し、cd ../fix で移動して、commit -m "Fix login redirect" で修正を保存します。cd ../app で戻り、worktree remove ../fix でそのフォルダーを消します。コミットは main に残り、作業は元のままです。',
+  'practice.ex22.title': 'rebase の競合を解決する',
+  'practice.ex22.goal': 'main と feature は分かれてからどちらも login.js を変更していて、いまは feature にいます。rebase main で main の上に移すと、git は競合するコミットで止まります。add login.js で解決済みにし、rebase --continue で続けます。迷ったら rebase --abort ですべて元に戻ります。',
   'practice.share': '演習のリンクをコピー',
   'practice.link': '演習のリンク',
   'practice.copied': 'リンクをコピーしました。',

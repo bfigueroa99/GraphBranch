@@ -819,6 +819,8 @@ GB.i18n.define('es', {
   'practice.ex20.goal': 'Al segundo commit de feature le faltó su prueba, totals.test.js, que está suelta en la carpeta. Prepárala con add . y apúntala a ese commit con commit --fixup HEAD~1. Después, rebase -i --autosquash main la junta con él: quedan los mismos tres commits, y el segundo ya trae su prueba.',
   'practice.ex21.title': 'Dos ramas a la vez: worktree',
   'practice.ex21.goal': 'Estás a medias en feature, con un cambio sin commit y un archivo nuevo, y hay que arreglar main ya. No toques nada: saca main en otra carpeta con worktree add ../fix main, ve a ella con cd ../fix y guarda el arreglo con commit -m "Fix login redirect". Vuelve con cd ../app y quita esa carpeta con worktree remove ../fix: el commit queda en main y lo tuyo sigue como estaba.',
+  'practice.ex22.title': 'Resolver un conflicto de rebase',
+  'practice.ex22.goal': 'main y feature cambiaron login.js desde que se separaron, y estás en feature. Pásala encima de main con rebase main: git se detiene en el commit que choca. Márcalo resuelto con add login.js y sigue con rebase --continue. Si te enredas, rebase --abort lo deja todo como estaba.',
   'practice.share': 'Copiar enlace del ejercicio',
   'practice.link': 'Enlace del ejercicio',
   'practice.copied': 'Enlace copiado.',

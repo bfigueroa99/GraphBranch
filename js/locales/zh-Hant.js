@@ -819,6 +819,8 @@ GB.i18n.define('zh-Hant', {
   'practice.ex20.goal': 'feature 的第二個提交缺少它的測試 totals.test.js，這個檔案還單獨放在資料夾裡。用 add . 暫存它，再用 commit --fixup HEAD~1 指向那個提交。然後 rebase -i --autosquash main 會把它併進去：仍是原來的三個提交，而第二個已經帶上了測試。',
   'practice.ex21.title': '同時處理兩個分支：worktree',
   'practice.ex21.goal': '你正在 feature 上做到一半，有一處未提交的變更和一個新檔案，而 main 現在就要修正。保持一切原樣：用 worktree add ../fix main 把 main 取出到另一個資料夾，用 cd ../fix 進入，再用 commit -m "Fix login redirect" 儲存修正。用 cd ../app 回來，並用 worktree remove ../fix 刪除那個資料夾：提交留在 main 上，你的工作原封不動。',
+  'practice.ex22.title': '解決 rebase 衝突',
+  'practice.ex22.goal': 'main 和 feature 分開後都改過 login.js，而你在 feature 上。用 rebase main 把它移到 main 之上：git 會停在有衝突的提交。用 add login.js 標記為已解決，再用 rebase --continue 繼續。如果弄亂了，rebase --abort 會讓一切恢復原樣。',
   'practice.share': '複製練習連結',
   'practice.link': '練習連結',
   'practice.copied': '連結已複製。',

@@ -835,6 +835,8 @@ GB.i18n.define('uk', {
   'practice.ex20.goal': 'Другому коміту у feature бракує тесту, totals.test.js: він лежить у теці окремо. Підготуйте його через add . і спрямуйте на цей коміт через commit --fixup HEAD~1. Потім rebase -i --autosquash main вливає його туди: лишаються ті самі три коміти, і в другому тепер є тест.',
   'practice.ex21.title': 'Дві гілки одразу: worktree',
   'practice.ex21.goal': 'Ви посеред роботи над feature: є зміна без коміту і новий файл, а main треба виправити просто зараз. Залиште все як є: відкрийте main в іншій теці командою worktree add ../fix main, перейдіть туди командою cd ../fix і збережіть виправлення командою commit -m "Fix login redirect". Поверніться командою cd ../app і видаліть теку командою worktree remove ../fix: коміт залишиться в main, а ваша робота — такою, якою ви її залишили.',
+  'practice.ex22.title': 'Розв’язати конфлікт під час rebase',
+  'practice.ex22.goal': 'main і feature змінили login.js відтоді, як розійшлися, а ви на feature. Перенесіть її поверх main командою rebase main: git зупиниться на коміті з конфліктом. Позначте його розв’язаним через add login.js і продовжте з rebase --continue. Якщо заплутаєтеся, rebase --abort поверне все як було.',
   'practice.share': 'Копіювати посилання на вправу',
   'practice.link': 'Посилання на вправу',
   'practice.copied': 'Посилання скопійовано.',

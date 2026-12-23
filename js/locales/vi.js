@@ -819,6 +819,8 @@ GB.i18n.define('vi', {
   'practice.ex20.goal': 'Commit thứ hai trên feature thiếu bài kiểm thử totals.test.js, đang nằm riêng trong thư mục. Chuẩn bị nó bằng add . rồi nhắm vào commit đó bằng commit --fixup HEAD~1. Sau đó rebase -i --autosquash main gộp nó vào: vẫn là ba commit cũ, và commit thứ hai giờ đã có bài kiểm thử.',
   'practice.ex21.title': 'Hai nhánh cùng lúc: worktree',
   'practice.ex21.goal': 'Bạn đang làm dở feature, có một thay đổi chưa commit và một tệp mới, mà main cần sửa ngay. Cứ để nguyên mọi thứ: mở main ở thư mục khác bằng worktree add ../fix main, sang đó bằng cd ../fix và lưu bản sửa bằng commit -m "Fix login redirect". Quay lại bằng cd ../app và xóa thư mục đó bằng worktree remove ../fix: commit nằm trên main còn việc của bạn vẫn y như lúc để lại.',
+  'practice.ex22.title': 'Giải quyết xung đột khi rebase',
+  'practice.ex22.goal': 'main và feature đều đã sửa login.js từ khi tách ra, và bạn đang ở feature. Đưa nó lên trên main bằng rebase main: git dừng ở commit bị xung đột. Đánh dấu đã giải quyết bằng add login.js rồi tiếp tục bằng rebase --continue. Nếu bị rối, rebase --abort đưa mọi thứ về như cũ.',
   'practice.share': 'Sao chép liên kết bài tập',
   'practice.link': 'Liên kết bài tập',
   'practice.copied': 'Đã sao chép liên kết.',

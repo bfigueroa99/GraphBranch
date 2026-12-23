@@ -819,6 +819,8 @@ GB.i18n.define('fi', {
   'practice.ex20.goal': 'Haaran feature toisesta commitista puuttuu sen testi, totals.test.js, joka on irrallaan kansiossa. Valmistele se komennolla add . ja kohdista se tuohon committiin komennolla commit --fixup HEAD~1. Sitten rebase -i --autosquash main yhdistää sen siihen: samat kolme committia jäävät, ja toisella on nyt testinsä.',
   'practice.ex21.title': 'Kaksi haaraa yhtä aikaa: worktree',
   'practice.ex21.goal': 'Työ feature-haarassa on kesken: yksi muutos ilman commitia ja uusi tiedosto, ja main pitää korjata heti. Jätä kaikki ennalleen: ota main toiseen kansioon komennolla worktree add ../fix main, siirry sinne komennolla cd ../fix ja tallenna korjaus komennolla commit -m "Fix login redirect". Palaa komennolla cd ../app ja poista kansio komennolla worktree remove ../fix: commit jää mainiin ja työsi on niin kuin sen jätit.',
+  'practice.ex22.title': 'Ratkaise rebasen konflikti',
+  'practice.ex22.goal': 'main ja feature ovat molemmat muuttaneet login.js-tiedostoa erottuaan, ja olet haarassa feature. Siirrä se mainin päälle komennolla rebase main: git pysähtyy ristiriitaiseen committiin. Merkitse se ratkaistuksi komennolla add login.js ja jatka komennolla rebase --continue. Jos eksyt, rebase --abort palauttaa kaiken.',
   'practice.share': 'Kopioi tehtävän linkki',
   'practice.link': 'Tehtävän linkki',
   'practice.copied': 'Linkki kopioitu.',

@@ -819,6 +819,8 @@ GB.i18n.define('ca', {
   'practice.ex20.goal': 'Al segon commit de feature li falta la seva prova, totals.test.js, que és solta a la carpeta. Prepara-la amb add . i apunta-la a aquest commit amb commit --fixup HEAD~1. Després, rebase -i --autosquash main l’hi ajunta: queden els mateixos tres commits, i el segon ja porta la seva prova.',
   'practice.ex21.title': 'Dues branques alhora: worktree',
   'practice.ex21.goal': 'Ets a mitges a feature, amb un canvi sense commit i un fitxer nou, i cal arreglar main ara mateix. No toquis res: treu main en una altra carpeta amb worktree add ../fix main, vés-hi amb cd ../fix i desa l’arranjament amb commit -m "Fix login redirect". Torna amb cd ../app i elimina aquella carpeta amb worktree remove ../fix: el commit queda a main i la teva feina segueix com estava.',
+  'practice.ex22.title': 'Resoldre un conflicte de rebase',
+  'practice.ex22.goal': 'main i feature han canviat login.js des que es van separar, i ets a feature. Passa-la damunt de main amb rebase main: git s’atura al commit que xoca. Marca’l resolt amb add login.js i continua amb rebase --continue. Si t’emboliques, rebase --abort ho deixa tot com estava.',
   'practice.share': 'Copia l\'enllaç de l\'exercici',
   'practice.link': 'Enllaç de l\'exercici',
   'practice.copied': 'Enllaç copiat.',

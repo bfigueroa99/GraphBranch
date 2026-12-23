@@ -16,7 +16,7 @@
    - Los PRs son los de siempre ("#12"); un título que empieza con "WIP:" o "Draft:" es un borrador.
    - El CI de la punta de las ramas sale del estado combinado de su commit (`commits/{sha}/status`),
      una consulta por rama que se movió y con tope por ciclo.
-   - Sin feed de eventos, ni tags, ni despliegues: el panel cuenta lo que se ve comparando
+   - Sin feed de eventos ni despliegues: el panel cuenta lo que se ve comparando
      ciclos. En el modo galaxias, una rama que no es la principal muestra su árbol, no sus cambios.
    - Sin token: solo repositorios públicos. codeberg.org permite varios cientos de consultas cada
      10 minutos por IP, así que el sondeo va cada POLL_MS. Un repo privado responde 404, como uno
@@ -45,6 +45,7 @@
   };
   const POLL_MS = 20000; // entre ciclos
   const PULLS_MS = 40000; // entre consultas de PRs
+  const MARKS_MS = 15 * 60000; // entre consultas de tags
   const PAGE = 50; // tope del servidor por página
   const RELEASES = 10; // cada release trae todos sus archivos
   const STARTER = 'good first issue';
@@ -110,8 +111,8 @@
     /** `webUrl` vacío es codeberg.org; con la dirección de un Forgejo/Gitea propio (?forge=, --forge-url=), ese servidor. Sin token en ningún caso.
         `token`: el de Codeberg; no va en `this.token` (el de GitHub) y solo se usa contra codeberg.org.
         `serverToken`: el del servidor propio; solo se usa con `webUrl` válida, y es el único que ese servidor recibe. */
-    constructor({ owner, name, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false, serverToken = '' }) {
-      super({ owner, name, token: '', depth, filter, pins });
+    constructor({ owner, name, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false, serverToken = '', marks = true }) {
+      super({ owner, name, token: '', depth, filter, pins, marks });
       const own = !!webUrl && !!endpoints(webUrl); // una dirección que no sea https no se usa: queda codeberg.org
       this.codebergToken = own ? String(serverToken || '') : token;
       this.ep = (own && endpoints(webUrl)) || endpoints('');
@@ -178,7 +179,7 @@
     }
 
     due(name) {
-      const period = { pulls: PULLS_MS }[name];
+      const period = { pulls: PULLS_MS, marks: MARKS_MS }[name];
       return !!period && Date.now() - (this.lastPoll[name] || 0) >= period - 500;
     }
 
@@ -210,6 +211,7 @@
       if (reseed !== this.reseeded) this.prune();
       await this.syncBranchList(acts, quiet);
       if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
+      if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       const before = this.cost;
       await this.fillBacklog(deadline);
       this.bulkCost += this.cost - before;
@@ -412,6 +414,11 @@
         assignees: (Array.isArray(p.assignees) ? p.assignees : []).map((u) => u?.login).filter((u) => typeof u === 'string' && u),
         createdAt: Date.parse(p.created_at) || Date.now(),
       };
+    }
+
+    /** Los tags del repo (ítem 349), los 50 más nuevos: el commit de uno anotado viene ya resuelto. */
+    syncMarks() {
+      return this.readTags(`${this.base}/tags?limit=${PAGE}`, (d) => (Array.isArray(d) ? d.map((t) => [t?.name, t?.commit?.sha]) : null), PAGE);
     }
 
     async syncPulls(acts, initial) {

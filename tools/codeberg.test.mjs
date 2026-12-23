@@ -871,3 +871,22 @@ test('por delante y por detrás en Codeberg (ítem 344): el total de cada lado',
   src.aheads.clear();
   await assert.rejects(src.aheadBehind('feature'));
 });
+
+test('los tags de un repo de Codeberg (ítem 349): sobre su commit, una consulta cada 15 minutos, y sin ellos el grafo sigue', async () => {
+  const cb = repo();
+  let reply = { body: [{ name: 'v2.0', id: 'objeto', commit: { sha: 'm3' } }, { name: 'v1.0', commit: { sha: 'm1' } }, { name: 'roto' }] };
+  cb.override = (path) => (path.includes('/tags?') ? reply : null);
+  const { src, errors } = connect(cb);
+  await src.cycle();
+  const plain = () => plainOf([...src.data.tags]);
+  const asked = () => cb.calls.filter((c) => c.includes('/tags?')).length;
+  assert.deepEqual(plain(), [['m3', ['v2.0']], ['m1', ['v1.0']]]);
+  await src.cycle();
+  assert.equal(asked(), 1, 'no vuelve a pedirlos antes de 15 minutos');
+  reply = { status: 404, body: {} };
+  src.lastPoll.marks = 0;
+  await src.cycle();
+  assert.deepEqual([asked(), plain().length, errors.length], [2, 2, 0], 'si falla, quedan los de antes');
+  await connect(cb, { marks: false }).src.cycle();
+  assert.equal(asked(), 2, 'apagados en Ajustes no se piden');
+});

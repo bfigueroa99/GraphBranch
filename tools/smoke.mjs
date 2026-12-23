@@ -3707,6 +3707,28 @@ if (seccion('Varios repos a la vez'))
     await send('branch -m nope x');
     await lab.waitForFunction(() => (document.querySelector('.pr-log')?.textContent || '').includes("fatal: no branch named 'nope'"), null, { timeout: T(5000) });
   });
+  await step(lab, 'en árabe, los comandos y la salida de git de la práctica se leen de izquierda a derecha', async () => {
+    await lab.goto(`${base}/index.html?lang=ar`);
+    await loaded(lab);
+    await lab.click('#practice-btn');
+    await lab.waitForSelector('.pr-input', { state: 'visible', timeout: T(15000) });
+    await lab.selectOption('.pr-ex', '1');
+    // con el mensaje en árabe, que por sí solo daría vuelta la línea
+    for (const c of ['commit -m "مرحبا"', 'log', 'log --oneline']) {
+      await lab.fill('.pr-input', c);
+      await lab.press('.pr-input', 'Enter');
+    }
+    await lab.waitForFunction(() => {
+      const de = (e) => getComputedStyle(e).direction;
+      const filas = [...document.querySelectorAll('.pr-log .pr-row:not(.pr-note)')];
+      const nota = document.querySelector('.pr-log .pr-note');
+      return document.documentElement.dir === 'rtl' && filas.some((e) => /^\s+مرحبا$/.test(e.textContent)) && filas.every((e) => de(e) === 'ltr') && nota && de(nota) === 'rtl' && ['.pr-line', '.pr-input', '.pr-m-setup'].every((q) => de(document.querySelector(q)) === 'ltr');
+    }, null, { timeout: T(5000) });
+    await lab.goto(`${base}/index.html?lang=es`);
+    await loaded(lab);
+    await lab.click('#practice-btn');
+    await lab.waitForSelector('.pr-make', { state: 'visible', timeout: T(15000) });
+  });
   await step(lab, 'un ejercicio propio se crea, se comparte por URL y la URL lo abre y se resuelve', async () => {
     await lab.click('.pr-make summary');
     await lab.fill('.pr-m-title', 'Fusiona <b>ya</b>');
@@ -9062,6 +9084,9 @@ if (seccion('Hitos de GitHub en la salud'))
     });
     if (m.sw > m.cw) throw new Error(`los hitos desbordan el panel: scrollWidth ${m.sw} > clientWidth ${m.cw}`);
     if (m.dir !== 'rtl') throw new Error(`los hitos no van de derecha a izquierda en árabe: ${m.dir}`);
+    // los selectores y las casillas de la salud (la casilla se marca con toda su fila) también se tocan con el dedo
+    const chicos = await page.$$eval('#health .sr-row select, #health .hl-switch', (els) => els.map((e) => [e.id || e.textContent.trim(), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h > 0 && h < 24));
+    if (chicos.length) throw new Error(`controles de la salud chicos para el dedo: ${JSON.stringify(chicos)}`);
     if (m.row[0] < 24 || m.row[1] < 24) throw new Error(`la fila es chica para pulsarla: ${m.row.join('×')} px`);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.keyboard.press('Escape');

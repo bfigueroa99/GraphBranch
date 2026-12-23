@@ -5866,6 +5866,7 @@ a.hl-row:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
+  min-height: 24px; /* se marca tocando toda la fila, no solo la casilla */
   color: var(--ink-2);
   cursor: pointer;
 }
@@ -6858,6 +6859,13 @@ html.tv .agk-btn {
 .sr-row select {
   min-width: 0;
   max-width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
 }
 /* un botón con un texto largo se parte en dos líneas antes que salirse del panel (la salud a 320 px) */
 .sr-row .btn {

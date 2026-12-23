@@ -9306,8 +9306,12 @@ if (seccion('Hitos de GitHub en la salud'))
     if (!/^Offline mode #921 · 3 de 4 cerrados \(75 %\)$/.test(padre[0]) || padre[1] !== 'false' || padre[2] || hijos.length !== 6 || hijos[0] !== '921' || hijos[1] !== 'true' || hijos[2] !== 'Sync when the network is back #922' || hijos[3] !== 'Cache the last graph #923 · cerrado') throw new Error(`los sub-issues (ítem 314) de la demo: ${JSON.stringify([padre, hijos])}`);
     const pedidos = await page.$$eval('#hl-wanted .hl-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())); // ítem 315
     if (pedidos.length !== 3 || !/^Offline mode 👍 \+1: 128 · #921 · \S/.test(pedidos[0])) throw new Error(`lo que más pide la gente (ítem 315), en la demo: «${pedidos.join(' | ')}»`);
+    const [issuesCsv] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-issues-csv')]); // ítem 330
+    const filasIssues = readFileSync(await issuesCsv.path(), 'utf8').split('\r\n');
+    if (!/^graphbranch-demo-issues-.*\.csv$/.test(issuesCsv.suggestedFilename()) || filasIssues.length !== 9 || !filasIssues[0].startsWith('\ufeffnumber,title,author,labels,') || !filasIssues[1].startsWith('921,Offline mode,')) throw new Error(`los issues de la demo en .csv: ${filasIssues.join(' | ')}`);
     await page.click('#hl-parents [data-subs]');
     if (await page.$('#hl-parents .hl-subs')) throw new Error('la fila de los sub-issues no se cierra');
+    if (!(await page.$eval('#hl-issues-out', (e) => e.textContent)).startsWith('Issues guardados (')) throw new Error('al rehacerse la salud se pierde qué archivo de issues se guardó');
     const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
     if (starters.length !== 3 || !/^SPAN Document the new filters #940 · hace 3 /.test(starters[0])) throw new Error(`los issues para empezar (ítem 272) de la demo: «${starters.join(' | ')}»`);
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));
@@ -10037,6 +10041,9 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     if (!/^graphbranch-o-q-prs-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 4 || !filas[0].startsWith('\ufeffnumber,title,author,state,') || !/^7,En la cola,bea,approved,approved,success,.*,feat\/cola,main,.*,https:\/\/github\.com\/o\/q\/pull\/7$/.test(filas[1]) || !/^8,Fuera de la cola,bea,conflict,/.test(filas[2])) throw new Error(`el archivo ${bajada.suggestedFilename()}: ${JSON.stringify(filas)}`);
     const dice = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
     if (!/^PRs guardados \(2\): graphbranch-o-q-prs-.*\.csv Hay 120 abiertos: el archivo trae los 2 que la página tiene cargados\.$/.test(dice)) throw new Error(`dice «${dice}»`);
+    // los issues abiertos (ítem 330) sí se piden, al pulsar; sin ninguno, lo dice y no baja un archivo vacío
+    await page.click('#hl-issues-csv');
+    await page.waitForFunction(() => document.querySelector('#hl-issues-out').textContent === GB.i18n.t('health.none'), null, { timeout: T(5000) });
     // una fuente que no da el total (GitHub sin token, GitLab, Bitbucket, Azure) y una página llena: puede haber más
     faltan = 0;
     prs['o/q'].push(...Array.from({ length: 48 }, (_, i) => ({ number: 100 + i, title: `PR ${i}`, head: `x/${i}`, entry: null })));

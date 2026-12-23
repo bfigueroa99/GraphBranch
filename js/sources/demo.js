@@ -676,6 +676,18 @@
       return parent;
     }
 
+    givesIssueList() {
+      return true;
+    }
+
+    /** Los issues abiertos que ya nombra la salud de la demo, para guardarlos (ítem 330). */
+    async openIssueList() {
+      const { starters, wanted, parents, repo } = this.data;
+      const list = new Map();
+      for (const i of [...wanted.list, ...starters.list, ...parents.list]) list.set(i.number, { url: `${repo.url || ''}/issues/${i.number}`, labels: starters.list.includes(i) ? ['good first issue'] : [], ...i, ...list.get(i.number) });
+      return { list: [...list.values()], more: false };
+    }
+
     givesAhead(name) {
       const { branches, repo } = this.data;
       return name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);

@@ -1,4 +1,4 @@
-/* GraphBranch — los commits, los PRs abiertos y los repos de la constelación en CSV: una fila por cada uno de los que ya están cargados, para abrirlos
+/* GraphBranch — los commits, los PRs abiertos, los issues abiertos y los repos de la constelación en CSV: una fila por cada uno de los que le pasan, para abrirlos
    en una hoja de cálculo. Sin consultas. El archivo sigue el RFC 4180 (comas, comillas dobles y CRLF) y empieza con la marca de UTF-8,
    que Excel necesita para leer los acentos.
 
@@ -108,6 +108,15 @@
     return { text: file(PULLS, rows), count: rows.length };
   }
 
+  const ISSUES = ['number', 'title', 'author', 'labels', 'assignees', 'milestone', 'comments', 'thumbs_up', 'created', 'updated', 'url'];
+
+  /** El CSV de una lista de issues abiertos (ítem 330), en el orden en que llega: los de `openIssueList` de la fuente. Lo que no
+      trajo queda vacío, no en cero. Devuelve { text, count }. */
+  function issues(list) {
+    const rows = list.map((i) => [i.number, i.title, i.author, (i.labels || []).join(', '), (i.assignees || []).join(' '), i.milestone, i.comments, i.up, iso(i.created), iso(i.updated), i.url]);
+    return { text: file(ISSUES, rows), count: rows.length };
+  }
+
   const REPOS = ['repository', 'url', 'open_in_tab', 'last_commit', 'last_push', 'commits_loaded', 'branches', 'open_prs', 'open_prs_partial', 'open_issues', 'stars', 'forks', 'new_branches_7d', 'release_tag', 'unreleased_commits', 'unreleased_partial', 'after_deadline'];
   const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : '');
 
@@ -142,5 +151,5 @@
     return { text: file(REPOS, rows), count: rows.length };
   }
 
-  return { cell, commits, pulls, repos, owners };
+  return { cell, commits, pulls, issues, repos, owners };
 });

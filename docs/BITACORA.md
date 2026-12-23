@@ -7271,3 +7271,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1275 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 442, expansión: ítem 319 (Qué versión sigue, Análisis)
+
+### 2026-12-23 · Iteración 442 · Expansión · Análisis
+
+- **Capacidad nueva: qué versión sigue** (ítem 319 de la hoja de ruta). «Lo que falta publicar» sugiere la versión siguiente con Conventional Commits y SemVer, y dice cuántos commits de cada tipo la piden. Sale de lo cargado, sin consultas y en cualquier servicio con tags. El texto, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/digest.test.mjs` (16 casos) y el paso de la demo en el smoke.
+- README: la función, Pruebas y Límites.
+- QA: la frase, en la demo. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "semantic version bump conventional commits" → descartada: bfigueroa99/skillsf99@git-workflow-and-versioning (guía para el equipo, no calcula la versión)
+- Guías: ninguna: una línea más en una sección que ya está.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (con token el pie «BREAKING CHANGE:» llega aparte y no se miraba), 2 MEDIUM (saltos de Windows; una versión ya publicada en otra rama) y 4 LOW; arreglados, salvo los tipos propios del equipo, que siguen contando en contra · verificación=—
+- Reclamo: loop/442, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1276 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «elegir a alguien en la red centra las listas en él; Enter lo suelta y…», «elegir a alguien en la corteza (o en una pestaña del hilo) lo elige e…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 443, mantenimiento · QA: auditoría (sin pendientes de QA)

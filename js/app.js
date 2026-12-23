@@ -2931,7 +2931,7 @@
     // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
     const kept =
       el.health.open && healthOf?.source === source && healthOf.locale === i18n.locale
-        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), prs: $('#hl-prs-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
+        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), prs: $('#hl-prs-out'), issues: $('#hl-issues-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
         : null;
     const inKept = kept && [kept.cmp, kept.clash].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
     healthOf = { source, locale: i18n.locale };
@@ -2972,7 +2972,7 @@
       `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
-        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}</section>` +
+        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
       prSizesHtml(h.prSizes) +
       (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
       reviewersHtml(h.reviewers) +
@@ -3047,6 +3047,28 @@
       const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
       $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
     });
+    // los issues abiertos (ítem 330), en un .csv: se piden al pulsar, hasta 5 páginas
+    $('#hl-issues-csv')?.addEventListener('click', async () => {
+      const asked = source;
+      if (asked.issueListAsk) return;
+      const name = active.demo ? 'demo' : nameOf(active);
+      const say = (text) => source === asked && $('#hl-issues-out') && ($('#hl-issues-out').textContent = text); // el panel pudo rehacerse mientras tanto
+      say(t('spend.loading'));
+      asked.issueListAsk = true;
+      try {
+        const { list, more } = await asked.openIssueList();
+        const { text, count } = GB.csv.issues(list);
+        const file = GB.snapshot.fileName(name, { ext: 'csv', kind: 'issues' });
+        if (count) GB.snapshot.download(new Blob([text], { type: 'text/csv;charset=utf-8' }), file);
+        const n = U.fmtNum(count);
+        say(count ? `${t('health.issuesCsvDone', { n, file })}${more ? ` ${t('health.issuesCsvMore', { n })}` : ''}` : t(more ? 'health.issuesCsvPrs' : 'health.none'));
+      } catch (err) {
+        console.warn('No se pudieron traer los issues:', err?.message || err);
+        say(i18n.text(err?.msg || t('health.panelError'))); // sin cuota, sin red o sin permiso, con las palabras de esa fuente
+      } finally {
+        asked.issueListAsk = false;
+      }
+    });
     // los sub-issues de un issue (ítem 314): se piden al abrir su fila, una vez
     el.healthBody.querySelectorAll('[data-subs]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -3089,6 +3111,7 @@
       $('#hl-clash-out').replaceWith(kept.clash);
       clashBtn.disabled = kept.clashing;
       if (kept.prs) $('#hl-prs-out')?.replaceWith(kept.prs); // qué archivo se guardó y si quedó algún PR afuera
+      if (kept.issues) $('#hl-issues-out')?.replaceWith(kept.issues);
     }
     clashBtn.addEventListener('click', () => findClashes(data, clashBtn));
     setupCompare(data, kept);

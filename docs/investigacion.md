@@ -724,6 +724,42 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/checking-out-pull-requests-locally (consultada el 2026-12-23)
 - **Implica:** sirve con un fork; en GitLab la referencia es otra y falta su fuente.
 
+### 2026-12-23 · Actividad de cada contribuidor
+
+- **Qué es:** `GET /repos/{owner}/{repo}/stats/contributors`: por persona, `total` y `weeks` con `w`, `a`, `d` y `c`; responde 202 mientras se calcula; con 10.000 commits o más, `a` y `d` van en 0.
+- **Fuente:** https://docs.github.com/en/rest/metrics/statistics (consultada el 2026-12-23)
+- **Implica:** usar solo los commits (`c`), y decir que se está calculando.
+
+### 2026-12-23 · Sub-issues de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues`, hasta 100 por página, sin token en repos públicos.
+- **Fuente:** https://docs.github.com/en/rest/issues/sub-issues (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la ficha, no una por issue de la lista.
+
+### 2026-12-23 · Ordenar por reacciones
+
+- **Qué es:** `sort:reactions-+1-desc` en la búsqueda de issues; la lista de issues del repo no admite ese orden.
+- **Fuente:** https://docs.github.com/en/search-github/getting-started-with-searching-on-github/sorting-search-results (consultada el 2026-12-23)
+- **Implica:** gasta la cuota de búsqueda, que es aparte y más chica.
+
+### 2026-12-23 · OPML 2.0
+
+- **Qué es:** una lista de suscripciones es un `outline` por canal, con `type`, `text` y `xmlUrl` obligatorios y `htmlUrl` opcional; la raíz lleva `version`.
+- **Fuente:** https://listparser.readthedocs.io/en/latest/specifications/opml-2.0.html (consultada el 2026-12-23)
+- **Implica:** un archivo que cualquier lector importa.
+
+### 2026-12-23 · Enlaces directos a Codespaces
+
+- **Qué es:** `https://codespaces.new/OWNER/REPO/tree/RAMA`, con `?quickstart=1` para retomar el que ya existe; pide sesión en GitHub.
+- **Fuente:** https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/setting-up-your-repository/facilitating-quick-creation-and-resumption-of-codespaces (consultada el 2026-12-23)
+- **Implica:** es solo un enlace; gasta las horas de quien lo abre, y hay que decirlo.
+
+### 2026-12-23 · SBOM de GitHub (descartado)
+
+- **Qué es:** la consulta directa, `GET …/dependency-graph/sbom`, figura como en retiro, sin acceso desde el 13 de noviembre de 2026; la nueva genera un informe y redirige a una dirección temporal.
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
+- **Implica:** no se toma: la página tendría que bajar de un dominio que hoy no permite.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -991,6 +1027,11 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Calendario de commits del último año | Análisis | 3×2/2 | 3,0 | Estadísticas de commits por semana | ítem 310 |
 | Código QR del enlace | Público | 2×2/2 | 2,0 | Generador de códigos QR | ítem 311 |
 | Traer el PR de un fork a tu equipo | Público | 1×2/1 | 2,0 | Traer un PR a tu equipo | ítem 312 |
+| Quién sostuvo el proyecto en toda su historia | Análisis | 3×2/2 | 3,0 | Actividad de cada contribuidor | ítem 313 |
+| Avance de un issue con sub-issues | Datos | 3×2/2 | 3,0 | Sub-issues de GitHub | ítem 314 |
+| Lo que más pide la gente | Análisis | 3×1/1 | 3,0 | Ordenar por reacciones | ítem 315 |
+| Los releases de los repos seguidos en un lector de noticias | Salidas | 2×1/1 | 2,0 | OPML 2.0 | ítem 316 |
+| Abrir una rama en un Codespace | Público | 3×1/1 | 3,0 | Enlaces directos a Codespaces | ítem 317 |
 
 ## Públicos
 

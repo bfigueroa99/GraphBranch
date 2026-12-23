@@ -7013,3 +7013,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1248 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 425, expansión: ítem 301 (Qué issues cierra una MR de GitLab, Datos)
+
+### 2026-12-23 · Iteración 425 · Expansión · Datos
+
+- **Capacidad nueva: qué issues cierra una MR de GitLab** (ítem 301 de la hoja de ruta). La ficha de su rama, en 2D y en 3D, los nombra con su número, su título y su enlace, como ya hacía con los PRs de GitHub. Una consulta al abrir la ficha, que vale 5 minutos; con token o sin él.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitlab.test.mjs` y la sección «GitLab» del smoke.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: la respuesta se miró en 16 MRs públicas de cuatro proyectos de gitlab.com, sin token: los enlaces llegan como `/-/work_items/N`, los issues cerrados vienen en la misma lista (se descartan) y un proyecto con las MRs cerradas contesta 403 (la línea no sale); auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "gitlab merge request issues" → descartada: bfigueroa99/skillsf99@sentry-debug-issue (depura errores de Sentry, no lee la API de GitLab)
+- Guías: ninguna: sigue el patrón de las reglas de la rama por defecto.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 424: aprobada, con 3 LOW (un GitLab viejo, un proyecto renombrado y un GitLab propio que da sus enlaces en http), arreglados · verificación=—
+- Reclamo: loop/425, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1249 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 426, expansión: ítem 303 (Constelación: ordenar por lo que falta publicar, Escala)

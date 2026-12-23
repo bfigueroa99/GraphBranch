@@ -6228,3 +6228,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1140 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 373, expansión: ítem 263 (`bisect` en la práctica de git, Público)
+
+### 2026-12-22 · Iteración 373 · Expansión · Público
+
+- **Capacidad nueva: `git bisect` en la práctica de git** (ítem 263 de la hoja de ruta). `bisect start`, `good`, `bad` y `skip` buscan a mitades el commit que rompió algo: HEAD salta en el grafo al que toca probar, la terminal cuenta cuántos quedan y al final sale «is the first bad commit»; `log` dice lo marcado y `reset` vuelve a donde se empezó. El ejercicio 17 lo practica con ocho commits y `npm test`, que en cada parada dice si las pruebas del proyecto simulado fallan. De paso, el registro de la terminal y `undo` ya no anteponen `git` a lo que no es de git (`npm`, `touch`, `undo`, y `rm` y `mv` a secas). Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitsim.test.mjs`, siete pruebas nuevas (la mitad y los pasos que dice git, el malo en cada lugar y con fusiones, `skip`, volver a empezar, la rama de partida protegida, 6.000 commits sin recorrer la historia por cada uno, `undo`, y la solución del ejercicio) y un paso del smoke que lo resuelve en la página.
+- README: Aprender git en la función, Pruebas y Límites (sin `run`, `terms` ni `old`/`new`; cómo desempata tras un `skip`).
+- QA: contra git 2.43 de verdad, 160 historias al azar con y sin fusiones: sin saltos, ninguna diferencia en el commit que propone ni en lo que cuenta; con un salto, solo cambia cuando dos commits parten igual de bien. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git bisect debugging" → descartadas: bfigueroa99/skillsf99@git-workflow (cómo trabajar con ramas), bfigueroa99/skillsf99@systematic-debugging (el método para depurar, no simular el comando)
+- Guías: ninguna: sigue a los ejercicios que ya hay (iteración 289).
+- OMC: plan=— · revisión=13 hallazgos (13 arreglados o dichos), de un revisor en subagente en los dos ejes y contra git real, sin CRITICAL: HIGH, repetir `bisect start` no volvía al punto de partida y podía acusar a un commit inocente; MEDIUM, se podía borrar o renombrar la rama de partida; MEDIUM, marcar un commit que no es el propuesto no volvía a mirar los buenos; MEDIUM, el registro mostraba `$ git npm test`; MEDIUM, tardaba segundos con miles de commits; LOW, los textos de ocho errores raros · verificación=—
+- Reclamo: loop/373, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1147 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 374, expansión: ítem 265 (Tamaño de los PRs abiertos en la salud, Análisis)

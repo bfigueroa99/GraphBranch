@@ -8012,3 +8012,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1375 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 491, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 491 · Mantenimiento · Accesibilidad
+
+- **Arreglo: crear un perfil sin nombre dice qué falta**. El botón solo movía el foco al campo, sin decir por qué. Ahora el aviso del navegador pide el nombre, y ese aviso lo lee un lector de pantalla. El texto está en los 40 idiomas.
+- **Reproducción:** el paso de los perfiles del smoke, sin el cambio → no hay aviso.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "form error message" → descartada: bfigueroa99/skillsf99@error-handling (es de errores en el código; el aviso siguió `ux-copy`)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `ux-copy` (el aviso dice qué hacer, «Escribe un nombre para el perfil», y no «campo obligatorio»); se saltó `codebase-design` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba Seguridad; se toma Accesibilidad, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/491, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1375 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 492, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

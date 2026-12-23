@@ -427,27 +427,17 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 ### Media
 
-1. [Deuda] Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi siempre con la máquina cargada. La
-    lista larga, con cada medición, está en la entrada de la iteración 399 hacia atrás en la historia de este archivo. Desde la
-    340 solo quedan dos vistos: «avisos en mazo: el más nuevo entero…» (318, 319, 321 y 352: ningún aviso al frente, el mazo a
-    medio plegar o un aviso sobre el puntero) y «vista de un PR…» en su forma `ninguna ficha de rama con PR trae…` (317 y 330;
-    el fallo ya dice los botones de cada punta). Los demás no volvieron en las puertas de la 340 a la 398. Antes de suponer, medir
-    el paso solo, repetido y con la demo corriendo lo que corre en su sección; un paso no compara cuentas tomadas en dos
-    momentos o en dos cargas sin `quieta()`.
-    Reproducción: `node tools/smoke.mjs --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
 
 ### Baja
 
-2. [Deuda] Más pruebas: modo GraphQL y mapeo de eventos (`mapEvent`) con la API simulada; separar
-    `github.js` (1.200 líneas) en HTTP/cuota, los tres modos y el mapeo.
-3. [Deuda] `CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan en `(#N)`) y
+1. [Deuda] `CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan en `(#N)`) y
     versión en `package.json` en cada iteración de mantenimiento; el tag y el Release con instaladores
     los hace Benjamin (sin credencial para crearlo ni instaladores en este entorno). Sin regla
     bloqueante en `--check`.
-4. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
+2. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
     entrada con `node --test` y `npx playwright test --list --grep-invert @lento`, como aviso y con un
     flag `--sin-suites` que pasen `loop.test.mjs` y `npm run check` (evita la recursión).
-5. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
+3. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
     ninguna dentro de la app. Igual en la 351 (2026-12-22) y en la 383 (2026-12-23), y `npm audit --omit=dev` da 0: `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
     `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo está en la 8.0.2); `plist` (alto), por `@electron/osx-sign` y
     `@electron/universal`, lo que firma y junta el instalador de macOS; y `minimatch` y `semver` (moderados), por
@@ -458,7 +448,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
     es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
     `10 vulnerabilities (5 moderate, 5 high)`.
-6. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
+4. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
     como `&`, `<` y `>` dentro de un bloque `plain_text` (si no, un título con `&` se vería escapado), ni si un flujo de
     Workflow Builder da formato `mrkdwn` a la variable `text` (le llega sin bloques; un `*` de un título se notaría). Probarlo
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
@@ -467,34 +457,23 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-7. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
+5. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
     gastan. Las secciones que casi nadie mira podrían pedirse al llegar a ellas (`IntersectionObserver`). Leído en el código
     (iteración 403), sin contarlas con la API de verdad. Reproducción: las líneas `asked.sync…` de `js/app.js`.
-8. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
+6. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
     más o menos una de cada dos veces. Reproducción: `node tools/audit.mjs --escenario celular-320-3d`, tres o cuatro veces.
-9. [Seguridad] ntfy acepta un tema corto o adivinable en ntfy.sh, donde quien sabe el tema lee los avisos (también los de un repo
+7. [Seguridad] ntfy acepta un tema corto o adivinable en ntfy.sh, donde quien sabe el tema lee los avisos (también los de un repo
     privado). El README lo dice y Ajustes no. Arreglo posible: con `ntfy.sh`, pedir 12 caracteres o más, o avisarlo bajo el campo.
     Reproducción: `valid('ntfy', 'https://ntfy.sh/test')` → `true`. (Auditoría de la iteración 411.)
+8. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
+    418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
+    --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
+9. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
+    que ya tiene su prueba. Reproducción: `wc -l js/sources/github.js`.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 411 · Mantenimiento · Seguridad
-
-- **Arreglo: los avisos a un servidor propio y las consultas a Gerrit van a la dirección que se comprobó** (pendiente 9). Se reprodujo en Electron con un DNS que contesta una dirección buena y después 127.0.0.1: la petición llegaba al propio equipo, dos conexiones por intento. Con `electron/pinned.js`, ninguna. El certificado se sigue comprobando contra el nombre. Detrás de un proxy, que es quien resuelve el nombre, no se puede fijar.
-- **Hallazgos:** 9 en la auditoría de lo que cambió desde la iteración 383: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 6 LOW. Los 3 MEDIUM eran de este cambio (una respuesta 101 o 600 colgaba la consulta o tumbaba el proceso, y con dos direcciones no se esperaba a un servidor lejano) y se arreglaron. De los LOW se arreglaron la voz, que decía una orden de macOS repartida en dos avisos, el panel de ramas ya fusionadas con un `$` en el nombre, y el plazo del DNS; dos quedan en Límites y uno pasa a pendiente.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/pinned.test.mjs`.
-- README: Seguridad, Pruebas, Límites y Estructura.
-- QA: el caso del DNS que cambia y el certificado de otro nombre, en Electron y en Node; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "ssrf dns rebinding" → descartadas: bfigueroa99/skillsf99@homelab-pihole-dns (un DNS casero) y bfigueroa99/skillsf99@engineering-code-review (la revisión la hizo el agente de seguridad de OMC)
-- Guías: ninguna: el defecto se midió en Electron con un DNS propio.
-- OMC: plan=— · revisión=sí, de un revisor de seguridad en subagente: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 6 LOW, contados en Hallazgos · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/411, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1224 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…», «filtro por autor: el grafo y el árbol de texto muestran solo sus rama…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 412, expansión: ítem 285 (Avisos sin leer en el ícono de la app, Plataformas)
 
 ### 2026-12-23 · Iteración 412 · Expansión · Plataformas
 
@@ -598,3 +577,20 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1243 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 419, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-23 · Iteración 419 · Mantenimiento · Deuda
+
+- **Arreglo: dos pasos del smoke que fallaban sin que nada estuviera mal** (pendiente 1). «Avisos en mazo» y las columnas del 3D miraban la página en dos momentos con la demo corriendo: entre uno y otro llegaba un aviso, o un rótulo se ocultaba. Ahora esperan a ver todo en un mismo cuadro.
+- **Pruebas: cada tipo de evento de GitHub, con su texto, su enlace y su detalle** (pendiente 2). Son 34 casos de la conversión del feed, de la que solo se probaban los PR y sus comentarios. Todos estaban bien.
+- **Hallazgos:** los dos pasos salen de las 16 puertas guardadas de la 363 a la 401: uno falló una vez en cada una de dos. Lo que queda de los dos pendientes, más chico, son dos nuevos.
+- **Pruebas que fallan sin el arreglo:** son las pruebas mismas; un mazo que no se pliega, o unas columnas que no se apagan, siguen fallando.
+- README: sin cambios, ninguna función cambió.
+- QA: las dos secciones del smoke, con otras dos puertas corriendo a la vez; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "flaky e2e test" → descartada: bfigueroa99/skillsf99@e2e-testing (Playwright en general; aquí el defecto era mirar dos veces)
+- Guías: ninguna: el arreglo sale de leer cada fallo.
+- OMC: plan=— · revisión=`APPROVE`, sin hallazgos que cambiar. · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/419, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 420, expansión: ítem 295 (Los lenguajes del repo en GitLab, Datos)

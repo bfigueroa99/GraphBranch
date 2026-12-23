@@ -909,9 +909,9 @@
     /**
      * Una consulta a GitHub con su respuesta ya leída. Si no llega entera en REQUEST_MS se corta y
      * cuenta como fallo de red (se reintenta); si la fuente se detuvo mientras tanto, se corta y no
-     * cuenta como nada. Con `raw`, el cuerpo queda como texto (un diff), sin leerlo como JSON.
+     * cuenta como nada. Con `raw`, el cuerpo queda como texto (un diff), sin leerlo como JSON; con `bytes`, tal como llegó.
      */
-    async request(url, { raw = false, emptyOk = false, ...opts } = {}) {
+    async request(url, { raw = false, bytes = false, emptyOk = false, ...opts } = {}) {
       const halt = this.halt || (this.halt = new AbortController());
       const stopped = () => new ApiError(M(this.term('err.network')), { kind: 'aborted' });
       if (halt.signal.aborted) throw stopped();
@@ -927,6 +927,7 @@
         const res = await (this.fetcher || (GB.host?.active ? GB.host.fetch : fetch))(url, { ...opts, signal: ctl.signal }); // en modo anfitrión (marco aislado) la red es del anfitrión; una fuente con su propio camino (Gerrit, por la app de escritorio) lo pone en `fetcher`
         let body = null;
         if (res.status !== 204 && res.status !== 304) {
+          if (bytes) return { res, body: new Uint8Array(await res.arrayBuffer()) };
           const text = await res.text(); // el cuerpo también entra en el tope de tiempo
           if (raw) return { res, body: text };
           try {
@@ -1850,6 +1851,35 @@
         url: f.status === 'removed' || !repoUrl ? null : blob(f.filename),
       }));
       return { files, truncated: /rel="next"/.test(headers?.get?.('Link') || '') };
+    }
+
+    /** ¿Se puede guardar este commit como parche (ítem 323)? Solo en GitHub (ver givesAhead) y no uno de fusión: GitHub da los
+        commits que trajo, uno tras otro, y no lo que cambió la fusión. */
+    givesPatch(sha) {
+      const c = this.data.commits.get(sha);
+      return (!this.host || this.host === 'github') && !!c && (c.parents || []).length < 2;
+    }
+
+    /** Un commit como el parche que entiende `git am`, con su autor, su fecha y su mensaje: una consulta, solo al pedirlo.
+        En bytes: un archivo que no está en UTF-8 se rompería al pasar por texto, y el parche ya no aplicaría. */
+    async commitPatch(sha) {
+      const headers = { Accept: 'application/vnd.github.patch' };
+      if (this.token) headers.Authorization = `Bearer ${this.token}`;
+      const { res, body } = await this.request(`${this.ep.api}${this.base}/commits/${encodeURIComponent(sha)}`, { headers, cache: 'no-store', bytes: true });
+      const text = () => new TextDecoder().decode(body?.subarray(0, 4096));
+      this.readRate(res);
+      this.cost++;
+      if (!res.ok) {
+        let said = null;
+        try {
+          said = JSON.parse(text()); // el error sí viene como JSON
+        } catch {
+          /* o como una página de error: queda su código */
+        }
+        throw this.toError(res, said);
+      }
+      if (!/^From [0-9a-f]{40,64} /.test(text())) throw new ApiError(M(this.term('err.network')), { kind: 'network' });
+      return body;
     }
 
     /** ¿Se puede contar esta rama frente a la de por defecto (ítem 260)? Solo en GitHub y con las dos ya cargadas: las fuentes

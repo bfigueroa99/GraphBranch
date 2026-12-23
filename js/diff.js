@@ -614,6 +614,7 @@
 
     function renderCommit(c) {
       const t = opts.text;
+      const focused = ui.commit.contains(document.activeElement) ? document.activeElement : null;
       ui.commit.replaceChildren();
       const head = mk('div', 'df-who');
       head.innerHTML = opts.avatar(c.author);
@@ -639,6 +640,34 @@
       ui.commit.append(head, title);
       if (rest) ui.commit.append(mk('p', 'df-body-msg', rest));
       ui.commit.append(meta);
+      if (opts.canPatch?.(c.sha)) ui.commit.append(patchRow(c.sha));
+      // el control con el foco se rehízo: pasa al del commit nuevo o al título, y las teclas siguen sirviendo
+      if (focused) (focused.matches('.df-patch') ? ui.commit.querySelector('.df-patch') || $('h2') : $('h2'))?.focus({ preventScroll: true });
+    }
+
+    /** «Guardar como parche» (ítem 323), con lo que pasó dicho al lado. */
+    function patchRow(sha) {
+      const row = mk('div', 'df-patchrow');
+      const b = mk('button', 'btn btn-ghost df-patch', opts.text('diff.patch'));
+      b.type = 'button';
+      b.title = opts.text('diff.patchHelp');
+      const out = mk('span', 'df-patchout');
+      out.setAttribute('role', 'status');
+      b.addEventListener('click', async () => {
+        if (b.getAttribute('aria-busy') === 'true') return;
+        b.setAttribute('aria-busy', 'true');
+        out.textContent = '';
+        try {
+          await opts.onPatch(sha);
+          out.textContent = opts.text('diff.patchDone');
+        } catch (e) {
+          out.textContent = opts.errText(e);
+        } finally {
+          b.removeAttribute('aria-busy');
+        }
+      });
+      row.append(b, out);
+      return row;
     }
 
     const LINE_CLS = { '+': ' dl-add', '-': ' dl-del', '\\': ' dl-note', ' ': '' };

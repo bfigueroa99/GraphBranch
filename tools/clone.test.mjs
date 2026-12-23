@@ -28,6 +28,7 @@ const run = (file) => vm.runInContext(readFileSync(join(root, 'js', file), 'utf8
 run('util.js');
 run('diff.js');
 vm.runInContext('GB.i18n = { msg: (k, p) => ({ key: k, params: p }), t: (k) => k, text: (m) => (m && m.key) || String(m ?? ""), fmtNum: String };', ctx);
+run('sources/github-parse.js');
 run('sources/github.js');
 for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHubSource/.test(readFileSync(join(root, 'js', 'sources', f), 'utf8'))) run('sources/' + f);
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR

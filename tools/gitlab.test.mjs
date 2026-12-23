@@ -48,6 +48,7 @@ function load(gl) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/gitlab.js'), ctx, { filename: 'sources/gitlab.js' });
   vm.runInContext(code('health.js'), ctx, { filename: 'health.js' });

@@ -46,6 +46,7 @@ function load(cb) {
     ctx,
   );
   vm.runInContext(code('project.js'), ctx, { filename: 'project.js' });
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/codeberg.js'), ctx, { filename: 'sources/codeberg.js' });
   return ctx.GB;

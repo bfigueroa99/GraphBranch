@@ -7587,3 +7587,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1321 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 463, mantenimiento · Rendimiento: auditoría (sin pendientes de Rendimiento)
+
+### 2026-12-23 · Iteración 463 · Mantenimiento · Rendimiento
+
+- **Arreglo: la caché de archivos de las galaxias tiene tope por cuántos archivos guarda**. Guardaba hasta 300 listas sin mirar su tamaño: en un repo de decenas de miles de archivos, un árbol entero más con cada push a la principal. Se sueltan las más viejas por la suma de archivos.
+- **Reproducción:** `node --test tools/rendimiento.test.mjs` sin el cambio → «las listas de archivos de las galaxias se sueltan por cuántos archivos traen» falla.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "cache memory limit" → descartada: bfigueroa99/skillsf99@content-hash-cache-pattern (es de guardar resultados por su contenido)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `performance-optimization` (un caché sin tope es memoria que crece; queda dicho qué lo limita y qué se suelta); se saltó `accessibility-engineering` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 BAJO (lo que falla no contaba para el tope, y la última lista de cada rama no se soltaba), corregido · verificación=—
+- Hoja de ruta: entran los ítems 339 a 366, otras entregas de ítems ya hechos, que esta tanda de 50 iteraciones (pedido de Benjamin, 2026-12-23) ya tiene construidas; pasan de 15 para que otra sesión no las repita.
+- Reclamo: loop/463, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1322 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 464, expansión: ítem 366 (La rama remota que sigue cada rama local, Datos)

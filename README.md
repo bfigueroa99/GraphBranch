@@ -600,6 +600,8 @@ js/util.js            utilidades compartidas
 js/jira.js            claves de Jira: las encuentra en mensajes, títulos y ramas y las enlaza al sitio de Jira de cada repo
 js/host.js            el puente con el anfitrión (?host=1): los pedidos a GitHub, los enlaces y el tema por postMessage
 js/sources/github.js  datos en vivo desde la API de GitHub (modos GraphQL, lista y eventos)
+js/sources/github-parse.js
+                      lo que contesta GitHub a cada consulta de la salud, pasado a datos (sin red)
 js/sources/gitlab.js  datos en vivo desde gitlab.com (proyectos públicos): hereda el ciclo de github.js
 js/sources/codeberg.js datos en vivo desde codeberg.org (API de Forgejo, repos públicos): hereda el ciclo de github.js
 js/sources/azure.js    datos en vivo desde dev.azure.com (API REST 7.1 de Azure Repos, proyectos públicos y, con token, privados; con sus tags): hereda el ciclo de github.js; la lista de commits no trae los padres, así que pide cada commit nuevo suelto

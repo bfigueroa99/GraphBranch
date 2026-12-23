@@ -475,28 +475,10 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 4. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
-5. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
-    que ya tiene su prueba. Reproducción: `wc -l js/sources/github.js`.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 463 · Mantenimiento · Rendimiento
-
-- **Arreglo: la caché de archivos de las galaxias tiene tope por cuántos archivos guarda**. Guardaba hasta 300 listas sin mirar su tamaño: en un repo de decenas de miles de archivos, un árbol entero más con cada push a la principal. Se sueltan las más viejas por la suma de archivos.
-- **Reproducción:** `node --test tools/rendimiento.test.mjs` sin el cambio → «las listas de archivos de las galaxias se sueltan por cuántos archivos traen» falla.
-- **Hallazgos:** 1 nuevo, arreglado.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "cache memory limit" → descartada: bfigueroa99/skillsf99@content-hash-cache-pattern (es de guardar resultados por su contenido)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `performance-optimization` (un caché sin tope es memoria que crece; queda dicho qué lo limita y qué se suelta); se saltó `accessibility-engineering` (se leyó; en esta tanda se usa en la iteración donde calza)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 BAJO (lo que falla no contaba para el tope, y la última lista de cada rama no se soltaba), corregido · verificación=—
-- Hoja de ruta: entran los ítems 339 a 366, otras entregas de ítems ya hechos, que esta tanda de 50 iteraciones (pedido de Benjamin, 2026-12-23) ya tiene construidas; pasan de 15 para que otra sesión no las repita.
-- Reclamo: loop/463, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1322 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 464, expansión: ítem 366 (La rama remota que sigue cada rama local, Datos)
 
 ### 2026-12-23 · Iteración 464 · Expansión · Datos
 
@@ -603,3 +585,18 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1338 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 471, mantenimiento · Deuda: pendiente 1 (Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de …)
+
+### 2026-12-23 · Iteración 471 · Mantenimiento · Deuda
+
+- **Arreglo: la lectura de lo que contesta GitHub a la salud, en su propio archivo** (pendiente 5). `js/sources/github-parse.js` pasa a datos lo que contesta cada consulta, sin red ni estado. `github.js` queda con unas 400 líneas menos y el mismo comportamiento.
+- **Reproducción:** `wc -l js/sources/github.js` → 3.633 líneas; después, 3.221.
+- **Hallazgos:** 0 nuevos.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "split large module" → descartada: bfigueroa99/skillsf99@module-regression (es de módulos de otro lenguaje)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `codebase-design` (la prueba de borrarlo: sin el módulo, su lectura volvería a mezclarse con la red; por eso se gana su lugar); se saltó `code-simplification` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Reclamo: loop/471, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1339 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 472, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

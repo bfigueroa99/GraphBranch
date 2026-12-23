@@ -75,6 +75,7 @@ function load() {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/local.js'), ctx, { filename: 'sources/local.js' });
   return { GB: ctx.GB, ctx, emit: (id) => listeners.forEach((fn) => fn(id)), calls };

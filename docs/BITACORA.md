@@ -7875,3 +7875,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1365 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 482, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 482 · Expansión · Datos
+
+- **Capacidad nueva: quién tocó un archivo y el filtro por ruta en Azure DevOps** (ítem 342 de la hoja de ruta). Los botones ya salían y siempre fallaban; ahora listan los commits que cambiaron el archivo.
+- **Pruebas que fallan sin la capacidad:** una de `tools/azure.test.mjs`.
+- README: la función.
+- QA: con la API simulada. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "azure devops integration" → descartada: bfigueroa99/skillsf99@jira-integration (es de otro servicio)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `tech-debt` (la misma falla en cuatro fuentes era una deuda: se pagó en todas y no solo en la primera); se saltó `i18n-sync` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 342, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/482, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1366 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 483, mantenimiento · Seguridad: pendiente 2 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

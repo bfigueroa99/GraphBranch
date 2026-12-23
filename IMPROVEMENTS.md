@@ -665,5 +665,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=con la del ítem 272, 8 hallazgos (7 arreglados, 1 dicho: la cuota sin token), de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (un repo con los issues desactivados responde 410; «C++» se leía «++C» en árabe) y 6 LOW · verificación=—
 - Reclamo: loop/382, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1165 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 383, mantenimiento · Seguridad: pendiente 6 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

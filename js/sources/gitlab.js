@@ -45,6 +45,7 @@
   };
   const POLL_MS = 15000; // entre ciclos
   const PULLS_MS = 30000; // entre consultas de MRs
+  const MARKS_MS = 15 * 60000; // entre consultas de tags
   const EVENTS_MS = 60000; // entre consultas del feed de eventos
   const FULL_MS = 3 * 60000; // entre listados enteros de ramas, con más de 100
   const MAX_PAGES = 10; // ramas listadas como mucho: 1.000, las actualizadas más recientemente
@@ -100,9 +101,9 @@
   class GitLabSource extends GB.GitHubSource {
     /** `path`: grupo(s) y proyecto, como en su URL (`gitlab-org/gitlab-runner`, `grupo/sub/proyecto`).
         `token`: el de GitLab. No va en `this.token`, que es el de GitHub y decide cosas de GitHub. */
-    constructor({ path, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false }) {
+    constructor({ path, token = '', depth = 40, filter = '', pins = [], webUrl = '', avatars = false, marks = true }) {
       const cut = path.lastIndexOf('/');
-      super({ owner: path.slice(0, cut), name: path.slice(cut + 1), token: '', depth, filter, pins });
+      super({ owner: path.slice(0, cut), name: path.slice(cut + 1), token: '', depth, filter, pins, marks });
       this.host = 'gitlab';
       this.ep = endpoints(webUrl) || endpoints(''); // una dirección que no sea https no se usa: queda gitlab.com
       this.path = path;
@@ -178,7 +179,7 @@
     }
 
     due(name) {
-      const period = { pulls: PULLS_MS, events: EVENTS_MS }[name];
+      const period = { pulls: PULLS_MS, events: EVENTS_MS, marks: MARKS_MS }[name];
       return !!period && Date.now() - (this.lastPoll[name] || 0) >= period - 500;
     }
 
@@ -202,6 +203,7 @@
       await this.syncBranchList(acts, quiet);
       if (initial || this.due('pulls')) await this.syncPulls(acts, initial);
       if (initial || this.due('events')) await this.syncGitlabEvents(acts, initial);
+      if (this.marks && (initial || this.due('marks'))) await this.syncMarks();
       const before = this.cost;
       await this.fillBacklog(deadline);
       this.bulkCost += this.cost - before;
@@ -522,6 +524,11 @@
     stillConflicts(n, base) {
       const p = this.data.pulls?.get(n);
       return !!p?.conflict && p.base === base;
+    }
+
+    /** Los tags del proyecto (ítem 348), los 100 de cambio más reciente: el commit de uno anotado viene ya resuelto. */
+    syncMarks() {
+      return this.readTags(`${this.base}/repository/tags?per_page=100`, (d) => (Array.isArray(d) ? d.map((t) => [t?.name, t?.commit?.id]) : null), 100);
     }
 
     async syncPulls(acts, initial) {

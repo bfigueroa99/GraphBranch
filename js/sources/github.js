@@ -694,6 +694,29 @@
       }
     }
 
+    /** Los tags (nombre -> commit) de una fuente que no es GitHub: una consulta, la de `path`. `read` saca de la respuesta su lista, de
+        `[nombre, sha del commit]`; con `max` o más, puede haber otros. Si falla (sin permisos, un repo vacío) quedan los de antes y
+        el grafo sigue; la cuota agotada o la red caída cortan el ciclo. */
+    async readTags(path, read, max) {
+      const before = this.lastPoll.marks;
+      this.lastPoll.marks = Date.now();
+      let list;
+      try {
+        list = read((await this.api(path)).data);
+      } catch (err) {
+        // sin cuota o sin red tampoco se corta el ciclo, que ya anotó pushes: lo dirá la consulta que sigue, y los tags se piden de nuevo
+        if (!SOFT.has(err?.kind)) this.lastPoll.marks = before;
+      }
+      if (!Array.isArray(list)) return;
+      const byCommit = new Map();
+      for (const [name, sha] of list) {
+        if (typeof name !== 'string' || !name || typeof sha !== 'string' || !sha) continue;
+        (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(name);
+      }
+      this.data.tags = byCommit;
+      this.data.tagsMore = list.length >= max;
+    }
+
     /** Forks con actividad reciente: una consulta, solo cuando el panel de salud los pide (y no más de una cada 15
         minutos). Si falla, la lista queda como estaba, `data.forksFailed` lo dice (la salud no lo confunde con un repo sin
         forks) y se vuelve a pedir al abrir el panel otra vez; la cuota agotada o la red caída, además, se lanzan. Solo de

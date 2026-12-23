@@ -1314,6 +1314,7 @@ GB.i18n.define('en', {
   'tip.sigNone': 'Not signed',
   'tip.sigBad': 'Unverified signature ({reason})',
   'pr.size': 'Size: {size}',
+  'pr.closes': 'Closes: {list}',
   'pr.queue': 'In the merge queue: position {pos}',
   'pr.queueState.QUEUED': 'queued',
   'pr.queueState.AWAITING_CHECKS': 'waiting for checks',

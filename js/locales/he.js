@@ -1365,6 +1365,7 @@ GB.i18n.define('he', {
   'tip.sigNone': 'לא חתום',
   'tip.sigBad': 'חתימה לא מאומתת ({reason})',
   'pr.size': 'גודל: {size}',
+  'pr.closes': 'סוגר: {list}',
   'pr.queue': 'בתור ה-merge: מקום {pos}',
   'pr.queueState.QUEUED': 'בתור',
   'pr.queueState.AWAITING_CHECKS': 'ממתין לבדיקות',

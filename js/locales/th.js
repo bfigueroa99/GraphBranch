@@ -1309,6 +1309,7 @@ GB.i18n.define('th', {
   'tip.sigNone': 'ไม่ได้ลงลายเซ็น',
   'tip.sigBad': 'ลายเซ็นที่ยังไม่ยืนยัน ({reason})',
   'pr.size': 'ขนาด: {size}',
+  'pr.closes': 'ปิด: {list}',
   'pr.queue': 'ในคิว merge: ลำดับที่ {pos}',
   'pr.queueState.QUEUED': 'อยู่ในคิว',
   'pr.queueState.AWAITING_CHECKS': 'รอการตรวจสอบ',

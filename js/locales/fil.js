@@ -1309,6 +1309,7 @@ GB.i18n.define('fil', {
   'tip.sigNone': 'Walang lagda',
   'tip.sigBad': 'Hindi beripikadong lagda ({reason})',
   'pr.size': 'Laki: {size}',
+  'pr.closes': 'Isinasara: {list}',
   'pr.queue': 'Nasa merge queue: puwesto {pos}',
   'pr.queueState.QUEUED': 'nakapila',
   'pr.queueState.AWAITING_CHECKS': 'naghihintay ng mga check',

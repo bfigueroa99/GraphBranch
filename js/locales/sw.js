@@ -1308,6 +1308,7 @@ GB.i18n.define('sw', {
   'tip.sigNone': 'Haina sahihi',
   'tip.sigBad': 'Sahihi isiyothibitishwa ({reason})',
   'pr.size': 'Ukubwa: {size}',
+  'pr.closes': 'Inafunga: {list}',
   'pr.queue': 'Kwenye foleni ya kuunganisha: nafasi {pos}',
   'pr.queueState.QUEUED': 'kwenye foleni',
   'pr.queueState.AWAITING_CHECKS': 'inasubiri ukaguzi',

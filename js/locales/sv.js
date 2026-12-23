@@ -1308,6 +1308,7 @@ GB.i18n.define('sv', {
   'tip.sigNone': 'Inte signerad',
   'tip.sigBad': 'Overifierad signatur ({reason})',
   'pr.size': 'Storlek: {size}',
+  'pr.closes': 'Stänger: {list}',
   'pr.queue': 'I merge-kön: plats {pos}',
   'pr.queueState.QUEUED': 'i kö',
   'pr.queueState.AWAITING_CHECKS': 'väntar på kontroller',

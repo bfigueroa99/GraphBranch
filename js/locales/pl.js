@@ -1319,6 +1319,7 @@ GB.i18n.define('pl', {
   'tip.sigNone': 'Bez podpisu',
   'tip.sigBad': 'Niezweryfikowany podpis ({reason})',
   'pr.size': 'Rozmiar: {size}',
+  'pr.closes': 'Zamyka: {list}',
   'pr.queue': 'W kolejce scalania: pozycja {pos}',
   'pr.queueState.QUEUED': 'w kolejce',
   'pr.queueState.AWAITING_CHECKS': 'czeka na sprawdzenia',

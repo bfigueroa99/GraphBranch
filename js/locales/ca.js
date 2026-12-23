@@ -1308,6 +1308,7 @@ GB.i18n.define('ca', {
   'tip.sigNone': 'Sense signatura',
   'tip.sigBad': 'Signatura sense verificar ({reason})',
   'pr.size': 'Mida: {size}',
+  'pr.closes': 'Tanca: {list}',
   'pr.queue': 'A la cua de fusió: posició {pos}',
   'pr.queueState.QUEUED': 'a la cua',
   'pr.queueState.AWAITING_CHECKS': 'esperant les comprovacions',

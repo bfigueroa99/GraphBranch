@@ -1309,6 +1309,7 @@ GB.i18n.define('de', {
   'tip.sigNone': 'Nicht signiert',
   'tip.sigBad': 'Nicht verifizierte Signatur ({reason})',
   'pr.size': 'Größe: {size}',
+  'pr.closes': 'Schließt: {list}',
   'pr.queue': 'In der Merge-Warteschlange: Position {pos}',
   'pr.queueState.QUEUED': 'eingereiht',
   'pr.queueState.AWAITING_CHECKS': 'wartet auf Checks',

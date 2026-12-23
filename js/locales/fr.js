@@ -1309,6 +1309,7 @@ GB.i18n.define('fr', {
   'tip.sigNone': 'Non signé',
   'tip.sigBad': 'Signature non vérifiée ({reason})',
   'pr.size': 'Taille: {size}',
+  'pr.closes': 'Ferme : {list}',
   'pr.queue': 'Dans la file de fusion : position {pos}',
   'pr.queueState.QUEUED': 'en file',
   'pr.queueState.AWAITING_CHECKS': 'en attente des vérifications',

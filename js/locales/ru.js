@@ -1324,6 +1324,7 @@ GB.i18n.define('ru', {
   'tip.sigNone': 'Без подписи',
   'tip.sigBad': 'Непроверенная подпись ({reason})',
   'pr.size': 'Размер: {size}',
+  'pr.closes': 'Закрывает: {list}',
   'pr.queue': 'В очереди слияния: позиция {pos}',
   'pr.queueState.QUEUED': 'в очереди',
   'pr.queueState.AWAITING_CHECKS': 'ждёт проверок',

@@ -2986,6 +2986,54 @@ test('los conflictos de un PR (ítem 268): llegan en la consulta de PRs de siemp
   assert.deepEqual(conflicts(), [8, 9], 'resueltos, se va la marca');
 });
 
+test('qué issues cierra un PR (ítem 283): en la consulta de PRs, cada minuto y no en cada ciclo, con el enlace armado y los de otro repo con su nombre', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const issue = (number, nameWithOwner = 'O/r', title = `Issue\n ${number}`) => ({ number, title, url: 'https://evil.example/x', repository: { nameWithOwner } });
+  let conn = { totalCount: 5, nodes: [issue(12), { ...issue(3), state: 'CLOSED' }, issue(7, 'otra/lib'), issue('x'), issue(9, '../x'), null] };
+  fakeGraphQL(gh, { main: 'SUCCESS', pr: 'SUCCESS', get prNode() { return { closingIssuesReferences: conn }; } });
+  const sent = gqlSent(gh);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  const asked = () => sent.filter((q) => /pullRequests\(states: OPEN[\s\S]*closingIssuesReferences\(first: 3\)/.test(q)).length;
+  assert.equal(asked(), 1);
+  const closes = () => plain(src.data.pulls.get(7).closes);
+  assert.deepEqual(closes(), { total: 5, list: [{ number: 12, title: 'Issue 12', repo: '', url: 'https://github.com/O/r/issues/12' }, { number: 7, title: 'Issue 7', repo: 'otra/lib', url: 'https://github.com/otra/lib/issues/7' }] });
+  assert.equal(GB.U.prClosesText(GB.U.prCloses(src.data.pulls.get(7).closes)), '\u2066#12, otra/lib#7, +3\u2069');
+  conn = null; // sin permiso de issues, GitHub da null
+  await src.cycle();
+  assert.equal(asked(), 1, 'en el ciclo siguiente no gasta cuota otra vez');
+  assert.equal(closes().total, 5, 'y vale lo último que dijo');
+  src.lastPoll.closes = 0;
+  await src.cycle();
+  assert.equal(asked(), 2);
+  assert.equal(closes(), null);
+  assert.equal(GB.U.prCloses({ list: [{ number: '<b>' }], total: 1 }), null, 'un dato roto no se muestra');
+});
+
+test('qué issues cierra un PR (ítem 283): un GitHub Enterprise sin ese campo ni la cola de fusión sigue con los dos fuera', async () => {
+  const gh = fakeGitHub();
+  gh.base = GHE;
+  gh.push('main', 'a1');
+  fakeGraphQL(gh, { main: 'SUCCESS', pr: 'SUCCESS' });
+  const fetch = gh.fetch;
+  gh.fetch = (url, opts = {}) => {
+    const field = url.endsWith('/graphql') && ['mergeQueueEntry', 'closingIssuesReferences'].find((f) => JSON.parse(opts.body).query.includes(f));
+    if (!field) return fetch(url, opts);
+    const body = JSON.stringify({ errors: [{ message: `Field '${field}' doesn't exist on type 'PullRequest'` }] });
+    return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) });
+  };
+  const sent = gqlSent(gh);
+  const { src, errors } = connect(gh, 'tok', GHE);
+  await src.cycle();
+  assert.equal(src.mode, 'graphql');
+  assert.deepEqual(errors, []);
+  assert.equal(src.data.pulls.get(7).ci, 'success', 'los PRs llegan igual');
+  src.lastPoll.closes = 0;
+  await src.cycle();
+  assert.equal(sent.filter((q) => q.includes('closingIssuesReferences')).length, 2, 'se pidió con la cola y sin ella, y no se vuelve a pedir');
+});
+
 test('la cola de fusión: con token, la consulta de PRs de siempre trae el lugar, el estado y el tiempo estimado de los que están en ella', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

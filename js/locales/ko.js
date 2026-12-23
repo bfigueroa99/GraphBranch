@@ -1308,6 +1308,7 @@ GB.i18n.define('ko', {
   'tip.sigNone': '서명 없음',
   'tip.sigBad': '검증되지 않은 서명({reason})',
   'pr.size': '크기: {size}',
+  'pr.closes': '닫는 이슈: {list}',
   'pr.queue': '머지 큐: {pos}번째',
   'pr.queueState.QUEUED': '대기 중',
   'pr.queueState.AWAITING_CHECKS': '검사 대기 중',

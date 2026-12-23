@@ -1308,6 +1308,7 @@ GB.i18n.define('bg', {
   'tip.sigNone': 'Без подпис',
   'tip.sigBad': 'Непроверен подпис ({reason})',
   'pr.size': 'Размер: {size}',
+  'pr.closes': 'Затваря: {list}',
   'pr.queue': 'В опашката за сливане: позиция {pos}',
   'pr.queueState.QUEUED': 'на опашка',
   'pr.queueState.AWAITING_CHECKS': 'чака проверките',

@@ -1308,6 +1308,7 @@ GB.i18n.define('zh-Hans', {
   'tip.sigNone': '未签名',
   'tip.sigBad': '签名未验证（{reason}）',
   'pr.size': '大小：{size}',
+  'pr.closes': '将关闭：{list}',
   'pr.queue': '在合并队列中：第 {pos} 位',
   'pr.queueState.QUEUED': '排队中',
   'pr.queueState.AWAITING_CHECKS': '等待检查',

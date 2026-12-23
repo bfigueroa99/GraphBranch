@@ -668,5 +668,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=con la del ítem 271, en la iteración 382 (8 hallazgos, 7 arreglados, 1 dicho; 0 CRITICAL y 0 HIGH), de un revisor en subagente en los dos ejes · verificación=—
 - Reclamo: loop/384, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1170 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 385, expansión: ítem 274 (Los commits en CSV, Salidas)

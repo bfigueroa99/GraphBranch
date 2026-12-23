@@ -7420,3 +7420,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1301 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 452, expansión: ítem 312 (Traer el PR de un fork a tu equipo, Público)
+
+### 2026-12-23 · Iteración 452 · Expansión · Público
+
+- **Capacidad nueva: traer el PR de un fork** (ítem 312 de la hoja de ruta). La salud lista los PRs abiertos que vienen de un fork, los más nuevos primero, y elegir uno copia el `git fetch` de su referencia y el `git switch`. La entrega decía «la ficha de un PR de un fork», pero esos PR no se dibujan y no tienen ficha. Sin consultas nuevas; el texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/clone.test.mjs`, una de `tools/health.test.mjs` y un paso del smoke (un repo con un PR de un fork, con un título hostil).
+- **La puerta encontró una falla que ya estaba (desde la 302):** con `?health=1` y una red lenta, el panel se abría con una sola rama cargada y no se rehacía cuando llegaban las demás, así que faltaban ramas hasta cerrarlo y abrirlo. Ahora `renderHealth` recuerda si quedaban ramas por cargar y se rehace con cada tanda. El paso del smoke de las ramas fusionadas retrasa ahora las historias: sin el arreglo falla siempre (antes, a veces: también en la puerta de la 409).
+- README: la función, Pruebas, Límites y Estructura.
+- QA: la referencia de GitLab se comprobó contra un repo público y la de GitHub en su documentación; la de Codeberg y Forgejo no se pudo comprobar desde aquí (la red no deja llegar). Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "checkout fork pull request" → descartada: bfigueroa99/skillsf99@git-workflow (cómo ramificar en equipo; aquí hacía falta la referencia de cada servicio)
+- Guías: ninguna: sigue el molde de `switchTo` y de las filas de la salud; de turno, de skillsf99, `security-review` (lo que llega de un fork al panel: el título y el autor van escapados, el número entra al comando solo si es un entero y la referencia es fija; sin hallazgos)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 451: 1 MEDIUM (el comando fallaba la segunda vez si el PR avanzaba) y 7 LOW, arreglados salvo que la ayuda no explica qué es `origin`, que está en Límites · verificación=—
+- Reclamo: loop/452, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1302 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «con las notificaciones encendidas y la ventana oculta, el ícono lleva…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 453, expansión: ítem 316 (Los releases de los repos seguidos en un lector de noticias, Salidas)

@@ -122,6 +122,7 @@ function fakeGitLab(web = 'https://gitlab.com') {
       gl.groupQuery = q.toString();
       return { body: gl.groups[g] };
     }
+    if (p === PROJECT + '/repository/tags') return { body: [] };
     if (p === PROJECT + '/repository/branches') {
       const all = [...gl.branches]
         .sort((a, b) => gl.updated.get(b[0]) - gl.updated.get(a[0]))
@@ -1157,4 +1158,34 @@ test('por delante y por detrás en GitLab (ítem 343): los commits de cada lado,
   anon.override = (path) => (path.includes('/repository/compare?') ? { body: { commits: Array.from({ length: path.includes(`to=${f}`) ? 2 : 140 }, (_, i) => ({ id: `y${i}` })) } } : null);
   assert.deepEqual(JSON.parse(JSON.stringify(await sin.aheadBehind('feature'))), { base: 'main', ahead: 2, behind: 100, cap: 100 });
   assert.ok(!anon.calls.some((c) => c.includes('/repository/commits?')));
+});
+
+test('los tags de un proyecto de GitLab (ítem 348): sobre su commit, una consulta cada 15 minutos, y sin ellos el grafo sigue', async () => {
+  const gl = project();
+  let reply = { body: [{ name: 'v1.0', target: 'objeto', commit: { id: 'm1' } }, { name: 'v2.0', commit: { id: 'm3' } }, { name: 'v2.0-rc', commit: { id: 'm3' } }, { name: 'roto', commit: null }] };
+  gl.override = (path) => (path.includes('/repository/tags') ? reply : null);
+  const { src } = connect(gl);
+  await src.cycle();
+  const plain = () => JSON.parse(JSON.stringify([...src.data.tags]));
+  const asked = () => gl.calls.filter((c) => c.includes('/repository/tags')).length;
+  assert.deepEqual(plain(), [['m1', ['v1.0']], ['m3', ['v2.0', 'v2.0-rc']]]);
+  assert.equal(src.data.tagsMore, false);
+  await src.cycle();
+  assert.equal(asked(), 1, 'no vuelve a pedirlos antes de 15 minutos');
+  reply = { status: 403, body: { message: 'no' } };
+  src.lastPoll.marks = 0;
+  await src.cycle();
+  assert.deepEqual([asked(), plain().length], [2, 2], 'si falla, quedan los de antes');
+  // sin cuota: el push de ese ciclo sale igual, y los tags se piden en el siguiente
+  reply = { status: 429, body: { message: 'despacio' } };
+  src.lastPoll.marks = 0;
+  gl.push('main', 'm4', 'm3');
+  const news = [];
+  src.on('update', (u) => news.push(...u.activities));
+  await src.cycle();
+  assert.ok(news.some((x) => x.kind === 'push'), 'el push no se pierde');
+  assert.equal(src.lastPoll.marks, 0);
+  const off = connect(gl, { marks: false });
+  await off.src.cycle();
+  assert.equal(asked(), 3, 'apagados en Ajustes no se piden');
 });

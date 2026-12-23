@@ -5236,6 +5236,7 @@ function fakeGitLab() {
       const old = reach(from);
       return { body: { commit: commits.get(to), commits: [...reach(to)].filter((s) => !old.has(s)).map((s) => commits.get(s)), diffs: [], compare_timeout: false } };
     }
+    if (rest === '/repository/tags') return { body: [{ name: 'v1.0-gitlab', commit: { id: branches.get('main') } }] };
     if (rest === '/repository/merge_base') return { body: { id: resolve(q.getAll('refs[]')[0]) } };
     if (rest === '/issues') return { body: [{ iid: 9, title: 'Modo oscuro', upvotes: 12, created_at: '2026-01-01T00:00:00Z' }] }; // al abrir la salud: los issues con más 👍 (ítem 315)
     if (rest === '/languages') return { body: { TypeScript: 74.9, Vue: 15.09 } }; // porcentajes de los que más pesan: el resto no lo nombra

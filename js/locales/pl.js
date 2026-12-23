@@ -1137,6 +1137,8 @@ GB.i18n.define('pl', {
   'constellation.csvDone': 'Zapisane repozytoria ({n}): {file}',
   'constellation.opml': 'Wydania dla czytnika wiadomości (.opml)',
   'constellation.opmlLeft': 'Pominięto {n}: prywatne, niewczytane albo z serwisu bez tego kanału.',
+  'constellation.more': 'Wczytaj więcej repozytoriów {owner}',
+  'constellation.moreDone': 'Dodane repozytoria z {owner}: {n}',
   'all.tab': 'Wszystkie',
   'all.tabTitle': 'Zobacz wszystkie obserwowane repozytoria naraz, bez przełączania kart',
   'all.tabLabel': 'Wszystkie repozytoria ({n})',

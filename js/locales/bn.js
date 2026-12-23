@@ -1126,6 +1126,8 @@ GB.i18n.define('bn', {
   'constellation.csvDone': 'সংরক্ষিত রিপোজিটরি ({n}): {file}',
   'constellation.opml': 'নিউজ রিডারের জন্য রিলিজ (.opml)',
   'constellation.opmlLeft': '{n}টি বাদ পড়েছে: ব্যক্তিগত, লোড হয়নি, বা যে সেবায় এই ফিড নেই।',
+  'constellation.more': '{owner}-এর আরও রিপোজিটরি আনুন',
+  'constellation.moreDone': '{owner} থেকে যোগ হওয়া রিপোজিটরি: {n}',
   'all.tab': 'সব',
   'all.tabTitle': 'ট্যাব না বদলে সব অনুসরণ করা রিপোজিটরি একসাথে দেখুন',
   'all.tabLabel': 'সব রিপোজিটরি ({n})',

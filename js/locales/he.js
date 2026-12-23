@@ -1183,6 +1183,8 @@ GB.i18n.define('he', {
   'constellation.csvDone': 'מאגרים שנשמרו ({n}): {file}',
   'constellation.opml': 'הגרסאות לקורא חדשות (⁦.opml⁩)',
   'constellation.opmlLeft': 'נשארו בחוץ {n}: פרטיים, לא נטענו או משירות בלי ההזנה הזאת.',
+  'constellation.more': 'טעינת מאגרים נוספים של {owner}',
+  'constellation.moreDone': 'מאגרים שנוספו מ-{owner}: {n}',
   'all.tab': 'הכול',
   'all.tabTitle': 'הצגת כל המאגרים במעקב יחד, בלי לעבור בין לשוניות',
   'all.tabLabel': 'הכול: מאגרים במעקב ({n})',

@@ -1134,6 +1134,8 @@ GB.i18n.define('ro', {
   'constellation.csvDone': 'Depozite salvate ({n}): {file}',
   'constellation.opml': 'Lansările pentru un cititor de știri (.opml)',
   'constellation.opmlLeft': 'Au rămas pe dinafară {n}: private, neîncărcate sau de la un serviciu fără acest flux.',
+  'constellation.more': 'Încarcă mai multe depozite de la {owner}',
+  'constellation.moreDone': 'Depozite adăugate de la {owner}: {n}',
   'all.tab': 'Toate',
   'all.tabTitle': 'Vezi toate depozitele urmărite deodată, fără să schimbi fila',
   'all.tabLabel': 'Toate depozitele ({n})',

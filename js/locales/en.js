@@ -1132,6 +1132,8 @@ GB.i18n.define('en', {
   'constellation.csvDone': 'Repositories saved ({n}): {file}',
   'constellation.opml': 'Releases for a news reader (.opml)',
   'constellation.opmlLeft': 'Left out: {n}, because they are private, not loaded or from a service without this feed.',
+  'constellation.more': 'Load more repositories from {owner}',
+  'constellation.moreDone': 'Repositories added from {owner}: {n}',
   'all.tab': 'All',
   'all.tabTitle': 'See every followed repository at once, without switching tabs',
   'all.tabLabel': 'All repositories ({n})',

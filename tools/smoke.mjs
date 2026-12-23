@@ -2575,6 +2575,7 @@ const lowContrast = (page) =>
 function fakeGitHub() {
   const repos = new Map();
   const orgs = new Set(); // los dueños que son organizaciones (los demás, usuarios)
+  let orgPage = 100; // cuántos repos trae cada página de la lista de un dueño (`orgPage(n)` la achica, para que haya dos)
   let viewer = null; // el usuario del token (/user), para «Mis repos»: sin él, /user responde 401
   const t0 = Date.now(); // la fecha de los pushes en las listas: la misma en cada consulta, así dos listas se comparan («Mis repos»)
   let quedan = 4900;
@@ -2624,7 +2625,10 @@ function fakeGitHub() {
       // como GitHub: la de un usuario trae solo sus públicos, aunque haya token; la de una organización, también los privados
       const [, kind, who] = own;
       const found = kind === 'orgs' ? orgs.has(who) : !orgs.has(who) && listed(who, true).length > 0;
-      return found ? { body: listed(who, kind === 'orgs') } : { status: 404, body: { message: 'Not Found' } };
+      const all = found ? listed(who, kind === 'orgs') : [];
+      const at = Number(q.get('page') || 1);
+      const next = all.length > at * orgPage ? { headers: { Link: `<https://api.github.com/organizations/1/repos?page=${at + 1}>; rel="next"` } } : {};
+      return found ? { body: all.slice((at - 1) * orgPage, at * orgPage), ...next } : { status: 404, body: { message: 'Not Found' } };
     }
     // «Mis repos»: quién es el token, sus organizaciones y los repos a los que llega (affiliation=owner o organization_member)
     if (/^\/user(\/orgs|\/repos)?$/.test(path) && !viewer) return { status: 401, body: { message: 'Requires authentication' } };
@@ -2697,6 +2701,8 @@ function fakeGitHub() {
     writes,
     repo,
     org: (name) => orgs.add(name),
+    orgPage: (n) => (orgPage = n),
+    repos: () => repos,
     me: (login) => (viewer = login),
     repoEvent: (full, ev) => {
       if (!repoEvents.has(full)) repoEvents.set(full, []);
@@ -2710,7 +2716,7 @@ function fakeGitHub() {
       calls.push(u.pathname);
       const method = r.request().method();
       if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) writes.push(`${method} ${u.pathname}`);
-      const { status = 200, body } = route(u.pathname, u.searchParams);
+      const { status = 200, body, headers = {} } = route(u.pathname, u.searchParams);
       return r.fulfill({
         status,
         contentType: 'application/json',
@@ -2721,6 +2727,7 @@ function fakeGitHub() {
           'x-ratelimit-remaining': String(quedan),
           'x-ratelimit-reset': String(renueva),
           'x-ratelimit-resource': 'core',
+          ...headers,
         },
         body: JSON.stringify(body),
       });
@@ -4621,6 +4628,42 @@ if (seccion('Una organización o un usuario entero'))
     // se cierra otra vez: los pasos que siguen cuentan las pestañas de acme sin ella
     await page.locator('.rt', { hasText: 'acme/viejo' }).locator('.rt-close').click();
     await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 3, null, { timeout: T(5000) });
+  });
+
+  await step(page, 'una organización con más páginas de repos: el botón de la constelación trae la siguiente con una consulta y sus repos no se abren solos (ítem 221)', async () => {
+    const pages = () => gh.calls.filter((c) => c === '/orgs/acme/repos').length;
+    const urls = [];
+    const note = (r) => { if (r.url().includes('/orgs/acme/repos')) urls.push(new URL(r.url()).searchParams.get('page')); };
+    page.on('request', note);
+    gh.repo('acme/hondo');
+    gh.repo('acme/hondo').pushed = -1; // el de push más viejo: nunca estuvo en la primera página
+    gh.orgPage([...gh.repos().keys()].filter((k) => k.startsWith('acme/')).length - 1);
+    const n = pages();
+    for (let i = 0; pages() < n + 2 && i < 100; i++) await page.waitForTimeout(100); // la lista se renovó con las dos páginas
+    await clickMas(page, '#constellation-btn');
+    const more = page.locator('#constellation-more button');
+    await more.waitFor({ timeout: T(3000) });
+    if ((await more.innerText()).replace(/[\u2068\u2069]/g, '') !== 'Traer más repositorios de acme') throw new Error('el botón dice: ' + (await more.innerText()));
+    if (await page.$('#constellation .cs-gx[data-key="acme/hondo"]')) throw new Error('hondo salió sin pedir su página');
+    if (urls.some(Boolean)) throw new Error('se pidió otra página sola: ' + urls);
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#constellation .cs-gx[data-key="acme/hondo"][data-state="ghost"]', { timeout: T(5000) });
+    if (urls.filter(Boolean).join() !== '2') throw new Error('páginas pedidas: ' + JSON.stringify(urls));
+    const said = (await page.$eval('#constellation-more-out', (e) => e.textContent)).replace(/[\u2068\u2069]/g, '');
+    if (said !== 'Repositorios sumados de acme: 1') throw new Error('el aviso dice: ' + said);
+    const after = await page.evaluate(() => ({ hidden: document.querySelector('#constellation-more').hidden, foco: document.activeElement?.dataset.key }));
+    if (!after.hidden || after.foco !== 'acme/hondo') throw new Error('sin más páginas: ' + JSON.stringify(after));
+    if (gh.calls.some((c) => c.startsWith('/repos/acme/hondo'))) throw new Error('la galaxia tenue consultó su repo');
+    await page.keyboard.press('Escape');
+    gh.push('acme/hondo', 'main', 'vuelve a la primera página'); // la renovación lo ve arriba, y ya se había visto
+    const m = pages();
+    for (let i = 0; pages() < m + 2 && i < 100; i++) await page.waitForTimeout(100);
+    await page.waitForTimeout(300);
+    if ((await names()).includes('acme/hondo')) throw new Error(`la renovación abrió un repo de la segunda página: ${await names()}`);
+    page.off('request', note);
+    gh.repos().delete('acme/hondo'); // los pasos que siguen cuentan los repos de acme sin él
+    gh.orgPage(100);
   });
 
   await step(page, 'al cerrar el último repo de la organización deja de seguirse', async () => {

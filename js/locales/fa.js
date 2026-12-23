@@ -1169,6 +1169,8 @@ GB.i18n.define('fa', {
   'constellation.csvDone': 'مخزن‌های ذخیره‌شده ({n}): {file}',
   'constellation.opml': 'انتشارها برای خبرخوان (⁦.opml⁩)',
   'constellation.opmlLeft': '{n} مورد کنار ماند: خصوصی، بارنشده یا از سرویسی بدون این خوراک.',
+  'constellation.more': 'دریافت مخزن‌های بیشتر از {owner}',
+  'constellation.moreDone': 'مخزن‌های افزوده‌شده از {owner}: {n}',
   'all.tab': 'همه',
   'all.tabTitle': 'دیدن همهٔ مخزن‌های دنبال‌شده با هم، بدون عوض کردن زبانه',
   'all.tabLabel': 'همهٔ مخزن‌ها ({n})',

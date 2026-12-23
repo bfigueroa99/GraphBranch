@@ -14,6 +14,7 @@
   const PAD = 4; // margen del cuadro, en % del lado
   const ORDERS = ['activity', 'recent', 'prs', 'issues', 'stars', 'forks', 'new', 'release', 'name']; // los órdenes que no son el de las pestañas (el selector y ?order=)
   const PULLS_PAGE = 50; // las fuentes traen los PRs abiertos de a 50 (como js/textview.js)
+  const MIN_PX = 24; // lo que mide como mínimo una galaxia en pantalla (el objetivo táctil de WCAG 2.2)
   const ORG_MAX = 100; // los repos de una organización seguida que caben en la constelación: una página de su lista
 
   /** Los repos de las organizaciones (o usuarios) seguidas que no tienen pestaña, cada uno una galaxia tenue: `lists`
@@ -34,6 +35,23 @@
       }
     }
     return out;
+  }
+
+  /** Las páginas de una lista larga, de a ORG_MAX: `ghostItems` y `submissions` leen hasta ORG_MAX de cada una. */
+  function pagesOf(list) {
+    const out = [];
+    for (let i = 0; i < (list || []).length; i += ORG_MAX) out.push(list.slice(i, i + ORG_MAX));
+    return out;
+  }
+
+  /** Lo que se sabe de los repos de una organización al sumar `more` (una página nueva, o la primera renovada) a lo que
+      ya estaba, `list`: cada repo una vez, con lo que dice `more`, que es lo último que se pidió. Con `first`, `more` va
+      adelante (es la primera página, la de push más reciente); sin él, sus repos nuevos van al final. */
+  function mergeList(list, more, first = false) {
+    const byName = new Map(more.map((p) => [p.name, p]));
+    const old = list.map((p) => (first ? p : byName.get(p.name) || p));
+    const seen = new Set();
+    return (first ? [...more, ...old] : [...old, ...more]).filter((p) => !seen.has(p.name) && seen.add(p.name));
   }
 
   /** Las entregas de las tareas de GitHub Classroom seguidas: `lists` ({ tarea: [{ owner, name, pushedAt }] }, solo
@@ -97,16 +115,27 @@
       .map((it, idx) => ({ it, idx, r: radiusOf(it.commits, maxCommits) }))
       .sort((a, b) => (b.it.commits || 0) - (a.it.commits || 0) || a.idx - b.idx);
     const put = [];
+    const side = 2 * R_MAX + 0.3; // dos galaxias que se tocan están, como mucho, en casillas vecinas
+    const grid = new Map();
+    const cell = (p) => [Math.floor(p.x / side), Math.floor(p.y / side)];
     order.forEach((o, i) => {
       const a = i * GOLDEN;
       let d = i ? Math.sqrt(i) * R_MIN : 0;
       const at = (dist) => ({ x: Math.cos(a) * dist, y: Math.sin(a) * dist });
-      // se aleja del centro hasta que cabe sin tocar a las ya puestas (con un poco de aire); el punto se calcula una vez
-      // por paso, no una por galaxia ya puesta: con los repos de una organización son 120 y el cuadrático pesaba
-      const fits = (q) => !put.some((p) => Math.hypot(p.x - q.x, p.y - q.y) < p.r + o.r + 0.3);
+      // se aleja del centro hasta que cabe sin tocar a las ya puestas (con un poco de aire). Solo se miran las de las
+      // casillas vecinas: con los mil repos de una organización, comparar con todas tardaba 3 s cada vez que se dibuja
+      const fits = (q) => {
+        const [cx, cy] = cell(q);
+        for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) if (grid.get(`${x},${y}`)?.some((p) => Math.hypot(p.x - q.x, p.y - q.y) < p.r + o.r + 0.3)) return false;
+        return true;
+      };
       let q = at(d);
       while (!fits(q)) q = at((d += 0.1));
-      put.push({ key: o.it.key, ...q, r: o.r, idx: o.idx });
+      const p = { key: o.it.key, ...q, r: o.r, idx: o.idx };
+      put.push(p);
+      const k = cell(p).join();
+      if (grid.has(k)) grid.get(k).push(p);
+      else grid.set(k, [p]);
     });
     if (!put.length) return [];
     // todo cabe en el cuadro: una sola escala para posiciones y radios (así nada se toca)
@@ -359,6 +388,9 @@
       const at = dueAt(due);
       root.textContent = '';
       const spots = place(shown);
+      // con cientos de repos la galaxia más chica quedaba de menos de MIN_PX: el cuadro crece y su marco se desplaza
+      const smallest = Math.min(...spots.map((s) => s.r * 2));
+      root.style.setProperty('--cs-side', spots.length ? `${Math.ceil((MIN_PX * 100) / smallest)}px` : '0px');
       shown.forEach((it, i) => {
         const s = spots[i];
         const b = document.createElement('button');
@@ -419,5 +451,5 @@
     return { render, rows, setOrder, setFilter, setRecent, setDue };
   }
 
-  GB.constellation = { place, sortItems, describe, ghostItems, submissions, dueParam, dueAt, isLate, lateCount, ORG_MAX, openIssues, openPrs, starsOf, forksOf, newBranches, orderParam, filterParam, filterItems, isQuiet, QUIET_DAYS, recentParam, recentItems, radiusOf, hueOf, mount };
+  GB.constellation = { place, sortItems, describe, ghostItems, submissions, pagesOf, mergeList, dueParam, dueAt, isLate, lateCount, ORG_MAX, openIssues, openPrs, starsOf, forksOf, newBranches, orderParam, filterParam, filterItems, isQuiet, QUIET_DAYS, recentParam, recentItems, radiusOf, hueOf, mount };
 })(window.GB);

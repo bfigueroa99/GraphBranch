@@ -1225,6 +1225,8 @@ GB.i18n.define('ar', {
   'constellation.csvDone': 'المستودعات المحفوظة ({n}): {file}',
   'constellation.opml': 'الإصدارات لقارئ أخبار (⁦.opml⁩)',
   'constellation.opmlLeft': 'لم تُدرج {n}: خاصة أو لم تُحمّل أو من خدمة بلا هذه التغذية.',
+  'constellation.more': 'جلب المزيد من مستودعات {owner}',
+  'constellation.moreDone': 'مستودعات أضيفت من {owner}: {n}',
   'all.tab': 'الكل',
   'all.tabTitle': 'اعرض كل المستودعات المتابَعة معًا دون التنقل بين الألسنة',
   'all.tabLabel': 'الكل: المستودعات المتابَعة ({n})',

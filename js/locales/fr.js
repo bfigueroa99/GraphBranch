@@ -1127,6 +1127,8 @@ GB.i18n.define('fr', {
   'constellation.csvDone': 'Dépôts enregistrés ({n}) : {file}',
   'constellation.opml': 'Les releases pour un lecteur de flux (.opml)',
   'constellation.opmlLeft': 'Non inclus : {n}, privés, non chargés ou d\'un service sans ce flux.',
+  'constellation.more': 'Charger plus de dépôts de {owner}',
+  'constellation.moreDone': 'Dépôts ajoutés de {owner} : {n}',
   'all.tab': 'Tous',
   'all.tabTitle': 'Voir tous les dépôts suivis à la fois, sans changer d’onglet',
   'all.tabLabel': 'Tous les dépôts ({n})',

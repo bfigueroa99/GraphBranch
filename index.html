@@ -1041,7 +1041,11 @@
     </label>
     <p class="help" id="constellation-late" aria-live="polite" hidden></p>
     <p id="constellation-status" class="sr-only" role="status" aria-live="polite"></p>
-    <div id="constellation-body" class="cs-body" aria-describedby="constellation-help"></div>
+    <div class="cs-scroll">
+      <div id="constellation-body" class="cs-body" aria-describedby="constellation-help"></div>
+    </div>
+    <div class="sr-row" id="constellation-more" hidden></div>
+    <p class="help" id="constellation-more-out" role="status"></p>
     <div class="sr-row">
       <button type="button" class="btn btn-ghost" id="constellation-csv" data-i18n="constellation.csv">Save the repositories (.csv)</button>
       <button type="button" class="btn btn-ghost" id="constellation-opml" data-i18n="constellation.opml">Releases for a news reader (.opml)</button>

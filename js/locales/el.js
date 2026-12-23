@@ -1126,6 +1126,8 @@ GB.i18n.define('el', {
   'constellation.csvDone': 'Αποθηκευμένα αποθετήρια ({n}): {file}',
   'constellation.opml': 'Οι εκδόσεις για αναγνώστη ειδήσεων (.opml)',
   'constellation.opmlLeft': 'Έμειναν εκτός {n}: ιδιωτικά, μη φορτωμένα ή από υπηρεσία χωρίς αυτή τη ροή.',
+  'constellation.more': 'Φόρτωση περισσότερων αποθετηρίων του {owner}',
+  'constellation.moreDone': 'Αποθετήρια που προστέθηκαν από {owner}: {n}',
   'all.tab': 'Όλα',
   'all.tabTitle': 'Δείτε όλα τα αποθετήρια που ακολουθείτε μαζί, χωρίς αλλαγή καρτέλας',
   'all.tabLabel': 'Όλα τα αποθετήρια ({n})',

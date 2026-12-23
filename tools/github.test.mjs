@@ -413,6 +413,36 @@ test('org:nombre con dos páginas de repos: la constelación se arma con la prim
   assert.equal(new URL('https://api.github.com' + gh.calls[0]).searchParams.get('per_page'), '100');
 });
 
+test('org:nombre con dos páginas: la segunda llega solo al pedirla, con una consulta más y con el mismo orden (ítem 221)', async () => {
+  const gh = fakeGitHub();
+  const link = (path, page) => ({ Link: `<https://api.github.com${path}?per_page=100&page=${page}>; rel="next"` });
+  gh.override = (path) => {
+    const q = new URL('https://api.github.com' + path).searchParams;
+    const second = q.get('page') === '2';
+    if (path.startsWith('/orgs/acme/repos?')) return second ? { body: [listed('hondo'), listed('copia', { fork: true })] } : { body: [listed('api')], headers: link('/organizations/7/repos', 2) };
+    if (path.startsWith('/users/ana/repos?')) return second ? { body: [listed('vieja', { owner: { login: 'ana' } })], headers: link('/user/9/repos', 3) } : { body: [listed('notas', { owner: { login: 'ana' } })], headers: link('/user/9/repos', 2) };
+    return null;
+  };
+  const GB = load(gh);
+  const first = await GB.GitHubSource.ownerRepos('acme');
+  assert.equal(gh.calls.length, 1, 'la segunda página no se pide sola');
+  assert.ok(first.next, 'la lista dice que hay más');
+  const second = await GB.GitHubSource.ownerRepos('acme', { next: first.next });
+  assert.deepEqual(Array.from(second, (r) => r.name), ['hondo'], 'sin forks ni archivados, como la primera');
+  assert.equal(second.next, undefined, 'era la última');
+  assert.equal(gh.calls.length, 2);
+  const [q1, q2] = gh.calls.map((c) => new URL('https://api.github.com' + c));
+  assert.equal(q2.pathname, '/orgs/acme/repos', 'la ruta se arma aquí, no con la URL de la respuesta');
+  for (const k of ['sort', 'direction', 'per_page', 'type']) assert.equal(q2.searchParams.get(k), q1.searchParams.get(k), k);
+
+  // un usuario: la primera prueba como organización, las demás van directo a su lista
+  gh.calls.length = 0;
+  const notas = await GB.GitHubSource.ownerRepos('ana');
+  const vieja = await GB.GitHubSource.ownerRepos('ana', { next: notas.next });
+  assert.deepEqual(gh.calls.map((c) => c.split('?')[0]), ['/orgs/ana/repos', '/users/ana/repos', '/users/ana/repos']);
+  assert.equal(new URL('https://api.github.com' + vieja.next).searchParams.get('page'), '3', 'y la tercera, detrás de la segunda');
+});
+
 test('org:curso/tarea-1-*: de una organización con dos tareas, solo los repos del prefijo pedido, con la misma consulta', async () => {
   const gh = fakeGitHub();
   const curso = (name, more = {}) => listed(name, { owner: { login: 'curso' }, ...more });

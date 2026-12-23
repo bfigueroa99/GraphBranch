@@ -1126,6 +1126,8 @@ GB.i18n.define('ms', {
   'constellation.csvDone': 'Repositori disimpan ({n}): {file}',
   'constellation.opml': 'Keluaran untuk pembaca berita (.opml)',
   'constellation.opmlLeft': 'Tidak disertakan {n}: peribadi, belum dimuatkan atau daripada perkhidmatan tanpa suapan ini.',
+  'constellation.more': 'Muatkan lagi repositori {owner}',
+  'constellation.moreDone': 'Repositori ditambah daripada {owner}: {n}',
   'all.tab': 'Semua',
   'all.tabTitle': 'Lihat semua repositori yang diikuti serentak, tanpa menukar tab',
   'all.tabLabel': 'Semua repositori ({n})',

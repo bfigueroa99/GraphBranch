@@ -742,7 +742,7 @@
   /* ---------- repos seguidos y fuente de datos ---------- */
 
   const OWNER_REFRESH = 30 * 60 * 1000; // cada cuánto se renueva la lista de una organización seguida
-  const OWNER_SEEN_MAX = 300;
+  const OWNER_SEEN_MAX = 1000; // los nombres ya vistos que se recuerdan de cada una: diez páginas de su lista
   const followedOwners = (() => {
     // organización (o tarea, «curso/tarea-1-*», U.ownerKey) -> nombres de repos ya vistos en su lista. Una versión
     // anterior a las tareas no reconoce esas claves y las salta: sigue leyendo las de las organizaciones
@@ -758,6 +758,9 @@
   /* La última lista de cada organización seguida, con el último push de cada repo: la constelación dibuja los que no
      tienen pestaña como galaxias tenues. Solo en memoria: llega al seguirla y en cada renovación (OWNER_REFRESH). */
   const ownerLists = {};
+  /* De una organización con más de 100 repos (una lista con `next`): la ruta de la página que sigue y si ya se pidió
+     alguna más con el botón de la constelación. También en memoria: al recargar vuelve a la primera página. */
+  const ownerMore = {};
   const STAGGER = 700; // los repos que arrancan juntos, escalonados: GitHub no recibe todo a la vez
   /** Clave de un repo (de su fuente o de { owner, name }): con ella se guarda lo suyo (fijadas, filtro, logros). */
   /** Los proyectos de GitLab llevan "gitlab:" delante (en la clave, en lo que se guarda y en la URL). */
@@ -1012,6 +1015,9 @@
     showTab(tab);
   }
 
+  // en los avisos, la tarea aislada (FSI…PDI): en árabe, el «-*» del final saltaba al otro lado («*-curso/tarea-1»)
+  const iso = (x) => '\u2068' + x + '\u2069';
+
   /**
    * org:nombre o @usuario: sigue sus repos de push más reciente (sin forks ni archivados), cada uno en
    * su pestaña, hasta el tope, y muestra el más reciente. La lista se arma al conectar (una o dos
@@ -1023,8 +1029,6 @@
   async function connectOwner(who, { refresh = false } = {}) {
     const { owner, prefix = '' } = who;
     const key = U.ownerKey(who);
-    // en los avisos, la tarea aislada (FSI…PDI): en árabe, el «-*» del final saltaba al otro lado («*-curso/tarea-1»)
-    const iso = (x) => '\u2068' + x + '\u2069';
     const label = prefix ? iso(key) : owner;
     if (realTabs().length >= MAX_REPOS) return refresh ? undefined : repoNote(t('repo.limit'));
     if (!refresh) el.repoForm.setAttribute('aria-busy', 'true');
@@ -1072,10 +1076,15 @@
   /** La organización (o la tarea) de la clave `key` queda seguida con su lista: lo que ya se vio de ella no vuelve a
       avisar como nuevo, y sus repos sin pestaña van a la constelación. → lo que ya se había visto antes de esta lista. */
   function followOwner(key, list) {
-    const seen = new Set(followedOwners[key]);
+    // con más páginas ya traídas a la constelación, la renovación (solo la primera) se suma a ellas, y un repo de
+    // esas páginas que recibe un push y sube a la primera ya se había visto: no se abre como nuevo
+    const deep = ownerMore[key]?.deep;
+    const known = deep ? ownerLists[key] || [] : [];
+    const seen = new Set([...(followedOwners[key] || []), ...known.map((p) => p.name)]);
     followedOwners[key] = list.map((p) => p.name).concat([...seen]).filter((n, i, a) => a.indexOf(n) === i).slice(0, OWNER_SEEN_MAX);
     U.store.set('owners', followedOwners);
-    ownerLists[key] = list.slice(0, GB.constellation.ORG_MAX);
+    ownerLists[key] = GB.constellation.mergeList(known, list.slice(0, GB.constellation.ORG_MAX), true);
+    if (!deep) ownerMore[key] = Object.assign(ownerMore[key] || { deep: false }, { next: list.next || '' }); // el mismo objeto: moreOf lo compara
     return seen;
   }
 
@@ -1265,6 +1274,7 @@
       if (!ownerHasTab(who)) {
         delete followedOwners[key];
         delete ownerLists[key];
+        delete ownerMore[key];
         // sus eventos, solo si no queda nada más seguido de ese dueño: el feed es uno por organización
         if (!ownerFollows().has(low)) {
           orgFeeds.delete(low);
@@ -5221,14 +5231,18 @@
     for (const c of data.commits?.values() || []) if (Number.isFinite(c.date) && (last === null || c.date > last)) last = c.date;
     return last;
   }
-  $('#constellation-btn').addEventListener('click', () => {
+  /** Dibuja la constelación con lo ya cargado: las pestañas y los repos sin pestaña de las listas ya pedidas. */
+  function drawConstellation() {
+    // las listas de más de 100 repos, en páginas (`curso/tarea-1-* 2`): cada una es una lista para ghostItems y submissions
+    const pages = (keys) => Object.fromEntries(keys.flatMap((k) => GB.constellation.pagesOf(ownerLists[k]).map((l, i) => [`${k} ${i + 1}`, l])));
+    const lists = pages(Object.keys(ownerLists));
     // los repos sin pestaña de las organizaciones seguidas, de su lista ya pedida: ninguna consulta nueva
-    const ghosts = GB.constellation.ghostItems(ownerLists, tabs.filter((x) => x.source).map((x) => x.key), keyOf);
+    const ghosts = GB.constellation.ghostItems(lists, tabs.filter((x) => x.source).map((x) => x.key), keyOf);
     constellationGhosts = new Map(ghosts.map((g) => [g.key, g]));
     // las entregas de las tareas seguidas (org:curso/tarea-1-*), con el último push de esa misma lista: el plazo las mide
-    const tasks = Object.fromEntries(Object.entries(ownerLists).filter(([k]) => U.parseOwner('@' + k)?.prefix));
+    const tasks = pages(Object.keys(ownerLists).filter((k) => U.parseOwner('@' + k)?.prefix));
     const subs = GB.constellation.submissions(tasks, keyOf);
-    const pushes = GB.constellation.submissions(ownerLists, keyOf); // el último push de los que están en alguna lista ya pedida
+    const pushes = GB.constellation.submissions(lists, keyOf); // el último push de los que están en alguna lista ya pedida
     const asSub = (it) => (subs.has(it.key) ? { ...it, sub: true, pushed: subs.get(it.key) } : pushes.has(it.key) ? { ...it, pushed: pushes.get(it.key) } : it);
     constellation.render(
       tabs
@@ -5258,6 +5272,66 @@
     $('#constellation-csv').disabled = !constellation.rows().items.length;
     $('#constellation-opml').disabled = !realTabs().length;
     $('#constellation-csv-out').textContent = '';
+    drawMore();
+  }
+  /** Un botón por cada organización (o tarea) seguida cuya lista tiene más páginas: trae la siguiente. */
+  function drawMore() {
+    const box = $('#constellation-more');
+    const had = document.activeElement?.closest?.('#constellation-more') ? document.activeElement.dataset.owner : null;
+    const keys = Object.keys(ownerMore).filter((k) => ownerMore[k].next);
+    box.hidden = !keys.length;
+    box.replaceChildren(
+      ...keys.map((k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-ghost';
+        b.dataset.owner = k;
+        b.textContent = t('constellation.more', { owner: iso(k) });
+        b.addEventListener('click', () => moreOf(k, b));
+        return b;
+      }),
+    );
+    if (had) [...box.children].find((b) => b.dataset.owner === had)?.focus();
+  }
+  /** La página siguiente de la lista de `key` (100 más, una consulta): sus repos son galaxias tenues, sin cargar nada
+      de cada uno, y quedan vistos, así la renovación no los abre como repos nuevos. */
+  async function moreOf(key, btn) {
+    const more = ownerMore[key];
+    if (!more?.next || btn.getAttribute('aria-busy') === 'true') return;
+    const { owner, prefix = '' } = U.parseOwner('@' + key);
+    const out = $('#constellation-more-out');
+    out.textContent = '';
+    btn.setAttribute('aria-busy', 'true'); // sin `disabled`: el foco se queda en él
+    let list;
+    try {
+      list = await GB.GitHubSource.ownerRepos(owner, { token: GB.GitHubSource.tokenFor(owner, settings.token, settings.accounts), apiUrl: API_URL, prefix, next: more.next });
+    } catch (err) {
+      out.textContent = i18n.text(err.msg || err.message);
+      return;
+    } finally {
+      btn.removeAttribute('aria-busy');
+    }
+    if (ownerMore[key] !== more) return; // se dejó de seguir mientras llegaba
+    const before = new Set((ownerLists[key] || []).map((p) => p.name));
+    const fresh = list.filter((p) => !before.has(p.name));
+    ownerLists[key] = GB.constellation.mergeList(ownerLists[key] || [], list);
+    more.next = list.next || '';
+    more.deep = true;
+    followedOwners[key] = [...new Set([...(followedOwners[key] || []), ...fresh.map((p) => p.name)])].slice(0, OWNER_SEEN_MAX);
+    U.store.set('owners', followedOwners);
+    if (!el.constellation.hasAttribute('open')) return; // se cerró mientras llegaba: al abrirla estarán
+    const mine = document.activeElement === btn;
+    drawConstellation();
+    out.textContent = t('constellation.moreDone', { n: U.fmtNum(fresh.length), owner: iso(key) });
+    // sin más páginas el botón ya no está: el foco sigue en lo que trajo
+    if (mine && !more.next) {
+      const first = fresh.map((p) => keyOf(p)).find((k) => constellationGhosts.has(k));
+      ([...$('#constellation-body').children].find((g) => g.dataset.key === first) || $('#constellation-close')).focus();
+    }
+  }
+  $('#constellation-btn').addEventListener('click', () => {
+    $('#constellation-more-out').textContent = '';
+    drawConstellation();
     if (typeof el.constellation.showModal === 'function') el.constellation.showModal();
     else el.constellation.setAttribute('open', '');
     ($('#constellation-body .cs-gx[aria-current]') || $('#constellation-body .cs-gx'))?.focus();

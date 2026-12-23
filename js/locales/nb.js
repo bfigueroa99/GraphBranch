@@ -1126,6 +1126,8 @@ GB.i18n.define('nb', {
   'constellation.csvDone': 'Lagrede repositorier ({n}): {file}',
   'constellation.opml': 'Utgivelser til en nyhetsleser (.opml)',
   'constellation.opmlLeft': 'Utelatt {n}: private, ikke lastet eller fra en tjeneste uten denne strømmen.',
+  'constellation.more': 'Hent flere repositorier fra {owner}',
+  'constellation.moreDone': 'Repositorier lagt til fra {owner}: {n}',
   'all.tab': 'Alle',
   'all.tabTitle': 'Se alle repoer du følger samtidig, uten å bytte fane',
   'all.tabLabel': 'Alle repoer ({n})',

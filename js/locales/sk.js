@@ -1137,6 +1137,8 @@ GB.i18n.define('sk', {
   'constellation.csvDone': 'Uložené repozitáre ({n}): {file}',
   'constellation.opml': 'Vydania pre čítačku noviniek (.opml)',
   'constellation.opmlLeft': 'Vynechané {n}: súkromné, nenačítané alebo zo služby bez tohto kanála.',
+  'constellation.more': 'Načítať ďalšie repozitáre {owner}',
+  'constellation.moreDone': 'Pridané repozitáre z {owner}: {n}',
   'all.tab': 'Všetky',
   'all.tabTitle': 'Zobraziť všetky sledované repozitáre naraz, bez prepínania kariet',
   'all.tabLabel': 'Všetky repozitáre ({n})',

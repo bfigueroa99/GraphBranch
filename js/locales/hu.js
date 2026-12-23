@@ -1126,6 +1126,8 @@ GB.i18n.define('hu', {
   'constellation.csvDone': 'Mentett tárolók ({n}): {file}',
   'constellation.opml': 'Kiadások hírolvasóhoz (.opml)',
   'constellation.opmlLeft': 'Kimaradt {n}: privát, nincs betöltve, vagy a szolgáltatásnak nincs ilyen hírcsatornája.',
+  'constellation.more': 'További tárolók betöltése: {owner}',
+  'constellation.moreDone': 'Hozzáadott tárolók ({owner}): {n}',
   'all.tab': 'Mind',
   'all.tabTitle': 'Az összes követett repozitórium egyszerre, lapváltás nélkül',
   'all.tabLabel': 'Mind – repozitóriumok ({n})',

@@ -5907,6 +5907,7 @@
     errorReports.show();
     for (const f of hookFields) {
       f.input.value = hookUrls[f.service];
+      f.warn();
       f.state.textContent = '';
       const on = GB.hooks.chosen(hookPrefs, f.service);
       for (const box of f.boxes) box.checked = on.includes(box.dataset.event);
@@ -6001,10 +6002,14 @@
             <button type="button" class="btn btn-ghost hook-test">${U.esc(t('settings.hooksTest'))}</button>
           </div>
           <div class="hook-events">${events}</div>
+          ${service === 'ntfy' ? `<p class="hook-warn" id="hook-guess" role="status"></p>` : ''}
           <span class="hook-state" role="status"></span>`;
         el.hooksList.append(row);
         el.hooksBox.hidden = false;
         const field = { service, input: row.querySelector('input[type=password]'), toggle: row.querySelector('.hook-toggle'), state: row.querySelector('.hook-state'), boxes: [...row.querySelectorAll('[data-event]')] };
+        const guess = row.querySelector('.hook-warn');
+        field.warn = () => guess && (guess.textContent = GB.hooks.guessable(field.input.value) ? t('settings.hooksGuess') : '');
+        field.input.addEventListener('change', field.warn); // al salir del campo: a medio escribir, todo tema es corto
         row.querySelector('.hook-test').addEventListener('click', async () => {
           const url = field.input.value.trim();
           field.state.textContent = '';
@@ -6186,7 +6191,10 @@
     el.bbdcTokenInput.value = '';
     el.forgeTokenInput.value = '';
     renderAccountRows([]);
-    for (const f of hookFields) f.input.value = '';
+    for (const f of hookFields) {
+      f.input.value = '';
+      f.warn();
+    }
     el.tokenInput.focus();
   });
   el.settingsForm.addEventListener('submit', (ev) => {

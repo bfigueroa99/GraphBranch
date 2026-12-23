@@ -536,6 +536,7 @@ GB.i18n.define('zh-Hant', {
   'settings.hooksTestMsg': '測試通知：如果你看到這則訊息，代表 Webhook 可用。',
   'settings.hooksOk': '已傳送。',
   'settings.hooksFail': '傳送失敗。請檢查 URL。',
+  'settings.hooksGuess': '在 ntfy.sh 上，任何猜中主題的人都能讀到這些提醒。請使用又長又隨機的主題。',
   'settings.depth': '每個分支的提交數',
   'settings.marks': '顯示標籤與部署環境',
   'settings.marksHelp': '在帶標籤的提交上顯示旗幟，在各環境（正式、預備）執行的提交上顯示銘牌。開啟儲存庫時多 2 次請求，之後每 15 分鐘 2 次。',

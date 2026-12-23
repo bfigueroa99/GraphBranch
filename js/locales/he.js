@@ -593,6 +593,7 @@ GB.i18n.define('he', {
   'settings.hooksTestMsg': 'הודעת בדיקה: אם אתה קורא את זה, ה-webhook עובד.',
   'settings.hooksOk': 'נשלח.',
   'settings.hooksFail': 'השליחה נכשלה. בדוק את הכתובת.',
+  'settings.hooksGuess': 'ב-ntfy.sh, מי שמנחש את הנושא קורא את ההתראות האלה. השתמשו בנושא ארוך ואקראי.',
   'settings.depth': 'Commits לכל ענף',
   'settings.marks': 'הצגת תגיות וסביבות פריסה',
   'settings.marksHelp': 'דגלים על קומיטים עם תגית ושלט על הקומיט שכל סביבה (פרודקשן, סטייג\'ינג) מריצה. שתי בקשות נוספות בפתיחת מאגר, ואז שתיים כל 15 דקות.',

@@ -536,6 +536,7 @@ GB.i18n.define('ko', {
   'settings.hooksTestMsg': '테스트 알림: 이 글이 보이면 웹훅이 작동하는 것입니다.',
   'settings.hooksOk': '보냈습니다.',
   'settings.hooksFail': '보내지 못했습니다. URL을 확인하세요.',
+  'settings.hooksGuess': 'ntfy.sh에서는 토픽을 알아맞힌 누구나 이 알림을 읽을 수 있습니다. 길고 무작위인 토픽을 사용하세요.',
   'settings.depth': '브랜치당 커밋 수',
   'settings.marks': '태그와 배포 환경 표시',
   'settings.marksHelp': '태그된 커밋에 깃발을, 각 환경(프로덕션, 스테이징)이 실행 중인 커밋에 표지판을 표시합니다. 저장소를 열 때 요청 2건이 늘고, 이후 15분마다 2건입니다.',

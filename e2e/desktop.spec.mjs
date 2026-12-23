@@ -450,6 +450,13 @@ test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat, Matrix y ntfy
     expect(got[5].url).toBe('/');
     expect(got[5].body.topic).toBe(SECRET);
     expect(got[5].body.title + got[5].body.message).toContain('GraphBranch');
+    // un tema de ntfy.sh fácil de adivinar se avisa bajo el campo; uno largo y al azar, no
+    await page.fill('#hook-ntfy', 'https://ntfy.sh/mi-equipo');
+    await page.locator('#hook-ntfy').blur();
+    await expect(page.locator('#hook-guess')).toContainText('adivine');
+    await page.fill('#hook-ntfy', 'https://ntfy.sh/a7Kq2-Zp91xWmT');
+    await page.locator('#hook-ntfy').blur();
+    await expect(page.locator('#hook-guess')).toBeEmpty();
     await page.fill('#hook-ntfy', '');
     // los eventos que se desmarcan quedan desmarcados al volver
     await page.locator('#hooks-box .hook').first().locator('[data-event=force]').uncheck();

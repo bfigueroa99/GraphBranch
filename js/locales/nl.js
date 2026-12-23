@@ -537,6 +537,7 @@ GB.i18n.define('nl', {
   'settings.hooksTestMsg': 'Testmelding: als je dit leest, werkt de webhook.',
   'settings.hooksOk': 'Verstuurd.',
   'settings.hooksFail': 'Versturen mislukt. Controleer de URL.',
+  'settings.hooksGuess': 'Op ntfy.sh kan iedereen die het onderwerp raadt deze meldingen lezen. Gebruik een lang, willekeurig onderwerp.',
   'settings.depth': 'Commits per branch',
   'settings.marks': 'Tags en implementatieomgevingen tonen',
   'settings.marksHelp': 'Vlaggetjes op commits met een tag en een bordje op de commit die elke omgeving (productie, staging) draait. Twee extra verzoeken bij het openen van een repository, daarna twee per 15 minuten.',

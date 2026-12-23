@@ -87,6 +87,13 @@ test('Markdown: escapa el texto de afuera y no enlaza esquemas raros', () => {
   assert.match(out, /Commits: 5/);
 });
 
+test('Markdown: una dirección con paréntesis no abre otro enlace, y una @ escrita como entidad no llega como mención', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const commits = new Map([['abc1234', { sha: 'abc1234', parents: [], date: NOW - 36e5, author: { login: 'ana', name: 'ana' }, message: 'Gracias &#64;pepe &amp; R&D', url: 'https://g.example/a)[c](http://evil.example' }]]);
+  const text = toMarkdownStandup(standup([{ repo: 'o/r', data: { repo: {}, branches: new Map(), commits } }], NOW), 'o/r', { title: 'T', short: '', opened: '', merged: '', reviewed: '' });
+  assert.match(text, /\(https:\/\/g\.example\/a%29\[c\]%28http:\/\/evil\.example\) Gracias &amp;#64;pepe &amp;amp; R&D/);
+});
+
 test('los títulos que llegan como mensajes por traducir se pasan a texto, y sin número no sobra «#»', () => {
   const msg = { key: 'x' };
   const d = compute(repo(), [{ id: '9', kind: 'pr-merge', time: ago(1), detail: msg }, { id: '8', kind: 'release', time: ago(1), title: msg }], NOW, 7, () => 'Texto');

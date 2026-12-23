@@ -4530,6 +4530,15 @@ button.act-main:hover {
   width: auto;
   height: auto;
 }
+.hook-warn {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+/* vacío no ocupa, pero sigue en el árbol: una región viva oculta no se anuncia */
+.hook-warn:empty {
+  margin-top: -6px;
+}
 .hook-state {
   align-self: center;
   color: var(--ink-3);

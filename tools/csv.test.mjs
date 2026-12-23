@@ -34,6 +34,10 @@ test('una celda que sería una fórmula queda como texto', () => {
   assert.equal(cell('fix\r=1+1;y'), 'fix =1+1;y');
   assert.equal(cell('fix;\r\n"=1+1;y'), '"fix; ""\'=1+1;y"');
   assert.equal(cell('uno\ndos'), 'uno dos');
+  // un título con miles de tabuladores no cuelga la descarga, y la fórmula del final queda como texto
+  const t0 = performance.now();
+  assert.equal(cell(`a${'\t'.repeat(100000)}=1`), `a${'\t'.repeat(100000)}'=1`);
+  assert.ok(performance.now() - t0 < 2000, 'lineal en el largo de la celda');
   assert.equal(cell(null), '');
 });
 

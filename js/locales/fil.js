@@ -537,6 +537,7 @@ GB.i18n.define('fil', {
   'settings.hooksTestMsg': 'Abisong pagsubok: kung nababasa mo ito, gumagana ang webhook.',
   'settings.hooksOk': 'Naipadala.',
   'settings.hooksFail': 'Hindi naipadala. Suriin ang URL.',
+  'settings.hooksGuess': 'Sa ntfy.sh, mababasa ng sinumang makahula sa topic ang mga alertong ito. Gumamit ng mahaba at random.',
   'settings.depth': 'Mga commit kada branch',
   'settings.marks': 'Ipakita ang mga tag at deployment environment',
   'settings.marksHelp': 'Mga bandera sa mga commit na may tag at plaka sa commit na pinapatakbo ng bawat environment (production, staging). Dalawang dagdag na request kapag binuksan ang repository, tapos dalawa kada 15 minuto.',

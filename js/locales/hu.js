@@ -536,6 +536,7 @@ GB.i18n.define('hu', {
   'settings.hooksTestMsg': 'Tesztértesítés: ha ezt olvasod, a webhook működik.',
   'settings.hooksOk': 'Elküldve.',
   'settings.hooksFail': 'Nem sikerült elküldeni. Ellenőrizd az URL-t.',
+  'settings.hooksGuess': 'Az ntfy.sh-n bárki elolvashatja ezeket az értesítéseket, aki kitalálja a témát. Használj hosszú, véletlenszerű témát.',
   'settings.depth': 'Commitok ágonként',
   'settings.marks': 'Címkék és telepítési környezetek megjelenítése',
   'settings.marksHelp': 'Zászlók a címkézett commitokon és egy tábla azon a commiton, amelyet az egyes környezetek (éles, staging) futtatnak. Két további kérés a tároló megnyitásakor, majd kettő 15 percenként.',

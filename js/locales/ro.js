@@ -544,6 +544,7 @@ GB.i18n.define('ro', {
   'settings.hooksTestMsg': 'Notificare de test: dacă citești asta, webhook-ul funcționează.',
   'settings.hooksOk': 'Trimis.',
   'settings.hooksFail': 'Nu s-a putut trimite. Verifică URL-ul.',
+  'settings.hooksGuess': 'Pe ntfy.sh, oricine ghicește subiectul citește aceste alerte. Folosește unul lung și aleatoriu.',
   'settings.depth': 'Commit-uri per ramură',
   'settings.marks': 'Afișează etichetele și mediile de implementare',
   'settings.marksHelp': 'Steaguri pe commit-urile cu etichetă și o placă pe commit-ul rulat de fiecare mediu (producție, staging). Două cereri în plus la deschiderea unui depozit, apoi două la fiecare 15 minute.',

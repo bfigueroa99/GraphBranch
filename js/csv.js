@@ -23,7 +23,7 @@
   function cell(value) {
     let s = String(value ?? '').replace(/[\r\n\u2028\u2029\u0085]+/g, ' ');
     if (/^[\s"]*[=+\-@＝＋－＠]|^\t/.test(s)) s = `'${s}`;
-    s = s.replace(/([;\t][\s"]*)(?=[=+\-@＝＋－＠])/g, "$1'");
+    s = s.replace(/([;\t][\s"]*)([=+\-@＝＋－＠]?)/g, (m, run, sign) => (sign ? `${run}'${sign}` : m)); // cada tramo se mira una sola vez: con miles de tabuladores no se cuelga
     return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 

@@ -536,6 +536,7 @@ GB.i18n.define('nb', {
   'settings.hooksTestMsg': 'Testvarsel: hvis du kan lese dette, fungerer webhooken.',
   'settings.hooksOk': 'Sendt.',
   'settings.hooksFail': 'Kunne ikke sendes. Sjekk URL-en.',
+  'settings.hooksGuess': 'På ntfy.sh kan alle som gjetter emnet, lese disse varslene. Bruk et langt og tilfeldig.',
   'settings.depth': 'Commits per branch',
   'settings.marks': 'Vis tagger og utrullingsmiljøer',
   'settings.marksHelp': 'Flagg på commits med tagg og en plate på commiten hvert miljø (produksjon, staging) kjører. To ekstra forespørsler når et repo åpnes, deretter to hvert 15. minutt.',

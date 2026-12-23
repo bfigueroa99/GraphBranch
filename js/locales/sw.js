@@ -536,6 +536,7 @@ GB.i18n.define('sw', {
   'settings.hooksTestMsg': 'Arifa ya jaribio: ukisoma hii, webhook inafanya kazi.',
   'settings.hooksOk': 'Imetumwa.',
   'settings.hooksFail': 'Haikuweza kutumwa. Angalia URL.',
+  'settings.hooksGuess': 'Kwenye ntfy.sh, yeyote atakayekisia mada husoma arifa hizi. Tumia ndefu na ya nasibu.',
   'settings.depth': 'Commit kwa kila tawi',
   'settings.marks': 'Onyesha lebo na mazingira ya usambazaji',
   'settings.marksHelp': 'Bendera kwenye commit zenye lebo na ubao kwenye commit ambayo kila mazingira (uzalishaji, staging) inaendesha. Maombi mawili zaidi hazina inapofunguliwa, kisha mawili kila dakika 15.',

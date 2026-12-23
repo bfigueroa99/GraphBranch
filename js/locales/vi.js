@@ -536,6 +536,7 @@ GB.i18n.define('vi', {
   'settings.hooksTestMsg': 'Thông báo thử: nếu bạn đọc được dòng này thì webhook đang hoạt động.',
   'settings.hooksOk': 'Đã gửi.',
   'settings.hooksFail': 'Không gửi được. Hãy kiểm tra URL.',
+  'settings.hooksGuess': 'Trên ntfy.sh, bất kỳ ai đoán được chủ đề đều đọc được các cảnh báo này. Hãy dùng một chủ đề dài và ngẫu nhiên.',
   'settings.depth': 'Số commit mỗi nhánh',
   'settings.marks': 'Hiện thẻ và môi trường triển khai',
   'settings.marksHelp': 'Cờ trên các commit có thẻ và một tấm biển trên commit mà mỗi môi trường (production, staging) đang chạy. Thêm hai yêu cầu khi mở kho và sau đó hai yêu cầu mỗi 15 phút.',

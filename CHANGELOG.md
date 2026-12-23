@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- El CI de las ramas de Codeberg y de un Forgejo propio (ítem 233) ([#580](https://github.com/bfigueroa99/GraphBranch/pull/580))
+- El puesto de una MR en su merge train de GitLab (ítem 248) ([#579](https://github.com/bfigueroa99/GraphBranch/pull/579))
+- La firma de los commits, también en Codeberg y Forgejo (ítem 247) ([#578](https://github.com/bfigueroa99/GraphBranch/pull/578))
+- Galaxias: la caché de archivos tiene tope por cuántos archivos guarda ([#577](https://github.com/bfigueroa99/GraphBranch/pull/577))
 - Salud: de qué hablan los issues abiertos (ítem 332) ([#576](https://github.com/bfigueroa99/GraphBranch/pull/576))
 - Salud: cuánto ocupa la caché de Actions (ítem 328) ([#575](https://github.com/bfigueroa99/GraphBranch/pull/575))
 - Salud: cómo citar un repo en BibTeX, con su CITATION.cff (ítem 326) ([#574](https://github.com/bfigueroa99/GraphBranch/pull/574))

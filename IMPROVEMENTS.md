@@ -480,29 +480,10 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
 5. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
     que ya tiene su prueba. Reproducción: `wc -l js/sources/github.js`.
-6. [Errores] La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese momento: las ramas y commits que llegan
-    después no la ponen al día hasta que otra consulta la redibuja, y puede quedar sin «Ramas ya fusionadas» o sin puntas para
-    comparar. Con la máquina cargada, dos pasos del smoke fallaron así en la iteración 409. Reproducción: `openHealth` en `js/app.js`.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 459 · Mantenimiento · Seguridad
-
-- **Hallazgos:** una revisión de seguridad de lo que cambió entre la 435 y la 458 no encontró XSS, fuga del token ni inyección; tres cosas de menor riesgo, corregidas. (1) `saveDownload` de `electron/main.js` cancelaba los `.patch` y los `.opml`, y la página decía que los había guardado: eso se corrigió en las iteraciones que los sumaron (458 y 453) antes de fusionarlas, y aquí entran la prueba y la e2e que lo vigilan. (2) `status` releía y armaba las reglas de `.gitignore` por cada archivo, dos veces: y un patrón con muchos `**/` crecía con el cuadrado de la ruta: un `?practice=` hecho para eso congelaba la pestaña unos 10 s. Las reglas se leen una vez por comando y cada pieza del patrón recorre el nombre una vez; de paso, `**/` acierta con un emoji en la ruta, que antes contaba mal. (3) `plain` de `tools/changelog.mjs` dejaba sin escapar el HTML de un título con corridas de acentos graves de distinto largo.
-- **Pendiente de `npm audit`:** sigue igual. `electron-builder` 26.18.0 y Electron 45.8.2 son las últimas (2026-12-23); 10 avisos, todos de lo que arma el instalador, y `npm audit --omit=dev` da 0.
-- **Pruebas que fallan sin el arreglo:** las de `node --test` de `gitsim` (cuántas veces lee las reglas y un patrón con 31 `**/`) y `changelog`. Se suman la de `electron` (toda extensión que la página guarda está en la lista de la app) y la e2e de escritorio de las descargas, que ya pasan con lo de la 453 y la 458.
-- De paso, `CHANGELOG.md` al día y «abrir el pull request» en tailandés con la palabra que usa el resto.
-- QA: la app de escritorio con Playwright guardó un `.patch` y un `.opml`; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "security review" → descartada: bfigueroa99/skillsf99@security-review (lista de chequeo para una API con base de datos; la revisión la hizo `omc-security-reviewer` con experimentos)
-- Guías: ninguna: no hay página nueva; de turno, de skillsf99, `security-and-hardening` (quién escribió cada texto que se procesa: las líneas de `.gitignore` de un ejercicio compartido y los títulos de los PR; es lo que esta iteración corrige); se saltó `product-lens` (es para decidir qué construir, y aquí la tarea ya estaba dada y es de seguridad)
-- OMC: plan=— · revisión=sí, `omc-security-reviewer` sobre la 435 a la 458 y un revisor del arreglo: 1 ALTA (el patrón con muchos `**/` seguía lento, también antes de este cambio) y 2 BAJA, corregidas; el arreglo se comparó con la versión anterior en 1,2 millones de rutas al azar · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/459, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1311 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 460, expansión: ítem 326 (Cómo citar un repo, Público)
 
 ### 2026-12-23 · Iteración 460 · Expansión · Público
 
@@ -610,3 +591,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1328 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 467, mantenimiento · Errores: pendiente 6 (La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese…)
+
+### 2026-12-23 · Iteración 467 · Mantenimiento · Errores
+
+- **Arreglo: la salud abierta se pone al día cuando llega un push** (pendiente 6). Quedaba con lo que había al abrirla hasta que otra consulta la redibujaba: una rama recién fusionada no salía en «Ramas ya fusionadas». Con texto elegido o una lista desplegada, espera al próximo aviso. Ni el foco ni lo que se está leyendo se mueven.
+- **Reproducción:** `node tools/smoke.mjs --solo "Ramas ya fusionadas en la salud"` sin el cambio → «la salud abierta sigue diciendo feature/login».
+- **Hallazgos:** 1 nuevo, arreglado. La mitad del pendiente (las ramas que llegan mientras carga) ya estaba desde la 452.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "live update dialog" → descartada: bfigueroa99/skillsf99@asciify-engine (convierte imágenes en texto)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `click-path-audit` (qué cambia otro dibujo mientras el panel está abierto: el foco, lo elegido y los avisos se conservan); se saltó `design-critique` (se leyó; en esta tanda se usa en la iteración donde calza)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 2 MEDIO (cada novedad llevaba el panel a donde estaba el foco y cerraba una lista desplegada), corregidos con su prueba · verificación=—
+- Reclamo: loop/467, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1328 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 468, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

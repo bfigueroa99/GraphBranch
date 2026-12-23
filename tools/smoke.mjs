@@ -9788,6 +9788,46 @@ if (seccion('Ramas ya fusionadas en la salud'))
     if (cmd !== `git push origin --force-with-lease=refs/heads/feature/login:${sha('a')} :refs/heads/feature/login`) throw new Error(`se copió «${cmd}»`);
     if (gh.writes.length) throw new Error(`se escribió en el repo: ${gh.writes.join(', ')}`);
   });
+  await step(page, 'con la salud abierta, un push que fusiona otra rama la pone al día sin mover el foco', async () => {
+    await page.focus('#hl-merged .hl-row, #cleanup-copy');
+    const antes = await page.evaluate(() => document.activeElement.id || document.activeElement.dataset.key);
+    add(sha('f'), "Merge branch 'en-curso'", sha('c'), sha('e'));
+    r.branches.set('main', sha('f'));
+    await page.evaluate(() => document.querySelector('#refresh-btn').click()); // el ciclo que sigue, sin esperar el minuto
+    await page.waitForFunction(() => [...document.querySelectorAll('#hl-merged .hl-main')].some((e) => e.textContent === 'en-curso'), null, { timeout: T(20000) }).catch(async () => {
+      throw new Error(`la salud abierta sigue diciendo «${(await page.$$eval('#hl-merged .hl-main', (els) => els.map((e) => e.textContent))).join(' | ')}»`);
+    });
+    const despues = await page.evaluate(() => document.activeElement.id || document.activeElement.dataset.key);
+    if (despues !== antes) throw new Error(`el foco pasó de «${antes}» a «${despues}»`);
+  });
+  await step(page, 'lo que llega con la salud abierta no mueve lo que se está leyendo ni cierra una lista desplegada', async () => {
+    const nueva = async (name) => {
+      r.branches.set(name, sha('a'));
+      await page.evaluate(() => document.querySelector('#refresh-btn').click());
+    };
+    await page.focus('#hl-merged .hl-row');
+    const abajo = await page.evaluate(() => {
+      window.__panel = [document.querySelector('#health'), ...document.querySelectorAll('#health *')].find((e) => e.scrollHeight > e.clientHeight + 200 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+      if (!window.__panel) return 0;
+      window.__panel.scrollTop = 1e6;
+      return window.__panel.scrollTop;
+    });
+    if (!abajo) throw new Error('la salud no se desplaza: el paso no prueba nada');
+    await nueva('nueva-uno');
+    await page.waitForFunction(() => [...document.querySelectorAll('#cmp-a option')].some((o) => o.value === 'nueva-uno'), null, { timeout: T(20000) });
+    const queda = await page.evaluate(() => window.__panel.scrollTop);
+    if (Math.abs(queda - abajo) > 60) throw new Error(`el panel saltó de ${abajo} a ${queda}`);
+    await page.click('#cmp-a');
+    if (!(await page.evaluate(() => document.querySelector('#cmp-a').matches(':open')))) throw new Error('la lista no se abrió: el paso no prueba nada');
+    await page.evaluate(() => (window.__lista = document.querySelector('#cmp-a')));
+    await nueva('nueva-dos');
+    await page.waitForTimeout(4000);
+    if (!(await page.evaluate(() => window.__lista.isConnected && window.__lista.matches(':open')))) throw new Error('la lista desplegada se cerró sola');
+    await page.keyboard.press('Escape');
+    await page.focus('#health-close');
+    await page.evaluate(() => document.querySelector('#refresh-btn').click());
+    await page.waitForFunction(() => [...document.querySelectorAll('#cmp-a option')].some((o) => o.value === 'nueva-dos'), null, { timeout: T(20000) });
+  });
   await step(page, 'a 320 px y en árabe, el comando no desborda el panel y se lee de izquierda a derecha', async () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(`${base}/index.html?lang=ar&repo=o/z&health=1`);

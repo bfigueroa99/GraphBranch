@@ -585,5 +585,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 457: 0 CRITICAL, 0 HIGH, 2 MEDIUM (se ofrecía en una rama fusionada antes de lo cargado: ahora la cuenta de GitHub lo quita; en un fork, dicho en los Límites) y 3 LOW, arreglados salvo el repo archivado (dicho en los Límites) · verificación=—
 - Reclamo: loop/456, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1307 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 457, expansión: ítem 325 (Compartir el repo con otra app, Público)

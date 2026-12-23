@@ -7556,3 +7556,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1319 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 461, expansión: ítem 328 (Cuánto ocupa la caché de Actions, Datos)
+
+### 2026-12-23 · Iteración 461 · Expansión · Datos
+
+- **Capacidad nueva: cuánto ocupa la caché de Actions** (ítem 328 de la hoja de ruta). En la salud de un repo de GitHub, el peso y el número de las cachés, con el enlace a su página; con token, el tope del repo, y un aviso desde el 90 %. Una consulta más al abrir la salud, dos con token. El texto está en los 40 idiomas.
+- **Decisión:** el tope se pregunta (`/actions/cache/storage-limit`) y no se da por hecho en 10 GB: desde que GitHub deja subirlo, un repo puede tener más. Si GitHub no lo da, queda el tamaño, sin porcentaje.
+- **Pruebas que fallan sin la capacidad:** una de `tools/github.test.mjs` y dos pasos del smoke (la demo, y un repo sin token).
+- README: la función, Pruebas y Límites. Réplica: paridad, sin pasada nueva.
+- QA: las consultas, solo con servidor simulado. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "github actions cache" → descartada: bfigueroa99/skillsf99@github-ops (gestiona un repo con `gh`; aquí se lee un dato y se dibuja)
+- Guías: ninguna: sigue el molde de las demás consultas de la salud; de turno, de skillsf99, `idempotency-and-side-effects` (qué pasa si se pide dos veces: solo lee, y abrir la salud otra vez antes de 15 minutos no repite la consulta; sin hallazgos)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIUM (un fallo de paso al pedir el tope borraba el aviso 15 minutos) y 1 LOW (la cifra de consultas del README), corregidos · verificación=—
+- Reclamo: loop/461, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1320 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 462, expansión: ítem 332 (De qué hablan los issues abiertos, Análisis)

@@ -5562,6 +5562,7 @@ function fakeCodeberg() {
         return route.fulfill(json(u.searchParams.get('state') === 'open' ? [pr] : []));
       }
       if (p.startsWith('/repos/ana/api/compare/')) return route.fulfill(json({ total_commits: 2, commits: [] }));
+      if (p === '/repos/ana/api/tags') return route.fulfill(json([{ name: 'v1.0', commit: { sha: branches.get('main') } }]));
       if (p === '/repos/ana/api/languages') return route.fulfill(json({ Shell: 100, Go: 300 }));
       if (p === '/repos/ana/api/releases') return route.fulfill(json([{ tag_name: 'v1.0', draft: false, published_at: '2026-01-02T00:00:00Z', assets: [{ download_count: 21 }] }]));
       if (p === '/repos/ana/api/milestones') return route.fulfill(json(Array.from({ length: 12 }, (_, i) => ({ id: 70 + i, title: `Hito ${i}`, state: 'open', open_issues: 1, closed_issues: 3, due_on: null }))));
@@ -5601,6 +5602,9 @@ if (seccion('Codeberg'))
     if (!names.includes('feature/x') || !names.includes('main')) throw new Error(`ramas: ${names}`);
   });
 
+  await step(page, 'un tag de Codeberg lleva su banderín en el grafo (ítem 349)', async () => {
+    await page.waitForFunction(() => [...document.querySelectorAll('.tag-text')].some((e) => e.textContent === 'v1.0'), null, { timeout: T(5000) });
+  });
   await step(page, 'CI de Codeberg: cada rama lleva la marca del estado de su último commit, con una consulta por rama (ítem 233)', async () => {
     await page.waitForSelector('#graph .h-ci.ci-success', { state: 'attached', timeout: T(15000) });
     await page.waitForSelector('#graph .h-ci.ci-failure', { state: 'attached', timeout: T(15000) });

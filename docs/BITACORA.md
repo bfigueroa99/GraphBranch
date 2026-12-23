@@ -7906,3 +7906,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1366 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 484, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 484 · Expansión · Datos
+
+- **Capacidad nueva: por delante y por detrás en GitLab** (ítem 343 de la hoja de ruta). Dos consultas por par de puntas, al abrir la ficha, y se cuenta hasta 100 de cada lado («100+»).
+- **Pruebas que fallan sin la capacidad:** una de `tools/gitlab.test.mjs`.
+- README: la función.
+- QA: con la API simulada. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "compare commits api" → descartada: bfigueroa99/skillsf99@api-and-interface-design (es para diseñar una API propia)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `performance-optimization` (lo contado se guarda por par de puntas: reabrir la ficha no vuelve a pedirlo); se saltó `latency-critical-systems` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 343, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/484, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1367 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 485, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

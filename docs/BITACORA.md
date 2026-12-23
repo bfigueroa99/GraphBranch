@@ -7376,3 +7376,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1297 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 449, expansión: ítem 327 (Editar o revisar en github.dev, Público)
+
+### 2026-12-23 · Iteración 449 · Expansión · Público
+
+- **Capacidad nueva: abrir en github.dev** (ítem 327 de la hoja de ruta). La ficha de una rama lleva un enlace al editor web de GitHub con su pull request, o con el repo si es la rama por defecto. Es gratis, solo de github.com y sin consultas. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/clone.test.mjs` y dos comprobaciones del smoke (la demo no lo ofrece; un repo de GitHub, sí).
+- README: la función y Límites.
+- QA: la dirección, contra la documentación de GitHub; sin abrirla con una cuenta. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "github web editor vscode" → descartada: bfigueroa99/skillsf99@modern-web-guidance (guías de HTML y CSS, no direcciones de GitHub)
+- Guías: ninguna: un enlace más junto al del Codespace.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 450: sin hallazgos en esta · verificación=—
+- Reclamo: loop/449, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1298 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 450, expansión: ítem 330 (Los issues abiertos en una hoja de cálculo, Salidas)

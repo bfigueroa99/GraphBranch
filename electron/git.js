@@ -230,6 +230,15 @@ async function isAncestor(id, a, b) {
   }
 }
 
+/** Cuántos commits tiene `to` que no están en `from` (`ahead`) y cuántos tiene `from` que no están en `to` (`behind`), en
+    toda la historia (ítem 365). Dos historias sin nada en común también se cuentan: cada una entera. */
+async function ahead(id, from, to) {
+  const dir = dirOf(id);
+  if (!SHA.test(from) || !SHA.test(to)) throw new Error('commit inválido');
+  const [behind, more] = (await git(dir, ['rev-list', '--left-right', '--count', `${from}...${to}`])).trim().split(/\s+/).map(Number);
+  return { ahead: more, behind };
+}
+
 const AGES_MAX = 3000; // los commits que se miran para saber cuándo cambió cada archivo
 
 /** Cuándo cambió por última vez cada archivo, visto desde `sha` (ítem 241): { at: [[ruta, ms]…], before }. `before` es una
@@ -397,4 +406,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, files, ages, diff, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, files, ages, diff, codeOwners, watch, repos, git };

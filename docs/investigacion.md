@@ -868,6 +868,60 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
 - **Implica:** son dos pasos y una espera, así que va con un botón y no al abrir la salud. Falta comprobar que la descarga, que redirige a otro servidor, se deje leer desde el navegador.
 
+### 2026-12-23 · Anotaciones de un check
+
+- **Qué es:** cada anotación dice el archivo, la línea, el nivel (`notice`, `warning` o `failure`) y el mensaje; se leen con una consulta por check.
+- **Fuente:** https://docs.github.com/en/rest/checks/runs (consultada el 2026-12-23)
+- **Implica:** la causa de un CI en rojo cabe en la ficha de la rama. Solo los checks que anotan: los demás siguen con su enlace.
+
+### 2026-12-23 · Diferencia de dependencias entre dos commits
+
+- **Qué es:** una ruta de la API da qué dependencias se agregan, se quitan o cambian de versión entre dos commits, con las vulnerabilidades conocidas de cada una. En repos públicos no pide permiso especial.
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/dependency-review (consultada el 2026-12-23)
+- **Implica:** una consulta por rama, solo al pedirla.
+
+### 2026-12-23 · Revisores sugeridos
+
+- **Qué es:** GitHub sugiere revisores según el `git blame` de lo que toca el PR.
+- **Fuente:** https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/requesting-a-pull-request-review (consultada el 2026-12-23)
+- **Implica:** la app ya sabe quién tocó un archivo; falta juntarlo por PR. Pedir la revisión sigue siendo de la persona.
+
+### 2026-12-23 · Artefactos de Actions
+
+- **Qué es:** la lista de artefactos trae nombre, peso, cuándo vencen y de qué rama y commit salieron.
+- **Fuente:** https://docs.github.com/en/rest/actions/artifacts (consultada el 2026-12-23)
+- **Implica:** una consulta; la descarga se abre en la página de la corrida, sin bajar nada desde la app.
+
+### 2026-12-23 · git range-diff
+
+- **Qué es:** compara dos versiones de una misma serie de commits, por ejemplo una rama antes y después de reescribirla.
+- **Fuente:** https://git-scm.com/docs/git-range-diff (consultada el 2026-12-23)
+- **Implica:** la app ya conoce la punta anterior y la nueva de un push forzado: puede armar el comando.
+
+### 2026-12-23 · Temas de un repo
+
+- **Qué es:** los temas agrupan repos de un mismo asunto, y cada uno lleva a la lista de los demás que lo usan.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics (consultada el 2026-12-23)
+- **Implica:** los datos del repo ya traen sus temas: no hace falta otra consulta.
+
+### 2026-12-23 · Botón de patrocinio (FUNDING.yml)
+
+- **Qué es:** un archivo en `.github` dice cómo apoyar un proyecto: GitHub Sponsors, otras plataformas o una dirección propia.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud; las direcciones vienen de afuera y solo se abren si son `https`.
+
+### 2026-12-23 · Issues fijados
+
+- **Qué es:** un repo puede fijar hasta tres issues arriba de su lista.
+- **Fuente:** https://docs.github.com/en/issues/tracking-your-work-with-issues/administering-issues/pinning-an-issue-to-your-repository (consultada el 2026-12-23)
+- **Implica:** es lo que el equipo quiere que se lea primero; se comprueba antes qué consulta lo da.
+
+### 2026-12-23 · Hitos de GitLab
+
+- **Qué es:** la API lista los hitos de un proyecto y los filtra por estado.
+- **Fuente:** https://docs.gitlab.com/api/milestones/ (consultada el 2026-12-23)
+- **Implica:** la misma sección de la salud que ya usan GitHub y Codeberg.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -1189,6 +1243,15 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | La insignia para el README | Público | 2×1/1 | 2,0 | (ítem 311) | ítem 364 |
 | Por delante y por detrás, en una carpeta local | Datos | 1×2/1 | 2,0 | (ítem 260) | ítem 365 |
 | La rama remota que sigue cada rama local | Datos | 2×2/1 | 4,0 | (ítem 365) | ítem 366 |
+| Por qué falló el CI de una rama | Datos | 3×2/2 | 3,0 | Anotaciones de un check | ítem 367 |
+| Qué dependencias cambia una rama | Datos | 2×2/2 | 2,0 | Diferencia de dependencias entre dos commits | ítem 368 |
+| A quién pedirle la revisión | Análisis | 2×2/2 | 2,0 | Revisores sugeridos | ítem 369 |
+| Los artefactos de la última corrida | Datos | 2×1/1 | 2,0 | Artefactos de Actions | ítem 370 |
+| Qué cambió un push forzado | Salidas | 2×1/1 | 2,0 | git range-diff | ítem 371 |
+| Repos con los mismos temas | Público | 2×1/1 | 2,0 | Temas de un repo | ítem 372 |
+| Cómo apoyar el proyecto | Público | 2×1/1 | 2,0 | Botón de patrocinio (FUNDING.yml) | ítem 373 |
+| Los issues que el equipo fijó | Público | 2×1/1 | 2,0 | Issues fijados | ítem 374 |
+| Los hitos de un proyecto de GitLab | Análisis | 1×2/1 | 2,0 | Hitos de GitLab | ítem 375 |
 
 ## Públicos
 

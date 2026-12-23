@@ -300,6 +300,8 @@ GB.i18n.define('hi', {
   'tip.switch': '<code>{cmd}</code> कॉपी करें',
   'tip.codespace': 'Codespace में खोलें',
   'tip.codespaceHelp': 'ब्राउज़र के अंदर एक एडिटर में ब्रांच खोलता है। आपका GitHub खाता माँगता है और आपके Codespaces घंटे खर्च करता है।',
+  'tip.webEditor': 'github.dev में खोलें',
+  'tip.webEditorHelp': 'पुल रिक्वेस्ट या रिपॉज़िटरी को GitHub के वेब एडिटर में खोलता है। यह मुफ़्त है और आपका GitHub खाता माँगता है।',
   'tip.more': '<code>{branch}</code> का और इतिहास लोड करें',
   'tip.moreDone': 'और इतिहास लोड हुआ',
   'tip.moreEnd': 'इससे पुराना इतिहास नहीं है',

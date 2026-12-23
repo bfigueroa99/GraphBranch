@@ -304,6 +304,8 @@ GB.i18n.define('ro', {
   'tip.switch': 'Copiază <code>{cmd}</code>',
   'tip.codespace': 'Deschide într-un Codespace',
   'tip.codespaceHelp': 'Deschide ramura într-un editor în browser. Cere contul tău GitHub și consumă orele tale Codespaces.',
+  'tip.webEditor': 'Deschide în github.dev',
+  'tip.webEditorHelp': 'Deschide pull requestul sau depozitul în editorul web GitHub. Este gratuit și cere contul tău GitHub.',
   'tip.more': 'Încarcă mai mult istoric pentru <code>{branch}</code>',
   'tip.moreDone': 'S-a încărcat mai mult istoric',
   'tip.moreEnd': 'Nu există istoric mai vechi',

@@ -330,6 +330,8 @@ GB.i18n.define('fa', {
   'tip.switch': 'رونوشت <code>{cmd}</code>',
   'tip.codespace': 'باز کردن در Codespace',
   'tip.codespaceHelp': 'شاخه را در ویرایشگری درون مرورگر باز می‌کند. به حساب GitHub شما نیاز دارد و از ساعت‌های Codespaces شما مصرف می‌کند.',
+  'tip.webEditor': 'باز کردن در github.dev',
+  'tip.webEditorHelp': 'درخواست ادغام یا مخزن را در ویرایشگر وب GitHub باز می‌کند. رایگان است و حساب GitHub شما را می‌خواهد.',
   'tip.more': 'بارگیری تاریخچهٔ بیشتر <code>{branch}</code>',
   'tip.moreDone': 'تاریخچهٔ بیشتری بارگیری شد',
   'tip.moreEnd': 'تاریخچهٔ قدیمی‌تری نیست',

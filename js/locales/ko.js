@@ -300,6 +300,8 @@ GB.i18n.define('ko', {
   'tip.switch': '<code>{cmd}</code> 복사',
   'tip.codespace': 'Codespace에서 열기',
   'tip.codespaceHelp': '브라우저 안의 편집기에서 브랜치를 엽니다. GitHub 계정이 필요하고 본인의 Codespaces 시간을 사용합니다.',
+  'tip.webEditor': 'github.dev에서 열기',
+  'tip.webEditorHelp': '풀 리퀘스트나 저장소를 GitHub 웹 편집기에서 엽니다. 무료이며 GitHub 계정이 필요합니다.',
   'tip.more': '<code>{branch}</code> 기록 더 불러오기',
   'tip.moreDone': '기록을 더 불러왔습니다',
   'tip.moreEnd': '더 오래된 기록이 없습니다',

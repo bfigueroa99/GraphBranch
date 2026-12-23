@@ -32,7 +32,7 @@ run('sources/github.js');
 for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHubSource/.test(readFileSync(join(root, 'js', 'sources', f), 'utf8'))) run('sources/' + f);
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, codespace } = GB.clone;
+const { urlOf, command, apps, switchTo, codespace, webEditor } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -79,6 +79,16 @@ test('abrir una rama en un Codespace (ítem 317): solo de github.com, con el nom
   assert.equal(codespace(src, 'feat/$(id)?a#b&c'), 'https://codespaces.new/o/r.js/tree/feat/%24(id)%3Fa%23b%26c?quickstart=1');
   assert.equal(codespace(src, ''), '');
   for (const otro of [new GB.GitHubSource({ owner: 'o', name: 'r', apiUrl: 'https://ghe.example.com/api/v3' }), new GB.GitLabSource({ path: 'o/r' }), new GB.CodebergSource({ owner: 'o', name: 'r' }), new GB.LocalGitSource({ id: 'x', name: 'c' }), { data: { repo: { url: 'https://github.com/o/r', demo: true } } }]) assert.equal(codespace(otro, 'main'), '');
+});
+
+test('abrir en github.dev (ítem 327): el PR de la rama, o el repo desde su rama por defecto; otra rama sin PR, nada', () => {
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r.js', token: 'ghp_x' });
+  src.data.repo.defaultBranch = 'main';
+  assert.equal(webEditor(src, 'feat/x', 12), 'https://github.dev/o/r.js/pull/12');
+  assert.equal(webEditor(src, 'main'), 'https://github.dev/o/r.js');
+  assert.equal(webEditor(src, 'main', 7), 'https://github.dev/o/r.js/pull/7', 'dev con un PR hacia master: el PR');
+  for (const [b, pr] of [['feat/x', null], ['feat/x', 0], ['feat/x', '12/../../x'], ['', null], [undefined, undefined]]) assert.equal(webEditor(src, b, pr), '', String([b, pr]));
+  for (const otro of [new GB.GitHubSource({ owner: 'o', name: 'r', apiUrl: 'https://ghe.example.com/api/v3' }), new GB.GitLabSource({ path: 'o/r' }), new GB.LocalGitSource({ id: 'x', name: 'c' }), { data: { repo: { url: 'https://github.com/o/r', demo: true, defaultBranch: 'main' } } }]) assert.equal(webEditor(otro, 'main', 3), '');
 });
 
 test('los enlaces a los programas llevan la dirección codificada, y la app de escritorio solo abre esos', () => {

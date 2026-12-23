@@ -300,6 +300,8 @@ GB.i18n.define('tr', {
   'tip.switch': '<code>{cmd}</code> kopyala',
   'tip.codespace': 'Codespace\'te aç',
   'tip.codespaceHelp': 'Dalı tarayıcıdaki bir düzenleyicide açar. GitHub hesabını ister ve Codespaces saatlerini kullanır.',
+  'tip.webEditor': 'github.dev\'de aç',
+  'tip.webEditorHelp': 'Pull request\'i veya depoyu GitHub\'ın web düzenleyicisinde açar. Ücretsizdir ve GitHub hesabınızı ister.',
   'tip.more': '<code>{branch}</code> dalının daha fazla geçmişini yükle',
   'tip.moreDone': 'Daha fazla geçmiş yüklendi',
   'tip.moreEnd': 'Daha eski geçmiş yok',

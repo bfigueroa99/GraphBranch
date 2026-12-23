@@ -300,6 +300,8 @@ GB.i18n.define('zh-Hant', {
   'tip.switch': '複製 <code>{cmd}</code>',
   'tip.codespace': '在 Codespace 中開啟',
   'tip.codespaceHelp': '在瀏覽器內的編輯器中開啟該分支。需要你的 GitHub 帳號，並消耗你的 Codespaces 時數。',
+  'tip.webEditor': '在 github.dev 中開啟',
+  'tip.webEditorHelp': '在 GitHub 的網頁編輯器中開啟拉取請求或儲存庫。免費，需要你的 GitHub 帳號。',
   'tip.more': '載入 <code>{branch}</code> 的更多歷史',
   'tip.moreDone': '已載入更多歷史',
   'tip.moreEnd': '沒有更早的歷史',

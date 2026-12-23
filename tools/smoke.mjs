@@ -1320,7 +1320,7 @@ if (seccion('Escritorio (1280×800)'))
   });
 
   await step(page, 'la demo no se clona: «Clonar o abrir» no se ofrece', async () => {
-    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch, .tip-codespace'))) throw new Error('la demo ofrece clonar un repo que no existe');
+    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch, .tip-codespace, .tip-webeditor'))) throw new Error('la demo ofrece clonar un repo que no existe');
     if (!(await page.$eval('#qr-btn', (b) => b.hidden))) throw new Error('la demo ofrece un QR de un repo que no existe');
   });
 
@@ -6652,6 +6652,8 @@ if (seccion('Fijar una rama con el teclado'))
     if (cmd !== `git fetch origin && git switch ${rama}`) throw new Error('copió ' + cmd);
     const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
     if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
+    const web = await page.evaluate(() => { const a = document.querySelector('#graph .tip .tip-webeditor'); return [a?.getAttribute('href'), a?.target, a?.rel]; }); // ítem 327: su PR, o el repo si es la rama por defecto
+    if (web.join(' ') !== (rama === 'main' ? 'https://github.dev/o/f _blank noopener noreferrer' : '  ')) throw new Error(`el enlace a github.dev de ${rama}: ` + JSON.stringify(web));
     await page.keyboard.press('Escape');
   });
   await step(page, 'el código QR del repo a la vista (ítem 311): lleva a la web aunque la página esté en localhost, se lee sobre blanco y cabe en un teléfono', async () => {

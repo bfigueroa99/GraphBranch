@@ -300,6 +300,8 @@ GB.i18n.define('da', {
   'tip.switch': 'Kopiér <code>{cmd}</code>',
   'tip.codespace': 'Åbn i et Codespace',
   'tip.codespaceHelp': 'Åbner grenen i en editor i browseren. Kræver din GitHub-konto og bruger dine Codespaces-timer.',
+  'tip.webEditor': 'Åbn i github.dev',
+  'tip.webEditorHelp': 'Åbner pull requesten eller repositoryet i GitHubs webeditor. Det er gratis og kræver din GitHub-konto.',
   'tip.more': 'Indlæs mere historik for <code>{branch}</code>',
   'tip.moreDone': 'Mere historik er indlæst',
   'tip.moreEnd': 'Der er ikke mere historik',

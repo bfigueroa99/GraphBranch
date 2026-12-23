@@ -300,6 +300,8 @@ GB.i18n.define('fil', {
   'tip.switch': 'Kopyahin ang <code>{cmd}</code>',
   'tip.codespace': 'Buksan sa isang Codespace',
   'tip.codespaceHelp': 'Binubuksan ang branch sa isang editor sa loob ng browser. Hinihingi ang iyong GitHub account at ginagamit ang iyong mga oras sa Codespaces.',
+  'tip.webEditor': 'Buksan sa github.dev',
+  'tip.webEditorHelp': 'Binubuksan ang pull request o ang repository sa web editor ng GitHub. Libre ito at hinihingi ang iyong GitHub account.',
   'tip.more': 'Mag-load ng higit pang kasaysayan ng <code>{branch}</code>',
   'tip.moreDone': 'Nag-load ng higit pang kasaysayan',
   'tip.moreEnd': 'Wala nang mas lumang kasaysayan',

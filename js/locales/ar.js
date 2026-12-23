@@ -370,6 +370,8 @@ GB.i18n.define('ar', {
   'tip.switch': 'نسخ <code>{cmd}</code>',
   'tip.codespace': 'فتح في Codespace',
   'tip.codespaceHelp': 'يفتح الفرع في محرر داخل المتصفح. يتطلب حسابك على GitHub ويستهلك ساعات Codespaces الخاصة بك.',
+  'tip.webEditor': 'فتح في github.dev',
+  'tip.webEditorHelp': 'يفتح طلب السحب أو المستودع في محرر الويب من GitHub. مجاني ويتطلب حسابك على GitHub.',
   'tip.more': 'تحميل المزيد من سجل <code>{branch}</code>',
   'tip.moreDone': 'تم تحميل المزيد من السجل',
   'tip.moreEnd': 'لا يوجد سجل أقدم',

@@ -300,6 +300,8 @@ GB.i18n.define('it', {
   'tip.switch': 'Copia <code>{cmd}</code>',
   'tip.codespace': 'Apri in un Codespace',
   'tip.codespaceHelp': 'Apre il ramo in un editor nel browser. Chiede il tuo account GitHub e consuma le tue ore di Codespaces.',
+  'tip.webEditor': 'Apri in github.dev',
+  'tip.webEditorHelp': 'Apre la pull request o il repository nell\'editor web di GitHub. È gratuito e chiede il tuo account GitHub.',
   'tip.more': 'Carica altra cronologia di <code>{branch}</code>',
   'tip.moreDone': 'Caricata altra cronologia',
   'tip.moreEnd': 'Nessuna cronologia più vecchia',

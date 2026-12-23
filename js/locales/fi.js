@@ -300,6 +300,8 @@ GB.i18n.define('fi', {
   'tip.switch': 'Kopioi <code>{cmd}</code>',
   'tip.codespace': 'Avaa Codespacessa',
   'tip.codespaceHelp': 'Avaa haaran selaimessa toimivassa editorissa. Vaatii GitHub-tilisi ja kuluttaa Codespaces-tuntejasi.',
+  'tip.webEditor': 'Avaa github.devissä',
+  'tip.webEditorHelp': 'Avaa pull requestin tai repositorion GitHubin verkkoeditorissa. Se on ilmainen ja vaatii GitHub-tilisi.',
   'tip.more': 'Lataa lisää haaran <code>{branch}</code> historiaa',
   'tip.moreDone': 'Lisää historiaa ladattu',
   'tip.moreEnd': 'Vanhempaa historiaa ei ole',

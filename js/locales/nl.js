@@ -300,6 +300,8 @@ GB.i18n.define('nl', {
   'tip.switch': '<code>{cmd}</code> kopiëren',
   'tip.codespace': 'Openen in een Codespace',
   'tip.codespaceHelp': 'Opent de branch in een editor in de browser. Vraagt om je GitHub-account en verbruikt je Codespaces-uren.',
+  'tip.webEditor': 'Openen in github.dev',
+  'tip.webEditorHelp': 'Opent de pull request of de repository in de webeditor van GitHub. Het is gratis en vraagt om je GitHub-account.',
   'tip.more': 'Meer geschiedenis van <code>{branch}</code> laden',
   'tip.moreDone': 'Meer geschiedenis geladen',
   'tip.moreEnd': 'Geen oudere geschiedenis',

@@ -304,6 +304,8 @@ GB.i18n.define('hr', {
   'tip.switch': 'Kopiraj <code>{cmd}</code>',
   'tip.codespace': 'Otvori u Codespaceu',
   'tip.codespaceHelp': 'Otvara granu u uređivaču unutar preglednika. Traži tvoj GitHub račun i troši tvoje sate za Codespaces.',
+  'tip.webEditor': 'Otvori u github.dev',
+  'tip.webEditorHelp': 'Otvara pull request ili repozitorij u web-uređivaču GitHuba. Besplatno je i traži vaš GitHub račun.',
   'tip.more': 'Učitaj još povijesti grane <code>{branch}</code>',
   'tip.moreDone': 'Učitano je još povijesti',
   'tip.moreEnd': 'Nema starije povijesti',

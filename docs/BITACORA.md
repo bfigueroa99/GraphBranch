@@ -6499,3 +6499,22 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 391, mantenimiento · Errores: pendiente 7 (Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de …)
+
+### 2026-12-23 · Iteración 391 · Mantenimiento · Errores
+
+- **Arreglo: la salud del repo no borra lo que ya se pidió en ella** (pendiente 11). Cuando llegaba otro dato con el panel abierto, se perdían la comparación de ramas, los choques y las ramas elegidas. Tampoco se pierde una respuesta que sigue en camino, ni se mezclan los archivos de dos repos si se cambia a mitad.
+- **Arreglo: el modo TV cabe a 320 px** (pendiente 15): en un celular, «Salir del modo TV» queda con su ícono y conserva su nombre, y ningún botón sale de la pantalla.
+- **Arreglo: «sin ninguna revisión» solo sale donde se sabe** (pendiente 13): en Codeberg, Forgejo y Bitbucket la lista ya no acusa a PRs que quizá sí se revisaron. Azure DevOps la conserva, porque trae los votos.
+- **La auditoría deja de marcar las cartas de la práctica** (pendiente 12): están en una fila que se desplaza de lado dentro de la pantalla. Un diálogo o un panel que se corta sigue contando.
+- **Hallazgos:** 0 nuevos. Los pendientes 7 (el enlace de los avisos a Discord) y 10 (la semana incompleta de las estrellas) se reprodujeron y ya estaban resueltos: se cierran sin cambio.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/health.test.mjs`, y dos pasos del smoke: rehacer la salud con una comparación pedida y el modo TV a 320 px en es, el, ta y ar.
+- README: Pruebas y Límites.
+- QA: el modo TV a 320 px y la salud con datos que llegan tarde; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "discord webhook truncation errors" → descartadas: bfigueroa99/skillsf99@error-handling (patrones de código de servidor) y bfigueroa99/skillsf99@canary-watch (vigila un sitio desplegado)
+- Guías: ninguna: los pendientes ya traían su reproducción.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 2 HIGH y 4 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/391, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 392, expansión: ítem 278 (Más contraste, Plataformas)

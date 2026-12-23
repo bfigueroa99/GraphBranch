@@ -390,6 +390,12 @@ function revisar({ ambito, rtl }) {
     if (sobra > 1) out.push({ tipo: 'desborde', donde: 'html', detalle: `${sobra} px de más` });
     if (rtl && document.documentElement.dir !== 'rtl') out.push({ tipo: 'dir-rtl', donde: 'html', detalle: `dir=${document.documentElement.dir || '(nada)'}` });
   }
+  // las filas hechas para desplazarse de lado, por su nombre: un diálogo o un panel también tiene overflow auto, y lo que
+  // se sale de ellos sí es un corte
+  const enFila = (el, ancho) => {
+    const r = el.closest('.pr-cards')?.getBoundingClientRect();
+    return !!r && r.left >= -1 && r.right <= ancho + 1;
+  };
   // texto o controles que el borde corta, texto cortado y texto a medio armar
   for (const el of raiz.querySelectorAll('*')) {
     if (!visible(el, 3)) continue;
@@ -400,7 +406,8 @@ function revisar({ ambito, rtl }) {
     // las etiquetas de los grafos entran y salen de la vista al moverse la cámara: eso no es un corte
     const ancho = document.documentElement.clientWidth;
     const corta = (r.left < ancho - 1 && r.right > ancho + 1) || (r.right > 1 && r.left < -1);
-    if (corta && st.position !== 'fixed' && !el.closest('#graph3d, #graph')) out.push({ tipo: 'borde', donde: firma(el) });
+    // ni lo que está en una fila que se desplaza de lado dentro de la pantalla (las cartas de la práctica): se llega con ella
+    if (corta && !enFila(el, ancho) && st.position !== 'fixed' && !el.closest('#graph3d, #graph')) out.push({ tipo: 'borde', donde: firma(el) });
     if (!propio) continue;
     if (/hidden|clip/.test(st.overflowX) && st.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2) out.push({ tipo: 'texto-cortado', donde: firma(el), detalle: `${el.scrollWidth - el.clientWidth} px` });
     const t = [...el.childNodes]

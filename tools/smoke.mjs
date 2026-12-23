@@ -1028,6 +1028,23 @@ if (seccion('Escritorio (1280×800)'))
     if (cmp.opts < 2 || cmp.same) throw new Error(`comparar ramas: ${cmp.opts} opciones, mismas ramas elegidas: ${cmp.same}`);
     if (cmp.rows < 4) throw new Error(`comparar ramas: ${cmp.rows} filas de resultado, se esperaban al menos 4: ${cmp.text.slice(0, 120)}`);
     if (/undefined|NaN|cmp\./.test(cmp.text)) throw new Error('texto sin resolver al comparar ramas: ' + cmp.text.slice(0, 120));
+    // rehacer el panel (llegó otro dato, o esta casilla) no borra lo que ya se pidió en él ni las ramas elegidas
+    const antesDeRehacer = await page.evaluate(() => {
+      const [a, b] = ['#cmp-a', '#cmp-b'].map((id) => document.querySelector(id));
+      a.value = 'develop';
+      b.value = 'main';
+      const lee = () => [...['#cmp-out', '#hl-clash-out'].map((id) => document.querySelector(id).textContent), document.querySelector('#cmp-a').value, document.querySelector('#cmp-b').value];
+      const antes = lee();
+      for (let i = 0; i < 2; i++) document.querySelector('#hl-forks-toggle').click();
+      return { antes, despues: lee(), listos: !document.querySelector('#cmp-go').disabled && !document.querySelector('#hl-clash-go').disabled };
+    });
+    if (!antesDeRehacer.antes[0] || JSON.stringify(antesDeRehacer.antes) !== JSON.stringify(antesDeRehacer.despues) || !antesDeRehacer.listos) throw new Error(`rehacer la salud borró lo pedido: ${JSON.stringify(antesDeRehacer).slice(0, 400)}`);
+    // ni pierde la respuesta de una comparación que sigue en camino
+    await page.evaluate(() => {
+      document.querySelector('#cmp-go').click();
+      for (let i = 0; i < 2; i++) document.querySelector('#hl-forks-toggle').click();
+    });
+    await page.waitForFunction(() => !document.querySelector('#cmp-go').disabled && document.querySelectorAll('#cmp-out .hl-list').length > 0, null, { timeout: T(8000) });
     await page.evaluate(async () => {
       document.querySelector('#cmp-a').value = 'main';
       document.querySelector('#cmp-b').value = 'develop';
@@ -7794,6 +7811,23 @@ if (seccion('Modo TV directo (?tv=1)'))
     await page.waitForFunction(() => document.documentElement.classList.contains('tv'), null, { timeout: T(5000) });
     await page.waitForTimeout(4000);
     if (!(await page.locator('#graph3d').isVisible())) throw new Error('el modo TV no muestra la vista 3D');
+  });
+  await step(page, 'a 320 px, todos los botones de la barra del modo TV caben, y el de salir conserva su nombre', async () => {
+    const chico = await openPage({ viewport: { width: 320, height: 844 } });
+    try {
+      for (const lang of ['es', 'el', 'ta', 'ar']) {
+        await chico.goto(`${base}/index.html?lang=${lang}&tv=1`);
+        await loaded(chico);
+        await chico.waitForSelector('html.tv #tv-exit', { timeout: T(5000) });
+        const r = await chico.evaluate(() => ({
+          fuera: [...document.querySelectorAll('#tv-bar button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().left < 0 || b.getBoundingClientRect().right > document.documentElement.clientWidth)).map((b) => b.id),
+          nombre: document.querySelector('#tv-exit').textContent.trim(),
+        }));
+        if (r.fuera.length || !r.nombre) throw new Error(`${lang}: ${JSON.stringify(r)}`);
+      }
+    } finally {
+      await chico.context().close();
+    }
   });
   await step(page, 'el foco en una rama del 3D frena al director y no cae a <body> cuando su etiqueta sale de cuadro (WCAG 2.4.3)', async () => {
     await page.evaluate(() => {

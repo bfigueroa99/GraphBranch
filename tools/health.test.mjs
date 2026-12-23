@@ -335,6 +335,10 @@ test('PRs sin revisión hace días: más de 7 días abiertos, sin borradores ni 
   assert.equal(u.total, 4);
   assert.equal(u.rows[0].head, 'h1', 'cada fila lleva a su rama');
   assert.equal(u.rows[0].age, 20 * DAY);
+  // una fuente que no dice si se revisó (Codeberg, Bitbucket) no da la lista: cada PR viejo saldría como sin revisar
+  assert.equal(compute(r, acts, NOW, 'recent', { reviews: false }).unreviewed, null);
+  // Azure DevOps tampoco trae revisiones en la actividad, pero sus PRs dicen quién votó: esa lista sí
+  assert.deepEqual(Array.from(compute(r, [], NOW, 'recent', { reviews: false, votes: true }).unreviewed.rows, (x) => x.number).includes(1), true);
   // otra actividad: una revisión con cambios saca al 1, y el 5, sin la suya, vuelve a contar
   const other = compute(r, [{ kind: 'review-changes', number: 1, time: ago(1) }], NOW).unreviewed;
   assert.deepEqual(Array.from(other.rows, (x) => x.number), [6, 10, 5, 8]);

@@ -5560,6 +5560,9 @@ function fakeCodeberg() {
         const pr = { number: 3, title: 'Agrega la función x', html_url: `${WEB}/pulls/3`, state: 'open', head: { ref: 'feature/x', repo: { full_name: 'ana/api' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date().toISOString() };
         return route.fulfill(json(u.searchParams.get('state') === 'open' ? [pr] : []));
       }
+      if (p.startsWith('/repos/ana/api/compare/')) return route.fulfill(json({ total_commits: 2, commits: [] }));
+      if (p === '/repos/ana/api/languages') return route.fulfill(json({ Shell: 100, Go: 300 }));
+      if (p === '/repos/ana/api/releases') return route.fulfill(json([{ tag_name: 'v1.0', draft: false, published_at: '2026-01-02T00:00:00Z', assets: [{ download_count: 21 }] }]));
       return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"not found"}' });
     },
   };
@@ -5620,6 +5623,14 @@ if (seccion('Codeberg'))
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   }, { allow: /404/ });
 
+  await step(page, 'la salud de un repo de Codeberg trae sus lenguajes y sus descargas (ítem 345)', async () => {
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#health[open] #hl-downloads', { timeout: T(5000) });
+    const got = await page.evaluate(() => [document.querySelector('#hl-languages')?.textContent || '', document.querySelector('#hl-downloads a')?.href]);
+    if (!/Go.*75/.test(got[0]) || got[1] !== 'https://codeberg.org/ana/api/releases/tag/v1.0') throw new Error(JSON.stringify(got));
+    await page.click('#health-close');
+    await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
+  }, { allow: /404/ });
   await step(page, 'un repo que no existe lo dice con el texto de Codeberg', async () => {
     await page.fill('#repo-input', 'https://codeberg.org/ana/nada');
     await page.press('#repo-input', 'Enter');

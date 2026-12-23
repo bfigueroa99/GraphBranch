@@ -49,6 +49,7 @@ function load(cb) {
   vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/codeberg.js'), ctx, { filename: 'sources/codeberg.js' });
+  vm.runInContext(code('health.js'), ctx, { filename: 'health.js' });
   return ctx.GB;
 }
 
@@ -745,6 +746,9 @@ test('la firma en Forgejo (ítem 247): un motivo raro es INVALID, sin firma mand
   assert.equal(src.data.commits.get('m3').sig, undefined);
 });
 
+const plainOf = (x) => JSON.parse(JSON.stringify(x));
+const healthOf = (GB, src) => plainOf(GB.health.compute(src.data, [], Date.now()));
+
 test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {
   const cb = repo();
   const { src } = connect(cb);
@@ -752,6 +756,20 @@ test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo n
   assert.equal(await src.syncMilestones(), false);
   assert.ok(cb.calls.every((c) => !c.includes('milestones')), `consultó ${JSON.stringify(cb.calls.filter((c) => c.includes('milestones')))}`);
   assert.equal(src.data.milestones ?? null, null, 'la salud no muestra la sección');
+});
+
+test('los lenguajes y las descargas de la salud en Codeberg (ítem 345)', async () => {
+  const cb = repo();
+  const { src, GB } = connect(cb);
+  await src.cycle();
+  const rel = (tag, day, ...counts) => ({ tag_name: tag, draft: false, published_at: `2026-01-0${day}T00:00:00Z`, assets: counts.map((download_count) => ({ download_count })) });
+  cb.override = (path) => (path.endsWith('/languages') ? { body: { Shell: 100, Go: 300 } } : path.includes('/releases') ? { body: [rel('v1', 1, 5), rel('v2', 2, 7, 1), rel('v0', 1)] } : null);
+  assert.deepEqual([await src.syncLanguages(), await src.syncDownloads()], [true, true]);
+  assert.deepEqual([await src.syncLanguages(), await src.syncDownloads()], [false, false], 'otra apertura antes de 15 minutos no pregunta');
+  const h = healthOf(GB, src);
+  assert.deepEqual(plainOf(src.data.languages.list), [{ name: 'Go', bytes: 300 }, { name: 'Shell', bytes: 100 }]);
+  assert.ok(h.languages);
+  assert.deepEqual([h.downloads.total, h.downloads.rows.map((r) => [r.tag, r.downloads, r.url])], [13, [['v2', 8, 'https://codeberg.org/ana/api/releases/tag/v2'], ['v1', 5, 'https://codeberg.org/ana/api/releases/tag/v1']]]);
 });
 
 test('las discusiones sin respuesta (ítem 238) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {

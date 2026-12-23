@@ -6908,3 +6908,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1236 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 418, expansión: ítem 292 (Práctica: un `rebase` con conflicto, Público)
+
+### 2026-12-23 · Iteración 418 · Expansión · Público
+
+- **Capacidad nueva: `rebase` choca, y se practica cómo salir** (ítem 292 de la hoja de ruta). Se detiene en el commit que toca un archivo que la base también cambió; `--continue`, `--skip` y `--abort` hacen lo de git, y hay un ejercicio más, el 22. De paso, lo que la base ya tiene no se repite.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitsim.test.mjs` y el ejercicio 22 en el smoke.
+- README: la función, Pruebas y Límites.
+- QA: 500 historias al azar corridas a la vez en git 2.43 y en la práctica (dónde se detiene, qué queda preparado, qué commits quedan): iguales salvo dos, por un `cherry-pick` que vuelve a borrar un archivo ya borrado y que no es de este cambio; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git rebase conflict tutorial" → descartadas: bfigueroa99/skillsf99@git-workflow (cómo ordenar las ramas de un equipo) y bfigueroa99/skillsf99@git-workflow-and-versioning (lo mismo)
+- Guías: ninguna: la referencia es git.
+- OMC: plan=— · revisión=`APPROVE` con tres medios, corregidos: `commit --amend` en un choque perdía los `fixup!` que seguían, los de un commit que sobraba reescribían la punta de la base, y un repo de 6000 commits con fusiones tardaba más de 3 s. Sin cambiar, frente a git: un `revert` y un `stash` no recuerdan que el contenido volvió a ser el de antes, así que un rebase posterior puede chocar de más. · verificación=—
+- Reclamo: loop/418, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1243 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 419, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)

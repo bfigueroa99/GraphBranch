@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     people: (id, sha) => ipcRenderer.invoke('git:people', String(id), String(sha)),
     year: (id, sha) => ipcRenderer.invoke('git:year', String(id), String(sha)),
     lines: (id, sha) => ipcRenderer.invoke('git:lines', String(id), String(sha)),
+    sizes: (id, sha) => ipcRenderer.invoke('git:sizes', String(id), String(sha)),
     diff: (id, sha) => ipcRenderer.invoke('git:diff', String(id), String(sha)),
     codeOwners: (id) => ipcRenderer.invoke('git:codeowners', String(id)),
     /** Empieza (o deja) de vigilar las ramas de esa carpeta; los cambios llegan a onChange(id). */

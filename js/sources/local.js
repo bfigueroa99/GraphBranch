@@ -25,6 +25,24 @@
   const BUDGET = 40; // historias de rama por ciclo: git local no cuesta cuota
   const TERMS = { 'status.connecting': 'status.connectingLocal' };
 
+  /** De qué lenguaje es cada extensión, o cada archivo sin ella (ítem 355): los de código y de páginas, con el nombre que les da GitHub.
+      Los datos (JSON, YAML…) y los textos no cuentan, como allí. */
+  const LANGUAGES = {
+    JavaScript: 'js mjs cjs jsx', TypeScript: 'ts tsx mts cts', Python: 'py pyw pyi', Java: 'java', Kotlin: 'kt kts',
+    Swift: 'swift', 'Objective-C': 'm', C: 'c h', 'C++': 'cpp cc cxx hpp hh hxx', 'C#': 'cs', 'F#': 'fs fsx',
+    'Visual Basic .NET': 'vb', Go: 'go', Rust: 'rs', Zig: 'zig', Ruby: 'rb rake gemspec rakefile gemfile', PHP: 'php',
+    Perl: 'pl pm', Lua: 'lua', R: 'r', Julia: 'jl', Scala: 'scala sc', Groovy: 'groovy gradle', Clojure: 'clj cljs cljc edn',
+    Elixir: 'ex exs', Erlang: 'erl hrl', Haskell: 'hs', OCaml: 'ml mli', Dart: 'dart', Nim: 'nim', Crystal: 'cr',
+    Fortran: 'f90 f95 f03', Pascal: 'pas', Assembly: 'asm s', Shell: 'sh bash zsh', PowerShell: 'ps1 psm1', Batchfile: 'bat cmd',
+    HTML: 'html htm', CSS: 'css', SCSS: 'scss', Sass: 'sass', Less: 'less', Vue: 'vue', Svelte: 'svelte', Astro: 'astro',
+    Makefile: 'makefile mk', CMake: 'cmake', Dockerfile: 'dockerfile', HCL: 'tf hcl', Nix: 'nix', Solidity: 'sol',
+    GDScript: 'gd', GLSL: 'glsl vert frag', HLSL: 'hlsl', 'Jupyter Notebook': 'ipynb', TeX: 'tex', 'Emacs Lisp': 'el',
+    'Vim Script': 'vim', 'Common Lisp': 'lisp', Scheme: 'scm', Prolog: 'pro', Tcl: 'tcl', Verilog: 'v', VHDL: 'vhd vhdl',
+    CoffeeScript: 'coffee', Handlebars: 'hbs', Pug: 'pug', Twig: 'twig', Jinja: 'j2 jinja', MDX: 'mdx', WebAssembly: 'wat',
+    Cuda: 'cu', MATLAB: 'mlx',
+  };
+  const LANGUAGE_OF = new Map(Object.entries(LANGUAGES).flatMap(([name, exts]) => exts.split(' ').map((e) => [e, name])));
+
   class LocalGitSource extends GB.GitHubSource {
     /** `id`: el de la carpeta que dio el diálogo de la app de escritorio; `name`: su nombre, para mostrarlo. */
     constructor({ id, name, depth = 40, filter = '', pins = [], marks = true }) {
@@ -277,6 +295,18 @@
     /** Líneas añadidas y borradas por semana (ítem 354). */
     syncCodeFrequency() {
       return this.fromGit('codeFreq', async (head) => ({ weeks: await this.call('lines', head) }));
+    }
+
+    /** Los lenguajes (ítem 355): los bytes de cada uno en la rama por defecto, por la extensión de sus archivos. */
+    syncLanguages() {
+      return this.fromGit('languages', async (head) => {
+        const by = {};
+        for (const [ext, bytes] of await this.call('sizes', head)) {
+          const name = LANGUAGE_OF.get(ext);
+          if (name) by[name] = (by[name] || 0) + bytes;
+        }
+        return GB.GitHubSource.health.languagesOf(by);
+      });
     }
 
     /* ---------- archivos (los planetas del modo galaxias) ---------- */

@@ -58,7 +58,7 @@ function load() {
   ctx.window = ctx;
   ctx.GBDesktop = {
     git: {
-      branches: (id) => gitMain.branches(id),
+      branches: (id, marks) => gitMain.branches(id, marks),
       log: (id, sha, exclude, count) => gitMain.log(id, sha, exclude, count),
       isAncestor: (id, a, b) => gitMain.isAncestor(id, a, b),
       ahead: (id, from, to) => (calls.ahead++, gitMain.ahead(id, from, to)),
@@ -348,4 +348,24 @@ test('abrir la salud de una carpeta no pregunta nada por la red: su nombre no sa
   for (const k of new Set(deLaSalud)) await src[k]?.(k === 'syncFirstCommits' || k === 'syncPrReviews' ? [1] : undefined).catch(() => {});
   assert.deepEqual(pedidas, []);
   assert.ok(!src.data.forksFailed, 'y no lo cuenta como un fallo');
+});
+
+test('los tags de una carpeta (ítem 351): livianos y anotados, sobre su commit, y uno nuevo llega con el ciclo siguiente', async () => {
+  const dir = makeRepo();
+  const c1 = commit(dir, 'a.txt', '1\n', 'uno');
+  const c2 = commit(dir, 'a.txt', '2\n', 'dos');
+  git(dir, 'tag', 'v1.0', c1);
+  git(dir, 'tag', '-a', 'v2.0', '-m', 'anotado', c2);
+  git(dir, 'tag', 'arbol', `${c2}^{tree}`); // no lleva a un commit
+  const { src } = await open(dir);
+  await settle(src, true);
+  const plain = (s) => JSON.parse(JSON.stringify([...s.data.tags].sort((a, b) => (a[1][0] < b[1][0] ? -1 : 1))));
+  assert.deepEqual(plain(src), [[c1, ['v1.0']], [c2, ['v2.0']]]);
+  git(dir, 'tag', 'v2.0-lts', c2);
+  await src.poll(false);
+  assert.deepEqual(plain(src)[1], [c2, ['v2.0', 'v2.0-lts'].sort((a, b) => src.data.tags.get(c2).indexOf(a) - src.data.tags.get(c2).indexOf(b))]);
+  const off = await open(dir, { marks: false });
+  await settle(off.src, true);
+  assert.equal(off.src.data.tags.size, 0, 'apagados en Ajustes no se ven');
+  assert.equal((await gitMain.branches(off.src.id, false)).tags.length, 0, 'ni se le piden a git');
 });

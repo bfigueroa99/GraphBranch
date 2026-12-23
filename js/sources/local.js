@@ -27,8 +27,8 @@
 
   class LocalGitSource extends GB.GitHubSource {
     /** `id`: el de la carpeta que dio el diálogo de la app de escritorio; `name`: su nombre, para mostrarlo. */
-    constructor({ id, name, depth = 40, filter = '', pins = [] }) {
-      super({ owner: id, name, token: '', depth, filter, pins });
+    constructor({ id, name, depth = 40, filter = '', pins = [], marks = true }) {
+      super({ owner: id, name, token: '', depth, filter, pins, marks });
       this.host = 'local';
       this.id = id;
       this.mode = 'list';
@@ -127,8 +127,9 @@
       const reseed = this.reseed;
       const quiet = initial || reseed !== this.reseeded;
       const deadline = Date.now() + (initial ? FIRST_MS : BATCH_MS);
-      const info = await this.call('branches');
+      const info = await this.call('branches', this.marks); // sin tags en Ajustes, git no los lista
       Object.assign(this.data.repo, { name: info.name || this.name, defaultBranch: info.defaultBranch });
+      if (this.marks) this.setTags(info.tags);
       if (reseed !== this.reseeded) this.prune();
       const remote = new Map(info.branches.map((b) => [b.name, { sha: b.sha, protected: false, date: b.date }]));
       // de dónde viene cada cabeza nueva: lo que falta se pide desde ahí
@@ -146,6 +147,14 @@
       this.gc();
       this.countPending();
       return acts;
+    }
+
+    /** Los tags de la carpeta (ítem 351), que llegan con las ramas: sin otra llamada. */
+    setTags(list) {
+      const byCommit = new Map();
+      for (const [name, sha] of Array.isArray(list) ? list : []) (byCommit.get(sha) || byCommit.set(sha, []).get(sha)).push(name);
+      this.data.tags = byCommit;
+      this.data.tagsMore = Array.isArray(list) && list.length >= 1000;
     }
 
     /* ---------- commits ---------- */

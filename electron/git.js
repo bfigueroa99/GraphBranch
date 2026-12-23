@@ -133,11 +133,26 @@ function dirOf(id) {
   return dir;
 }
 
-/** Las ramas con su cabeza, la rama por defecto y el nombre de la carpeta. Las locales (refs/heads), también las que nunca
+const TAGS_MAX = 1000;
+
+/** Los tags, los TAGS_MAX más nuevos: `[nombre, commit]` (ítem 351). De uno anotado, el commit al que lleva; uno que no lleva a un
+    commit (un árbol, un archivo) no cuenta. Si git no puede listarlos, ninguno: las ramas se ven igual. */
+async function tags(dir) {
+  const out = await git(dir, ['for-each-ref', '--sort=-creatordate', `--count=${TAGS_MAX}`, '--format=%(refname)%09%(objecttype)%09%(objectname)%09%(*objecttype)%09%(*objectname)', 'refs/tags']).catch(() => '');
+  const list = [];
+  for (const line of out.split('\n')) {
+    const [ref, type, sha, innerType, inner] = line.split('\t');
+    const at = type === 'commit' ? sha : innerType === 'commit' ? inner : null;
+    if (at) list.push([ref.slice('refs/tags/'.length), at]);
+  }
+  return list;
+}
+
+/** Las ramas con su cabeza, los tags, la rama por defecto y el nombre de la carpeta. Las locales (refs/heads), también las que nunca
     se publicaron, y las remotas (refs/remotes: `origin/x`, lo último que trajo un fetch) que no tienen una local con su
     nombre: la que alguien publicó y aquí no está. Una remota con local (`origin/main` y `main`) no se dibuja aparte: manda
     la local. Sin `origin/HEAD` ni ninguna otra referencia simbólica. */
-async function branches(id) {
+async function branches(id, marks = true) {
   const dir = dirOf(id);
   const [refs, head, init, abs] = await Promise.all([
     git(dir, ['for-each-ref', '--format=%(refname)%09%(objectname)%09%(committerdate:unix)%09%(symref)', 'refs/heads', 'refs/remotes']),
@@ -160,7 +175,7 @@ async function branches(id) {
   // la rama por defecto: a la que apunta origin/HEAD, si no la que tiene HEAD, si no main o master (siempre una local)
   const origin = (await git(dir, ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD']).catch(() => '')).trim().replace(/^origin\//, '');
   const defaultBranch = [origin, head.trim(), init.trim(), 'main', 'master'].find((n) => n && names.has(n)) || list[0]?.name || null;
-  return { name: path.basename(dir), gitDir: abs.trim(), defaultBranch, branches: list };
+  return { name: path.basename(dir), gitDir: abs.trim(), defaultBranch, branches: list, tags: marks ? await tags(dir) : [] };
 }
 
 const PATHS_MAX = 200; // los archivos de un commit que se anotan (uno enorme, como un vendorizado, no pesa de más)

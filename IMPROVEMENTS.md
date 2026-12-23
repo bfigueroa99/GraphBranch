@@ -469,23 +469,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 435 · Mantenimiento · Seguridad
-
-- **Arreglo: Ajustes avisa si el tema de ntfy.sh se puede adivinar** (pendiente 6). En ntfy.sh no hay cuentas: quien sabe el tema lee los avisos, también los de un repo privado. Con un tema corto, o de solo letras o solo números, el campo lo dice y sigue funcionando; en un servidor propio, no.
-- **Pendiente de `npm audit`:** sigue igual. `electron-builder` 26.18.0 es la última versión (`npm view`, 2026-12-23) y todavía pide los rangos con avisos; son 10, todos de lo que arma el instalador, y Electron 45.8.2 está al día.
-- **Hallazgos:** una revisión de seguridad de lo que cambió entre la 411 y la 434 encontró uno alto y tres bajos, los cuatro corregidos. El alto: un mensaje de commit con miles de espacios después de «Co-Authored-By:» congelaba la pestaña (10 s con 4.000 espacios); la expresión ahora es lineal. Los bajos: un título con miles de tabuladores hacía lento el CSV, los paréntesis de una dirección no se escapaban en el Markdown y una «@» escrita como entidad pasaba tal cual a la reunión diaria.
-- **Pruebas que fallan sin el arreglo:** las de `node --test` de `webhooks`, `agents`, `csv` y `digest`, y la e2e de escritorio de los avisos.
-- README: la función.
-- QA: el campo de Ajustes, en la app de escritorio con Playwright; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "secret topic webhook security" → bfigueroa99/skillsf99@security-discipline, consultada (qué puede filtrarse: el tema es la clave)
-- Guías: ninguna: es un aviso en un campo que ya existía.
-- OMC: plan=— · revisión=`omc-security-reviewer` sobre las iteraciones 412 a 434, con experimentos: un hallazgo alto y tres bajos, corregidos en esta iteración con su prueba. · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/435, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1268 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 436, expansión: ítem 314 (Avance de un issue con sub-issues, Datos)
-
 ### 2026-12-23 · Iteración 436 · Expansión · Datos
 
 - **Capacidad nueva: ver cuánto falta de un trabajo partido en partes** (ítem 314 de la hoja de ruta). En la salud de un repo de GitHub, hasta 8 issues abiertos con sub-issues, con cuántos llevan cerrados y una barra; al abrir una fila salen sus partes, primero las que faltan, aunque vivan en otro repo. Una consulta al abrir la salud y otra por fila. Los textos, en los 40 idiomas.
@@ -587,3 +570,21 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1276 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «elegir a alguien en la red centra las listas en él; Enter lo suelta y…», «elegir a alguien en la corteza (o en una pestaña del hilo) lo elige e…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 443, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 443 · Mantenimiento · QA
+
+- **El pie de la salud no decía la verdad:** «sin consultas nuevas» y «nunca a personas», cuando el panel hace más de veinte consultas al abrirse y otras al pulsar y nombra a quienes revisan y sostienen el proyecto. Ahora dice las dos cosas como son, en los 40 idiomas.
+- **En árabe, persa, hebreo y urdu, los títulos en otro idioma salían desordenados** (el «¿» al otro lado) y el día de una fecha se pegaba al código de al lado («CVE-… · 4» y el mes aparte). Los títulos de la salud van aislados con `<bdi>` y los datos de los avisos y las discusiones, cada uno por su cuenta.
+- **Subtítulos y botones pegados al texto de arriba** en visitas, OpenSSF Scorecard, choques y notas: ahora con 8 px.
+- **Pruebas que fallan sin el arreglo:** un paso nuevo en «Discusiones sin respuesta en la salud» del smoke.
+- **Hallazgos:** 3: los tres de arriba, arreglados.
+- Sentry: sin acceso
+- QA: con la demo, la salud entera (37 secciones) en español oscuro y japonés claro a 1280, alemán claro a 390, tamil oscuro y árabe claro a 320, sin desbordes, textos sin resolver, ids repetidos, controles de menos de 24 px ni errores de consola. El smoke entero corrió una vez en la puerta, no las tres del protocolo; las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "bidirectional text rtl" → descartada: bfigueroa99/skillsf99@regex-vs-llm-structured-text (parsea texto, no ordena escrituras)
+- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (el pie todavía exageraba; el mismo patrón en choques, despliegues, proyecto y CI) y 2 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/443, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 444, expansión: ítem 320 (Los mensajes de los commits en tu idioma, Público)

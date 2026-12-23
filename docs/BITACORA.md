@@ -7166,3 +7166,20 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1266 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 435, mantenimiento · Seguridad: pendiente 3 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 435 · Mantenimiento · Seguridad
+
+- **Arreglo: Ajustes avisa si el tema de ntfy.sh se puede adivinar** (pendiente 6). En ntfy.sh no hay cuentas: quien sabe el tema lee los avisos, también los de un repo privado. Con un tema corto, o de solo letras o solo números, el campo lo dice y sigue funcionando; en un servidor propio, no.
+- **Pendiente de `npm audit`:** sigue igual. `electron-builder` 26.18.0 es la última versión (`npm view`, 2026-12-23) y todavía pide los rangos con avisos; son 10, todos de lo que arma el instalador, y Electron 45.8.2 está al día.
+- **Hallazgos:** una revisión de seguridad de lo que cambió entre la 411 y la 434 encontró uno alto y tres bajos, los cuatro corregidos. El alto: un mensaje de commit con miles de espacios después de «Co-Authored-By:» congelaba la pestaña (10 s con 4.000 espacios); la expresión ahora es lineal. Los bajos: un título con miles de tabuladores hacía lento el CSV, los paréntesis de una dirección no se escapaban en el Markdown y una «@» escrita como entidad pasaba tal cual a la reunión diaria.
+- **Pruebas que fallan sin el arreglo:** las de `node --test` de `webhooks`, `agents`, `csv` y `digest`, y la e2e de escritorio de los avisos.
+- README: la función.
+- QA: el campo de Ajustes, en la app de escritorio con Playwright; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "secret topic webhook security" → bfigueroa99/skillsf99@security-discipline, consultada (qué puede filtrarse: el tema es la clave)
+- Guías: ninguna: es un aviso en un campo que ya existía.
+- OMC: plan=— · revisión=`omc-security-reviewer` sobre las iteraciones 412 a 434, con experimentos: un hallazgo alto y tres bajos, corregidos en esta iteración con su prueba. · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/435, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1268 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 436, expansión: ítem 314 (Avance de un issue con sub-issues, Datos)

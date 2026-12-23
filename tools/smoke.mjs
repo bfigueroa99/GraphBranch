@@ -1321,6 +1321,7 @@ if (seccion('Escritorio (1280×800)'))
 
   await step(page, 'la demo no se clona: «Clonar o abrir» no se ofrece', async () => {
     if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch, .tip-codespace'))) throw new Error('la demo ofrece clonar un repo que no existe');
+    if (!(await page.$eval('#qr-btn', (b) => b.hidden))) throw new Error('la demo ofrece un QR de un repo que no existe');
   });
 
   await step(page, 'menú «Más»: lo secundario de la barra va con su nombre a la vista y se cierra con Esc, al elegir o con un clic afuera', async () => {
@@ -6651,6 +6652,31 @@ if (seccion('Fijar una rama con el teclado'))
     const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
     if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
     await page.keyboard.press('Escape');
+  });
+  await step(page, 'el código QR del repo a la vista (ítem 311): lleva a la web aunque la página esté en localhost, se lee sobre blanco y cabe en un teléfono', async () => {
+    const antes = page.viewportSize();
+    await clickMas(page, '#qr-btn');
+    await page.waitForSelector('#qr[open]', { timeout: T(3000) });
+    try {
+      await page.click('#qr-url-copy');
+      await page.waitForFunction(() => document.querySelector('#qr-out').textContent === GB.i18n.t('digest.copied'), null, { timeout: T(3000) });
+      const ver = () => page.evaluate(() => {
+        const svg = document.querySelector('#qr-code');
+        const caja = svg.getBoundingClientRect();
+        return { nombre: document.querySelector('#qr-name').textContent, copiado: window.__copiado.at(-1), url: document.querySelector('#qr-url').value, igual: svg.querySelector('path').getAttribute('d') === GB.qr.path(GB.qr.matrix(document.querySelector('#qr-url').value)), margen: svg.viewBox.baseVal.width - GB.qr.matrix(document.querySelector('#qr-url').value).length === 8, fondo: getComputedStyle(svg).backgroundColor, tinta: getComputedStyle(svg).fill, ancho: caja.width, alto: caja.height, sobra: document.querySelector('#qr').scrollWidth - document.querySelector('#qr').clientWidth };
+      });
+      const d = await ver();
+      if (d.url !== 'https://bfigueroa99.github.io/GraphBranch/?repo=o%2Ff' || d.copiado !== d.url) throw new Error(`el QR lleva a ${d.url} y copió ${d.copiado}`);
+      if (d.nombre !== 'o/f') throw new Error(`el diálogo dice que es de «${d.nombre}»`);
+      if (!d.igual || !d.margen) throw new Error('el dibujo no es el de la dirección que se lee debajo');
+      if (d.fondo !== 'rgb(255, 255, 255)' || d.tinta !== 'rgb(0, 0, 0)') throw new Error(`el QR se dibuja ${d.tinta} sobre ${d.fondo}`);
+      await page.setViewportSize({ width: 320, height: 640 });
+      const m = await ver();
+      if (m.ancho < 200 || Math.abs(m.ancho - m.alto) > 1 || m.sobra > 0) throw new Error(`a 320 px mide ${m.ancho}×${m.alto} y sobran ${m.sobra} px`);
+    } finally {
+      await page.setViewportSize(antes);
+      await page.keyboard.press('Escape');
+    }
   });
   await step(page, '«Traducir» en la ficha de un commit (ítem 320): sale solo si el navegador trae traductor, dice la traducción como texto y sigue ahí al rehacer la ficha', async () => {
     await page.evaluate(() => {

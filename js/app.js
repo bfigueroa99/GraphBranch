@@ -768,7 +768,7 @@
   /** El servidor propio del que sale un repo, como `[parámetro de la URL, dirección]`, o null si es el del servicio. */
   const ownServer = (src) => {
     const own = { github: ['api', API_URL], gitlab: ['gitlab', GITLAB_URL], forgejo: ['forge', FORGE_URL], bitbucketdc: ['bitbucket', BITBUCKET_URL] }[src.host || 'github'];
-    return own?.[1] ? own : null;
+    return own?.[1] ? [own[0], GB.qr.bare(own[1])] : null; // va a un enlace que se comparte: sin lo que traiga después de la ruta
   };
   /** El enlace que abre el repo de `tab` con el commit `sha` (ítem 269), o null si otra persona no lo podría abrir. En la app
       de escritorio y en la extensión de VS Code la página vive en este equipo (en VS Code, además, en una dirección con la
@@ -779,6 +779,12 @@
     const server = ownServer(src);
     if (!GB.clone.urlOf(src) || (app && (server || src.host === 'gerrit'))) return null;
     return GB.search.commitUrl(app ? $('link[rel="canonical"]').href : location.href, savedName(tab), sha, server);
+  };
+  /** El enlace que abre el repo de `tab` en otro equipo (ítem 311), o null si no llegaría. */
+  const repoLink = (tab) => {
+    const server = ownServer(tab.source);
+    const page = GB.clone.urlOf(tab.source) && GB.qr.pageFor({ page: location.href, web: $('link[rel="canonical"]').href, app: !!desktop || window.GBSessionSecrets === true, host: tab.source.host, server: server?.[1] });
+    return page ? GB.search.commitUrl(page, savedName(tab), null, server) : null;
   };
   const realTabs = () => tabs.filter((x) => !x.demo);
   const filterOf = (tab) => (tab.demo ? tab.source.filter || '' : U.store.get('filter:' + tab.key, ''));
@@ -1321,6 +1327,7 @@
     const d = source?.data;
     el.rehearseBtn.hidden = HOST || !(d && !d.repo.demo && d.loaded && d.branches.size);
     cl.btn.hidden = EMBED || !GB.clone.urlOf(source); // «Clonar o abrir»: también si no cargó, que un repo privado sin token se clona igual
+    $('#qr-btn').hidden = EMBED || HOST || !active || !repoLink(active);
   }
 
   /** Recuerda qué repos se siguen y cuál está a la vista; la URL los lleva también, para compartirla. */
@@ -4946,20 +4953,41 @@
   }
   cl.btn.addEventListener('click', openClone);
   $('#clone-close').addEventListener('click', closeClone);
-  cl.dialog.addEventListener('click', async (ev) => {
+
+  /* ---------- el código QR del repo a la vista (ver qr.js) ---------- */
+  const qrDialog = $('#qr');
+  $('#qr-btn').addEventListener('click', () => {
+    const url = active && repoLink(active);
+    const m = url && GB.qr.matrix(url);
+    if (!m) return;
+    const size = m.length + 8; // el margen claro que pide la norma: 4 módulos por lado
+    $('#qr-code').setAttribute('viewBox', `0 0 ${size} ${size}`);
+    $('#qr-code path').setAttribute('d', GB.qr.path(m));
+    $('#qr-url').value = url;
+    $('#qr-name').textContent = nameOf(active); // en la vista conjunta no se ve cuál está activo
+    $('#qr-out').textContent = '';
+    if (typeof qrDialog.showModal === 'function') qrDialog.showModal();
+    else qrDialog.setAttribute('open', '');
+  });
+  $('#qr-close').addEventListener('click', () => (typeof qrDialog.close === 'function' ? qrDialog.close() : qrDialog.removeAttribute('open')));
+
+  // los botones de copiar de los dos diálogos: el campo que nombra `data-copy`, y el aviso en el suyo
+  const copyFrom = (out) => async (ev) => {
     const b = ev.target.closest('.cl-copy');
     if (!b) return;
     const input = $('#' + b.dataset.copy);
-    cl.out.textContent = '';
+    out.textContent = '';
     try {
       await navigator.clipboard.writeText(input.value);
-      cl.out.textContent = t('digest.copied');
+      out.textContent = t('digest.copied');
     } catch {
       input.focus();
       input.select(); // sin permiso del portapapeles: queda seleccionado para copiar a mano, y se dice
-      cl.out.textContent = t('clone.copyFail');
+      out.textContent = t('clone.copyFail');
     }
-  });
+  };
+  cl.dialog.addEventListener('click', copyFrom(cl.out));
+  qrDialog.addEventListener('click', copyFrom($('#qr-out')));
 
   /* ---------- constelación: cada repo seguido, una galaxia (ver constellation.js) ---------- */
   const constellation = GB.constellation.mount($('#constellation-body'), {

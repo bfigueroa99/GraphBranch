@@ -332,13 +332,13 @@
     return found;
   }
 
-  /** El enlace que abre `repo` con el commit `sha` a la vista, sobre la dirección `base`, sin nada de la consulta que traía
+  /** El enlace que abre `repo`, con el commit `sha` a la vista si se da, sobre la dirección `base`, sin nada de la consulta que traía
       (los filtros de quien lo copia, sus otros repos). `server`: `[parámetro, dirección]` del servidor propio del repo. */
   function commitUrl(base, repo, sha, server = null) {
     const url = new URL(base);
     url.search = '';
     url.hash = '';
-    for (const [k, v] of [...(server ? [server] : []), ['repo', repo], ['commit', sha]]) url.searchParams.set(k, v);
+    for (const [k, v] of [...(server ? [server] : []), ['repo', repo], ...(sha ? [['commit', sha]] : [])]) url.searchParams.set(k, v);
     return url.href;
   }
 

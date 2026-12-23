@@ -35,6 +35,7 @@
     { id: 'refresh', btn: '#refresh-btn', key: 'ctl.refresh' },
     { id: 'sound', btn: '#sound-btn', key: 'ctl.sound' },
     { id: 'clone', btn: '#clone-btn', key: 'clone.title' }, // solo con un repo que se pueda clonar (js/clone.js)
+    { id: 'qr', btn: '#qr-btn', key: 'qr.title' }, // solo con un repo que otra persona pueda abrir (js/qr.js)
     { id: 'loop', btn: '#loop-btn', key: 'loopPrompt.title' },
     { id: 'practice', btn: '#practice-btn', key: 'practice.btn' },
     { id: 'mine', btn: '#mine-btn', key: 'account.btn' }, // solo con un token de GitHub: el botón se esconde sin él

@@ -314,6 +314,7 @@ test('el enlace a un commit (ítem 269): ?commit= lee un sha, bySha lo encuentra
   assert.equal(S.bySha(shas, 'def5'), '');
   assert.equal(S.bySha(shas, '0000000'), '');
   assert.equal(S.commitUrl('https://x.io/app/index.html?repo=c/d&author=ana&tv=1#z', 'o/r', 'abc1234f'), 'https://x.io/app/index.html?repo=o%2Fr&commit=abc1234f');
+  assert.equal(S.commitUrl('https://x.io/?repo=c/d&author=ana', 'o/r', null), 'https://x.io/?repo=o%2Fr', 'sin commit, solo el repo (el del código QR, ítem 311)');
   assert.equal(S.commitUrl('https://x.io/?gitlab=https://git.acme.com&api=https://otro&lang=ar', 'gitlab:g/p', 'abc1234f', ['gitlab', 'https://git.acme.com']), 'https://x.io/?gitlab=https%3A%2F%2Fgit.acme.com&repo=gitlab%3Ag%2Fp&commit=abc1234f');
 });
 

@@ -174,8 +174,8 @@ function connect(cb, opts = {}) {
 
 const acts = (updates) => Array.from(updates.at(-1)?.activities || [], (a) => ({ kind: a.kind, key: a.title?.key, branch: a.branch ?? null, url: a.url ?? null }));
 
-function repo() {
-  const cb = fakeCodeberg();
+function repo(site) {
+  const cb = fakeCodeberg(site);
   cb.push('main', 'm1');
   cb.push('main', 'm2', 'm1');
   cb.push('main', 'm3', 'm2');
@@ -614,14 +614,35 @@ test('sin X-Total-Count el total sigue siendo lo que llegó', async () => {
   assert.equal(src.data.totalPulls, 1);
 });
 
-test('la firma de los commits (ítem 230) es solo de GitHub: el verification de Forgejo, con sus otros motivos, no se lee', async () => {
+test('la firma de los commits (ítem 247): el verification de Forgejo, con los motivos de GitHub y sin consultas nuevas', async () => {
+  for (const own of [false, true]) {
+    const cb = own ? repo('https://git.ejemplo.org') : repo();
+    const firma = (sha, verified, reason, signature = 'x') => (cb.commits.get(sha).commit.verification = { verified, reason, signature, payload: 'x' });
+    firma('m1', true, 'Ana / 3AA5C34371567BD2');
+    firma('m2', false, 'gpg.error.not_signed_commit', '');
+    firma('m3', false, 'gpg.error.no_gpg_keys_found');
+    const { src } = connect(cb, own ? { webUrl: 'https://git.ejemplo.org' } : {});
+    await src.cycle();
+    const sig = (sha) => JSON.stringify(src.data.commits.get(sha).sig);
+    assert.equal(sig('m1'), '{"ok":true}');
+    assert.equal(sig('m2'), '{"ok":false,"state":"UNSIGNED"}');
+    assert.equal(sig('m3'), '{"ok":false,"state":"UNKNOWN_KEY"}');
+    assert.ok(cb.calls.every((c) => !/verification=false/.test(c)), 'la lista de commits de siempre se pide con la firma');
+    const sin = own ? repo('https://git.ejemplo.org') : repo();
+    await connect(sin, own ? { webUrl: 'https://git.ejemplo.org' } : {}).src.cycle();
+    assert.equal(cb.calls.length, sin.calls.length, 'sin consultas nuevas');
+  }
+});
+
+test('la firma en Forgejo (ítem 247): un motivo raro es INVALID, sin firma manda sobre el motivo y sin verification no dice nada', async () => {
   const cb = repo();
-  // como lo da Forgejo: verified y un motivo en texto libre
-  cb.commits.get('m2').commit.verification = { verified: false, reason: 'gpg.error.not_signed_commit', signature: '', payload: '' };
-  cb.commits.get('m3').commit.verification = { verified: true, reason: '', signature: 'x', payload: 'x' };
+  cb.commits.get('m1').commit.verification = { verified: false, reason: '<img src=x>', signature: 'x', payload: 'x' };
+  cb.commits.get('m2').commit.verification = { verified: false, reason: 'gpg.error.no_committer_account', signature: '', payload: '' };
   const { src } = connect(cb);
   await src.cycle();
-  for (const sha of ['m1', 'm2', 'm3']) assert.equal(src.data.commits.get(sha).sig, undefined, `${sha} no dice nada de su firma`);
+  assert.equal(src.data.commits.get('m1').sig.state, 'INVALID');
+  assert.equal(src.data.commits.get('m2').sig.state, 'UNSIGNED');
+  assert.equal(src.data.commits.get('m3').sig, undefined);
 });
 
 test('los hitos de la salud (ítem 236) son solo de GitHub: Codeberg y Forgejo no los piden ni dicen nada', async () => {

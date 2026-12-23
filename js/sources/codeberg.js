@@ -62,6 +62,30 @@
     'err.timeout': 'err.timeoutForge',
   };
   const segs = (path) => String(path).split('/').map(encodeURIComponent).join('/');
+  /** La firma de un commit (ítem 247), del `verification` de Forgejo y Gitea, en la forma y con los motivos de GitHub
+      (`{ ok: true }` o `{ ok: false, state }`): el suyo llega como una clave de texto (`gpg.error.…`) y, si la firma vale,
+      como el nombre y la llave de quien firmó. undefined si la respuesta no dice nada de la firma. */
+  const SIG_REASONS = {
+    not_signed_commit: 'UNSIGNED',
+    no_gpg_keys_found: 'UNKNOWN_KEY',
+    no_committer_account: 'NO_USER',
+    probable_bad_signature: 'INVALID',
+    probable_bad_default_signature: 'INVALID',
+    extract_sign: 'MALFORMED_SIG',
+    generate_hash: 'MALFORMED_SIG',
+    failed_retrieval_gpg_keys: 'GPGVERIFY_UNAVAILABLE',
+    x509_verification_disabled: 'UNKNOWN_SIG_TYPE',
+    x509_untrusted_certificate: 'BAD_CERT',
+    x509_email_mismatch: 'BAD_EMAIL',
+  };
+  const sigOf = (v) => {
+    if (!v || typeof v !== 'object' || typeof v.verified !== 'boolean') return undefined;
+    if (v.verified) return { ok: true };
+    const why = String(v.reason || '').replace(/^gpg\.error\./, '');
+    // sin firma, un servidor puede dar igual el motivo de la cuenta: manda que no haya firma
+    if (!v.signature) return { ok: false, state: 'UNSIGNED' };
+    return { ok: false, state: Object.hasOwn(SIG_REASONS, why) ? SIG_REASONS[why] : 'INVALID' };
+  };
   const DRAFT = /^\s*(?:\[wip\]|wip:|draft:|\[draft\])/i;
 
   class CodebergSource extends GB.GitHubSource {
@@ -216,7 +240,7 @@
     /* ---------- commits ---------- */
 
     async fetchBranch(sha) {
-      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&limit=${Math.min(PAGE, this.depth)}&stat=false&verification=false&files=false`, {
+      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&limit=${Math.min(PAGE, this.depth)}&stat=false&files=false`, {
         allow: [404, 409, 422],
       });
       for (const c of data || []) this.addCommit(c);
@@ -231,6 +255,8 @@
         // los avatares que no son del servidor (Gravatar, Libravatar) los bloquea el CSP: se omiten
         if (mine.author.avatar && !(this.avatars && mine.author.avatar.startsWith(this.ep.web + '/'))) mine.author.avatar = null;
         mine.url = c.html_url || this.link('commit', c.sha);
+        const sig = sigOf(c.commit?.verification);
+        if (sig) mine.sig = sig;
       }
       return added;
     }

@@ -454,22 +454,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 495 · Mantenimiento · Rendimiento
-
-- **Arreglo: el sondeo de una carpeta local lanza dos procesos de git en vez de seis**. Cada 4 segundos se lanzaban seis procesos aunque nada cambiara. Lo que no cambia en la vida de la carpeta se pide una vez: con 564 ramas, de 89,0 ms a 48,1 ms por sondeo.
-- **Reproducción:** `node --test tools/rendimiento.test.mjs` sin el cambio → cuenta más de dos procesos por sondeo.
-- **Hallazgos:** 1 nuevo, arreglado. Con 20.000 commits y 400 ramas, la salud tarda 40 ms y el dibujo 66 ms: nada que arreglar.
-- `CHANGELOG.md`, al día.
-- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
-- Skills: "child process performance" → bfigueroa99/skillsf99@performance-optimization, consultada (es la que toca: medir antes, un cambio y medir igual)
-- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `latency-critical-systems` (quitar los viajes de más es lo primero de su lista; se midió con el mismo repo antes y después); se saltó `cazar-bugs` (se leyó; en esta tanda se usa en la iteración donde calza)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIO (la rama por defecto cambiaba si el remoto le había cambiado el nombre a la suya), corregido con su prueba · verificación=—
-- Orden: `--siguiente` daba Seguridad; se toma Rendimiento, lo que sigue en la tanda de 50 que pidió Benjamin.
-- Reclamo: loop/495, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1380 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
-- **Siguiente:** iteración 496, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
-
 ### 2026-12-23 · Iteración 496 · Expansión · Análisis
 
 - **Capacidad nueva: quién sostuvo el proyecto en una carpeta local** (ítem 352 de la hoja de ruta). La historia entera por persona, leída por git sin salir del equipo, sin merges ni bots y unida por el `.mailmap` del repo.
@@ -575,3 +559,20 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1389 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 503, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 503 · Mantenimiento · Errores
+
+- **Arreglo: un push notado en un ciclo que se corta no se pierde**. Si la red fallaba después de notar un push, el ciclo se tiraba y el siguiente ya lo daba por visto: no salía en el panel ni en los avisos. Lo notado espera y sale una vez con el ciclo que termina, en todas las fuentes. Tampoco se pierden un push forzado ni una rama nueva que se vean justo cuando el ciclo se corta.
+- **Reproducción:** `node --test tools/github.test.mjs` sin el cambio → «un push notado en un ciclo que se corta después sale una vez» falla.
+- **Hallazgos:** 1 nuevo, arreglado.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "event delivery retry" → bfigueroa99/skillsf99@idempotency-and-side-effects, consultada (es la que toca: se miró que lo repetido no salga dos veces)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `idempotency-and-side-effects` (si el ciclo se repite, lo guardado sale una sola vez; lo comprueba la prueba); se saltó `make-interfaces-feel-better` (se leyó; en esta tanda se usa en la iteración donde calza)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIO (un PR abierto podía salir dos veces) y 1 BAJO (un push forzado o una rama nueva que coincidían con el corte se perdían), corregidos con su prueba · verificación=—
+- Orden: `--siguiente` daba QA; se toma Errores, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/503, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1392 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 504, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

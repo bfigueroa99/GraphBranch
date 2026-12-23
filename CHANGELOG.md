@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Avisos a un canal de Zulip (ítem 357) ([#616](https://github.com/bfigueroa99/GraphBranch/pull/616))
+- Avisos a un servidor de Gotify (ítem 356) ([#615](https://github.com/bfigueroa99/GraphBranch/pull/615))
+- Los lenguajes del repo, también en una carpeta local (ítem 355) ([#614](https://github.com/bfigueroa99/GraphBranch/pull/614))
+- Carpetas locales: el mailmap que nombra la configuración del repo no se lee ([#613](https://github.com/bfigueroa99/GraphBranch/pull/613))
 - Las líneas añadidas y borradas por semana, también en una carpeta local (ítem 354) ([#612](https://github.com/bfigueroa99/GraphBranch/pull/612))
 - El calendario de commits del último año, también en una carpeta local (ítem 353) ([#611](https://github.com/bfigueroa99/GraphBranch/pull/611))
 - Quién sostuvo el proyecto en toda su historia, también en una carpeta local (ítem 352) ([#610](https://github.com/bfigueroa99/GraphBranch/pull/610))

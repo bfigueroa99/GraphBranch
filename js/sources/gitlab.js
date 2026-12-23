@@ -79,6 +79,24 @@
     return 'pending';
   };
 
+  /** Los merge trains (ítem 248): `GET /merge_trains?scope=active&sort=asc` da una MR por fila, de todos los trenes del
+      proyecto y sin decir su lugar; ordenadas por `id`, el lugar es el orden entre las de su misma rama de destino (lo dice
+      la documentación). Devuelve `iid -> { position, state, eta }`, con el puesto desde 1 y el estado en los de la cola de
+      fusión de GitHub, que ya tienen texto: su pipeline en verde es «listo», en rojo «no se puede fusionar», en curso
+      «esperando los checks» y, sin pipeline, «en espera». */
+  const trainsOf = (list) => {
+    const out = new Map();
+    const seats = new Map(); // rama de destino -> cuántas MRs van
+    const cars = (Array.isArray(list) ? list : []).filter((c) => Number.isInteger(c?.id) && Number.isInteger(c.merge_request?.iid) && !c.merged_at).sort((a, b) => a.id - b.id);
+    for (const c of cars) {
+      const seat = (seats.get(c.target_branch) || 0) + 1;
+      seats.set(c.target_branch, seat);
+      const ci = c.status === 'stale' ? null : pipelineState(c.pipeline?.status); // stale: el pipeline es de antes de que cambiara el tren
+      out.set(c.merge_request.iid, { position: seat, state: { success: 'MERGEABLE', failure: 'UNMERGEABLE', pending: 'AWAITING_CHECKS' }[ci] || 'QUEUED', eta: null });
+    }
+    return out;
+  };
+
   class GitLabSource extends GB.GitHubSource {
     /** `path`: grupo(s) y proyecto, como en su URL (`gitlab-org/gitlab-runner`, `grupo/sub/proyecto`).
         `token`: el de GitLab. No va en `this.token`, que es el de GitHub y decide cosas de GitHub. */
@@ -242,6 +260,7 @@
       // OpenSSF Scorecard (ítem 225) solo se consulta de un proyecto que se sabe público: el que GitLab dice público o, si
       // la respuesta no trae la visibilidad, el que se pudo leer sin token (gitlab.com esconde los privados y los internos
       // tras un 404 a quien no inició sesión). Con token y sin visibilidad, podría ser privado: no se consulta.
+      this.hasTrains = p.merge_trains_enabled === true; // ítem 248: sin trenes, no se pregunta por ellos
       this.publicProject = p.visibility === 'public' || (!p.visibility && !this.gitlabToken);
     }
 
@@ -495,8 +514,33 @@
     async syncPulls(acts, initial) {
       const { data, fresh } = await this.api(`${this.base}/merge_requests?state=opened&order_by=updated_at&sort=desc&per_page=50&with_merge_status_recheck=true`, { cacheKey: 'pulls' });
       this.lastPoll.pulls = Date.now();
-      if (!fresh && !initial) return;
-      await this.applyPulls(acts, initial, (data || []).map((m) => this.mapPull(m)), null);
+      if (fresh || initial) await this.applyPulls(acts, initial, (data || []).map((m) => this.mapPull(m)), null);
+      await this.syncTrains();
+    }
+
+    /** El lugar de cada MR abierta en su merge train (ítem 248), en el mismo `queue` que la cola de fusión de GitHub: una
+        consulta por vuelta de las MRs, solo si el proyecto dice que tiene trenes y hay token (GitLab los da desde el rol
+        Developer). Se pregunta aunque la lista de MRs no haya cambiado: el tren avanza sin tocarlas. Sin permiso o sin
+        licencia (401, 403, 404) no se vuelve a preguntar, y otro fallo no corta el ciclo. */
+    async syncTrains() {
+      if (!this.hasTrains || !this.gitlabToken) return;
+      const { pulls } = this.data;
+      let seats = this.trains || new Map();
+      if (pulls.size) {
+        try {
+          const { data } = await this.api(`${this.base}/merge_trains?scope=active&sort=asc&per_page=100`, { allow: [401, 403, 404] });
+          if (!data) this.hasTrains = false;
+          seats = trainsOf(data);
+        } catch {
+          // ni un 429: aquí las MRs ya se aplicaron, y cortar el ciclo perdería sus avisos. Quedan los lugares de antes
+        }
+      }
+      this.trains = seats;
+      for (const pr of pulls.values()) {
+        const seat = seats.get(pr.number);
+        if (seat) pr.queue = seat;
+        else delete pr.queue;
+      }
     }
 
     /** Qué pasó con las MRs que dejaron de estar abiertas: una consulta con las actualizadas hace poco. */

@@ -7497,3 +7497,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1307 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 457, expansión: ítem 325 (Compartir el repo con otra app, Público)
+
+### 2026-12-23 · Iteración 457 · Expansión · Público
+
+- **Capacidad nueva: compartir el repo con otra app** (ítem 325 de la hoja de ruta). Donde el navegador tiene hoja de compartir, el diálogo del código QR le pasa el nombre del repo y su dirección. Cancelar no es un error y un fallo se dice. El texto está en los 40 idiomas.
+- **Prueba que falla sin la capacidad:** un paso nuevo en «Fijar una rama con el teclado» del smoke, con una hoja simulada.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: la hoja de un teléfono de verdad no se probó. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "web share api mobile" → descartada: bfigueroa99/skillsf99@web-artifacts-builder (arma artifacts de claude.ai, no usa la hoja de compartir)
+- Guías: ninguna: una llamada del navegador, dentro del diálogo que ya había; de turno, de skillsf99, `ux-copy` (el botón empieza con un verbo y el aviso dice qué pasó y qué hacer; sin cambio)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 456: 0 CRITICAL, 0 HIGH, 1 MEDIUM (el trato del francés) y 2 LOW (el aviso de un repo podía salir en el diálogo de otro; el trato en cinco idiomas), arreglados · verificación=—
+- Reclamo: loop/457, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1307 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 458, expansión: ítem 323 (Los cambios de un commit como parche, Salidas)

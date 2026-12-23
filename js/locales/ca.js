@@ -1349,6 +1349,7 @@ GB.i18n.define('ca', {
   'qr.url': 'Adreça',
   'qr.share': 'Comparteix…',
   'qr.shareFail': 'No s\'ha pogut compartir. Copia l\'adreça.',
+  'qr.badge': 'Insígnia per al README',
   'loopPrompt.title': 'Prompt del bucle autònom',
   'loopPrompt.btnTitle': 'Copia un prompt perquè Claude Code desenvolupi aquest projecte tot sol',
   'loopPrompt.help': 'Enganxa’l en una Routine de Claude Code (una iteració per execució, cada poques hores) o en una sessió. La primera execució munta el bucle al repositori (LOOP.md) i les següents el segueixen i el milloren, com el bucle de Brunell_Node. Serveix per a qualsevol projecte.',

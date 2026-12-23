@@ -8212,3 +8212,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1392 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 504, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 504 · Expansión · Salidas
+
+- **Capacidad nueva: el grafo en Graphviz** (ítem 358 de la hoja de ruta). La vista de texto y la paleta de comandos guardan un `.gv` con los filtros puestos: un nodo por commit, sus padres, las ramas y los tags. Los textos están en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/mermaid.test.mjs` y una comprobación del smoke.
+- README: la función.
+- QA: `dot` no está en esta máquina: la prueba cubre los nombres raros, y no se dibujó. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "export graph format" → descartada: bfigueroa99/skillsf99@cost-export (exporta costos de otra herramienta)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `codebase-design` (sale del mismo módulo que Mermaid, con una función más y sin otra costura); se saltó `accessibility-engineering` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 358, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/504, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1393 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 505, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

@@ -14,7 +14,7 @@ import vm from 'node:vm';
 const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'js', 'qr.js');
 const ctx = { window: { GB: {} }, TextEncoder, URL };
 vm.runInNewContext(readFileSync(file, 'utf8'), ctx);
-const { bare, matrix, onlyHere, pageFor, path } = ctx.window.GB.qr;
+const { badge, bare, matrix, onlyHere, pageFor, path } = ctx.window.GB.qr;
 const rows = (m) => Array.from(m, (r) => Array.from(r, Number).join(''));
 
 test('un código corto, módulo por módulo: con una «ñ», que ocupa dos bytes', () => {
@@ -106,4 +106,9 @@ test('la página que lleva el código: esta, la publicada si esta no sale del eq
 test('del servidor propio va solo la dirección: ni usuario, ni consulta, ni ancla', () => {
   assert.equal(bare('https://ana:clave@git.acme.com/git/?private_token=x#y'), 'https://git.acme.com/git');
   assert.equal(bare('https://git.acme.com'), 'https://git.acme.com');
+});
+
+test('la insignia para el README (ítem 364): Markdown con la imagen y el enlace, y una dirección rara no lo rompe', () => {
+  assert.equal(badge('https://ana.github.io/graphbranch/?repo=o/r'), '[![GraphBranch](https://img.shields.io/badge/GraphBranch-6b5cff)](https://ana.github.io/graphbranch/?repo=o/r)');
+  assert.ok(badge('https://x.org/a(b) c?repo=o/r').endsWith('](https://x.org/a%28b%29%20c?repo=o/r)'));
 });

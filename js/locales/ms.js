@@ -1349,6 +1349,7 @@ GB.i18n.define('ms', {
   'qr.url': 'Alamat',
   'qr.share': 'Kongsi…',
   'qr.shareFail': 'Tidak dapat dikongsi. Salin alamat itu.',
+  'qr.badge': 'Lencana untuk README',
   'loopPrompt.title': 'Prompt gelung autonomi',
   'loopPrompt.btnTitle': 'Salin prompt yang membolehkan Claude Code membangunkan projek ini sendiri',
   'loopPrompt.help': 'Tampalkan dalam Routine Claude Code (satu lelaran bagi setiap larian, setiap beberapa jam) atau dalam satu sesi. Larian pertama menyediakan gelung dalam repositori (LOOP.md) dan larian seterusnya mengikutinya serta menambah baiknya, seperti gelung Brunell_Node. Ia sesuai untuk sebarang projek.',

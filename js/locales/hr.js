@@ -1357,6 +1357,7 @@ GB.i18n.define('hr', {
   'qr.url': 'Adresa',
   'qr.share': 'Podijeli…',
   'qr.shareFail': 'Dijeljenje nije uspjelo. Umjesto toga kopiraj adresu.',
+  'qr.badge': 'Značka za README',
   'loopPrompt.title': 'Prompt za autonomnu petlju',
   'loopPrompt.btnTitle': 'Kopiraj prompt uz koji Claude Code sam razvija ovaj projekt',
   'loopPrompt.help': 'Zalijepite ga u Routine alata Claude Code (jedna iteracija po pokretanju, svakih nekoliko sati) ili u sesiju. Prvo pokretanje postavlja petlju u repozitoriju (LOOP.md), a sljedeća je slijede i poboljšavaju, kao petlja Brunell_Node. Radi za bilo koji projekt.',

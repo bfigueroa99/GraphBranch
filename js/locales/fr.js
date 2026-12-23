@@ -1350,6 +1350,7 @@ GB.i18n.define('fr', {
   'qr.url': 'Adresse',
   'qr.share': 'Partager…',
   'qr.shareFail': 'Le partage a échoué. Copiez plutôt l\'adresse.',
+  'qr.badge': 'Badge pour le README',
   'loopPrompt.title': 'Prompt de la boucle autonome',
   'loopPrompt.btnTitle': 'Copier un prompt pour que Claude Code développe ce projet tout seul',
   'loopPrompt.help': 'Collez-le dans une Routine de Claude Code (une itération par exécution, toutes les quelques heures) ou dans une session. La première exécution met en place la boucle dans le dépôt (LOOP.md) et les suivantes l’appliquent et l’améliorent, comme la boucle de Brunell_Node. Cela fonctionne pour n’importe quel projet.',

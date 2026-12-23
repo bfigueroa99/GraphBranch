@@ -1349,6 +1349,7 @@ GB.i18n.define('tr', {
   'qr.url': 'Adres',
   'qr.share': 'Paylaş…',
   'qr.shareFail': 'Paylaşılamadı. Bunun yerine adresi kopyala.',
+  'qr.badge': 'README için rozet',
   'loopPrompt.title': 'Otonom döngü istemi',
   'loopPrompt.btnTitle': 'Claude Code\'un bu projeyi kendi başına geliştirmesini sağlayan bir istem kopyala',
   'loopPrompt.help': 'Bunu Claude Code\'da bir Routine\'e (her çalıştırmada bir yineleme, birkaç saatte bir) veya bir oturuma yapıştırın. İlk çalıştırma döngüyü depoda kurar (LOOP.md), sonrakiler ona uyar ve onu geliştirir, tıpkı Brunell_Node döngüsü gibi. Her projede işe yarar.',

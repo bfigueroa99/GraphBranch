@@ -1355,6 +1355,7 @@ GB.i18n.define('en', {
   'qr.url': 'Address',
   'qr.share': 'Share…',
   'qr.shareFail': 'Couldn\'t share. Copy the address instead.',
+  'qr.badge': 'Badge for the README',
   'loopPrompt.title': 'Autonomous loop prompt',
   'loopPrompt.btnTitle': 'Copy a prompt that makes Claude Code develop this project on its own',
   'loopPrompt.help': 'Paste it into a Claude Code Routine (one iteration per run, every few hours) or into a session. The first run sets up the loop in the repository (LOOP.md) and the next ones follow it and improve it, like the Brunell_Node loop. It works for any project.',

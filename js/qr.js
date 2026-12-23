@@ -238,5 +238,12 @@
     return (u.origin + u.pathname).replace(/\/+$/, '');
   }
 
-  GB.qr = { bare, matrix, onlyHere, pageFor, path };
+  /** La insignia para el README (ítem 364): una imagen de shields.io que lleva a `url`, en Markdown. En la dirección, los paréntesis
+      van escapados: uno suelto cerraría el enlace antes de tiempo. */
+  function badge(url) {
+    const to = String(url).replace(/[()\s<>]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+    return `[![GraphBranch](https://img.shields.io/badge/GraphBranch-6b5cff)](${to})`;
+  }
+
+  GB.qr = { badge, bare, matrix, onlyHere, pageFor, path };
 })((window.GB = window.GB || {}));

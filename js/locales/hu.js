@@ -1349,6 +1349,7 @@ GB.i18n.define('hu', {
   'qr.url': 'Cím',
   'qr.share': 'Megosztás…',
   'qr.shareFail': 'Nem sikerült megosztani. Másold ki inkább a címet.',
+  'qr.badge': 'Jelvény a README-hez',
   'loopPrompt.title': 'Prompt az autonóm ciklushoz',
   'loopPrompt.btnTitle': 'Olyan prompt másolása, amellyel a Claude Code magától fejleszti ezt a projektet',
   'loopPrompt.help': 'Illeszd be egy Claude Code Routine-ba (futásonként egy iteráció, néhány óránként) vagy egy munkamenetbe. Az első futás felállítja a ciklust a repóban (LOOP.md), a következők pedig követik és tovább javítják, ahogy a Brunell_Node ciklusa is. Bármilyen projekthez használható.',

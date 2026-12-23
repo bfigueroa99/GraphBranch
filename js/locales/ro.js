@@ -1357,6 +1357,7 @@ GB.i18n.define('ro', {
   'qr.url': 'Adresă',
   'qr.share': 'Distribuie…',
   'qr.shareFail': 'Distribuirea nu a reușit. Copiază adresa.',
+  'qr.badge': 'Insignă pentru README',
   'loopPrompt.title': 'Promptul buclei autonome',
   'loopPrompt.btnTitle': 'Copiază un prompt cu care Claude Code dezvoltă singur acest proiect',
   'loopPrompt.help': 'Lipește-l într-o Routine din Claude Code (o iterație per rulare, la câteva ore) sau într-o sesiune. Prima rulare pune la punct bucla în depozit (LOOP.md), iar următoarele o urmează și o îmbunătățesc, ca bucla Brunell_Node. Funcționează pentru orice proiect.',

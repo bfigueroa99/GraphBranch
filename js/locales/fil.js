@@ -1350,6 +1350,7 @@ GB.i18n.define('fil', {
   'qr.url': 'Address',
   'qr.share': 'Ibahagi…',
   'qr.shareFail': 'Hindi naibahagi. Kopyahin na lang ang address.',
+  'qr.badge': 'Badge para sa README',
   'loopPrompt.title': 'Prompt para sa autonomous na loop',
   'loopPrompt.btnTitle': 'Kopyahin ang isang prompt para kusang i-develop ng Claude Code ang proyektong ito',
   'loopPrompt.help': 'I-paste ito sa isang Routine ng Claude Code (isang iteration bawat run, kada ilang oras) o sa isang session. Inihahanda ng unang run ang loop sa repository (LOOP.md), at sinusundan at pinapahusay ito ng mga susunod na run, tulad ng loop ng Brunell_Node. Gumagana ito sa kahit anong proyekto.',

@@ -1349,6 +1349,7 @@ GB.i18n.define('id', {
   'qr.url': 'Alamat',
   'qr.share': 'Bagikan…',
   'qr.shareFail': 'Gagal membagikan. Salin saja alamatnya.',
+  'qr.badge': 'Lencana untuk README',
   'loopPrompt.title': 'Prompt loop otonom',
   'loopPrompt.btnTitle': 'Salin prompt yang membuat Claude Code mengembangkan proyek ini secara mandiri',
   'loopPrompt.help': 'Tempelkan ke sebuah Routine Claude Code (satu iterasi setiap kali berjalan, tiap beberapa jam) atau ke sebuah sesi. Eksekusi pertama menyiapkan loop di repositori (LOOP.md), dan eksekusi berikutnya mengikuti serta menyempurnakannya, seperti loop Brunell_Node. Bisa dipakai untuk proyek apa pun.',

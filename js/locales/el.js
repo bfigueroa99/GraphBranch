@@ -736,6 +736,7 @@ GB.i18n.define('el', {
   'health.origin': 'Σε σχέση με το αρχικό αποθετήριο',
   'health.originMissing': 'Δες στο GitHub τι του λείπει από το αρχικό',
   'health.startersAll': 'Δείτε τα όλα στο GitHub',
+  'health.seeAll': 'Δείτε τα όλα',
   'health.parents': 'Issues με υπο-issues',
   'health.labels': 'Τι αφορούν τα ανοιχτά issues',
   'health.labelsAll': 'Ανοιχτά issues: {n}',

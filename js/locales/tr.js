@@ -736,6 +736,7 @@ GB.i18n.define('tr', {
   'health.origin': 'Asıl depoya göre',
   'health.originMissing': 'Asıl depodan eksik olanları GitHub\'da gör',
   'health.startersAll': 'Hepsini GitHub\'da gör',
+  'health.seeAll': 'Hepsini gör',
   'health.parents': 'Alt issue\'ları olan issue\'lar',
   'health.labels': 'Açık issue’lar ne hakkında',
   'health.labelsAll': 'Açık issue: {n}',

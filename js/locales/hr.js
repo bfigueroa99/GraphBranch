@@ -744,6 +744,7 @@ GB.i18n.define('hr', {
   'health.origin': 'U odnosu na izvorni repozitorij',
   'health.originMissing': 'Pogledaj na GitHubu što mu nedostaje iz izvornog',
   'health.startersAll': 'Prikaži sve na GitHubu',
+  'health.seeAll': 'Prikaži sve',
   'health.parents': 'Issuei s podissueima',
   'health.labels': 'O čemu su otvoreni issuei',
   'health.labelsAll': 'Otvoreni issuei: {n}',

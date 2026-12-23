@@ -779,6 +779,7 @@ GB.i18n.define('fa', {
   'health.origin': 'در مقایسه با مخزن اصلی',
   'health.originMissing': 'در GitHub ببینید چه چیزی از نسخهٔ اصلی کم دارد',
   'health.startersAll': 'دیدن همه در GitHub',
+  'health.seeAll': 'دیدن همه',
   'health.parents': 'ایشوهای دارای زیرایشو',
   'health.labels': 'ایشوهای باز دربارهٔ چه هستند',
   'health.labelsAll': 'ایشوهای باز: {n}',

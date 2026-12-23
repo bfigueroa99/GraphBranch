@@ -736,6 +736,7 @@ GB.i18n.define('bn', {
   'health.origin': 'মূল রিপোর তুলনায়',
   'health.originMissing': 'মূল রিপোর যা এতে নেই তা GitHub-এ দেখুন',
   'health.startersAll': 'GitHub-এ সব দেখুন',
+  'health.seeAll': 'সব দেখুন',
   'health.parents': 'সাব-ইস্যুসহ ইস্যু',
   'health.labels': 'খোলা ইস্যুগুলো কী নিয়ে',
   'health.labelsAll': 'খোলা ইস্যু: {n}',

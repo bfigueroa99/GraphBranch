@@ -736,6 +736,7 @@ GB.i18n.define('hu', {
   'health.origin': 'Az eredeti repóhoz képest',
   'health.originMissing': 'Nézd meg a GitHubon, mi hiányzik belőle az eredetiből',
   'health.startersAll': 'Mind megtekintése a GitHubon',
+  'health.seeAll': 'Mind megtekintése',
   'health.parents': 'Issue-k al-issue-kkal',
   'health.labels': 'Miről szólnak a nyitott issue-k',
   'health.labelsAll': 'Nyitott issue-k: {n}',

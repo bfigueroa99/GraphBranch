@@ -3226,6 +3226,6 @@
   GitHubSource.ApiError = ApiError;
   GitHubSource.editError = editError; // para las fuentes que heredan de esta (GitLab, Codeberg)
   GitHubSource.editKey = editKey;
-  GitHubSource.health = { milestonesOf, languagesOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
+  GitHubSource.health = { milestonesOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
   GB.GitHubSource = GitHubSource;
 })(window.GB);

@@ -736,6 +736,7 @@ GB.i18n.define('zh-Hans', {
   'health.origin': '与原始仓库相比',
   'health.originMissing': '在 GitHub 上查看它缺少原始仓库的哪些内容',
   'health.startersAll': '在 GitHub 上查看全部',
+  'health.seeAll': '查看全部',
   'health.parents': '包含子 issue 的 issue',
   'health.labels': '开放的 issue 都在说什么',
   'health.labelsAll': '开放的 issue：{n}',

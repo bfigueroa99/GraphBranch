@@ -736,6 +736,7 @@ GB.i18n.define('zh-Hant', {
   'health.origin': '與原始儲存庫相比',
   'health.originMissing': '在 GitHub 上查看它缺少原始儲存庫的哪些內容',
   'health.startersAll': '在 GitHub 上查看全部',
+  'health.seeAll': '查看全部',
   'health.parents': '包含子 issue 的 issue',
   'health.labels': '開啟的 issue 都在談什麼',
   'health.labelsAll': '開啟的 issue：{n}',

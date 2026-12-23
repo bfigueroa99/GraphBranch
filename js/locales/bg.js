@@ -736,6 +736,7 @@ GB.i18n.define('bg', {
   'health.origin': 'Спрямо оригиналното хранилище',
   'health.originMissing': 'Виж в GitHub какво му липсва от оригинала',
   'health.startersAll': 'Всички в GitHub',
+  'health.seeAll': 'Вижте всички',
   'health.parents': 'Issue-та с под-issue-та',
   'health.labels': 'За какво са отворените issue-та',
   'health.labelsAll': 'Отворени issue-та: {n}',

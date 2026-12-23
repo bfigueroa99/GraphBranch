@@ -747,6 +747,7 @@ GB.i18n.define('cs', {
   'health.origin': 'Oproti původnímu repozitáři',
   'health.originMissing': 'Zobrazit na GitHubu, co mu z originálu chybí',
   'health.startersAll': 'Zobrazit všechny na GitHubu',
+  'health.seeAll': 'Zobrazit všechny',
   'health.parents': 'Issues s dílčími issues',
   'health.labels': 'Čeho se týkají otevřená issues',
   'health.labelsAll': 'Otevřená issues: {n}',

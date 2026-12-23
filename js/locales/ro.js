@@ -744,6 +744,7 @@ GB.i18n.define('ro', {
   'health.origin': 'Față de repo-ul original',
   'health.originMissing': 'Vezi pe GitHub ce îi lipsește din original',
   'health.startersAll': 'Vezi-le pe toate pe GitHub',
+  'health.seeAll': 'Vezi-le pe toate',
   'health.parents': 'Issue-uri cu sub-issue-uri',
   'health.labels': 'Despre ce sunt issue-urile deschise',
   'health.labelsAll': 'Issue-uri deschise: {n}',

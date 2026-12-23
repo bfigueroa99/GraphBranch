@@ -835,6 +835,7 @@ GB.i18n.define('ar', {
   'health.origin': 'مقارنة بالمستودع الأصلي',
   'health.originMissing': 'اعرض على GitHub ما ينقصه من الأصل',
   'health.startersAll': 'عرضها كلها في GitHub',
+  'health.seeAll': 'عرضها كلها',
   'health.parents': 'مشكلات لها مشكلات فرعية',
   'health.labels': 'عمّ تتحدث المشكلات المفتوحة',
   'health.labelsAll': 'المشكلات المفتوحة: {n}',

@@ -737,6 +737,7 @@ GB.i18n.define('fil', {
   'health.origin': 'Kumpara sa orihinal na repo',
   'health.originMissing': 'Tingnan sa GitHub ang kulang nito mula sa orihinal',
   'health.startersAll': 'Tingnan lahat sa GitHub',
+  'health.seeAll': 'Tingnan lahat',
   'health.parents': 'Mga issue na may sub-issue',
   'health.labels': 'Tungkol saan ang mga bukas na issue',
   'health.labelsAll': 'Mga bukas na issue: {n}',

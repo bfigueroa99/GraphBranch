@@ -779,6 +779,7 @@ GB.i18n.define('ur', {
   'health.origin': 'اصل ریپو کے مقابلے میں',
   'health.originMissing': 'GitHub پر دیکھیں کہ اصل ریپو کی کون سی چیزیں اس میں نہیں',
   'health.startersAll': 'سب GitHub پر دیکھیں',
+  'health.seeAll': 'سب دیکھیں',
   'health.parents': 'ذیلی ایشوز والے ایشوز',
   'health.labels': 'کھلے ایشوز کس بارے میں ہیں',
   'health.labelsAll': 'کھلے ایشوز: {n}',

@@ -736,6 +736,7 @@ GB.i18n.define('sv', {
   'health.origin': 'Jämfört med originalrepot',
   'health.originMissing': 'Se på GitHub vad som saknas från originalet',
   'health.startersAll': 'Visa alla på GitHub',
+  'health.seeAll': 'Visa alla',
   'health.parents': 'Issues med underissues',
   'health.labels': 'Vad öppna issues handlar om',
   'health.labelsAll': 'Öppna issues: {n}',

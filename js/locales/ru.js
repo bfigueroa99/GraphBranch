@@ -752,6 +752,7 @@ GB.i18n.define('ru', {
   'health.origin': 'По сравнению с исходным репозиторием',
   'health.originMissing': 'Посмотреть на GitHub, чего не хватает из исходного',
   'health.startersAll': 'Показать все на GitHub',
+  'health.seeAll': 'Показать все',
   'health.parents': 'Issues с подзадачами',
   'health.labels': 'О чём открытые issues',
   'health.labelsAll': 'Открытые issues: {n}',

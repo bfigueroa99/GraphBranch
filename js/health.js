@@ -151,13 +151,14 @@
       fallo; y si no, los STARTERS_SHOWN más nuevos, cuántos son (`more`: hay más de esos) y la página que los lista. Los enlaces se
       arman con la dirección del repo; en la demo no hay. */
   const STARTERS_SHOWN = 8;
-  function startersView(d, repoUrl) {
+  function startersView(d, repoUrl, host = 'github') {
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
     if (!d.list.length && !(d.more && repoUrl)) return null; // ninguno; con una página llena de PRs puede haberlos más atrás: queda el enlace
     const rows = d.list.slice(0, STARTERS_SHOWN).map((i) => ({ ...i, url: repoUrl ? `${repoUrl}/issues/${i.number}` : null }));
-    const url = repoUrl ? `${repoUrl}/issues?q=${encodeURIComponent('is:issue is:open label:"good first issue"')}` : null;
-    return { state: 'ok', rows, total: d.list.length, more: d.more, url };
+    const forge = host === 'codeberg' || host === 'forgejo'; // ahí la página filtra por el id de la etiqueta
+    const query = forge ? (d.label ? `state=open&labels=${d.label}` : '') : `q=${encodeURIComponent('is:issue is:open label:"good first issue"')}`;
+    return { state: 'ok', rows, total: d.list.length, more: d.more, url: repoUrl && query ? `${repoUrl}/issues?${query}` : null };
   }
 
   /** Los issues abiertos con más 👍 (`data.wanted`, ítem 315), como los de arriba; null si ninguno tiene. */
@@ -1056,7 +1057,7 @@
       replies: repliesView(data.replies), // cuánto espera quien abre un issue: null sin consulta, sin token o sin issues de gente de afuera
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork
       wanted: wantedView(data.wanted, data.repo?.url), // los issues con más 👍: null sin consulta o sin ninguno
-      starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
+      starters: startersView(data.starters, data.repo?.url, data.repo?.host), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas
       dependabot: dependabotView(data.dependabot, data.repo?.url), // las alertas de Dependabot abiertas por gravedad: null sin consulta; sin token, sin permiso, un fallo o las cifras

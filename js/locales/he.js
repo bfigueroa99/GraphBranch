@@ -793,6 +793,7 @@ GB.i18n.define('he', {
   'health.origin': 'לעומת המאגר המקורי',
   'health.originMissing': 'הצגה ב-GitHub של מה שחסר לו מהמקור',
   'health.startersAll': 'הצגת כולם ב-GitHub',
+  'health.seeAll': 'הצגת כולם',
   'health.parents': 'Issues עם תת-issues',
   'health.labels': 'על מה ה-issues הפתוחים',
   'health.labelsAll': 'issues פתוחים: {n}',

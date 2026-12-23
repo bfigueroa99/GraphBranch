@@ -47,6 +47,7 @@
   const PULLS_MS = 40000; // entre consultas de PRs
   const PAGE = 50; // tope del servidor por página
   const RELEASES = 10; // cada release trae todos sus archivos
+  const STARTER = 'good first issue';
   const MAX_PAGES = 10; // ramas listadas como mucho: 500
   const TREE_PAGES = 20; // páginas del árbol como mucho: 20.000 archivos
   const FIRST_MS = 1500;
@@ -516,6 +517,19 @@
     /** Las descargas de los últimos releases (ítem 345, `data.downloads`), al abrir la salud. */
     syncDownloads() {
       return this.askForHealth('downloads', `/releases?draft=false&limit=${RELEASES}`, GB.GitHubSource.health.downloadsOf);
+    }
+
+    /** Los issues para empezar (ítem 347, `data.starters`), al abrir la salud de un repo público. El servidor no hace caso de una
+        etiqueta que el repo no tiene y manda todos los issues, así que se vuelve a mirar la etiqueta de cada uno. `label`: el id de
+        la etiqueta, que es como la página de issues filtra. */
+    syncStarters() {
+      if (this.data.repo.private !== false) return Promise.resolve(false);
+      return this.askForHealth('starters', `/issues?labels=${encodeURIComponent(STARTER)}&state=open&type=issues&limit=${PAGE}`, (body) => {
+        const named = (i) => (Array.isArray(i?.labels) ? i.labels : []).find((l) => typeof l?.name === 'string' && l.name.trim().toLowerCase() === STARTER);
+        const got = GB.GitHubSource.health.startersOf(Array.isArray(body) ? body.filter(named) : body);
+        const label = got?.list.length ? named(body.find(named)).id : null;
+        return got && { ...got, more: got.list.length >= PAGE, label: Number.isInteger(label) ? label : null };
+      });
     }
 
     /** Un commit que deja el archivo con `text`: PUT con su sha si existía, POST si es nuevo. */

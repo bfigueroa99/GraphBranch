@@ -736,6 +736,7 @@ GB.i18n.define('vi', {
   'health.origin': 'So với repo gốc',
   'health.originMissing': 'Xem trên GitHub những gì còn thiếu so với bản gốc',
   'health.startersAll': 'Xem tất cả trên GitHub',
+  'health.seeAll': 'Xem tất cả',
   'health.parents': 'Issue có issue con',
   'health.labels': 'Các issue đang mở nói về gì',
   'health.labelsAll': 'Issue đang mở: {n}',

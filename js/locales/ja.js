@@ -736,6 +736,7 @@ GB.i18n.define('ja', {
   'health.origin': 'フォーク元との比較',
   'health.originMissing': 'フォーク元から取り込んでいない分を GitHub で見る',
   'health.startersAll': 'GitHub ですべて見る',
+  'health.seeAll': 'すべて見る',
   'health.parents': 'サブ Issue のある Issue',
   'health.labels': 'オープンな Issue の内容',
   'health.labelsAll': 'オープンな Issue: {n}',

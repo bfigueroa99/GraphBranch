@@ -6833,3 +6833,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1225 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 413, expansión: ítem 289 (Práctica: guardar solo unos archivos con `stash push`, Público)
+
+### 2026-12-23 · Iteración 413 · Expansión · Público
+
+- **Capacidad nueva: en la práctica, `stash push <ruta>…` aparta solo esos archivos** (ítem 289 de la hoja de ruta). También una carpeta, un patrón o `stash -- <ruta>`; lo demás queda como estaba, preparado o no. Antes la ruta se ignoraba y se apartaba todo.
+- **Pruebas que fallan sin la capacidad:** una en `tools/gitsim.test.mjs`, con diez casos medidos en git 2.43 y sus errores.
+- README: la función y Límites.
+- QA: los casos contra git de verdad; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git stash partial files" → descartada: bfigueroa99/skillsf99@git-workflow (estrategias de ramas y de fusión, no el intérprete)
+- Guías: ninguna: las salidas se midieron contra git.
+- OMC: plan=— · revisión=`REQUEST CHANGES`: lo preparado fuera de la ruta también va en el stash (comprobado en git 2.43; la primera prueba decía lo contrario). Corregido, con el `-m` de `save`, el `--` de `pop`, `apply`, `drop` y `list`, el mensaje de `merge --squash` y el consejo del renombre. Queda como estaba: una fusión a medias sigue tras un `stash` entero. · verificación=—
+- Reclamo: loop/413, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1226 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 414, expansión: ítem 290 (Plegar las ramas por su prefijo, Escala)

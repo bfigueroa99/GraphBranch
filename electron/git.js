@@ -411,6 +411,25 @@ async function year(id, sha) {
   return weeks;
 }
 
+/** Las líneas que añadió y borró cada una de las últimas 12 semanas en la historia de `sha` (ítem 354), como
+    `[{ time, added, deleted }]`, `time` en ms (el domingo en que empieza), de la más vieja a la actual. Sin los merges, que
+    contarían dos veces lo de su rama, y sin diff ni textconv externos. */
+async function lines(id, sha) {
+  const dir = dirOf(id);
+  if (!SHA.test(sha)) throw new Error('commit inválido');
+  const today = Math.floor(Date.now() / 1000 / DAY);
+  const start = today - ((today + 4) % 7) - 11 * 7;
+  const out = await git(dir, ['log', '--max-count=20000', '--no-merges', `--since=${new Date((start - 7) * DAY * 1000).toISOString()}`, '--shortstat', '--no-ext-diff', '--no-textconv', `--format=${RS}%at`, sha]);
+  const weeks = Array.from({ length: 12 }, (_, i) => ({ time: (start + i * 7) * DAY * 1000, added: 0, deleted: 0 }));
+  for (const rec of out.split(RS).slice(1)) {
+    const w = weeks[Math.floor((Math.floor(Number.parseInt(rec, 10) / DAY) - start) / 7)];
+    if (!w) continue;
+    w.added += Number(/(\d+) insertion/.exec(rec)?.[1] || 0);
+    w.deleted += Number(/(\d+) deletion/.exec(rec)?.[1] || 0);
+  }
+  return weeks;
+}
+
 /** Los archivos de una cabeza (su árbol, con tamaños) o, con `base`, lo que cambió desde donde se separó de esa otra cabeza. */
 async function files(id, sha, base) {
   const dir = dirOf(id);
@@ -541,4 +560,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, year, lines, codeOwners, watch, repos, git };

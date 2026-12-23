@@ -274,6 +274,11 @@
       return this.fromGit('commitYear', async (head) => ({ weeks: await this.call('year', head) }));
     }
 
+    /** Líneas añadidas y borradas por semana (ítem 354). */
+    syncCodeFrequency() {
+      return this.fromGit('codeFreq', async (head) => ({ weeks: await this.call('lines', head) }));
+    }
+
     /* ---------- archivos (los planetas del modo galaxias) ---------- */
 
     async files({ sha, isDefault }) {

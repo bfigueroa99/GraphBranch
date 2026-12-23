@@ -67,6 +67,7 @@ function load() {
       blame: (id, sha, file) => gitMain.blame(id, sha, file),
       people: (id, sha) => gitMain.people(id, sha),
       year: (id, sha) => gitMain.year(id, sha),
+      lines: (id, sha) => gitMain.lines(id, sha),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -414,4 +415,20 @@ test('el calendario de commits del año, en una carpeta local (ítem 353): cada 
   const y = healthOf(GB, src).year;
   assert.deepEqual([y.total, y.active, y.weeks.length], [3, 2, 53]);
   assert.deepEqual(y.best, { time: Date.parse(day(10).slice(0, 10)), n: 2 });
+});
+
+test('las líneas por semana, en una carpeta local (ítem 354): lo añadido y lo borrado en su semana, sin correr el diff del repo', async () => {
+  const dir = makeRepo();
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10) + 'T12:00:00Z';
+  commitBy(dir, 'Ana', day(200), 'vieja');
+  commitBy(dir, 'Ana', day(15), 'a\nb\nc\n');
+  commitBy(dir, 'Ana', day(8), 'a\n');
+  git(dir, 'config', 'diff.external', 'no-existe-este-programa');
+  const { src, GB } = await open(dir, { depth: 1 });
+  await settle(src, true);
+  assert.equal(await src.syncCodeFrequency(), true);
+  const weeks = JSON.parse(JSON.stringify(src.data.codeFreq.weeks));
+  assert.equal(weeks.length, 12);
+  assert.deepEqual(weeks.filter((w) => w.added || w.deleted).map((w) => [w.added, w.deleted]), [[3, 1], [0, 2]]);
+  assert.ok(healthOf(GB, src));
 });

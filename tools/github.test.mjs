@@ -2390,6 +2390,74 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   assert.equal(await src.syncDownloads(), false, 'una fuente que hereda de esta no lo pide');
 });
 
+/* Visitas y clones (ítem 288): /traffic, al abrir la salud y con un token que pueda leerlo. */
+test('visitas y clones (ítem 288): la suma, los únicos y cada día de los últimos 14, con los que GitHub no manda en cero, y de dónde llegan', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const DIA = 864e5;
+  const hoy = Math.floor(Date.now() / DIA) * DIA;
+  const iso = (hace) => new Date(hoy - hace * DIA).toISOString().replace('.000', '');
+  const replies = {
+    '/traffic/views': { body: { count: 60, uniques: 21, views: [{ timestamp: iso(13), count: 10, uniques: 4 }, { timestamp: iso(2), count: 45, uniques: 15 }, { timestamp: iso(0), count: 5, uniques: 2 }] } },
+    '/traffic/clones': { body: { count: 7, uniques: 3, clones: [{ timestamp: iso(1), count: 7, uniques: 3 }] } },
+    '/traffic/popular/referrers': { body: ['a', 'b', 'c', 'd', 'e', 'f'].map((x, i) => ({ referrer: `${x}.example`, count: 20 - i, uniques: 5 })) },
+  };
+  gh.override = (path) => (path.includes('/traffic/') ? replies[path.replace('/repos/o/r', '')] : null);
+  const asked = () => gh.calls.filter((c) => c.includes('/traffic/'));
+  const { src, errors, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  assert.equal(await src.syncTraffic(), true);
+  assert.deepEqual(asked(), ['/repos/o/r/traffic/views', '/repos/o/r/traffic/clones', '/repos/o/r/traffic/popular/referrers']);
+  const view = (now = hoy + DIA / 2) => plain(GB.health.compute(src.data, [], now).traffic); // el mediodía UTC: la prueba no cambia de día a la medianoche
+  const v = view();
+  assert.deepEqual([v.state, v.views.count, v.views.uniques, v.clones.count, v.clones.uniques], ['ok', 60, 21, 7, 3]);
+  assert.deepEqual(v.views.days.map((d) => d.n), [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 0, 5]);
+  assert.equal(v.views.days[0].day, hoy - 13 * DIA);
+  assert.deepEqual(v.clones.days.map((d) => d.n), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0], 'los mismos días que las visitas');
+  assert.deepEqual(v.from.map((r) => r.name), ['a.example', 'b.example', 'c.example', 'd.example', 'e.example'], 'hasta 5');
+  assert.equal(await src.syncTraffic(), false, 'otra apertura antes de 15 minutos no pregunta');
+  assert.equal(asked().length, 3);
+  // recién pasada la medianoche UTC, el primer día de GitHub es de hace 14: sale también, en las dos cuentas
+  assert.deepEqual([view(hoy + DIA + 1).views.days.length, view(hoy + DIA + 1).clones.days.length], [15, 15]);
+  const again = async () => {
+    for (const k of ['views', 'clones', 'referrers']) src.lastPoll[k] = 0;
+    return src.syncTraffic();
+  };
+  // si fallan los clones o los sitios, quedan las visitas
+  replies['/traffic/clones'] = { status: 500, body: {} };
+  replies['/traffic/popular/referrers'] = { body: { message: 'x' } };
+  await again();
+  assert.deepEqual([view().state, view().views.count, view().clones, view().from], ['ok', 60, null, []]);
+  replies['/traffic/views'] = { body: { message: 'no son visitas' } };
+  await again();
+  assert.deepEqual(view(), { state: 'error' });
+  assert.equal(errors.length, 0);
+});
+
+test('visitas y clones (ítem 288): sin token no se piden; sin permiso (403), una sola consulta y la sección no sale; en otro servicio, tampoco', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.override = (path) => (path.includes('/traffic/') ? { status: 403, body: { message: 'Must have push access to repository' } } : null);
+  const asked = () => gh.calls.filter((c) => c.includes('/traffic/'));
+  const { src: anon } = connect(gh);
+  await anon.cycle();
+  assert.equal(await anon.syncTraffic(), false);
+  assert.deepEqual(asked(), []);
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  await src.syncTraffic();
+  assert.deepEqual(asked(), ['/repos/o/r/traffic/views'], 'sin permiso para las visitas, lo demás no se pide');
+  assert.equal(GB.health.compute(src.data, [], Date.now()).traffic, null);
+  src.lastPoll.views = 0;
+  assert.equal(await src.syncTraffic(), false, 'ni se vuelve a preguntar en esta visita');
+  assert.equal(asked().length, 1);
+  src.data.views = null;
+  src.host = 'gitlab';
+  assert.equal(await src.syncTraffic(), false);
+  assert.equal(asked().length, 1);
+});
+
 /* Issues para empezar a contribuir (ítem 272): los de la etiqueta «good first issue», al abrir la salud de un repo público. */
 test('issues para empezar (ítem 272): los más nuevos con la etiqueta, sin los PRs que mezcla la API y con el enlace armado con el repo', async () => {
   const gh = fakeGitHub();

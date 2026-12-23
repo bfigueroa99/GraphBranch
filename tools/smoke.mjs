@@ -8310,6 +8310,12 @@ if (seccion('Alertas de Dependabot en la salud'))
   await page.unroute('https://api.github.com/**');
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
+    if (u.pathname.startsWith('/repos/o/d/traffic/')) {
+      // visitas y clones (ítem 288): con permiso en o/d; en o/x, el repo simulado contesta 404 y la sección no sale
+      const uno = [{ timestamp: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`, count: 12, uniques: 5 }];
+      const body = u.pathname.endsWith('/views') ? { count: 12, uniques: 5, views: uno } : u.pathname.endsWith('/clones') ? { count: 0, uniques: 0, clones: [] } : [{ referrer: '<img src=x onerror="document.body.dataset.pwned=1">', count: 12, uniques: 5 }];
+      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    }
     if (!u.pathname.endsWith('/dependabot/alerts')) return gh.handle(r);
     asked.push({ path: u.pathname + u.search, auth: r.request().headers().authorization || '' });
     const headers = { 'access-control-allow-origin': '*' };
@@ -8343,6 +8349,10 @@ if (seccion('Alertas de Dependabot en la salud'))
     if (count !== 'Abiertas: 5 — críticas: 1, altas: 2, medias: 1, bajas: 1') throw new Error(`la cuenta dice ${JSON.stringify(count)} (la arreglada no cuenta)`);
     const link = await page.$eval('#hl-dependabot-link', (a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel, text: a.textContent }));
     if (link.href !== 'https://github.com/o/d/security/dependabot' || link.target !== '_blank' || !/noopener/.test(link.rel) || !/noreferrer/.test(link.rel) || link.text !== 'Ver las alertas en GitHub') throw new Error(`el enlace: ${JSON.stringify(link)}`);
+    await page.waitForSelector('#hl-traffic .hl-row', { timeout: T(5000) });
+    const visitas = (await page.$$eval('#hl-traffic .hl-line, #hl-traffic .hl-row', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')))).join(' | ');
+    const hoy = new Date().toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    if (!visitas.startsWith('Visitas: 12 · únicas: 5 | Por día: 0 · 0 · ') || !visitas.includes(`, 12 (${hoy}) | Clones: 0 · únicos: 0 | <img src=x`)) throw new Error(`las visitas y los clones (ítem 288) de un repo de GitHub: «${visitas}»`);
     if (asked.length !== 1 || asked[0].path !== '/repos/o/d/dependabot/alerts?state=open&per_page=100' || asked[0].auth !== 'Bearer ghp_dependabot0123') throw new Error(`consultas: ${JSON.stringify(asked)}`);
     const html = await page.$eval('#health', (e) => e.innerHTML);
     if (/paquete-secreto|GHSA|security\/dependabot\/\d|<img/.test(html)) throw new Error('el paquete o el aviso entraron a la página');
@@ -8375,6 +8385,7 @@ if (seccion('Alertas de Dependabot en la salud'))
     await page.goto(`${base}/index.html?lang=es&repo=o/x&health=1`);
     await loaded(page);
     const denied = await page.waitForSelector('#health[open] #hl-dependabot-denied', { timeout: T(10000) });
+    if (await page.$('#hl-traffic')) throw new Error('sin permiso para las visitas (ítem 288), la sección salió igual');
     if (!/no puede leer las alertas de Dependabot.+«Dependabot alerts»/.test(await denied.textContent())) throw new Error(`sin permiso dice ${await denied.textContent()}`);
     if (asked.length !== before + 1 || asked.at(-1).path !== '/repos/o/x/dependabot/alerts?state=open&per_page=100') throw new Error(`consultas: ${JSON.stringify(asked.slice(before))}`);
     await page.keyboard.press('Escape');
@@ -8432,6 +8443,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (!/^Lo que falta publicar \| (\d+ commits? en main desde v1\.4\.0 \(.+\) \| El más antiguo: |Nada: main no tiene commits nuevos desde v1\.4\.0$)/.test(falta)) throw new Error(`lo que falta publicar (ítem 284) dice «${falta}»`);
     const downs = (await page.$$eval('#hl-downloads h3, #hl-downloads .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()}`))).join(' | ');
     if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 /.test(downs)) throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
+    const visitas = (await page.$$eval('#hl-traffic h3, #hl-traffic .hl-line, #hl-traffic h4, #hl-traffic .hl-row', (els) => els.map((e) => [...e.childNodes].map((x) => (x.classList?.contains('sr-only') ? '' : x.textContent)).join(' ').replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    if (visitas !== 'Visitas y clones, últimos 14 días | Visitas: 1508 · únicas: 389 | Por día: 82 · 75 · 31 · 28 · 90 · 104 · 97 · 88 · 79 · 35 · 30 · 412 · 236 · 121 | Clones: 119 · únicos: 64 | Por día: 9 · 7 · 2 · 0 · 11 · 8 · 12 · 6 · 9 · 1 · 3 · 24 · 17 · 10 | De dónde llegan | github.com Visitas: 502 · únicas: 168 | Google Visitas: 311 · únicas: 122 | news.ycombinator.com Visitas: 287 · únicas: 201 | dev.to Visitas: 44 · únicas: 31') throw new Error(`las visitas y los clones (ítem 288) dicen «${visitas}»`);
     const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
     if (starters.length !== 3 || !/^SPAN Document the new filters #940 · hace 3 /.test(starters[0])) throw new Error(`los issues para empezar (ítem 272) de la demo: «${starters.join(' | ')}»`);
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));

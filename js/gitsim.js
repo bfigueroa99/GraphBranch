@@ -71,7 +71,7 @@
       this.untracked = []; // archivos nuevos que git no sigue (touch --new): clean los borra
       this.cleans = 0; // cuántas veces clean -f borró archivos sin seguir
       this.adds = 0; // cuántas veces add preparó algo
-      this.stashes = []; // { files, removed, added, untracked, line }, el más nuevo primero (stash@{0})
+      this.stashes = []; // { files, removed, added, untracked, line, also, base }, el más nuevo primero (stash@{0})
       this.stashShows = 0; // cuántas veces stash show listó lo que guarda un stash
       this.stashSeq = 0; // id del próximo stash: el ejercicio de stash show sabe cuál se miró y cuál volvió
       this.stashSeen = new Set(); // ids de los stash que stash show listó
@@ -462,17 +462,30 @@
     }
 
     /** Vacía el árbol de trabajo y lo preparado (commit, reset --hard, stash, merge --abort): lo sin seguir se queda. */
-    clearTree() {
-      this.work = [];
-      this.staged = [];
-      this.deleted = [];
-      this.moved.clear();
+    clearTree(mine = () => true) {
+      const rest = (f) => !mine(f);
+      this.work = this.work.filter(rest);
+      this.staged = this.staged.filter((s) => rest(s.file));
+      this.deleted = this.deleted.filter(rest);
+      for (const [to, from] of this.moved) if (mine(to) || mine(from)) this.moved.delete(to);
+    }
+
+    /** Qué archivos nombran esas rutas (un archivo, una carpeta, `.` o un patrón): sin ninguna, todos. Como git, una que no
+        nombra nada que siga es un error (con `withNew`, tampoco entre lo sin seguir). */
+    pathPicker(paths, withNew) {
+      if (!paths.length) return () => true;
+      const out = new Set(this.staged.flatMap((s) => (s.gone ? [s.file] : s.from ? [s.from] : [])));
+      const known = [...this.inHistory(), ...this.work, ...this.deleted, ...this.staged.map((s) => s.file)].filter((f) => !out.has(f)).concat(withNew ? this.untracked : []);
+      const lost = paths.filter((p) => !pathMatch(p, '') && !known.some((f) => pathMatch(p, f)));
+      if (withNew && lost.length === paths.length) return () => false; // con -u, git no se queja: no hay nada que apartar
+      if (lost.length) fail(`${lost.map((p) => `error: pathspec ':(,prefix:0)${p}' did not match any file(s) known to git`).join('\n')}\nDid you forget to 'git add'?`);
+      return (f) => paths.some((p) => pathMatch(p, f));
     }
 
     /** Tira lo cambiado y lo preparado (reset --hard, merge --abort): lo que sacó un rm --cached vuelve a seguirse. */
-    discardTree() {
-      this.untracked = this.untracked.filter((f) => !this.staged.some((s) => s.gone && s.cached && s.file === f));
-      this.clearTree();
+    discardTree(mine = () => true) {
+      this.untracked = this.untracked.filter((f) => !this.staged.some((s) => s.gone && s.cached && s.file === f && mine(f)));
+      this.clearTree(mine);
     }
 
     /** Un borrado y un archivo nuevo preparados que salieron de un mv sin git son un renombre, como lo ve git. */
@@ -777,9 +790,9 @@
           fail(`fatal: It seems that there is already a rebase-merge directory (a rebase is in progress).\nUse 'rebase --continue' to finish it or 'rebase --abort' to cancel it before you ${cmd}.`);
         }
         const lines = handler.call(this, readOptions(cmd, cmd === 'touch' || (!viaGit && !!SHELL[cmd]), args)) || [];
-        // como git, el mensaje de un merge --squash se olvida al hacer el commit, al cambiar de rama y al apartar o tirar los cambios
+        // como git, el mensaje de un merge --squash se olvida al hacer el commit, al cambiar de rama y al tirar los cambios (y al apartarlos todos: ver stash)
         const moved = cmd !== 'cd'; // cd cambia de árbol: el HEAD de cada uno se queda donde estaba
-        if ((moved && this.headSha !== shaBefore) || ['reset', 'switch', 'checkout'].includes(cmd) || (cmd === 'stash' && (!args[0] || args[0] === 'push' || args[0].startsWith('-')))) this.squash = null;
+        if ((moved && this.headSha !== shaBefore) || ['reset', 'switch', 'checkout'].includes(cmd)) this.squash = null;
         if (cmd !== 'reflog' && moved && this.headSha && (this.headSha !== shaBefore || (this.head.branch ?? null) !== headBefore)) {
           this.reflog.push({ sha: this.headSha, msg: this.reflogMessage(cmd, args, headBefore ?? this.short(shaBefore ?? '')) });
           if (this.reflog.length > 100) this.reflog.shift();
@@ -1065,7 +1078,7 @@
     revert: ['-n --no-commit --no-edit --abort --continue', 'revert [-n] <commit>... | revert (--continue | --abort)'],
     reset: ['--soft --mixed --hard -q --quiet', 'reset [--soft | --mixed | --hard] [<commit>]'],
     restore: ['-S --staged -s= --source= -q --quiet', 'restore [--staged] [--source=<commit>] <file|.>...'],
-    stash: ['-u --include-untracked -m= --message= -q --quiet', 'stash [push [-u] [-m "msg"] | list | show | pop | apply | drop] [<stash>]'],
+    stash: ['-u --include-untracked -m= --message= -q --quiet', 'stash [push [-u] [-m "msg"] [--] [<path>...] | list | show | pop | apply | drop] [<stash>]'],
     'git rm': ['--cached -f --force -r -q --quiet', 'git rm [-f] [--cached] [-r] <file|.>...'],
     'git mv': ['-f --force', 'git mv [-f] <source> <destination>'],
     rm: ['-f --force -r -R --recursive'],
@@ -1151,6 +1164,7 @@
         'reset [--soft|--mixed|--hard] <to>  move the branch back (HEAD~1, a sha, HEAD@{1}); --hard drops changes',
         'reflog                      where HEAD has been (HEAD@{n}): find a commit again after a reset --hard',
         'stash [-u] [list|pop|apply|drop] put uncommitted changes aside (-u also the untracked files) and bring them back',
+        'stash push <path>...        put aside only those files (a folder or "*.css" too); the rest stays as it is',
         'stash show [--name-only|--name-status] [-u] [stash@{n}]  list the files a stash keeps, without bringing them back',
         'add <file|.>                prepare changes (and new files) for the next commit; after a merge conflict, mark the file resolved',
         'add -u [file|.]             prepare only changed files git already tracks (new files stay out)',
@@ -1295,9 +1309,11 @@
     },
 
     stash(args) {
-      const { flags, rest } = parse(args, ['-m', '--message']);
-      const [sub = 'push', ref] = rest;
-      const msg = flags['-m'] ?? flags['--message'];
+      const cut = args.indexOf('--');
+      const { flags, rest } = parse(cut < 0 ? args : args.slice(0, cut), ['-m', '--message']);
+      const tail = cut < 0 ? [] : args.slice(cut + 1); // tras `--`: rutas de push, el resto del mensaje de save o el stash
+      const [sub = 'push', ref = tail[0]] = rest;
+      const msg = (sub === 'save' && [...rest.slice(1), ...args.slice(cut < 0 ? args.length : cut)].join(' ')) || (flags['-m'] ?? flags['--message']);
       const withNew = !!(flags['-u'] || flags['--include-untracked']);
       const pick = () => {
         if (!this.stashes.length) fail('error: No stash entries found.');
@@ -1309,19 +1325,31 @@
       const merges = () => this.conflicts.map((f) => `${f}: needs merge`); // y nada más: stash no se explica
       if (sub === 'push' || sub === 'save') {
         if (this.conflicts.length) fail(merges().join('\n'));
-        if (!this.dirty().length && !(withNew && this.untracked.length)) return ['No local changes to save'];
+        // stash push <ruta>… (o -- <ruta>…) aparta solo eso; sin rutas, todo
+        const paths = sub === 'push' ? [...rest.slice(1), ...tail] : [];
+        const mine = this.pathPicker(paths, withNew);
+        const dirty = [...this.dirty(), ...this.staged.map((x) => x.file)].some(mine);
+        if (!dirty && !(withNew && this.untracked.some(mine))) return ['No local changes to save'];
+        if (this.staged.some((x) => x.from && mine(x.from) !== mine(x.file))) fail('error: this practice does not stash half of a rename: use a folder that holds both names, or .');
         if (!this.headSha) fail('You do not have the initial commit yet');
         const branch = this.head.branch || '(no branch)';
         const line = typeof msg === 'string' && msg ? `On ${branch}: ${msg}` : `WIP on ${branch}: ${this.short(this.headSha)} ${this.subject(this.headSha)}`;
         // lo borrado (a mano o con git rm, y el nombre viejo de un renombre) se aparta aparte: vuelve borrado
         // un archivo nuevo preparado y borrado a mano no estaba en HEAD ni queda en el árbol: no se aparta como borrado
-        const removed = [...new Set([...this.deleted.filter((f) => !this.staged.some((x) => x.isNew && x.file === f)), ...this.staged.filter((x) => x.gone || x.from).map((x) => x.from ?? x.file)])];
-        const files = [...new Set([...this.staged.filter((x) => !x.gone).map((x) => x.file), ...this.work])].filter((f) => !this.deleted.includes(f));
+        const removed = [...new Set([...this.deleted.filter((f) => !this.staged.some((x) => x.isNew && x.file === f)), ...this.staged.filter((x) => x.gone || x.from).map((x) => x.from ?? x.file)])].filter(mine);
+        const files = [...new Set([...this.staged.filter((x) => !x.gone).map((x) => x.file), ...this.work])].filter((f) => !this.deleted.includes(f) && mine(f));
         // lo nuevo preparado (y el nombre nuevo de un renombre) es un archivo que el commit del stash añade: stash show lo marca con A
+        // como git, lo preparado fuera de esas rutas también va en el stash, y además se queda preparado
+        const also = this.staged.filter((x) => !mine(x.file));
+        const inIndex = also.filter((x) => !x.gone).map((x) => x.file);
+        const outIndex = also.filter((x) => x.gone || x.from).map((x) => x.from ?? x.file);
+        files.push(...inIndex.filter((f) => !files.includes(f)));
+        removed.push(...outIndex.filter((f) => !removed.includes(f)));
         const added = files.filter((f) => this.staged.some((x) => x.file === f && (x.isNew || x.from)));
-        this.stashes.unshift({ id: ++this.stashSeq, files, removed, added, untracked: withNew ? this.untracked : [], line });
-        this.discardTree();
-        if (withNew) this.untracked = [];
+        this.stashes.unshift({ id: ++this.stashSeq, files, removed, added, untracked: withNew ? this.untracked.filter(mine) : [], line, also: [...inIndex, ...outIndex], base: this.headSha });
+        this.discardTree(mine);
+        if (!paths.length) this.squash = null; // el stash entero vacía el índice: se olvida el mensaje de un merge --squash
+        if (withNew) this.untracked = this.untracked.filter((f) => !mine(f));
         return [`Saved working directory and index state ${line}`];
       }
       if (sub === 'list') return this.stashes.map((s, i) => `stash@{${i}}: ${s.line}`);
@@ -1338,7 +1366,11 @@
       if (sub === 'pop' || sub === 'apply') {
         const i = pick();
         if (this.conflicts.length) fail([...merges(), ...(sub === 'pop' ? ['The stash entry is kept in case you need it again.'] : [])].join('\n'));
-        const entry = this.stashes[i];
+        // lo preparado que el stash llevó de paso y sigue preparado, o ya se guardó en un commit, no se toca
+        const before = this.ancestors(this.stashes[i].base);
+        const later = new Set([...this.ancestors(this.headSha)].filter((s) => !before.has(s)).flatMap((s) => [...(this.commits.get(s).files || []), ...(this.commits.get(s).removed || [])]));
+        const same = new Set((this.stashes[i].also || []).filter((f) => later.has(f) || this.staged.some((x) => x.file === f || x.from === f)));
+        const entry = { ...this.stashes[i], files: this.stashes[i].files.filter((f) => !same.has(f)), removed: (this.stashes[i].removed || []).filter((f) => !same.has(f)) };
         const clash = [...entry.files, ...(entry.removed || [])].filter((f) => this.dirty().includes(f));
         if (clash.length) fail(`error: Your local changes to the following files would be overwritten by merge:\n${clash.map((f) => `\t${f}`).join('\n')}\nPlease commit your changes or stash them before you merge.\nAborting`);
         const taken = entry.untracked.filter((f) => this.untracked.includes(f) || this.dirty().includes(f));
@@ -1358,7 +1390,7 @@
         }
         return out;
       }
-      fail(`error: unknown subcommand: '${sub}'\nusage: stash [push [-u] | list | show | pop | apply | drop]`);
+      fail(`fatal: subcommand wasn't specified; 'push' can't be assumed due to unexpected token '${sub}'`); // stash <ruta>: en git también falta el push
     },
 
     log(args) {

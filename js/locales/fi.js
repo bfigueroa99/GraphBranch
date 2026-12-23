@@ -539,6 +539,8 @@ GB.i18n.define('fi', {
   'settings.depth': 'Committeja haaraa kohti',
   'settings.marks': 'Näytä tagit ja käyttöönottoympäristöt',
   'settings.marksHelp': 'Liput tagatuissa commiteissa ja kilpi commitissa, jota kukin ympäristö (tuotanto, staging) ajaa. Kaksi lisäpyyntöä repositorion avautuessa, sitten kaksi 15 minuutin välein.',
+  'settings.cvd': 'Värisokeille sopivat värit',
+  'settings.cvdHelp': 'Haarat ja tilat väreillä, jotka erottaa protanopiassa, deuteranopiassa ja tritanopiassa: kunnossa oleva on sininen eikä vihreä. Yhdeksännestä haarasta alkaen ne erottaa nimestä.',
   'settings.voice': 'Lue ilmoitukset ääneen',
   'settings.voiceHelp': 'Sanoo jokaisen ilmoituksen tähän laitteeseen asennetulla äänellä sovelluksen kielellä. Teksti ei lähde laitteesta.',
   'settings.voiceNone': 'Tähän laitteeseen ei ole asennettu ääntä sovelluksen kielellä. Sen voi lisätä järjestelmän asetuksista.',

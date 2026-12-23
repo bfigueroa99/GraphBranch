@@ -539,6 +539,8 @@ GB.i18n.define('zh-Hant', {
   'settings.depth': '每個分支的提交數',
   'settings.marks': '顯示標籤與部署環境',
   'settings.marksHelp': '在帶標籤的提交上顯示旗幟，在各環境（正式、預備）執行的提交上顯示銘牌。開啟儲存庫時多 2 次請求，之後每 15 分鐘 2 次。',
+  'settings.cvd': '色盲友善配色',
+  'settings.cvdHelp': '分支和狀態採用在紅色盲、綠色盲和藍色盲下都能區分的顏色：正常狀態為藍色而不是綠色。從第九個分支起，請依名稱區分。',
   'settings.voice': '朗讀提醒',
   'settings.voiceHelp': '用此裝置上安裝的語音，以應用程式的語言朗讀每則提醒。文字不會離開裝置。',
   'settings.voiceNone': '此裝置沒有安裝應用程式語言的語音。可以在系統設定中新增。',

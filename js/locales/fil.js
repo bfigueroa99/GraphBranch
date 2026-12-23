@@ -540,6 +540,8 @@ GB.i18n.define('fil', {
   'settings.depth': 'Mga commit kada branch',
   'settings.marks': 'Ipakita ang mga tag at deployment environment',
   'settings.marksHelp': 'Mga bandera sa mga commit na may tag at plaka sa commit na pinapatakbo ng bawat environment (production, staging). Dalawang dagdag na request kapag binuksan ang repository, tapos dalawa kada 15 minuto.',
+  'settings.cvd': 'Mga kulay para sa color blind',
+  'settings.cvdHelp': 'Mga branch at status na may mga kulay na naiiba kahit may protanopia, deuteranopia at tritanopia: asul ang maayos sa halip na berde. Mula sa ikasiyam na branch, sa pangalan sila makikilala.',
   'settings.voice': 'Basahin nang malakas ang mga abiso',
   'settings.voiceHelp': 'Sinasabi ang bawat abiso gamit ang boses na naka-install sa device na ito, sa wika ng app. Hindi lumalabas sa device ang teksto.',
   'settings.voiceNone': 'Walang boses na naka-install sa device na ito sa wika ng app. Maidaragdag ito sa mga setting ng system.',

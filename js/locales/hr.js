@@ -547,6 +547,8 @@ GB.i18n.define('hr', {
   'settings.depth': 'Commitova po grani',
   'settings.marks': 'Prikaži oznake i okruženja za postavljanje',
   'settings.marksHelp': 'Zastavice na commitovima s oznakom i pločica na commitu koji pokreće svako okruženje (produkcija, staging). Dva dodatna zahtjeva pri otvaranju repozitorija, zatim dva svakih 15 minuta.',
+  'settings.cvd': 'Boje za daltoniste',
+  'settings.cvdHelp': 'Grane i stanja u bojama koje se razlikuju kod protanopije, deuteranopije i tritanopije: dobro je plavo umjesto zeleno. Od devete grane nadalje razlikuju se po imenu.',
   'settings.voice': 'Čitaj obavijesti naglas',
   'settings.voiceHelp': 'Svaku obavijest izgovara glasom instaliranim na ovom uređaju, na jeziku aplikacije. Tekst ne napušta uređaj.',
   'settings.voiceNone': 'Na ovom uređaju nema instaliranog glasa na jeziku aplikacije. Dodaje se u postavkama sustava.',

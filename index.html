@@ -739,6 +739,8 @@
       </div>
       <p class="help" id="quiet-help" data-i18n="settings.quietHelp">Between these times nothing makes a sound, the voice stays silent and no system notifications arrive; whatever happens stays in the activity panel. Uses this computer’s clock. Leave both empty to always be alerted.</p>
     </fieldset>
+    <label class="marks-toggle"><input type="checkbox" id="cvd" aria-describedby="cvd-help"> <span data-i18n="settings.cvd">Colorblind-friendly colors</span></label>
+    <p class="help" id="cvd-help" data-i18n="settings.cvdHelp">Branches and statuses use colors you can tell apart with protanopia, deuteranopia and tritanopia: good is blue instead of green. From the ninth branch on, tell them apart by name.</p>
     <label class="marks-toggle"><input type="checkbox" id="marks"> <span data-i18n="settings.marks">Show tags and deployment environments</span></label>
     <p class="help" data-i18n="settings.marksHelp">Flags on tagged commits and a plate on the commit each environment (production, staging) runs. Two more requests when a repository opens, then two every 15 minutes.</p>
     <p class="help" data-i18n-html="settings.branchesHelp">GraphBranch shows every branch of the repo, the most active ones closest to the default branch. On large repos they appear gradually, most active first. Pinned branches (click a branch → <strong>Pin</strong>) go right below the default branch, even with a filter. Use the graph filter to focus on a prefix, for example <code>release/</code>.</p>

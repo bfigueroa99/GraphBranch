@@ -539,6 +539,8 @@ GB.i18n.define('tr', {
   'settings.depth': 'Dal başına commit sayısı',
   'settings.marks': 'Etiketleri ve dağıtım ortamlarını göster',
   'settings.marksHelp': 'Etiketli commit\'lerde bayraklar ve her ortamın (üretim, staging) çalıştırdığı commit\'te bir levha. Depo açılırken iki ek istek, sonra her 15 dakikada iki.',
+  'settings.cvd': 'Renk körlüğüne uygun renkler',
+  'settings.cvdHelp': 'Dallar ve durumlar protanopi, döteranopi ve tritanopide ayırt edilebilen renklerle gösterilir: iyi durum yeşil yerine mavidir. Dokuzuncu daldan itibaren adlarıyla ayırt edilir.',
   'settings.voice': 'Bildirimleri sesli oku',
   'settings.voiceHelp': 'Her bildirimi bu cihazda yüklü bir sesle, uygulamanın dilinde söyler. Metin cihazdan çıkmaz.',
   'settings.voiceNone': 'Bu cihazda uygulamanın dilinde yüklü bir ses yok. Sistem ayarlarından eklenebilir.',

@@ -539,6 +539,8 @@ GB.i18n.define('hu', {
   'settings.depth': 'Commitok ágonként',
   'settings.marks': 'Címkék és telepítési környezetek megjelenítése',
   'settings.marksHelp': 'Zászlók a címkézett commitokon és egy tábla azon a commiton, amelyet az egyes környezetek (éles, staging) futtatnak. Két további kérés a tároló megnyitásakor, majd kettő 15 percenként.',
+  'settings.cvd': 'Színtévesztőknek való színek',
+  'settings.cvdHelp': 'Az ágak és állapotok színei protanópia, deuteranópia és tritanópia esetén is megkülönböztethetők: a rendben lévő kék a zöld helyett. A kilencedik ágtól a nevük különbözteti meg őket.',
   'settings.voice': 'Értesítések felolvasása',
   'settings.voiceHelp': 'Minden értesítést az eszközre telepített hanggal mond ki, az alkalmazás nyelvén. A szöveg nem hagyja el az eszközt.',
   'settings.voiceNone': 'Ezen az eszközön nincs telepített hang az alkalmazás nyelvén. A rendszerbeállításokban adható hozzá.',

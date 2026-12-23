@@ -196,6 +196,74 @@
   }
 }
 
+/* colores para daltonismo (ítem 291), si se eligen en Ajustes: los ocho de base y los tres estados se distinguen entre sí con
+   protanopia, deuteranopia y tritanopia (lo mide `tools/palette.test.mjs`). Lo que está bien es azul, no verde. Los de base
+   llegan a 4:1 sobre el grafo, así que con más contraste sirven igual; de los estados cambia el aviso */
+:root.cvd {
+  --good: #0047c2;
+  --warn: #b87a00;
+  --bad: #8f1d00;
+  --s1: #0066cc;
+  --s2: #770000;
+  --s3: #997722;
+  --s4: #550077;
+  --s5: #aa0044;
+  --s6: #0000bb;
+  --s7: #774488;
+  --s8: #c85080;
+}
+@media (prefers-color-scheme: dark) {
+  :root.cvd:not([data-theme="light"]) {
+    --good: #4da3ff;
+    --warn: #ffe066;
+    --bad: #ff6a3d;
+    --s1: #44aaff;
+    --s2: #aa7700;
+    --s3: #dddd88;
+    --s4: #55eeff;
+    --s5: #ee2299;
+    --s6: #aabb00;
+    --s7: #5577ee;
+    --s8: #ee99aa;
+  }
+}
+:root.cvd[data-theme="dark"],
+:root.cvd .space {
+  --good: #4da3ff;
+  --warn: #ffe066;
+  --bad: #ff6a3d;
+  --s1: #44aaff;
+  --s2: #aa7700;
+  --s3: #dddd88;
+  --s4: #55eeff;
+  --s5: #ee2299;
+  --s6: #aabb00;
+  --s7: #5577ee;
+  --s8: #ee99aa;
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root.cvd {
+    --good: #0040b0;
+    --warn: #665500;
+    --bad: #660000;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) and (prefers-color-scheme: dark) {
+  :root.cvd:not([data-theme="light"]) {
+    --good: #7cc0ff;
+    --warn: #ffe95c;
+    --bad: #ff9470;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root.cvd[data-theme="dark"],
+  :root.cvd .space {
+    --good: #7cc0ff;
+    --warn: #ffe95c;
+    --bad: #ff9470;
+  }
+}
+
 /* ---------- base ---------- */
 *,
 *::before,
@@ -9706,6 +9774,13 @@ html.tv #sw-log .sw-log-list {
     overflow: visible;
     outline: 0;
     box-shadow: none;
+  }
+  /* los de «con más contraste»: en papel el fondo es blanco */
+  :root.cvd #health[open] {
+    --good: #0040b0;
+    --warn: #665500;
+    --bad: #660000;
+    --s1: #0066cc;
   }
   #health[open]::backdrop {
     display: none;

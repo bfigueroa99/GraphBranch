@@ -540,6 +540,8 @@ GB.i18n.define('nl', {
   'settings.depth': 'Commits per branch',
   'settings.marks': 'Tags en implementatieomgevingen tonen',
   'settings.marksHelp': 'Vlaggetjes op commits met een tag en een bordje op de commit die elke omgeving (productie, staging) draait. Twee extra verzoeken bij het openen van een repository, daarna twee per 15 minuten.',
+  'settings.cvd': 'Kleuren voor kleurenblinden',
+  'settings.cvdHelp': 'Branches en statussen in kleuren die te onderscheiden zijn bij protanopie, deuteranopie en tritanopie: goed is blauw in plaats van groen. Vanaf de negende branch onderscheid je ze aan de naam.',
   'settings.voice': 'Meldingen voorlezen',
   'settings.voiceHelp': 'Zegt elke melding met een stem die op dit apparaat is geïnstalleerd, in de taal van de app. De tekst verlaat het apparaat niet.',
   'settings.voiceNone': 'Op dit apparaat is geen stem in de taal van de app geïnstalleerd. Je voegt er een toe in de systeeminstellingen.',

@@ -539,6 +539,8 @@ GB.i18n.define('nb', {
   'settings.depth': 'Commits per branch',
   'settings.marks': 'Vis tagger og utrullingsmiljøer',
   'settings.marksHelp': 'Flagg på commits med tagg og en plate på commiten hvert miljø (produksjon, staging) kjører. To ekstra forespørsler når et repo åpnes, deretter to hvert 15. minutt.',
+  'settings.cvd': 'Farger for fargeblinde',
+  'settings.cvdHelp': 'Grener og statuser i farger som kan skilles ved protanopi, deuteranopi og tritanopi: det som er bra, er blått i stedet for grønt. Fra den niende grenen skilles de på navnet.',
   'settings.voice': 'Les varsler høyt',
   'settings.voiceHelp': 'Sier hvert varsel med en stemme som er installert på denne enheten, på appens språk. Teksten forlater ikke enheten.',
   'settings.voiceNone': 'Denne enheten har ingen installert stemme på appens språk. Du kan legge til en i systeminnstillingene.',

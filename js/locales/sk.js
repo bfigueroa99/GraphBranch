@@ -550,6 +550,8 @@ GB.i18n.define('sk', {
   'settings.depth': 'Commity na vetvu',
   'settings.marks': 'Zobraziť tagy a prostredia nasadenia',
   'settings.marksHelp': 'Zástavky pri commitoch s tagom a štítok pri commite, ktorý beží v každom prostredí (produkcia, staging). Dve ďalšie požiadavky pri otvorení repozitára, potom dve každých 15 minút.',
+  'settings.cvd': 'Farby pre farboslepých',
+  'settings.cvdHelp': 'Vetvy a stavy vo farbách, ktoré sa dajú rozlíšiť pri protanopii, deuteranopii aj tritanopii: v poriadku je modrá namiesto zelenej. Od deviatej vetvy ich rozlíši názov.',
   'settings.voice': 'Čítať upozornenia nahlas',
   'settings.voiceHelp': 'Každé upozornenie povie hlasom nainštalovaným v tomto zariadení v jazyku aplikácie. Text zariadenie neopustí.',
   'settings.voiceNone': 'V tomto zariadení nie je nainštalovaný hlas v jazyku aplikácie. Pridáte ho v nastaveniach systému.',

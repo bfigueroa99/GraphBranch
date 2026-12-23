@@ -545,6 +545,8 @@ GB.i18n.define('en', {
   'settings.depth': 'Commits per branch',
   'settings.marks': 'Show tags and deployment environments',
   'settings.marksHelp': 'Flags on tagged commits and a plate on the commit each environment (production, staging) runs. Two more requests when a repository opens, then two every 15 minutes.',
+  'settings.cvd': 'Colorblind-friendly colors',
+  'settings.cvdHelp': 'Branches and statuses use colors you can tell apart with protanopia, deuteranopia and tritanopia: good is blue instead of green. From the ninth branch on, tell them apart by name.',
   'settings.voice': 'Read alerts aloud',
   'settings.voiceHelp': 'Says each alert with a voice installed on this computer, in the app’s language. The text never leaves the computer.',
   'settings.voiceNone': 'This computer has no voice installed in the app’s language. You can add one in the system settings.',

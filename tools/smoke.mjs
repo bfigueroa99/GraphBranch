@@ -7419,6 +7419,91 @@ for (const colorScheme of ['light', 'dark']) {
   await page.context().close();
 }
 
+if (seccion('Colores para daltonismo'))
+{
+  // ítem 291: se elige en Ajustes, cambia las ramas y los estados en el grafo y se recuerda
+  const page = await openPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
+  await step(page, 'elegidos en Ajustes, las ramas y los estados cambian de color sin recargar, se recuerdan y se apagan', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await clickMas(page, '#view-2d');
+    // el color con que se pinta de verdad la rama main (el punto de su etiqueta) y el de «está bien»
+    const colores = async () => {
+      await page.waitForTimeout(600); // el color de una rama cambia con una transición
+      return page.evaluate(() => {
+        const h = [...document.querySelectorAll('#graph svg .head:not(.exit)')].find((x) => x.__name === 'main');
+        return [getComputedStyle(h.querySelector('.h-dot')).fill, getComputedStyle(document.documentElement).getPropertyValue('--good').trim()].join(' ');
+      });
+    };
+    const elegir = async (on) => {
+      await page.click('#settings-btn');
+      await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+      if ((await page.isChecked('#cvd')) === on) throw new Error('la casilla no dice cómo está');
+      await page.setChecked('#cvd', on);
+      await page.click('#settings-form button[type=submit]');
+      await page.waitForSelector('#settings:not([open])', { state: 'attached', timeout: T(3000) });
+    };
+    const antes = await colores();
+    await elegir(true);
+    const con = await colores();
+    if (con !== 'rgb(68, 170, 255) #4da3ff') throw new Error(`con los colores elegidos, main y lo que está bien se pintan «${con}» (antes «${antes}»)`);
+    const bajos = await lowContrast(page);
+    if (bajos.length) throw new Error(`${bajos.length} textos con poco contraste, como ${bajos.slice(0, 3).join(', ')}`);
+    await page.reload();
+    await loaded(page);
+    if ((await colores()) !== con) throw new Error('al recargar no se recuerdan');
+    await elegir(false);
+    if ((await colores()) !== antes) throw new Error('al apagarlos no vuelven los de siempre');
+  });
+  await step(page, 'valen en cada tema, al imprimir la salud y desde otra ventana', async () => {
+    const mira = () => page.evaluate(() => { // `.space` es la escena 3D: oscura también con el tema claro
+      const de = (el) => ['--good', '--s1'].map((v) => getComputedStyle(el).getPropertyValue(v).trim()).join(' ');
+      const d = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'space' }));
+      const out = [de(document.documentElement), de(d)];
+      d.remove();
+      return out.join(' · ');
+    });
+    await page.evaluate(() => document.documentElement.classList.add('cvd'));
+    const claro = '#0047c2 #0066cc', oscuro = '#4da3ff #44aaff';
+    for (const [sistema, tema, espera] of [['light', '', claro], ['dark', '', oscuro], ['dark', 'light', claro], ['light', 'dark', oscuro]]) {
+      await page.emulateMedia({ colorScheme: sistema });
+      await page.evaluate((t) => (t ? (document.documentElement.dataset.theme = t) : delete document.documentElement.dataset.theme), tema);
+      if ((await mira()) !== `${espera} · ${oscuro}`) throw new Error(`sistema ${sistema}, tema «${tema}»: ${await mira()}`);
+    }
+    await page.evaluate(() => delete document.documentElement.dataset.theme);
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#health[open]', { timeout: T(5000) });
+    await page.emulateMedia({ media: 'print' });
+    const papel = await page.$eval('#health', (e) => getComputedStyle(e).getPropertyValue('--good').trim());
+    await page.emulateMedia({ media: 'screen' });
+    if (papel !== '#0040b0') throw new Error(`impresa, la salud sale con ${papel}`);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: null }))); // otra ventana borró todo
+    if (await page.evaluate(() => document.documentElement.classList.contains('cvd'))) throw new Error('borrado desde otra ventana, siguen puestos');
+  });
+  await step(page, 'elegirlos no pide nada a GitHub ni borra la actividad, y sin almacenamiento valen para esta visita', async () => {
+    const gh = fakeGitHub();
+    gh.repo('o/c');
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', gh.handle);
+    await page.goto(`${base}/index.html?lang=es&repo=o/c`);
+    await loaded(page);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => (Storage.prototype.setItem = () => { throw new Error('bloqueado'); }));
+    const antes = gh.calls.length;
+    await page.click('#settings-btn');
+    await page.setChecked('#cvd', true);
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForTimeout(1500);
+    if (gh.calls.length !== antes) throw new Error(`guardar solo los colores pidió ${gh.calls.slice(antes).join(', ')}`);
+    if (!(await page.evaluate(() => document.documentElement.classList.contains('cvd')))) throw new Error('sin poder guardarlos, no se ven');
+    await page.click('#settings-btn');
+    if (!(await page.isChecked('#cvd'))) throw new Error('la casilla reaparece apagada');
+    await page.keyboard.press('Escape');
+  });
+  await page.context().close();
+}
+
 if (seccion('Foco de los campos de texto y colores forzados (Contraste alto)'))
 {
   /** El fondo que de verdad se ve detrás de un elemento: el suyo o el del primer ancestro que tenga uno. */

@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     ahead: (id, from, to) => ipcRenderer.invoke('git:ahead', String(id), String(from), String(to)),
     /** La remota que sigue una rama local → { base, ahead, behind }, { base, gone }, { none } o null. */
     upstream: (id, name) => ipcRenderer.invoke('git:upstream', String(id), String(name)),
+    /** Los últimos commits que cambiaron una ruta, y quién escribió cada tramo de un archivo. */
+    pathLog: (id, sha, file, n) => ipcRenderer.invoke('git:pathLog', String(id), String(sha), String(file), Number(n)),
+    blame: (id, sha, file) => ipcRenderer.invoke('git:blame', String(id), String(sha), String(file)),
     files: (id, sha, base) => ipcRenderer.invoke('git:files', String(id), String(sha), base == null ? null : String(base)),
     /** Cuándo cambió por última vez cada archivo → { at: [[ruta, ms]…], before } o null. */
     ages: (id, sha, base) => ipcRenderer.invoke('git:ages', String(id), String(sha), base == null ? null : String(base)),

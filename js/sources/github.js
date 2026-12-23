@@ -2307,19 +2307,23 @@
       const def = this.data.repo.defaultBranch;
       const heads = [...this.data.branches.values()].sort((a, b) => (b.name === def) - (a.name === def)).slice(0, 5);
       for (const b of heads) {
-        const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(b.sha)}&path=${encodeURIComponent(clean)}&per_page=100`, { allow: [404, 409, 422] });
-        for (const c of data || []) if (this.data.commits.has(c.sha)) out.add(c.sha);
+        for (const c of await this.askPath(b.sha, clean, 100)) if (this.data.commits.has(c.sha)) out.add(c.sha);
       }
       return out;
     }
 
-    /** Los últimos commits que tocaron `path` hasta `sha` (el primero, el propio `sha` si lo cambió): una consulta
-        `/commits?sha=&path=`. Devuelve [{ sha, author, date, message }], sin líneas (eso es otra entrega). */
+    /** Los últimos commits que tocaron `path` hasta `sha` (el primero, el propio `sha` si lo cambió), con una
+        consulta. Devuelve [{ sha, author, date, message }], sin líneas (eso es otra entrega). */
     async fileLog(path, sha, n = 8) {
       const clean = String(path || '').trim().replace(/^\/+|\/+$/g, '');
-      if (!clean || !sha) return [];
-      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&path=${encodeURIComponent(clean)}&per_page=${n}`, { allow: [404, 409, 422] });
-      return (data || []).slice(0, n).map((c) => ({
+      return clean && sha ? (await this.askPath(sha, clean, n)).slice(0, n) : [];
+    }
+
+    /** Hasta `n` commits, desde `sha` hacia atrás, que tocaron la ruta `path`: [{ sha, author, date, message }]. Es la única
+        consulta de `commitsByPath` y `fileLog`: cada servicio trae la suya. */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/commits?sha=${encodeURIComponent(sha)}&path=${encodeURIComponent(path)}&per_page=${n}`, { allow: [404, 409, 422] });
+      return (data || []).map((c) => ({
         sha: c.sha,
         author: c.commit?.author?.name || c.author?.login || '',
         date: Date.parse(c.commit?.committer?.date || c.commit?.author?.date) || 0,

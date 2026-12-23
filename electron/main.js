@@ -416,6 +416,8 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('git:ancestor', guard((id, a, b) => local.isAncestor(id, a, b)));
     ipcMain.handle('git:ahead', guard((id, from, to) => local.ahead(id, from, to)));
     ipcMain.handle('git:upstream', guard((id, name) => local.upstream(id, name)));
+    ipcMain.handle('git:pathLog', guard((id, sha, file, n) => local.pathLog(id, sha, file, n)));
+    ipcMain.handle('git:blame', guard((id, sha, file) => local.blame(id, sha, file)));
     ipcMain.handle('git:files', guard((id, sha, base) => local.files(id, sha, base)));
     ipcMain.handle('git:ages', guard((id, sha, base) => local.ages(id, sha, base))); // cuándo cambió cada archivo (ítem 241)
     ipcMain.handle('git:diff', guard((id, sha) => local.diff(id, sha)));

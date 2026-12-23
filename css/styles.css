@@ -3850,11 +3850,17 @@ kbd {
   color: var(--surface);
   background: var(--ink-2);
 }
+.avatar-i:is(.t1, .t2, .t3, .t4, .t5) { color: #fff; } /* 5:1 o más sobre los cinco, en los dos temas */
 .avatar-i.t1 { background: #4d6b8a; }
 .avatar-i.t2 { background: #7a5c3e; }
 .avatar-i.t3 { background: #3f6e5d; }
 .avatar-i.t4 { background: #6d4f7a; }
 .avatar-i.t5 { background: #7a4a4a; }
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .avatar {
+    box-shadow: 0 0 0 1px var(--line-strong);
+  }
+}
 
 /* ---------- feed de actividad ---------- */
 .feed-panel {
@@ -5712,6 +5718,8 @@ kbd {
   font: inherit;
   text-align: start;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 a.hl-row {
   text-decoration: none;
@@ -5726,72 +5734,21 @@ a.hl-row:hover,
 a.hl-row:focus-visible {
   background: var(--surface-2);
 }
+/* una fila se lee entera: nada se corta con «…», que a quien toca la pantalla o agranda el espacio entre letras no le deja leer el
+   resto. El nombre se parte en líneas y, si no caben juntos, el dato pasa a su propia línea, al final */
 .hl-main {
+  flex: 1 1 14em;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .hl-aside {
-  flex: none;
-  color: var(--ink-3);
-  font: 12px var(--font-mono);
-}
-/* los despliegues dicen commit, estado y edad: en una pantalla angosta el texto se parte en vez de desbordar */
-#hl-deploys .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  text-align: end;
-  overflow-wrap: anywhere;
-}
-/* un commit sin firma verificada dice su motivo, a veces largo («Nicht verifizierte Signatur (EXPIRED_KEY)»): en una
-   pantalla angosta pasa a su propia línea, al final, en vez de partir las palabras o desbordar el panel */
-#hl-signed .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-#hl-signed .hl-main {
-  flex: 1 1 14em;
-}
-/* el enlace a las alertas de Dependabot (ítem 232) es una frase, no un nombre: en un idioma largo a 320 px se parte en
-   líneas en vez de cortarse con «…» */
-#hl-dependabot-link .hl-main {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-/* los hitos (ítem 236) y las discusiones sin respuesta (ítem 238): el avance y la fecha son una frase larga en algunos idiomas; como en las firmas, en una pantalla
-   angosta pasan a su propia línea al final en vez de desbordar, y «venció» se marca con peso, no solo con color */
-#hl-prsizes .hl-row,
-#hl-reviewers .hl-row,
-#hl-citimes .hl-row,
-#hl-cifails .hl-row,
-#hl-milestones .hl-row,
-#hl-starters .hl-row,
-#hl-discussions .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-#hl-prsizes .hl-main,
-#hl-reviewers .hl-main,
-#hl-citimes .hl-main,
-#hl-cifails .hl-main,
-#hl-milestones .hl-main,
-#hl-starters .hl-main,
-#hl-discussions .hl-main {
-  flex: 1 1 14em;
-}
-#hl-prsizes .hl-aside,
-#hl-reviewers .hl-aside,
-#hl-citimes .hl-aside,
-#hl-cifails .hl-aside,
-#hl-milestones .hl-aside,
-#hl-starters .hl-aside,
-#hl-discussions .hl-aside {
   flex: 0 1 auto;
   min-width: 0;
   margin-inline-start: auto;
   text-align: end;
   overflow-wrap: anywhere;
+  color: var(--ink-3);
+  font: 12px var(--font-mono);
 }
 /* los lenguajes (ítem 271): la barra va bajo su fila, del mismo color en todos; el nombre y el porcentaje dicen cuál es */
 .hl-lang-bar {
@@ -5809,43 +5766,15 @@ a.hl-row:focus-visible {
   border-radius: 2px;
   background: var(--s1);
 }
-#hl-starters .hl-main {
-  white-space: normal; /* un título largo se lee entero, también donde no hay enlace que abrir */
-  overflow-wrap: anywhere;
-}
 .hl-overdue {
   font-weight: 700;
   color: var(--ink);
 }
-/* los avisos de seguridad (ítem 237): el resumen es largo y la gravedad con su CVE y su fecha, también; como en los hitos,
-   en una pantalla angosta la segunda parte pasa a su propia línea, y lo crítico y lo alto se marcan con peso, no solo con color */
-#hl-advisories .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-#hl-advisories .hl-main {
-  flex: 1 1 14em;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-#hl-advisories .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-inline-start: auto;
-  text-align: end;
-  overflow-wrap: anywhere;
-}
+/* los avisos de seguridad (ítem 237): lo crítico y lo alto se marcan con peso, no solo con color */
 .hl-sev-critical,
 .hl-sev-high {
   font-weight: 700;
   color: var(--ink);
-}
-#hl-signed .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-inline-start: auto;
-  text-align: end;
-  overflow-wrap: anywhere;
 }
 /* las comprobaciones de OpenSSF Scorecard: el motivo es una frase de la API (a veces con una URL entera), así que se
    parte en vez de recortarse o desbordar el panel a 320 px */
@@ -5964,21 +5893,6 @@ a.hl-row:focus-visible {
 /* ---------- agentes e interacciones (js/agents.js) ---------- */
 #agents-body {
   grid-template-columns: minmax(0, 1fr);
-}
-/* los nombres de quien actúa y de quien recibe no se cortan: la fila pasa a dos líneas si hace falta */
-.agents-board .hl-row {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-.agents-board .hl-main {
-  flex: 1 1 14em;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.agents-board .hl-aside {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-inline-start: auto;
 }
 /* la vista de agentes: el tablero en el lugar del grafo, con su propio desplazamiento; lo del grafo se esconde (menos el
    modo TV, que también muestra el tablero) */
@@ -6650,9 +6564,7 @@ button.agk-row:focus-visible {
 }
 .agk-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .agk-n {
   flex: none;
@@ -7852,11 +7764,10 @@ a.ap-row {
 .ap-list li.snoozed .ap-t {
   color: var(--ink-2);
 }
+/* el título, la rama y quien lo abrió se leen enteros: se parten en vez de cortarse */
 .ap-t,
 .ap-m {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ap-t {
   font-size: 13px;
@@ -7899,13 +7810,11 @@ a.ap-row {
 .ap-role {
   align-self: flex-start;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: 11px;
   padding: 0 6px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--ink);
 }
 /* bloque contenedor del .sr-only de cada tarjeta, como .repo-tabs: sin él, con más tarjetas de las que caben, la
@@ -8993,12 +8902,8 @@ html.tv .rc-card.rc-news {
   text-transform: uppercase;
 }
 .sw-insp dd {
-  display: -webkit-box;
   margin: 0;
-  overflow: hidden;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .sw-insp-foot {
   margin: 6px 0 0;
@@ -9134,10 +9039,8 @@ button.sw-msg-btn:hover {
 }
 .sw-msg-head b {
   min-width: 0;
-  overflow: hidden;
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sw-msg-head time {
   margin-inline-start: auto;
@@ -9220,9 +9123,7 @@ button.sw-msg-btn:hover {
 }
 .sw-bar-name > span:last-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sw-bar {
   height: 8px;
@@ -9284,12 +9185,10 @@ button.sw-log-row:hover {
   flex: none;
   max-width: 40%;
   padding-inline-start: 5px;
-  overflow: hidden;
   border-inline-start: 3px solid var(--agc);
   color: var(--ink);
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sw-log-what {
   min-width: 0;
@@ -9636,11 +9535,12 @@ html.tv #sw-log .sw-log-list {
   gap: 2px;
 }
 .pj-item .hl-main {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  flex: none;
+  max-width: 100%;
 }
 .pj-item .hl-aside {
-  overflow-wrap: anywhere;
+  margin: 0;
+  text-align: start;
 }
 .pj-go {
   justify-self: start;
@@ -9832,10 +9732,6 @@ html.tv #sw-log .sw-log-list {
   #health .hl-row {
     min-height: 0;
     padding-inline: 0;
-  }
-  #health .hl-main {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   #health .hl-digest {
     max-height: none;

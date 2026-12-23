@@ -6847,3 +6847,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1226 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 414, expansión: ítem 290 (Plegar las ramas por su prefijo, Escala)
+
+### 2026-12-23 · Iteración 414 · Expansión · Escala
+
+- **Capacidad nueva: las ramas de un prefijo, en una sola línea con su cuenta** (ítem 290 de la hoja de ruta). La ficha de una rama `dependabot/…` ofrece plegar las 80: queda la del commit más reciente con el rótulo `dependabot/… ×80`, en 2D y en 3D, y la misma ficha las despliega. Se recuerda por repo y viaja en `?plegar=`.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/search.test.mjs` y un paso de la sección «Ramas ocultas o solas desde la URL» del smoke.
+- README: la función y Límites.
+- QA: capturas en 2D a 1280 y 360 px, y las etiquetas del 3D leídas; textos en los 40 idiomas; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "collapse group branches graph labels" → descartada: bfigueroa99/skillsf99@social-graph-ranker (puntúa grafos de personas)
+- Guías: ninguna: reusa la vista de ramas ocultas.
+- OMC: plan=— · revisión=`REQUEST CHANGES`: el pliegue perdía su rótulo al salir del Replay y la ficha de una rama fijada decía al revés; corregido, con el foco, los saltos a una rama plegada, los prefijos largos, el widget y un pliegue guardado que ya no junta nada. Sin cambiar: los PR apilados sobre una plegada y la búsqueda por commit, que quedan en Límites. · verificación=—
+- Reclamo: loop/414, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1227 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 415, mantenimiento · Errores: pendiente 7 (El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración…)

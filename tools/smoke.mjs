@@ -7071,6 +7071,19 @@ if (seccion('Galaxias: cortar un salto hiperespacial'))
     if (Math.abs(after - fov0) > 0.01) throw new Error(`el campo de visión quedó en ${after.toFixed(1)}° (era ${fov0.toFixed(1)}°)`);
   });
 
+  await step(page, 'las etiquetas del 3D reservan el ancho y el alto que ocupan (iteración 439)', async () => {
+    if (!(await page.locator('#graph3d canvas').count())) return;
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForFunction(() => [...(window.__g3?.heads.values() || [])].filter((it) => it.el?.querySelector('.h3-ci') && it.el.offsetWidth).length > 2, null, { timeout: T(15000) });
+    const cortas = await page.evaluate(async () => {
+      await document.fonts.ready;
+      window.__g3.onFonts();
+      return [...window.__g3.heads.values()].filter((it) => it.el?.offsetWidth).map((it) => [it.data.name, it.w, Math.round(it.el.getBoundingClientRect().width * 10) / 10, it.el.offsetHeight]).filter(([, w, real, alto]) => Math.abs(real - w) > 2 || alto !== 24);
+    });
+    if (cortas.length) throw new Error(`reservado y real no coinciden: ${JSON.stringify(cortas)}`);
+  });
+
   await step(page, 'al llegar a una galaxia, el lector de pantalla oye el nombre una vez y sin glifos', async () => {
     if (!(await page.locator('#graph3d canvas').count())) return;
     await page.click('#galaxy-btn');

@@ -4889,7 +4889,7 @@ html.tv .graph-stage {
   margin-bottom: 8px;
 }
 html.tv .g3-head {
-  height: calc(22px * var(--tvz, 1));
+  height: calc(24px * var(--tvz, 1));
   padding: 0 calc(9px * var(--tvz, 1)) 0 calc(8px * var(--tvz, 1));
   border-radius: calc(11px * var(--tvz, 1));
   font-size: calc(12px * var(--tvz, 1));

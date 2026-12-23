@@ -80,6 +80,16 @@
   const LOST_FOG = 0.75; // con la punta tan metida en la niebla (de 0 a 1), su etiqueta ya no se muestra: un solo criterio
   const LABEL_TRIES = 12; // lugares que prueba la etiqueta de una rama antes de atenuarse: cuatro lados, a tres distancias
   const MIN_PX = 2; // y lejos, nunca más finos que esto en pantalla (en píxeles): más finos se cortaban en guiones
+  const HEAD_H = 24; // el alto de la etiqueta de una rama, el del CSS (.g3-head)
+  /** El ancho de la etiqueta de una rama, sumado sin medir el DOM (fuente monoespaciada, los rellenos y espacios de .g3-head):
+      sirve para ver cuáles se pisan, así que cuenta todo lo que la etiqueta muestra: nombre, PR, estado del CI y la marca de fijada. */
+  function headWidth({ name, isDefault, pr, ci, pinned }) {
+    const { measure, LABEL_FONT, SMALL_FONT, CI_MARK } = GB.graphShared;
+    const extra = (text) => (text ? 6 + measure(text, SMALL_FONT) : 0);
+    return Math.ceil(33 + measure(name, LABEL_FONT) * (isDefault ? 1.04 : 1) + extra(pr) + extra(CI_MARK[ci]) + (pinned ? 13 : 0));
+  }
+  /** El de la fecha de un día o el mensaje de un commit, con su relleno. */
+  const smallWidth = (text) => Math.ceil(GB.graphShared.measure(text, GB.graphShared.SMALL_FONT) + 12);
   /** A cuántos píxeles de su punta va una etiqueta (en la dirección `dx`, `dy`, unitaria) para que su caja (de alto `h`,
       anclada por el borde del lado hacia el que va, o centrada en alto) no toque el cuadrado inscrito de su esfera, de
       radio `rr` en la pantalla. Nunca menos que `base`. */
@@ -957,6 +967,14 @@
 
       this.readTheme();
       this.offTheme = U.onThemeChange(() => this.readTheme());
+      // lo que se midió antes de que llegara la fuente (o las letras de otro alfabeto) se midió con otra: se suma de nuevo
+      this.onFonts = () => {
+        for (const it of this.heads.values()) if (it.parts) it.w = headWidth(it.parts);
+        for (const d of this.days.values()) if (d.text) d.w = smallWidth(d.text);
+        for (const it of this.nodes.values()) it.noteOf = null; // su mensaje se arma y se mide otra vez
+        this.needsRender = true;
+      };
+      document.fonts?.addEventListener?.('loadingdone', this.onFonts);
       this.onMotion = () => this.applyMotion();
       motionQuery?.addEventListener?.('change', this.onMotion);
 
@@ -1189,6 +1207,7 @@
     dispose() {
       this.setActive(false);
       this.offTheme?.();
+      document.fonts?.removeEventListener?.('loadingdone', this.onFonts);
       motionQuery?.removeEventListener?.('change', this.onMotion);
       window.removeEventListener('gamepadconnected', this.onPad);
       this.ro.disconnect();
@@ -1379,9 +1398,8 @@
       if (it.html === html && it.label === label) return;
       it.html = html;
       it.label = label;
-      // ancho estimado (fuente monoespaciada, mismos rellenos que el CSS): sirve para ver qué etiquetas se pisan sin medir el DOM
-      const { measure, LABEL_FONT, SMALL_FONT } = GB.graphShared;
-      it.w = Math.ceil(33 + measure(name, LABEL_FONT) * (h.isDefault ? 1.04 : 1) + (pr ? 6 + measure(prRef(pr), SMALL_FONT) : 0) + (pinned ? 13 : 0));
+      it.parts = { name, isDefault: h.isDefault, pr: pr ? prRef(pr) : '', ci, pinned };
+      it.w = headWidth(it.parts);
       if (!it.el) return;
       it.el.setAttribute('aria-label', label);
       it.el.innerHTML = html;
@@ -1496,7 +1514,8 @@
       const text = i18n.dayLabel(it.data.time);
       if (it.el.textContent === text) return;
       it.el.textContent = text;
-      it.w = Math.ceil(GB.graphShared.measure(text, GB.graphShared.SMALL_FONT) + 12);
+      it.text = text;
+      it.w = smallWidth(text);
     }
 
     /* ---------- cámara ---------- */
@@ -3314,7 +3333,7 @@
         }
         else (dx /= len), (dy /= len);
         s.w = Math.ceil(it.w * z);
-        s.h = Math.ceil(22 * z);
+        s.h = Math.ceil(HEAD_H * z);
         // fuera de su propia esfera, por grande que se vea de cerca: lo justo para que la caja no toque su cuadrado, de
         // costado (si va de un lado) o por arriba o por abajo
         const off = labelOffset(dx, dy, s.rr, s.h, it.data.own ? 18 : 12);
@@ -3419,7 +3438,7 @@
           if (it.noteOf !== c) {
             it.noteOf = c;
             it.note = U.truncate(U.firstLine(c?.message), 48);
-            it.noteW = Math.ceil(GB.graphShared.measure(it.note, GB.graphShared.SMALL_FONT) + 12);
+            it.noteW = smallWidth(it.note);
             it.meta = null;
           }
           // con las columnas encendidas, debajo del mensaje va «SHA · Autor · fecha» (se arma una vez por commit, no por cuadro)
@@ -3428,7 +3447,7 @@
             parts[1] = U.truncate(parts[1], 24); // el recorte cae en el autor: el SHA y la fecha se leen enteros
             it.metaParts = parts;
             it.meta = parts.filter(Boolean).join(' · ');
-            it.metaW = Math.ceil(GB.graphShared.measure(it.meta, GB.graphShared.SMALL_FONT) + 12);
+            it.metaW = smallWidth(it.meta);
           }
           const meta = cols ? it.meta : '';
           if (!it.note && !meta) continue;
@@ -3568,6 +3587,7 @@
   Graph3D.horizonY = horizonY;
   Graph3D.portalFade = portalFade;
   Graph3D.labelOffset = labelOffset;
+  Graph3D.headWidth = headWidth;
   Graph3D.ringSeen = ringSeen;
   Graph3D.labelLost = labelLost;
   Graph3D.labelFade = labelFade;

@@ -7541,3 +7541,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1311 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 460, expansión: ítem 326 (Cómo citar un repo, Público)
+
+### 2026-12-23 · Iteración 460 · Expansión · Público
+
+- **Capacidad nueva: cómo citar un repo** (ítem 326 de la hoja de ruta). En la salud, un botón lee el `CITATION.cff` y prepara la cita en BibTeX para copiar; con `preferred-citation`, la publicación que el autor prefiere. Sin archivo, o si no se entiende, la cita sale del nombre, la dirección y la fecha, y la sección lo dice. GitHub, GitLab, Codeberg y Forgejo; una consulta, solo al pulsarlo. El texto está en los 40 idiomas.
+- **Decisión:** el YAML lo lee `js/citation.js`, solo la parte que esos archivos usan: una librería pesaría más que toda la capacidad. Lo que no cierra se descarta entero, para no citar a medias.
+- **Pruebas que fallan sin la capacidad:** `tools/citation.test.mjs` y un paso del smoke (el error, el foco, la copia, y la cita sin archivo a 320 px y en árabe).
+- README: la función, Pruebas, Límites y Estructura (`js/citation.js`). Réplica: paridad, sin pasada nueva.
+- QA: con servidor simulado; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "citation bibtex academic" → descartada: bfigueroa99/skillsf99@scientific-thinking-literature-review (planifica una revisión de literatura; aquí se arma una cita)
+- Guías: ninguna: sigue el molde de las demás secciones de la salud con botón; de turno, de skillsf99, `latency-critical-systems` (el peor archivo que se acepta: un CITATION.cff de 500.000 caracteres se lee en menos de 50 ms, también con comillas o corchetes sin cerrar; sin cambio)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 ALTO (una comilla sin cerrar en un archivo grande congelaba la pestaña 15 s) y 5 MEDIO (tipo heredado de Object, nombres con «and», YAML válido que se rechazaba, una carpeta con ese nombre y los avisos del lector de pantalla), corregidos con su prueba, y los BAJO · verificación=—
+- Reclamo: loop/460, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1319 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 461, expansión: ítem 328 (Cuánto ocupa la caché de Actions, Datos)

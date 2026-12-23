@@ -557,6 +557,7 @@ GB.i18n.define('ca', {
   'settings.bbdcTokenHelp': 'Per a un Bitbucket Data Center o Server propi: un token d\'accés personal o HTTP amb permís de lectura. La majoria de servidors no deixen llegir sense iniciar sessió.',
   'settings.jira': 'Lloc de Jira d\'aquest repositori',
   'settings.jiraHelp': 'Amb l\'adreça del Jira d\'aquest repositori (https://el-teu-equip.atlassian.net o un de propi), les claus de Jira com ABC-123 als missatges dels commits, als títols de les pull requests i als noms de les branques enllacen a la seva incidència. Només es construeix l\'enllaç: no s\'envia res a Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack o un altre amb claus com aquestes? Enganxa l\'adreça de qualsevol de les seves incidències.',
   'jira.open': 'Obre {key} a Jira',
   'settings.bbdcTokenWhere': 'El token es desa només en aquest navegador, a part dels altres i lligat a {host}: només s\'envia allà.',
   'settings.bbdcTokenWhereKeychain': 'El token es desa només en aquest ordinador, xifrat amb el clauer del sistema i lligat a {host}: només s\'envia allà.',

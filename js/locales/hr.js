@@ -565,6 +565,7 @@ GB.i18n.define('hr', {
   'settings.bbdcTokenHelp': 'Za vlastiti Bitbucket Data Center ili Server: osobni ili HTTP pristupni token s dopuštenjem čitanja. Većina poslužitelja ne dopušta čitanje bez prijave.',
   'settings.jira': 'Jira stranica za ovaj repozitorij',
   'settings.jiraHelp': 'S adresom Jire ovog repozitorija (https://vas-tim.atlassian.net ili vlastita) ključevi Jire poput ABC-123 u porukama commitova, naslovima pull requestova i nazivima grana postaju poveznice na svoj zadatak. Gradi se samo poveznica: ništa se ne šalje Jiri.',
+  'settings.trackerHelp': 'Linear, YouTrack ili drugi alat s ovakvim ključevima? Zalijepi adresu bilo kojeg njegovog zadatka.',
   'jira.open': 'Otvori {key} u Jiri',
   'settings.bbdcTokenWhere': 'Token se sprema samo u ovom pregledniku, odvojeno od ostalih i vezan uz {host}: šalje se samo tamo.',
   'settings.bbdcTokenWhereKeychain': 'Token se sprema samo na ovom računalu, šifriran privjeskom za ključeve sustava i vezan uz {host}: šalje se samo tamo.',

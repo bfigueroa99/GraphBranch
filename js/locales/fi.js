@@ -557,6 +557,7 @@ GB.i18n.define('fi', {
   'settings.bbdcTokenHelp': 'Omalle Bitbucket Data Centerille tai Serverille: henkilökohtainen tai HTTP-käyttötunnus lukuoikeudella. Useimmat palvelimet eivät anna lukea ilman kirjautumista.',
   'settings.jira': 'Tämän tietovaraston Jira-sivusto',
   'settings.jiraHelp': 'Kun annat tämän tietovaraston Jiran osoitteen (https://tiimisi.atlassian.net tai oma), Jira-avaimet kuten ABC-123 commit-viesteissä, pull requestien otsikoissa ja haarojen nimissä muuttuvat linkeiksi tehtäviinsä. Vain linkki muodostetaan: Jiraan ei lähetetä mitään.',
+  'settings.trackerHelp': 'Linear, YouTrack tai muu järjestelmä, jossa on tällaisia avaimia? Liitä minkä tahansa sen tehtävän osoite.',
   'jira.open': 'Avaa {key} Jirassa',
   'settings.bbdcTokenWhere': 'Tunnus tallennetaan vain tähän selaimeen, erillään muista ja sidottuna kohteeseen {host}: se lähetetään vain sinne.',
   'settings.bbdcTokenWhereKeychain': 'Tunnus tallennetaan vain tälle tietokoneelle, salattuna järjestelmän avainnipulla ja sidottuna kohteeseen {host}: se lähetetään vain sinne.',

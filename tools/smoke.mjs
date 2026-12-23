@@ -3525,6 +3525,11 @@ if (seccion('Varios repos a la vez'))
       // lo guardado vuelve a Ajustes normalizado, y borrarlo quita los enlaces
       await lab.click('#settings-btn');
       if ((await lab.inputValue('#jira-input')) !== 'https://equipo.atlassian.net') throw new Error(`Ajustes muestra «${await lab.inputValue('#jira-input')}»`);
+      // otro rastreador (ítem 131): la dirección de una de sus issues, y los enlaces van a él, con su nombre
+      await lab.fill('#jira-input', 'https://linear.app/equipo/issue/ENG-1/un-titulo');
+      await lab.click('#settings-form button[type=submit]');
+      await lab.waitForFunction(() => [...document.querySelectorAll('#feed .act-jira a')].some((a) => a.href === 'https://linear.app/equipo/issue/PAY-12' && a.title === 'PAY-12 · linear.app'), null, { timeout: T(5000) });
+      await lab.click('#settings-btn');
       await lab.fill('#jira-input', '');
       await lab.click('#settings-form button[type=submit]');
       await lab.waitForFunction(() => !document.querySelector('#settings').open && !document.querySelector('#feed a.jira-key'), null, { timeout: T(5000) });

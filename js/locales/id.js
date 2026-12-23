@@ -557,6 +557,7 @@ GB.i18n.define('id', {
   'settings.bbdcTokenHelp': 'Untuk Bitbucket Data Center atau Server milik sendiri: token akses pribadi atau HTTP dengan izin baca. Sebagian besar server tidak mengizinkan membaca tanpa masuk.',
   'settings.jira': 'Situs Jira untuk repositori ini',
   'settings.jiraHelp': 'Dengan alamat Jira repositori ini (https://tim-anda.atlassian.net atau milik sendiri), kunci Jira seperti ABC-123 di pesan commit, judul pull request, dan nama cabang menjadi tautan ke isunya. Hanya tautan yang dibuat: tidak ada yang dikirim ke Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack, atau pelacak lain dengan kunci seperti ini? Tempelkan alamat salah satu isunya.',
   'jira.open': 'Buka {key} di Jira',
   'settings.bbdcTokenWhere': 'Token hanya disimpan di browser ini, terpisah dari yang lain dan terikat ke {host}: hanya dikirim ke sana.',
   'settings.bbdcTokenWhereKeychain': 'Token hanya disimpan di komputer ini, dienkripsi dengan rantai kunci sistem dan terikat ke {host}: hanya dikirim ke sana.',

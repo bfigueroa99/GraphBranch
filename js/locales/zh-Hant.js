@@ -557,6 +557,7 @@ GB.i18n.define('zh-Hant', {
   'settings.bbdcTokenHelp': '用於你自己的 Bitbucket Data Center 或 Server:具有讀取權限的個人或 HTTP 存取權杖。大多數伺服器不登入就無法讀取。',
   'settings.jira': '此儲存庫的 Jira 網站',
   'settings.jiraHelp': '填入此儲存庫的 Jira 位址（https://your-team.atlassian.net 或自架的）後，提交訊息、拉取請求標題和分支名稱中像 ABC-123 這樣的 Jira 鍵會變成指向其議題的連結。只產生連結，不會向 Jira 傳送任何內容。',
+  'settings.trackerHelp': '使用 Linear、YouTrack 或其他有這類鍵的追蹤工具？貼上其中任一個問題的網址即可。',
   'jira.open': '在 Jira 中開啟 {key}',
   'settings.bbdcTokenWhere': '權杖只儲存在此瀏覽器中,與其他權杖分開並綁定到 {host}:只會傳送到那裡。',
   'settings.bbdcTokenWhereKeychain': '權杖只儲存在這台電腦上,以系統鑰匙圈加密並綁定到 {host}:只會傳送到那裡。',

@@ -557,6 +557,7 @@ GB.i18n.define('ms', {
   'settings.bbdcTokenHelp': 'Untuk Bitbucket Data Center atau Server anda sendiri: token akses peribadi atau HTTP dengan kebenaran baca. Kebanyakan pelayan tidak membenarkan membaca tanpa log masuk.',
   'settings.jira': 'Laman Jira untuk repositori ini',
   'settings.jiraHelp': 'Dengan alamat Jira repositori ini (https://pasukan-anda.atlassian.net atau milik sendiri), kunci Jira seperti ABC-123 dalam mesej komit, tajuk pull request dan nama cabang menjadi pautan ke isunya. Hanya pautan yang dibina: tiada apa-apa dihantar ke Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack atau penjejak lain dengan kunci seperti ini? Tampal alamat mana-mana isunya.',
   'jira.open': 'Buka {key} dalam Jira',
   'settings.bbdcTokenWhere': 'Token disimpan hanya dalam pelayar ini, berasingan daripada yang lain dan terikat kepada {host}: ia dihantar hanya ke sana.',
   'settings.bbdcTokenWhereKeychain': 'Token disimpan hanya pada komputer ini, disulitkan dengan rantai kunci sistem dan terikat kepada {host}: ia dihantar hanya ke sana.',

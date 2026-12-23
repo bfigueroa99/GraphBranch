@@ -558,6 +558,7 @@ GB.i18n.define('nl', {
   'settings.bbdcTokenHelp': 'Voor je eigen Bitbucket Data Center of Server: een persoonlijk of HTTP-toegangstoken met leesrecht. De meeste servers laten niets lezen zonder in te loggen.',
   'settings.jira': 'Jira-site van deze repository',
   'settings.jiraHelp': 'Met het adres van de Jira van deze repository (https://jouw-team.atlassian.net of een eigen) worden Jira-sleutels zoals ABC-123 in commitberichten, titels van pull requests en branchnamen links naar hun issue. Alleen de link wordt gemaakt: er wordt niets naar Jira gestuurd.',
+  'settings.trackerHelp': 'Linear, YouTrack of een andere tracker met zulke sleutels? Plak het adres van een van de issues ervan.',
   'jira.open': '{key} openen in Jira',
   'settings.bbdcTokenWhere': 'Het token wordt alleen in deze browser bewaard, los van de andere en gekoppeld aan {host}: het wordt alleen daarheen gestuurd.',
   'settings.bbdcTokenWhereKeychain': 'Het token wordt alleen op deze computer bewaard, versleuteld met de sleutelhanger van het systeem en gekoppeld aan {host}: het wordt alleen daarheen gestuurd.',

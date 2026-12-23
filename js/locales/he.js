@@ -614,6 +614,7 @@ GB.i18n.define('he', {
   'settings.bbdcTokenHelp': 'ל-Bitbucket Data Center או Server משלך: אסימון גישה אישי או HTTP עם הרשאת קריאה. רוב השרתים לא מאפשרים לקרוא בלי להתחבר.',
   'settings.jira': 'אתר Jira של המאגר הזה',
   'settings.jiraHelp': 'עם הכתובת של Jira של המאגר הזה (https://your-team.atlassian.net או שרת משלכם), מפתחות Jira כמו ABC-123 בהודעות הקומיט, בכותרות בקשות המשיכה ובשמות הענפים הופכים לקישורים לסוגיה שלהם. רק הקישור נבנה: שום דבר לא נשלח ל-Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack או מערכת אחרת עם מפתחות כאלה? הדביקו את הכתובת של אחת הסוגיות שלה.',
   'jira.open': 'פתיחת {key} ב-Jira',
   'settings.bbdcTokenWhere': 'האסימון נשמר רק בדפדפן הזה, בנפרד מהאחרים וקשור ל-{host}: הוא נשלח רק לשם.',
   'settings.bbdcTokenWhereKeychain': 'האסימון נשמר רק במחשב הזה, מוצפן במחזיק המפתחות של המערכת וקשור ל-{host}: הוא נשלח רק לשם.',

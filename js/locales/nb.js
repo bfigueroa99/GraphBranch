@@ -557,6 +557,7 @@ GB.i18n.define('nb', {
   'settings.bbdcTokenHelp': 'For ditt eget Bitbucket Data Center eller Server: et personlig eller HTTP-tilgangstoken med lesetilgang. De fleste servere lar ingen lese uten å logge inn.',
   'settings.jira': 'Jira-nettsted for dette repositoriet',
   'settings.jiraHelp': 'Med adressen til dette repositoriets Jira (https://teamet-ditt.atlassian.net eller deres egen) blir Jira-nøkler som ABC-123 i commit-meldinger, titler på pull requests og grennavn lenker til saken sin. Bare lenken lages: ingenting sendes til Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack eller en annen sporer med slike nøkler? Lim inn adressen til en av sakene der.',
   'jira.open': 'Åpne {key} i Jira',
   'settings.bbdcTokenWhere': 'Tokenet lagres bare i denne nettleseren, atskilt fra de andre og knyttet til {host}: det sendes bare dit.',
   'settings.bbdcTokenWhereKeychain': 'Tokenet lagres bare på denne datamaskinen, kryptert med systemets nøkkelring og knyttet til {host}: det sendes bare dit.',

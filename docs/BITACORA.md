@@ -7633,3 +7633,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1325 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 466, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 466 · Expansión · Datos
+
+- **Capacidad nueva: el CI de las ramas de Codeberg y de un Forgejo propio** (ítem 233 de la hoja de ruta). Cada rama lleva la marca del estado combinado de su último commit: la principal, las fijadas y las de un PR abierto, hasta 4 consultas por ciclo y una más entre las primeras 20. Un repo sin CI deja de preguntarse.
+- **Pruebas que fallan sin la capacidad:** tres de `tools/codeberg.test.mjs` y un paso del smoke.
+- README: la función y Límites.
+- QA: con una API simulada; codeberg.org negó las consultas desde esta máquina. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "ci status badges" → descartada: bfigueroa99/skillsf99@ci-cd-and-automation (arma tuberías de CI; aquí solo se lee su estado)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `error-handling` (un 429 de esta consulta no corta el ciclo y tres 404 seguidos dejan de preguntar; las dos cosas con prueba); se saltó `journey-mapping` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 233, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/466, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1328 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 467, mantenimiento · Errores: pendiente 6 (La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese…)

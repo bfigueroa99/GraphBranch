@@ -557,6 +557,7 @@ GB.i18n.define('sw', {
   'settings.bbdcTokenHelp': 'Kwa Bitbucket Data Center au Server yako mwenyewe: tokeni ya ufikiaji binafsi au ya HTTP yenye ruhusa ya kusoma. Seva nyingi haziruhusu kusoma bila kuingia.',
   'settings.jira': 'Tovuti ya Jira ya hazina hii',
   'settings.jiraHelp': 'Ukiweka anwani ya Jira ya hazina hii (https://timu-yako.atlassian.net au yako mwenyewe), funguo za Jira kama ABC-123 katika jumbe za commit, vichwa vya pull request na majina ya matawi huwa viungo vya suala lao. Kiungo tu ndicho hujengwa: hakuna kinachotumwa kwa Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack au kifuatiliaji kingine chenye funguo kama hizi? Bandika anwani ya suala lake lolote.',
   'jira.open': 'Fungua {key} katika Jira',
   'settings.bbdcTokenWhere': 'Tokeni huhifadhiwa kwenye kivinjari hiki pekee, kando na nyingine na imefungwa kwa {host}: hutumwa huko pekee.',
   'settings.bbdcTokenWhereKeychain': 'Tokeni huhifadhiwa kwenye kompyuta hii pekee, imesimbwa kwa mnyororo wa funguo wa mfumo na imefungwa kwa {host}: hutumwa huko pekee.',

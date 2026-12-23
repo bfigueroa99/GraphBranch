@@ -557,6 +557,7 @@ GB.i18n.define('tr', {
   'settings.bbdcTokenHelp': 'Kendi Bitbucket Data Center veya Server\'ın için: okuma izni olan kişisel veya HTTP erişim belirteci. Çoğu sunucu oturum açmadan okumaya izin vermez.',
   'settings.jira': 'Bu deponun Jira sitesi',
   'settings.jiraHelp': 'Bu deponun Jira adresiyle (https://ekibiniz.atlassian.net ya da kendinizinki) commit iletilerindeki, pull request başlıklarındaki ve dal adlarındaki ABC-123 gibi Jira anahtarları kendi kayıtlarına bağlantı olur. Yalnızca bağlantı oluşturulur: Jira\'ya hiçbir şey gönderilmez.',
+  'settings.trackerHelp': 'Linear, YouTrack ya da böyle anahtarları olan başka bir araç mı? Herhangi bir kaydının adresini yapıştırın.',
   'jira.open': '{key} kaydını Jira\'da aç',
   'settings.bbdcTokenWhere': 'Belirteç yalnızca bu tarayıcıda, diğerlerinden ayrı ve {host} adresine bağlı olarak saklanır: yalnızca oraya gönderilir.',
   'settings.bbdcTokenWhereKeychain': 'Belirteç yalnızca bu bilgisayarda, sistem anahtar zinciriyle şifrelenmiş ve {host} adresine bağlı olarak saklanır: yalnızca oraya gönderilir.',

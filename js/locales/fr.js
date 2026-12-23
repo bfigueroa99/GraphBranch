@@ -558,6 +558,7 @@ GB.i18n.define('fr', {
   'settings.bbdcTokenHelp': 'Pour votre propre Bitbucket Data Center ou Server : un jeton d’accès personnel ou HTTP avec le droit de lecture. La plupart des serveurs ne laissent rien lire sans connexion.',
   'settings.jira': 'Site Jira de ce dépôt',
   'settings.jiraHelp': 'Avec l\'adresse du Jira de ce dépôt (https://votre-equipe.atlassian.net ou le vôtre), les clés Jira comme ABC-123 dans les messages de commit, les titres des pull requests et les noms de branches deviennent des liens vers leur ticket. Seul le lien est construit : rien n\'est envoyé à Jira.',
+  'settings.trackerHelp': 'Linear, YouTrack ou un autre outil avec des clés comme celles-ci ? Collez l\'adresse de n\'importe lequel de ses tickets.',
   'jira.open': 'Ouvrir {key} dans Jira',
   'settings.bbdcTokenWhere': 'Le jeton est conservé uniquement dans ce navigateur, à part des autres et lié à {host} : il n’est envoyé qu’à cet endroit.',
   'settings.bbdcTokenWhereKeychain': 'Le jeton est conservé uniquement sur cet ordinateur, chiffré avec le trousseau du système et lié à {host} : il n’est envoyé qu’à cet endroit.',

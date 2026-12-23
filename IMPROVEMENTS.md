@@ -612,5 +612,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (el Replay de ambiente del modo TV sonaba igual, y guardar las horas junto con un token nuevo se saltaba la importación) y 5 LOW, arreglados salvo uno que el navegador ya impide · verificación=—
 - Reclamo: loop/409, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1212 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…», «la salud dice qué ramas ya entraron en main y copia el comando que la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 410, expansión: ítem 287 (Práctica: `worktree`, Público)

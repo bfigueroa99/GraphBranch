@@ -760,6 +760,48 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
 - **Implica:** no se toma: la página tendría que bajar de un dominio que hoy no permite.
 
+### 2026-12-23 · Comparar entre forks
+
+- **Qué es:** `GET /repos/{owner}/{repo}/compare/{base}...{head}`: con `USUARIO:rama` compara con la rama de otro repo de la misma red, y da `ahead_by` y `behind_by`.
+- **Fuente:** https://docs.github.com/en/rest/commits/commits (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud; `parent` ya viene en la ficha del repo.
+
+### 2026-12-23 · Versión siguiente según los commits
+
+- **Qué es:** `fix` corresponde a PATCH, `feat` a MINOR y un cambio que rompe, con `!` o el pie `BREAKING CHANGE:`, a MAJOR; los demás tipos no cambian la versión.
+- **Fuente:** https://www.conventionalcommits.org/en/v1.0.0/ (consultada el 2026-12-23)
+- **Implica:** sale de lo cargado, sin consultas; por debajo de 1.0.0 cada proyecto decide, y hay que decirlo.
+
+### 2026-12-23 · Traductor del navegador
+
+- **Qué es:** la API Translator traduce en el equipo: Chrome de escritorio desde la 138 y de Android desde la 161; pide un gesto si tiene que bajar el idioma; Safari y Firefox no la tienen.
+- **Fuente:** https://developer.chrome.com/docs/ai/translator-api (consultada el 2026-12-23)
+- **Implica:** el texto no sale del equipo; se ofrece solo donde existe.
+
+### 2026-12-23 · Corridas en espera
+
+- **Qué es:** el listado de corridas acepta `status=waiting` y `status=action_required`.
+- **Fuente:** https://docs.github.com/en/rest/actions/workflow-runs (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud, solo de GitHub.
+
+### 2026-12-23 · Primera respuesta (CHAOSS)
+
+- **Qué es:** cuánto pasa entre que se crea algo que pide atención y la primera respuesta; recomienda dejar fuera a los bots.
+- **Fuente:** https://www.chaoss.community/kb/metric-time-to-first-response/ (consultada el 2026-12-23)
+- **Implica:** la respuesta del propio autor tampoco cuenta: eso lo decide GraphBranch.
+
+### 2026-12-23 · Parche de un commit
+
+- **Qué es:** la misma consulta de un commit devuelve el parche con `Accept: application/vnd.github.patch`.
+- **Fuente:** https://docs.github.com/en/rest/commits/commits (consultada el 2026-12-23)
+- **Implica:** un archivo por commit, sin otra dirección ni permiso.
+
+### 2026-12-23 · git describe --contains
+
+- **Qué es:** busca el tag que viene después del commit y por eso lo incluye.
+- **Fuente:** https://git-scm.com/docs/git-describe (consultada el 2026-12-23)
+- **Implica:** se calcula con el grafo cargado; si la historia está cortada, no se afirma nada.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -1032,6 +1074,13 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Lo que más pide la gente | Análisis | 3×1/1 | 3,0 | Ordenar por reacciones | ítem 315 |
 | Los releases de los repos seguidos en un lector de noticias | Salidas | 2×1/1 | 2,0 | OPML 2.0 | ítem 316 |
 | Abrir una rama en un Codespace | Público | 3×1/1 | 3,0 | Enlaces directos a Codespaces | ítem 317 |
+| Un fork frente a su origen | Datos | 3×1/1 | 3,0 | Comparar entre forks | ítem 318 |
+| Qué versión sigue | Análisis | 3×1/1 | 3,0 | Versión siguiente según los commits | ítem 319 |
+| Los mensajes de los commits en tu idioma | Público | 3×2/2 | 3,0 | Traductor del navegador | ítem 320 |
+| Despliegues que esperan aprobación | Datos | 3×1/1 | 3,0 | Corridas en espera | ítem 321 |
+| Cuánto tarda la primera respuesta a un issue | Análisis | 2×2/2 | 2,0 | Primera respuesta (CHAOSS) | ítem 322 |
+| Los cambios de un commit como parche | Salidas | 2×1/1 | 2,0 | Parche de un commit | ítem 323 |
+| En qué versión salió un commit | Datos | 3×1/1 | 3,0 | git describe --contains | ítem 324 |
 
 ## Públicos
 

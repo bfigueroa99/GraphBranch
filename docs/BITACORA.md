@@ -7120,3 +7120,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1256 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 432, expansión: ítem 308 (Práctica: `.gitignore`, Público)
+
+### 2026-12-23 · Iteración 432 · Expansión · Público
+
+- **Capacidad nueva: practicar qué deja fuera `.gitignore`, y qué no** (ítem 308 de la hoja de ruta). La terminal escribe el archivo (`echo "*.log" >> .gitignore`) y lo lee (`cat .gitignore`); `status`, `add`, `clean` y `stash -u` lo respetan; `status --ignored`, `check-ignore -v` y `add -f` dicen qué quedó fuera, por qué línea, y lo fuerzan. Lo que git ya sigue no se toca: hay que sacarlo con `git rm --cached`.
+- **Ejercicio 24:** un `.env` con claves que ya se guardó y un `node_modules/` que no debería entrar; sus textos, en los 40 idiomas.
+- **Contra git 2.43:** 3.542 casos al azar en 60 carpetas con 30 patrones (`!`, `/`, `**`, `[a-z]`): sin diferencias.
+- **Pruebas que fallan sin la capacidad:** cuatro nuevas y la de los ejercicios en `node --test tools/gitsim.test.mjs`, y el paso de la práctica en «Varios repos a la vez» del smoke. Un patrón con 50 asteriscos se resuelve sin colgar la página (los ejercicios se comparten por dirección).
+- README: la función, Pruebas y Límites (un solo `.gitignore`, en la raíz; sacar un archivo no lo quita de los commits de antes).
+- QA: solo en español en el navegador; las traducciones no las revisó un hablante de cada idioma. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "gitignore patterns" → descartada: bfigueroa99/skillsf99@git-workflow-and-versioning (cómo ordenar los commits, no qué ignora cada patrón)
+- Guías: ninguna: sigue la forma de los demás comandos de la práctica.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (`commit --amend` perdía las reglas), 4 MEDIUM (`worktree remove`, `stash pop`, `revert` y lo escrito en otra rama) y 5 LOW; arreglados menos el costo de recorrer la historia por archivo y dos casos que quedan en Límites · verificación=—
+- Reclamo: loop/432, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1260 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «elegir a alguien en la red centra las listas en él; Enter lo suelta y…», «elegir a alguien en la corteza (o en una pestaña del hilo) lo elige e…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 433, expansión: ítem 309 (Qué hizo cada quien desde el último día hábil, Salidas)

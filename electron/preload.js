@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     /** Cuándo cambió por última vez cada archivo → { at: [[ruta, ms]…], before } o null. */
     ages: (id, sha, base) => ipcRenderer.invoke('git:ages', String(id), String(sha), base == null ? null : String(base)),
     /** Los cambios de un commit frente a su primer padre → { text, truncated } (texto de git diff). */
+    people: (id, sha) => ipcRenderer.invoke('git:people', String(id), String(sha)),
     diff: (id, sha) => ipcRenderer.invoke('git:diff', String(id), String(sha)),
     codeOwners: (id) => ipcRenderer.invoke('git:codeowners', String(id)),
     /** Empieza (o deja) de vigilar las ramas de esa carpeta; los cambios llegan a onChange(id). */

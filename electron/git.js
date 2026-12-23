@@ -366,6 +366,34 @@ async function ages(id, sha, base) {
   return { at: [...at], before: cut || edge ? Math.max(cut || 0, edge || 0) : null };
 }
 
+const ACTIVITY_MAX = 200000; // commits que se cuentan como mucho
+const PEOPLE_MAX = 2000;
+const DAY = 86400;
+
+/** Quién hizo commits en la historia de `sha` (ítem 352): `[{ name, weeks: [[inicio en segundos, commits]…] }]`, el de más commits
+    primero, con la semana desde el domingo en UTC, como GitHub. Sin los merges ni los bots; el nombre es el de `.mailmap`, si hay. */
+async function people(id, sha) {
+  const dir = dirOf(id);
+  if (!SHA.test(sha)) throw new Error('commit inválido');
+  const out = await git(dir, ['log', `--max-count=${ACTIVITY_MAX}`, '--no-merges', `--format=%at${US}%aN`, sha]);
+  const by = new Map();
+  const soon = Date.now() / 1000 + DAY; // una fecha imposible (la escribe quien hace el commit) no es una semana del proyecto
+  for (const line of out.split('\n')) {
+    const [time, name] = line.split(US);
+    const t = Number(time);
+    if (!(t > 0) || t > soon || !name || /\[bot\]$/i.test(name)) continue;
+    const day = Math.floor(t / DAY);
+    const week = (day - ((day + 4) % 7)) * DAY; // el 1 de enero de 1970 fue jueves
+    const p = by.get(name) || by.set(name, { name, total: 0, weeks: new Map() }).get(name);
+    p.total++;
+    p.weeks.set(week, (p.weeks.get(week) || 0) + 1);
+  }
+  return [...by.values()]
+    .sort((a, b) => b.total - a.total)
+    .slice(0, PEOPLE_MAX)
+    .map(({ name, weeks }) => ({ name, weeks: [...weeks].sort((a, b) => a[0] - b[0]) }));
+}
+
 /** Los archivos de una cabeza (su árbol, con tamaños) o, con `base`, lo que cambió desde donde se separó de esa otra cabeza. */
 async function files(id, sha, base) {
   const dir = dirOf(id);
@@ -496,4 +524,4 @@ async function codeOwners(id) {
   return { path, text: text.includes('\0') ? '' : text };
 }
 
-module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, codeOwners, watch, repos, git };
+module.exports = { init, allow, branches, log, isAncestor, ahead, upstream, pathLog, blame, files, ages, diff, people, codeOwners, watch, repos, git };

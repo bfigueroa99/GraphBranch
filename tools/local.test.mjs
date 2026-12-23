@@ -65,6 +65,7 @@ function load() {
       upstream: (id, name) => gitMain.upstream(id, name),
       pathLog: (id, sha, file, n) => gitMain.pathLog(id, sha, file, n),
       blame: (id, sha, file) => gitMain.blame(id, sha, file),
+      people: (id, sha) => gitMain.people(id, sha),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -82,6 +83,7 @@ function load() {
   vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/local.js'), ctx, { filename: 'sources/local.js' });
+  vm.runInContext(code('health.js'), ctx, { filename: 'health.js' });
   return { GB: ctx.GB, ctx, emit: (id) => listeners.forEach((fn) => fn(id)), calls };
 }
 
@@ -368,4 +370,32 @@ test('los tags de una carpeta (ítem 351): livianos y anotados, sobre su commit,
   await settle(off.src, true);
   assert.equal(off.src.data.tags.size, 0, 'apagados en Ajustes no se ven');
   assert.equal((await gitMain.branches(off.src.id, false)).tags.length, 0, 'ni se le piden a git');
+});
+
+/** Un commit con autor y fecha propios. */
+const commitBy = (dir, name, date, text) => {
+  writeFileSync(join(dir, 'h.txt'), text);
+  git(dir, 'add', '-A');
+  execFileSync('git', ['commit', '-q', '-m', text], { cwd: dir, env: { ...env, GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: 'x@example.com', GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
+  return git(dir, 'rev-parse', 'HEAD');
+};
+const healthOf = (GB, src, now = Date.now()) => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], now)));
+
+test('quién sostuvo el proyecto, en una carpeta local (ítem 352): toda la historia, con .mailmap, sin merges ni bots', async () => {
+  const dir = makeRepo();
+  writeFileSync(join(dir, '.mailmap'), 'Beatriz <x@example.com> Bea <x@example.com>\n');
+  commitBy(dir, 'Bea', '2024-01-07T12:00:00Z', '1'); // domingo
+  commitBy(dir, 'Beatriz', '2024-01-13T23:00:00Z', '2'); // sábado de la misma semana
+  commitBy(dir, 'dependabot[bot]', '2024-01-14T01:00:00Z', '3');
+  commitBy(dir, 'Carla', '2025-06-01T12:00:00Z', '4');
+  const { src, GB } = await open(dir, { depth: 1 });
+  await settle(src, true);
+  assert.deepEqual(await Promise.all([src.syncHistory(), src.syncHistory()]), [true, false], 'dos a la vez, una llamada');
+  assert.deepEqual(JSON.parse(JSON.stringify(src.data.history.weeks)), [
+    { login: 'Beatriz', total: 2, weeks: [[Date.UTC(2024, 0, 7), 2]] },
+    { login: 'Carla', total: 1, weeks: [[Date.UTC(2025, 5, 1), 1]] },
+  ]);
+  const h = healthOf(GB, src, Date.UTC(2025, 5, 3)).history;
+  assert.deepEqual([h.total, h.active, h.rows.map((r) => [r.login, r.url])], [2, 1, [['Beatriz', null], ['Carla', null]]]);
+  assert.equal(await src.syncHistory(), false, 'reabrir el panel enseguida no la vuelve a leer');
 });

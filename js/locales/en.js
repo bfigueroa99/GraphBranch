@@ -762,6 +762,8 @@ GB.i18n.define('en', {
   'practice.ex16.goal': 'main and feature both changed login.js since they split. Merge feature into main with merge: git stops on a conflict. Look at status (login.js shows as both modified), mark it resolved with add login.js and finish the merge with commit. If you get lost, merge --abort cancels it.',
   'practice.ex17.title': 'Find the commit that broke the tests',
   'practice.ex17.goal': 'Some commit in main broke the tests, and npm test only tells you whether they fail where you are. Find it with bisect: bisect start, bisect bad (they fail here) and bisect good HEAD~10 (they passed there). Git takes you to the middle: at each stop run npm test and mark it bisect good or bisect bad until it names the culprit. Go back with bisect reset.',
+  'practice.ex18.title': 'A branch in one commit: merge --squash',
+  'practice.ex18.goal': 'feature has three small commits and you want just one on main. Bring in its changes with merge --squash feature: HEAD does not move and everything is staged. Look at it with status and save it with commit -m "Add profile page". Compare with a normal merge: the commit has a single parent and, for git, feature is still not merged (branch -d refuses).',
   'practice.share': 'Copy exercise link',
   'practice.link': 'Exercise link',
   'practice.copied': 'Link copied.',

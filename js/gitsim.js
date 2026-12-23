@@ -73,6 +73,8 @@
       this.stashBack = new Set(); // ids de los stash que volvieron con pop o apply
       this.lenient = false; // las partidas de un ejercicio propio fusionan sin conflictos (los enlaces de antes siguen valiendo)
       this.merging = null; // { name, theirs } mientras una fusión (merge --no-commit) espera su commit
+      this.squash = null; // el mensaje que deja listo `merge --squash` (SQUASH_MSG) para el próximo commit sin -m
+      this.squashed = null; // la punta de la última rama que trajo un merge --squash
       this.aborts = 0; // cuántas fusiones se cancelaron con merge --abort
       this.conflicts = []; // los archivos en conflicto de una fusión a medias («both modified»), hasta que add los marca resueltos
       this.conflictMerges = 0; // cuántas fusiones con conflicto se cerraron con commit tras resolverlos
@@ -102,6 +104,11 @@
 
     short(sha) {
       return sha.slice(0, 7);
+    }
+
+    /** El asunto de un commit: lo que git pone cuando el mensaje va en una línea (su primer párrafo). */
+    subject(sha) {
+      return this.commits.get(sha).message.split(/\n\s*\n/)[0].replace(/\n/g, ' ');
     }
 
     /** Todos los commits alcanzables desde `sha` (incluido él). */
@@ -265,10 +272,37 @@
       for (const s of this.log(sha).reverse()) {
         if (theirs.has(s)) continue;
         const c = this.commits.get(s);
-        for (const f of c.removed || []) states.set(f, 'D');
-        for (const f of c.files || []) states.set(f, (c.added || []).includes(f) || states.get(f) === 'A' ? 'A' : 'M');
+        // lo que nació y se borró en el camino no llega a ningún lado, y lo que se borró y volvió solo cambió
+        for (const f of c.removed || []) states.get(f) === 'A' ? states.delete(f) : states.set(f, 'D');
+        for (const f of c.files || []) states.set(f, states.get(f) === 'A' || ((c.added || []).includes(f) && !states.has(f)) ? 'A' : 'M');
       }
       return states;
+    }
+
+    /** Prepara lo que trae la otra rama (`sideStates`) como llegó: nuevo, cambiado o borrado. Lo de `mine` no: choca o ya está. */
+    stageIncoming(incoming, mine = new Map()) {
+      for (const f of [...incoming.keys()].filter((x) => !mine.has(x)).sort()) {
+        const st = incoming.get(f);
+        this.staged.push(st === 'D' ? { file: f, gone: true } : { file: f, isNew: st === 'A' });
+      }
+    }
+
+    /** Se niega, como git, si lo que trae la otra rama pisaría un archivo sin seguir. */
+    needRoom(incoming) {
+      const lost = this.untracked.filter((f) => incoming.has(f) && incoming.get(f) !== 'D').sort();
+      if (lost.length) fail(`error: The following untracked working tree files would be overwritten by merge:\n${lost.map((f) => `\t${f}`).join('\n')}\nPlease move or remove them before you merge.\nAborting`);
+    }
+
+    /** merge --squash: HEAD no se mueve y no queda una fusión abierta; solo el mensaje del próximo commit, que cuenta los de la
+        rama (el SQUASH_MSG de git, sin la fecha, que el log de la práctica tampoco dice). */
+    leaveSquashed(ours, theirs) {
+      const had = this.ancestors(ours);
+      const list = this.log(theirs).filter((s) => !had.has(s)).flatMap((s) => {
+        const c = this.commits.get(s);
+        return ['', `commit ${s}`, ...(c.parents.length > 1 ? [`Merge: ${c.parents.map((p) => this.short(p)).join(' ')}`] : []), `Author: ${c.author.name}`, '', ...c.message.trimEnd().split('\n').map((l) => `    ${l}`)];
+      });
+      this.squashed = theirs;
+      this.squash = ['Squashed commit of the following:', ...list].join('\n');
     }
 
     /** Un archivo que chocó quedó resuelto de verdad: con add o git rm, no con `restore --staged`, que solo lo suelta. */
@@ -467,8 +501,8 @@
     /** Lo que git anota en el reflog de HEAD por ese comando. */
     reflogMessage(cmd, args, from) {
       const { flags, rest } = parse(args, ['-m']);
-      if (cmd === 'commit' && flags['--amend']) return `commit (amend): ${this.commits.get(this.headSha).message}`;
-      if (cmd === 'commit') return `commit: ${flags['-m'] ?? this.commits.get(this.headSha).message}`;
+      if (cmd === 'commit' && flags['--amend']) return `commit (amend): ${this.subject(this.headSha)}`;
+      if (cmd === 'commit') return `commit: ${flags['-m'] ?? this.subject(this.headSha)}`;
       if (cmd === 'checkout' || cmd === 'switch' || cmd === 'bisect') return `checkout: moving from ${from} to ${this.head.branch ?? this.short(this.headSha)}`;
       if (cmd === 'reset') return `reset: moving to ${rest[0] || 'HEAD'}`;
       if (cmd === 'branch') return `Branch: renamed refs/heads/${from} to refs/heads/${this.head.branch}`;
@@ -583,7 +617,7 @@
 
     /** Lo que mira run() para saber si un comando cambió el repo. */
     snapshot() {
-      return JSON.stringify([this.bisecting, [...this.branches], [...this.tags], [...this.tracking], this.remote && [...this.remote.branches], this.head, this.commits.size, this.merging, this.conflicts, this.aborts, this.picking, this.pickAborts, this.revertAborts, this.rebasing, this.rebaseAborts]);
+      return JSON.stringify([this.bisecting, [...this.branches], [...this.tags], [...this.tracking], this.remote && [...this.remote.branches], this.head, this.commits.size, this.merging, this.squash, this.conflicts, this.aborts, this.picking, this.pickAborts, this.revertAborts, this.rebasing, this.rebaseAborts]);
     }
 
     /** La foto de todo lo que un comando puede cambiar, para que undo la reponga. Los commits no se clonan uno por uno:
@@ -638,7 +672,7 @@
       const shaBefore = this.headSha;
       this.renamed = null;
       // la primera línea del reflog es de dónde partió HEAD
-      if (!this.reflog.length && shaBefore) this.reflog.push({ sha: shaBefore, msg: `commit: ${this.commits.get(shaBefore).message}` });
+      if (!this.reflog.length && shaBefore) this.reflog.push({ sha: shaBefore, msg: `commit: ${this.subject(shaBefore)}` });
       const photo = this.photo(); // después de esa primera línea: un comando que solo lee no deja nada que deshacer
       const before = this.snapshot();
       try {
@@ -651,6 +685,8 @@
           fail(`fatal: It seems that there is already a rebase-merge directory (a rebase is in progress).\nUse 'rebase --continue' to finish it or 'rebase --abort' to cancel it before you ${cmd}.`);
         }
         const lines = handler.call(this, readOptions(cmd, cmd === 'touch' || (!viaGit && !!SHELL[cmd]), args)) || [];
+        // como git, el mensaje de un merge --squash se olvida al hacer el commit, al cambiar de rama y al apartar o tirar los cambios
+        if (this.headSha !== shaBefore || ['reset', 'switch', 'checkout'].includes(cmd) || (cmd === 'stash' && (!args[0] || args[0] === 'push' || args[0].startsWith('-')))) this.squash = null;
         if (cmd !== 'reflog' && this.headSha && (this.headSha !== shaBefore || (this.head.branch ?? null) !== headBefore)) {
           this.reflog.push({ sha: this.headSha, msg: this.reflogMessage(cmd, args, headBefore ?? this.short(shaBefore ?? '')) });
           if (this.reflog.length > 100) this.reflog.shift();
@@ -930,7 +966,7 @@
     branch: ['-d -D --delete -m -M --move -c -C --copy -f --force -r --remotes -a --all -l --list -q --quiet', 'branch [-r | -a] [--list | --merged [<commit>] | --no-merged [<commit>]] [<pattern>...]\n   or: branch <name> [<commit>] | (-d | -D) <name>... | (-m | -M | -c | -C) [<old>] <new>'],
     checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
     switch: ['-c= --create= -d --detach -q --quiet', 'switch [-c <new-branch> | --detach] [<branch> | <commit>]'],
-    merge: ['--no-ff --ff --ff-only --no-commit --no-edit -m= --message= --abort -q --quiet', 'merge [--no-ff | --ff-only] [--no-commit] [-m "msg"] <branch> | merge --abort'],
+    merge: ['--no-ff --ff --ff-only --squash --no-commit --no-edit -m= --message= --abort -q --quiet', 'merge [--no-ff | --ff-only] [--squash] [--no-commit] [-m "msg"] <branch> | merge --abort'],
     rebase: ['-i --interactive --abort --continue -q --quiet', 'rebase [-i] <branch> | rebase (--continue | --abort)'],
     'cherry-pick': ['-n --no-commit --abort --continue', 'cherry-pick [-n] <commit>... | cherry-pick (--continue | --abort)'],
     revert: ['-n --no-commit --no-edit --abort --continue', 'revert [-n] <commit>... | revert (--continue | --abort)'],
@@ -1010,7 +1046,7 @@
         'branch -c [old] <new>       copy a branch without moving HEAD (the current one without old; -C replaces an existing one)',
         'checkout [-b] <name|sha>    move to a branch or commit (also: switch [-c|--detach])',
         'restore <file|.>            throw away the uncommitted changes of a file (see touch)',
-        'merge <branch>              bring another branch into this one (--no-ff always makes a merge commit, --ff-only, --no-commit, -m "msg")',
+        'merge <branch>              bring another branch into this one (--no-ff always makes a merge commit, --ff-only, --no-commit, -m "msg"; --squash leaves its changes staged for one ordinary commit)',
         'merge --abort              cancel a merge that is waiting for its commit or stopped on a conflict',
         'rebase [-i] <branch>        replay this branch on top of another (-i stops after the first commit)',
         'rebase --abort|--continue  cancel a stopped rebase, or replay the rest of it',
@@ -1060,6 +1096,7 @@
         if (!this.headSha) fail('fatal: You have nothing to amend.');
         if (this.merging) fail('fatal: You are in the middle of a merge -- cannot amend.');
         if (this.picking) fail(`fatal: You are in the middle of a ${this.picking.revert ? 'revert' : 'cherry-pick'} -- cannot amend.`);
+        this.needMerged('Committing');
         if (msg === true) fail('error: switch `m\' requires a value');
         const old = this.commits.get(this.headSha);
         const text = msg || old.message;
@@ -1070,7 +1107,7 @@
         if (old.added) this.commits.get(sha).added = old.added.slice();
         this.moveHead(sha);
         this.take(sha, all);
-        return [`[${this.head.branch || 'detached HEAD'} ${this.short(sha)}] ${text}`];
+        return [`[${this.head.branch || 'detached HEAD'} ${this.short(sha)}] ${this.subject(sha)}`];
       }
       this.needMerged('Committing');
       if (this.merging) {
@@ -1086,19 +1123,20 @@
         this.merging = null;
         return [`[${this.head.branch} ${this.short(merged)}] ${text}`];
       }
-      if (!msg || msg === true) fail('Aborting commit due to empty commit message.\n(use: commit -m "message")');
+      const text = msg ?? this.squash;
+      if (!text || text === true) fail('Aborting commit due to empty commit message.\n(use: commit -m "message")');
       // los commits de esta práctica pueden ir vacíos («una foto» de la rama); pero con cambios sin preparar
       // y nada preparado, git no hace el commit: hay que elegir qué entra con add, o llevarse todo con -a
       if (!this.picking && !all && !this.staged.length && (this.work.length || this.deleted.length)) {
         fail(`no changes added to commit (use "git add" and/or "git commit -a")\n${this.commands.status.call(this)[0]}\nChanges not staged for commit:\n${this.unstagedLines().join('\n')}`);
       }
       if (this.picking) this.picking = null;
-      const sha = this.make(msg, this.headSha ? [this.headSha] : []);
+      const sha = this.make(text, this.headSha ? [this.headSha] : []);
       this.moveHead(sha);
       this.take(sha, all);
       const where = this.head.branch || 'detached HEAD';
       const n = this.changedCount(sha);
-      return [`[${where} ${this.short(sha)}] ${msg}`, ...(n ? [` ${n} file${n > 1 ? 's' : ''} changed`] : [])];
+      return [`[${where} ${this.short(sha)}] ${this.subject(sha)}`, ...(n ? [` ${n} file${n > 1 ? 's' : ''} changed`] : [])];
     },
 
     status(args = []) {
@@ -1121,9 +1159,11 @@
         const verb = this.picking.revert ? 'revert' : 'cherry-pick';
         return [...where, `You are currently ${this.picking.revert ? 'reverting' : 'cherry-picking'} commit ${this.short(this.picking.sha)}.`, `  (use "git ${verb} --continue" to commit it)`, `  (use "git ${verb} --abort" to cancel the ${verb} operation)`];
       }
-      if (!this.dirty().length && !this.untracked.length) return [...where, 'nothing to commit, working tree clean'];
+      if (!this.dirty().length && !this.untracked.length && !this.conflicts.length) return [...where, 'nothing to commit, working tree clean'];
       const out = [...where];
       if (this.staged.length) out.push('Changes to be committed:', '  (use "git restore --staged <file>..." to unstage)', ...this.staged.map((s) => `\t${kind(s)}`));
+      // un merge --squash con choques no deja una fusión abierta: solo los archivos por resolver
+      if (this.conflicts.length) out.push('Unmerged paths:', '  (use "git restore --staged <file>..." to unstage)', '  (use "git add <file>..." to mark resolution)', ...this.conflicts.map((f) => `\tboth modified:   ${f}`));
       if (this.work.length || this.deleted.length) out.push('Changes not staged for commit:', ...this.unstagedLines());
       if (this.untracked.length) out.push('Untracked files:', ...[...new Set(this.untracked.map((f) => this.untrackedDir(f) || f))].map((f) => `\t${f}`));
       return out;
@@ -1165,7 +1205,7 @@
         if (!this.dirty().length && !(withNew && this.untracked.length)) return ['No local changes to save'];
         if (!this.headSha) fail('You do not have the initial commit yet');
         const branch = this.head.branch || '(no branch)';
-        const line = typeof msg === 'string' && msg ? `On ${branch}: ${msg}` : `WIP on ${branch}: ${this.short(this.headSha)} ${this.commits.get(this.headSha).message}`;
+        const line = typeof msg === 'string' && msg ? `On ${branch}: ${msg}` : `WIP on ${branch}: ${this.short(this.headSha)} ${this.subject(this.headSha)}`;
         // lo borrado (a mano o con git rm, y el nombre viejo de un renombre) se aparta aparte: vuelve borrado
         // un archivo nuevo preparado y borrado a mano no estaba en HEAD ni queda en el árbol: no se aparta como borrado
         const removed = [...new Set([...this.deleted.filter((f) => !this.staged.some((x) => x.isNew && x.file === f)), ...this.staged.filter((x) => x.gone || x.from).map((x) => x.from ?? x.file)])];
@@ -1226,7 +1266,7 @@
       const oneline = !!flags['--oneline'];
       const text = (s) => {
         const c = this.commits.get(s);
-        if (oneline) return [`${this.short(s)}${this.decorations(s)} ${c.message.split(/\n\s*\n/)[0].replace(/\n/g, ' ')}`];
+        if (oneline) return [`${this.short(s)}${this.decorations(s)} ${this.subject(s)}`];
         const merge = c.parents.length > 1 ? [`Merge: ${c.parents.map((p) => this.short(p)).join(' ')}`] : [];
         return [`commit ${s}${this.decorations(s)}`, ...merge, `Author: ${c.author.name}`, '', ...c.message.trimEnd().split('\n').map((l) => `    ${l}`)]; // en un ensayo, los commits traen su mensaje entero
       };
@@ -1266,8 +1306,8 @@
       return picked.flatMap(({ sha, tag }, i) => {
         const c = this.commits.get(sha);
         const head = opts.oneline
-          ? [`${this.short(sha)}${this.decorations(sha)} ${c.message}`]
-          : [`commit ${sha}${this.decorations(sha)}`, ...(c.parents.length > 1 ? [`Merge: ${c.parents.map((p) => this.short(p)).join(' ')}`] : []), `Author: ${c.author.name}`, '', `    ${c.message}`];
+          ? [`${this.short(sha)}${this.decorations(sha)} ${this.subject(sha)}`]
+          : [`commit ${sha}${this.decorations(sha)}`, ...(c.parents.length > 1 ? [`Merge: ${c.parents.map((p) => this.short(p)).join(' ')}`] : []), `Author: ${c.author.name}`, '', ...c.message.trimEnd().split('\n').map((l) => `    ${l}`)];
         const files = opts.quiet ? [] : fileLines(this.commitRows(sha), opts);
         const block = [...(tag ? [`tag ${tag.name}`, `Tagger: ${AUTHOR.name}`, '', tag.message, ''] : []), ...head, ...(files.length && !opts.oneline ? [''] : []), ...files];
         return i ? ['', ...block] : block;
@@ -1412,7 +1452,7 @@
       if (!sha) fail(`error: pathspec '${target}' did not match any branch or commit known to git`);
       if (sha !== this.headSha) this.needClean('checkout');
       this.head = { sha };
-      return [`HEAD is now at ${this.short(sha)} ${this.commits.get(sha).message}`];
+      return [`HEAD is now at ${this.short(sha)} ${this.subject(sha)}`];
     },
 
     merge(args) {
@@ -1431,13 +1471,23 @@
       if (this.picking) fail('fatal: You have not concluded your cherry-pick (CHERRY_PICK_HEAD exists).\nPlease, commit your changes or use \'cherry-pick --abort\' before you merge.');
       if (!name) fail('fatal: no branch to merge was given');
       if (flags['--no-ff'] && flags['--ff-only']) fail('fatal: options \'--ff-only\' and \'--no-ff\' cannot be used together.');
+      if (flags['--squash'] && flags['--no-ff']) fail('fatal: options \'--squash\' and \'--no-ff\' cannot be used together');
       if (!this.head.branch) fail('fatal: you are in a detached HEAD state: go to a branch first (checkout <branch>)');
       const theirs = this.resolve(name);
       if (!theirs) fail(`merge: ${name} - not something we can merge`);
       const ours = this.headSha;
-      if (this.isAncestor(theirs, ours)) return ['Already up to date.'];
+      const squash = !!flags['--squash'];
+      if (this.isAncestor(theirs, ours)) return [squash ? 'Already up to date. (nothing to squash)' : 'Already up to date.'];
       this.needClean('merge');
-      if (this.isAncestor(ours, theirs) && !flags['--no-ff']) {
+      const forward = this.isAncestor(ours, theirs);
+      if (forward && squash) {
+        const all = this.sideStates(theirs, ours);
+        this.needRoom(all);
+        this.leaveSquashed(ours, theirs);
+        this.stageIncoming(all);
+        return [`Updating ${this.short(ours)}..${this.short(theirs)}`, flags['-m'] || flags['--message'] ? 'Fast-forward (no commit created; -m option ignored)' : 'Fast-forward', 'Squash commit -- not updating HEAD'];
+      }
+      if (forward && !flags['--no-ff']) {
         this.moveHead(theirs);
         return [`Updating ${this.short(ours)}..${this.short(theirs)}`, 'Fast-forward'];
       }
@@ -1450,15 +1500,26 @@
       const mine = this.sideStates(ours, theirs);
       const incoming = this.sideStates(theirs, ours);
       const clash = this.lenient ? [] : [...incoming.keys()].filter((f) => mine.has(f) && !(mine.get(f) === 'D' && incoming.get(f) === 'D')).sort();
+      if (squash) {
+        this.needRoom(incoming);
+        this.leaveSquashed(ours, theirs);
+      }
       if (clash.length) {
-        this.merging = { name, theirs, msg: text, clash: [...clash] }; // `clash`: los que faltan resolver con add o git rm
+        if (!squash) this.merging = { name, theirs, msg: text, clash: [...clash] }; // `clash`: los que faltan resolver con add o git rm
         this.conflicts = clash;
         // lo que llega de la otra rama sin chocar ya queda preparado como llegó (nuevo, cambiado o borrado), como en git
-        for (const f of [...incoming.keys()].filter((x) => !mine.has(x)).sort()) {
-          const st = incoming.get(f);
-          this.staged.push(st === 'D' ? { file: f, gone: true } : { file: f, isNew: st === 'A' });
+        this.stageIncoming(incoming, mine);
+        return [...clash.flatMap((f) => [`Auto-merging ${f}`, `CONFLICT (content): Merge conflict in ${f}`]), ...(squash ? ['Squash commit -- not updating HEAD'] : []), 'Automatic merge failed; fix conflicts and then commit the result.'];
+      }
+      if (squash) {
+        // en una partida que fusiona sin conflictos, lo que tocaron las dos ramas también entra, sobre lo que ya hay aquí
+        for (const [f, st] of this.lenient ? incoming : []) {
+          if (!mine.has(f)) continue;
+          if (st === 'D' && mine.get(f) === 'D') incoming.delete(f);
+          else if (st === 'A' && mine.get(f) !== 'D') incoming.set(f, 'M');
         }
-        return [...clash.flatMap((f) => [`Auto-merging ${f}`, `CONFLICT (content): Merge conflict in ${f}`]), 'Automatic merge failed; fix conflicts and then commit the result.'];
+        this.stageIncoming(incoming, this.lenient ? new Map() : mine);
+        return ['Automatic merge went well; stopped before committing as requested', 'Squash commit -- not updating HEAD'];
       }
       if (flags['--no-commit']) {
         this.merging = { name, theirs, msg: text };
@@ -1514,7 +1575,7 @@
         base = this.copy(first, [onto]);
         this.rebasing = { orig: tip, branch: this.head.branch, onto, rest: left };
         this.head = { sha: base };
-        return [`Stopped at ${this.short(base)}  ${this.commits.get(first).message}`, "You can amend the commit now, then run 'rebase --continue' (or 'rebase --abort' to cancel)."];
+        return [`Stopped at ${this.short(base)}  ${this.subject(first)}`, "You can amend the commit now, then run 'rebase --continue' (or 'rebase --abort' to cancel)."];
       }
       for (const s of own) base = this.copy(s, [base]);
       this.moveHead(base);
@@ -1535,7 +1596,7 @@
         const { sha: pick, revert } = this.picking;
         this.picking = null;
         const c = this.commits.get(pick);
-        const msg = revert ? `Revert "${c.message}"` : c.message;
+        const msg = revert ? `Revert "${this.subject(c.sha)}"` : c.message;
         // como commit: lo cambiado después del --no-commit queda sin commit
         const sha = revert ? this.make(msg, [this.headSha]) : this.copy(pick, [this.headSha], msg);
         this.moveHead(sha);
@@ -1562,7 +1623,7 @@
         if (c.parents.length > 1) fail(`error: commit ${pick} is a merge but no -m option was given.`);
         const sha = this.copy(pick, [this.headSha]);
         this.moveHead(sha);
-        out.push(`[${this.head.branch} ${this.short(sha)}] ${c.message}`);
+        out.push(`[${this.head.branch} ${this.short(sha)}] ${this.subject(sha)}`);
       }
       return out;
     },
@@ -1594,8 +1655,8 @@
         if (!target) fail(`fatal: bad revision '${ref}'`);
         const c = this.commits.get(target);
         if (c.parents.length > 1) fail(`error: commit ${target} is a merge but no -m option was given.`);
-        const sha = this.commit(`Revert "${c.message}"`);
-        out.push(`[${this.head.branch} ${this.short(sha)}] Revert "${c.message}"`);
+        const sha = this.commit(`Revert "${this.subject(target)}"`);
+        out.push(`[${this.head.branch} ${this.short(sha)}] Revert "${this.subject(target)}"`);
       }
       return out;
     },
@@ -1676,7 +1737,7 @@
       const { flags, rest } = parse(args);
       const modes = ['--soft', '--mixed', '--hard'].filter((m) => flags[m]);
       if (modes.length > 1) fail(`fatal: ${modes.join(', ')} are incompatible: use only one of --soft, --mixed or --hard`);
-      if (flags['--soft'] && this.merging) fail('fatal: Cannot do a soft reset in the middle of a merge.');
+      if (flags['--soft'] && (this.merging || this.conflicts.length)) fail('fatal: Cannot do a soft reset in the middle of a merge.');
       const to = rest[0] || 'HEAD';
       const sha = this.resolve(to);
       if (!sha) fail(`fatal: ambiguous argument '${to}': unknown revision`);
@@ -1688,7 +1749,7 @@
       else if (!flags['--soft']) this.unstage(this.staged.map((s) => s.file));
       this.merging = null;
       this.picking = null;
-      if (flags['--hard']) return [`HEAD is now at ${this.short(sha)} ${this.commits.get(sha).message}`];
+      if (flags['--hard']) return [`HEAD is now at ${this.short(sha)} ${this.subject(sha)}`];
       // --mixed (lo que hace `reset` a secas): los cambios sin commit se quedan, sin preparar
       if (!flags['--soft'] && (this.work.length || this.deleted.length)) return ['Unstaged changes after reset:', ...this.work.map((f) => `M\t${f}`), ...this.deleted.map((f) => `D\t${f}`)];
       return [];
@@ -1765,7 +1826,7 @@
       if (!sha) fail(`fatal: invalid reference: ${target}`);
       if (sha !== this.headSha) this.needClean('switch');
       this.head = { sha };
-      return [`HEAD is now at ${this.short(sha)} ${this.commits.get(sha).message}`];
+      return [`HEAD is now at ${this.short(sha)} ${this.subject(sha)}`];
     }
     if ('-c' in flags || '--create' in flags) {
       const name = flags['-c'] ?? flags['--create'];
@@ -1836,7 +1897,7 @@
     if (sha !== this.headSha) this.needClean('checkout');
     this.head = { sha };
     this.bisecting.expected = sha; // si se marca otro, los buenos se vuelven a mirar
-    return [text, `[${sha}] ${this.commits.get(sha).message}`];
+    return [text, `[${sha}] ${this.subject(sha)}`];
   };
 
   /** Con un malo y un bueno, va al que toca probar o dice cuál fue el primero malo; si falta alguno, dice qué espera. */
@@ -1870,12 +1931,12 @@
     const next = this.halfway(list);
     if (list.length === 1) {
       this.bisected = b.bad;
-      const line = `# first bad commit: [${b.bad}] ${this.commits.get(b.bad).message}`;
+      const line = `# first bad commit: [${b.bad}] ${this.subject(b.bad)}`;
       if (b.log[b.log.length - 1] !== line) b.log.push(line);
       return [...warnings, `${b.bad} is the first bad commit`, ...this.commands.show.call(this, [b.bad])];
     }
     if (list.every((s) => s === b.bad || b.skip.includes(s))) {
-      const lines = ['# only skipped commits left to test', ...[...list].reverse().map((s) => `# possible first bad commit: [${s}] ${this.commits.get(s).message}`)];
+      const lines = ['# only skipped commits left to test', ...[...list].reverse().map((s) => `# possible first bad commit: [${s}] ${this.subject(s)}`)];
       if (b.log[b.log.length - 1] !== lines[lines.length - 1]) b.log.push(...lines);
       fail(`There are only 'skip'ped commits left to test.\nThe first bad commit could be any of:\n${[...list].reverse().join('\n')}\nWe cannot bisect more!`);
     }
@@ -1898,7 +1959,7 @@
     if (verb === 'reset' && rest.length > 1) fail("error: 'git bisect reset' requires either no argument or a commit");
     if (verb === 'reset' && !this.bisecting && !rest.length) return ['We are not bisecting.'];
     if (verb === 'log') return this.bisecting ? this.bisecting.log.slice() : fail('error: We are not bisecting.');
-    const message = (sha) => `[${sha}] ${this.commits.get(sha).message}`;
+    const message = (sha) => `[${sha}] ${this.subject(sha)}`;
     // a una rama o a un commit, con las líneas de checkout; un commit sale desprendido
     const back = (to) => {
       const sha = this.resolve(to);
@@ -1907,8 +1968,8 @@
       const old = this.head.branch;
       const branch = this.branches.has(to);
       this.head = branch ? { branch: to } : { sha };
-      const left = !old && was !== sha ? [`Previous HEAD position was ${this.short(was)} ${this.commits.get(was).message}`] : [];
-      return [...left, branch ? `${old === to ? 'Already on' : 'Switched to branch'} '${to}'` : `HEAD is now at ${this.short(sha)} ${this.commits.get(sha).message}`];
+      const left = !old && was !== sha ? [`Previous HEAD position was ${this.short(was)} ${this.subject(was)}`] : [];
+      return [...left, branch ? `${old === to ? 'Already on' : 'Switched to branch'} '${to}'` : `HEAD is now at ${this.short(sha)} ${this.subject(sha)}`];
     };
     if (verb === 'reset') {
       const from = this.bisecting?.from;
@@ -2801,6 +2862,27 @@
       },
       // bisect dio con el commit que rompió las pruebas y se volvió a main
       done: (r) => !!r.bug && r.bisected === r.bug && !r.bisecting && r.head.branch === 'main',
+    },
+    {
+      id: 'squash',
+      setup: (r) => {
+        // feature lleva tres commits chicos sobre profile.js y profile.css, y main avanzó por su lado
+        r.commands.checkout.call(r, ['-b', 'feature']);
+        for (const [msg, file] of [['Add profile page', 'profile.js'], ['Style the profile page', 'profile.css'], ['Fix a typo in the profile', 'profile.js']]) {
+          r.commands.touch.call(r, r.inHistory().has(file) ? [file] : ['--new', file]);
+          r.commands.add.call(r, [file]);
+          r.commands.commit.call(r, ['-m', msg]);
+        }
+        r.commands.checkout.call(r, ['main']);
+        r.commit('Fix login redirect');
+      },
+      done: (r) => {
+        const main = r.branches.get('main');
+        const feature = r.branches.get('feature');
+        const tip = r.commits.get(main);
+        // main ganó un solo commit, de un solo padre y con los archivos de feature, que para git sigue sin fusionar
+        return !!r.squashed && (!feature || r.squashed === feature) && r.head.branch === 'main' && !r.dirty().length && tip.parents.length === 1 && r.log(main).length === BASE.length + 2 && ['profile.css', 'profile.js'].every((f) => (tip.files || []).includes(f)) && !(feature && r.isAncestor(feature, main));
+      },
     },
   ];
 

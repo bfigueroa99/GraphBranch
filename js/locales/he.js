@@ -813,6 +813,8 @@ GB.i18n.define('he', {
   'practice.ex16.goal': 'גם main וגם feature שינו את login.js מאז שנפרדו. מזגו את feature לתוך main עם merge: git ייעצר בהתנגשות. הסתכלו ב-status (login.js מופיע כ-both modified), סמנו אותו כפתור עם add login.js וסיימו את המיזוג עם commit. אם הסתבכתם, merge --abort מבטל אותו.',
   'practice.ex17.title': 'למצוא את ה־commit ששבר את הבדיקות',
   'practice.ex17.goal': 'אחד ה־commits ב־main שבר את הבדיקות, ו־npm test אומר רק אם הן נכשלות במקום שבו אתם נמצאים. מצאו אותו עם bisect: הריצו bisect start, אחר כך bisect bad (כאן הן נכשלות) ו־bisect good HEAD~10 (שם הן עברו). git מעביר אתכם לאמצע: בכל עצירה הריצו npm test וסמנו bisect good או bisect bad עד שהאשם ייקרא בשמו. חזרו עם bisect reset.',
+  'practice.ex18.title': 'ענף שלם ב-commit אחד: merge --squash',
+  'practice.ex18.goal': 'ב-feature יש שלושה commits קטנים, וב-main נחוץ רק אחד. הביאו את השינויים שלו עם merge --squash feature: ‏HEAD לא זז והכול מוכן ל-commit. בדקו עם status ושמרו עם commit -m "Add profile page". השוו למיזוג רגיל: ל-commit יש הורה אחד בלבד, ומבחינת git ‏feature עדיין לא מוזג (branch -d מסרב).',
   'practice.share': 'העתקת קישור התרגיל',
   'practice.link': 'קישור התרגיל',
   'practice.copied': 'הקישור הועתק.',

@@ -767,6 +767,8 @@ GB.i18n.define('pl', {
   'practice.ex16.goal': 'Zarówno main, jak i feature zmieniły login.js, odkąd się rozeszły. Scal feature z main poleceniem merge: git zatrzyma się na konflikcie. Zajrzyj do status (login.js widnieje jako both modified), oznacz go jako rozwiązany przez add login.js i zakończ scalanie poleceniem commit. Jeśli się pogubisz, merge --abort je anuluje.',
   'practice.ex17.title': 'Znaleźć commit, który zepsuł testy',
   'practice.ex17.goal': 'Któryś commit w main zepsuł testy, a npm test mówi tylko, czy nie przechodzą tam, gdzie jesteś. Znajdź go za pomocą bisect: bisect start, bisect bad (tutaj nie przechodzą) i bisect good HEAD~10 (tam przechodziły). Git przenosi cię na środek: na każdym przystanku uruchom npm test i oznacz bisect good albo bisect bad, aż wskaże winnego. Wróć poleceniem bisect reset.',
+  'practice.ex18.title': 'Cała gałąź w jednym commicie: merge --squash',
+  'practice.ex18.goal': 'feature ma trzy małe commity, a na main chcesz tylko jeden. Przenieś jej zmiany poleceniem merge --squash feature: HEAD się nie rusza, a wszystko jest przygotowane. Obejrzyj to przez status i zapisz przez commit -m "Add profile page". Porównaj ze zwykłym merge: commit ma jednego rodzica, a dla gita feature nadal nie jest scalona (branch -d odmawia).',
   'practice.share': 'Kopiuj link do ćwiczenia',
   'practice.link': 'Link do ćwiczenia',
   'practice.copied': 'Skopiowano link.',

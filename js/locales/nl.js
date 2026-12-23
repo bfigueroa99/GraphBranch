@@ -757,6 +757,8 @@ GB.i18n.define('nl', {
   'practice.ex16.goal': 'main en feature hebben allebei login.js gewijzigd sinds ze uit elkaar gingen. Voeg feature samen in main met merge: git stopt bij een conflict. Bekijk status (login.js staat als both modified), markeer het als opgelost met add login.js en rond de samenvoeging af met commit. Raak je de weg kwijt, dan breekt merge --abort hem af.',
   'practice.ex17.title': 'De commit vinden die de tests brak',
   'practice.ex17.goal': 'Een commit in main heeft de tests gebroken, en npm test zegt alleen of ze falen waar je nu bent. Vind hem met bisect: bisect start, bisect bad (hier falen ze) en bisect good HEAD~10 (daar slaagden ze). Git brengt je naar het midden: voer bij elke stop npm test uit en markeer met bisect good of bisect bad tot de schuldige wordt genoemd. Ga terug met bisect reset.',
+  'practice.ex18.title': 'Een branch in één commit: merge --squash',
+  'practice.ex18.goal': 'feature heeft drie kleine commits en op main wil je er maar één. Haal de wijzigingen op met merge --squash feature: HEAD verplaatst niet en alles staat klaar. Bekijk het met status en bewaar het met commit -m "Add profile page". Vergelijk met een gewone merge: de commit heeft één ouder en voor git is feature nog steeds niet samengevoegd (branch -d weigert).',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

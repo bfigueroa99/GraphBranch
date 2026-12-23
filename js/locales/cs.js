@@ -767,6 +767,8 @@ GB.i18n.define('cs', {
   'practice.ex16.goal': 'main i feature od rozdělení změnily login.js. Slouč feature do main pomocí merge: git se zastaví na konfliktu. Podívej se na status (login.js je uveden jako both modified), označ ho za vyřešený pomocí add login.js a dokonči sloučení pomocí commit. Když se ztratíš, merge --abort ho zruší.',
   'practice.ex17.title': 'Najít commit, který rozbil testy',
   'practice.ex17.goal': 'Některý commit v main rozbil testy a npm test řekne jen to, jestli selhávají tam, kde právě jste. Najděte ho pomocí bisect: bisect start, bisect bad (tady selhávají) a bisect good HEAD~10 (tam procházely). Git vás přesune doprostřed: na každé zastávce spusťte npm test a označte ji bisect good nebo bisect bad, dokud viníka nepojmenuje. Vraťte se pomocí bisect reset.',
+  'practice.ex18.title': 'Celá větev v jednom commitu: merge --squash',
+  'practice.ex18.goal': 'feature má tři malé commity a na main chceš jen jeden. Přenes její změny pomocí merge --squash feature: HEAD se nepohne a vše zůstane připravené. Podívej se na to přes status a ulož to pomocí commit -m "Add profile page". Porovnej to s běžným merge: commit má jediného rodiče a pro git feature stále není sloučená (branch -d odmítne).',
   'practice.share': 'Zkopírovat odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz zkopírován.',

@@ -772,6 +772,8 @@ GB.i18n.define('ru', {
   'practice.ex16.goal': 'И main, и feature изменили login.js с тех пор, как разошлись. Слейте feature в main командой merge: git остановится на конфликте. Посмотрите status (login.js показан как both modified), отметьте его решённым через add login.js и завершите слияние командой commit. Если запутаетесь, merge --abort его отменит.',
   'practice.ex17.title': 'Найти коммит, сломавший тесты',
   'practice.ex17.goal': 'Какой-то коммит в main сломал тесты, а npm test говорит только, падают ли они там, где вы сейчас. Найдите его с помощью bisect: bisect start, bisect bad (здесь падают) и bisect good HEAD~10 (там проходили). Git переносит вас в середину: на каждой остановке запускайте npm test и отмечайте bisect good или bisect bad, пока он не назовёт виновника. Вернитесь командой bisect reset.',
+  'practice.ex18.title': 'Вся ветка одним коммитом: merge --squash',
+  'practice.ex18.goal': 'В feature три маленьких коммита, а в main нужен только один. Перенесите её изменения командой merge --squash feature: HEAD не двигается, и всё остаётся подготовленным. Проверьте через status и сохраните через commit -m "Add profile page". Сравните с обычным слиянием: у коммита один родитель, и для git ветка feature всё ещё не слита (branch -d отказывается).',
   'practice.share': 'Скопировать ссылку на упражнение',
   'practice.link': 'Ссылка на упражнение',
   'practice.copied': 'Ссылка скопирована.',

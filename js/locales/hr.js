@@ -764,6 +764,8 @@ GB.i18n.define('hr', {
   'practice.ex16.goal': 'I main i feature promijenile su login.js otkad su se razdvojile. Spoji feature u main naredbom merge: git staje na sukobu. Pogledaj status (login.js se prikazuje kao both modified), označi ga riješenim s add login.js i dovrši spajanje s commit. Ako se zapetljaš, merge --abort ga otkazuje.',
   'practice.ex17.title': 'Pronaći commit koji je pokvario testove',
   'practice.ex17.goal': 'Neki commit u main pokvario je testove, a npm test kaže samo padaju li ondje gdje jesi. Pronađi ga pomoću bisect: bisect start, bisect bad (ovdje padaju) i bisect good HEAD~10 (ondje su prolazili). Git te vodi na sredinu: na svakom zaustavljanju pokreni npm test i označi bisect good ili bisect bad dok ne imenuje krivca. Vrati se s bisect reset.',
+  'practice.ex18.title': 'Cijela grana u jednom commitu: merge --squash',
+  'practice.ex18.goal': 'feature ima tri mala commita, a na mainu želiš samo jedan. Donesi njezine promjene s merge --squash feature: HEAD se ne pomiče i sve ostaje pripremljeno. Pogledaj sa status i spremi s commit -m "Add profile page". Usporedi s običnim mergeom: commit ima samo jednog roditelja i za git feature još nije spojena (branch -d odbija).',
   'practice.share': 'Kopiraj poveznicu vježbe',
   'practice.link': 'Poveznica vježbe',
   'practice.copied': 'Poveznica kopirana.',

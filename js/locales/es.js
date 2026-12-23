@@ -756,6 +756,8 @@ GB.i18n.define('es', {
   'practice.ex16.goal': 'main y feature cambiaron login.js desde que se separaron. Fusiona feature en main con merge: git se detiene en un conflicto. Mira status (login.js sale como both modified), márcalo resuelto con add login.js y cierra la fusión con commit. Si te enredas, merge --abort la cancela.',
   'practice.ex17.title': 'Encontrar el commit que rompió las pruebas',
   'practice.ex17.goal': 'Algún commit de main rompió las pruebas, y npm test solo dice si fallan donde estás. Encuéntralo con bisect: bisect start, bisect bad (aquí fallan) y bisect good HEAD~10 (allá pasaban). Git te lleva a la mitad: en cada parada corre npm test y marca bisect good o bisect bad hasta que nombre al culpable. Vuelve con bisect reset.',
+  'practice.ex18.title': 'Una rama en un solo commit: merge --squash',
+  'practice.ex18.goal': 'feature lleva tres commits chicos y quieres uno solo en main. Trae sus cambios con merge --squash feature: HEAD no se mueve y todo queda preparado. Míralo con status y guárdalo con commit -m "Add profile page". Compara con un merge normal: el commit tiene un solo padre y, para git, feature sigue sin fusionar (branch -d se niega).',
   'practice.share': 'Copiar enlace del ejercicio',
   'practice.link': 'Enlace del ejercicio',
   'practice.copied': 'Enlace copiado.',

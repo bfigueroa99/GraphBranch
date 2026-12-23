@@ -756,6 +756,8 @@ GB.i18n.define('hu', {
   'practice.ex16.goal': 'A main és a feature is módosította a login.js-t, mióta elváltak. Egyesítsd a feature-t a mainbe a merge paranccsal: a git ütközésnél megáll. Nézd meg a status kimenetét (a login.js both modified állapotú), jelöld feloldottnak az add login.js paranccsal, és zárd le az egyesítést a commit paranccsal. Ha elakadsz, a merge --abort visszavonja.',
   'practice.ex17.title': 'A teszteket elrontó commit megkeresése',
   'practice.ex17.goal': 'A main egyik commitja elrontotta a teszteket, az npm test pedig csak azt mondja meg, hogy ott buknak-e, ahol épp vagy. Keresd meg a bisecttel: bisect start, bisect bad (itt elbuknak) és bisect good HEAD~10 (ott még sikeresek voltak). A git középre visz: minden megállónál futtasd az npm test parancsot, és jelöld bisect good vagy bisect bad paranccsal, amíg meg nem nevezi a bűnöst. Vissza a bisect reset visz.',
+  'practice.ex18.title': 'Egy ág egyetlen commitban: merge --squash',
+  'practice.ex18.goal': 'A feature három apró commitot tartalmaz, de a mainre csak egyet szeretnél. Hozd át a változásait a merge --squash feature paranccsal: a HEAD nem mozdul, és minden előkészítve marad. Nézd meg a status paranccsal, és mentsd el így: commit -m "Add profile page". Hasonlítsd össze egy szokásos merge-dzsel: a commitnak egyetlen szülője van, és a git szerint a feature még nincs beolvasztva (a branch -d megtagadja).',
   'practice.share': 'Feladat linkjének másolása',
   'practice.link': 'A feladat linkje',
   'practice.copied': 'Link másolva.',

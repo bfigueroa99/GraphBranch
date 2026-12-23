@@ -1135,3 +1135,26 @@ test('quién tocó un archivo y el filtro por ruta (ítem 340): por tramos con e
   blame = { status: 404, body: {} };
   assert.equal(await src.fileBlame('no.js', head), null);
 });
+
+test('por delante y por detrás en GitLab (ítem 343): los commits de cada lado, hasta cien, una vez por par de puntas', async () => {
+  const gl = project();
+  gl.tokens.set('glpat-bueno', ['read_api']);
+  gl.expect = 'glpat-bueno';
+  const { src } = connect(gl, { token: 'glpat-bueno' });
+  await src.cycle();
+  const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
+  const list = (n) => ({ body: Array.from({ length: n }, (_, i) => ({ id: `x${i}` })) });
+  gl.override = (path) => (path.includes(`ref_name=${m}..${f}&`) ? list(3) : path.includes(`ref_name=${f}..${m}&`) ? list(100) : null);
+  const antes = gl.calls.length;
+  assert.equal(src.givesAhead('main'), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 3, behind: 100, cap: 100 });
+  await src.aheadBehind('feature');
+  assert.equal(gl.calls.length - antes, 2);
+  // sin token, por /compare: gitlab.com niega el listado de commits a un navegador anónimo
+  const anon = project();
+  const { src: sin } = connect(anon);
+  await sin.cycle();
+  anon.override = (path) => (path.includes('/repository/compare?') ? { body: { commits: Array.from({ length: path.includes(`to=${f}`) ? 2 : 140 }, (_, i) => ({ id: `y${i}` })) } } : null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await sin.aheadBehind('feature'))), { base: 'main', ahead: 2, behind: 100, cap: 100 });
+  assert.ok(!anon.calls.some((c) => c.includes('/repository/commits?')));
+});

@@ -1512,7 +1512,8 @@
         que heredan de esta no tienen ese `/compare`, y la de una carpeta local mandaría sus SHA a GitHub. */
     givesAhead(name) {
       const { repo, branches } = this.data;
-      return (!this.host || this.host === 'github') && name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
+      const own = !this.host || this.host === 'github' || this.askAhead !== GitHubSource.prototype.askAhead; // o trae su propia consulta
+      return own && name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
     }
 
     /** Cuántos commits va la rama por delante y por detrás de la rama por defecto, contados por GitHub sobre toda la

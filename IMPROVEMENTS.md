@@ -457,38 +457,18 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
 5. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
     más o menos una de cada dos veces. Reproducción: `node tools/audit.mjs --escenario celular-320-3d`, tres o cuatro veces.
-6. [Seguridad] ntfy acepta un tema corto o adivinable en ntfy.sh, donde quien sabe el tema lee los avisos (también los de un repo
-    privado). El README lo dice y Ajustes no. Arreglo posible: con `ntfy.sh`, pedir 12 caracteres o más, o avisarlo bajo el campo.
-    Reproducción: `valid('ntfy', 'https://ntfy.sh/test')` → `true`. (Auditoría de la iteración 411.)
-7. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
+6. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
-8. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
+7. [Deuda] `js/sources/github.js` tiene más de 3.200 líneas: separar el HTTP y la cuota, los modos de consulta y el mapeo de eventos,
     que ya tiene su prueba. Reproducción: `wc -l js/sources/github.js`.
-9. [Errores] La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese momento: las ramas y commits que llegan
+8. [Errores] La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese momento: las ramas y commits que llegan
     después no la ponen al día hasta que otra consulta la redibuja, y puede quedar sin «Ramas ya fusionadas» o sin puntas para
     comparar. Con la máquina cargada, dos pasos del smoke fallaron así en la iteración 409. Reproducción: `openHealth` en `js/app.js`.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 427 · Mantenimiento · Accesibilidad
-
-- **Los nombres de rama y las fechas del grafo 3D se leen también lejos** (WCAG 1.4.3): con la distancia la etiqueta bajaba al 42 % y su texto a 2,7:1 (en un celular, casi todas), y la fecha del eje a 1,8:1. Se siguen atenuando, pero nunca bajo 4,5:1, de día y de noche.
-- **Corteza del tablero de agentes:** el rol de un rótulo lejano estaba en 2,4:1; ahora se apaga la caja y no la letra. El rótulo que se enfoca con Tab queda encima del que lo tapaba (2.4.11).
-- **La red y la línea de tiempo del tablero se recorren con el teclado cuando no caben** (2.1.1): reciben el foco, con el nombre de su sección, solo si se desplazan de lado. Chrome ya enfocaba lo desplazable; Safari no.
-- **Pruebas que fallan sin el arreglo:** una de `tools/grafo3d.test.mjs`, que calcula el contraste con los colores de `css/styles.css`, y un paso nuevo en «Agentes e interacciones» del smoke.
-- **Hallazgos:** 4: los de arriba, arreglados.
-- QA: con la demo, la portada, la salud, la constelación, los ajustes, la vista de texto, el diálogo del loop, la práctica y el tablero de agentes, a 1280 y a 320 px, de día y de noche: sin ids repetidos, referencias `aria-*` rotas, controles sin nombre ni saltos de título; con Tab, un anillo visible en cada parada. No se probó con un lector de pantalla ni en Safari. Las marcas de CI (✓, ✗, ●) no pasan de 4,5:1 por color, pero su estado también va en el nombre de la etiqueta. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "accesibilidad contraste foco teclado" → bfigueroa99/skillsf99@accessibility-review, consultada (los criterios WCAG de cada hallazgo)
-- Guías: accessibility-review (nombrar el criterio de cada hallazgo)
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 426: 1 MEDIUM (el número de un PR en borrador seguía bajo 4,5:1) y 2 LOW (un comentario, el foco al ensanchar la ventana), arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/427, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1250 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 428, expansión: ítem 304 (Práctica: `describe`, Público)
 
 ### 2026-12-23 · Iteración 428 · Expansión · Público
 
@@ -596,3 +576,20 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1266 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 435, mantenimiento · Seguridad: pendiente 3 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 435 · Mantenimiento · Seguridad
+
+- **Arreglo: Ajustes avisa si el tema de ntfy.sh se puede adivinar** (pendiente 6). En ntfy.sh no hay cuentas: quien sabe el tema lee los avisos, también los de un repo privado. Con un tema corto, o de solo letras o solo números, el campo lo dice y sigue funcionando; en un servidor propio, no.
+- **Pendiente de `npm audit`:** sigue igual. `electron-builder` 26.18.0 es la última versión (`npm view`, 2026-12-23) y todavía pide los rangos con avisos; son 10, todos de lo que arma el instalador, y Electron 45.8.2 está al día.
+- **Hallazgos:** una revisión de seguridad de lo que cambió entre la 411 y la 434 encontró uno alto y tres bajos, los cuatro corregidos. El alto: un mensaje de commit con miles de espacios después de «Co-Authored-By:» congelaba la pestaña (10 s con 4.000 espacios); la expresión ahora es lineal. Los bajos: un título con miles de tabuladores hacía lento el CSV, los paréntesis de una dirección no se escapaban en el Markdown y una «@» escrita como entidad pasaba tal cual a la reunión diaria.
+- **Pruebas que fallan sin el arreglo:** las de `node --test` de `webhooks`, `agents`, `csv` y `digest`, y la e2e de escritorio de los avisos.
+- README: la función.
+- QA: el campo de Ajustes, en la app de escritorio con Playwright; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "secret topic webhook security" → bfigueroa99/skillsf99@security-discipline, consultada (qué puede filtrarse: el tema es la clave)
+- Guías: ninguna: es un aviso en un campo que ya existía.
+- OMC: plan=— · revisión=`omc-security-reviewer` sobre las iteraciones 412 a 434, con experimentos: un hallazgo alto y tres bajos, corregidos en esta iteración con su prueba. · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/435, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 436, expansión: ítem 314 (Avance de un issue con sub-issues, Datos)

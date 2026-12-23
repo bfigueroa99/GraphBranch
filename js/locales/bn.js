@@ -1058,6 +1058,8 @@ GB.i18n.define('bn', {
   'constellation.due': 'শেষ তারিখ',
   'constellation.late': 'শেষ তারিখের পরে পুশ',
   'constellation.dueCount': 'শেষ তারিখের পরে পুশ: {m}-এর মধ্যে {n}',
+  'constellation.csv': 'রিপোজিটরিগুলো সংরক্ষণ করুন (.csv)',
+  'constellation.csvDone': 'সংরক্ষিত রিপোজিটরি ({n}): {file}',
   'all.tab': 'সব',
   'all.tabTitle': 'ট্যাব না বদলে সব অনুসরণ করা রিপোজিটরি একসাথে দেখুন',
   'all.tabLabel': 'সব রিপোজিটরি ({n})',

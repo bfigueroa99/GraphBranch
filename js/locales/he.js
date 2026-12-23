@@ -1115,6 +1115,8 @@ GB.i18n.define('he', {
   'constellation.due': 'מועד הגשה',
   'constellation.late': 'push אחרי מועד ההגשה',
   'constellation.dueCount': 'push אחרי מועד ההגשה: {n} מתוך {m}',
+  'constellation.csv': 'שמירת המאגרים (⁦.csv⁩)',
+  'constellation.csvDone': 'מאגרים שנשמרו ({n}): {file}',
   'all.tab': 'הכול',
   'all.tabTitle': 'הצגת כל המאגרים במעקב יחד, בלי לעבור בין לשוניות',
   'all.tabLabel': 'הכול: מאגרים במעקב ({n})',

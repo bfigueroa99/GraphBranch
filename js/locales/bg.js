@@ -1058,6 +1058,8 @@ GB.i18n.define('bg', {
   'constellation.due': 'Краен срок',
   'constellation.late': 'push след крайния срок',
   'constellation.dueCount': 'Push след крайния срок: {n} от {m}',
+  'constellation.csv': 'Запазване на хранилищата (.csv)',
+  'constellation.csvDone': 'Запазени хранилища ({n}): {file}',
   'all.tab': 'Всички',
   'all.tabTitle': 'Вижте всички следвани хранилища наведнъж, без да сменяте разделите',
   'all.tabLabel': 'Всички хранилища ({n})',

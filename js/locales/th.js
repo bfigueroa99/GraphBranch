@@ -1059,6 +1059,8 @@ GB.i18n.define('th', {
   'constellation.due': 'กำหนดส่ง',
   'constellation.late': 'พุชหลังกำหนดส่ง',
   'constellation.dueCount': 'พุชหลังกำหนดส่ง: {n} จาก {m}',
+  'constellation.csv': 'บันทึกที่เก็บ (.csv)',
+  'constellation.csvDone': 'ที่เก็บที่บันทึกแล้ว ({n}): {file}',
   'all.tab': 'ทั้งหมด',
   'all.tabTitle': 'ดู repository ที่ติดตามทั้งหมดพร้อมกัน โดยไม่ต้องสลับแท็บ',
   'all.tabLabel': 'ทั้งหมด: repository ที่ติดตาม ({n})',

@@ -1058,6 +1058,8 @@ GB.i18n.define('da', {
   'constellation.due': 'Afleveringsfrist',
   'constellation.late': 'push efter fristen',
   'constellation.dueCount': 'Push efter fristen: {n} af {m}',
+  'constellation.csv': 'Gem repositorierne (.csv)',
+  'constellation.csvDone': 'Gemte repositorier ({n}): {file}',
   'all.tab': 'Alle',
   'all.tabTitle': 'Se alle repositories, du følger, på én gang uden at skifte faneblad',
   'all.tabLabel': 'Alle repositories ({n})',

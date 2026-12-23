@@ -1058,6 +1058,8 @@ GB.i18n.define('hi', {
   'constellation.due': 'अंतिम तिथि',
   'constellation.late': 'अंतिम तिथि के बाद पुश',
   'constellation.dueCount': 'अंतिम तिथि के बाद पुश: {m} में से {n}',
+  'constellation.csv': 'रिपॉज़िटरी सहेजें (.csv)',
+  'constellation.csvDone': 'सहेजी गई रिपॉज़िटरी ({n}): {file}',
   'all.tab': 'सभी',
   'all.tabTitle': 'टैब बदले बिना सभी फ़ॉलो की गई रिपॉज़िटरी एक साथ देखें',
   'all.tabLabel': 'सभी रिपॉज़िटरी ({n})',

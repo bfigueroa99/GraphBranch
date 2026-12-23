@@ -1,4 +1,4 @@
-/* GraphBranch — los commits y los PRs abiertos en CSV: una fila por cada uno de los que ya están cargados, para abrirlos
+/* GraphBranch — los commits, los PRs abiertos y los repos de la constelación en CSV: una fila por cada uno de los que ya están cargados, para abrirlos
    en una hoja de cálculo. Sin consultas. El archivo sigue el RFC 4180 (comas, comillas dobles y CRLF) y empieza con la marca de UTF-8,
    que Excel necesita para leer los acentos.
 
@@ -108,5 +108,39 @@
     return { text: file(PULLS, rows), count: rows.length };
   }
 
-  return { cell, commits, pulls, owners };
+  const REPOS = ['repository', 'url', 'open_in_tab', 'last_commit', 'last_push', 'commits_loaded', 'branches', 'open_prs', 'open_prs_partial', 'open_issues', 'stars', 'forks', 'new_branches_7d', 'release_tag', 'unreleased_commits', 'unreleased_partial', 'after_deadline'];
+  const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : '');
+
+  /** El CSV de los repos de la constelación, en el orden y con el filtro en que se ven. `items` son los de GB.constellation:
+      de un repo sin pestaña (`ghost`) o que todavía carga solo se sabe el nombre y el último push, y lo demás queda vacío,
+      no en cero. `late(it)`: si una entrega (`it.sub`) llegó después del plazo, o null sin plazo. Devuelve { text, count }. */
+  function repos(items, { late = () => null } = {}) {
+    const yes = (v) => (v == null ? '' : v ? 'yes' : 'no');
+    const rows = items.map((it) => {
+      const known = !it.ghost && (it.loaded || it.commits > 0);
+      const only = (v) => (known ? v : '');
+      return [
+        it.name,
+        it.url,
+        yes(!it.ghost),
+        only(iso(it.last)),
+        iso(it.ghost ? it.last : it.pushed),
+        only(it.commits),
+        only(it.branches),
+        only(it.prs),
+        only(it.prs == null ? '' : yes(!!it.prsPartial)),
+        only(it.issues),
+        only(it.stars),
+        only(it.forks),
+        only(it.fresh),
+        it.release?.tag?.name,
+        it.release?.commits,
+        it.release && yes(it.release.partial),
+        it.sub ? yes(late(it)) : '',
+      ];
+    });
+    return { text: file(REPOS, rows), count: rows.length };
+  }
+
+  return { cell, commits, pulls, repos, owners };
 });

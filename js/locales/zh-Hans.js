@@ -1058,6 +1058,8 @@ GB.i18n.define('zh-Hans', {
   'constellation.due': '提交截止日期',
   'constellation.late': '截止日期后推送',
   'constellation.dueCount': '截止日期后推送：{m} 个中的 {n} 个',
+  'constellation.csv': '保存仓库列表 (.csv)',
+  'constellation.csvDone': '已保存的仓库 ({n})：{file}',
   'all.tab': '全部',
   'all.tabTitle': '无需切换标签页，同时查看所有已关注的仓库',
   'all.tabLabel': '全部仓库（{n}）',

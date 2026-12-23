@@ -1058,6 +1058,8 @@ GB.i18n.define('ca', {
   'constellation.due': 'Termini de lliurament',
   'constellation.late': 'amb push després del termini',
   'constellation.dueCount': 'Amb push després del termini: {n} de {m}',
+  'constellation.csv': 'Desa els repositoris (.csv)',
+  'constellation.csvDone': 'Repositoris desats ({n}): {file}',
   'all.tab': 'Tots',
   'all.tabTitle': 'Mostra tots els repositoris seguits alhora, sense canviar de pestanya',
   'all.tabLabel': 'Tots els repositoris ({n})',

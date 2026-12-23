@@ -1058,6 +1058,8 @@ GB.i18n.define('id', {
   'constellation.due': 'Tenggat',
   'constellation.late': 'push setelah tenggat',
   'constellation.dueCount': 'Push setelah tenggat: {n} dari {m}',
+  'constellation.csv': 'Simpan repositori (.csv)',
+  'constellation.csvDone': 'Repositori tersimpan ({n}): {file}',
   'all.tab': 'Semua',
   'all.tabTitle': 'Lihat semua repositori yang diikuti sekaligus, tanpa berganti tab',
   'all.tabLabel': 'Semua repositori ({n})',

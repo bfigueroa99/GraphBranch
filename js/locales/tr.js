@@ -1058,6 +1058,8 @@ GB.i18n.define('tr', {
   'constellation.due': 'Son teslim tarihi',
   'constellation.late': 'son teslim tarihinden sonra push',
   'constellation.dueCount': 'Son teslim tarihinden sonra push: {m} içinden {n}',
+  'constellation.csv': 'Depoları kaydet (.csv)',
+  'constellation.csvDone': 'Kaydedilen depolar ({n}): {file}',
   'all.tab': 'Tümü',
   'all.tabTitle': 'Takip edilen tüm depoları sekme değiştirmeden birlikte görün',
   'all.tabLabel': 'Tümü: depolar ({n})',

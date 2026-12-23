@@ -1059,6 +1059,8 @@ GB.i18n.define('fr', {
   'constellation.due': 'Date limite',
   'constellation.late': 'push après la date limite',
   'constellation.dueCount': 'Push après la date limite : {n} sur {m}',
+  'constellation.csv': 'Enregistrer les dépôts (.csv)',
+  'constellation.csvDone': 'Dépôts enregistrés ({n}) : {file}',
   'all.tab': 'Tous',
   'all.tabTitle': 'Voir tous les dépôts suivis à la fois, sans changer d’onglet',
   'all.tabLabel': 'Tous les dépôts ({n})',

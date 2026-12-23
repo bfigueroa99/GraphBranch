@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const { cell, commits, pulls } = createRequire(import.meta.url)('../js/csv.js');
+const { cell, commits, pulls, repos } = createRequire(import.meta.url)('../js/csv.js');
 // js/health.js es de la página: aquí corre con una ventana vacía
 const pagina = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(new URL('../js/health.js', import.meta.url), 'utf8'), pagina);
@@ -63,6 +63,29 @@ test('con el filtro por ruta, solo sus commits; sin nada cargado, solo la cabece
   assert.deepEqual(commits({ repo: {}, commits: new Map(), branches: new Map() }), { text: '\ufeffsha,date,author,branch,parents,title\r\n', count: 0 });
   const raro = { repo: {}, commits: new Map([['x', { message: null, date: 'no', author: null }]]), branches: new Map([['x', { name: 'x', sha: 'x' }]]) };
   assert.equal(commits(raro).text.split('\r\n')[1], 'x,,,x,,');
+});
+
+test('los repos de la constelación (ítem 306): una fila por repo en el orden que se ve, y lo que no se sabe queda vacío', () => {
+  const items = [
+    { name: 'o/a', url: 'https://github.com/o/a', commits: 120, last: D, branches: 4, prs: 2, prsPartial: true, issues: 0, stars: 7, forks: null, fresh: 1, release: { tag: { name: '=v1' }, commits: 12, partial: true } },
+    { name: 'o/b', commits: 0, branches: 0, prs: 0, issues: null, stars: null, forks: null, fresh: 0, release: null, state: 'loading' },
+    { name: 'o/vacio', loaded: true, commits: 0, branches: 0, prs: null, issues: 0, stars: 2, forks: 0, fresh: 0, release: null },
+    { name: 'curso/tarea-ana', ghost: true, commits: 0, branches: 0, last: D + 1000, sub: true, pushed: D + 1000 },
+    { name: 'o/lejos', commits: 100, last: D, branches: 1, prs: 0, issues: 3, stars: 0, forks: 0, fresh: 0, release: { tag: null, commits: 100, partial: true }, sub: true, pushed: null },
+  ];
+  const late = (it) => (it.pushed ? it.pushed >= D : null);
+  const { text, count } = repos(items, { late });
+  assert.equal(count, 5);
+  assert.deepEqual(text.split('\r\n'), [
+    '\ufeffrepository,url,open_in_tab,last_commit,last_push,commits_loaded,branches,open_prs,open_prs_partial,open_issues,stars,forks,new_branches_7d,release_tag,unreleased_commits,unreleased_partial,after_deadline',
+    "o/a,https://github.com/o/a,yes,2026-12-01T00:00:00.000Z,,120,4,2,yes,0,7,,1,'=v1,12,yes,",
+    'o/b,,yes,,,,,,,,,,,,,,',
+    'o/vacio,,yes,,,0,0,,,0,2,0,0,,,,',
+    'curso/tarea-ana,,no,,2026-12-01T00:00:01.000Z,,,,,,,,,,,,yes',
+    'o/lejos,,yes,2026-12-01T00:00:00.000Z,,100,1,0,no,3,0,0,0,,100,yes,',
+    '',
+  ]);
+  assert.match(repos(items).text, /curso\/tarea-ana,.*,\r\n/, 'sin plazo no dice ni sí ni no');
 });
 
 test('los PRs abiertos: una fila por PR, del más viejo al más nuevo, con su estado, y lo que falta queda vacío', () => {

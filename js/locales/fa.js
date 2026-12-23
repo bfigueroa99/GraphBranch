@@ -1101,6 +1101,8 @@ GB.i18n.define('fa', {
   'constellation.due': 'مهلت تحویل',
   'constellation.late': 'پوش پس از مهلت',
   'constellation.dueCount': 'پوش پس از مهلت: {n} از {m}',
+  'constellation.csv': 'ذخیرهٔ مخزن‌ها (⁦.csv⁩)',
+  'constellation.csvDone': 'مخزن‌های ذخیره‌شده ({n}): {file}',
   'all.tab': 'همه',
   'all.tabTitle': 'دیدن همهٔ مخزن‌های دنبال‌شده با هم، بدون عوض کردن زبانه',
   'all.tabLabel': 'همهٔ مخزن‌ها ({n})',

@@ -1058,6 +1058,8 @@ GB.i18n.define('ja', {
   'constellation.due': '提出期限',
   'constellation.late': '期限後にプッシュ',
   'constellation.dueCount': '期限後にプッシュ：{m} 件中 {n} 件',
+  'constellation.csv': 'リポジトリを保存 (.csv)',
+  'constellation.csvDone': '保存したリポジトリ ({n}): {file}',
   'all.tab': 'すべて',
   'all.tabTitle': 'タブを切り替えずに、フォロー中のすべてのリポジトリを一度に表示',
   'all.tabLabel': 'すべてのリポジトリ（{n}）',

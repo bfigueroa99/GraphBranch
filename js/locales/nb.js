@@ -1058,6 +1058,8 @@ GB.i18n.define('nb', {
   'constellation.due': 'Innleveringsfrist',
   'constellation.late': 'push etter fristen',
   'constellation.dueCount': 'Push etter fristen: {n} av {m}',
+  'constellation.csv': 'Lagre repositoriene (.csv)',
+  'constellation.csvDone': 'Lagrede repositorier ({n}): {file}',
   'all.tab': 'Alle',
   'all.tabTitle': 'Se alle repoer du følger samtidig, uten å bytte fane',
   'all.tabLabel': 'Alle repoer ({n})',

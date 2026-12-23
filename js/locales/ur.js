@@ -1101,6 +1101,8 @@ GB.i18n.define('ur', {
   'constellation.due': 'آخری تاریخ',
   'constellation.late': 'آخری تاریخ کے بعد پش',
   'constellation.dueCount': 'آخری تاریخ کے بعد پش: {m} میں سے {n}',
+  'constellation.csv': 'ریپوزٹریاں محفوظ کریں (⁦.csv⁩)',
+  'constellation.csvDone': 'محفوظ کردہ ریپوزٹریاں ({n}): {file}',
   'all.tab': 'سب',
   'all.tabTitle': 'ٹیب بدلے بغیر سب فالو کی گئی ریپوزٹریز ایک ساتھ دیکھیں',
   'all.tabLabel': 'سب ریپوزٹریز ({n})',

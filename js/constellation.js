@@ -13,6 +13,7 @@
   const R_MAX = 2.4;
   const PAD = 4; // margen del cuadro, en % del lado
   const ORDERS = ['activity', 'recent', 'prs', 'issues', 'stars', 'forks', 'new', 'release', 'name']; // los órdenes que no son el de las pestañas (el selector y ?order=)
+  const PULLS_PAGE = 50; // las fuentes traen los PRs abiertos de a 50 (como js/textview.js)
   const ORG_MAX = 100; // los repos de una organización seguida que caben en la constelación: una página de su lista
 
   /** Los repos de las organizaciones (o usuarios) seguidas que no tienen pestaña, cada uno una galaxia tenue: `lists`
@@ -135,13 +136,23 @@
     return list.map((x) => x.it);
   }
 
+  /** PRs abiertos de un repo con lo que ya se cargó: { n, partial }. `n` es null si no se sabe (una carpeta local, la práctica
+      o un token que no puede verlos) y `partial` dice que puede haber más: llegó una página entera y la fuente no dio el total. */
+  function openPrs(data) {
+    const repo = data?.repo || {};
+    if (repo.local || repo.practice || data?.pullsUnknown) return { n: null, partial: false };
+    const loaded = data?.pulls?.size || 0;
+    const total = Number(data?.totalPulls) || 0;
+    return { n: Math.max(total, loaded), partial: loaded >= PULLS_PAGE && total <= loaded };
+  }
+
   /** Issues abiertos de un repo con lo que ya se cargó, sin consultas nuevas: `repo.openIssues` si la API los da
       aparte (GitLab, Gitea, Forgejo, Codeberg); si da issues y PRs juntos (`repo.openItems`, el `open_issues_count`
       de GitHub), se restan los PRs abiertos conocidos. `null` si no se sabe (Bitbucket, Azure, un repo local). */
   function openIssues(data) {
     const repo = data?.repo || {};
     if (Number.isFinite(repo.openIssues)) return Math.max(0, repo.openIssues);
-    if (!Number.isFinite(repo.openItems)) return null;
+    if (!Number.isFinite(repo.openItems) || data.pullsUnknown) return null; // sin permiso para ver los PRs, no se sabe cuántos restar
     const prs = Math.max(data.totalPulls || 0, data.pulls?.size || 0);
     return Math.max(0, repo.openItems - prs);
   }
@@ -400,8 +411,13 @@
       if (had) [...root.children].find((n) => n.dataset.key === had)?.focus();
       drawDue();
     }
-    return { render, setOrder, setFilter, setRecent, setDue };
+    /** Los repos que se ven, en su orden, y si cada entrega llegó después del plazo (null sin plazo): lo que va al .csv. */
+    function rows() {
+      const at = dueAt(due);
+      return { items: sortItems(visible(), mode), late: (it) => (at === null || !Number.isFinite(it.pushed) ? null : isLate(it, at)) };
+    }
+    return { render, rows, setOrder, setFilter, setRecent, setDue };
   }
 
-  GB.constellation = { place, sortItems, describe, ghostItems, submissions, dueParam, dueAt, isLate, lateCount, ORG_MAX, openIssues, starsOf, forksOf, newBranches, orderParam, filterParam, filterItems, isQuiet, QUIET_DAYS, recentParam, recentItems, radiusOf, hueOf, mount };
+  GB.constellation = { place, sortItems, describe, ghostItems, submissions, dueParam, dueAt, isLate, lateCount, ORG_MAX, openIssues, openPrs, starsOf, forksOf, newBranches, orderParam, filterParam, filterItems, isQuiet, QUIET_DAYS, recentParam, recentItems, radiusOf, hueOf, mount };
 })(window.GB);

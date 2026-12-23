@@ -6998,3 +6998,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1247 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 424, expansión: ítem 299 (Los PRs abiertos en CSV, Salidas)
+
+### 2026-12-23 · Iteración 424 · Expansión · Salidas
+
+- **Capacidad nueva: los PRs abiertos en una hoja de cálculo** (ítem 299 de la hoja de ruta). En la salud, «Guardar los PRs abiertos (.csv)» baja una fila por PR: número, título, autor, estado, revisión, checks, fecha, rama, base, revisores, asignados, tamaño y enlace. Con lo que la página ya tiene, sin consultas; si el repo tiene más abiertos de los que trajo, o puede tenerlos, lo dice.
+- El estado de un PR (borrador, con conflictos, en rojo, aprobado o esperando) se calcula en un solo lugar, `prState` de `js/health.js`, para la salud y para el archivo.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/csv.test.mjs` y la sección «La cola de fusión de GitHub (GraphQL simulado)» del smoke.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: el archivo se leyó línea por línea, no se abrió en Excel ni en LibreOffice; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "csv export spreadsheet" → descartada: bfigueroa99/skillsf99@cost-export (exporta costos a Prometheus, no archivos para una hoja)
+- Guías: ninguna: sigue el patrón de los commits en CSV.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 425: 1 HIGH (con un servicio que no da el total y 50 PRs cargados, el archivo salía recortado sin decirlo) y 2 LOW, arreglados · verificación=—
+- Reclamo: loop/424, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1248 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 425, expansión: ítem 301 (Qué issues cierra una MR de GitLab, Datos)

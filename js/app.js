@@ -1873,6 +1873,8 @@
     codespace: !EMBED && !HOST && tab === active && !allOn && GB.clone.codespace(tab.source, 'x') ? (name) => GB.clone.codespace(tab.source, name) : null,
     // y en github.dev, el PR de la rama o el repo (ítem 327), con las mismas condiciones
     webEditor: !EMBED && !HOST && tab === active && !allOn ? (name, pr) => GB.clone.webEditor(tab.source, name, pr) : null,
+    // abrir el pull request de una rama con commits propios y sin ninguno (ítem 331), con las mismas condiciones
+    openPr: !EMBED && !HOST && tab === active && !allOn ? (name) => GB.clone.openPr(tab.source, name) : null,
     // copiar el enlace que abre el repo con ese commit a la vista (ítem 269): de un repo que otra persona puede abrir en la web
     linkTo: !EMBED && !HOST && tab === active && !allOn && commitLink(tab, '0') ? (sha) => commitLink(tab, sha) : null,
     releasedIn: (sha) => GB.digest.releasedIn(tab.source.data, sha), // en qué versión salió un commit (ítem 324), con los tags cargados

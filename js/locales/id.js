@@ -302,6 +302,8 @@ GB.i18n.define('id', {
   'tip.codespaceHelp': 'Membuka branch di editor dalam browser. Meminta akun GitHub Anda dan memakai jam Codespaces Anda.',
   'tip.webEditor': 'Buka di github.dev',
   'tip.webEditorHelp': 'Membuka pull request atau repositori di editor web GitHub. Gratis dan meminta akun GitHub Anda.',
+  'tip.openPr': 'Buka pull request',
+  'tip.openPrHelp': 'Membuka halaman pull request baru di GitHub dengan kedua branch sudah dipilih. Anda yang membuatnya di sana.',
   'tip.more': 'Muat riwayat <code>{branch}</code> lainnya',
   'tip.moreDone': 'Riwayat lainnya dimuat',
   'tip.moreEnd': 'Tidak ada riwayat yang lebih lama',

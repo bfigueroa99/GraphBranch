@@ -332,6 +332,8 @@ GB.i18n.define('ur', {
   'tip.codespaceHelp': 'برانچ کو براؤزر کے اندر ایڈیٹر میں کھولتا ہے۔ آپ کا GitHub اکاؤنٹ مانگتا ہے اور آپ کے Codespaces گھنٹے خرچ کرتا ہے۔',
   'tip.webEditor': 'github.dev میں کھولیں',
   'tip.webEditorHelp': 'پل ریکوئسٹ یا ریپوزٹری کو GitHub کے ویب ایڈیٹر میں کھولتا ہے۔ یہ مفت ہے اور آپ کا GitHub اکاؤنٹ مانگتا ہے۔',
+  'tip.openPr': 'Pull request کھولیں',
+  'tip.openPrHelp': 'دونوں برانچز پہلے سے منتخب کر کے GitHub کا نئی pull request کا صفحہ کھولتا ہے۔ اسے آپ وہیں بناتے ہیں۔',
   'tip.more': '<code>{branch}</code> کی مزید تاریخ لوڈ کریں',
   'tip.moreDone': 'مزید تاریخ لوڈ ہو گئی',
   'tip.moreEnd': 'اس سے پرانی تاریخ نہیں ہے',

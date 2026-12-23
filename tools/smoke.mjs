@@ -6719,6 +6719,29 @@ if (seccion('Fijar una rama con el teclado'))
     const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
     if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
     const web = await page.evaluate(() => { const a = document.querySelector('#graph .tip .tip-webeditor'); return [a?.getAttribute('href'), a?.target, a?.rel]; }); // ítem 327: su PR, o el repo si es la rama por defecto
+    // ítem 331: la rama con un commit propio y sin PR enlaza a la página que lo abre; la por defecto, no
+    const pr = await page.evaluate(async () => {
+      const out = {};
+      for (const h of document.querySelectorAll('#graph svg .head[role=button]')) {
+        h.focus();
+        h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        const a = document.querySelector('#graph .tip .tip-openpr');
+        out[document.querySelector('#graph .tip .tip-switch')?.dataset.branch] = a && [a.getAttribute('href'), a.target, a.rel, a.title].join(' | ');
+      }
+      return out;
+    });
+    if (pr.main !== null || !/^https:\/\/github\.com\/o\/f\/compare\/main\.\.\.feat\?quick_pull=1 \| _blank \| noopener noreferrer \| \S/.test(pr.feat || '')) throw new Error('el enlace para abrir el pull request: ' + JSON.stringify(pr));
+    // y si GitHub dice que no tiene nada por delante (se fusionó antes de lo cargado), el enlace se va
+    const queda = await page.evaluate(async () => {
+      const h = [...document.querySelectorAll('#graph svg .head[role=button]')].find((x) => !/main/.test(x.getAttribute('aria-label')));
+      h.focus();
+      h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const tip = document.querySelector('#graph .tip');
+      const antes = !!tip.querySelector('.tip-openpr');
+      await GB.graphShared.fillAhead({ tip, placeTip() {} }, async () => ({ base: 'main', ahead: 0, behind: 9 }));
+      return [antes, !!tip.querySelector('.tip-openpr')].join();
+    });
+    if (queda !== 'true,false') throw new Error('sin nada por delante, el enlace al pull request: ' + queda);
     if (web.join(' ') !== (rama === 'main' ? 'https://github.dev/o/f _blank noopener noreferrer' : '  ')) throw new Error(`el enlace a github.dev de ${rama}: ` + JSON.stringify(web));
     await page.keyboard.press('Escape');
   });

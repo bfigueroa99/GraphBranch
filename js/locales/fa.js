@@ -332,6 +332,8 @@ GB.i18n.define('fa', {
   'tip.codespaceHelp': 'شاخه را در ویرایشگری درون مرورگر باز می‌کند. به حساب GitHub شما نیاز دارد و از ساعت‌های Codespaces شما مصرف می‌کند.',
   'tip.webEditor': 'باز کردن در github.dev',
   'tip.webEditorHelp': 'درخواست ادغام یا مخزن را در ویرایشگر وب GitHub باز می‌کند. رایگان است و حساب GitHub شما را می‌خواهد.',
+  'tip.openPr': 'باز کردن pull request',
+  'tip.openPrHelp': 'صفحهٔ ساخت pull request را در GitHub با هر دو شاخهٔ انتخاب‌شده باز می‌کند. ساختنش با شماست.',
   'tip.more': 'بارگیری تاریخچهٔ بیشتر <code>{branch}</code>',
   'tip.moreDone': 'تاریخچهٔ بیشتری بارگیری شد',
   'tip.moreEnd': 'تاریخچهٔ قدیمی‌تری نیست',

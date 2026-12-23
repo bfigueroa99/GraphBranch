@@ -302,6 +302,8 @@ GB.i18n.define('zh-Hans', {
   'tip.codespaceHelp': '在浏览器内的编辑器中打开该分支。需要你的 GitHub 账号，并消耗你的 Codespaces 时长。',
   'tip.webEditor': '在 github.dev 中打开',
   'tip.webEditorHelp': '在 GitHub 的网页编辑器中打开拉取请求或仓库。免费，需要你的 GitHub 账号。',
+  'tip.openPr': '发起拉取请求',
+  'tip.openPrHelp': '打开 GitHub 的新建拉取请求页面，两个分支都已选好。由你在那里创建。',
   'tip.more': '加载 <code>{branch}</code> 的更多历史',
   'tip.moreDone': '已加载更多历史',
   'tip.moreEnd': '没有更早的历史',

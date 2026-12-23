@@ -307,6 +307,8 @@ GB.i18n.define('cs', {
   'tip.codespaceHelp': 'Otevře větev v editoru v prohlížeči. Vyžaduje váš účet GitHub a spotřebovává vaše hodiny Codespaces.',
   'tip.webEditor': 'Otevřít v github.dev',
   'tip.webEditorHelp': 'Otevře pull request nebo repozitář ve webovém editoru GitHubu. Je zdarma a vyžaduje váš účet GitHub.',
+  'tip.openPr': 'Otevřít pull request',
+  'tip.openPrHelp': 'Otevře na GitHubu stránku nového pull requestu s oběma vybranými větvemi. Vytvoříte ho tam.',
   'tip.more': 'Načíst další historii <code>{branch}</code>',
   'tip.moreDone': 'Načtena další historie',
   'tip.moreEnd': 'Starší historie už není',

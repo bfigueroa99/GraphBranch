@@ -302,6 +302,8 @@ GB.i18n.define('hu', {
   'tip.codespaceHelp': 'A böngészőben futó szerkesztőben nyitja meg az ágat. A GitHub-fiókodat kéri, és a Codespaces-óráidat használja.',
   'tip.webEditor': 'Megnyitás a github.devben',
   'tip.webEditorHelp': 'Megnyitja a pull requestet vagy a tárolót a GitHub webes szerkesztőjében. Ingyenes, és a GitHub-fiókodat kéri.',
+  'tip.openPr': 'Pull request nyitása',
+  'tip.openPrHelp': 'Megnyitja a GitHub új pull request oldalát, a két ág már ki van választva. Ott te hozod létre.',
   'tip.more': 'További előzmények betöltése: <code>{branch}</code>',
   'tip.moreDone': 'További előzmények betöltve',
   'tip.moreEnd': 'Nincsenek régebbi előzmények',

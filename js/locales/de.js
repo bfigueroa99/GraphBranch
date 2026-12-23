@@ -302,6 +302,8 @@ GB.i18n.define('de', {
   'tip.codespaceHelp': 'Öffnet den Branch in einem Editor im Browser. Braucht dein GitHub-Konto und verbraucht deine Codespaces-Stunden.',
   'tip.webEditor': 'In github.dev öffnen',
   'tip.webEditorHelp': 'Öffnet den Pull Request oder das Repository im Web-Editor von GitHub. Kostenlos; du brauchst dein GitHub-Konto.',
+  'tip.openPr': 'Pull Request öffnen',
+  'tip.openPrHelp': 'Öffnet auf GitHub die Seite für einen neuen Pull Request, beide Branches sind schon gewählt. Erstellen musst du ihn dort.',
   'tip.more': 'Mehr Verlauf von <code>{branch}</code> laden',
   'tip.moreDone': 'Mehr Verlauf geladen',
   'tip.moreEnd': 'Kein älterer Verlauf vorhanden',

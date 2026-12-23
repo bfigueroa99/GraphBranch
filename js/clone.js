@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git fetch` que trae el PR de un fork y la página que la abre en un Codespace. Solo arma texto:
+   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -70,5 +70,26 @@
     return branch && branch === src.data.repo.defaultBranch ? `https://github.dev/${at[1]}` : '';
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, pullTo, codespace, webEditor };
+  /** La página de GitHub que abre el pull request de una rama hacia la por defecto, con las dos ya puestas (ítem 331), o '' si no viene
+      al caso: el repo no es de GitHub, la rama no tiene commits propios en lo cargado, ya hay un PR abierto desde ella o la lista
+      de PRs no está completa y no se sabe. GitLab no documenta una dirección así. Es solo un enlace: el PR lo crea la persona. */
+  function openPr(src, branch) {
+    const data = src?.data;
+    const base = data?.repo?.defaultBranch;
+    if ((src?.host || 'github') !== 'github' || !urlOf(src) || !base || !branch || branch === base || !GB.textview.pullsComplete(data)) return '';
+    const tip = data.branches.get(branch)?.sha;
+    const from = data.branches.get(base)?.sha;
+    if (!tip || !from || [...data.pulls.values()].some((p) => p.sameRepo && p.head === branch)) return '';
+    const seen = new Set(); // lo que ya está en la rama por defecto: si la punta está ahí, no hay nada que proponer
+    for (const next = [from]; next.length; ) {
+      const sha = next.pop();
+      if (sha === tip) return '';
+      if (seen.has(sha)) continue;
+      seen.add(sha);
+      next.push(...(data.commits.get(sha)?.parents || []));
+    }
+    return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
+  }
+
+  GB.clone = { urlOf, command, apps, switchTo, pullTo, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

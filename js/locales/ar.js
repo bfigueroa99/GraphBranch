@@ -372,6 +372,8 @@ GB.i18n.define('ar', {
   'tip.codespaceHelp': 'يفتح الفرع في محرر داخل المتصفح. يتطلب حسابك على GitHub ويستهلك ساعات Codespaces الخاصة بك.',
   'tip.webEditor': 'فتح في github.dev',
   'tip.webEditorHelp': 'يفتح طلب السحب أو المستودع في محرر الويب من GitHub. مجاني ويتطلب حسابك على GitHub.',
+  'tip.openPr': 'فتح طلب سحب',
+  'tip.openPrHelp': 'يفتح صفحة إنشاء طلب السحب على GitHub وفيها الفرعان محددان. أنت من ينشئه هناك.',
   'tip.more': 'تحميل المزيد من سجل <code>{branch}</code>',
   'tip.moreDone': 'تم تحميل المزيد من السجل',
   'tip.moreEnd': 'لا يوجد سجل أقدم',

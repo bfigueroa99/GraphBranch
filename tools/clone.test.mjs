@@ -30,9 +30,10 @@ run('diff.js');
 vm.runInContext('GB.i18n = { msg: (k, p) => ({ key: k, params: p }), t: (k) => k, text: (m) => (m && m.key) || String(m ?? ""), fmtNum: String };', ctx);
 run('sources/github.js');
 for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHubSource/.test(readFileSync(join(root, 'js', 'sources', f), 'utf8'))) run('sources/' + f);
+run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, pullTo, codespace, webEditor } = GB.clone;
+const { urlOf, command, apps, switchTo, pullTo, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -88,6 +89,32 @@ test('abrir una rama en un Codespace (ítem 317): solo de github.com, con el nom
   assert.equal(codespace(src, 'feat/$(id)?a#b&c'), 'https://codespaces.new/o/r.js/tree/feat/%24(id)%3Fa%23b%26c?quickstart=1');
   assert.equal(codespace(src, ''), '');
   for (const otro of [new GB.GitHubSource({ owner: 'o', name: 'r', apiUrl: 'https://ghe.example.com/api/v3' }), new GB.GitLabSource({ path: 'o/r' }), new GB.CodebergSource({ owner: 'o', name: 'r' }), new GB.LocalGitSource({ id: 'x', name: 'c' }), { data: { repo: { url: 'https://github.com/o/r', demo: true } } }]) assert.equal(codespace(otro, 'main'), '');
+});
+
+test('abrir el pull request de una rama (ítem 331): con commits propios, sin PR abierto y con la lista de PRs completa', () => {
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r.js', token: 'ghp_x' });
+  const d = src.data;
+  Object.assign(d.repo, { defaultBranch: 'dev/v2' });
+  Object.assign(d, { loaded: true, totalPulls: 0 });
+  for (const [sha, ...parents] of [['a'], ['b', 'a'], ['m', 'b', 'x'], ['x', 'a'], ['y', 'x']]) d.commits.set(sha, { sha, parents });
+  for (const [name, sha] of [['dev/v2', 'm'], ['feat/$(id)?a#b&c', 'y'], ['fusionada', 'x'], ['recien', 'm'], ['suelta', 'zz']]) d.branches.set(name, { name, sha });
+  const raro = 'feat/$(id)?a#b&c';
+  const url = 'https://github.com/o/r.js/compare/dev/v2...feat/%24(id)%3Fa%23b%26c?quick_pull=1';
+  assert.equal(openPr(src, raro), url);
+  assert.match(openPr(src, 'suelta'), /\.\.\.suelta\?quick_pull=1$/, 'su historia no está cargada: se ofrece');
+  for (const b of ['dev/v2', 'fusionada', 'recien', 'no-existe', '', undefined]) assert.equal(openPr(src, b), '', String(b));
+  d.pulls.set(7, { number: 7, head: raro, sameRepo: false });
+  assert.equal(openPr(src, raro), url, 'un PR de un fork con el mismo nombre no es de esta rama');
+  d.pulls.set(7, { number: 7, head: raro, sameRepo: true });
+  assert.equal(openPr(src, raro), '', 'ya tiene uno');
+  d.pulls.clear();
+  d.totalPulls = 80;
+  assert.equal(openPr(src, raro), '', 'la lista de PRs quedó cortada: no se sabe');
+  d.totalPulls = 0;
+  d.repo.demo = true;
+  assert.equal(openPr(src, raro), '');
+  assert.equal(openPr(new GB.GitLabSource({ path: 'o/r' }), 'x'), '');
+  assert.equal(openPr(null, 'x'), '');
 });
 
 test('abrir en github.dev (ítem 327): el PR de la rama, o el repo desde su rama por defecto; otra rama sin PR, nada', () => {

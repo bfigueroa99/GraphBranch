@@ -196,6 +196,7 @@
       }
     }
     // ítem 320: solo donde el navegador trae traductor; si ya se tradujo, la ficha rehecha lo conserva
+    const prUrl = (pin && branch && ctx.openPr?.(branch)) || ''; // recorre la historia cargada: una vez
     const canTr = pin && !!GB.translate?.can() && !!U.firstLine(c.message);
     const translated = canTr ? GB.translate.known(U.firstLine(c.message), i18n.locale) : null;
     return `
@@ -209,6 +210,7 @@
         ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${canTr ? `<button type="button" class="tip-translate" title="${U.esc(tr('tip.translateHelp'))}">${U.esc(tr('tip.translate'))}</button><span class="tip-more-note" role="status" dir="auto">${U.esc(translated || '')}</span>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
+        ${prUrl ? `<a class="tip-link tip-openpr" href="${U.esc(U.safeUrl(prUrl))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.openPrHelp'))}">${U.esc(tr('tip.openPr'))} ↗</a>` : ''}
         ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${branch && U.safeUrl(ctx.codespace?.(branch)) ? `<a class="tip-link tip-codespace" href="${U.esc(U.safeUrl(ctx.codespace(branch)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.codespaceHelp'))}">${U.esc(tr('tip.codespace'))} ↗</a>` : ''}
         ${branch && U.safeUrl(ctx.webEditor?.(branch, ctx.prs?.get(branch)?.number)) ? `<a class="tip-link tip-webeditor" href="${U.esc(U.safeUrl(ctx.webEditor(branch, ctx.prs?.get(branch)?.number)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.webEditorHelp'))}">${U.esc(tr('tip.webEditor'))} ↗</a>` : ''}
@@ -473,6 +475,8 @@
     let html = '';
     try {
       const r = await load?.(row.dataset.branch);
+      // sin nada por delante no hay PR que abrir: la rama se fusionó antes de lo que está cargado
+      if (r?.ahead === 0) view.tip.querySelector('.tip-openpr')?.remove();
       if (r) html = i18n.html('tip.ahead', { base: U.truncate(r.base, 28), ahead: U.fmtNum(r.ahead), behind: U.fmtNum(r.behind) });
     } catch (e) {
       console.warn('No se pudo comparar la rama:', e?.message || e);

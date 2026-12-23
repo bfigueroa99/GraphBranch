@@ -302,6 +302,8 @@ GB.i18n.define('bn', {
   'tip.codespaceHelp': 'ব্রাউজারের একটি এডিটরে শাখাটি খোলে। আপনার GitHub অ্যাকাউন্ট লাগে এবং আপনার Codespaces ঘণ্টা খরচ হয়।',
   'tip.webEditor': 'github.dev-এ খুলুন',
   'tip.webEditorHelp': 'পুল রিকোয়েস্ট বা রিপোজিটরি GitHub-এর ওয়েব এডিটরে খোলে। এটি বিনামূল্যে, তবে আপনার GitHub অ্যাকাউন্ট লাগে।',
+  'tip.openPr': 'Pull request খুলুন',
+  'tip.openPrHelp': 'দুটি ব্রাঞ্চ বেছে রেখে GitHub-এর নতুন pull request-এর পাতা খোলে। তৈরি করবেন আপনি, সেখানেই।',
   'tip.more': '<code>{branch}</code>-এর আরও ইতিহাস লোড করুন',
   'tip.moreDone': 'আরও ইতিহাস লোড হয়েছে',
   'tip.moreEnd': 'এর আগে আর কোনো ইতিহাস নেই',

@@ -302,6 +302,8 @@ GB.i18n.define('fi', {
   'tip.codespaceHelp': 'Avaa haaran selaimessa toimivassa editorissa. Vaatii GitHub-tilisi ja kuluttaa Codespaces-tuntejasi.',
   'tip.webEditor': 'Avaa github.devissä',
   'tip.webEditorHelp': 'Avaa pull requestin tai repositorion GitHubin verkkoeditorissa. Se on ilmainen ja vaatii GitHub-tilisi.',
+  'tip.openPr': 'Avaa pull request',
+  'tip.openPrHelp': 'Avaa GitHubin uuden pull requestin sivun, molemmat haarat valmiiksi valittuina. Luot sen siellä.',
   'tip.more': 'Lataa lisää haaran <code>{branch}</code> historiaa',
   'tip.moreDone': 'Lisää historiaa ladattu',
   'tip.moreEnd': 'Vanhempaa historiaa ei ole',

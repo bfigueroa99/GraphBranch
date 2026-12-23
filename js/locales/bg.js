@@ -302,6 +302,8 @@ GB.i18n.define('bg', {
   'tip.codespaceHelp': 'Отваря клона в редактор в браузъра. Изисква вашия акаунт в GitHub и харчи вашите часове в Codespaces.',
   'tip.webEditor': 'Отваряне в github.dev',
   'tip.webEditorHelp': 'Отваря pull request-а или хранилището в уеб редактора на GitHub. Безплатно е и иска вашия акаунт в GitHub.',
+  'tip.openPr': 'Отваряне на pull request',
+  'tip.openPrHelp': 'Отваря страницата за нов pull request в GitHub с вече избраните два клона. Създавате го там.',
   'tip.more': 'Зареди още история на <code>{branch}</code>',
   'tip.moreDone': 'Заредена е още история',
   'tip.moreEnd': 'Няма по-стара история',

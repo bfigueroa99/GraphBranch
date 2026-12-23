@@ -307,6 +307,8 @@ GB.i18n.define('pl', {
   'tip.codespaceHelp': 'Otwiera gałąź w edytorze w przeglądarce. Wymaga konta GitHub i zużywa twoje godziny Codespaces.',
   'tip.webEditor': 'Otwórz w github.dev',
   'tip.webEditorHelp': 'Otwiera pull request lub repozytorium w edytorze internetowym GitHuba. Jest bezpłatny i wymaga konta GitHub.',
+  'tip.openPr': 'Otwórz pull request',
+  'tip.openPrHelp': 'Otwiera na GitHubie stronę nowego pull requesta z wybranymi już obiema gałęziami. Tworzysz go tam.',
   'tip.more': 'Wczytaj więcej historii <code>{branch}</code>',
   'tip.moreDone': 'Wczytano więcej historii',
   'tip.moreEnd': 'Brak starszej historii',

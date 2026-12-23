@@ -302,6 +302,8 @@ GB.i18n.define('sw', {
   'tip.codespaceHelp': 'Hufungua tawi katika kihariri ndani ya kivinjari. Huomba akaunti yako ya GitHub na hutumia saa zako za Codespaces.',
   'tip.webEditor': 'Fungua katika github.dev',
   'tip.webEditorHelp': 'Hufungua pull request au hazina katika kihariri cha wavuti cha GitHub. Ni bure na huomba akaunti yako ya GitHub.',
+  'tip.openPr': 'Fungua pull request',
+  'tip.openPrHelp': 'Hufungua ukurasa wa GitHub wa pull request mpya, matawi yote mawili yakiwa yamechaguliwa. Unaiunda wewe huko.',
   'tip.more': 'Pakia historia zaidi ya <code>{branch}</code>',
   'tip.moreDone': 'Historia zaidi imepakiwa',
   'tip.moreEnd': 'Hakuna historia ya zamani zaidi',

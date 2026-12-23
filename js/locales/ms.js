@@ -302,6 +302,8 @@ GB.i18n.define('ms', {
   'tip.codespaceHelp': 'Membuka cawangan dalam editor di pelayar. Meminta akaun GitHub anda dan menggunakan jam Codespaces anda.',
   'tip.webEditor': 'Buka dalam github.dev',
   'tip.webEditorHelp': 'Membuka pull request atau repositori dalam editor web GitHub. Percuma dan memerlukan akaun GitHub anda.',
+  'tip.openPr': 'Buka pull request',
+  'tip.openPrHelp': 'Membuka halaman pull request baharu di GitHub dengan kedua-dua cabang sudah dipilih. Anda menciptanya di sana.',
   'tip.more': 'Muatkan lebih banyak sejarah <code>{branch}</code>',
   'tip.moreDone': 'Lebih banyak sejarah dimuatkan',
   'tip.moreEnd': 'Tiada sejarah yang lebih lama',

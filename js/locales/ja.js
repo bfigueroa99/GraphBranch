@@ -302,6 +302,8 @@ GB.i18n.define('ja', {
   'tip.codespaceHelp': 'ブランチをブラウザー内のエディターで開きます。GitHub アカウントが必要で、あなたの Codespaces の利用時間を消費します。',
   'tip.webEditor': 'github.dev で開く',
   'tip.webEditorHelp': 'プルリクエストまたはリポジトリを GitHub の Web エディターで開きます。無料で、GitHub アカウントが必要です。',
+  'tip.openPr': 'プルリクエストを開く',
+  'tip.openPrHelp': '2 つのブランチを選んだ状態で、GitHub の新しいプルリクエストのページを開きます。作成はそのページで行います。',
   'tip.more': '<code>{branch}</code> の履歴をさらに読み込む',
   'tip.moreDone': '履歴をさらに読み込みました',
   'tip.moreEnd': 'これより古い履歴はありません',

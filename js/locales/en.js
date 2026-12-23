@@ -307,6 +307,8 @@ GB.i18n.define('en', {
   'tip.codespaceHelp': 'Opens the branch in an editor in the browser. It asks for your GitHub account and uses your Codespaces hours.',
   'tip.webEditor': 'Open in github.dev',
   'tip.webEditorHelp': 'Opens the pull request or the repository in GitHub\'s web editor. It is free and asks for your GitHub account.',
+  'tip.openPr': 'Open a pull request',
+  'tip.openPrHelp': 'Opens GitHub\'s new pull request page with both branches already chosen. You create it there.',
   'tip.more': 'Load more history of <code>{branch}</code>',
   'tip.moreDone': 'More history loaded',
   'tip.moreEnd': 'No older history',

@@ -302,6 +302,8 @@ GB.i18n.define('it', {
   'tip.codespaceHelp': 'Apre il ramo in un editor nel browser. Chiede il tuo account GitHub e consuma le tue ore di Codespaces.',
   'tip.webEditor': 'Apri in github.dev',
   'tip.webEditorHelp': 'Apre la pull request o il repository nell\'editor web di GitHub. È gratuito e chiede il tuo account GitHub.',
+  'tip.openPr': 'Apri una pull request',
+  'tip.openPrHelp': 'Apre la pagina di GitHub per creare la pull request, con i due branch già scelti. La crei tu lì.',
   'tip.more': 'Carica altra cronologia di <code>{branch}</code>',
   'tip.moreDone': 'Caricata altra cronologia',
   'tip.moreEnd': 'Nessuna cronologia più vecchia',

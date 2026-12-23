@@ -312,6 +312,8 @@ GB.i18n.define('ru', {
   'tip.codespaceHelp': 'Открывает ветку в редакторе прямо в браузере. Требует ваш аккаунт GitHub и расходует ваши часы Codespaces.',
   'tip.webEditor': 'Открыть в github.dev',
   'tip.webEditorHelp': 'Открывает pull request или репозиторий в веб-редакторе GitHub. Это бесплатно, нужна ваша учётная запись GitHub.',
+  'tip.openPr': 'Открыть pull request',
+  'tip.openPrHelp': 'Открывает на GitHub страницу нового pull request, обе ветки уже выбраны. Создаёте его вы там.',
   'tip.more': 'Загрузить ещё историю <code>{branch}</code>',
   'tip.moreDone': 'Загружена ещё история',
   'tip.moreEnd': 'Более старой истории нет',

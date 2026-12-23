@@ -312,6 +312,8 @@ GB.i18n.define('uk', {
   'tip.codespaceHelp': 'Відкриває гілку в редакторі просто в браузері. Потребує вашого облікового запису GitHub і витрачає ваші години Codespaces.',
   'tip.webEditor': 'Відкрити в github.dev',
   'tip.webEditorHelp': 'Відкриває pull request або репозиторій у вебредакторі GitHub. Безкоштовно, потрібен ваш обліковий запис GitHub.',
+  'tip.openPr': 'Відкрити pull request',
+  'tip.openPrHelp': 'Відкриває на GitHub сторінку нового pull request, обидві гілки вже вибрано. Створюєте його ви там.',
   'tip.more': 'Завантажити ще історію <code>{branch}</code>',
   'tip.moreDone': 'Завантажено ще історію',
   'tip.moreEnd': 'Старішої історії немає',

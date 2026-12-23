@@ -302,6 +302,8 @@ GB.i18n.define('da', {
   'tip.codespaceHelp': 'Åbner grenen i en editor i browseren. Kræver din GitHub-konto og bruger dine Codespaces-timer.',
   'tip.webEditor': 'Åbn i github.dev',
   'tip.webEditorHelp': 'Åbner pull requesten eller repositoryet i GitHubs webeditor. Det er gratis og kræver din GitHub-konto.',
+  'tip.openPr': 'Åbn en pull request',
+  'tip.openPrHelp': 'Åbner GitHubs side til en ny pull request med begge branches valgt. Du opretter den der.',
   'tip.more': 'Indlæs mere historik for <code>{branch}</code>',
   'tip.moreDone': 'Mere historik er indlæst',
   'tip.moreEnd': 'Der er ikke mere historik',

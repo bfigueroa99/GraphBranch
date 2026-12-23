@@ -6289,3 +6289,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1152 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 377, expansión: ítem 268 (PRs abiertos con conflicto, Datos)
+
+### 2026-12-22 · Iteración 377 · Expansión · Análisis
+
+- **Capacidad nueva: quién revisa los PRs** (ítem 267 de la hoja de ruta). La salud del repo dice cuántos PRs distintos revisó cada persona en las últimas 4 semanas, sin bots y sin contar los suyos, y a quiénes se les pidió una revisión que todavía no llega. Usa la actividad y los PRs que ya se cargan, sin consultas nuevas. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/health.test.mjs`, «quién revisa los PRs (ítem 267)…» (PRs distintos por persona, los bots, el autor, los pedidos pendientes en GitHub y en GitLab), y el paso de la salud del smoke.
+- README: la función, Pruebas y Límites.
+- QA: la demo, a 1280 px y en celular; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "reviewer load metrics" → descartadas: bfigueroa99/skillsf99@engineering-code-review (revisa un PR, no mide quién revisa), bfigueroa99/skillsf99@observe-metrics (métricas de un sistema)
+- Guías: ninguna: sigue a las demás secciones de la salud.
+- OMC: plan=— · revisión=8 hallazgos (8 arreglados): 0 CRITICAL, 1 HIGH (en GitHub, a quien se le volvía a pedir una revisión salía sin pendientes), 2 MEDIUM y 5 LOW, de un revisor en subagente en los dos ejes · verificación=—
+- Reclamo: loop/377, sin colisión. El reclamo daba el ítem 268, que ya está construido y sale en la 378
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1153 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 378, expansión: ítem 268 (PRs abiertos con conflicto, Datos)

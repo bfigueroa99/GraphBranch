@@ -687,6 +687,15 @@
       <p class="help" data-i18n-html="settings.azureTokenHelp">For private projects on dev.azure.com: a personal access token with the <code>Code (Read)</code> scope. Public projects don't need one.</p>
       <p class="help" id="azure-token-where" data-i18n="settings.azureTokenWhere">The token is stored only in this browser and is sent only to dev.azure.com.</p>
     </div>
+    <div class="field">
+      <label for="hf-token-input"><span data-i18n="settings.hfToken">Hugging Face token</span> <span class="opt" data-i18n="settings.optional">optional</span></label>
+      <div class="field-row">
+        <input id="hf-token-input" type="password" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn btn-ghost" id="hf-token-toggle">Show</button>
+      </div>
+      <p class="help" data-i18n-html="settings.hfTokenHelp">For private models, datasets and spaces, or gated ones you have access to: a token of type <code>Read</code>. Public ones don't need it.</p>
+      <p class="help" id="hf-token-where" data-i18n="settings.hfTokenWhere">The token is stored only in this browser and is sent only to huggingface.co.</p>
+    </div>
     <fieldset class="field accounts" id="accounts-box">
       <legend><span data-i18n="settings.accounts">Other GitHub accounts</span> <span class="opt" data-i18n="settings.optional">optional</span></legend>
       <p class="help" data-i18n="settings.accountsHelp">Tokens for the private repos of other users or organizations, up to 5, each with its owner's name. Each token is used only for that owner's repos; every other repo uses the token above. All of them go only to api.github.com.</p>

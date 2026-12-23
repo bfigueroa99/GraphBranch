@@ -176,6 +176,9 @@
     azureTokenInput: $('#azure-token-input'),
     azureTokenToggle: $('#azure-token-toggle'),
     azureTokenWhere: $('#azure-token-where'),
+    hfTokenInput: $('#hf-token-input'),
+    hfTokenToggle: $('#hf-token-toggle'),
+    hfTokenWhere: $('#hf-token-where'),
     bbdcTokenField: $('#bbdc-token-field'),
     bbdcTokenInput: $('#bbdc-token-input'),
     bbdcTokenToggle: $('#bbdc-token-toggle'),
@@ -265,6 +268,7 @@
     codebergToken: desktop || HOST ? '' : U.secret.get('codebergToken', ''),
     bitbucketToken: desktop || HOST ? '' : U.secret.get('bitbucketToken', ''),
     azureToken: desktop || HOST ? '' : U.secret.get('azureToken', ''),
+    hfToken: desktop || HOST ? '' : U.secret.get('hfToken', ''),
     // el de un Bitbucket propio, aparte y atado a su dirección: si ?bitbucket= es otro, no se usa (ni se pisa hasta guardar Ajustes)
     bbdcToken: desktop || HOST ? '' : GB.BitbucketServerSource.unpack(U.secret.get('bbdcToken', ''), BITBUCKET_URL),
     // el de un Forgejo/Gitea propio, igual: aparte y atado a su dirección (?forge=)
@@ -706,7 +710,7 @@
   /** ¿Se pueden editar los archivos de este repo? (GitHub, GitLab, Codeberg y la demo; no la práctica ni la capa embebida) */
   const canEditTab = (tab) => !!tab?.source?.canEdit?.() && !EMBED && !HOST && !tab.source.data.repo.practice;
   /** El campo de Ajustes del token que escribe en el servicio de ese repo. */
-  const tokenFieldOf = (tab) => ({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, azure: el.azureTokenInput })[tab?.source?.host] || el.tokenInput;
+  const tokenFieldOf = (tab) => ({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, azure: el.azureTokenInput, huggingface: el.hfTokenInput })[tab?.source?.host] || el.tokenInput;
   const editor = GB.editor.mount($('#editor'), {
     text: (k, p) => t(k, p),
     num: (n) => U.fmtNum(n),
@@ -801,14 +805,14 @@
 
   /** La fuente de un repo de GitHub, de un proyecto de GitLab o de un repo de Codeberg, con lo que se recuerda de él: su
       filtro y sus ramas fijadas. El token de GitHub va solo a la fuente de GitHub, y el de GitLab,
-      el de Codeberg y el de Bitbucket, cada uno solo a la suya, y el de un Bitbucket propio solo a ese servidor (un Forgejo
+      el de Codeberg, el de Bitbucket, el de Azure DevOps y el de Hugging Face, cada uno solo a la suya, y el de un Bitbucket propio solo a ese servidor (un Forgejo
       propio no recibe ninguno). */
   function sourceFor({ host, owner, name }) {
     const key = keyOf({ host, owner, name });
     const remembered = { depth: settings.depth, marks: settings.marks, filter: U.store.get('filter:' + key, ''), pins: U.store.get('pins:' + key, []) };
     if (host === 'local') return new GB.LocalGitSource({ id: owner, name, ...remembered });
     if (host === 'azure') return new GB.AzureSource({ owner, name, token: settings.azureToken, ...remembered });
-    if (host === 'huggingface') return new GB.HuggingFaceSource({ owner, name, ...remembered }); // sin token: ninguno va al Hub
+    if (host === 'huggingface') return new GB.HuggingFaceSource({ owner, name, token: settings.hfToken, ...remembered });
     if (host === 'gerrit') return new GB.GerritSource({ owner, name, ...remembered }); // sin token; las consultas, por la app de escritorio
     if (host === 'bitbucketdc') return new GB.BitbucketServerSource({ owner, name, webUrl: BITBUCKET_URL, serverToken: settings.bbdcToken, ...remembered });
     if (host === 'bitbucket') return new GB.BitbucketSource({ owner, name, token: settings.bitbucketToken, ...remembered });
@@ -5756,7 +5760,7 @@
     } else if (kind === 'empty') {
       o.innerHTML = `<div class="ov-card"><p class="ov-title">${U.esc(t('overlay.empty.title'))}</p><p>${U.esc(t('overlay.empty.body'))}</p></div>`;
     } else {
-      const settingsOk = fatal && !HOST && !['huggingface', 'gerrit'].includes(source?.host); // el Hub de Hugging Face y Gerrit no tienen token en Ajustes: no hay nada que cambiar ahí
+      const settingsOk = fatal && !HOST && source?.host !== 'gerrit'; // Gerrit no tiene token en Ajustes: no hay nada que cambiar ahí
       o.innerHTML = `<div class="ov-card" role="alert">
           <p class="ov-title">${U.esc(t('overlay.error.title'))}</p>
           <p>${U.esc(i18n.text(message))}</p>
@@ -5781,7 +5785,7 @@
       showOverlay('loading', i18n.msg('status.retrying'));
       source.refreshNow();
     } else if (action === 'demo') startDemo();
-    else if (action === 'settings') openSettings({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, bitbucket: el.bitbucketTokenInput, bitbucketdc: el.bbdcTokenInput, forgejo: el.forgeTokenInput, azure: el.azureTokenInput }[source?.host] || el.tokenInput);
+    else if (action === 'settings') openSettings({ gitlab: el.gitlabTokenInput, codeberg: el.codebergTokenInput, bitbucket: el.bitbucketTokenInput, bitbucketdc: el.bbdcTokenInput, forgejo: el.forgeTokenInput, azure: el.azureTokenInput, huggingface: el.hfTokenInput }[source?.host] || el.tokenInput);
   });
 
   /* ---------- controles ---------- */
@@ -6279,6 +6283,7 @@
     el.codebergTokenInput.value = settings.codebergToken;
     el.bitbucketTokenInput.value = settings.bitbucketToken;
     el.azureTokenInput.value = settings.azureToken;
+    el.hfTokenInput.value = settings.hfToken;
     el.bbdcTokenInput.value = settings.bbdcToken;
     el.forgeTokenInput.value = settings.forgeToken;
     renderAccountRows(settings.accounts);
@@ -6560,6 +6565,7 @@
     [el.codebergTokenInput, el.codebergTokenToggle],
     [el.bitbucketTokenInput, el.bitbucketTokenToggle],
     [el.azureTokenInput, el.azureTokenToggle],
+    [el.hfTokenInput, el.hfTokenToggle],
     [el.bbdcTokenInput, el.bbdcTokenToggle],
     [el.forgeTokenInput, el.forgeTokenToggle],
     ...hookFields.map((f) => [f.input, f.toggle]),
@@ -6582,6 +6588,7 @@
     el.codebergTokenInput.value = '';
     el.bitbucketTokenInput.value = '';
     el.azureTokenInput.value = '';
+    el.hfTokenInput.value = '';
     el.bbdcTokenInput.value = '';
     el.forgeTokenInput.value = '';
     renderAccountRows([]);
@@ -6599,6 +6606,7 @@
     settings.codebergToken = el.codebergTokenInput.value.trim();
     settings.bitbucketToken = el.bitbucketTokenInput.value.trim();
     settings.azureToken = el.azureTokenInput.value.trim();
+    settings.hfToken = el.hfTokenInput.value.trim();
     if (BITBUCKET_URL) settings.bbdcToken = el.bbdcTokenInput.value.trim(); // sin servidor elegido, el campo no se ve y lo guardado queda como está
     if (FORGE_URL) settings.forgeToken = el.forgeTokenInput.value.trim();
     const accountsStored = GB.GitHubSource.packAccounts(readAccountRows()); // una fila sin dueño o sin token no es una cuenta
@@ -6625,6 +6633,7 @@
       desktop.setToken(settings.codebergToken, 'codeberg').catch(failed);
       desktop.setToken(settings.bitbucketToken, 'bitbucket').catch(failed);
       desktop.setToken(settings.azureToken, 'azure').catch(failed);
+      desktop.setToken(settings.hfToken, 'huggingface').catch(failed);
       if (BITBUCKET_URL) desktop.setToken(bbdcStored || '', 'bitbucketdc').catch(failed);
       if (FORGE_URL) desktop.setToken(forgeStored || '', 'forgejo').catch(failed);
       desktop.setToken(accountsStored, 'github2').catch(failed);
@@ -6634,6 +6643,7 @@
       U.secret.set('codebergToken', settings.codebergToken || null);
       U.secret.set('bitbucketToken', settings.bitbucketToken || null);
       U.secret.set('azureToken', settings.azureToken || null);
+      U.secret.set('hfToken', settings.hfToken || null);
       if (BITBUCKET_URL) U.secret.set('bbdcToken', bbdcStored);
       if (FORGE_URL) U.secret.set('forgeToken', forgeStored);
       U.secret.set('account2', accountsStored || null);
@@ -6661,7 +6671,7 @@
     // se reconecta lo que cambió: un token de GitLab nuevo no gasta la cuota de GitHub. Si no cambió
     // nada, todo, como dice el botón
     const changed = (tab) =>
-      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
+      settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: settings.hfToken !== before.hfToken, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
     // encender la voz, elegir las horas o los colores no pide nada
     const quietly = voiceChanged || quietChanged || settings.cvd !== before.cvd;
     if (quietly && !realTabs().some(changed) && settings.token === before.token) return;
@@ -6680,7 +6690,8 @@
     el.codebergTokenWhere.dataset.i18n = keychain ? 'settings.codebergTokenWhereKeychain' : 'settings.codebergTokenWherePlain';
     el.bitbucketTokenWhere.dataset.i18n = keychain ? 'settings.bitbucketTokenWhereKeychain' : 'settings.bitbucketTokenWherePlain';
     el.azureTokenWhere.dataset.i18n = keychain ? 'settings.azureTokenWhereKeychain' : 'settings.azureTokenWherePlain';
-    for (const note of [el.tokenWhere, el.gitlabTokenWhere, el.codebergTokenWhere, el.bitbucketTokenWhere, el.azureTokenWhere]) note.textContent = t(note.dataset.i18n);
+    el.hfTokenWhere.dataset.i18n = keychain ? 'settings.hfTokenWhereKeychain' : 'settings.hfTokenWherePlain';
+    for (const note of [el.tokenWhere, el.gitlabTokenWhere, el.codebergTokenWhere, el.bitbucketTokenWhere, el.azureTokenWhere, el.hfTokenWhere]) note.textContent = t(note.dataset.i18n);
     bbdcWhere = keychain ? 'settings.bbdcTokenWhereKeychain' : 'settings.bbdcTokenWherePlain';
     renderBbdcField();
     renderForgeField();
@@ -6719,6 +6730,7 @@
     settings.codebergToken = (await desktop.getToken('codeberg')).token;
     settings.bitbucketToken = (await desktop.getToken('bitbucket')).token;
     settings.azureToken = (await desktop.getToken('azure')).token;
+    settings.hfToken = (await desktop.getToken('huggingface')).token;
     if (BITBUCKET_URL) settings.bbdcToken = GB.BitbucketServerSource.unpack((await desktop.getToken('bitbucketdc')).token, BITBUCKET_URL);
     if (FORGE_URL) settings.forgeToken = GB.CodebergSource.unpack((await desktop.getToken('forgejo')).token, FORGE_URL);
     settings.accounts = GB.GitHubSource.unpackAccounts((await desktop.getToken('github2')).token);

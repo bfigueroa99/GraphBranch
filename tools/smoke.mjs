@@ -5938,7 +5938,7 @@ function fakeHub() {
       auths.push(route.request().headers().authorization || null);
       calls.push(u.pathname + u.search);
       const p = u.pathname;
-      const rest = API.test(p) ? p.replace(API, '') : null;
+      const rest = API.test(p) && !/vencido/.test(route.request().headers().authorization || '') ? p.replace(API, '') : null;
       if (rest === '') return route.fulfill(json({ _id: 'x', id: 'ana/modelo', private: false }));
       if (rest === '/refs') return route.fulfill(json({ tags: [{ name: 'v1.0-hf', ref: 'refs/tags/v1.0-hf', targetCommit: tagged }], branches: [...branches].map(([name, targetCommit]) => ({ name, ref: `refs/heads/${name}`, targetCommit })), converts: [] }));
       const m = rest?.match(/^\/commits\/([^/]+)$/);
@@ -6012,9 +6012,42 @@ if (seccion('Hugging Face'))
     await page.press('#repo-input', 'Enter');
     await page.waitForSelector('#overlay[data-kind=error]:not([hidden])', { timeout: T(15000) });
     const text = await page.textContent('#overlay');
-    if (!text.includes('No se encontró ana/nada en Hugging Face. Solo se leen repos públicos, sin acceso restringido.')) throw new Error(`el aviso dice ${text}`);
-    if (await page.$('#overlay [data-ov=settings]')) throw new Error('ofrece abrir Ajustes, donde no hay nada del Hub que cambiar');
-    if (!(await page.$('#overlay [data-ov=retry].btn-primary'))) throw new Error('«Reintentar» no es la acción principal');
+    if (!text.includes('No se encontró ana/nada en Hugging Face. Si es privado o de acceso restringido, pon en Ajustes un token que lo vea.')) throw new Error(`el aviso dice ${text}`);
+    await page.click('#overlay [data-ov=settings]');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    const id = await page.evaluate(() => document.activeElement?.id);
+    if (id !== 'hf-token-input') throw new Error(`Ajustes se abre en ${id}, no en el token de Hugging Face`);
+    await page.keyboard.press('Escape');
+  }, { allow: /401/ });
+
+  await step(page, 'el token de Hugging Face de Ajustes va en cada consulta como Bearer, solo a huggingface.co, y si lo rechaza el aviso lo dice (ítem 235)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=huggingface:ana/modelo`);
+    await loaded(page);
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    await page.fill('#hf-token-input', 'hf_smoke0123');
+    const from = hf.auths.length;
+    await page.click('#settings-form button[type=submit]');
+    for (let i = 0; i < 100 && hf.auths.length === from; i++) await page.waitForTimeout(100);
+    await page.waitForFunction(() => document.querySelector('#overlay').hidden && document.querySelector('#repo-link')?.textContent === 'ana/modelo', null, { timeout: T(15000) });
+    const sent = hf.auths.slice(from);
+    if (!sent.length) throw new Error('al guardar el token no se reconectó el repo');
+    if (sent.some((a) => a !== 'Bearer hf_smoke0123')) throw new Error(`al Hub fue ${[...new Set(sent)]}`);
+    const saved = await page.evaluate(() => [localStorage.getItem('graphbranch:hfToken'), localStorage.getItem('graphbranch:token')]);
+    if (saved[0] !== JSON.stringify('hf_smoke0123') || saved[1] !== null) throw new Error(`se guardó ${saved}`);
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    await page.fill('#hf-token-input', 'hf_vencido');
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForSelector('#overlay[data-kind=error]:not([hidden])', { timeout: T(15000) });
+    const text = await page.textContent('#overlay');
+    if (!text.includes('El token de Hugging Face no es válido')) throw new Error(`el aviso dice ${text}`);
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings[open]', { timeout: T(3000) });
+    await page.click('#token-clear');
+    await page.click('#settings-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#overlay').hidden && document.querySelector('#repo-link')?.textContent === 'ana/modelo', null, { timeout: T(15000) });
+    if (await page.evaluate(() => localStorage.getItem('graphbranch:hfToken'))) throw new Error('quitar el token no lo borró');
   }, { allow: /401/ });
   await page.context().close();
 }

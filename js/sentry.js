@@ -70,7 +70,7 @@
     [/\b[a-z][a-z0-9+.-]*:\/\/[^\s'"`<>«»“”]+/gi, '<url>'],
     [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<correo>'],
     [/\b((?:proxy-)?authorization|cookie|set-cookie|private-token|x-api-key|api-key|x-[\w-]*token[\w-]*)\s*[:=]\s*[^\n,;]+/gi, '$1: <cabecera>'],
-    [/\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gl[a-z]{2,6}-[\w-]{16,}|xox[a-z]-[\w-]{8,}|sk-[\w-]{16,}|AKIA[0-9A-Z]{16}|AT(?:ATT|BB|CTT)[\w=-]{16,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/g, '<token>'],
+    [/\b(gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gl[a-z]{2,6}-[\w-]{16,}|hf_[A-Za-z0-9]{16,}|xox[a-z]-[\w-]{8,}|sk-[\w-]{16,}|AKIA[0-9A-Z]{16}|AT(?:ATT|BB|CTT)[\w=-]{16,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/g, '<token>'],
     [/\b(Bearer|Basic|token)\s+[\w.~+/=-]{8,}/gi, '$1 <token>'],
     [/\b(token|password|passwd|secret|api[_-]?key|access[_-]?token|client[_-]?secret)\s*[:=]\s*\S+/gi, '$1=<token>'],
     // un secreto largo sin prefijo conocido: letras y números juntos, de 32 o más

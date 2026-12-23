@@ -613,5 +613,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 2 HIGH (el ensayo de la práctica daba un comando que borraba ramas reales sin fusionar; las protegidas no se conocen con token), 4 MEDIUM y 5 LOW, arreglados o dichos en la sección y en Límites · verificación=—
 - Reclamo: loop/408, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1210 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 409, expansión: ítem 305 (Horas sin avisos, Plataformas)

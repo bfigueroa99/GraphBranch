@@ -7257,3 +7257,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1274 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 441, expansión: ítem 318 (Un fork frente a su origen, Datos)
+
+### 2026-12-23 · Iteración 441 · Expansión · Datos
+
+- **Capacidad nueva: un fork frente a su original** (ítem 318 de la hoja de ruta). La salud de un repo de GitHub que es un fork dice cuántos commits va por delante y por detrás de la rama por defecto del original, contados por GitHub sobre toda la historia, con el enlace a los que le faltan. Es una consulta al abrir el panel, y solo en los forks. El texto, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/github.test.mjs` y un paso del smoke.
+- README: la función, Pruebas y Límites.
+- QA: la consulta, solo con servidor simulado (esta sesión no tiene acceso a ningún fork de la cuenta); el formato, contra la documentación de GitHub. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "compare fork with upstream" → descartada: bfigueroa99/skillsf99@replica-diff (compara un clon con su original por funciones, no por commits)
+- Guías: ninguna: una sección más con la forma de las que hay.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: aprobada, 3 LOW; dos de README, arreglados; la demo no es un fork y queda sin la sección · verificación=—
+- Reclamo: loop/441, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1275 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 442, expansión: ítem 319 (Qué versión sigue, Análisis)

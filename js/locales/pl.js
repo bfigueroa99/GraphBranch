@@ -305,6 +305,8 @@ GB.i18n.define('pl', {
   'tip.switch': 'Kopiuj <code>{cmd}</code>',
   'tip.codespace': 'Otwórz w Codespace',
   'tip.codespaceHelp': 'Otwiera gałąź w edytorze w przeglądarce. Wymaga konta GitHub i zużywa twoje godziny Codespaces.',
+  'tip.webEditor': 'Otwórz w github.dev',
+  'tip.webEditorHelp': 'Otwiera pull request lub repozytorium w edytorze internetowym GitHuba. Jest bezpłatny i wymaga konta GitHub.',
   'tip.more': 'Wczytaj więcej historii <code>{branch}</code>',
   'tip.moreDone': 'Wczytano więcej historii',
   'tip.moreEnd': 'Brak starszej historii',

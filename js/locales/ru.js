@@ -310,6 +310,8 @@ GB.i18n.define('ru', {
   'tip.switch': 'Копировать <code>{cmd}</code>',
   'tip.codespace': 'Открыть в Codespace',
   'tip.codespaceHelp': 'Открывает ветку в редакторе прямо в браузере. Требует ваш аккаунт GitHub и расходует ваши часы Codespaces.',
+  'tip.webEditor': 'Открыть в github.dev',
+  'tip.webEditorHelp': 'Открывает pull request или репозиторий в веб-редакторе GitHub. Это бесплатно, нужна ваша учётная запись GitHub.',
   'tip.more': 'Загрузить ещё историю <code>{branch}</code>',
   'tip.moreDone': 'Загружена ещё история',
   'tip.moreEnd': 'Более старой истории нет',

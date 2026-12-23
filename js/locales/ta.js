@@ -300,6 +300,8 @@ GB.i18n.define('ta', {
   'tip.switch': '<code>{cmd}</code> நகலெடு',
   'tip.codespace': 'Codespace இல் திற',
   'tip.codespaceHelp': 'கிளையை உலாவியில் உள்ள திருத்தியில் திறக்கும். உங்கள் GitHub கணக்கைக் கேட்கும்; உங்கள் Codespaces மணிநேரங்களைப் பயன்படுத்தும்.',
+  'tip.webEditor': 'github.dev-இல் திற',
+  'tip.webEditorHelp': 'இழு கோரிக்கையை அல்லது களஞ்சியத்தை GitHub இணையத் திருத்தியில் திறக்கும். இலவசம்; உங்கள் GitHub கணக்கு தேவை.',
   'tip.more': '<code>{branch}</code> இன் மேலும் வரலாற்றை ஏற்று',
   'tip.moreDone': 'மேலும் வரலாறு ஏற்றப்பட்டது',
   'tip.moreEnd': 'இதைவிடப் பழைய வரலாறு இல்லை',

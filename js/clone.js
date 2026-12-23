@@ -51,5 +51,15 @@
     return at && branch ? `https://codespaces.new/${at[1]}/tree/${segs(branch)}?quickstart=1` : '';
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, codespace };
+  /** La página de github.dev (el editor web de GitHub, gratis y sin máquina detrás; ítem 327) que abre el PR `pr`, o el repo en su rama
+      por defecto. '' si el repo no es de github.com o si es otra rama sin PR: GitHub solo documenta el cambio de dominio en la
+      dirección de un repo y en la de un PR. */
+  function webEditor(src, branch, pr = null) {
+    const at = /^https:\/\/github\.com\/([^/]+\/[^/]+)\.git$/.exec(urlOf(src));
+    if (!at) return '';
+    if (Number.isInteger(pr) && pr > 0) return `https://github.dev/${at[1]}/pull/${pr}`;
+    return branch && branch === src.data.repo.defaultBranch ? `https://github.dev/${at[1]}` : '';
+  }
+
+  GB.clone = { urlOf, command, apps, switchTo, codespace, webEditor };
 })((window.GB = window.GB || {}));

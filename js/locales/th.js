@@ -300,6 +300,8 @@ GB.i18n.define('th', {
   'tip.switch': 'คัดลอก <code>{cmd}</code>',
   'tip.codespace': 'เปิดใน Codespace',
   'tip.codespaceHelp': 'เปิด branch ในตัวแก้ไขภายในเบราว์เซอร์ ต้องใช้บัญชี GitHub ของคุณและใช้ชั่วโมง Codespaces ของคุณ',
+  'tip.webEditor': 'เปิดใน github.dev',
+  'tip.webEditorHelp': 'เปิดพูลรีเควสต์หรือคลังในเว็บเอดิเตอร์ของ GitHub ใช้ฟรีและต้องใช้บัญชี GitHub ของคุณ',
   'tip.more': 'โหลดประวัติของ <code>{branch}</code> เพิ่ม',
   'tip.moreDone': 'โหลดประวัติเพิ่มแล้ว',
   'tip.moreEnd': 'ไม่มีประวัติที่เก่ากว่านี้',

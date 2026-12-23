@@ -300,6 +300,8 @@ GB.i18n.define('de', {
   'tip.switch': '<code>{cmd}</code> kopieren',
   'tip.codespace': 'In einem Codespace öffnen',
   'tip.codespaceHelp': 'Öffnet den Branch in einem Editor im Browser. Braucht dein GitHub-Konto und verbraucht deine Codespaces-Stunden.',
+  'tip.webEditor': 'In github.dev öffnen',
+  'tip.webEditorHelp': 'Öffnet den Pull Request oder das Repository im Web-Editor von GitHub. Kostenlos; du brauchst dein GitHub-Konto.',
   'tip.more': 'Mehr Verlauf von <code>{branch}</code> laden',
   'tip.moreDone': 'Mehr Verlauf geladen',
   'tip.moreEnd': 'Kein älterer Verlauf vorhanden',

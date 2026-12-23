@@ -300,6 +300,8 @@ GB.i18n.define('vi', {
   'tip.switch': 'Sao chép <code>{cmd}</code>',
   'tip.codespace': 'Mở trong Codespace',
   'tip.codespaceHelp': 'Mở nhánh trong trình soạn thảo ngay trên trình duyệt. Cần tài khoản GitHub của bạn và dùng giờ Codespaces của bạn.',
+  'tip.webEditor': 'Mở trong github.dev',
+  'tip.webEditorHelp': 'Mở pull request hoặc kho trong trình soạn thảo web của GitHub. Miễn phí và cần tài khoản GitHub của bạn.',
   'tip.more': 'Tải thêm lịch sử của <code>{branch}</code>',
   'tip.moreDone': 'Đã tải thêm lịch sử',
   'tip.moreEnd': 'Không có lịch sử cũ hơn',

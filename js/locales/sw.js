@@ -300,6 +300,8 @@ GB.i18n.define('sw', {
   'tip.switch': 'Nakili <code>{cmd}</code>',
   'tip.codespace': 'Fungua katika Codespace',
   'tip.codespaceHelp': 'Hufungua tawi katika kihariri ndani ya kivinjari. Huomba akaunti yako ya GitHub na hutumia saa zako za Codespaces.',
+  'tip.webEditor': 'Fungua katika github.dev',
+  'tip.webEditorHelp': 'Hufungua pull request au hazina katika kihariri cha wavuti cha GitHub. Ni bure na huomba akaunti yako ya GitHub.',
   'tip.more': 'Pakia historia zaidi ya <code>{branch}</code>',
   'tip.moreDone': 'Historia zaidi imepakiwa',
   'tip.moreEnd': 'Hakuna historia ya zamani zaidi',

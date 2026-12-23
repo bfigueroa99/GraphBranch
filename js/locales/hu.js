@@ -300,6 +300,8 @@ GB.i18n.define('hu', {
   'tip.switch': '<code>{cmd}</code> másolása',
   'tip.codespace': 'Megnyitás Codespace-ben',
   'tip.codespaceHelp': 'A böngészőben futó szerkesztőben nyitja meg az ágat. A GitHub-fiókodat kéri, és a Codespaces-óráidat használja.',
+  'tip.webEditor': 'Megnyitás a github.devben',
+  'tip.webEditorHelp': 'Megnyitja a pull requestet vagy a tárolót a GitHub webes szerkesztőjében. Ingyenes, és a GitHub-fiókodat kéri.',
   'tip.more': 'További előzmények betöltése: <code>{branch}</code>',
   'tip.moreDone': 'További előzmények betöltve',
   'tip.moreEnd': 'Nincsenek régebbi előzmények',

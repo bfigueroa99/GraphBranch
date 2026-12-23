@@ -300,6 +300,8 @@ GB.i18n.define('sv', {
   'tip.switch': 'Kopiera <code>{cmd}</code>',
   'tip.codespace': 'Öppna i ett Codespace',
   'tip.codespaceHelp': 'Öppnar grenen i en redigerare i webbläsaren. Kräver ditt GitHub-konto och använder dina Codespaces-timmar.',
+  'tip.webEditor': 'Öppna i github.dev',
+  'tip.webEditorHelp': 'Öppnar pull requesten eller repot i GitHubs webbredigerare. Det är gratis och kräver ditt GitHub-konto.',
   'tip.more': 'Läs in mer historik för <code>{branch}</code>',
   'tip.moreDone': 'Mer historik har lästs in',
   'tip.moreEnd': 'Ingen äldre historik',

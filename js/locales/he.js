@@ -340,6 +340,8 @@ GB.i18n.define('he', {
   'tip.switch': 'העתקת <code>{cmd}</code>',
   'tip.codespace': 'פתיחה ב־Codespace',
   'tip.codespaceHelp': 'פותח את הענף בעורך בתוך הדפדפן. דורש את חשבון GitHub שלכם ומשתמש בשעות Codespaces שלכם.',
+  'tip.webEditor': 'פתיחה ב-github.dev',
+  'tip.webEditorHelp': 'פותח את בקשת המשיכה או את המאגר בעורך האינטרנט של GitHub. זה בחינם ודורש את חשבון GitHub שלך.',
   'tip.more': 'טעינת היסטוריה נוספת של <code>{branch}</code>',
   'tip.moreDone': 'נטענה היסטוריה נוספת',
   'tip.moreEnd': 'אין היסטוריה ישנה יותר',

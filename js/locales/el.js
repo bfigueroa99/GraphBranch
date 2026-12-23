@@ -300,6 +300,8 @@ GB.i18n.define('el', {
   'tip.switch': 'Αντιγραφή <code>{cmd}</code>',
   'tip.codespace': 'Άνοιγμα σε Codespace',
   'tip.codespaceHelp': 'Ανοίγει τον κλάδο σε επεξεργαστή μέσα στον περιηγητή. Ζητά τον λογαριασμό σας στο GitHub και ξοδεύει τις ώρες σας στο Codespaces.',
+  'tip.webEditor': 'Άνοιγμα στο github.dev',
+  'tip.webEditorHelp': 'Ανοίγει το pull request ή το αποθετήριο στον επεξεργαστή ιστού του GitHub. Είναι δωρεάν και ζητά τον λογαριασμό σας στο GitHub.',
   'tip.more': 'Φόρτωση περισσότερου ιστορικού του <code>{branch}</code>',
   'tip.moreDone': 'Φορτώθηκε περισσότερο ιστορικό',
   'tip.moreEnd': 'Δεν υπάρχει παλαιότερο ιστορικό',

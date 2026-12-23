@@ -668,5 +668,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, junto con la del ítem 273, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH, 3 MEDIUM y 5 LOW, arreglados; la de seguridad de la 383 sumó las fórmulas tras «;» · verificación=—
 - Reclamo: loop/385, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1174 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 386, expansión: ítem 273 (Práctica: `log -n` y rangos `a..b`, Público)

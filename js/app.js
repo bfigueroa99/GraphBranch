@@ -2613,11 +2613,19 @@
   }
 
   let codeWaiting = false; // el último dibujo del panel ya decía que GitHub calcula las líneas por semana
+  let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel
   function renderHealth() {
     const had = healthFocusKey();
+    // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques) sigue ahí cuando llega otro dato
+    const kept =
+      el.health.open && healthOf?.source === source && healthOf.locale === i18n.locale
+        ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
+        : null;
+    const inKept = kept && [kept.cmp, kept.clash].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
+    healthOf = { source, locale: i18n.locale };
     const data = source.view ? source.view() : source.data;
     const acts = feed.items.filter((a) => a.repo === active?.key);
-    const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false, requestedStays: !!source.requestedStays?.() });
+    const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false, votes: !!source.givesVotes?.(), requestedStays: !!source.requestedStays?.() });
     const span = (ms) => GB.i18n.fmtSpan(ms);
     const stat = (label, n) => `<div class="hl-stat"><b>${U.fmtNum(n)}</b><span>${U.esc(label)}</span></div>`;
     // sin una dirección válida, una fila sin enlace: uno vacío abriría esta misma página
@@ -2645,7 +2653,7 @@
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
         .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}</section>` +
       prSizesHtml(h.prSizes) +
-      `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` +
+      (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
       reviewersHtml(h.reviewers) +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
@@ -2694,8 +2702,13 @@
     });
     const clashBtn = $('#hl-clash-go');
     if (!source.files) clashBtn.hidden = true;
+    if (kept) {
+      $('#cmp-out').replaceWith(kept.cmp);
+      $('#hl-clash-out').replaceWith(kept.clash);
+      clashBtn.disabled = kept.clashing;
+    }
     clashBtn.addEventListener('click', () => findClashes(data, clashBtn));
-    setupCompare(data);
+    setupCompare(data, kept);
     setupDigest(data, acts);
     setupNotes(data, acts);
     setupOrgDigest();
@@ -2717,12 +2730,13 @@
     if (!waiting || !el.health.open) el.healthLive.textContent = '';
     else if (!codeWaiting) el.healthLive.textContent = t('health.codePending');
     codeWaiting = waiting;
-    if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus(); // la fila que ya no está: el foco queda en el panel
+    if (inKept) inKept.focus();
+    else if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus(); // la fila que ya no está: el foco queda en el panel
   }
 
   /** Comparar dos ramas: commits por delante y punto de separación con lo ya cargado; los archivos
       cambiados (dos consultas) solo al pedirlo. Cada línea lleva a su rama o commit en el grafo. */
-  function setupCompare(data) {
+  function setupCompare(data, kept) {
     const names = [...data.branches.keys()];
     const selA = $('#cmp-a');
     const selB = $('#cmp-b');
@@ -2732,6 +2746,10 @@
     const def = data.repo.defaultBranch;
     selA.value = names.includes(def) ? def : names[0] || '';
     selB.value = names.find((n) => n !== selA.value) || '';
+    if (names.includes(kept?.a)) selA.value = kept.a;
+    if (names.includes(kept?.b) && kept.b !== selA.value) selB.value = kept.b;
+    else if (selB.value === selA.value) selB.value = names.find((n) => n !== selA.value) || '';
+    go.disabled = !!kept?.comparing;
     const row = (main, aside, onGo, keepOpen) => {
       const li = document.createElement('li');
       const b = document.createElement(onGo ? 'button' : 'span');
@@ -2816,8 +2834,15 @@
       } catch (e) {
         busy.textContent = t('cmp.fail');
       }
-      go.disabled = false;
+      healthReady('#cmp-go', out);
     });
+  }
+
+  /** Vuelve a dejar pulsar un botón del panel de salud: el que hay ahora, que puede ser otro si el panel se rehízo mientras tanto. Si
+      el lugar de su respuesta (`out`) ya no está en la página, el botón es de otra consulta y no se toca. */
+  function healthReady(id, out) {
+    const btn = $(id);
+    if (btn && out.isConnected) btn.disabled = false;
   }
 
   /** Choques: una comparación por rama con PR abierto, solo cuando se pide (cuesta consultas). */
@@ -2825,22 +2850,24 @@
     const out = $('#hl-clash-out');
     const names = GB.health.clashCandidates(data);
     if (names.length < 2) return void (out.innerHTML = `<p class="hl-none">${U.esc(t('health.none'))}</p>`);
+    const asked = source; // si se cambia de repo a mitad, no se mezclan los archivos de los dos
     btn.disabled = true;
     out.textContent = t('health.clashBusy', { n: names.length });
     const entries = [];
     try {
       for (const name of names) {
         const b = data.branches.get(name);
-        const r = await source.files({ name, sha: b.sha, isDefault: false });
+        const r = await asked.files({ name, sha: b.sha, isDefault: false });
         if (r?.kind === 'diff') entries.push({ name, files: r.files.map((f) => f.path) });
       }
     } catch (e) {
       out.innerHTML = `<p class="hl-none">${U.esc(t('health.clashFail'))}</p>`;
-      btn.disabled = false;
+      healthReady('#hl-clash-go', out);
       return;
     }
     const c = GB.health.clashes(entries);
-    btn.disabled = false;
+    healthReady('#hl-clash-go', out);
+    if (!out.isConnected) return; // se cambió de repo o se cerró y se abrió mientras tanto: ya no es lo que se ve
     setUrlParam('conflicts', '1'); // la vista con los choques se comparte con la URL
     if (!c.rows.length) return void (out.innerHTML = `<p class="hl-none">${U.esc(t('health.clashNone', { n: entries.length }))}</p>`);
     out.innerHTML = `<ul class="hl-list" data-list="clash">${c.rows

@@ -750,7 +750,7 @@
       prs: { total: prs.length, rows: prs.slice(0, ROWS) },
       prStates,
       prSizes, // PRs abiertos por tamaño: null si ninguno trae el suyo
-      unreviewed: { total: unreviewed.length, rows: unreviewed.slice(0, ROWS) },
+      unreviewed: opts.reviews === false && !opts.votes ? null : { total: unreviewed.length, rows: unreviewed.slice(0, ROWS) }, // null: la fuente no dice si se revisó, ni con la actividad ni con votos
       reviewers: reviewLoad(data, acts, now, opts.reviews !== false, !!opts.requestedStays), // cuántos PRs revisó cada persona y cuántas revisiones le esperan (null: nada que decir)
       merged: spans.length ? { n: spans.length, median: median(spans), max: Math.max(...spans) } : null,
       cycle: cycleTime(acts, now, opts.reviews !== false, data.prReviews), // el tiempo de ciclo de los PRs fusionados de las 4 semanas, por etapas (con las revisiones consultadas de los que el feed no trajo)

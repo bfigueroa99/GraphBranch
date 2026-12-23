@@ -4659,6 +4659,18 @@ button.act-main:hover {
 html.tv .tv-bar {
   display: flex;
 }
+/* en un celular la barra entera no cabe con el texto de salir (en 37 idiomas dejaba botones fuera de la pantalla): queda
+   su ícono, y el texto sigue siendo su nombre para el lector de pantalla */
+@media (max-width: 560px) {
+  .tv-exit span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 html.tv .tv-clock {
   display: block;
   font: 650 26px/1 var(--font-display);

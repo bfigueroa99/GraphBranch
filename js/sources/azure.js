@@ -337,6 +337,11 @@
       return { login: u.uniqueName || u.displayName || null, name: u.displayName || u.uniqueName || '', avatar: null };
     }
 
+    /** Los PRs traen el voto de cada revisor: se sabe cuáles nadie revisó, aunque la actividad no diga cuándo. */
+    givesVotes() {
+      return true;
+    }
+
     /** Los revisores de un PR con su voto: 10 y 5 aprobaron, -5 espera al autor, -10 rechazó, 0 aún nada.
         Los grupos (equipos) no son personas y se dejan; hasta MAX_REVIEWERS. */
     reviewersOf(p) {

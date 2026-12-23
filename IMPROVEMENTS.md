@@ -462,61 +462,35 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
     es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
     `10 vulnerabilities (5 moderate, 5 high)`.
-7. [Errores] Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de armarlo, así que un detalle
-    largo se lleva la línea `<enlace>` del final (el aviso queda sin enlace). Recortar título y detalle antes y dejar el
-    enlace siempre. Reproducción: `payload('discord', {title: 'x'.repeat(5000), url: 'https://github.com/a/b'})` →
-    `content` sin `<https://github.com/a/b>`.
-8. [Deuda] Los PRs pospuestos del Launchpad vencidos (y los de PRs ya cerrados) quedan en `graphbranch:prsnooze` hasta
+7. [Deuda] Los PRs pospuestos del Launchpad vencidos (y los de PRs ya cerrados) quedan en `graphbranch:prsnooze` hasta
     que se pospone o se fija otro: `setPrSnooze` (`js/app.js`) es lo único que limpia. Inocuo (`liveSnoozes` los ignora),
     pero crece sin tope. Limpiar también al leer. Reproducción: posponer un PR, adelantar el reloj un día y recargar →
     la entrada sigue en `localStorage`.
-9. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
+8. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
     como `&`, `<` y `>` dentro de un bloque `plain_text` (si no, un título con `&` se vería escapado), ni si un flujo de
     Workflow Builder da formato `mrkdwn` a la variable `text` (le llega sin bloques; un `*` de un título se notaría). Probarlo
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
-10. [Errores] Salud del repo: las estrellas y los forks nuevos de «esta semana» no avisan si la actividad cargada tampoco cubre los últimos 7 días enteros (un repo muy activo cuyo feed de 300 eventos cabe en 2 días): la línea dice «3 esta semana (la anterior no está cargada entera)» y da a entender que la actual sí lo está. Arreglo propuesto: un `fullWeek` (alguna actividad de hace 7 días o más) y, sin él, una variante «al menos {week} esta semana» (40 idiomas). Reproducción: `compute` con actividades solo de las últimas 48 h → `stars: { week: 3, prev: null }`, sin nada que diga que la semana actual está a medias. (Revisión OMC de la iteración 279.)
 
-11. [Errores] Salud del repo: al llegar después de abrir el panel los forks, las líneas por semana, los despliegues o el primer commit de los PRs, `renderHealth` (`js/app.js`) rehace el panel entero y borra lo que la persona ya pidió en él: el resultado de «Comparar ramas» (`#cmp-out`), el de los choques (`#hl-clash-out`) y las ramas elegidas en los dos selectores (el foco ya se conserva desde la iteración 283). Rehacer solo las secciones de datos, o volver a poner lo pedido. Reproducción: API simulada que tarda 3 s en `/stats/code_frequency`, `index.html?repo=o/r&health=1`, comparar dos ramas antes de que llegue → `#cmp-out` vacío.
 
-12. [Errores] La práctica a 320 px: las cartas de comandos bajo la terminal (`#practice .pr-cards`, `button.pr-card` con
-    su `code` y su `span.pr-card-desc`) se salen del borde en es, ar, de y ta (12 hallazgos `borde` de la auditoría
-    completa en la iteración 295, fuera de la base; la de la puerta no corre ese escenario). Reproducción:
-    `node tools/audit.mjs` → `Baja [Errores] borde · practica-320-es · #practice > div.pr-cards[role=toolbar] > button.pr-card`.
-13. [Errores] «Pull requests sin ninguna revisión hace más de 7 días» (`unreviewed` de `js/health.js`) cuenta en
-    Codeberg, Forgejo, Bitbucket y Bitbucket Data Center cada PR abierto de más de 7 días que no es borrador, aunque esas
-    fuentes no digan si se revisó: su `mapPull` no trae `review` ni votos y su actividad no trae revisiones
-    (`givesReviews()` en false, iteración 300). Encontrado en la revisión de la iteración 300: el tiempo de ciclo por
-    etapas ya lo dice para esas fuentes; esta lista, no. Arreglo posible: con `givesReviews()` en false, la lista dice que
-    la fuente no da revisiones, como el tiempo de ciclo (o se lee el estado de revisión de su API, si lo tiene).
-    Reproducción: `node --test` con `compute()` sobre un PR de 10 días sin `review` y sin actividad → `unreviewed.total`
-    1; en la app, `?repo=codeberg:…` con un PR de más de 7 días → sale en la lista.
-14. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
+9. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
     contribuyeron por su clave (la cuenta o, sin ella, el nombre), así que la misma persona puede salir dos veces: como
     `@bob` (autor del PR, por su cuenta) y como «Bob Smith» (sus commits firmados sin cuenta). Encontrado en la revisión
     de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
     nombre. Reproducción: `node --test` con `releaseNotes()` sobre un PR de `bob` (actividad con `author.login`) cuyos
     commits traen `author: { name: 'Bob Smith', login: null }` → `people.rows` con `bob` y `Bob Smith`.
-15. [Errores] El modo TV a 320 px: la barra de arriba (`#tv-bar`, con `position: absolute`, `right: 12px` y sin ancho
-    máximo) crece hacia la izquierda con el texto de «Salir del modo TV» y deja fuera de la pantalla, sin poder tocarlo,
-    «Agentes e interacciones» en 37 de los 40 idiomas (todos menos coreano y chino), y también «Pausar» en 14 y «Sonido en
-    cada alerta» en griego y tamil; a 390 px pasa en griego y tamil, y con un repo de GitHub en tamil la página se desborda
-    21 px. La auditoría no lo ve: no corre el modo TV a esos anchos (QA de la iteración 315). Arreglo posible: un ancho
-    máximo y, a ≤ 560 px, «Salir del modo TV» solo con su ícono (con su nombre accesible), o la barra en dos filas.
-    Reproducción: Playwright a 320 × 844 con `index.html?lang=es&tv=1` → `#tv-agents` de -26 a 8 px (`#tv-bar` de -31 a
-    287).
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-16. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-17. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
+10. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
+11. [Rendimiento] El reloj del tablero de agentes (`tickClock`, `js/app.js`) crea un `Intl.DateTimeFormat` nuevo cada
     segundo para el día de la semana: guardarlo por idioma. Sin medir (con el tablero abierto, uno por segundo).
     Reproducción: leer `put` en `tickClock`.
-18. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
+12. [Rendimiento] El panel de actividad pide el sitio de Jira de cada elemento al dibujarlo (`GB.jira.siteFor(a.repo)` en
     `makeItem`, `js/feed.js`: `localStorage`, `JSON.parse` y `new URL` por elemento), y al cambiar de idioma o guardar un
     sitio se rehacen hasta 1000: guardarlo por repo en cada `render`. Sin medir (iteración 344). Reproducción: leer
     `makeItem`.
-19. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
+13. [Seguridad] Los avisos de la app de escritorio (`electron/webhooks.js`) comprueban la dirección antes de enviar, pero no
     vuelven a mirarla si el nombre cambia de IP entre la comprobación y el envío. Hace falta un dominio de quien ataca puesto
     a mano como webhook, así que el riesgo es bajo. Arreglo posible: conectar a la IP ya comprobada (`lookup` propio en la
     petición) con el nombre en `Host` y en SNI. Reproducción: leer el camino del envío; sin servidor DNS propio no se probó.
@@ -524,25 +498,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 383 · Mantenimiento · Seguridad
-
-- **Arreglo: un enlace de la práctica ya no puede congelar la pestaña.** Los patrones de `git branch --list`, `git tag -l` y `git clean` se comparaban con una expresión regular armada desde el texto. Un enlace `?practice=` con muchos asteriscos (`*a*a*a…`) dejaba la pestaña 73 segundos sin responder. Ahora se comparan sin expresión regular, en tiempo proporcional al largo.
-- **Arreglo: el sha de un padre viaja como variable de GraphQL** (pendiente 12), no escrito dentro de la consulta de historia.
-- **Arreglo: un fork sin dirección válida sale como texto**, no como un enlace vacío que recarga la página.
-- **Arreglo: `tools/loop.mjs` volvía a leer mal la bitácora.** `docs/BITACORA.md` pasó de 1 MiB y Node cortaba ahí la salida de `git show`: `--reclamar` elegía sin las entradas viejas. En esta iteración dijo QA y tocaba Seguridad, lo que sí daba `--siguiente`. Ahora acepta hasta 256 MiB, y `--ref` respeta `--repo`.
-- **Hallazgos:** 1 nuevo (el DNS que cambia entre la comprobación y el envío de un aviso de escritorio). El pendiente 6 (`npm audit`) se miró y sigue igual: 10 avisos, todos en dependencias de desarrollo, sin una versión nueva de `electron-builder`.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/gitsim.test.mjs tools/github.test.mjs tools/loop.test.mjs`: los patrones con muchos asteriscos contra el reloj, los padres como variables, la partición de la consulta y «--siguiente --ref lee la bitácora vieja aunque pese más de 1 MiB».
-- README: Seguridad.
-- QA: la práctica con el enlace que la congelaba y la cola de fusión con la API simulada. El arreglo de `tools/loop.mjs` entró con la puerta ya corriendo: no toca la app, y después se repitieron todas las pruebas de `node --test`. La puerta corrió con el resto del código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "security review GraphQL injection", "regex ReDoS", "npm audit dependencies" → descartadas: bfigueroa99/skillsf99@security-review (lista para servidores con base de datos; la revisión la hizo omc-security-reviewer)
-- Guías: ninguna: la revisión de seguridad de omc cubre el repaso.
-- OMC: plan=— · revisión=sí, de seguridad, en subagente (0 CRITICAL, 0 HIGH, 2 MEDIUM: el patrón que congela y las fórmulas del CSV tras «;», que se arreglan con el CSV en la 386; 3 LOW: 2 arreglados y el DNS, anotado) · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/383, sin colisión (`--reclamar` dijo QA por el fallo de la bitácora; se hizo Seguridad, lo que da la regla con la bitácora entera)
-- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: 1168 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 384, expansión: ítem 272 (Issues para empezar a contribuir, Público)
 
 ### 2026-12-23 · Iteración 384 · Expansión · Público
 
@@ -647,3 +602,22 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 391, mantenimiento · Errores: pendiente 7 (Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de …)
+
+### 2026-12-23 · Iteración 391 · Mantenimiento · Errores
+
+- **Arreglo: la salud del repo no borra lo que ya se pidió en ella** (pendiente 11). Cuando llegaba otro dato con el panel abierto, se perdían la comparación de ramas, los choques y las ramas elegidas. Tampoco se pierde una respuesta que sigue en camino, ni se mezclan los archivos de dos repos si se cambia a mitad.
+- **Arreglo: el modo TV cabe a 320 px** (pendiente 15): en un celular, «Salir del modo TV» queda con su ícono y conserva su nombre, y ningún botón sale de la pantalla.
+- **Arreglo: «sin ninguna revisión» solo sale donde se sabe** (pendiente 13): en Codeberg, Forgejo y Bitbucket la lista ya no acusa a PRs que quizá sí se revisaron. Azure DevOps la conserva, porque trae los votos.
+- **La auditoría deja de marcar las cartas de la práctica** (pendiente 12): están en una fila que se desplaza de lado dentro de la pantalla. Un diálogo o un panel que se corta sigue contando.
+- **Hallazgos:** 0 nuevos. Los pendientes 7 (el enlace de los avisos a Discord) y 10 (la semana incompleta de las estrellas) se reprodujeron y ya estaban resueltos: se cierran sin cambio.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/health.test.mjs`, y dos pasos del smoke: rehacer la salud con una comparación pedida y el modo TV a 320 px en es, el, ta y ar.
+- README: Pruebas y Límites.
+- QA: el modo TV a 320 px y la salud con datos que llegan tarde; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "discord webhook truncation errors" → descartadas: bfigueroa99/skillsf99@error-handling (patrones de código de servidor) y bfigueroa99/skillsf99@canary-watch (vigila un sitio desplegado)
+- Guías: ninguna: los pendientes ya traían su reproducción.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 2 HIGH y 4 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/391, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 392, expansión: ítem 278 (Más contraste, Plataformas)

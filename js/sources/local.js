@@ -63,7 +63,16 @@
       const kind = err?.kind || m?.[1] || 'git';
       if (kind === 'nogit') return new ApiError(M('err.noGit'), { kind: 'notfound' });
       if (kind === 'unknown' || kind === 'notrepo') return new ApiError(M('err.notFoundLocal', { repo: this.name }), { status: 404, kind: 'notfound' });
-      return new ApiError(M('err.gitLocal', { message: (m?.[2] || err?.message || '').trim() }), { kind: 'http' });
+      return new ApiError(M('err.gitLocal', { message: (m?.[2] || err?.message || '').trim() }), { kind: 'http', git: true });
+    }
+
+    /** Una carpeta sin commits, por su nombre (el dueño es un id interno), y mirada tan seguido como las demás: no gasta cuota. */
+    empty() {
+      return new ApiError(M('err.empty', { repo: this.name }), { kind: 'empty' });
+    }
+
+    emptyMs() {
+      return POLL_MS;
     }
 
     /** El proceso principal avisa de cada cambio en las ramas: el ciclo siguiente va ya. */

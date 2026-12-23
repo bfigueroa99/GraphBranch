@@ -332,12 +332,13 @@
   const unavailable = (err) => err?.kind === 'graphql' || err?.kind === 'notfound' || [400, 403, 404, 410, 422].includes(err?.status);
 
   class ApiError extends Error {
-    constructor(message, { status = 0, kind = 'http', resetAt = 0 } = {}) {
+    constructor(message, { status = 0, kind = 'http', resetAt = 0, git = false } = {}) {
       super(i18n.text(message));
       this.msg = message; // el mensaje diferido, para mostrarlo en el idioma activo
       this.status = status;
       this.kind = kind;
       this.resetAt = resetAt;
+      this.git = git; // lo dijo el git de esta máquina, no un servicio (js/sources/local.js)
     }
   }
 
@@ -591,7 +592,7 @@
             this.limitedUntil = err.resetAt;
             delay = Math.max(5000, err.resetAt - Date.now() + 2000);
           } else if (offline) delay = OFFLINE_MS; // sin red no se insiste: el aviso del navegador adelanta el reintento
-          else if (err.kind === 'empty') delay = this.token ? EMPTY_MS : EMPTY_ANON_MS; // nada falla: el repo todavía no tiene commits
+          else if (err.kind === 'empty') delay = this.emptyMs(); // nada falla: el repo todavía no tiene commits
           else {
             // cada fallo seguido espera el doble (5 s, 10 s… hasta 5 min), con algo de azar: que no reintenten todos a la vez
             this.failures++;
@@ -599,7 +600,9 @@
           }
           this.offline = offline;
           if (!(err instanceof ApiError)) console.error(err);
-          this.emitStatus('error', err.msg || err.message, fatal ? null : delay, err, { offline });
+          // el navegador ya dice que no hay red: ni el visor ni el servicio tienen que ver. Un repo de esta máquina no usa la red
+          const msg = offline && err.kind === 'network' ? M('err.offline') : err.msg || err.message;
+          this.emitStatus('error', msg, fatal ? null : delay, err, { offline });
           if (fatal) this.running = false;
         }
       } finally {
@@ -759,9 +762,15 @@
       else if (!resource || resource === 'core') this.rate = rate;
     }
 
-    /** El repo no tiene ningún commit todavía (REST: 409 «Git Repository is empty»; GraphQL: sin rama por defecto ni ramas). */
+    /** El repo no tiene ningún commit todavía (REST: 409 «Git Repository is empty»; GraphQL: sin rama por defecto ni ramas; en los demás
+        servicios, el listado de ramas vacío). */
     empty() {
       return new ApiError(M('err.empty', { repo: `${this.owner}/${this.name}` }), { status: 409, kind: 'empty' });
+    }
+
+    /** Cada cuánto se mira un repo vacío. Los 5 minutos son por las 60 consultas por hora de GitHub sin token; los demás dan más. */
+    emptyMs() {
+      return this.token || (this.host && this.host !== 'github') ? EMPTY_MS : EMPTY_ANON_MS;
     }
 
     notFound() {
@@ -2093,6 +2102,7 @@
         nuevas, movidas y borradas, con sus actividades. Las que aún no tienen su historia esperan
         turno (fillBacklog). */
     async applyBranchList(acts, quiet, remote) {
+      if (!remote.size && !this.data.loaded) throw this.empty(); // un repo recién creado: «Repo vacío», y se mira de nuevo con calma
       this.data.totalBranches = remote.size;
       this.data.matchingBranches = this.filter ? [...remote.keys()].filter((n) => U.matches(n, this.filter)).length : null;
       const { branches: tracked, commits } = this.data;

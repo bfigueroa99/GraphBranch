@@ -30,7 +30,7 @@ function load(gh) {
     btoa,
     atob,
     fetch: gh.fetch,
-    navigator: { onLine: true },
+    navigator: { get onLine() { return gh.online !== false; } },
     document: { hidden: false, addEventListener() {}, removeEventListener() {} },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     addEventListener() {},
@@ -3206,4 +3206,16 @@ test('tablero de un project: sin token no consulta; sin read:project, SSO, inexi
     assert.ok(g.urls.some((u) => u.includes('graphql')));
     assert.deepEqual(g.urls, ['https://ghe.example.com/api/graphql'], 'en Enterprise, a su GraphQL y nada más');
   }
+});
+
+test('sin red, un fallo de conexión dice que no hay internet, y no que revises el visor', async () => {
+  const gh = fakeGitHub();
+  gh.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.status.message.key, 'err.network');
+  gh.online = false;
+  await src.cycle();
+  assert.equal(src.status.message.key, 'err.offline');
+  assert.equal(src.status.offline, true);
 });

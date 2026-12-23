@@ -10,6 +10,7 @@
   const el = {
     repoForm: $('#repo-form'),
     repoInput: $('#repo-input'),
+    repoPrefix: $('.repo-prefix'),
     demoBtn: $('#demo-btn'),
     mineBtn: $('#mine-btn'),
     practiceBtn: $('#practice-btn'),
@@ -872,7 +873,12 @@
     lastRender = null;
     clearStats();
     renderGame();
-    el.repoInput.value = tab.demo ? '' : nameOf(tab);
+    // de otro servicio, con su prefijo (el que entiende la caja): sin él, pulsar «Conectar» abriría el repo de GitHub de ese nombre
+    // una carpeta de esta máquina se abre con su botón, no escribiendo su id: la caja queda vacía
+    const local = tab.source.host === 'local';
+    const prefix = local ? '' : hostPrefix(tab.source);
+    el.repoInput.value = tab.demo || local ? '' : prefix ? savedName(tab) : nameOf(tab);
+    el.repoPrefix.hidden = !!prefix;
     el.repoInput.setCustomValidity('');
     el.branchFilter.value = filterOf(tab);
     renderRepo(source.data.repo);
@@ -895,7 +901,7 @@
       if (initialQuery && L.nodes.length) startUrlQuery();
       if (initialPath && L.nodes.length) startUrlPath(); // la demo y los repos ya cargados no pasan por onUpdate
       if (initialConflicts && L.nodes.length) startUrlConflicts();
-    } else if (status?.state === 'error') showOverlay('error', status.message, status.nextAt == null);
+    } else if (status?.state === 'error') showFailure(status);
     else showOverlay('loading', tab.demo ? i18n.msg('overlay.demoLoading') : i18n.msg('overlay.loading', { repo: nameOf(tab) }));
     renderStatus();
   }
@@ -4851,6 +4857,12 @@
 
   /* ---------- estado de conexión ---------- */
 
+  /** Un repo que no llegó a cargar. Sin commits no es un fallo: el aviso de repo vacío, no la tarjeta con «Reintentar». */
+  function showFailure(s) {
+    if (s.error?.kind === 'empty') showOverlay('empty');
+    else showOverlay('error', s.message, s.nextAt == null);
+  }
+
   function onStatus(tab, s) {
     const changed = tab.status?.state !== s.state;
     tab.status = s;
@@ -4859,10 +4871,7 @@
     if (tab !== active) return;
     status = s;
     if (s.state === 'error' && !source.data.loaded) {
-      const fatal = s.nextAt == null;
-      // un repo sin commits no es un fallo: el aviso de repo vacío, no la tarjeta de error con «Reintentar»
-      if (s.error?.kind === 'empty') showOverlay('empty');
-      else showOverlay('error', s.message, fatal);
+      showFailure(s);
     }
     renderStatus();
   }

@@ -532,3 +532,11 @@ test('la cuota del Hub (cabecera RateLimit): con pocas consultas en la ventana d
   assert.ok(loads() > first, 'con la ventana renovada vuelve a cargar');
   assert.ok(src.data.branches.size > 1);
 });
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors, GB } = connect(fakeHub());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});

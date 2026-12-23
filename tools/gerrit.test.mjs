@@ -764,3 +764,11 @@ test('gitiles: la fecha se lee con su zona, sin Date.parse, y una mal formada no
   // ninguna zona (de -14 h a +14 h de esa hora)
   assert.ok(Math.abs(bad - Date.UTC(2026, 11, 21, 7, 52, 58)) > 14 * 3600e3, `una fecha que no es de gitiles no se lee con otro formato: ${new Date(bad).toISOString()}`);
 });
+
+test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, sin contarlo como fallo', async () => {
+  const { src, errors, GB } = connect(fakeGerrit());
+  await src.cycle();
+  assert.equal(errors[0]?.error?.kind, 'empty');
+  assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
+  assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});

@@ -6819,3 +6819,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1224 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…», «filtro por autor: el grafo y el árbol de texto muestran solo sus rama…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 412, expansión: ítem 285 (Avisos sin leer en el ícono de la app, Plataformas)
+
+### 2026-12-23 · Iteración 412 · Expansión · Plataformas
+
+- **Capacidad nueva: la cuenta de avisos sin ver, en el ícono de la app** (ítem 285 de la hoja de ruta). Instalada o en el escritorio, con las notificaciones encendidas, el ícono lleva la misma cuenta que el título mientras la ventana está oculta, y se borra al volver, al apagar las notificaciones y al abrir la app otra vez.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/feed.test.mjs` y la sección «La cuenta en el ícono de la app» del smoke.
+- README: la función.
+- QA: la sección en Chromium con un ícono simulado; en un ícono de verdad no se vio (aquí no hay escritorio donde instalarla); auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "pwa app icon badge" → descartada: bfigueroa99/skillsf99@ios-icon-gen (genera íconos, no una cuenta sobre ellos)
+- Guías: ninguna: es una llamada del navegador.
+- OMC: plan=— · revisión=`REQUEST CHANGES` en la revisión conjunta con la 413; corregido: volver a la ventana borra siempre el ícono (la cuenta pudo dejarla otra), cerrar con la cuenta puesta también, lo que el sistema niega se vuelve a pedir, un permiso retirado deja de contar y el widget no lo toca. · verificación=—
+- Reclamo: loop/412, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1225 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 413, expansión: ítem 289 (Práctica: guardar solo unos archivos con `stash push`, Público)

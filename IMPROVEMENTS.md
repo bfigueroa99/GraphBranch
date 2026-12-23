@@ -582,5 +582,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (la antigüedad era la de la corrida y no lo decía: ahora dice «empezó hace…») y 5 LOW; arreglados el tope de 20 (ahora 100), un detector colgado y la nota en otro idioma; quedan el enlace «ver todos» sin filtro y el aviso «Traduciendo…» si la ficha se rehace · verificación=—
 - Reclamo: loop/445, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1285 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 446, expansión: ítem 311 (Código QR del enlace, Público)

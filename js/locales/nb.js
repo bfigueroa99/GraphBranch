@@ -575,7 +575,7 @@ GB.i18n.define('nb', {
 
   /* ---------- salud del repo ---------- */
   'health.title': 'Repoets helse',
-  'health.help': 'Beregnes bare ut fra det som allerede er lastet, uten ekstra forespørsler. Beskriver repoet, aldri personer.',
+  'health.help': 'Beregnes ut fra det som allerede er lastet inn, og forespørsler som bare sendes mens panelet er åpent. Det handler om repoet og vurderer ikke personer.',
   'health.print': 'Skriv ut eller lagre som PDF',
   'health.forks': 'Forks med nylig aktivitet, nyeste push først',
   'health.forksShow': 'Vis forks',

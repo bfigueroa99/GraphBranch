@@ -576,7 +576,7 @@ GB.i18n.define('de', {
 
   /* ---------- salud del repo ---------- */
   'health.title': 'Repo-Gesundheit',
-  'health.help': 'Wird nur aus bereits geladenen Daten berechnet, ohne zusätzliche Anfragen. Es beschreibt das Repository, nie Personen.',
+  'health.help': 'Wird aus bereits geladenen Daten berechnet und aus Anfragen, die nur bei geöffnetem Panel gestellt werden. Es geht um das Repository, Personen werden nicht bewertet.',
   'health.print': 'Drucken oder als PDF speichern',
   'health.forks': 'Forks mit jüngster Aktivität, der neueste Push zuerst',
   'health.forksShow': 'Forks anzeigen',

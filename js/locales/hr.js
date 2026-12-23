@@ -583,7 +583,7 @@ GB.i18n.define('hr', {
 
   /* ---------- salud del repo ---------- */
   'health.title': 'Zdravlje repozitorija',
-  'health.help': 'Izračunava se samo iz već učitanog, bez dodatnih upita. Opisuje repozitorij, nikad ljude.',
+  'health.help': 'Računa se iz onoga što je već učitano i iz upita koji se šalju samo dok je ova ploča otvorena. Govori o repozitoriju i ne ocjenjuje ljude.',
   'health.print': 'Ispiši ili spremi kao PDF',
   'health.forks': 'Forkovi s nedavnom aktivnošću, najnoviji push prvi',
   'health.forksShow': 'Prikaži forkove',

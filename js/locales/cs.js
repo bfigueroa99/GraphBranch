@@ -586,7 +586,7 @@ GB.i18n.define('cs', {
 
   /* ---------- salud del repo ---------- */
   'health.title': 'Zdraví repozitáře',
-  'health.help': 'Počítá se jen z už načtených dat, bez dalších dotazů. Popisuje repozitář, nikdy lidi.',
+  'health.help': 'Počítá se z toho, co už je načtené, a z dotazů, které se posílají jen při otevřeném panelu. Mluví o repozitáři, nehodnotí lidi.',
   'health.print': 'Vytisknout nebo uložit jako PDF',
   'health.forks': 'Forky s nedávnou aktivitou, nejnovější push první',
   'health.forksShow': 'Zobrazit forky',

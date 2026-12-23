@@ -340,6 +340,7 @@
       this.data.views = daily([82, 75, 31, 28, 90, 104, 97, 88, 79, 35, 30, 412, 236, 121], 389);
       this.data.clones = daily([9, 7, 2, 0, 11, 8, 12, 6, 9, 1, 3, 24, 17, 10], 64);
       this.data.referrers = { state: 'ok', list: [['github.com', 502, 168], ['Google', 311, 122], ['news.ycombinator.com', 287, 201], ['dev.to', 44, 31]].map(([name, count, uniques]) => ({ name, count, uniques })) };
+      this.data.waiting = { state: 'ok', total: 1, list: [{ id: 5120, name: 'Deploy', title: 'Release v1.4.0', branch: 'main', since: Date.now() - 3 * 36e5 }] };
       // los issues para empezar a contribuir, como los daría la fuente de GitHub (ítem 272)
       this.data.wanted = { state: 'ok', path: 'issues', list: [['Offline mode', 128, 921, 140], ['Keyboard shortcuts for the board', 47, 744, 390], ['Export to CSV', 12, 868, 75]].map(([title, up, number, days]) => ({ number, title, up, created: Date.now() - days * 86400000 })) };
       this.data.starters = { state: 'ok', more: false, list: [['Document the new filters', 3], ['Typo in the welcome message', 11], ['Add an empty state to the search', 26]].map(([title, days], i) => ({ number: 940 - i * 7, title, created: Date.now() - days * 86400000 })) };

@@ -727,6 +727,8 @@ GB.i18n.define('he', {
   'health.ciFails': 'באיזו תדירות ה-CI נכשל ב-{branch} (הריצות האחרונות)',
   'health.ciFailsRow': '{failed} מתוך {total} נכשלו ({pct})',
   'health.ciFailsNone': 'אף אחת מהריצות האחרונות לא נכשלה ({n}).',
+  'health.waiting': 'הרצות שממתינות לאישור פריסה',
+  'health.waitingSince': 'התחיל {ago}',
   'health.ciRetried': 'עברו בהרצה חוזרת: {n}',
   'health.community': 'פרופיל קהילה',
   'health.communityPct': 'לפי GitHub הוא שלם ב־{pct}%.',

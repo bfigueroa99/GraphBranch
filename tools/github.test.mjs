@@ -2761,6 +2761,34 @@ test('visitas y clones (ítem 288): sin token no se piden; sin permiso (403), un
   assert.equal(asked().length, 1);
 });
 
+test('corridas que esperan permiso para desplegar (ítem 321): la que más lleva primero, con su enlace, y nada si no espera ninguna', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const run = (id, hours, extra = {}) => ({ id, status: 'waiting', name: 'Deploy', display_title: `Release ${id}`, head_branch: 'main', created_at: new Date(Date.now() - hours * 36e5).toISOString(), html_url: 'https://evil.example/x', ...extra });
+  let reply = { body: { total_count: 9, workflow_runs: [run(1, 1), run(2, 5), run(3, 2, { name: null }), run(4, 9, { status: 'completed' }), run('x', 1), null, run(5, 3), run(6, 4), run(7, 6)] } };
+  const asked = () => gh.calls.filter((c) => c.includes('status=waiting'));
+  gh.override = (path) => (path.includes('status=waiting') ? reply : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'solo al abrir la salud');
+  assert.deepEqual(await Promise.all([src.syncWaiting(), src.syncWaiting()]), [true, false]);
+  assert.deepEqual(asked(), ['/repos/o/r/actions/runs?status=waiting&per_page=100']);
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).waiting));
+  const w = view();
+  assert.deepEqual([w.total, w.rows.map((r) => r.id), w.url], [9, [7, 2, 6, 5, 3], 'https://github.com/o/r/actions']);
+  assert.deepEqual([w.rows[0].url, w.rows[0].title, w.rows[4].name], ['https://github.com/o/r/actions/runs/7', 'Release 7', '']);
+  const again = (r) => ((reply = r), (src.lastPoll.waiting = 0), src.syncWaiting());
+  await again({ body: { total_count: 0, workflow_runs: [] } });
+  assert.equal(view(), null);
+  await again({ body: { message: 'no es una lista' } });
+  assert.deepEqual(view(), { state: 'error' });
+  await again({ status: 403, body: { message: 'Resource not accessible' } });
+  assert.equal(view(), null, 'sin permiso para Actions: la sección no sale');
+  src.data.waiting = null;
+  src.host = 'gitlab';
+  assert.equal(await src.syncWaiting(), false);
+});
+
 test('un fork frente a su original (ítem 318): cuánto va por delante y por detrás, y el enlace a lo que le falta', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

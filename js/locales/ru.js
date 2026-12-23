@@ -686,6 +686,8 @@ GB.i18n.define('ru', {
   'health.ciFails': 'Как часто падает CI на {branch} (последние запуски)',
   'health.ciFailsRow': 'упало {failed} из {total} ({pct})',
   'health.ciFailsNone': 'Ни один из последних запусков не упал ({n}).',
+  'health.waiting': 'Запуски, ожидающие одобрения развёртывания',
+  'health.waitingSince': 'запущено {ago}',
   'health.ciRetried': 'прошло при повторе: {n}',
   'health.community': 'Профиль сообщества',
   'health.communityPct': 'По оценке GitHub, он заполнен на {pct} %.',

@@ -7198,3 +7198,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1269 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 437, expansión: ítem 313 (Quién sostuvo el proyecto en toda su historia, Análisis)
+
+### 2026-12-23 · Iteración 437 · Expansión · Análisis
+
+- **Capacidad nueva: quién empezó, quién se fue y quién sigue** (ítem 313 de la hoja de ruta). En la salud de un repo de GitHub, las 8 personas con más commits desde el primer día, con su total, entre qué meses y una barra por tramo desde el primer commit, en la misma escala; arriba, cuántas siguen activas. Es una consulta (`/stats/contributors`) con el panel abierto; mientras GitHub la calcula, se dice y se anuncia. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/github.test.mjs` y dos pasos de «Salud del repo directa» del smoke.
+- La respuesta puede pesar megas: queda en memoria solo lo que se dibuja.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: visto en la demo a 1000 px y a 320 px (árabe, de derecha a izquierda). Contra la API real no: con los repos de la cuenta GitHub respondió 202 en cada intento. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "contributor history sparkline" → bfigueroa99/skillsf99@data-visualization, consultada (la misma escala para todos y la cifra también en texto)
+- Guías: ninguna: sigue la barra del calendario del año.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (los tramos partían semanas y un ritmo parejo salía con picos) y 8 LOW; arreglados menos volver a bajar la respuesta pasados 15 minutos, que queda dicho en el código · verificación=—
+- Reclamo: loop/437, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1270 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 438, expansión: ítem 317 (Abrir una rama en un Codespace, Público)

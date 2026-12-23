@@ -670,6 +670,8 @@ GB.i18n.define('ms', {
   'health.ciFails': 'Kekerapan CI gagal di {branch} (larian terkini)',
   'health.ciFailsRow': '{failed} daripada {total} gagal ({pct})',
   'health.ciFailsNone': 'Tiada larian terkini yang gagal ({n}).',
+  'health.waiting': 'Larian yang menunggu kelulusan penggunaan',
+  'health.waitingSince': 'bermula {ago}',
   'health.ciRetried': 'lulus apabila diulang: {n}',
   'health.community': 'Profil komuniti',
   'health.communityPct': 'Menurut GitHub, profil ini {pct}% lengkap.',

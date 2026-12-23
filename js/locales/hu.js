@@ -670,6 +670,8 @@ GB.i18n.define('hu', {
   'health.ciFails': 'Milyen gyakran bukik el a CI itt: {branch} (legutóbbi futások)',
   'health.ciFailsRow': '{failed} / {total} elbukott ({pct})',
   'health.ciFailsNone': 'A legutóbbi futások egyike sem bukott el ({n}).',
+  'health.waiting': 'Telepítési jóváhagyásra váró futások',
+  'health.waitingSince': 'indult: {ago}',
   'health.ciRetried': 'ismétlésre sikerült: {n}',
   'health.community': 'Közösségi profil',
   'health.communityPct': 'A GitHub szerint {pct}%-ban kész.',

@@ -670,6 +670,8 @@ GB.i18n.define('fi', {
   'health.ciFails': 'Kuinka usein CI epäonnistuu haarassa {branch} (viimeisimmät ajot)',
   'health.ciFailsRow': '{failed}/{total} epäonnistui ({pct})',
   'health.ciFailsNone': 'Yksikään viimeisimmistä ajoista ei epäonnistunut ({n}).',
+  'health.waiting': 'Ajot, jotka odottavat julkaisun hyväksyntää',
+  'health.waitingSince': 'alkoi {ago}',
   'health.ciRetried': 'meni läpi uusittaessa: {n}',
   'health.community': 'Yhteisöprofiili',
   'health.communityPct': 'GitHubin mukaan se on {pct} % valmis.',

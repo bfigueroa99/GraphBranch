@@ -678,6 +678,8 @@ GB.i18n.define('ro', {
   'health.ciFails': 'Cât de des eșuează CI pe {branch} (ultimele rulări)',
   'health.ciFailsRow': 'eșuate: {failed} din {total} ({pct})',
   'health.ciFailsNone': 'Niciuna dintre ultimele rulări nu a eșuat ({n}).',
+  'health.waiting': 'Rulări care așteaptă aprobarea pentru implementare',
+  'health.waitingSince': 'a început {ago}',
   'health.ciRetried': 'au trecut la repetare: {n}',
   'health.community': 'Profilul comunității',
   'health.communityPct': 'GitHub îl consideră complet în proporție de {pct}%.',

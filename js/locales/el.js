@@ -670,6 +670,8 @@ GB.i18n.define('el', {
   'health.ciFails': 'Πόσο συχνά αποτυγχάνει το CI στο {branch} (τελευταίες εκτελέσεις)',
   'health.ciFailsRow': 'αποτυχίες: {failed} από {total} ({pct})',
   'health.ciFailsNone': 'Καμία από τις τελευταίες εκτελέσεις δεν απέτυχε ({n}).',
+  'health.waiting': 'Εκτελέσεις που περιμένουν έγκριση ανάπτυξης',
+  'health.waitingSince': 'ξεκίνησε {ago}',
   'health.ciRetried': 'πέρασαν με επανάληψη: {n}',
   'health.community': 'Προφίλ κοινότητας',
   'health.communityPct': 'Το GitHub το θεωρεί πλήρες κατά {pct}%.',

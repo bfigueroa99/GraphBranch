@@ -670,6 +670,8 @@ GB.i18n.define('zh-Hant', {
   'health.ciFails': '{branch} 上 CI 失敗的頻率（最近的執行）',
   'health.ciFailsRow': '{total} 次中失敗 {failed} 次（{pct}）',
   'health.ciFailsNone': '最近的執行都沒有失敗（{n}）。',
+  'health.waiting': '等待部署核准的執行',
+  'health.waitingSince': '開始於 {ago}',
   'health.ciRetried': '重跑後通過：{n}',
   'health.community': '社群概況',
   'health.communityPct': 'GitHub 認為完成了 {pct}%。',

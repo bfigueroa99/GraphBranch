@@ -670,6 +670,8 @@ GB.i18n.define('id', {
   'health.ciFails': 'Seberapa sering CI gagal di {branch} (proses terbaru)',
   'health.ciFailsRow': '{failed} dari {total} gagal ({pct})',
   'health.ciFailsNone': 'Tidak ada proses terbaru yang gagal ({n}).',
+  'health.waiting': 'Run yang menunggu persetujuan deployment',
+  'health.waitingSince': 'dimulai {ago}',
   'health.ciRetried': 'lolos saat diulang: {n}',
   'health.community': 'Profil komunitas',
   'health.communityPct': 'Menurut GitHub, profil ini {pct}% lengkap.',

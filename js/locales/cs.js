@@ -681,6 +681,8 @@ GB.i18n.define('cs', {
   'health.ciFails': 'Jak často selhává CI na {branch} (poslední běhy)',
   'health.ciFailsRow': 'selhalo {failed} z {total} ({pct})',
   'health.ciFailsNone': 'Žádný z posledních běhů neselhal ({n}).',
+  'health.waiting': 'Běhy čekající na schválení nasazení',
+  'health.waitingSince': 'začalo {ago}',
   'health.ciRetried': 'prošlo po opakování: {n}',
   'health.community': 'Komunitní profil',
   'health.communityPct': 'Podle GitHubu je hotový na {pct} %.',

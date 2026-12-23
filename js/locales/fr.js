@@ -671,6 +671,8 @@ GB.i18n.define('fr', {
   'health.ciFails': 'Fréquence des échecs de la CI sur {branch} (dernières exécutions)',
   'health.ciFailsRow': 'échecs : {failed} sur {total} ({pct})',
   'health.ciFailsNone': 'Aucune des dernières exécutions n’a échoué ({n}).',
+  'health.waiting': 'Exécutions en attente d\'approbation de déploiement',
+  'health.waitingSince': 'a commencé {ago}',
   'health.ciRetried': 'réussies après relance : {n}',
   'health.community': 'Profil de communauté',
   'health.communityPct': 'GitHub l’estime complet à {pct} %.',

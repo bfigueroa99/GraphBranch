@@ -670,6 +670,8 @@ GB.i18n.define('ta', {
   'health.ciFails': '{branch}-இல் CI எவ்வளவு முறை தோல்வியடைகிறது (சமீபத்திய இயக்கங்கள்)',
   'health.ciFailsRow': '{total}-இல் {failed} தோல்வி ({pct})',
   'health.ciFailsNone': 'சமீபத்திய இயக்கங்கள் எதுவும் தோல்வியடையவில்லை ({n}).',
+  'health.waiting': 'வெளியீட்டு ஒப்புதலுக்குக் காத்திருக்கும் இயக்கங்கள்',
+  'health.waitingSince': 'தொடங்கியது {ago}',
   'health.ciRetried': 'மீண்டும் இயக்கியபோது வெற்றி: {n}',
   'health.community': 'சமூகச் சுயவிவரம்',
   'health.communityPct': 'GitHub கணக்கின்படி இது {pct}% முழுமையானது.',

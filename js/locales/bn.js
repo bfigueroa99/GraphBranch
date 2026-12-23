@@ -670,6 +670,8 @@ GB.i18n.define('bn', {
   'health.ciFails': '{branch}-এ CI কতবার ব্যর্থ হয় (সর্বশেষ রান)',
   'health.ciFailsRow': '{total}-এর মধ্যে {failed} ব্যর্থ ({pct})',
   'health.ciFailsNone': 'সর্বশেষ রানগুলোর কোনোটিই ব্যর্থ হয়নি ({n})।',
+  'health.waiting': 'ডিপ্লয়ের অনুমোদনের অপেক্ষায় থাকা রান',
+  'health.waitingSince': 'শুরু হয়েছে {ago}',
   'health.ciRetried': 'পুনরায় চালিয়ে সফল: {n}',
   'health.community': 'কমিউনিটি প্রোফাইল',
   'health.communityPct': 'GitHub-এর হিসাবে এটি {pct}% সম্পূর্ণ।',

@@ -671,6 +671,8 @@ GB.i18n.define('fil', {
   'health.ciFails': 'Gaano kadalas pumapalya ang CI sa {branch} (mga pinakahuling run)',
   'health.ciFailsRow': '{failed} sa {total} ang pumalya ({pct})',
   'health.ciFailsNone': 'Walang pumalya sa mga pinakahuling run ({n}).',
+  'health.waiting': 'Mga run na naghihintay ng pag-apruba sa deployment',
+  'health.waitingSince': 'nagsimula {ago}',
   'health.ciRetried': 'pumasa nang ulitin: {n}',
   'health.community': 'Profile ng komunidad',
   'health.communityPct': 'Ayon sa GitHub, {pct}% itong kumpleto.',

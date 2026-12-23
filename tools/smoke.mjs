@@ -2662,6 +2662,7 @@ function fakeGitHub() {
     }
     if (rest === '/issues/42/sub_issues') return { body: [{ number: 44, title: 'Parte <b>lista</b>', state: 'closed', html_url: 'https://evil.example/x' }, { number: 7, title: 'Parte en otro repo', state: 'open', repository_url: 'https://api.github.com/repos/o/b' }] };
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
+    if (rest === '/actions/runs' && q.get('status') === 'waiting') return { body: { total_count: 1, workflow_runs: m[1] === 'o/m' ? [{ id: 77, status: 'waiting', name: 'Deploy', display_title: '<img src=x onerror="document.body.dataset.pwned=1">', head_branch: 'main', created_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/x' }] : [] } }; // al abrir la salud (ítem 321)
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
     if (rest.startsWith('/compare/original%3Amain...')) return { body: { ahead_by: 4, behind_by: 7 } }; // al abrir la salud de un fork (ítem 318)
@@ -9246,6 +9247,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 /.test(downs)) throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
     const visitas = (await page.$$eval('#hl-traffic h3, #hl-traffic .hl-line, #hl-traffic h4, #hl-traffic .hl-row', (els) => els.map((e) => [...e.childNodes].map((x) => (x.classList?.contains('sr-only') ? '' : x.textContent)).join(' ').replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (visitas !== 'Visitas y clones, últimos 14 días | Visitas: 1508 · únicas: 389 | Por día: 82 · 75 · 31 · 28 · 90 · 104 · 97 · 88 · 79 · 35 · 30 · 412 · 236 · 121 | Clones: 119 · únicos: 64 | Por día: 9 · 7 · 2 · 0 · 11 · 8 · 12 · 6 · 9 · 1 · 3 · 24 · 17 · 10 | De dónde llegan | github.com Visitas: 502 · únicas: 168 | Google Visitas: 311 · únicas: 122 | news.ycombinator.com Visitas: 287 · únicas: 201 | dev.to Visitas: 44 · únicas: 31') throw new Error(`las visitas y los clones (ítem 288) dicen «${visitas}»`);
+    const espera = await page.$eval('#hl-waiting .hl-row', (e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()); // ítem 321
+    if (espera !== 'Deploy · Release v1.4.0 main · empezó hace 3 h') throw new Error(`las corridas en espera (ítem 321), en la demo: «${espera}»`);
     // los issues con sub-issues (ítem 314): cuántos lleva cerrados, y su lista al abrir la fila, con el foco en ella
     const padre = await page.$eval('#hl-parents [data-subs]', (b) => [b.innerText.replace(/\s+/g, ' ').trim(), b.getAttribute('aria-expanded'), document.querySelectorAll('#hl-parents .hl-subs').length]);
     await page.click('#hl-parents [data-subs]');
@@ -9291,6 +9294,9 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForSelector('#hl-wanted a.hl-row', { timeout: T(5000) });
     const pedido = await page.$eval('#hl-wanted a.hl-row', (e) => `${e.textContent.replace(/[\u2068\u2069]/g, '')} ${e.getAttribute('href')}`);
     if (!/^<img src=x .*👍 \+1: 1[.\s]?500 · #50 · .* https:\/\/github\.com\/o\/m\/issues\/50$/.test(pedido)) throw new Error(`lo que más pide la gente (ítem 315): «${pedido}»`);
+    await page.waitForSelector('#hl-waiting a.hl-row', { timeout: T(5000) });
+    const espera = await page.$eval('#hl-waiting', (e) => `${e.querySelector('h3').textContent} | ${e.querySelector('a').textContent.replace(/[\u2068\u2069]/g, '')} ${e.querySelector('a').getAttribute('href')}`);
+    if (!/^Corridas que esperan permiso para desplegar 1 \| Deploy · <img src=x .*main · .* https:\/\/github\.com\/o\/m\/actions\/runs\/77$/.test(espera)) throw new Error(`las corridas en espera (ítem 321): «${espera}»`);
     await page.waitForSelector('#hl-parents [data-subs="42"]', { timeout: T(5000) });
     await page.click('#hl-parents [data-subs="42"]');
     await page.waitForSelector('#hl-parents .hl-subs a.hl-row', { timeout: T(5000) });

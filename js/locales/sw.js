@@ -670,6 +670,8 @@ GB.i18n.define('sw', {
   'health.ciFails': 'CI hushindwa mara ngapi kwenye {branch} (uendeshaji wa hivi karibuni)',
   'health.ciFailsRow': '{failed} kati ya {total} zilishindwa ({pct})',
   'health.ciFailsNone': 'Hakuna uendeshaji wa hivi karibuni ulioshindwa ({n}).',
+  'health.waiting': 'Uendeshaji unaosubiri idhini ya kusambaza',
+  'health.waitingSince': 'ilianza {ago}',
   'health.ciRetried': 'zilipita ziliporudiwa: {n}',
   'health.community': 'Wasifu wa jumuiya',
   'health.communityPct': 'GitHub inauhesabu kuwa umekamilika kwa {pct}%.',

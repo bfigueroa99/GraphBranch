@@ -2686,6 +2686,18 @@
     return `<section class="hl-sec" id="hl-cifails"><h3>${U.esc(t('health.ciFails', { branch: `\u2068${c.branch}\u2069` }))}</h3>${body}</section>`;
   }
 
+  /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
+  function waitingHtml(w) {
+    if (!w) return '';
+    const head = (n) => `<h3>${U.esc(t('health.waiting'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (w.state !== 'ok') return `<section class="hl-sec" id="hl-waiting">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
+    const row = (key, url, body) => `<li>${U.safeUrl(url) ? `<a class="hl-row" data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
+    const now = Date.now();
+    const rows = w.rows.map((r) => row(r.id, r.url, `<span class="hl-main"><bdi>${U.esc([r.name, r.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') || `#${r.id}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.branch, r.since ? t('health.waitingSince', { ago: U.timeAgo(r.since, now) }) : '']))}</span>`)); // desde que empezó la corrida: GitHub no dice desde cuándo espera
+    if (w.url) rows.push(row('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    return `<section class="hl-sec" id="hl-waiting">${head(U.fmtNum(w.total))}<ul class="hl-list" data-list="waiting">${rows.join('')}</ul></section>`;
+  }
+
   /** Los lenguajes del repo (ítem 271): cada uno con su parte del total y su barra, el que más pesa primero, y los demás
       juntos al final. Con un fallo, lo dice; sin consulta o sin código, no sale. */
   function languagesHtml(l) {
@@ -2965,6 +2977,7 @@
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
       (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
+      waitingHtml(h.waiting) +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
         h.ci.prs || h.ci.fails30
           ? (h.ci.prs ? `<p class="hl-line">${U.esc(t('health.ciPrs', { failing: h.ci.prs.failing, total: h.ci.prs.total, pct: Math.round(h.ci.prs.rate * 100) }))}</p>` : '') +
@@ -3417,6 +3430,7 @@
     if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
     if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
+    if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
     if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
     if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
     if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub

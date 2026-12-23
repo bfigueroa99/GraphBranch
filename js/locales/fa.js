@@ -713,6 +713,8 @@ GB.i18n.define('fa', {
   'health.ciFails': 'CI روی {branch} چقدر شکست می‌خورد (آخرین اجراها)',
   'health.ciFailsRow': '{failed} از {total} شکست خورد ({pct})',
   'health.ciFailsNone': 'هیچ‌کدام از آخرین اجراها شکست نخورد ({n}).',
+  'health.waiting': 'اجراهایی که منتظر تأیید استقرارند',
+  'health.waitingSince': 'شروع: {ago}',
   'health.ciRetried': 'با تکرار موفق شد: {n}',
   'health.community': 'نمایهٔ جامعه',
   'health.communityPct': 'گیت‌هاب آن را {pct}٪ کامل می‌داند.',

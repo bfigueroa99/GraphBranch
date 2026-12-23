@@ -670,6 +670,8 @@ GB.i18n.define('hi', {
   'health.ciFails': '{branch} पर CI कितनी बार विफल होता है (नवीनतम रन)',
   'health.ciFailsRow': '{total} में से {failed} विफल ({pct})',
   'health.ciFailsNone': 'नवीनतम रन में से कोई विफल नहीं हुआ ({n})।',
+  'health.waiting': 'डिप्लॉयमेंट की मंज़ूरी का इंतज़ार करते रन',
+  'health.waitingSince': 'शुरू हुआ {ago}',
   'health.ciRetried': 'दोबारा चलाने पर सफल: {n}',
   'health.community': 'समुदाय प्रोफ़ाइल',
   'health.communityPct': 'GitHub के अनुसार यह {pct}% पूरी है।',

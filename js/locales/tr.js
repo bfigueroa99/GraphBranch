@@ -670,6 +670,8 @@ GB.i18n.define('tr', {
   'health.ciFails': 'CI {branch} dalında ne sıklıkla başarısız oluyor (son çalıştırmalar)',
   'health.ciFailsRow': '{total} içinde {failed} başarısız ({pct})',
   'health.ciFailsNone': 'Son çalıştırmaların hiçbiri başarısız olmadı ({n}).',
+  'health.waiting': 'Dağıtım onayı bekleyen çalıştırmalar',
+  'health.waitingSince': 'başladı: {ago}',
   'health.ciRetried': 'yinelenince geçti: {n}',
   'health.community': 'Topluluk profili',
   'health.communityPct': 'GitHub\'a göre %{pct} tamamlanmış.',

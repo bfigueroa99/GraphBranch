@@ -329,6 +329,17 @@
       .slice(0, WANTED_PAGE);
     return { state: 'ok', list, path: lab ? '-/issues' : 'issues' };
   };
+  /** Las corridas de Actions paradas en la protección de un entorno (ítem 321), la que empezó antes primero:
+      `{ list: [{ id, name, title, branch, since }], total }`. `total` es el de GitHub: la página trae las más nuevas. */
+  const WAITING_PAGE = 100;
+  const waitingOf = (body) => {
+    if (!Array.isArray(body?.workflow_runs)) return null;
+    const list = body.workflow_runs
+      .filter((r) => Number.isInteger(r?.id) && r.status === 'waiting')
+      .map((r) => ({ id: r.id, name: shortTitle(r.name) || '', title: shortTitle(r.display_title) || '', branch: String(r.head_branch || ''), since: Date.parse(r.run_started_at || r.created_at) || null }))
+      .sort((a, b) => (a.since || 0) - (b.since || 0));
+    return { state: 'ok', list, total: Math.max(list.length, Number(body.total_count) || 0) };
+  };
   /** Los issues abiertos que tienen sub-issues (ítem 314), en el orden en que llegan: `{ list: [{ number, title, total, closed }], more }`.
       `more`: la página vino llena y puede haber otros más atrás. */
   const PARENTS_PAGE = 100;
@@ -1481,6 +1492,12 @@
       return this.askForHealth('origin', `/compare/${from}...${to}?per_page=1&page=2`, (d) =>
         Number.isInteger(d?.ahead_by) && Number.isInteger(d?.behind_by) ? { state: 'ok', ahead: d.ahead_by, behind: d.behind_by } : null
       );
+    }
+
+    /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */
+    syncWaiting() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('waiting', `/actions/runs?status=waiting&per_page=${WAITING_PAGE}`, waitingOf);
     }
 
     /** Los issues abiertos con sub-issues (ítem 314, `data.parents`), al abrir la salud: de los 100 movidos hace menos, que ya

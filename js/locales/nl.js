@@ -671,6 +671,8 @@ GB.i18n.define('nl', {
   'health.ciFails': 'Hoe vaak de CI faalt op {branch} (laatste runs)',
   'health.ciFailsRow': '{failed} van {total} mislukt ({pct})',
   'health.ciFailsNone': 'Geen van de laatste runs is mislukt ({n}).',
+  'health.waiting': 'Runs die wachten op goedkeuring voor deployment',
+  'health.waitingSince': 'gestart {ago}',
   'health.ciRetried': 'geslaagd bij herhalen: {n}',
   'health.community': 'Communityprofiel',
   'health.communityPct': 'Volgens GitHub is het voor {pct}% compleet.',

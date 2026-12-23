@@ -670,6 +670,8 @@ GB.i18n.define('ca', {
   'health.ciFails': 'Quant falla la CI a {branch} (darreres execucions)',
   'health.ciFailsRow': 'fallides: {failed} de {total} ({pct})',
   'health.ciFailsNone': 'No ha fallat cap de les darreres execucions ({n}).',
+  'health.waiting': 'Execucions que esperen permís per desplegar',
+  'health.waitingSince': 'va començar {ago}',
   'health.ciRetried': 'han passat en repetir-se: {n}',
   'health.community': 'Perfil de comunitat',
   'health.communityPct': 'GitHub el dona per complet al {pct} %.',

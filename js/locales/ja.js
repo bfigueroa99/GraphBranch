@@ -670,6 +670,8 @@ GB.i18n.define('ja', {
   'health.ciFails': '{branch} で CI が失敗する頻度（最近の実行）',
   'health.ciFailsRow': '{total} 件中 {failed} 件が失敗（{pct}）',
   'health.ciFailsNone': '最近の実行に失敗はありません（{n}）。',
+  'health.waiting': 'デプロイの承認を待っている実行',
+  'health.waitingSince': '開始: {ago}',
   'health.ciRetried': '再実行で成功：{n}',
   'health.community': 'コミュニティプロファイル',
   'health.communityPct': 'GitHub の判定では {pct}% 完成しています。',

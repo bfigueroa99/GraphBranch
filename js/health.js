@@ -168,6 +168,16 @@
     return { state: 'ok', rows: d.list.map((i) => ({ ...i, url: repoUrl ? `${repoUrl}/${d.path}/${i.number}` : null })) };
   }
 
+  /** Las corridas que esperan un permiso para desplegar (`data.waiting`, ítem 321): hasta WAITING_SHOWN, la que empezó antes primero, con su
+      enlace; `{ state: 'error' }` con un fallo; null sin consulta o si no espera ninguna. */
+  const WAITING_SHOWN = 5;
+  function waitingView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length) return null;
+    return { state: 'ok', total: d.total, rows: d.list.slice(0, WAITING_SHOWN).map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/actions/runs/${r.id}` : null })), url: d.total > WAITING_SHOWN && repoUrl ? `${repoUrl}/actions` : null };
+  }
+
   /** Un fork frente a su original (`data.origin`, ítem 318): `{ base, ahead, behind, missing }`, con `missing` el enlace a los commits
       que le faltan (null si no le falta ninguno); `{ state: 'error' }` con un fallo; null sin consulta o si no es un fork. */
   function originView({ origin: d, repo }) {
@@ -999,6 +1009,7 @@
       downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
       traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
+      waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork
       wanted: wantedView(data.wanted, data.repo?.url), // los issues con más 👍: null sin consulta o sin ninguno
       starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos

@@ -670,6 +670,8 @@ GB.i18n.define('nb', {
   'health.ciFails': 'Hvor ofte CI feiler på {branch} (siste kjøringer)',
   'health.ciFailsRow': '{failed} av {total} feilet ({pct})',
   'health.ciFailsNone': 'Ingen av de siste kjøringene feilet ({n}).',
+  'health.waiting': 'Kjøringer som venter på godkjenning av utrulling',
+  'health.waitingSince': 'startet {ago}',
   'health.ciRetried': 'besto ved ny kjøring: {n}',
   'health.community': 'Fellesskapsprofil',
   'health.communityPct': 'GitHub regner den som {pct} % fullført.',

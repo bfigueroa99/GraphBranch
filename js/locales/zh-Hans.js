@@ -670,6 +670,8 @@ GB.i18n.define('zh-Hans', {
   'health.ciFails': '{branch} 上 CI 失败的频率（最近的运行）',
   'health.ciFailsRow': '{total} 次中失败 {failed} 次（{pct}）',
   'health.ciFailsNone': '最近的运行都没有失败（{n}）。',
+  'health.waiting': '等待部署批准的运行',
+  'health.waitingSince': '开始于 {ago}',
   'health.ciRetried': '重跑后通过：{n}',
   'health.community': '社区概况',
   'health.communityPct': 'GitHub 认为完成了 {pct}%。',

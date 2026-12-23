@@ -1115,3 +1115,23 @@ test('lenguajes del proyecto: una consulta con su token al pedirlos, cada uno co
   assert.equal(await again({ body: { Go: 100 } }), false, 'uno que no se deja ver no se vuelve a preguntar');
   assert.equal(errors.length, 0, 'nada de esto es un error del grafo');
 });
+
+test('quién tocó un archivo y el filtro por ruta (ítem 340): por tramos con el blame de GitLab, y con sus commits si no se puede', async () => {
+  const gl = project();
+  gl.tokens.set('glpat-bueno', ['read_api']); // sin token, gitlab.com puede negar el listado de commits a un navegador
+  gl.expect = 'glpat-bueno';
+  const { src } = connect(gl, { token: 'glpat-bueno' });
+  await src.cycle();
+  const head = src.data.branches.get('main').sha;
+  const c = (id, name) => ({ id, author_name: name, committed_date: '2026-01-02T03:04:05Z', title: `t ${id}`, message: `t ${id}\n\ncuerpo` });
+  let blame = { body: [{ commit: c('x1', 'Ana'), lines: ['a', 'b'] }, { commit: c('x2', 'Beto'), lines: ['c'] }] };
+  gl.override = (path) => (path.includes('/blame?') ? blame : path.includes('&path=') ? { body: [c(head, 'Ana'), c('no-cargado', 'Beto')] } : null);
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(await src.fileBlame('/src/a b.js', head)).map((r) => [r.from, r.to, r.sha, r.author, r.message]), [[1, 2, 'x1', 'Ana', 't x1'], [3, 3, 'x2', 'Beto', 't x2']]);
+  assert.equal(gl.calls.at(-1), `${PROJECT}/repository/files/src%2Fa%20b.js/blame?ref=${head}`);
+  assert.deepEqual(plain(await src.fileLog('src/a b.js', head))[0], { sha: head, author: 'Ana', date: Date.parse('2026-01-02T03:04:05Z'), message: `t ${head}` });
+  assert.equal(gl.calls.at(-1), `${PROJECT}/repository/commits?ref_name=${head}&path=src%2Fa%20b.js&per_page=8`);
+  assert.deepEqual([...(await src.commitsByPath('src'))], [head], 'solo los cargados');
+  blame = { status: 404, body: {} };
+  assert.equal(await src.fileBlame('no.js', head), null);
+});

@@ -7724,3 +7724,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1339 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 472, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 472 · Expansión · Fuentes
+
+- **Capacidad nueva: perfiles** (ítem 215 de la hoja de ruta). Varias listas de repos seguidos en el mismo navegador, hasta 10: se crean, se nombran y se cambian en Ajustes o en la paleta de comandos. Los tokens no entran en los perfiles, y una ventana que quedó en el anterior no le escribe sus repos al nuevo. Los textos están en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `tools/profiles.test.mjs` y cuatro pasos del smoke.
+- README: la función, Arquitectura y Límites.
+- QA: con dos ventanas a la vez y con el almacenamiento lleno. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "user profile switching" → descartada: bfigueroa99/skillsf99@user-research (es de entrevistas con personas)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `product-lens` (lo que no hace queda dicho: un perfil no es una cuenta ni guarda tokens; está en su ayuda y en Límites); se saltó `cazar-bugs` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=sí · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 215, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/472, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1346 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 473, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

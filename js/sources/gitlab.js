@@ -665,6 +665,27 @@
       return { kind: 'diff', base: def.name, files, truncated: !!data?.compare_timeout };
     }
 
+    /** Quién tocó un archivo y el filtro por ruta (ítem 340): los últimos commits que lo cambiaron… */
+    async askPath(sha, path, n) {
+      const { data } = await this.api(`${this.base}/repository/commits?ref_name=${encodeURIComponent(sha)}&path=${encodeURIComponent(path)}&per_page=${n}`, { allow: [404] });
+      return (data || []).map((c) => ({ sha: c.id, author: c.author_name || '', date: Date.parse(c.committed_date) || 0, message: c.title || U.firstLine(c.message || '') }));
+    }
+
+    /** …y quién escribió cada tramo de líneas, que GitLab da también sin token. null si no está o no se puede: entonces
+        se ven los commits. */
+    async fileBlame(path, sha, max = 400) {
+      const clean = String(path || '').trim().replace(/^\/+|\/+$/g, '');
+      if (!clean || !sha) return null;
+      const { data } = await this.api(`${this.base}/repository/files/${encodeURIComponent(clean)}/blame?ref=${encodeURIComponent(sha)}`, { allow: [400, 403, 404] });
+      if (!Array.isArray(data) || !data.length) return null;
+      let line = 1;
+      return data.slice(0, max).map(({ commit: c, lines }) => {
+        const from = line;
+        line += lines?.length || 0;
+        return { from, to: line - 1, sha: c?.id || '', author: c?.author_name || '', date: Date.parse(c?.committed_date) || 0, message: U.firstLine(c?.message || '') };
+      });
+    }
+
     /** Los cambios de un commit frente a su primer padre: la comparación de los dos (la misma consulta que ya
         sirve sin token); el primer commit del proyecto, sin padre, con su propio diff. */
     async commitDiff(sha) {

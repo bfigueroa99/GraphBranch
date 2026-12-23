@@ -545,6 +545,7 @@ GB.i18n.define('fi', {
   'profile.to': 'Profiili: {name}',
   'profile.stale': 'Profiili vaihdettiin toisessa ikkunassa. Lataa tämä uudelleen; siihen asti se ei tallenna repojaan.',
   'profile.full': 'Tallennus ei onnistunut: selaimen tallennustila on täynnä. Mikään ei muuttunut.',
+  'profile.needName': 'Anna profiilille nimi.',
   'settings.azureTokenHelp': 'Yksityisille projekteille osoitteessa dev.azure.com: henkilökohtainen käyttötunnus (token), jolla on oikeus <code>Code (Read)</code>. Julkiset projektit eivät tarvitse sitä.',
   'settings.azureTokenWhere': 'Token tallennetaan vain tähän selaimeen, ja se lähetetään vain osoitteeseen dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Token tallennetaan vain tälle tietokoneelle, salattuna järjestelmän avainnipun avulla, ja se lähetetään vain osoitteeseen dev.azure.com.',

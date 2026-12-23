@@ -545,6 +545,7 @@ GB.i18n.define('vi', {
   'profile.to': 'Hồ sơ: {name}',
   'profile.stale': 'Hồ sơ đã được đổi ở cửa sổ khác. Hãy tải lại cửa sổ này; cho đến lúc đó nó không lưu các kho của mình.',
   'profile.full': 'Không lưu được: bộ nhớ của trình duyệt đã đầy. Không có gì thay đổi.',
+  'profile.needName': 'Nhập tên cho hồ sơ.',
   'settings.azureTokenHelp': 'Dành cho dự án riêng tư trên dev.azure.com: một token truy cập cá nhân có quyền <code>Code (Read)</code>. Dự án công khai không cần token.',
   'settings.azureTokenWhere': 'Token chỉ được lưu trong trình duyệt này và chỉ được gửi tới dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Token chỉ được lưu trên máy tính này, được mã hóa bằng chuỗi khóa của hệ thống, và chỉ được gửi tới dev.azure.com.',

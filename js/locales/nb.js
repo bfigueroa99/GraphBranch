@@ -545,6 +545,7 @@ GB.i18n.define('nb', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profilen ble byttet i et annet vindu. Last inn dette på nytt; inntil da lagrer det ikke repoene sine.',
   'profile.full': 'Kunne ikke lagre: nettleserens lager er fullt. Ingenting ble endret.',
+  'profile.needName': 'Skriv inn et navn på profilen.',
   'settings.azureTokenHelp': 'For private prosjekter på dev.azure.com: et personlig tilgangstoken med tillatelsen <code>Code (Read)</code>. Offentlige prosjekter trenger det ikke.',
   'settings.azureTokenWhere': 'Tokenet lagres bare i denne nettleseren og sendes bare til dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Tokenet lagres bare på denne datamaskinen, kryptert med systemets nøkkelring, og sendes bare til dev.azure.com.',

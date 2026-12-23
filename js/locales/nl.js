@@ -546,6 +546,7 @@ GB.i18n.define('nl', {
   'profile.to': 'Profiel: {name}',
   'profile.stale': 'Het profiel is in een ander venster gewisseld. Laad dit venster opnieuw; tot dan bewaart het zijn repo’s niet.',
   'profile.full': 'Opslaan is niet gelukt: de browseropslag is vol. Er is niets gewijzigd.',
+  'profile.needName': 'Voer een naam in voor het profiel.',
   'settings.azureTokenHelp': 'Voor privéprojecten op dev.azure.com: een persoonlijk toegangstoken met het bereik <code>Code (Read)</code>. Openbare projecten hebben er geen nodig.',
   'settings.azureTokenWhere': 'Het token wordt alleen in deze browser opgeslagen en alleen naar dev.azure.com verzonden.',
   'settings.azureTokenWhereKeychain': 'Het token wordt alleen op deze computer opgeslagen, versleuteld met de sleutelhanger van het systeem, en alleen naar dev.azure.com verzonden.',

@@ -545,6 +545,7 @@ GB.i18n.define('hu', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'A profilt egy másik ablakban lecserélték. Töltsd újra ezt; addig nem menti a repóit.',
   'profile.full': 'Nem sikerült menteni: a böngésző tárhelye megtelt. Semmi sem változott.',
+  'profile.needName': 'Adjon nevet a profilnak.',
   'settings.azureTokenHelp': 'A dev.azure.com privát projektjeihez: egy személyes hozzáférési token <code>Code (Read)</code> jogosultsággal. A nyilvános projektekhez nincs rá szükség.',
   'settings.azureTokenWhere': 'A token csak ebben a böngészőben van tárolva, és kizárólag a dev.azure.com kapja meg.',
   'settings.azureTokenWhereKeychain': 'A token csak ezen a számítógépen van tárolva, a rendszer kulcskarikájával titkosítva, és kizárólag a dev.azure.com kapja meg.',

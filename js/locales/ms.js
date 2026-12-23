@@ -545,6 +545,7 @@ GB.i18n.define('ms', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profil telah ditukar dalam tetingkap lain. Muat semula tetingkap ini; sehingga itu reponya tidak disimpan.',
   'profile.full': 'Tidak dapat menyimpan: storan pelayar penuh. Tiada apa-apa berubah.',
+  'profile.needName': 'Masukkan nama untuk profil.',
   'settings.azureTokenHelp': 'Untuk projek persendirian di dev.azure.com: token akses peribadi dengan skop <code>Code (Read)</code>. Projek awam tidak memerlukannya.',
   'settings.azureTokenWhere': 'Token hanya disimpan dalam pelayar ini dan hanya dihantar ke dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Token hanya disimpan dalam komputer ini, disulitkan dengan rantai kunci sistem, dan hanya dihantar ke dev.azure.com.',

@@ -545,6 +545,7 @@ GB.i18n.define('sw', {
   'profile.to': 'Wasifu: {name}',
   'profile.stale': 'Wasifu ulibadilishwa kwenye dirisha lingine. Pakia hili upya; hadi hapo halihifadhi hazina zake.',
   'profile.full': 'Imeshindwa kuhifadhi: hifadhi ya kivinjari imejaa. Hakuna kilichobadilika.',
+  'profile.needName': 'Andika jina la wasifu.',
   'settings.azureTokenHelp': 'Kwa miradi ya faragha kwenye dev.azure.com: token ya ufikiaji wa kibinafsi yenye ruhusa ya <code>Code (Read)</code>. Miradi ya umma haihitaji token.',
   'settings.azureTokenWhere': 'Token huhifadhiwa kwenye kivinjari hiki pekee na hutumwa kwa dev.azure.com pekee.',
   'settings.azureTokenWhereKeychain': 'Token huhifadhiwa kwenye kompyuta hii pekee, ikiwa imesimbwa kwa mnyororo wa funguo wa mfumo, na hutumwa kwa dev.azure.com pekee.',

@@ -4,6 +4,10 @@ Los pull requests de GraphBranch, por la promoción a `master` en que salieron. 
 
 ## Sin publicar
 
+- Los tags de un proyecto de GitLab, en el grafo (ítem 348) ([#604](https://github.com/bfigueroa99/GraphBranch/pull/604))
+- Los issues para empezar a contribuir de un repo de Codeberg, en la salud (ítem 347) ([#603](https://github.com/bfigueroa99/GraphBranch/pull/603))
+- Los hitos abiertos de un repo de Codeberg, en la salud (ítem 346) ([#602](https://github.com/bfigueroa99/GraphBranch/pull/602))
+- Vuelo 3D: la marca de la brújula con el foco del teclado no se quita al girar ([#601](https://github.com/bfigueroa99/GraphBranch/pull/601))
 - Los lenguajes y las descargas de un repo de Codeberg, en la salud (ítem 345) ([#600](https://github.com/bfigueroa99/GraphBranch/pull/600))
 - Por delante y por detrás de la rama por defecto en Codeberg, Bitbucket y Azure DevOps (ítem 344) ([#599](https://github.com/bfigueroa99/GraphBranch/pull/599))
 - Por delante y por detrás de la rama por defecto en GitLab (ítem 343) ([#598](https://github.com/bfigueroa99/GraphBranch/pull/598))

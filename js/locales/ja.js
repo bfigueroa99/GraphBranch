@@ -545,6 +545,7 @@ GB.i18n.define('ja', {
   'profile.to': 'プロファイル: {name}',
   'profile.stale': '別のウィンドウでプロファイルが切り替わりました。このウィンドウを再読み込みしてください。それまでリポジトリは保存されません。',
   'profile.full': '保存できませんでした。ブラウザーのストレージがいっぱいです。何も変更されていません。',
+  'profile.needName': 'プロファイルの名前を入力してください。',
   'settings.azureTokenHelp': 'dev.azure.com のプライベートプロジェクト用：<code>Code (Read)</code> スコープを持つパーソナルアクセストークン。公開プロジェクトでは不要です。',
   'settings.azureTokenWhere': 'トークンはこのブラウザーにのみ保存され、dev.azure.com にのみ送信されます。',
   'settings.azureTokenWhereKeychain': 'トークンはシステムのキーチェーンで暗号化されてこのコンピューターにのみ保存され、dev.azure.com にのみ送信されます。',

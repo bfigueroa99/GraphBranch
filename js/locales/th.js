@@ -546,6 +546,7 @@ GB.i18n.define('th', {
   'profile.to': 'โปรไฟล์: {name}',
   'profile.stale': 'มีการเปลี่ยนโปรไฟล์ในหน้าต่างอื่น โปรดโหลดหน้าต่างนี้ใหม่ ระหว่างนี้จะไม่บันทึกที่เก็บ',
   'profile.full': 'บันทึกไม่ได้: พื้นที่จัดเก็บของเบราว์เซอร์เต็ม ไม่มีอะไรเปลี่ยนแปลง',
+  'profile.needName': 'ใส่ชื่อโปรไฟล์',
   'settings.azureTokenHelp': 'สำหรับโปรเจกต์ส่วนตัวบน dev.azure.com: personal access token ที่มีสิทธิ์ <code>Code (Read)</code> โปรเจกต์สาธารณะไม่จำเป็นต้องใช้',
   'settings.azureTokenWhere': 'token จะถูกเก็บไว้ในเบราว์เซอร์นี้เท่านั้น และส่งไปที่ dev.azure.com เท่านั้น',
   'settings.azureTokenWhereKeychain': 'token จะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้เท่านั้น โดยเข้ารหัสด้วยพวงกุญแจของระบบ และส่งไปที่ dev.azure.com เท่านั้น',

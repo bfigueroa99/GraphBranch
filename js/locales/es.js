@@ -545,6 +545,7 @@ GB.i18n.define('es', {
   'profile.to': 'Perfil: {name}',
   'profile.stale': 'Se cambió de perfil en otra ventana. Recarga esta; mientras tanto no guarda sus repos.',
   'profile.full': 'No se pudo guardar: el almacenamiento del navegador está lleno. No cambió nada.',
+  'profile.needName': 'Escribe un nombre para el perfil.',
   'settings.azureTokenHelp': 'Para proyectos privados de dev.azure.com: un token de acceso personal con el permiso <code>Code (Read)</code>. Los proyectos públicos no lo necesitan.',
   'settings.azureTokenWhere': 'El token se guarda solo en este navegador y se envía únicamente a dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'El token se guarda solo en este equipo, cifrado con el llavero del sistema, y se envía únicamente a dev.azure.com.',

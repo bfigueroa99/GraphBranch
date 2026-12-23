@@ -553,6 +553,7 @@ GB.i18n.define('hr', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profil je promijenjen u drugom prozoru. Ponovno učitaj ovaj; do tada ne sprema svoje repozitorije.',
   'profile.full': 'Spremanje nije uspjelo: pohrana preglednika je puna. Ništa se nije promijenilo.',
+  'profile.needName': 'Unesite naziv profila.',
   'settings.azureTokenHelp': 'Za privatne projekte na dev.azure.com: osobni pristupni token s ovlašću <code>Code (Read)</code>. Javni projekti ga ne trebaju.',
   'settings.azureTokenWhere': 'Token se sprema samo u ovom pregledniku i šalje se isključivo na dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Token se sprema samo na ovom računalu, šifriran pomoću sustavskog privjeska za ključeve, i šalje se isključivo na dev.azure.com.',

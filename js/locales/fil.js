@@ -546,6 +546,7 @@ GB.i18n.define('fil', {
   'profile.to': 'Profile: {name}',
   'profile.stale': 'Pinalitan ang profile sa ibang window. I-reload ito; hangga’t hindi, hindi nito sine-save ang mga repo nito.',
   'profile.full': 'Hindi na-save: puno na ang storage ng browser. Walang nagbago.',
+  'profile.needName': 'Maglagay ng pangalan para sa profile.',
   'settings.azureTokenHelp': 'Para sa mga pribadong proyekto sa dev.azure.com: isang personal access token na may scope na <code>Code (Read)</code>. Hindi ito kailangan ng mga pampublikong proyekto.',
   'settings.azureTokenWhere': 'Sa browser na ito lang naka-store ang token at sa dev.azure.com lang ito ipinapadala.',
   'settings.azureTokenWhereKeychain': 'Sa computer na ito lang naka-store ang token, naka-encrypt gamit ang keychain ng system, at sa dev.azure.com lang ito ipinapadala.',

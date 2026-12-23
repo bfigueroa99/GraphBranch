@@ -545,6 +545,7 @@ GB.i18n.define('da', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profilen blev skiftet i et andet vindue. Genindlæs dette; indtil da gemmer det ikke sine repoer.',
   'profile.full': 'Kunne ikke gemme: browserens lager er fuldt. Intet er ændret.',
+  'profile.needName': 'Skriv et navn til profilen.',
   'settings.azureTokenHelp': 'Til private projekter på dev.azure.com: et personligt adgangstoken med rettigheden <code>Code (Read)</code>. Offentlige projekter behøver ikke et.',
   'settings.azureTokenWhere': 'Tokenet gemmes kun i denne browser og sendes kun til dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Tokenet gemmes kun på denne computer, krypteret med systemets nøglering, og sendes kun til dev.azure.com.',

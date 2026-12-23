@@ -553,6 +553,7 @@ GB.i18n.define('ro', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profilul a fost schimbat în altă fereastră. Reîncarc-o pe aceasta; până atunci nu își salvează depozitele.',
   'profile.full': 'Nu s-a putut salva: spațiul de stocare al browserului este plin. Nu s-a schimbat nimic.',
+  'profile.needName': 'Introdu un nume pentru profil.',
   'settings.azureTokenHelp': 'Pentru proiectele private de pe dev.azure.com: un token de acces personal cu permisiunea <code>Code (Read)</code>. Proiectele publice nu au nevoie de unul.',
   'settings.azureTokenWhere': 'Tokenul este stocat doar în acest browser și este trimis exclusiv către dev.azure.com.',
   'settings.azureTokenWhereKeychain': 'Tokenul este stocat doar pe acest computer, criptat cu portcheiul sistemului, și este trimis exclusiv către dev.azure.com.',

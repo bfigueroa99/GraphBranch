@@ -545,6 +545,7 @@ GB.i18n.define('tr', {
   'profile.to': 'Profil: {name}',
   'profile.stale': 'Profil başka bir pencerede değiştirildi. Bu pencereyi yeniden yükleyin; o zamana kadar depolarını kaydetmez.',
   'profile.full': 'Kaydedilemedi: tarayıcının depolama alanı dolu. Hiçbir şey değişmedi.',
+  'profile.needName': 'Profil için bir ad girin.',
   'settings.azureTokenHelp': 'dev.azure.com üzerindeki özel projeler için: <code>Code (Read)</code> kapsamına sahip kişisel erişim token’ı. Herkese açık projeler buna ihtiyaç duymaz.',
   'settings.azureTokenWhere': 'Token yalnızca bu tarayıcıda saklanır ve yalnızca dev.azure.com adresine gönderilir.',
   'settings.azureTokenWhereKeychain': 'Token yalnızca bu bilgisayarda, sistemin anahtar zinciriyle şifrelenmiş olarak saklanır ve yalnızca dev.azure.com adresine gönderilir.',

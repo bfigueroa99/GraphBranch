@@ -7183,3 +7183,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1268 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 436, expansión: ítem 314 (Avance de un issue con sub-issues, Datos)
+
+### 2026-12-23 · Iteración 436 · Expansión · Datos
+
+- **Capacidad nueva: ver cuánto falta de un trabajo partido en partes** (ítem 314 de la hoja de ruta). En la salud de un repo de GitHub, hasta 8 issues abiertos con sub-issues, con cuántos llevan cerrados y una barra; al abrir una fila salen sus partes, primero las que faltan, aunque vivan en otro repo. Una consulta al abrir la salud y otra por fila. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/github.test.mjs` y dos pasos de «Hitos de GitHub en la salud» del smoke.
+- De paso, los hitos y los sub-issues ya no dicen «100 %» si falta alguno.
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: la forma de la respuesta, contra la API real de GitHub con los repos de la cuenta (ninguno tiene sub-issues); la lista, en la demo y a 320 px. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "issue progress hierarchy" → descartada: bfigueroa99/skillsf99@issue-review (revisa el texto de un issue, no su avance)
+- Guías: ninguna: reusa la barra de los hitos y las filas de la salud.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 3 MEDIUM (una fila sin cuota se cerraba en silencio; el error prometía un reintento que no llegaba; una fila abierta quedaba vieja) y 6 LOW, arreglados · verificación=—
+- Reclamo: loop/436, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1269 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 437, expansión: ítem 313 (Quién sostuvo el proyecto en toda su historia, Análisis)

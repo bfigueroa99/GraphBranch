@@ -1137,6 +1137,8 @@ GB.i18n.define('cs', {
   'constellation.csvDone': 'Uložené repozitáře ({n}): {file}',
   'constellation.opml': 'Vydání pro čtečku novinek (.opml)',
   'constellation.opmlLeft': 'Vynecháno {n}: soukromé, nenačtené nebo ze služby bez tohoto kanálu.',
+  'constellation.more': 'Načíst další repozitáře {owner}',
+  'constellation.moreDone': 'Přidané repozitáře z {owner}: {n}',
   'all.tab': 'Vše',
   'all.tabTitle': 'Zobrazit všechny sledované repozitáře najednou, bez přepínání karet',
   'all.tabLabel': 'Vše – repozitáře ({n})',

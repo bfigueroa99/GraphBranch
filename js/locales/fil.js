@@ -1127,6 +1127,8 @@ GB.i18n.define('fil', {
   'constellation.csvDone': 'Mga na-save na repository ({n}): {file}',
   'constellation.opml': 'Mga release para sa news reader (.opml)',
   'constellation.opmlLeft': 'Hindi naisama ang {n}: pribado, hindi na-load, o mula sa serbisyong walang ganitong feed.',
+  'constellation.more': 'Kumuha pa ng mga repository ng {owner}',
+  'constellation.moreDone': 'Mga repository na idinagdag mula sa {owner}: {n}',
   'all.tab': 'Lahat',
   'all.tabTitle': 'Tingnan nang sabay ang lahat ng sinusundang repository, nang hindi nagpapalit ng tab',
   'all.tabLabel': 'Lahat ng repository ({n})',

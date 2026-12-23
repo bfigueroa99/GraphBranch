@@ -1126,6 +1126,8 @@ GB.i18n.define('ca', {
   'constellation.csvDone': 'Repositoris desats ({n}): {file}',
   'constellation.opml': 'Les versions per a un lector de notícies (.opml)',
   'constellation.opmlLeft': 'N\'han quedat fora {n}: privats, sense carregar o d\'un servei sense aquest canal.',
+  'constellation.more': 'Porta més repositoris de {owner}',
+  'constellation.moreDone': 'Repositoris afegits de {owner}: {n}',
   'all.tab': 'Tots',
   'all.tabTitle': 'Mostra tots els repositoris seguits alhora, sense canviar de pestanya',
   'all.tabLabel': 'Tots els repositoris ({n})',

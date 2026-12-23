@@ -1142,6 +1142,8 @@ GB.i18n.define('uk', {
   'constellation.csvDone': 'Збережені репозиторії ({n}): {file}',
   'constellation.opml': 'Випуски для читача новин (.opml)',
   'constellation.opmlLeft': 'Не ввійшли {n}: приватні, незавантажені або із сервісу без такої стрічки.',
+  'constellation.more': 'Завантажити ще репозиторії {owner}',
+  'constellation.moreDone': 'Додано репозиторіїв із {owner}: {n}',
   'all.tab': 'Усі',
   'all.tabTitle': 'Усі відстежувані репозиторії разом, без перемикання вкладок',
   'all.tabLabel': 'Усі репозиторії ({n})',

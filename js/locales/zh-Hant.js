@@ -1126,6 +1126,8 @@ GB.i18n.define('zh-Hant', {
   'constellation.csvDone': '已儲存的儲存庫 ({n})：{file}',
   'constellation.opml': '供新聞閱讀器使用的發行版本 (.opml)',
   'constellation.opmlLeft': '未包含 {n} 個：私人、尚未載入，或所在服務沒有此訂閱來源。',
+  'constellation.more': '載入 {owner} 的更多儲存庫',
+  'constellation.moreDone': '已加入 {owner} 的儲存庫：{n}',
   'all.tab': '全部',
   'all.tabTitle': '不必切換分頁，同時查看所有已關注的儲存庫',
   'all.tabLabel': '全部儲存庫（{n}）',

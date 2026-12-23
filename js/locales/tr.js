@@ -1126,6 +1126,8 @@ GB.i18n.define('tr', {
   'constellation.csvDone': 'Kaydedilen depolar ({n}): {file}',
   'constellation.opml': 'Haber okuyucu için sürümler (.opml)',
   'constellation.opmlLeft': 'Dışarıda kalan {n}: özel, yüklenmemiş ya da bu akışı vermeyen bir hizmetten.',
+  'constellation.more': '{owner} için daha fazla depo getir',
+  'constellation.moreDone': '{owner} kaynağından eklenen depolar: {n}',
   'all.tab': 'Tümü',
   'all.tabTitle': 'Takip edilen tüm depoları sekme değiştirmeden birlikte görün',
   'all.tabLabel': 'Tümü: depolar ({n})',

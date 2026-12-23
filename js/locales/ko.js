@@ -1126,6 +1126,8 @@ GB.i18n.define('ko', {
   'constellation.csvDone': '저장한 저장소({n}): {file}',
   'constellation.opml': '뉴스 리더용 릴리스(.opml)',
   'constellation.opmlLeft': '{n}개는 빠졌습니다: 비공개이거나, 불러오지 않았거나, 이 피드가 없는 서비스입니다.',
+  'constellation.more': '{owner}의 저장소 더 불러오기',
+  'constellation.moreDone': '{owner}에서 추가된 저장소: {n}',
   'all.tab': '전체',
   'all.tabTitle': '탭을 바꾸지 않고 팔로우 중인 모든 저장소를 한 번에 보기',
   'all.tabLabel': '전체 저장소 ({n})',

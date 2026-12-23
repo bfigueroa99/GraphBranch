@@ -3477,20 +3477,30 @@
    * token, también sus privados que el token ve); dos para un usuario, que primero se prueba como
    * organización. → [{ owner, name, pushedAt, private }], hasta 100. Con `prefix` (una tarea de GitHub
    * Classroom, `org:curso/tarea-1-*`), solo los de esa lista cuyo nombre empieza así: la misma consulta.
+   * Si la respuesta dice que hay más, la lista lleva `next` (la ruta de la página siguiente, armada aquí y no con la
+   * URL de la respuesta): pasarla como `next` trae esa página con una sola consulta.
    */
-  GitHubSource.ownerRepos = async (owner, { token = '', apiUrl = '', prefix = '' } = {}) => {
+  GitHubSource.ownerRepos = async (owner, { token = '', apiUrl = '', prefix = '', next = '' } = {}) => {
     const src = new GitHubSource({ owner, name: '', token, apiUrl });
     const q = 'sort=pushed&direction=desc&per_page=100';
     const who = encodeURIComponent(owner);
-    let res = await src.api(`/orgs/${who}/repos?${q}&type=all`, { allow: [404] });
+    let path = next || `/orgs/${who}/repos?${q}&type=all`;
+    let res = await src.api(path, { allow: [404] });
     // el usuario del token: /users/{u}/repos da solo sus repos públicos, aunque haya token; /user/repos, también los privados
-    const me = res.status === 404 && token ? await viewerLogin(token, apiUrl).catch(() => '') : '';
-    if (me && me.toLowerCase() === String(owner).toLowerCase()) res = await src.api(`/user/repos?${q}&affiliation=owner`);
-    else if (res.status === 404) res = await src.api(`/users/${who}/repos?${q}&type=owner`, { allow: [404] });
+    if (res.status === 404 && !next) {
+      const me = token ? await viewerLogin(token, apiUrl).catch(() => '') : '';
+      if (me && me.toLowerCase() === String(owner).toLowerCase()) res = await src.api((path = `/user/repos?${q}&affiliation=owner`));
+      else res = await src.api((path = `/users/${who}/repos?${q}&type=owner`), { allow: [404] });
+    }
     if (res.status === 404) throw new ApiError(M('err.ownerNotFound', { owner }), { status: 404, kind: 'notfound' });
-    return (Array.isArray(res.data) ? res.data : [])
+    const list = (Array.isArray(res.data) ? res.data : [])
       .filter((r) => r && r.name && !r.fork && !r.archived && !r.disabled && U.ownerMatch({ prefix }, r.name))
       .map((r) => ({ owner: r.owner?.login || owner, name: r.name, pushedAt: r.pushed_at || null, private: !!r.private }));
+    if (/\brel="next"/.test(res.headers?.get?.('Link') || '')) {
+      const page = Number(path.match(/&page=(\d+)$/)?.[1] || 1);
+      list.next = path.replace(/&page=\d+$/, '') + `&page=${page + 1}`;
+    }
+    return list;
   };
 
   /* Quién es el dueño de cada token (`/user`): una consulta por token y servidor, que se recuerda en memoria (un fallo

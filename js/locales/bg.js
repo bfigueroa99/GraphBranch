@@ -1126,6 +1126,8 @@ GB.i18n.define('bg', {
   'constellation.csvDone': 'Запазени хранилища ({n}): {file}',
   'constellation.opml': 'Изданията за четец на новини (.opml)',
   'constellation.opmlLeft': 'Останаха извън файла {n}: частни, незаредени или от услуга без такава емисия.',
+  'constellation.more': 'Още хранилища на {owner}',
+  'constellation.moreDone': 'Добавени хранилища на {owner}: {n}',
   'all.tab': 'Всички',
   'all.tabTitle': 'Вижте всички следвани хранилища наведнъж, без да сменяте разделите',
   'all.tabLabel': 'Всички хранилища ({n})',

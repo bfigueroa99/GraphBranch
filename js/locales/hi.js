@@ -1126,6 +1126,8 @@ GB.i18n.define('hi', {
   'constellation.csvDone': 'सहेजी गई रिपॉज़िटरी ({n}): {file}',
   'constellation.opml': 'न्यूज़ रीडर के लिए रिलीज़ (.opml)',
   'constellation.opmlLeft': '{n} छूट गए: निजी, लोड नहीं हुए, या ऐसी सेवा के जिसमें यह फ़ीड नहीं है।',
+  'constellation.more': '{owner} के और रिपॉज़िटरी लाएँ',
+  'constellation.moreDone': '{owner} से जोड़े गए रिपॉज़िटरी: {n}',
   'all.tab': 'सभी',
   'all.tabTitle': 'टैब बदले बिना सभी फ़ॉलो की गई रिपॉज़िटरी एक साथ देखें',
   'all.tabLabel': 'सभी रिपॉज़िटरी ({n})',

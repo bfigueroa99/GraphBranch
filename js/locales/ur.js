@@ -1169,6 +1169,8 @@ GB.i18n.define('ur', {
   'constellation.csvDone': 'محفوظ کردہ ریپوزٹریاں ({n}): {file}',
   'constellation.opml': 'نیوز ریڈر کے لیے ریلیزز (⁦.opml⁩)',
   'constellation.opmlLeft': '{n} شامل نہیں: نجی، لوڈ نہیں ہوئے، یا ایسی سروس کے جس میں یہ فیڈ نہیں۔',
+  'constellation.more': '{owner} کی مزید ریپوزٹریز لائیں',
+  'constellation.moreDone': '{owner} سے شامل کردہ ریپوزٹریز: {n}',
   'all.tab': 'سب',
   'all.tabTitle': 'ٹیب بدلے بغیر سب فالو کی گئی ریپوزٹریز ایک ساتھ دیکھیں',
   'all.tabLabel': 'سب ریپوزٹریز ({n})',

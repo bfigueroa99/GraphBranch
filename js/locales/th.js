@@ -1127,6 +1127,8 @@ GB.i18n.define('th', {
   'constellation.csvDone': 'ที่เก็บที่บันทึกแล้ว ({n}): {file}',
   'constellation.opml': 'รีลีสสำหรับโปรแกรมอ่านข่าว (.opml)',
   'constellation.opmlLeft': 'ไม่ได้รวม {n} รายการ: เป็นส่วนตัว ยังไม่โหลด หรือมาจากบริการที่ไม่มีฟีดนี้',
+  'constellation.more': 'โหลดที่เก็บของ {owner} เพิ่ม',
+  'constellation.moreDone': 'ที่เก็บที่เพิ่มจาก {owner}: {n}',
   'all.tab': 'ทั้งหมด',
   'all.tabTitle': 'ดู repository ที่ติดตามทั้งหมดพร้อมกัน โดยไม่ต้องสลับแท็บ',
   'all.tabLabel': 'ทั้งหมด: repository ที่ติดตาม ({n})',

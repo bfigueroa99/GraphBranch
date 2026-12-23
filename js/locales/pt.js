@@ -1127,6 +1127,8 @@ GB.i18n.define('pt', {
   'constellation.csvDone': 'Repositórios salvos ({n}): {file}',
   'constellation.opml': 'Os releases para um leitor de notícias (.opml)',
   'constellation.opmlLeft': 'Ficaram de fora {n}: privados, não carregados ou de um serviço sem esse feed.',
+  'constellation.more': 'Carregar mais repositórios de {owner}',
+  'constellation.moreDone': 'Repositórios adicionados de {owner}: {n}',
   'all.tab': 'Todos',
   'all.tabTitle': 'Ver todos os repositórios seguidos de uma vez, sem trocar de aba',
   'all.tabLabel': 'Todos os repositórios ({n})',

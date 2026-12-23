@@ -1126,6 +1126,8 @@ GB.i18n.define('zh-Hans', {
   'constellation.csvDone': '已保存的仓库 ({n})：{file}',
   'constellation.opml': '供新闻阅读器使用的发布 (.opml)',
   'constellation.opmlLeft': '未包含 {n} 个：私有、未加载，或所在服务没有此订阅源。',
+  'constellation.more': '加载 {owner} 的更多仓库',
+  'constellation.moreDone': '已添加 {owner} 的仓库：{n}',
   'all.tab': '全部',
   'all.tabTitle': '无需切换标签页，同时查看所有已关注的仓库',
   'all.tabLabel': '全部仓库（{n}）',

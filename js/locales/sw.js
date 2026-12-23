@@ -1126,6 +1126,8 @@ GB.i18n.define('sw', {
   'constellation.csvDone': 'Hazina zilizohifadhiwa ({n}): {file}',
   'constellation.opml': 'Matoleo kwa kisomaji cha habari (.opml)',
   'constellation.opmlLeft': 'Zilizoachwa {n}: za faragha, hazijapakiwa au za huduma isiyo na mlisho huu.',
+  'constellation.more': 'Leta hazina zaidi za {owner}',
+  'constellation.moreDone': 'Hazina zilizoongezwa kutoka {owner}: {n}',
   'all.tab': 'Zote',
   'all.tabTitle': 'Tazama hazina zote zinazofuatiliwa kwa pamoja, bila kubadili kichupo',
   'all.tabLabel': 'Hazina zote ({n})',

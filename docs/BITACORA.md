@@ -7404,3 +7404,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1301 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 451, mantenimiento · Accesibilidad: auditoría (sin pendientes de Accesibilidad)
+
+### 2026-12-23 · Iteración 451 · Mantenimiento · Accesibilidad
+
+- **Contraste alto de Windows borraba lo que era solo un fondo de color** (WCAG 1.4.11): las barras de lenguajes, sub-issues, commits por agente y progreso, las marcas de la repetición, los puntos de estado (en vivo, CI) y las muestras de color de ramas, agentes y servicios. Las barras van ahora del color del texto y los puntos conservan el suyo, con un borde.
+- **El aviso de un logro era transparente en ese modo:** su texto se leía encima de la actividad. Ahora tiene fondo.
+- **Pruebas que fallan sin el arreglo:** un paso nuevo en «Foco de los campos de texto y colores forzados» del smoke (portada, salud y agentes).
+- **Hallazgos:** 2, arreglados.
+- QA: cada elemento sin texto de la portada, la salud, los agentes, la TV, la vista de texto y la repetición, comparado con y sin colores forzados, de día y de noche. Queda igual solo lo que adorna (un separador y el cursor del registro). Con los colores forzados que emula Chromium, no en Windows. `CHANGELOG.md`, al día. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "accessibility high contrast" → bfigueroa99/skillsf99@accessibility-review, consultada (el criterio de contraste de lo que no es texto)
+- Guías: accessibility-review (nombrar el criterio)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 452: 2 MEDIUM (otros puntos de estado y las barras de la bitácora seguían borrándose) y 2 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/451, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1301 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 452, expansión: ítem 312 (Traer el PR de un fork a tu equipo, Público)

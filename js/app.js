@@ -1966,7 +1966,11 @@
     if (initialBitacora && L.nodes.length) openBitacora();
     if (initialHealth && tab === active && L.nodes.length) openHealth();
     if (tab === active && el.health.open && $('#hl-tight') && source.healthTight?.() == null) renderHealth(); // la cuota se renovó: lo que faltaba se pide solo
-    else if (tab === active && el.health.open && healthOf?.source === source && healthOf.partial) renderHealth(); // abierto a medio cargar (?health=1): llegaron más ramas
+    else if (el.health.open && healthOf?.source === source && (healthOf.partial || news || healthOf.tips !== tipsOf(data))) {
+      // abierto a medio cargar (?health=1), con algo nuevo del repo o con una rama movida; si se está usando, espera al próximo aviso
+      if (!healthInUse()) renderHealth();
+      else healthOf.partial = true;
+    }
     if (agentsOn) scheduleAgents();
     if (initialAgents && tab === active && L.nodes.length) setAgentsView(true, { save: false });
     if (initialReplay && L.nodes.length) startUrlReplay();
@@ -3018,7 +3022,21 @@
 
   let statsWaiting = []; // lo que el último dibujo del panel ya decía que GitHub está calculando
   let healthOf = null; // de qué fuente y en qué idioma es lo que está dibujado en el panel, y si aún quedaban ramas por cargar
+  const tipsOf = (data) => [...data.branches.values()].map((b) => `${b.name}:${b.sha}`).join(' ');
   let tightTimer = 0; // hasta que se renueve la cuota, con el aviso a la vista
+  /** ¿Rehacer el panel le quitaría algo de las manos a quien lo usa? Un texto elegido o una lista desplegada. */
+  function healthInUse() {
+    const picked = getSelection();
+    if (!picked.isCollapsed && el.healthBody.contains(picked.anchorNode)) return true;
+    const at = document.activeElement;
+    if (at?.tagName !== 'SELECT' || !el.healthBody.contains(at)) return false;
+    try {
+      return at.matches(':open');
+    } catch {
+      return true; // un navegador sin :open no dice si está desplegada
+    }
+  }
+
   function renderHealth() {
     const had = healthFocusKey();
     // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
@@ -3026,9 +3044,12 @@
       el.health.open && healthOf?.source === source && healthOf.locale === i18n.locale
         ? { cmp: $('#cmp-out'), clash: $('#hl-clash-out'), prs: $('#hl-prs-out'), pull: $('#hl-forkprs-out'), issues: $('#hl-issues-out'), a: $('#cmp-a').value, b: $('#cmp-b').value, comparing: $('#cmp-go').disabled, clashing: $('#hl-clash-go').disabled }
         : null;
+    // hasta dónde se había bajado, en el panel y en cada resumen con su propio desplazamiento
+    const scrolled = kept ? [el.health, el.healthBody.parentElement, ...el.healthBody.querySelectorAll('pre[id]')].filter((n) => n.scrollTop).map((n) => [n, n.scrollTop]) : [];
     const inKept = kept && [kept.cmp, kept.clash].some((n) => n.contains(document.activeElement)) ? document.activeElement : null;
     healthOf = { source, locale: i18n.locale, partial: !!source.more };
     const data = source.view ? source.view() : source.data;
+    healthOf.tips = tipsOf(data);
     const acts = feed.items.filter((a) => a.repo === active?.key);
     const h = GB.health.compute(data, acts, Date.now(), forksByStars ? 'stars' : 'recent', { reviews: source.givesReviews?.() !== false, votes: !!source.givesVotes?.(), requestedStays: !!source.requestedStays?.() });
     const span = (ms) => GB.i18n.fmtSpan(ms);
@@ -3257,8 +3278,9 @@
     else if (news.length) el.healthLive.textContent = waiting.map((k) => t(k)).join(' '); // todos: llegan en dibujos seguidos y uno taparía al otro
     else if (statsWaiting.some((k) => !waiting.includes(k))) el.healthLive.textContent = ''; // ya no es cierto
     statsWaiting = waiting;
-    if (inKept) inKept.focus();
-    else if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus(); // la fila que ya no está: el foco queda en el panel
+    if (inKept) inKept.focus({ preventScroll: true });
+    else if (had) (el.healthBody.querySelector(had) || $('#health-close')).focus({ preventScroll: !!kept }); // la fila que ya no está: el foco queda en el panel
+    for (const [n, top] of scrolled) (n.isConnected ? n : document.getElementById(n.id) || n).scrollTop = top;
   }
 
   /** Comparar dos ramas: commits por delante y punto de separación con lo ya cargado; los archivos

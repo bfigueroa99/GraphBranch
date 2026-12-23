@@ -46,6 +46,7 @@ function load(gh) {
   );
   vm.runInContext(code('agents.js'), ctx, { filename: 'agents.js' });
   vm.runInContext(code('project.js'), ctx, { filename: 'project.js' }); // el tablero de un GitHub Project (ítem 239)
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('health.js'), ctx, { filename: 'health.js' }); // para ver lo que el panel de salud hace con lo cargado
   return ctx.GB;
@@ -4163,4 +4164,13 @@ test('healthTight: sin token y con menos de 30 consultas, la salud avisa antes d
   assert.equal(src.healthTight(now), 5);
   src.token = 'x';
   assert.equal(src.healthTight(now), null, 'con token alcanza');
+});
+
+test('github-parse.js da todo lo que github.js toma de él, sin red ni estado', () => {
+  const src = readFileSync(new URL('../js/sources/github.js', import.meta.url), 'utf8');
+  const taken = src.match(/const \{([^}]*)\} = GB\.githubParse;/)[1].split(',').map((n) => n.trim()).filter(Boolean);
+  const { GB } = connect(fakeGitHub());
+  assert.deepEqual(taken.filter((n) => GB.githubParse[n] === undefined), [], 'falta en github-parse.js');
+  assert.deepEqual(Object.keys(GB.githubParse).filter((n) => !taken.includes(n)), [], 'sobra en github-parse.js');
+  assert.doesNotMatch(readFileSync(new URL('../js/sources/github-parse.js', import.meta.url), 'utf8'), /fetch\(|this\./);
 });

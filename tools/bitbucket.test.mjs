@@ -44,6 +44,7 @@ function load(bb) {
        timeAgo: () => '', fmtNum: String, fmtDate: String, fmtDateTime: String };`,
     ctx,
   );
+  vm.runInContext(code('sources/github-parse.js'), ctx, { filename: 'sources/github-parse.js' });
   vm.runInContext(code('sources/github.js'), ctx, { filename: 'sources/github.js' });
   vm.runInContext(code('sources/bitbucket.js'), ctx, { filename: 'sources/bitbucket.js' });
   return ctx.GB;

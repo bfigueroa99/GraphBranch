@@ -6471,3 +6471,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1184 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 389, expansión: ítem 276 (Práctica: `rebase --onto`, Público)
+
+### 2026-12-23 · Iteración 389 · Expansión · Público
+
+- **Capacidad nueva: `rebase --onto` en la práctica de git** (ítem 276 de la hoja de ruta), con el ejercicio 19: mover a main una rama que salió de otra, solo con sus commits. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/gitsim.test.mjs`, «rebase --onto (ítem 276)…» y «rebase (ítem 276): lo que quedó a medias…», contra git 2.43, y el paso del ejercicio en el smoke.
+- README: la práctica, Pruebas y Límites (no detecta un commit con el mismo cambio que otro de la base).
+- QA: el ejercicio resuelto en la app; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git rebase practice" → descartadas: bfigueroa99/skillsf99@git-workflow y bfigueroa99/skillsf99@git-workflow-and-versioning (cómo trabajar con ramas, no un simulador)
+- Guías: ninguna: sigue a los otros comandos de la práctica.
+- OMC: plan=— · revisión=sí, junto con la del ítem 275 (cuenta en la 388), de un revisor en subagente en los dos ejes · verificación=—
+- Reclamo: loop/389, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1186 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 390, expansión: ítem 277 (Cuánto falla el CI, Análisis)

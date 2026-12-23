@@ -1309,6 +1309,7 @@ GB.i18n.define('nl', {
   'tip.sigNone': 'Niet ondertekend',
   'tip.sigBad': 'Niet-geverifieerde handtekening ({reason})',
   'pr.size': 'Grootte: {size}',
+  'pr.closes': 'Sluit: {list}',
   'pr.queue': 'In de merge-wachtrij: positie {pos}',
   'pr.queueState.QUEUED': 'in de wachtrij',
   'pr.queueState.AWAITING_CHECKS': 'wacht op checks',

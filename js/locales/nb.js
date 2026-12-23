@@ -1308,6 +1308,7 @@ GB.i18n.define('nb', {
   'tip.sigNone': 'Ikke signert',
   'tip.sigBad': 'Uverifisert signatur ({reason})',
   'pr.size': 'Størrelse: {size}',
+  'pr.closes': 'Lukker: {list}',
   'pr.queue': 'I merge-køen: plass {pos}',
   'pr.queueState.QUEUED': 'i kø',
   'pr.queueState.AWAITING_CHECKS': 'venter på sjekker',

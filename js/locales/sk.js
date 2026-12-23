@@ -1319,6 +1319,7 @@ GB.i18n.define('sk', {
   'tip.sigNone': 'Bez podpisu',
   'tip.sigBad': 'Neoverený podpis ({reason})',
   'pr.size': 'Veľkosť: {size}',
+  'pr.closes': 'Uzavrie: {list}',
   'pr.queue': 'V rade na zlúčenie: pozícia {pos}',
   'pr.queueState.QUEUED': 'v rade',
   'pr.queueState.AWAITING_CHECKS': 'čaká na kontroly',

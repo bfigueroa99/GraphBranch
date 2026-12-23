@@ -1308,6 +1308,7 @@ GB.i18n.define('bn', {
   'tip.sigNone': 'স্বাক্ষর নেই',
   'tip.sigBad': 'যাচাই না করা স্বাক্ষর ({reason})',
   'pr.size': 'আকার: {size}',
+  'pr.closes': 'বন্ধ করে: {list}',
   'pr.queue': 'মার্জ কিউতে: অবস্থান {pos}',
   'pr.queueState.QUEUED': 'অপেক্ষমাণ',
   'pr.queueState.AWAITING_CHECKS': 'চেকের অপেক্ষায়',

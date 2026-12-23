@@ -2012,11 +2012,15 @@ if (seccion('Escritorio (1280×800)'))
       n: document.querySelectorAll('.tip-prbody .pv-list li').length,
       focus: document.activeElement?.className,
       size: document.querySelector('#graph .tip .tip-prsize')?.textContent || '', // ítem 254: el tamaño del PR, en la ficha
+      num: Number(document.querySelector('#graph .tip').textContent.match(/PR #(\d+)(?: \([^)]*\))? → /)?.[1] || 0),
+      closes: document.querySelector('#graph .tip .tip-closes')?.textContent || '', // ítem 283: qué issues cierra
       viewSize: document.querySelector('.tip-prbody .pv-size')?.textContent || '', // su vista no lo repite
     }));
     if (r.expanded !== 'true' || !r.body.trim() || !r.n || r.focus !== 'tip-prview') throw new Error('vista del PR rota: ' + JSON.stringify(r));
     const sized = /^(Size|Tamaño): \u2066\+\d+ −\d+\u2069 · \d+ (file|files|archivo|archivos)$/; // «+N −M» aislado de izquierda a derecha
     if (!sized.test(r.size) || r.viewSize) throw new Error(`el tamaño del PR (ítem 254): ficha «${r.size}», y la vista no lo repite: «${r.viewSize}»`);
+    // en la demo, uno de cada tres PRs no cierra ninguno (demoCloses)
+    if (r.num % 3 ? !/^(Closes|Cierra): #\d+ \S.*/.test(r.closes) : r.closes) throw new Error(`los issues que cierra el PR (ítem 283): «${r.closes}» en el #${r.num}`);
     if (/undefined|NaN|prview\./.test(r.body)) throw new Error('texto sin resolver: ' + r.body);
     await page.keyboard.press('Enter');
     const hidden = await page.$eval('.tip-prbody', (b) => b.hidden);
@@ -8856,6 +8860,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
         isCrossRepository: false, createdAt: new Date(Date.now() - 3600e3).toISOString(), author: { login: 'bea', avatarUrl: null }, reviewRequests: { nodes: [] }, assignees: { nodes: [] },
         commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] },
         ...(query.includes('mergeQueueEntry') ? { mergeQueueEntry: p.entry } : {}),
+        ...(query.includes('closingIssuesReferences') && p.number === 7 ? { closingIssuesReferences: { totalCount: 5, nodes: [{ number: 12, title: '<img src=x onerror="document.body.dataset.pwned=1">', state: 'OPEN', repository: { nameWithOwner: full } }, { number: 3, title: 'Otra', state: 'OPEN', repository: { nameWithOwner: 'o/a' } }] } } : {}),
         ...(query.includes(' mergeable ') ? { mergeable: p.mergeable || 'MERGEABLE' } : {}),
       }));
       Object.assign(repository, {
@@ -8898,7 +8903,11 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     const cola = await tipOf('feat/cola');
     if (!/^En la cola de fusión: puesto 2 · esperando los checks · se fusionaría en unos (19|20) min$/.test(cola.queue || '')) throw new Error(`la ficha del PR en la cola dice ${JSON.stringify(cola)}`);
     if (!/PR #7/.test(cola.extra)) throw new Error(`la ficha no es la del PR #7: ${cola.extra}`);
+    // qué issues cierra (ítem 283): el título lo escribe cualquiera y va como texto; el enlace se arma con el repo
+    const cierra = await page.$eval('#graph .tip .tip-closes', (e) => ({ text: e.textContent, img: !!e.querySelector('img'), href: [...e.querySelectorAll('a')].map((a) => a.getAttribute('href')).join(' ') }));
+    if (!cierra.text.startsWith('Cierra: #12 <img src=x') || !cierra.text.endsWith(' · o/a#3 Otra · +3') || cierra.img || cierra.href !== 'https://github.com/o/q/issues/12 https://github.com/o/a/issues/3') throw new Error(`los issues que cierra el PR: ${JSON.stringify(cierra)}`);
     const fuera = await tipOf('feat/fuera');
+    if (await page.$('#graph .tip .tip-closes')) throw new Error('un PR que no cierra issues dice que cierra');
     if (fuera.queue !== null || !/PR #8/.test(fuera.extra)) throw new Error(`la ficha del PR fuera de la cola dice ${JSON.stringify(fuera)}`);
     // el que choca con su base lo dice en su ficha (ítem 268), y el otro no
     if (cola.conflict !== null || fuera.conflict !== 'Choca con main: hay que resolver los conflictos antes de fusionar') throw new Error(`los conflictos en la ficha: ${JSON.stringify([cola.conflict, fuera.conflict])}`);
@@ -8951,7 +8960,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     const chip = await page.waitForSelector('#all-prs .ap-row[data-number="7"] .ap-queue', { timeout: T(20000) });
     const row = await page.$eval('#all-prs .ap-row[data-number="7"]', (b) => ({ label: b.getAttribute('aria-label'), group: b.closest('.ap-group').dataset.group }));
     if ((await chip.textContent()) !== 'En la cola de fusión: puesto 2 · esperando los checks') throw new Error(`la marca dice ${await chip.textContent()}`);
-    if (!row.label.endsWith('. En la cola de fusión: puesto 2 · esperando los checks') || row.group !== 'approved') throw new Error(`la fila: ${JSON.stringify(row)}`);
+    if (!row.label.replace(/[\u2066\u2069]/g, '').endsWith('. En la cola de fusión: puesto 2 · esperando los checks. Cierra: #12, o/a#3, +3') || row.group !== 'approved') throw new Error(`la fila: ${JSON.stringify(row)}`);
     if (await page.$('#all-prs .ap-row[data-number="8"] .ap-queue')) throw new Error('el PR fuera de la cola lleva la marca');
     // el que choca con su base va en su grupo, aunque esté aprobado (ítem 268)
     const choca = await page.$eval('#all-prs .ap-row[data-number="8"]', (b) => [b.closest('.ap-group').dataset.group, b.closest('.ap-group').querySelector('.ap-gname').textContent]).catch(() => null);

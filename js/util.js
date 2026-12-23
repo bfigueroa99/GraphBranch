@@ -31,6 +31,14 @@ window.GB = window.GB || {};
   U.fmtDate = (ms) => GB.i18n.fmtDate(ms);
   U.fmtDateTime = (ms) => GB.i18n.fmtDateTime(ms);
   U.fmtNum = (n) => GB.i18n.fmtNum(n);
+  /** Los issues que cierra un PR al fusionarse (ítem 283), listos para mostrar: `{ list: [{ ref, title, url }], more }`, o null sin
+      ninguno. `ref` es «#12», o «otro/repo#12» si es de otro. Vienen de afuera: se validan aquí. */
+  U.prCloses = (closes) => {
+    const list = (Array.isArray(closes?.list) ? closes.list : []).filter((i) => Number.isInteger(i?.number) && i.number > 0).map((i) => ({ ref: `${i.repo || ''}#${i.number}`, title: String(i.title || ''), url: i.url || null }));
+    return list.length ? { list, more: Math.max(0, (Number.isInteger(closes.total) ? closes.total : 0) - list.length) } : null;
+  };
+  /** En una línea: «#12, otro/repo#7, +2», aislado de izquierda a derecha. */
+  U.prClosesText = (c) => `\u2066${[...c.list.map((i) => i.ref), ...(c.more ? [`+${U.fmtNum(c.more)}`] : [])].join(', ')}\u2069`;
   /** El tamaño de un PR (ítem 254): { add, del, files } si los tres son enteros de 0 en adelante, o null (otra forja, un
       dato roto). Viene de afuera: se valida aquí y se muestra con U.prSizeText. */
   U.prSize = (add, del, files) => ([add, del, files].every((v) => Number.isInteger(v) && v >= 0) ? { add, del, files } : null);

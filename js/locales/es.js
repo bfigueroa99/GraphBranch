@@ -1308,6 +1308,7 @@ GB.i18n.define('es', {
   'tip.sigNone': 'Sin firma',
   'tip.sigBad': 'Firma sin verificar ({reason})',
   'pr.size': 'Tamaño: {size}',
+  'pr.closes': 'Cierra: {list}',
   'pr.queue': 'En la cola de fusión: puesto {pos}',
   'pr.queueState.QUEUED': 'en espera',
   'pr.queueState.AWAITING_CHECKS': 'esperando los checks',

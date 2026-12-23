@@ -1308,6 +1308,7 @@ GB.i18n.define('id', {
   'tip.sigNone': 'Tidak ditandatangani',
   'tip.sigBad': 'Tanda tangan belum terverifikasi ({reason})',
   'pr.size': 'Ukuran: {size}',
+  'pr.closes': 'Menutup: {list}',
   'pr.queue': 'Di antrean merge: posisi {pos}',
   'pr.queueState.QUEUED': 'dalam antrean',
   'pr.queueState.AWAITING_CHECKS': 'menunggu pemeriksaan',

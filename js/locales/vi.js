@@ -1308,6 +1308,7 @@ GB.i18n.define('vi', {
   'tip.sigNone': 'Không có chữ ký',
   'tip.sigBad': 'Chữ ký chưa xác minh ({reason})',
   'pr.size': 'Kích thước: {size}',
+  'pr.closes': 'Đóng: {list}',
   'pr.queue': 'Trong hàng đợi merge: vị trí {pos}',
   'pr.queueState.QUEUED': 'đang xếp hàng',
   'pr.queueState.AWAITING_CHECKS': 'đang chờ kiểm tra',

@@ -1309,6 +1309,7 @@ GB.i18n.define('it', {
   'tip.sigNone': 'Non firmato',
   'tip.sigBad': 'Firma non verificata ({reason})',
   'pr.size': 'Dimensione: {size}',
+  'pr.closes': 'Chiude: {list}',
   'pr.queue': 'Nella coda di unione: posizione {pos}',
   'pr.queueState.QUEUED': 'in coda',
   'pr.queueState.AWAITING_CHECKS': 'in attesa dei controlli',

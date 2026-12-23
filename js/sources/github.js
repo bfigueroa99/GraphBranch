@@ -76,6 +76,13 @@
   /** La cola de fusión (ítem 231): lo que pide la consulta de PRs de siempre de cada uno (`PullRequest.mergeQueueEntry`,
       null si no está en la cola de su base), y los estados que da GitHub (`MergeQueueEntryState`). */
   const GQL_QUEUE = 'mergeQueueEntry { position state estimatedTimeToMerge }';
+  // los issues que cierra cada PR (ítem 283): una conexión por PR, que cuesta cuota; va en la consulta de PRs, pero no en cada ciclo
+  const CLOSES_PAGE = 3;
+  const CLOSES_EVERY = 60000;
+  const CLOSES_TITLE = 120;
+  const GQL_CLOSES = `closingIssuesReferences(first: ${CLOSES_PAGE}) { totalCount nodes { number title state repository { nameWithOwner } } }`;
+  // lo que un GitHub Enterprise viejo puede no tener en su esquema: si rechaza la consulta por uno, se repite sin él
+  const GQL_OPTIONAL = ['mergeQueueEntry', 'closingIssuesReferences'];
   const QUEUE_STATES = ['QUEUED', 'AWAITING_CHECKS', 'MERGEABLE', 'UNMERGEABLE', 'LOCKED'];
   /** La entrada de un PR en la cola en una sola forma: `{ position, state, eta }`, con su lugar tal como lo da GitHub (un
       entero desde 0; su documentación no dice desde cuál cuenta), su estado solo si es uno de los de GitHub (si no, null) y
@@ -245,6 +252,17 @@
       .slice(0, STARTERS_PAGE)
       .map((i) => ({ number: i.number, title: short(i.title.replace(/\s+/g, ' ').trim()), created: Date.parse(i.created_at) || null }));
     return { state: 'ok', list, more: body.length >= STARTERS_PAGE };
+  };
+  /** Los issues que cierra un PR (ítem 283): `{ list: [{ number, title, repo, url }], total }`, o null sin ninguno. `repo` solo si es
+      de otro; el enlace se arma con sus partes. */
+  const closesOf = (conn, home, web) => {
+    const list = (Array.isArray(conn?.nodes) ? conn.nodes : [])
+      .filter((i) => Number.isInteger(i?.number) && i.number > 0 && i.state !== 'CLOSED' && /^[\w-]+\/[\w.-]+$/.test(i.repository?.nameWithOwner || ''))
+      .map((i) => {
+        const repo = i.repository.nameWithOwner;
+        return { number: i.number, title: U.truncate(String(i.title || '').replace(/\s+/g, ' ').trim(), CLOSES_TITLE), repo: repo.toLowerCase() === home.toLowerCase() ? '' : repo, url: `${web}/${repo}/issues/${i.number}` };
+      });
+    return list.length ? { list, total: Number.isInteger(conn.totalCount) ? conn.totalCount : list.length } : null;
   };
   /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files }] }`,
       solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente. */
@@ -442,6 +460,7 @@
       this.kids = null; // commit -> hijos, para saber qué ramas contienen un commit (se rehace al cambiar los commits)
       this.etags = new Map();
       this.lastPoll = {};
+      this.missing = new Set(); // los campos de GQL_OPTIONAL que este servidor no conoce
       this.healthAsks = new Map(); // las consultas en curso que pidió el panel de salud, por lo que llenan
       this.eventsInterval = 60;
       this.rate = null;
@@ -1808,6 +1827,8 @@
       const listing = this.listing;
       const first = names.slice(0, PAGE);
       // con la entrada de cada PR en la cola de fusión (ítem 231), salvo en un GitHub Enterprise cuyo esquema no la tiene
+      const closes = !(Date.now() - (this.lastPoll.closes || 0) < CLOSES_EVERY);
+      if (closes) this.lastPoll.closes = Date.now(); // también si falla: el ciclo siguiente va sin ellos
       const query = () => `query($owner: String!, $name: String!${listing ? ', $q: String, $after: String' : ''}) {
         rateLimit { cost remaining limit resetAt }
         repository(owner: $owner, name: $name) {
@@ -1816,26 +1837,24 @@
           ${listing ? `page: ${this.refsPage()}` : ''}
           pullRequests(states: OPEN, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
             totalCount
-            nodes { number title isDraft reviewDecision mergeable url additions deletions changedFiles headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.noQueue ? '' : ' ' + GQL_QUEUE} }
+            nodes { number title isDraft reviewDecision mergeable url additions deletions changedFiles headRefName baseRefName isCrossRepository createdAt author { login avatarUrl } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } assignees(first: 10) { nodes { login } } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }${this.missing.has('mergeQueueEntry') ? '' : ' ' + GQL_QUEUE}${closes && !this.missing.has('closingIssuesReferences') ? ' ' + GQL_CLOSES : ''} }
           }
           ${aliases(first)}
         }
       }`;
       const vars = listing ? { q: this.filter || null, after: listing.after } : {};
       let data;
-      try {
-        data = await this.gql(query(), vars);
-      } catch (err) {
-        // un GitHub Enterprise viejo no conoce el campo y rechaza la consulta entera: se repite sin él, una vez por fuente
-        if (err.kind === 'graphql' && !this.noQueue && /\bmergeQueueEntry\b/.test(err.detail || '')) {
-          this.noQueue = true;
-          data = await this.gql(query(), vars).catch((e) => {
-            if (listing?.after && e.kind === 'graphql') this.listing = null;
-            throw e;
-          });
-        } else {
-          if (listing?.after && err.kind === 'graphql') this.listing = null; // un cursor vencido no traba el ciclo: se vuelve a listar
-          throw err;
+      while (!data) {
+        try {
+          data = (await this.gql(query(), vars)) || {};
+        } catch (err) {
+          // un GitHub Enterprise viejo no conoce un campo y rechaza la consulta entera: se repite sin él, una vez por campo y fuente
+          const field = err.kind === 'graphql' && GQL_OPTIONAL.find((f) => !this.missing.has(f) && new RegExp(`\\b${f}\\b`).test(err.detail || ''));
+          if (!field) {
+            if (listing?.after && err.kind === 'graphql') this.listing = null; // un cursor vencido no traba el ciclo: se vuelve a listar
+            throw err;
+          }
+          this.missing.add(field);
         }
       }
       const repo = data?.repository;
@@ -1958,6 +1977,7 @@
         queue: queueOf(p.mergeQueueEntry, at), // su lugar en la cola de fusión, o null fuera de ella (ítem 231)
         // ¿choca con su base (ítem 268)? Mientras GitHub lo calcula (UNKNOWN: tras cada push a la base), vale lo último que dijo, si la base es la misma
         conflict: p.mergeable === 'CONFLICTING' || (p.mergeable !== 'MERGEABLE' && !!was(p)?.conflict && was(p).base === p.baseRefName),
+        closes: closes ? closesOf(p.closingIssuesReferences, `${this.owner}/${this.name}`, this.ep.web) : was(p)?.closes || null, // qué issues cierra (ítem 283); entre consultas vale lo último que dijo
         size: U.prSize(p.additions, p.deletions, p.changedFiles), // líneas sumadas y quitadas, y archivos (ítem 254)
       }));
       await this.applyPulls(acts, quiet, pulls, prs.totalCount);

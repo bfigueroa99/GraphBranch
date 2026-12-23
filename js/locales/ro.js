@@ -1316,6 +1316,7 @@ GB.i18n.define('ro', {
   'tip.sigNone': 'Nesemnat',
   'tip.sigBad': 'Semnătură neverificată ({reason})',
   'pr.size': 'Dimensiune: {size}',
+  'pr.closes': 'Închide: {list}',
   'pr.queue': 'În coada de îmbinare: poziția {pos}',
   'pr.queueState.QUEUED': 'în coadă',
   'pr.queueState.AWAITING_CHECKS': 'așteaptă verificările',

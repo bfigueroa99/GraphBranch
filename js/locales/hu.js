@@ -1308,6 +1308,7 @@ GB.i18n.define('hu', {
   'tip.sigNone': 'Nincs aláírva',
   'tip.sigBad': 'Nem ellenőrzött aláírás ({reason})',
   'pr.size': 'Méret: {size}',
+  'pr.closes': 'Lezárja: {list}',
   'pr.queue': 'A beolvasztási sorban: {pos}. hely',
   'pr.queueState.QUEUED': 'sorban áll',
   'pr.queueState.AWAITING_CHECKS': 'az ellenőrzésekre vár',

@@ -694,6 +694,7 @@ GB.i18n.define('hi', {
   'health.unreleasedOldest': 'सबसे पुराना: {ago}',
   'health.unreleasedNone': 'कुछ नहीं: {tag} के बाद {branch} पर कोई नया कमिट नहीं',
   'health.unreleasedPartial': 'लोड हुए इतिहास से गिना गया: हो सकता है सटीक न हो।',
+  'health.unreleasedNext': 'कमिट के हिसाब से अगला संस्करण: {tag} ({list})',
   'health.fileLicense': 'लाइसेंस',
   'health.fileContributing': 'योगदान मार्गदर्शिका',
   'health.fileConduct': 'आचार संहिता',

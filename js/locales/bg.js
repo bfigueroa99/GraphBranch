@@ -694,6 +694,7 @@ GB.i18n.define('bg', {
   'health.unreleasedOldest': 'Най-старият: {ago}',
   'health.unreleasedNone': 'Нищо: {branch} няма нови commits след {tag}',
   'health.unreleasedPartial': 'По заредената история: може да не е точно.',
+  'health.unreleasedNext': 'Следваща версия според commit-ите: {tag} ({list})',
   'health.fileLicense': 'лиценз',
   'health.fileContributing': 'ръководство за принос',
   'health.fileConduct': 'кодекс за поведение',

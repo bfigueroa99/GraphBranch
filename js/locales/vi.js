@@ -694,6 +694,7 @@ GB.i18n.define('vi', {
   'health.unreleasedOldest': 'Cũ nhất: {ago}',
   'health.unreleasedNone': 'Không có gì: {branch} không có commit mới kể từ {tag}',
   'health.unreleasedPartial': 'Đếm từ lịch sử đã tải: có thể không chính xác.',
+  'health.unreleasedNext': 'Phiên bản tiếp theo dựa trên commit: {tag} ({list})',
   'health.fileLicense': 'giấy phép',
   'health.fileContributing': 'hướng dẫn đóng góp',
   'health.fileConduct': 'quy tắc ứng xử',

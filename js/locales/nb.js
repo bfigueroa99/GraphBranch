@@ -694,6 +694,7 @@ GB.i18n.define('nb', {
   'health.unreleasedOldest': 'Den eldste: {ago}',
   'health.unreleasedNone': 'Ingenting: {branch} har ingen nye commits siden {tag}',
   'health.unreleasedPartial': 'Talt fra den innlastede historikken: tallet er kanskje ikke nøyaktig.',
+  'health.unreleasedNext': 'Neste versjon ut fra commitene: {tag} ({list})',
   'health.fileLicense': 'lisens',
   'health.fileContributing': 'bidragsveiledning',
   'health.fileConduct': 'etiske retningslinjer',

@@ -710,6 +710,7 @@ GB.i18n.define('ru', {
   'health.unreleasedOldest': 'Самый старый: {ago}',
   'health.unreleasedNone': 'Ничего: в {branch} нет новых коммитов после {tag}',
   'health.unreleasedPartial': 'Подсчитано по загруженной истории: может быть неточно.',
+  'health.unreleasedNext': 'Следующая версия по коммитам: {tag} ({list})',
   'health.fileLicense': 'лицензия',
   'health.fileContributing': 'руководство для участников',
   'health.fileConduct': 'кодекс поведения',

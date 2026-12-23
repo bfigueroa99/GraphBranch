@@ -694,6 +694,7 @@ GB.i18n.define('ko', {
   'health.unreleasedOldest': '가장 오래된 것: {ago}',
   'health.unreleasedNone': '없음: {tag} 이후 {branch}에 새 커밋이 없습니다',
   'health.unreleasedPartial': '불러온 기록으로 센 값이라 정확하지 않을 수 있습니다.',
+  'health.unreleasedNext': '커밋 기준 다음 버전: {tag} ({list})',
   'health.fileLicense': '라이선스',
   'health.fileContributing': '기여 가이드',
   'health.fileConduct': '행동 강령',

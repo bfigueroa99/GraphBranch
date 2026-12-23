@@ -737,6 +737,7 @@ GB.i18n.define('ur', {
   'health.unreleasedOldest': 'سب سے پرانا: {ago}',
   'health.unreleasedNone': 'کچھ نہیں: {tag} کے بعد {branch} پر کوئی نیا کمٹ نہیں',
   'health.unreleasedPartial': 'لوڈ شدہ تاریخ سے گنا گیا: ہو سکتا ہے درست نہ ہو۔',
+  'health.unreleasedNext': 'کمٹس کے مطابق اگلا ورژن: {tag} ({list})',
   'health.fileLicense': 'لائسنس',
   'health.fileContributing': 'تعاون کی گائیڈ',
   'health.fileConduct': 'ضابطۂ اخلاق',

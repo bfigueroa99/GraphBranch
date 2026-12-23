@@ -702,6 +702,7 @@ GB.i18n.define('ro', {
   'health.unreleasedOldest': 'Cel mai vechi: {ago}',
   'health.unreleasedNone': 'Nimic: {branch} nu are commituri noi de la {tag}',
   'health.unreleasedPartial': 'Numărat din istoricul încărcat: s-ar putea să nu fie exact.',
+  'health.unreleasedNext': 'Versiunea următoare, după commituri: {tag} ({list})',
   'health.fileLicense': 'licență',
   'health.fileContributing': 'ghid de contribuție',
   'health.fileConduct': 'cod de conduită',

@@ -694,6 +694,7 @@ GB.i18n.define('ms', {
   'health.unreleasedOldest': 'Yang paling lama: {ago}',
   'health.unreleasedNone': 'Tiada: {branch} tiada commit baharu sejak {tag}',
   'health.unreleasedPartial': 'Dikira daripada sejarah yang dimuatkan: mungkin tidak tepat.',
+  'health.unreleasedNext': 'Versi seterusnya mengikut commit: {tag} ({list})',
   'health.fileLicense': 'lesen',
   'health.fileContributing': 'panduan menyumbang',
   'health.fileConduct': 'kod tatalaku',

@@ -751,6 +751,7 @@ GB.i18n.define('he', {
   'health.unreleasedOldest': 'הישן ביותר: {ago}',
   'health.unreleasedNone': 'כלום: אין ב־{branch} קומיטים חדשים מאז {tag}',
   'health.unreleasedPartial': 'נספר לפי ההיסטוריה שנטענה: ייתכן שאינו מדויק.',
+  'health.unreleasedNext': 'הגרסה הבאה לפי ה-commits: {tag} ({list})',
   'health.fileLicense': 'רישיון',
   'health.fileContributing': 'מדריך לתרומה',
   'health.fileConduct': 'קוד התנהגות',

@@ -694,6 +694,7 @@ GB.i18n.define('hu', {
   'health.unreleasedOldest': 'A legrégebbi: {ago}',
   'health.unreleasedNone': 'Semmi: a(z) {branch} ágon nincs új commit a(z) {tag} óta',
   'health.unreleasedPartial': 'A betöltött előzmények alapján: lehet, hogy nem pontos.',
+  'health.unreleasedNext': 'Következő verzió a commitok alapján: {tag} ({list})',
   'health.fileLicense': 'licenc',
   'health.fileContributing': 'közreműködési útmutató',
   'health.fileConduct': 'magatartási kódex',

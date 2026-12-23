@@ -694,6 +694,7 @@ GB.i18n.define('tr', {
   'health.unreleasedOldest': 'En eskisi: {ago}',
   'health.unreleasedNone': 'Yok: {tag} sonrası {branch} dalında yeni commit yok',
   'health.unreleasedPartial': 'Yüklenen geçmişten sayıldı: tam doğru olmayabilir.',
+  'health.unreleasedNext': 'Commit\'lere göre sonraki sürüm: {tag} ({list})',
   'health.fileLicense': 'lisans',
   'health.fileContributing': 'katkı rehberi',
   'health.fileConduct': 'davranış kuralları',

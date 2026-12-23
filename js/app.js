@@ -2768,6 +2768,13 @@
     return `<div id="hl-merged">${healthList('merged', title, m, (r) => [r.name, span(r.idle)]).replace(/<\/section>$/, () => `${cmd}${left}</section>`)}</div>`;
   }
 
+  /** La versión que sigue (ítem 319), con cuántos commits de cada tipo la piden. Los tipos van como los escribe la convención. */
+  function nextLine(n) {
+    if (!n) return '';
+    const list = [['BREAKING CHANGE', n.breaking], ['feat', n.feat], ['fix', n.fix]].filter(([, k]) => k).map(([type, k]) => `${type}: ${U.fmtNum(k)}`);
+    return t('health.unreleasedNext', { tag: `\u2068${n.tag}\u2069`, list: `\u2068${list.join(' · ')}\u2069` });
+  }
+
   /** Lo que falta publicar (ítem 284): los commits de la rama por defecto desde su último tag. Sin un tag cargado, no sale. */
   function unreleasedHtml(u) {
     if (!u) return '';
@@ -2775,7 +2782,7 @@
     const iso = (s) => `\u2068${s}\u2069`; // un nombre de rama o de tag, aislado: en árabe no desordena la frase
     const names = { branch: iso(u.branch), tag: iso(u.tag.name) };
     const lines = u.commits
-      ? [t('health.unreleasedLine', { ...names, commits: t('galaxy.commits', { n: u.commits }), ago: U.timeAgo(u.tag.time, now) }), u.oldest ? t('health.unreleasedOldest', { ago: U.timeAgo(u.oldest, now) }) : '', u.partial ? t('health.unreleasedPartial') : '']
+      ? [t('health.unreleasedLine', { ...names, commits: t('galaxy.commits', { n: u.commits }), ago: U.timeAgo(u.tag.time, now) }), u.oldest ? t('health.unreleasedOldest', { ago: U.timeAgo(u.oldest, now) }) : '', nextLine(u.next), u.partial ? t('health.unreleasedPartial') : '']
       : [t('health.unreleasedNone', names)];
     return `<section class="hl-sec" id="hl-unreleased"><h3>${U.esc(t('health.unreleased'))}</h3>${lines.filter(Boolean).map((l) => `<p class="hl-line">${U.esc(l)}</p>`).join('')}</section>`;
   }

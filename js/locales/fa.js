@@ -737,6 +737,7 @@ GB.i18n.define('fa', {
   'health.unreleasedOldest': 'قدیمی‌ترین: {ago}',
   'health.unreleasedNone': 'هیچ: {branch} از زمان {tag} کامیت تازه‌ای ندارد',
   'health.unreleasedPartial': 'شمارش بر پایهٔ تاریخچهٔ بارشده: شاید دقیق نباشد.',
+  'health.unreleasedNext': 'نسخهٔ بعدی بر اساس کامیت‌ها: {tag} ({list})',
   'health.fileLicense': 'مجوز',
   'health.fileContributing': 'راهنمای مشارکت',
   'health.fileConduct': 'آیین‌نامهٔ رفتاری',

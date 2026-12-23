@@ -694,6 +694,7 @@ GB.i18n.define('sw', {
   'health.unreleasedOldest': 'Ya zamani zaidi: {ago}',
   'health.unreleasedNone': 'Hakuna: {branch} haina commit mpya tangu {tag}',
   'health.unreleasedPartial': 'Imehesabiwa kwa historia iliyopakiwa: huenda si sahihi kabisa.',
+  'health.unreleasedNext': 'Toleo linalofuata kulingana na commit: {tag} ({list})',
   'health.fileLicense': 'leseni',
   'health.fileContributing': 'mwongozo wa kuchangia',
   'health.fileConduct': 'kanuni za maadili',

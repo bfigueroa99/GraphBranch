@@ -694,6 +694,7 @@ GB.i18n.define('ca', {
   'health.unreleasedOldest': 'El més antic: {ago}',
   'health.unreleasedNone': 'Res: {branch} no té commits nous des de {tag}',
   'health.unreleasedPartial': 'Comptat amb la història carregada: pot no ser exacte.',
+  'health.unreleasedNext': 'Versió següent segons els commits: {tag} ({list})',
   'health.fileLicense': 'llicència',
   'health.fileContributing': 'guia per contribuir',
   'health.fileConduct': 'codi de conducta',

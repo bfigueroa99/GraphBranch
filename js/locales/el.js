@@ -694,6 +694,7 @@ GB.i18n.define('el', {
   'health.unreleasedOldest': 'Το παλαιότερο: {ago}',
   'health.unreleasedNone': 'Τίποτα: το {branch} δεν έχει νέα commits από το {tag}',
   'health.unreleasedPartial': 'Μέτρηση από το φορτωμένο ιστορικό: μπορεί να μην είναι ακριβής.',
+  'health.unreleasedNext': 'Επόμενη έκδοση σύμφωνα με τα commits: {tag} ({list})',
   'health.fileLicense': 'άδεια χρήσης',
   'health.fileContributing': 'οδηγός συνεισφοράς',
   'health.fileConduct': 'κώδικας δεοντολογίας',

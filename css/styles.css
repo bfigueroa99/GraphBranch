@@ -7764,6 +7764,10 @@ html.tv .agk-btn {
   display: none;
 }
 /* el código QR (js/qr.js): oscuro sobre blanco también en el tema oscuro, que muchos lectores no leen uno invertido */
+.qr-share {
+  justify-self: start;
+  margin-top: 8px;
+}
 .qr-name {
   margin: 0;
   font-weight: 600;

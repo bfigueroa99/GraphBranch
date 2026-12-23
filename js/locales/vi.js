@@ -1293,6 +1293,8 @@ GB.i18n.define('vi', {
   'qr.title': 'Mã QR của kho này',
   'qr.help': 'Hướng camera điện thoại vào mã để mở kho này trong GraphBranch. Mã được vẽ trên thiết bị này. Nếu kho là riêng tư, người mở cần có quyền truy cập của riêng mình.',
   'qr.url': 'Địa chỉ',
+  'qr.share': 'Chia sẻ…',
+  'qr.shareFail': 'Không chia sẻ được. Hãy sao chép địa chỉ.',
   'loopPrompt.title': 'Prompt cho vòng lặp tự chủ',
   'loopPrompt.btnTitle': 'Sao chép một prompt để Claude Code tự phát triển dự án này',
   'loopPrompt.help': 'Dán nó vào một Routine của Claude Code (mỗi lần chạy một lượt, cách vài giờ một lần) hoặc vào một phiên. Lần chạy đầu tiên sẽ thiết lập vòng lặp trong repo (LOOP.md), các lần sau sẽ làm theo và cải thiện nó, giống như vòng lặp của Brunell_Node. Dùng được cho mọi dự án.',

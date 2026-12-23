@@ -1294,6 +1294,8 @@ GB.i18n.define('fil', {
   'qr.title': 'QR code ng repositoryong ito',
   'qr.help': 'Itutok ang camera ng telepono sa code para buksan ang repositoryong ito sa GraphBranch. Sa device na ito iginuguhit ang code. Kung pribado ang repository, kailangan ng magbubukas ng sarili niyang access.',
   'qr.url': 'Address',
+  'qr.share': 'Ibahagi…',
+  'qr.shareFail': 'Hindi naibahagi. Kopyahin na lang ang address.',
   'loopPrompt.title': 'Prompt para sa autonomous na loop',
   'loopPrompt.btnTitle': 'Kopyahin ang isang prompt para kusang i-develop ng Claude Code ang proyektong ito',
   'loopPrompt.help': 'I-paste ito sa isang Routine ng Claude Code (isang iteration bawat run, kada ilang oras) o sa isang session. Inihahanda ng unang run ang loop sa repository (LOOP.md), at sinusundan at pinapahusay ito ng mga susunod na run, tulad ng loop ng Brunell_Node. Gumagana ito sa kahit anong proyekto.',

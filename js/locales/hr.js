@@ -1301,6 +1301,8 @@ GB.i18n.define('hr', {
   'qr.title': 'QR kod za ovaj repozitorij',
   'qr.help': 'Usmjerite kameru telefona prema kodu da biste otvorili ovaj repozitorij u GraphBranchu. Kod se crta na ovom uređaju. Ako je repozitorij privatan, tko ga otvori treba vlastiti pristup.',
   'qr.url': 'Adresa',
+  'qr.share': 'Podijeli…',
+  'qr.shareFail': 'Dijeljenje nije uspjelo. Umjesto toga kopiraj adresu.',
   'loopPrompt.title': 'Prompt za autonomnu petlju',
   'loopPrompt.btnTitle': 'Kopiraj prompt uz koji Claude Code sam razvija ovaj projekt',
   'loopPrompt.help': 'Zalijepite ga u Routine alata Claude Code (jedna iteracija po pokretanju, svakih nekoliko sati) ili u sesiju. Prvo pokretanje postavlja petlju u repozitoriju (LOOP.md), a sljedeća je slijede i poboljšavaju, kao petlja Brunell_Node. Radi za bilo koji projekt.',

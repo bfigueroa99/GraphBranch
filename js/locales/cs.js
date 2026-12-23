@@ -1304,6 +1304,8 @@ GB.i18n.define('cs', {
   'qr.title': 'QR kód tohoto repozitáře',
   'qr.help': 'Namiřte na kód fotoaparát telefonu a otevřete tento repozitář v GraphBranch. Kód se kreslí v tomto zařízení. Je-li repozitář soukromý, ten, kdo ho otevře, potřebuje vlastní přístup.',
   'qr.url': 'Adresa',
+  'qr.share': 'Sdílet…',
+  'qr.shareFail': 'Sdílení se nezdařilo. Zkopírujte místo toho adresu.',
   'loopPrompt.title': 'Prompt autonomní smyčky',
   'loopPrompt.btnTitle': 'Zkopírovat prompt, se kterým bude Claude Code tento projekt vyvíjet sám',
   'loopPrompt.help': 'Vložte ho do Routine v Claude Code (jedna iterace na spuštění, každých pár hodin) nebo do relace. První spuštění založí v repozitáři smyčku (LOOP.md) a další se jí řídí a vylepšují ji, jako smyčka Brunell_Node. Funguje pro jakýkoli projekt.',

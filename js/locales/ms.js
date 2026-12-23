@@ -1293,6 +1293,8 @@ GB.i18n.define('ms', {
   'qr.title': 'Kod QR untuk repositori ini',
   'qr.help': 'Halakan kamera telefon pada kod untuk membuka repositori ini dalam GraphBranch. Kod dilukis pada peranti ini. Jika repositori ini peribadi, orang yang membukanya memerlukan akses sendiri.',
   'qr.url': 'Alamat',
+  'qr.share': 'Kongsi…',
+  'qr.shareFail': 'Tidak dapat dikongsi. Salin alamat itu.',
   'loopPrompt.title': 'Prompt gelung autonomi',
   'loopPrompt.btnTitle': 'Salin prompt yang membolehkan Claude Code membangunkan projek ini sendiri',
   'loopPrompt.help': 'Tampalkan dalam Routine Claude Code (satu lelaran bagi setiap larian, setiap beberapa jam) atau dalam satu sesi. Larian pertama menyediakan gelung dalam repositori (LOOP.md) dan larian seterusnya mengikutinya serta menambah baiknya, seperti gelung Brunell_Node. Ia sesuai untuk sebarang projek.',

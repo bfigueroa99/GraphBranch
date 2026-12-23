@@ -1294,6 +1294,8 @@ GB.i18n.define('it', {
   'qr.title': 'Codice QR di questo repository',
   'qr.help': 'Inquadra il codice con la fotocamera del telefono per aprire questo repository in GraphBranch. Il codice viene disegnato su questo dispositivo. Se il repository è privato, chi lo apre deve avere il proprio accesso.',
   'qr.url': 'Indirizzo',
+  'qr.share': 'Condividi…',
+  'qr.shareFail': 'Condivisione non riuscita. Copia l\'indirizzo.',
   'loopPrompt.title': 'Prompt del loop autonomo',
   'loopPrompt.btnTitle': 'Copia un prompt che fa sviluppare questo progetto a Claude Code in autonomia',
   'loopPrompt.help': 'Incollalo in una Routine di Claude Code (un’iterazione per esecuzione, ogni poche ore) o in una sessione. La prima esecuzione imposta il loop nel repository (LOOP.md) e le successive lo seguono e lo migliorano, come il loop di Brunell_Node. Funziona con qualsiasi progetto.',

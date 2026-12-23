@@ -1293,6 +1293,8 @@ GB.i18n.define('fi', {
   'qr.title': 'Tämän repositorion QR-koodi',
   'qr.help': 'Avaa tämä repositorio GraphBranchissa osoittamalla koodia puhelimen kameralla. Koodi piirretään tällä laitteella. Jos repositorio on yksityinen, avaajalla on oltava oma käyttöoikeus.',
   'qr.url': 'Osoite',
+  'qr.share': 'Jaa…',
+  'qr.shareFail': 'Jakaminen ei onnistunut. Kopioi osoite sen sijaan.',
   'loopPrompt.title': 'Autonomisen silmukan kehote',
   'loopPrompt.btnTitle': 'Kopioi kehote, jolla Claude Code kehittää tätä projektia itsenäisesti',
   'loopPrompt.help': 'Liitä se Claude Code -sovelluksen Routine-tehtävään (yksi iteraatio ajoa kohden, muutaman tunnin välein) tai istuntoon. Ensimmäinen ajo rakentaa silmukan repositorioon (LOOP.md), ja seuraavat ajot noudattavat ja parantavat sitä, kuten Brunell_Node-silmukassa. Kehote toimii missä tahansa projektissa.',

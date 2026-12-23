@@ -4517,6 +4517,23 @@ if (seccion('Una organización o un usuario entero'))
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   });
 
+  await step(page, 'qué hizo cada quien desde el último día hábil, en el repo o en todos, para pegar en la reunión (ítem 309)', async () => {
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#health[open] #standup-md', { timeout: T(5000) });
+    const read = () => page.evaluate(() => ({ md: document.querySelector('#standup-md').textContent, foco: document.activeElement?.id, h3: document.querySelector('#hl-standup h3').textContent }));
+    const uno = await read();
+    if (!uno.md.startsWith(`# ${uno.h3} · `) || !/\n## [^\n]+\n\n- /.test(uno.md) || /undefined|NaN|standup\./.test(uno.md)) throw new Error('reunión diaria de un repo: ' + JSON.stringify(uno.md.slice(0, 400)));
+    await page.selectOption('#standup-repos', 'all');
+    const todos = await read();
+    if (todos.foco !== 'standup-repos' || !/\n- acme\/(api|web|viejo): \[/.test(todos.md)) throw new Error('reunión diaria de todos los repos: ' + JSON.stringify([todos.foco, todos.md.slice(0, 400)]));
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#standup-save')]);
+    if (!/^graphbranch-repos-dia-habil-.*\.md$/.test(dl.suggestedFilename()) || readFileSync(await dl.path(), 'utf8') !== todos.md) throw new Error('archivo de la reunión diaria: ' + dl.suggestedFilename());
+    await page.selectOption('#standup-repos', 'one');
+    if ((await read()).md !== uno.md) throw new Error('al volver a un solo repo el texto cambió');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
+  });
+
   await step(page, 'el resumen de la semana de la organización junta sus repos abiertos', async () => {
     await clickMas(page, '#health-btn');
     await page.waitForSelector('#digest-org-md', { timeout: T(5000) });

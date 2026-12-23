@@ -9819,7 +9819,7 @@ html.tv #sw-log .sw-log-list {
   #health :is(.btn, .icon-btn, .hl-ctl, select, input, .sr-row, label:has(input)),
   #health #hl-cmp:has(> #cmp-out:empty),
   #health #hl-clash:has(> #hl-clash-out:empty),
-  #health :is(#hl-digest, #hl-notes, #hl-digest-org) > .hl-none {
+  #health :is(#hl-digest, #hl-notes, #hl-standup, #hl-digest-org) > .hl-none {
     display: none !important;
   }
   #health-body {

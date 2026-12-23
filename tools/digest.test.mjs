@@ -931,3 +931,89 @@ test('releaseNotes: quien firma un commit como coautor también contribuyó (ít
 function plainRows(n) {
   return JSON.parse(JSON.stringify(n.people.rows)).map((p) => [p.name, p.commits]);
 }
+
+test('la reunión diaria mira desde el último día hábil: un lunes o un fin de semana, el viernes (ítem 309)', () => {
+  const { lastWorkday } = ctx.window.GB.digest;
+  const day = (d, h = 9) => new Date(2026, 9, d, h).getTime(); // octubre de 2026: el 12 es lunes
+  assert.equal(lastWorkday(day(12)), day(9, 0));
+  assert.equal(lastWorkday(day(12, 0)), day(9, 0), 'a medianoche ya es lunes');
+  assert.equal(lastWorkday(day(11, 23)), day(9, 0), 'domingo');
+  assert.equal(lastWorkday(day(10)), day(9, 0), 'sábado');
+  assert.equal(lastWorkday(day(13)), day(12, 0));
+  assert.equal(lastWorkday(day(16)), day(15, 0));
+});
+
+test('la reunión diaria junta por persona los commits y PRs de uno o varios repos (ítem 309)', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const now = new Date(2026, 9, 12, 10).getTime(); // un lunes
+  const on = (d, h) => new Date(2026, 9, d, h).getTime();
+  const cm = (sha, time, author, message = sha, parents = ['p']) => [sha, { sha, date: time, parents, author, message, url: `https://github.com/acme/api/commit/${sha}` }];
+  const ana = { login: 'ana', name: 'Ana Paz' };
+  const data = (list) => ({ repo: { url: 'https://github.com/acme/api', defaultBranch: 'main' }, commits: new Map(list), branches: new Map() });
+  const api = data([
+    cm('aaaaaaa1', on(9, 0), ana, 'Arregla el *login* de @beto\n\ncuerpo'),
+    cm('aaaaaaa2', on(10, 12), { login: null, name: 'ana paz' }, 'En sábado, sin cuenta'),
+    cm('aaaaaaa3', on(12, 9), { login: 'beto', name: 'Beto' }, 'De hoy'),
+    cm('aaaaaaa4', on(8, 23), ana, 'Del jueves: no'),
+    cm('aaaaaaa5', on(12, 9), ana, 'Une ramas', ['p', 'q']),
+    cm('aaaaaaa6', on(12, 11), ana, 'Con la hora adelantada: no'),
+    cm('aaaaaaa7', on(12, 8), { login: 'dependabot[bot]', name: 'dependabot[bot]' }, 'Sube x'),
+  ]);
+  const acts = [
+    { id: '1', kind: 'pr-open', time: on(9, 10), number: 5, detail: 'Nuevo login', actor: { login: 'Ana' }, url: 'https://github.com/acme/api/pull/5' },
+    { id: '2', kind: 'pr-open', time: on(12, 8), number: 5, detail: 'Nuevo login', actor: { login: 'ana' }, url: 'https://github.com/acme/api/pull/5' },
+    { id: '3', kind: 'pr-merge', time: on(12, 9), number: 4, detail: 'Otro', actor: { login: 'ana' }, mergedBy: { login: 'caro' } },
+    { id: '4', kind: 'review-ok', time: on(12, 9), number: 4, detail: 'Otro', actor: { login: 'caro' } },
+    { id: '5', kind: 'review', request: true, time: on(12, 9), number: 6, actor: { login: 'dani' } },
+    { id: '6', kind: 'pr-open', time: on(8, 10), number: 3, actor: { login: 'dani' } },
+  ];
+  const one = standup([{ repo: 'acme/api', data: api, acts }], now);
+  assert.equal(one.since, on(9, 0));
+  assert.deepEqual([...one.people].map((p) => [p.name, p.commits.length, p.opened.length, p.merged.length, p.reviewed.length]), [['ana', 2, 1, 0, 0], ['caro', 0, 0, 1, 1], ['beto', 1, 0, 0, 0]]);
+  const t = { title: 'Qué hizo', short: 'Falta antes del {date}', opened: 'Abiertos', merged: 'Fusionados', reviewed: 'Revisados' };
+  const text = toMarkdownStandup(one, 'acme/api', t);
+  assert.match(text, /^# Qué hizo · acme\/api\n/);
+  assert.match(text, /## ana\n\n- \[aaaaaaa\]\(https:[^)]+aaaaaaa2\) En sábado, sin cuenta\n- \[aaaaaaa\]\([^)]+\) Arregla el \\\*login\\\* de @\u200bbeto\n- Abiertos: \[#5 Nuevo login\]/);
+  assert.match(text, /## caro\n\n- Fusionados: #4 Otro\n- Revisados: #4 Otro\n/);
+  assert.doesNotMatch(text, /acme\/api: |dani|dependabot|jueves/);
+  // en varios repos: cada fila dice de cuál es, y un commit que está en los dos (un fork) cuenta una vez
+  const web = data([cm('aaaaaaa3', on(12, 9), { login: 'beto', name: 'Beto' }, 'De hoy'), cm('bbbbbbb1', on(9, 15), { login: 'beto', name: 'Beto' }, 'En la web')]);
+  const two = standup([{ repo: 'acme/api', data: api, acts }, { repo: 'acme/web', data: web, acts: [{ ...acts[0], id: '9' }] }], now);
+  assert.deepEqual([...two.people].map((p) => [p.name, p.commits.length, p.opened.length]), [['ana', 2, 2], ['beto', 2, 0], ['caro', 0, 0]]);
+  assert.match(toMarkdownStandup(two, 'Todos', t), /- acme\/web: \[bbbbbbb\]\([^)]+\) En la web/);
+  assert.match(toMarkdownStandup(standup([{ repo: 'x', data: data([]) }], now), 'x', t), /\n\n—\n$/);
+});
+
+test('la reunión diaria avisa si no está cargado todo el tramo, y corta las listas largas (ítem 309)', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const now = new Date(2026, 9, 13, 18).getTime();
+  const list = Array.from({ length: 13 }, (_, i) => [`s${i}`, { sha: `s${i}`, date: now - i * 6e5, parents: [`s${i + 1}`], author: { login: 'ana' }, message: `c${i}` }]);
+  const s = standup([{ repo: 'r', data: { repo: { defaultBranch: 'main' }, commits: new Map(list), branches: new Map([['main', { sha: 's0' }]]) } }], now);
+  assert.equal(s.from, now - 12 * 6e5);
+  const text = toMarkdownStandup(s, 'r', { title: 'T', short: 'Falta antes del {date}' });
+  assert.match(text, /\n> Falta antes del 2026-/);
+  assert.match(text, /s9 c9\n- … \+3\n/);
+});
+
+test('la reunión diaria no confunde bots, títulos ni quién abrió cada PR (ítem 309)', () => {
+  const { standup, toMarkdownStandup } = ctx.window.GB.digest;
+  const now = new Date(2026, 9, 13, 18).getTime();
+  const h = (n) => now - n * 36e5;
+  const pull = (number, login, name, createdAt, title) => [number, { number, title, user: { login, name }, createdAt, url: `https://x.example/${number}` }];
+  const data = {
+    repo: { defaultBranch: 'main' }, branches: new Map(),
+    commits: new Map([['g1', { sha: 'g1', date: h(3), parents: [], author: { login: null, name: 'Ana Paz' }, message: 'De GitLab' }], ['g2', { sha: 'g2', date: h(3), parents: [], author: { login: null, name: 'Alex' }, message: 'De quién' }]]),
+    pulls: new Map([pull(5, 'apaz', 'Ana Paz', h(2), 'El título'), pull(6, 'alex1', 'Alex', h(90), 'Viejo'), pull(7, 'alex2', 'Alex', h(90), 'Otro')]),
+  };
+  const act = (id, kind, number, login, more) => ({ id, kind, number, time: h(1), actor: { login }, ...more });
+  const acts = [
+    act('1', 'pr-open', 8, 'dependabot', { actor: { login: 'dependabot', bot: true } }),
+    act('2', 'pr-merge', 9, 'x', { mergedBy: { login: 'github-actions[bot]' }, detail: 'Bot' }),
+    act('3', 'review-ok', 5, 'beto', { detail: 'Queda bien, gracias' }),
+    act('4', 'review', 5, 'apaz', { detail: 'Respondo' }),
+    act('5', 'pr-open', 6, 'beto', { detail: 'Lo reabre' }),
+  ];
+  const s = standup([{ repo: 'a/b', data, acts }, { repo: 'a/b', data: { ...data, commits: new Map() }, acts: [] }], now);
+  assert.deepEqual([...s.people].map((p) => [p.name, p.commits.length, p.opened.length, p.merged.length, p.reviewed.length]), [['apaz', 1, 2, 0, 0], ['Alex', 1, 0, 0, 0], ['beto', 0, 0, 0, 1]]);
+  assert.match(toMarkdownStandup(s, 'x', { title: 'T', reviewed: 'Revisados', opened: 'Abiertos' }), /Revisados: a\/b: \[#5 El título\]/);
+});

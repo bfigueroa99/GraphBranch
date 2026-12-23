@@ -7845,3 +7845,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1362 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 480, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 480 · Expansión · Datos
+
+- **Capacidad nueva: quién tocó un archivo y el filtro por ruta en GitLab** (ítem 340 de la hoja de ruta). Los botones ya salían y siempre fallaban: preguntaban con la dirección de GitHub. Ahora piden el blame de GitLab, por tramos, y sus commits si no se puede.
+- **Pruebas que fallan sin la capacidad:** una de `tools/gitlab.test.mjs`, con y sin token.
+- README: la función y Límites.
+- QA: sin token, gitlab.com puede negar el listado de commits a un navegador: está dicho en Límites. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "gitlab api client" → descartada: bfigueroa99/skillsf99@api-connector-builder (arma un conector nuevo; este ya existe)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `error-handling` (un fallo del listado no tapa el blame, y el aviso dice qué no se pudo); se saltó `make-interfaces-feel-better` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: faltaba la prueba con token y con el límite de tramos, sumada · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 340, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/480, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1363 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 481, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

@@ -667,10 +667,50 @@ test('el CI (ítem 233) en un repo que no tiene, o en un servidor que no lo da: 
 
   const viejo = repo(); // sin cb.ci la API falsa responde 404
   const { src: s2, errors } = connect(viejo);
-  await s2.cycle();
-  await s2.cycle();
-  assert.equal(viejo.calls.filter((c) => /\/status$/.test(c)).length, 1);
+  for (let i = 0; i < 6; i++) {
+    for (const x of s2.ciAt.values()) x.at -= 61000;
+    await s2.cycle();
+  }
+  assert.equal(viejo.calls.filter((c) => /\/status$/.test(c)).length, 3, 'tres 404 seguidos y no se pregunta más');
   assert.deepEqual(errors, []);
+});
+
+test('el CI (ítem 233): ramas que no terminan no dejan sin turno a las demás, varios repos se reparten las consultas y un 429 no corta el ciclo', async () => {
+  const cb = repo();
+  cb.ci = new Map([['m3', 'success'], ['f2', 'success']]);
+  for (const n of ['a', 'b', 'c', 'd']) {
+    cb.push(n, `c-${n}`, 'm3');
+    cb.ci.set(`c-${n}`, n === 'd' ? 'success' : 'pending');
+  }
+  const { src, errors } = connect(cb);
+  for (let i = 0; i < 8; i++) {
+    await src.cycle();
+    for (const x of src.ciAt.values()) x.at -= 61000; // pasó el rato: las tres en curso vuelven a tocar
+  }
+  assert.equal(src.data.ci.get('d'), 'success');
+
+  // una rama que se mueve pierde la marca de su commit anterior hasta saber la del nuevo
+  cb.push('d', 'd2', 'c-d');
+  cb.ci.delete('d2');
+  await src.cycle();
+  assert.ok(!src.data.ci.has('d'));
+
+  const pedidas = (x) => x.calls.filter((c) => /\/status$/.test(c)).length;
+  const lleno = repo();
+  lleno.ci = new Map([['m3', 'pending'], ['f2', 'pending']]);
+  lleno.pull(1, 'feature', 'main');
+  const { src: s5 } = connect(lleno);
+  s5.share = 5;
+  await s5.cycle();
+  assert.equal(pedidas(lleno), 1, 'con cinco repos, una por ciclo');
+
+  const api = src.api.bind(src);
+  src.api = (path, o) => (/\/status$/.test(path) ? Promise.reject(Object.assign(new Error('429'), { kind: 'rate' })) : api(path, o));
+  for (const x of src.ciAt.values()) x.at -= 61000;
+  cb.push('nueva', 'n1', 'm3');
+  await src.cycle();
+  assert.deepEqual(errors, [], 'el ciclo sigue');
+  assert.ok(src.known.has('nueva'));
 });
 
 test('la firma de los commits (ítem 247): el verification de Forgejo, con los motivos de GitHub y sin consultas nuevas', async () => {

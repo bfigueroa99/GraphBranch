@@ -54,6 +54,7 @@
   const CI_REST_TOP = 20; // y, además, una por ciclo del resto, entre las 20 primeras del listado
   const CI_AGAIN_MS = 60000; // cada cuánto se vuelve a preguntar por uno en curso
   const CI_NONE_MS = 10 * 60000; // un commit sin estados puede recibirlos después: se vuelve a preguntar si es más nuevo que esto
+  const CI_DENIED = 3; // tras tantos 403 o 404 seguidos, el servidor no da los estados
   const CI_BLANK = 5; // tras tantas ramas sin ningún estado, el repo no tiene CI: queda solo la rama por defecto
   /** El estado combinado de Forgejo o Gitea en uno de tres; null si el commit no tiene ninguno (llega como `pending`, con
       `total_count` 0) o si todo se saltó. En Gitea, un aviso (`warning`) cuenta como fallo, y uno saltado, como bueno. */
@@ -120,7 +121,9 @@
       this.data.repo.host = this.host;
       this.prevHead = new Map(); // cabeza nueva -> la anterior de esa rama
       this.ciAt = new Map(); // rama -> cuándo se preguntó por su CI la última vez
-      this.ciBlank = 0; // commits seguidos sin ningún estado, mientras no se vio uno
+      this.ciOf = new Map(); // rama -> el commit del que es la marca que se ve
+      this.ciBlank = new Set(); // commits sin ningún estado; null en cuanto se vio uno
+      this.ciDenied = 0; // respuestas 403 o 404 seguidas
     }
 
     get base() {
@@ -218,38 +221,49 @@
 
     /** El CI de la cabeza de la rama por defecto, las fijadas, las de un PR abierto y, de a una por ciclo, las demás (ítem
         233), en el mismo `data.ci` que usa GitHub. Una rama quieta no se vuelve a preguntar; una con su CI en curso, cada
-        CI_AGAIN_MS. Un servidor que no da los estados (403, 404) no se vuelve a preguntar, y otro fallo no corta el ciclo. */
+        CI_AGAIN_MS. Van primero las que hace más que no se preguntan, así una que no termina no deja sin turno a las demás.
+        Los repos del mismo servidor se reparten las consultas (`share`). Un servidor que no da los estados (varios 403 o
+        404 seguidos) no se vuelve a preguntar, y ningún otro fallo corta el ciclo, que ya juntó sus avisos. */
     async syncCiForge(acts, quiet) {
       if (this.noCi) return;
       const { branches, pulls, repo, commits } = this.data;
       const heads = [...pulls.values()].filter((p) => p.sameRepo !== false).map((p) => p.head);
       const first = new Set([repo.defaultBranch, ...this.pins, ...heads]);
-      const rest = [...branches.keys()].filter((n) => !first.has(n)).slice(0, CI_REST_TOP);
+      const rest = [...branches.keys()].filter((n) => !first.has(n)).filter((n, i) => i < CI_REST_TOP || this.ciOf.has(n));
       const now = Date.now();
       const due = (name) => {
         const sha = branches.get(name)?.sha;
         return sha && this.ciSha.get(name) !== sha && (this.ciAt.get(name)?.sha !== sha || now - this.ciAt.get(name).at >= CI_AGAIN_MS);
       };
-      const ask = this.ciBlank >= CI_BLANK ? [repo.defaultBranch].filter(due) : [...[...first].filter(due).slice(0, CI_MAX), ...rest.filter(due).slice(0, 1)];
+      // la marca es del commit que ya no está en la punta: se quita hasta saber la del nuevo
+      for (const [name, sha] of this.ciOf) if (branches.get(name)?.sha !== sha) (this.ciOf.delete(name), this.data.ci.delete(name));
+      const at = (name) => (this.ciAt.get(name)?.sha === branches.get(name).sha ? this.ciAt.get(name).at : 0);
+      const turn = (names) => [...names].filter(due).sort((a, b) => at(a) - at(b));
+      const max = Math.max(1, Math.floor(CI_MAX / Math.max(1, this.share || 1)));
+      const ask = this.ciBlank && this.ciBlank.size >= CI_BLANK ? [repo.defaultBranch].filter(due) : [...turn(first).slice(0, max), ...turn(rest).slice(0, 1)].slice(0, max + (max === CI_MAX ? 1 : 0));
       for (const name of ask) {
         const sha = branches.get(name).sha;
         let data;
         try {
           ({ data } = await this.api(`${this.base}/commits/${encodeURIComponent(sha)}/status`, { allow: [403, 404] }));
-        } catch (err) {
-          if (hard(err)) throw err;
+        } catch {
+          this.ciAt.set(name, { sha, at: now }); // su turno pasa: que no trabe a las demás
           return;
         }
         if (!data) {
-          this.noCi = true;
+          this.ciAt.set(name, { sha, at: now });
+          this.noCi = ++this.ciDenied >= CI_DENIED;
           return;
         }
+        this.ciDenied = 0;
         const state = combined(data);
         const some = Number(data.total_count) > 0;
-        this.ciBlank = some ? -Infinity : this.ciBlank + 1;
+        if (some) this.ciBlank = null;
+        else this.ciBlank?.add(sha);
         this.ciAt.set(name, { sha, at: now });
         if (state !== 'pending' && (some || now - (commits.get(sha)?.date || 0) > CI_NONE_MS)) this.ciSha.set(name, sha);
         this.setCi(name, state, acts, quiet);
+        if (state) this.ciOf.set(name, sha);
       }
     }
 

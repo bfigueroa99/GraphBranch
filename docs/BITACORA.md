@@ -6803,3 +6803,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1220 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «el interruptor de columnas también pone «SHA · autor · fecha» bajo el…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 411, mantenimiento · Seguridad: pendiente 5 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)
+
+### 2026-12-23 · Iteración 411 · Mantenimiento · Seguridad
+
+- **Arreglo: los avisos a un servidor propio y las consultas a Gerrit van a la dirección que se comprobó** (pendiente 9). Se reprodujo en Electron con un DNS que contesta una dirección buena y después 127.0.0.1: la petición llegaba al propio equipo, dos conexiones por intento. Con `electron/pinned.js`, ninguna. El certificado se sigue comprobando contra el nombre. Detrás de un proxy, que es quien resuelve el nombre, no se puede fijar.
+- **Hallazgos:** 9 en la auditoría de lo que cambió desde la iteración 383: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 6 LOW. Los 3 MEDIUM eran de este cambio (una respuesta 101 o 600 colgaba la consulta o tumbaba el proceso, y con dos direcciones no se esperaba a un servidor lejano) y se arreglaron. De los LOW se arreglaron la voz, que decía una orden de macOS repartida en dos avisos, el panel de ramas ya fusionadas con un `$` en el nombre, y el plazo del DNS; dos quedan en Límites y uno pasa a pendiente.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/pinned.test.mjs`.
+- README: Seguridad, Pruebas, Límites y Estructura.
+- QA: el caso del DNS que cambia y el certificado de otro nombre, en Electron y en Node; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "ssrf dns rebinding" → descartadas: bfigueroa99/skillsf99@homelab-pihole-dns (un DNS casero) y bfigueroa99/skillsf99@engineering-code-review (la revisión la hizo el agente de seguridad de OMC)
+- Guías: ninguna: el defecto se midió en Electron con un DNS propio.
+- OMC: plan=— · revisión=sí, de un revisor de seguridad en subagente: 0 CRITICAL, 0 HIGH, 3 MEDIUM y 6 LOW, contados en Hallazgos · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/411, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1224 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…», «filtro por autor: el grafo y el árbol de texto muestran solo sus rama…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 412, expansión: ítem 285 (Avisos sin leer en el ícono de la app, Plataformas)

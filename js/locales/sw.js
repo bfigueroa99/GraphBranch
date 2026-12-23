@@ -736,6 +736,7 @@ GB.i18n.define('sw', {
   'health.origin': 'Ikilinganishwa na repo asili',
   'health.originMissing': 'Ona kwenye GitHub kinachokosekana kutoka kwa repo asili',
   'health.startersAll': 'Zione zote kwenye GitHub',
+  'health.seeAll': 'Zione zote',
   'health.parents': 'Issue zenye issue ndogo',
   'health.labels': 'Issue zilizo wazi zinahusu nini',
   'health.labelsAll': 'Issue zilizo wazi: {n}',

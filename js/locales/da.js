@@ -736,6 +736,7 @@ GB.i18n.define('da', {
   'health.origin': 'I forhold til det oprindelige repo',
   'health.originMissing': 'Se på GitHub, hvad det mangler fra originalen',
   'health.startersAll': 'Se dem alle på GitHub',
+  'health.seeAll': 'Se dem alle',
   'health.parents': 'Issues med underissues',
   'health.labels': 'Hvad de åbne issues handler om',
   'health.labelsAll': 'Åbne issues: {n}',

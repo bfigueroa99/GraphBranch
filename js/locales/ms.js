@@ -736,6 +736,7 @@ GB.i18n.define('ms', {
   'health.origin': 'Berbanding repo asal',
   'health.originMissing': 'Lihat di GitHub apa yang belum ada daripada repo asal',
   'health.startersAll': 'Lihat semuanya di GitHub',
+  'health.seeAll': 'Lihat semua',
   'health.parents': 'Isu dengan sub-isu',
   'health.labels': 'Tentang apa isu yang terbuka',
   'health.labelsAll': 'Isu terbuka: {n}',

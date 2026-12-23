@@ -783,6 +783,26 @@ test('los lenguajes y las descargas de la salud en Codeberg (ítem 345)', async 
   assert.deepEqual([h.downloads.total, h.downloads.rows.map((r) => [r.tag, r.downloads, r.url])], [13, [['v2', 8, 'https://codeberg.org/ana/api/releases/tag/v2'], ['v1', 5, 'https://codeberg.org/ana/api/releases/tag/v1']]]);
 });
 
+test('los issues para empezar en Codeberg (ítem 347): solo los que llevan la etiqueta, y el enlace la filtra por su id', async () => {
+  const cb = repo();
+  const { src, GB } = connect(cb);
+  await src.cycle();
+  const issue = (number, ...names) => ({ number, title: `t${number}`, created_at: '2026-01-02T00:00:00Z', labels: names.map((name, i) => ({ id: 40 + i, name })) });
+  let reply = { body: [issue(9, 'Good First Issue'), issue(8, 'bug'), issue(7)] };
+  cb.override = (path) => (path.includes('/issues') ? reply : null);
+  assert.equal(await src.syncStarters(), true);
+  let s = healthOf(GB, src).starters;
+  assert.deepEqual([s.rows.map((r) => r.url), s.more, s.url], [['https://codeberg.org/ana/api/issues/9'], false, 'https://codeberg.org/ana/api/issues?state=open&labels=40']);
+  // un repo sin esa etiqueta: el servidor no hace caso del filtro y manda todos
+  reply = { body: Array.from({ length: 50 }, (_, i) => issue(i + 1, 'bug')) };
+  src.lastPoll.starters = 0;
+  await src.syncStarters();
+  assert.equal(healthOf(GB, src).starters, null);
+  src.data.repo.private = true;
+  src.lastPoll.starters = 0;
+  assert.equal(await src.syncStarters(), false, 'en uno privado no se pregunta');
+});
+
 test('las discusiones sin respuesta (ítem 238) son solo de GitHub: Codeberg y Forgejo no las piden ni dicen nada, con token o sin él', async () => {
   for (const opts of [{}, { token: 'de-codeberg' }]) {
     const cb = repo();

@@ -5564,6 +5564,7 @@ function fakeCodeberg() {
       if (p === '/repos/ana/api/languages') return route.fulfill(json({ Shell: 100, Go: 300 }));
       if (p === '/repos/ana/api/releases') return route.fulfill(json([{ tag_name: 'v1.0', draft: false, published_at: '2026-01-02T00:00:00Z', assets: [{ download_count: 21 }] }]));
       if (p === '/repos/ana/api/milestones') return route.fulfill(json(Array.from({ length: 12 }, (_, i) => ({ id: 70 + i, title: `Hito ${i}`, state: 'open', open_issues: 1, closed_issues: 3, due_on: null }))));
+      if (p === '/repos/ana/api/issues') return route.fulfill(json(Array.from({ length: 10 }, (_, i) => ({ number: 20 + i, title: `<b>Issue</b> ${i}`, created_at: '2026-01-02T00:00:00Z', labels: [{ id: 5, name: 'good first issue' }] }))));
       return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"not found"}' });
     },
   };
@@ -5634,9 +5635,16 @@ if (seccion('Codeberg'))
     await page.waitForSelector('#hl-milestones a', { timeout: T(5000) });
     const got = await page.evaluate(() => [document.querySelector('#hl-milestones a').href, document.querySelector('#hl-milestones-more')?.textContent]);
     if (got[0] !== 'https://codeberg.org/ana/api/milestone/70' || got[1] !== '10 de 12 abiertos, primero los de fecha más cercana.') throw new Error(JSON.stringify(got));
+  }, { allow: /404/ });
+  await step(page, 'la salud de un repo de Codeberg lista sus issues para empezar, con el enlace a todos (ítem 347)', async () => {
+    await page.waitForSelector('#hl-starters a', { timeout: T(5000) });
+    const got = await page.evaluate(() => [document.querySelector('#hl-starters a').href, document.querySelector('#hl-starters bdi').textContent, document.querySelector('#hl-starters-all')?.href, document.querySelector('#hl-starters-all')?.textContent]);
+    if (got[0] !== 'https://codeberg.org/ana/api/issues/29' && got[0] !== 'https://codeberg.org/ana/api/issues/20') throw new Error(JSON.stringify(got));
+    if (!got[1].startsWith('<b>') || got[2] !== 'https://codeberg.org/ana/api/issues?state=open&labels=5' || got[3] !== 'Verlos todos') throw new Error(JSON.stringify(got));
     await page.click('#health-close');
     await page.waitForSelector('#health:not([open])', { state: 'attached', timeout: T(3000) });
   }, { allow: /404/ });
+
   await step(page, 'un repo que no existe lo dice con el texto de Codeberg', async () => {
     await page.fill('#repo-input', 'https://codeberg.org/ana/nada');
     await page.press('#repo-input', 'Enter');

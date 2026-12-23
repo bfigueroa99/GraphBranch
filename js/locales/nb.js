@@ -736,6 +736,7 @@ GB.i18n.define('nb', {
   'health.origin': 'Sammenlignet med det opprinnelige repoet',
   'health.originMissing': 'Se på GitHub hva som mangler fra originalen',
   'health.startersAll': 'Se alle på GitHub',
+  'health.seeAll': 'Se alle',
   'health.parents': 'Issues med underissues',
   'health.labels': 'Hva åpne issues handler om',
   'health.labelsAll': 'Åpne issues: {n}',

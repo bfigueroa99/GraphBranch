@@ -736,6 +736,7 @@ GB.i18n.define('hi', {
   'health.origin': 'मूल रिपो की तुलना में',
   'health.originMissing': 'GitHub पर देखें कि मूल रिपो का क्या इसमें नहीं है',
   'health.startersAll': 'सभी GitHub पर देखें',
+  'health.seeAll': 'सभी देखें',
   'health.parents': 'सब-इश्यू वाले इश्यू',
   'health.labels': 'खुले इश्यू किस बारे में हैं',
   'health.labelsAll': 'खुले इश्यू: {n}',

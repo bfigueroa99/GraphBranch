@@ -736,6 +736,7 @@ GB.i18n.define('fi', {
   'health.origin': 'Verrattuna alkuperäiseen repoon',
   'health.originMissing': 'Katso GitHubissa, mitä siitä puuttuu alkuperäiseen nähden',
   'health.startersAll': 'Näytä kaikki GitHubissa',
+  'health.seeAll': 'Näytä kaikki',
   'health.parents': 'Issuet, joilla on ali-issueita',
   'health.labels': 'Mitä avoimet issuet koskevat',
   'health.labelsAll': 'Avoimia issueita: {n}',

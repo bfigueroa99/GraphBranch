@@ -736,6 +736,7 @@ GB.i18n.define('ta', {
   'health.origin': 'மூல களஞ்சியத்துடன் ஒப்பிடுகையில்',
   'health.originMissing': 'மூலத்திலிருந்து இதில் இல்லாததை GitHub-இல் பார்',
   'health.startersAll': 'அனைத்தையும் GitHub-இல் காண்க',
+  'health.seeAll': 'அனைத்தையும் காண்க',
   'health.parents': 'துணை இஷ்யூக்கள் கொண்ட இஷ்யூக்கள்',
   'health.labels': 'திறந்த இஷ்யூக்கள் எதைப் பற்றியவை',
   'health.labelsAll': 'திறந்த இஷ்யூக்கள்: {n}',

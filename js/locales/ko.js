@@ -736,6 +736,7 @@ GB.i18n.define('ko', {
   'health.origin': '원본 저장소와 비교',
   'health.originMissing': '원본에서 아직 가져오지 않은 내용을 GitHub에서 보기',
   'health.startersAll': 'GitHub에서 모두 보기',
+  'health.seeAll': '모두 보기',
   'health.parents': '하위 이슈가 있는 이슈',
   'health.labels': '열린 이슈의 주제',
   'health.labelsAll': '열린 이슈: {n}',

@@ -736,6 +736,7 @@ GB.i18n.define('id', {
   'health.origin': 'Dibandingkan repo aslinya',
   'health.originMissing': 'Lihat di GitHub apa yang belum ada dari repo aslinya',
   'health.startersAll': 'Lihat semuanya di GitHub',
+  'health.seeAll': 'Lihat semuanya',
   'health.parents': 'Issue dengan sub-issue',
   'health.labels': 'Tentang apa issue yang terbuka',
   'health.labelsAll': 'Issue terbuka: {n}',

@@ -2866,7 +2866,7 @@
     const row = (key, url, body, own = '') =>
       `<li>${U.safeUrl(url) ? `<a class="hl-row"${own} data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
     const rows = s.rows.map((r) => row(r.number, r.url, `<span class="hl-main"><bdi>${U.esc(r.title)}</bdi></span><span class="hl-aside">${r.up ? `<span aria-hidden="true">👍 </span><span class="sr-only">+1: </span>${U.esc(U.fmtNum(r.up))} · ` : ''}${U.esc([`#${r.number}`, r.created ? U.timeAgo(r.created, now) : ''].filter(Boolean).join(' · '))}</span>`)).join('');
-    const all = (s.more || s.total > s.rows.length) && s.url ? row('all', s.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`, ' id="hl-starters-all"') : '';
+    const all = (s.more || s.total > s.rows.length) && s.url ? row('all', s.url, `<span class="hl-main">${U.esc(t(/^(codeberg|forgejo)$/.test(source?.host) ? 'health.seeAll' : 'health.startersAll'))}</span>`, ' id="hl-starters-all"') : '';
     return `<section class="hl-sec" id="hl-${id}">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="${id}">${rows}${all}</ul></section>`;
   }
 

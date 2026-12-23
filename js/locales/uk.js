@@ -752,6 +752,7 @@ GB.i18n.define('uk', {
   'health.origin': 'Порівняно з вихідним репозиторієм',
   'health.originMissing': 'Переглянути на GitHub, чого бракує з вихідного',
   'health.startersAll': 'Показати всі на GitHub',
+  'health.seeAll': 'Показати всі',
   'health.parents': 'Issues із підзавданнями',
   'health.labels': 'Про що відкриті issues',
   'health.labelsAll': 'Відкриті issues: {n}',

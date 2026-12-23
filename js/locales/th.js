@@ -737,6 +737,7 @@ GB.i18n.define('th', {
   'health.origin': 'เทียบกับรีโปต้นฉบับ',
   'health.originMissing': 'ดูบน GitHub ว่ายังขาดอะไรจากต้นฉบับ',
   'health.startersAll': 'ดูทั้งหมดบน GitHub',
+  'health.seeAll': 'ดูทั้งหมด',
   'health.parents': 'Issue ที่มี issue ย่อย',
   'health.labels': 'Issue ที่เปิดอยู่เกี่ยวกับอะไร',
   'health.labelsAll': 'Issue ที่เปิดอยู่: {n}',

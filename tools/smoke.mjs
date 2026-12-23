@@ -5718,6 +5718,7 @@ function fakeBitbucket() {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
       if (p === '/repositories/ana/api') return route.fulfill(json({ slug: 'api', workspace: { slug: 'ana' }, mainbranch: { name: 'main' }, links: { html: { href: WEB } }, is_private: false, description: 'Un repo de Bitbucket' }));
       if (p === '/repositories/ana/api/refs/branches') return route.fulfill(json({ size: branches.size, values: [...branches].map(([name, hash]) => ({ name, target: { hash, date: commits.get(hash).date } })) }));
+      if (p === '/repositories/ana/api/refs/tags') return route.fulfill(json({ values: [{ name: 'v1.0-bitbucket', target: { hash: branches.get('main') } }] }));
       const log = p.match(/^\/repositories\/ana\/api\/commits\/(\w+)$/);
       if (log) return route.fulfill(json({ values: chain(log[1]).slice(0, Number(u.searchParams.get('pagelen') || 10)) }));
       if (p === '/repositories/ana/api/pullrequests') {

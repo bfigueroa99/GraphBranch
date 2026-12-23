@@ -7213,3 +7213,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1270 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 438, expansión: ítem 317 (Abrir una rama en un Codespace, Público)
+
+### 2026-12-23 · Iteración 438 · Expansión · Público
+
+- **Capacidad nueva: probar una rama sin instalar git** (ítem 317 de la hoja de ruta). En un repo de github.com, la ficha de una rama ofrece «Abrir en un Codespace»: la abre en un editor dentro del navegador, o retoma el que ya había. Dice antes de pulsar que pide la cuenta de GitHub y gasta sus horas. Es solo un enlace, sin consultas ni token. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/clone.test.mjs` y un paso de «Fijar una rama con el teclado» del smoke.
+- README: la función y Límites.
+- QA: el enlace, en el navegador con un repo simulado; no se abrió un Codespace de verdad, que gasta horas de la cuenta. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "open branch cloud editor" → descartada: bfigueroa99/skillsf99@using-git-worktrees (trata de copias locales)
+- Guías: ninguna: un enlace más en la ficha.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (dentro de otra app el enlace no hacía nada; ya no sale) y 3 LOW; queda que el aviso del costo va en el texto de ayuda del enlace · verificación=—
+- Reclamo: loop/438, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1271 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 439, mantenimiento · Errores: pendiente 5 (Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama níti…)

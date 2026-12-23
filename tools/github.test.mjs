@@ -626,7 +626,7 @@ test('GraphQL: el cuerpo del commit dice si lo escribió un agente y en qué ses
   gh.push('main', 'a1');
   fakeGraphQL(gh, { main: 'SUCCESS', pr: null }, {
     messageHeadline: 'Vista de texto: ramas quietas',
-    messageBody: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01CqYLDWb4ozXDK5nmAkKCeJ',
+    messageBody: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nCo-Authored-By: Ana Soto <ana@example.com>\nClaude-Session: https://claude.ai/code/session_01CqYLDWb4ozXDK5nmAkKCeJ',
     author: { name: 'Claude', email: 'noreply@anthropic.com', user: null },
   });
   const sent = [];
@@ -640,6 +640,7 @@ test('GraphQL: el cuerpo del commit dice si lo escribió un agente y en qué ses
   assert.equal(c.message, 'Vista de texto: ramas quietas'); // solo el titular, como antes
   assert.equal(c.agent.id, 'claude');
   assert.equal(c.agent.model, 'Opus 5.5');
+  assert.deepEqual(JSON.parse(JSON.stringify(c.co)), [{ name: 'Ana Soto', login: null }], 'y la persona que lo firma con él, sin su correo');
   assert.equal(c.agent.session, '01CqYLDWb4ozXDK5nmAkKCeJ');
 });
 

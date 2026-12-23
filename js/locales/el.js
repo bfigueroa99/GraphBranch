@@ -1369,6 +1369,7 @@ GB.i18n.define('el', {
   'spend.save': 'Αποθήκευση',
   'spend.badUrl': 'Η διεύθυνση του OmniRoute δεν είναι έγκυρη (πρέπει να ξεκινά με http:// ή https://).',
   'tip.agent': 'Πράκτορας: {name}',
+  'tip.with': 'Συν-συγγραφείς: {list}',
   'tip.sigOk': 'Επαληθευμένη υπογραφή',
   'tip.sigNone': 'Χωρίς υπογραφή',
   'tip.sigBad': 'Μη επαληθευμένη υπογραφή ({reason})',

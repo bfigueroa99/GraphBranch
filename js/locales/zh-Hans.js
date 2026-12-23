@@ -1369,6 +1369,7 @@ GB.i18n.define('zh-Hans', {
   'spend.save': '保存',
   'spend.badUrl': 'OmniRoute 地址无效（必须以 http:// 或 https:// 开头）。',
   'tip.agent': '智能体：{name}',
+  'tip.with': '共同作者：{list}',
   'tip.sigOk': '签名已验证',
   'tip.sigNone': '未签名',
   'tip.sigBad': '签名未验证（{reason}）',

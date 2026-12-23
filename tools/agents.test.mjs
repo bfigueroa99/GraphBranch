@@ -112,6 +112,18 @@ test('sesiones, co-autores y números de PR', () => {
     { name: 'Claude Opus 5.5', email: 'noreply@anthropic.com' },
     { name: 'Ana', email: 'a@b.c' },
   ]);
+  // las personas que firman con el autor (ítem 307): sin agentes ni bots, sin el propio autor, cada una una vez y sin su correo
+  const { peopleWith, withOf } = ctx.window.GB.agents;
+  const co = (...xs) => 'Arreglo\n\n' + xs.map((x) => `Co-authored-by: ${x}`).join('\n');
+  assert.deepEqual(
+    plain(peopleWith({ name: 'Ana', login: 'ana', email: 'ana@x.cl' }, co('Pedro Soto <p@x.cl>', 'Beto <12+beto-s@users.noreply.github.com>', 'Claude <noreply@anthropic.com>', 'dependabot[bot] <49+dependabot[bot]@users.noreply.github.com>', 'pedro soto <otro@x.cl>', 'Ana P. <ana@x.cl>', 'A. <7+Ana@users.noreply.github.com>', ' <9+carla@users.noreply.github.com>', ' <sin-nombre@x.cl>', 'luz@x.cl <luz@x.cl>', 'eva@x.cl <3+eva@users.noreply.github.com>', 'github-actions <github-actions@github.com>', 'dependabot <support@github.com>', 'renovate <bot@renovateapp.com>', 'google-labs-jules <j@google.com>'))),
+    [{ name: 'Pedro Soto', login: null }, { name: 'Beto', login: 'beto-s' }, { name: 'carla', login: 'carla' }, { name: 'eva', login: 'eva' }],
+  );
+  const c = { author: { name: 'Ana' }, message: co('Luz <l@x.cl>') };
+  assert.deepEqual([plain(withOf(c)), Object.keys(c)], [[{ name: 'Luz', login: null }], ['author', 'message']]);
+  assert.equal(withOf(c), withOf(c), 'se recuerda en el commit');
+  assert.deepEqual(plain(withOf({ author: { name: 'Ana' }, message: 'solo el titular', co: [{ name: 'Eva', login: null }] })), [{ name: 'Eva', login: null }], 'lo que dejó la fuente manda');
+  assert.deepEqual(plain(withOf(null)), []);
   assert.equal(prNumber('Merge pull request #31 from acme/fix'), 31);
   assert.equal(prNumber('Iteración 148 · Público: ramas quietas (#195)'), 195);
   assert.equal(prNumber("Merge branch 'feat' into 'main'\n\nSee merge request grupo/proyecto!12"), 12);

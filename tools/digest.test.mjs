@@ -911,3 +911,23 @@ test('el resumen de 14 o 30 días (ítem 294): suma lo de esos días y dice desd
   assert.deepEqual([...imageLines(d, 'o/r', { ...labels, short: '文'.repeat(150) })].filter((l) => l.kind === 'sub').slice(1).map((l) => l.text.length), [70, 70, 10]);
   assert.doesNotMatch(toMarkdown(mes, 'o/r', labels), /Puede faltar/);
 });
+
+test('releaseNotes: quien firma un commit como coautor también contribuyó (ítem 307)', () => {
+  ctx.window.GB.agents = { withOf: (c) => c.co || [] };
+  const commits = new Map([
+    ['a', { sha: 'a', message: 'Uno', date: 1, parents: [], author: { name: 'Ana' }, co: [{ name: 'Beto Soto', login: null }] }],
+    ['b', { sha: 'b', message: 'Dos', date: 2, parents: ['a'], author: { name: 'Beto Soto' } }],
+  ]);
+  const data = { repo: { defaultBranch: 'main' }, branches: new Map([['main', { sha: 'b' }]]), commits, tags: new Map(), pulls: new Map() };
+  assert.deepEqual(plainRows(ctx.window.GB.digest.releaseNotes(data)), [['Beto Soto', 2], ['Ana', 1]]);
+  // la cuenta del coautor es de github.com: solo ahí se menciona; y quien sale dos veces en un commit cuenta una
+  commits.get('a').author = { name: 'beto', login: 'beto' };
+  commits.get('a').co = [{ name: 'Beto Soto', login: 'beto' }];
+  const quienes = (url) => plainRows(ctx.window.GB.digest.releaseNotes({ ...data, repo: { defaultBranch: 'main', url } }));
+  assert.deepEqual(quienes('https://github.com/o/r'), [['Beto Soto', 1], ['beto', 1]]);
+  assert.deepEqual(quienes('https://gitlab.com/o/r'), [['Beto Soto', 2], ['beto', 1]], 'fuera de GitHub cuenta por su nombre');
+  delete ctx.window.GB.agents;
+});
+function plainRows(n) {
+  return JSON.parse(JSON.stringify(n.people.rows)).map((p) => [p.name, p.commits]);
+}

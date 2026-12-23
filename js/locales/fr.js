@@ -1370,6 +1370,7 @@ GB.i18n.define('fr', {
   'spend.save': 'Enregistrer',
   'spend.badUrl': 'L’adresse d’OmniRoute n’est pas valide (elle doit commencer par http:// ou https://).',
   'tip.agent': 'Agent : {name}',
+  'tip.with': 'Coauteurs : {list}',
   'tip.sigOk': 'Signature vérifiée',
   'tip.sigNone': 'Non signé',
   'tip.sigBad': 'Signature non vérifiée ({reason})',

@@ -1412,6 +1412,7 @@ GB.i18n.define('ur', {
   'spend.save': 'محفوظ کریں',
   'spend.badUrl': 'OmniRoute کا پتہ درست نہیں (اسے http:// یا https:// سے شروع ہونا چاہیے)۔',
   'tip.agent': 'ایجنٹ: {name}',
+  'tip.with': 'شریک مصنفین: {list}',
   'tip.sigOk': 'تصدیق شدہ دستخط',
   'tip.sigNone': 'دستخط نہیں',
   'tip.sigBad': 'غیر تصدیق شدہ دستخط ({reason})',

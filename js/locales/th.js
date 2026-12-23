@@ -1370,6 +1370,7 @@ GB.i18n.define('th', {
   'spend.save': 'บันทึก',
   'spend.badUrl': 'ที่อยู่ OmniRoute ไม่ถูกต้อง (ต้องขึ้นต้นด้วย http:// หรือ https://)',
   'tip.agent': 'เอเจนต์: {name}',
+  'tip.with': 'ผู้เขียนร่วม: {list}',
   'tip.sigOk': 'ลายเซ็นที่ยืนยันแล้ว',
   'tip.sigNone': 'ไม่ได้ลงลายเซ็น',
   'tip.sigBad': 'ลายเซ็นที่ยังไม่ยืนยัน ({reason})',

@@ -1369,6 +1369,7 @@ GB.i18n.define('sw', {
   'spend.save': 'Hifadhi',
   'spend.badUrl': 'Anwani ya OmniRoute si sahihi (lazima ianze na http:// au https://).',
   'tip.agent': 'Wakala: {name}',
+  'tip.with': 'Waandishi wenza: {list}',
   'tip.sigOk': 'Sahihi iliyothibitishwa',
   'tip.sigNone': 'Haina sahihi',
   'tip.sigBad': 'Sahihi isiyothibitishwa ({reason})',

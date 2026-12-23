@@ -340,3 +340,17 @@ test('columnText antepone el SHA corto (7 caracteres) a «Autor · fecha»', () 
   assert.equal(S.columnText({ sha: 'a1b2c3d4e5' }, fmt), 'a1b2c3d');
   assert.equal(S.columnText({ sha: 42, author: { name: 'Ana' } }, fmt), 'Ana', 'un SHA que no es texto no se escribe');
 });
+
+test('@ana encuentra también los commits que Ana firma como coautora (ítem 307)', () => {
+  ctx.window.GB.agents = { withOf: (c) => c.co || [] };
+  const commits = new Map([
+    ['a1', { sha: 'a1', message: 'Uno', date: 2, author: { name: 'Beto' }, co: [{ name: 'Ana Soto', login: 'anas' }] }],
+    ['b2', { sha: 'b2', message: 'Dos', date: 1, author: { name: 'Beto' } }],
+  ]);
+  const ids = (q) => [...S.find({ commits }, q).results].map((r) => r.sha);
+  assert.deepEqual(ids('@ana'), ['a1']);
+  assert.deepEqual(ids('@anas'), ['a1']);
+  assert.deepEqual(ids('@beto'), ['a1', 'b2']);
+  delete ctx.window.GB.agents;
+  assert.deepEqual(ids('@ana'), []);
+});

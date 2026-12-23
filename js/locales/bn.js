@@ -1369,6 +1369,7 @@ GB.i18n.define('bn', {
   'spend.save': 'সংরক্ষণ',
   'spend.badUrl': 'OmniRoute ঠিকানাটি বৈধ নয় (এটি http:// বা https:// দিয়ে শুরু হতে হবে)।',
   'tip.agent': 'এজেন্ট: {name}',
+  'tip.with': 'সহ-লেখক: {list}',
   'tip.sigOk': 'যাচাই করা স্বাক্ষর',
   'tip.sigNone': 'স্বাক্ষর নেই',
   'tip.sigBad': 'যাচাই না করা স্বাক্ষর ({reason})',

@@ -1369,6 +1369,7 @@ GB.i18n.define('hu', {
   'spend.save': 'Mentés',
   'spend.badUrl': 'Az OmniRoute-cím érvénytelen (http:// vagy https:// előtaggal kell kezdődnie).',
   'tip.agent': 'Ügynök: {name}',
+  'tip.with': 'Társszerzők: {list}',
   'tip.sigOk': 'Ellenőrzött aláírás',
   'tip.sigNone': 'Nincs aláírva',
   'tip.sigBad': 'Nem ellenőrzött aláírás ({reason})',

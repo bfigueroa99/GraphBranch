@@ -179,7 +179,7 @@
         date: c.date || Date.now(),
         url: null,
         ...(Array.isArray(c.paths) ? { paths: c.paths.filter((p) => typeof p === 'string').slice(0, 200) } : {}), // los archivos que tocó (ítem 253)
-        ...(GB.agents ? { agent: GB.agents.detect({ name: c.name, email: c.email }, c.message) } : {}), // js/agents.js
+        ...(GB.agents ? { agent: GB.agents.detect({ name: c.name, email: c.email }, c.message), co: GB.agents.peopleWith({ name: c.name, email: c.email }, c.message) } : {}), // js/agents.js
       });
       this.kids = null;
       return true;

@@ -1377,6 +1377,7 @@ GB.i18n.define('hr', {
   'spend.save': 'Spremi',
   'spend.badUrl': 'Adresa OmniRoutea nije valjana (mora počinjati s http:// ili https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Suautori: {list}',
   'tip.sigOk': 'Provjeren potpis',
   'tip.sigNone': 'Bez potpisa',
   'tip.sigBad': 'Neprovjeren potpis ({reason})',

@@ -1369,6 +1369,7 @@ GB.i18n.define('ca', {
   'spend.save': 'Desar',
   'spend.badUrl': 'L’adreça d’OmniRoute no és vàlida (ha de començar amb http:// o https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Coautors: {list}',
   'tip.sigOk': 'Signatura verificada',
   'tip.sigNone': 'Sense signatura',
   'tip.sigBad': 'Signatura sense verificar ({reason})',

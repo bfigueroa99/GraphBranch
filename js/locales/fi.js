@@ -1369,6 +1369,7 @@ GB.i18n.define('fi', {
   'spend.save': 'Tallenna',
   'spend.badUrl': 'OmniRouten osoite ei kelpaa (sen on alettava http:// tai https://).',
   'tip.agent': 'Agentti: {name}',
+  'tip.with': 'Muut tekijät: {list}',
   'tip.sigOk': 'Vahvistettu allekirjoitus',
   'tip.sigNone': 'Ei allekirjoitettu',
   'tip.sigBad': 'Vahvistamaton allekirjoitus ({reason})',

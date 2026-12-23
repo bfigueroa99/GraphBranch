@@ -1369,6 +1369,7 @@ GB.i18n.define('zh-Hant', {
   'spend.save': '儲存',
   'spend.badUrl': 'OmniRoute 位址無效（必須以 http:// 或 https:// 開頭）。',
   'tip.agent': '代理：{name}',
+  'tip.with': '共同作者：{list}',
   'tip.sigOk': '簽章已驗證',
   'tip.sigNone': '未簽章',
   'tip.sigBad': '簽章未驗證（{reason}）',

@@ -1385,6 +1385,7 @@ GB.i18n.define('ru', {
   'spend.save': 'Сохранить',
   'spend.badUrl': 'Адрес OmniRoute недействителен (он должен начинаться с http:// или https://).',
   'tip.agent': 'Агент: {name}',
+  'tip.with': 'Соавторы: {list}',
   'tip.sigOk': 'Проверенная подпись',
   'tip.sigNone': 'Без подписи',
   'tip.sigBad': 'Непроверенная подпись ({reason})',

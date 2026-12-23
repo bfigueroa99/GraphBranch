@@ -615,6 +615,7 @@
     // el autor: el que dice la actividad; si no, quien abrió el PR; si no, el de sus commits (la punta del PR o el aplastado)
     for (const r of prs.values()) r.who = r.author || personOf(opener.get(r.number)?.actor) || r.who;
 
+    const onGitHub = /^https:\/\/github\.com\//i.test(data.repo?.url || '');
     const people = new Map(); // nombre -> { name, at, commits }
     const add = (who, n) => {
       if (!who) return;
@@ -622,7 +623,12 @@
       p.commits += n;
       people.set(who.name, p);
     };
-    for (const c of range) add(personOf(c.author), 1);
+    // el autor y quienes firman con él (ítem 307): cada quien cuenta una vez los commits en que está
+    for (const c of range) {
+      const co = (GB.agents?.withOf(c) || []).map((p) => (onGitHub ? p : { name: p.name })); // esa cuenta es de github.com: en otro servicio puede ser de otra persona
+      const who = [c.author, ...co].map(personOf).filter(Boolean);
+      for (const p of new Map(who.map((x) => [x.name, x])).values()) add(p, 1);
+    }
     const rows = [...prs.values()].sort((a, b) => b.time - a.time || b.number - a.number);
     for (const r of rows) add(r.who, 0);
     return {

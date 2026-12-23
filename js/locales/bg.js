@@ -1369,6 +1369,7 @@ GB.i18n.define('bg', {
   'spend.save': 'Запази',
   'spend.badUrl': 'Адресът на OmniRoute не е валиден (трябва да започва с http:// или https://).',
   'tip.agent': 'Агент: {name}',
+  'tip.with': 'Съавтори: {list}',
   'tip.sigOk': 'Проверен подпис',
   'tip.sigNone': 'Без подпис',
   'tip.sigBad': 'Непроверен подпис ({reason})',

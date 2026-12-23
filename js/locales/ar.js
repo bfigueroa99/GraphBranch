@@ -1468,6 +1468,7 @@ GB.i18n.define('ar', {
   'spend.save': 'حفظ',
   'spend.badUrl': 'عنوان OmniRoute غير صالح (يجب أن يبدأ بـ http:// أو https://).',
   'tip.agent': 'الوكيل: {name}',
+  'tip.with': 'مؤلفون مشاركون: {list}',
   'tip.sigOk': 'توقيع موثَّق',
   'tip.sigNone': 'غير موقَّع',
   'tip.sigBad': 'توقيع غير موثَّق ({reason})',

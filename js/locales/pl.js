@@ -1380,6 +1380,7 @@ GB.i18n.define('pl', {
   'spend.save': 'Zapisz',
   'spend.badUrl': 'Adres OmniRoute jest nieprawidłowy (musi zaczynać się od http:// lub https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Współautorzy: {list}',
   'tip.sigOk': 'Zweryfikowany podpis',
   'tip.sigNone': 'Bez podpisu',
   'tip.sigBad': 'Niezweryfikowany podpis ({reason})',

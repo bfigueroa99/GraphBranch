@@ -1369,6 +1369,7 @@ GB.i18n.define('nb', {
   'spend.save': 'Lagre',
   'spend.badUrl': 'OmniRoute-adressen er ugyldig (den må begynne med http:// eller https://).',
   'tip.agent': 'Agent: {name}',
+  'tip.with': 'Medforfattere: {list}',
   'tip.sigOk': 'Verifisert signatur',
   'tip.sigNone': 'Ikke signert',
   'tip.sigBad': 'Uverifisert signatur ({reason})',

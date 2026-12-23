@@ -129,6 +129,8 @@
     return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k];
   }
 
+  const CO_MAX = 5; // coautores que nombra la ficha; un PR aplastado puede traer decenas
+
   /** Contenido del detalle de un commit (lo usan las vistas 2D y 3D). */
   function tipHTML(node, ctx, { pin = false, branchName = null, ghostNames = null, notes = null } = {}) {
     const c = node.commit;
@@ -138,6 +140,9 @@
     // de un agente (Claude Code, Copilot, un bot…): cuál, con su modelo y su sesión si el commit los firma (js/agents.js)
     const agent = GB.agents?.of(c);
     if (agent) rows.push(`<span class="tip-agent">${U.esc(tr('tip.agent', { name: [agent.name, agent.model, agent.session ? tr('agents.session', { id: GB.agents.shortSession(agent.session) }) : ''].filter(Boolean).join(' · ') }))}</span>`);
+    // quienes lo firman con su autor (ítem 307): las primeras y cuántas más
+    const co = GB.agents?.withOf(c) || [];
+    if (co.length) rows.push(`<span class="tip-with">${U.esc(tr('tip.with', { list: co.slice(0, CO_MAX).map((p) => p.name).join(', ') + (co.length > CO_MAX ? ` +${U.fmtNum(co.length - CO_MAX)}` : '') }))}</span>`);
     // su firma (ítem 230), si la fuente la dio: verificada, sin firma o firmado sin verificar, con el motivo que da GitHub.
     // Solo la marca va en color (el verde de --good no llega a 4,5:1 como texto chico sobre la ficha clara); lo dice el texto
     const sig = c.sig;

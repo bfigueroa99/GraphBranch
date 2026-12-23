@@ -6642,6 +6642,32 @@ if (seccion('Fijar una rama con el teclado'))
     if (st.all !== 'true' || /no está a la vista/.test(st.aviso)) throw new Error('después del enlace: ' + JSON.stringify(st));
     await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
   });
+  await step(page, 'los coautores de un commit (ítem 307): la ficha los nombra en 2D y en 3D, sin el agente ni el correo, y @nombre lo encuentra', async () => {
+    await page.evaluate(() => localStorage.removeItem('graphbranch:all'));
+    const [id, c] = [...gh.repo('o/f').commits].pop();
+    const antes = c.commit.message;
+    c.commit.message = `${antes}\n\nCo-authored-by: Pedro <b>Soto</b> <pedro@example.com>\nCo-authored-by: Claude <noreply@anthropic.com>\nCo-authored-by: Luz Díaz <7+luzd@users.noreply.github.com>`;
+    try {
+      for (const [vista, boton] of [['#graph', '#view-2d'], ['#graph3d', '#view-3d']]) {
+        await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=${id}`);
+        await loaded(page);
+        await page.click(boton);
+        await page.goto(`${base}/index.html?lang=es&repo=o/f&commit=${id}`);
+        await loaded(page);
+        const dice = await page.waitForSelector(`${vista} .tip.pinned:not([hidden]) .tip-with`, { timeout: T(15000) }).then((x) => x.textContent(), () => null);
+        if (dice?.replace(/[\u2068\u2069]/g, '') !== 'Coautores: Pedro, Luz Díaz') throw new Error(`${vista}: la ficha dice ${JSON.stringify(dice)}`);
+      }
+      await page.click('#view-2d');
+      await page.click('#search-btn');
+      await page.fill('#search-input', '@luzd');
+      await page.waitForFunction((x) => [...document.querySelectorAll('#search-list button')].length === 1 && document.querySelector('#search-list button').getAttribute('aria-label').startsWith(x), antes.split('\n')[0], { timeout: T(3000) }).catch(() => {
+        throw new Error('@luzd no encontró el commit que firma como coautora');
+      });
+      await page.click('#search-close');
+    } finally {
+      c.commit.message = antes;
+    }
+  });
   await page.context().close();
 }
 

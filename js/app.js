@@ -2705,6 +2705,13 @@
     return `<section class="hl-sec" id="hl-cifails"><h3>${U.esc(t('health.ciFails', { branch: `\u2068${c.branch}\u2069` }))}</h3>${body}</section>`;
   }
 
+  /** Cuánto espera quien abre un issue (ítem 322): en cuánto tuvo respuesta la mitad, si la tuvo, y cuántos siguen sin ella. */
+  function repliesHtml(r, span) {
+    if (!r) return '';
+    const lines = r.state !== 'ok' ? [['hl-none', t('health.panelError')]] : [r.median !== null && ['hl-line', t('health.repliesHalf', { time: span(r.median) })], ['hl-line', t('health.repliesStat', { date: U.fmtDate(r.from), n: U.fmtNum(r.total), open: U.fmtNum(r.open) })]].filter(Boolean);
+    return `<section class="hl-sec" id="hl-replies"><h3>${U.esc(t('health.replies'))}</h3>${lines.map(([c, x]) => `<p class="${c}">${U.esc(x)}</p>`).join('')}</section>`;
+  }
+
   /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
   function waitingHtml(w) {
     if (!w) return '';
@@ -3013,6 +3020,7 @@
       downloadsHtml(h.downloads) +
       trafficHtml(h.traffic) +
       parentsHtml(h.parents) +
+      repliesHtml(h.replies, span) +
       startersHtml(h.wanted, 'wanted') +
       startersHtml(h.starters) +
       communityHtml(h.community) +
@@ -3492,6 +3500,7 @@
     if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
     if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
+    if (asked.syncReplies) asked.syncReplies().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
     if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
     if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
     if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub

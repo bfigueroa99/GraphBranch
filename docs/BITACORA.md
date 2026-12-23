@@ -7331,3 +7331,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1285 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 446, expansión: ítem 311 (Código QR del enlace, Público)
+
+### 2026-12-23 · Iteración 446 · Expansión · Público
+
+- **Capacidad nueva: código QR del repo** (ítem 311 de la hoja de ruta). En «Más» y en la paleta, un QR con la dirección que abre el repo a la vista en otro equipo, y la dirección para copiar. Lo arma `js/qr.js` en la página (modo de bytes, corrección M, versiones 1 a 40), sin servicio ni biblioteca. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** siete de `node --test tools/qr.test.mjs`, una de `tools/search.test.mjs` y dos pasos del smoke (la demo no lo ofrece; un repo de GitHub, con sus colores y a 320 px).
+- **Seguridad:** el servidor propio que va en un enlace compartido ya no arrastra usuario, consulta ni ancla.
+- README: la función, Pruebas, Límites, Seguridad y Estructura.
+- Hoja: repuesta con 6 ítems (325 a 330), con sus fuentes en `docs/investigacion.md`. Réplica: paridad, sin pasada nueva.
+- QA: la matriz, igual a la del paquete `qrcode` de Python en 80 textos de las 40 versiones; una captura en español claro y otra en árabe oscuro a 320 px, leídas con OpenCV. Sin probar con un teléfono. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "qr code generator" → descartada: bfigueroa99/skillsf99@engineering-code-review (revisa cambios, no dibuja códigos)
+- Guías: ninguna: un diálogo con la forma del de clonar.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (la dirección de un servidor propio podía arrastrar un token pegado a mano; la decisión de qué dirección llevar no tenía pruebas) y 4 LOW, arreglados salvo probar RTL y contraste forzado en el smoke · verificación=—
+- Reclamo: loop/446, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1292 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 447, mantenimiento · Deuda: pendiente 1 (`CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan…)

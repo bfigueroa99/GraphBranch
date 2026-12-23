@@ -782,6 +782,8 @@ GB.i18n.define('hr', {
   'practice.ex18.goal': 'feature ima tri mala commita, a na mainu želiš samo jedan. Donesi njezine promjene s merge --squash feature: HEAD se ne pomiče i sve ostaje pripremljeno. Pogledaj sa status i spremi s commit -m "Add profile page". Usporedi s običnim mergeom: commit ima samo jednog roditelja i za git feature još nije spojena (branch -d odbija).',
   'practice.ex19.title': 'Premještanje grane koja je izašla iz druge: rebase --onto',
   'practice.ex19.goal': 'fix je izašla iz feature, koja još nije gotova, a njezina dva commita je ne trebaju. Pogledaj što nosi s log --oneline main..fix i prebaci na main samo njezine s rebase --onto main feature fix: nova baza, odakle se broji i grana. Ponovi log: ostala su samo njezina dva commita, a feature je gdje je bila.',
+  'practice.ex20.title': 'Popravi raniji commit: --autosquash',
+  'practice.ex20.goal': 'Drugom commitu na feature nedostaje njegov test, totals.test.js, koji stoji sam u mapi. Pripremi ga s add . i usmjeri ga na taj commit s commit --fixup HEAD~1. Zatim ga rebase -i --autosquash main spaja s njim: ostaju ista tri commita, a drugi sada ima svoj test.',
   'practice.share': 'Kopiraj poveznicu vježbe',
   'practice.link': 'Poveznica vježbe',
   'practice.copied': 'Poveznica kopirana.',

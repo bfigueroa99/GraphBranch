@@ -774,6 +774,8 @@ GB.i18n.define('zh-Hans', {
   'practice.ex18.goal': 'feature 上有三个小提交，而你只想在 main 上留一个。用 merge --squash feature 带入它的改动：HEAD 不动，所有内容都已暂存。用 status 查看，再用 commit -m "Add profile page" 保存。和普通合并比较一下：这个提交只有一个父提交，而且对 git 来说 feature 仍未合并（branch -d 会拒绝）。',
   'practice.ex19.title': '移动从另一个分支分出的分支：rebase --onto',
   'practice.ex19.goal': 'fix 从尚未完成的 feature 分出，而它的两个提交并不需要 feature。用 log --oneline main..fix 看看它带了什么，再用 rebase --onto main feature fix 只把它自己的提交移到 main 上：依次是新的基底、从哪里开始算、以及分支。再执行一次 log：只剩它的两个提交，feature 还在原处。',
+  'practice.ex20.title': '修正更早的提交：--autosquash',
+  'practice.ex20.goal': 'feature 的第二个提交缺少它的测试 totals.test.js，这个文件还单独放在文件夹里。用 add . 暂存它，再用 commit --fixup HEAD~1 指向那个提交。然后 rebase -i --autosquash main 会把它并进去：仍是原来的三个提交，而第二个已经带上了测试。',
   'practice.share': '复制练习链接',
   'practice.link': '练习链接',
   'practice.copied': '链接已复制。',

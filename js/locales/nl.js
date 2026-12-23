@@ -775,6 +775,8 @@ GB.i18n.define('nl', {
   'practice.ex18.goal': 'feature heeft drie kleine commits en op main wil je er maar één. Haal de wijzigingen op met merge --squash feature: HEAD verplaatst niet en alles staat klaar. Bekijk het met status en bewaar het met commit -m "Add profile page". Vergelijk met een gewone merge: de commit heeft één ouder en voor git is feature nog steeds niet samengevoegd (branch -d weigert).',
   'practice.ex19.title': 'Een branch verplaatsen die uit een andere kwam: rebase --onto',
   'practice.ex19.goal': 'fix kwam uit feature, die nog niet klaar is, en de twee commits hebben die niet nodig. Kijk met log --oneline main..fix wat erin zit en zet alleen de eigen commits op main met rebase --onto main feature fix: de nieuwe basis, vanaf waar je telt en de branch. Herhaal log: alleen de twee commits blijven over, en feature staat waar die stond.',
+  'practice.ex20.title': 'Een eerdere commit herstellen: --autosquash',
+  'practice.ex20.goal': 'De tweede commit op feature mist zijn test, totals.test.js, die los in de map staat. Zet hem klaar met add . en richt hem op die commit met commit --fixup HEAD~1. Daarna voegt rebase -i --autosquash main hem daarin samen: dezelfde drie commits blijven over, en de tweede heeft nu zijn test.',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

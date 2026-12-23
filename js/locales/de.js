@@ -775,6 +775,8 @@ GB.i18n.define('de', {
   'practice.ex18.goal': 'feature hat drei kleine Commits, und auf main soll nur einer landen. Hol die Änderungen mit merge --squash feature: HEAD bewegt sich nicht, und alles ist vorgemerkt. Sieh es dir mit status an und sichere es mit commit -m "Add profile page". Vergleiche mit einem normalen Merge: Der Commit hat nur einen Vorgänger, und für git ist feature weiterhin nicht gemergt (branch -d weigert sich).',
   'practice.ex19.title': 'Einen Branch versetzen, der von einem anderen abging: rebase --onto',
   'practice.ex19.goal': 'fix ging von feature ab, das noch nicht fertig ist, und seine zwei Commits brauchen es nicht. Sieh dir mit log --oneline main..fix an, was er enthält, und setze mit rebase --onto main feature fix nur seine eigenen auf main: die neue Basis, ab wo gezählt wird und der Branch. Wiederhole log: Es bleiben nur seine zwei Commits, und feature ist, wo es war.',
+  'practice.ex20.title': 'Einen früheren Commit korrigieren: --autosquash',
+  'practice.ex20.goal': 'Dem zweiten Commit auf feature fehlt sein Test, totals.test.js, der lose im Ordner liegt. Bereite ihn mit add . vor und richte ihn mit commit --fixup HEAD~1 auf diesen Commit. Danach fügt rebase -i --autosquash main ihn dort ein: Es bleiben dieselben drei Commits, und der zweite hat jetzt seinen Test.',
   'practice.share': 'Link zur Übung kopieren',
   'practice.link': 'Link zur Übung',
   'practice.copied': 'Link kopiert.',

@@ -774,6 +774,8 @@ GB.i18n.define('ja', {
   'practice.ex18.goal': 'feature には小さなコミットが3つありますが、main には1つだけ入れたいところです。merge --squash feature で変更を取り込みましょう。HEAD は動かず、すべてステージされた状態になります。status で確認し、commit -m "Add profile page" で保存します。通常のマージと比べてみましょう。このコミットの親は1つだけで、git にとって feature はまだマージされていません（branch -d は拒否されます）。',
   'practice.ex19.title': '別のブランチから出たブランチを移す: rebase --onto',
   'practice.ex19.goal': 'fix はまだ準備のできていない feature から分かれましたが、その 2 つのコミットに feature は不要です。log --oneline main..fix で中身を見て、rebase --onto main feature fix で自分のコミットだけを main の上に移しましょう。順に、新しい土台、どこから数えるか、ブランチです。もう一度 log を実行すると、残るのは 2 つのコミットだけで、feature は元の場所のままです。',
+  'practice.ex20.title': '前のコミットを直す: --autosquash',
+  'practice.ex20.goal': 'feature の 2 番目のコミットには、テストの totals.test.js が入っていません。ファイルはフォルダーに置かれたままです。add . で準備し、commit --fixup HEAD~1 でそのコミットあてにします。次に rebase -i --autosquash main でそのコミットに混ぜ込みます。同じ 3 つのコミットが残り、2 番目にテストが入ります。',
   'practice.share': '演習のリンクをコピー',
   'practice.link': '演習のリンク',
   'practice.copied': 'リンクをコピーしました。',

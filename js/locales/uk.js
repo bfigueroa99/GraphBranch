@@ -790,6 +790,8 @@ GB.i18n.define('uk', {
   'practice.ex18.goal': 'У feature три маленькі коміти, а в main потрібен лише один. Перенесіть її зміни командою merge --squash feature: HEAD не рухається, і все лишається підготовленим. Перегляньте через status і збережіть через commit -m "Add profile page". Порівняйте зі звичайним злиттям: коміт має одного предка, і для git гілку feature досі не злито (branch -d відмовляється).',
   'practice.ex19.title': 'Перенести гілку, що вийшла з іншої: rebase --onto',
   'practice.ex19.goal': 'fix вийшла з feature, яка ще не готова, а двом її комітам вона не потрібна. Подивись, що в ній є, командою log --oneline main..fix і перенеси на main лише її власні: rebase --onto main feature fix — нова база, звідки рахувати й гілка. Повтори log: лишилися тільки два її коміти, а feature там, де й була.',
+  'practice.ex20.title': 'Виправити давніший коміт: --autosquash',
+  'practice.ex20.goal': 'Другому коміту у feature бракує тесту, totals.test.js: він лежить у теці окремо. Підготуйте його через add . і спрямуйте на цей коміт через commit --fixup HEAD~1. Потім rebase -i --autosquash main вливає його туди: лишаються ті самі три коміти, і в другому тепер є тест.',
   'practice.share': 'Копіювати посилання на вправу',
   'practice.link': 'Посилання на вправу',
   'practice.copied': 'Посилання скопійовано.',

@@ -775,6 +775,8 @@ GB.i18n.define('th', {
   'practice.ex18.goal': 'feature มี commit เล็ก ๆ สามอัน แต่คุณอยากได้แค่อันเดียวบน main นำการเปลี่ยนแปลงมาด้วย merge --squash feature: HEAD ไม่ขยับ และทุกอย่างถูกเตรียมไว้แล้ว ดูด้วย status แล้วบันทึกด้วย commit -m "Add profile page" ลองเทียบกับ merge ปกติ: commit นี้มีพ่อแม่เดียว และสำหรับ git feature ยังไม่ถูกรวม (branch -d จะปฏิเสธ)',
   'practice.ex19.title': 'ย้ายสาขาที่แตกออกจากอีกสาขา: rebase --onto',
   'practice.ex19.goal': 'fix แตกออกมาจาก feature ซึ่งยังไม่พร้อม และคอมมิตทั้งสองของมันไม่ต้องใช้ feature ดูว่ามีอะไรบ้างด้วย log --oneline main..fix แล้วย้ายเฉพาะของมันไปไว้บน main ด้วย rebase --onto main feature fix: ฐานใหม่ นับจากตรงไหน และสาขา ลอง log อีกครั้ง: เหลือแค่คอมมิตสองอันของมัน และ feature ยังอยู่ที่เดิม',
+  'practice.ex20.title': 'แก้ commit ก่อนหน้า: --autosquash',
+  'practice.ex20.goal': 'commit ที่สองของ feature ขาดไฟล์ทดสอบ totals.test.js ซึ่งยังวางอยู่ในโฟลเดอร์ เตรียมไฟล์ด้วย add . แล้วชี้ไปที่ commit นั้นด้วย commit --fixup HEAD~1 จากนั้น rebase -i --autosquash main จะรวมเข้าไป: เหลือ commit สามรายการเดิม และรายการที่สองมีไฟล์ทดสอบแล้ว',
   'practice.share': 'คัดลอกลิงก์แบบฝึกหัด',
   'practice.link': 'ลิงก์แบบฝึกหัด',
   'practice.copied': 'คัดลอกลิงก์แล้ว',

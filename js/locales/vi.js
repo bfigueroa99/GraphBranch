@@ -774,6 +774,8 @@ GB.i18n.define('vi', {
   'practice.ex18.goal': 'feature có ba commit nhỏ và bạn chỉ muốn một commit trên main. Đưa các thay đổi của nó vào bằng merge --squash feature: HEAD không di chuyển và mọi thứ đã được chuẩn bị sẵn. Xem bằng status và lưu bằng commit -m "Add profile page". So sánh với merge thông thường: commit chỉ có một cha và, với git, feature vẫn chưa được gộp (branch -d từ chối).',
   'practice.ex19.title': 'Chuyển một nhánh tách ra từ nhánh khác: rebase --onto',
   'practice.ex19.goal': 'fix tách ra từ feature, nhánh chưa sẵn sàng, và hai commit của nó không cần đến feature. Xem nó có gì bằng log --oneline main..fix rồi chỉ chuyển phần của nó lên main bằng rebase --onto main feature fix: gốc mới, đếm từ đâu và nhánh. Chạy lại log: chỉ còn hai commit của nó, còn feature vẫn ở chỗ cũ.',
+  'practice.ex20.title': 'Sửa một commit trước đó: --autosquash',
+  'practice.ex20.goal': 'Commit thứ hai trên feature thiếu bài kiểm thử totals.test.js, đang nằm riêng trong thư mục. Chuẩn bị nó bằng add . rồi nhắm vào commit đó bằng commit --fixup HEAD~1. Sau đó rebase -i --autosquash main gộp nó vào: vẫn là ba commit cũ, và commit thứ hai giờ đã có bài kiểm thử.',
   'practice.share': 'Sao chép liên kết bài tập',
   'practice.link': 'Liên kết bài tập',
   'practice.copied': 'Đã sao chép liên kết.',

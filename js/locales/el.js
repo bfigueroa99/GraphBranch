@@ -774,6 +774,8 @@ GB.i18n.define('el', {
   'practice.ex18.goal': 'Το feature έχει τρία μικρά commits και στο main θέλεις μόνο ένα. Φέρε τις αλλαγές του με merge --squash feature: το HEAD δεν μετακινείται και όλα μένουν έτοιμα. Δες το με status και αποθήκευσέ το με commit -m "Add profile page". Σύγκρινε με ένα κανονικό merge: το commit έχει έναν μόνο γονέα και, για το git, το feature δεν έχει συγχωνευτεί ακόμη (το branch -d αρνείται).',
   'practice.ex19.title': 'Μεταφορά κλάδου που βγήκε από άλλον: rebase --onto',
   'practice.ex19.goal': 'Το fix βγήκε από το feature, που δεν είναι ακόμη έτοιμο, και τα δύο commit του δεν το χρειάζονται. Δες τι περιέχει με log --oneline main..fix και μετέφερε πάνω στο main μόνο τα δικά του με rebase --onto main feature fix: η νέα βάση, από πού μετράμε και ο κλάδος. Επανάλαβε το log: μένουν μόνο τα δύο commit του και το feature είναι εκεί που ήταν.',
+  'practice.ex20.title': 'Διόρθωση παλιότερου commit: --autosquash',
+  'practice.ex20.goal': 'Από το δεύτερο commit του feature λείπει η δοκιμή του, το totals.test.js, που βρίσκεται σκόρπιο στον φάκελο. Ετοίμασέ το με add . και στόχευσε εκείνο το commit με commit --fixup HEAD~1. Μετά το rebase -i --autosquash main το ενώνει μαζί του: μένουν τα ίδια τρία commits και το δεύτερο έχει πια τη δοκιμή του.',
   'practice.share': 'Αντιγραφή συνδέσμου άσκησης',
   'practice.link': 'Σύνδεσμος άσκησης',
   'practice.copied': 'Ο σύνδεσμος αντιγράφηκε.',

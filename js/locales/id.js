@@ -774,6 +774,8 @@ GB.i18n.define('id', {
   'practice.ex18.goal': 'feature punya tiga commit kecil dan kamu hanya mau satu di main. Bawa perubahannya dengan merge --squash feature: HEAD tidak bergerak dan semuanya sudah disiapkan. Lihat dengan status dan simpan dengan commit -m "Add profile page". Bandingkan dengan merge biasa: commit ini hanya punya satu induk dan, bagi git, feature masih belum digabung (branch -d menolak).',
   'practice.ex19.title': 'Memindahkan cabang yang keluar dari cabang lain: rebase --onto',
   'practice.ex19.goal': 'fix keluar dari feature, yang belum siap, dan dua commit-nya tidak membutuhkannya. Lihat isinya dengan log --oneline main..fix lalu pindahkan ke main hanya miliknya dengan rebase --onto main feature fix: basis baru, dari mana dihitung, dan cabangnya. Ulangi log: tinggal dua commit miliknya, dan feature tetap di tempatnya.',
+  'practice.ex20.title': 'Memperbaiki commit sebelumnya: --autosquash',
+  'practice.ex20.goal': 'Commit kedua di feature belum punya tesnya, totals.test.js, yang tergeletak di folder. Siapkan dengan add . lalu arahkan ke commit itu dengan commit --fixup HEAD~1. Setelah itu rebase -i --autosquash main menggabungkannya ke sana: tetap ada tiga commit yang sama, dan yang kedua kini punya tesnya.',
   'practice.share': 'Salin tautan latihan',
   'practice.link': 'Tautan latihan',
   'practice.copied': 'Tautan disalin.',

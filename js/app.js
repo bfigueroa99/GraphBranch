@@ -195,6 +195,9 @@
     errorsReport: $('#errors-report'),
     depth: $('#depth'),
     marks: $('#marks'),
+    voice: $('#voice'),
+    voiceField: $('#voice-field'),
+    voiceHelp: $('#voice-help'),
     settingsCancel: $('#settings-cancel'),
   };
 
@@ -448,7 +451,27 @@
     },
   });
 
+  // los avisos en voz alta (js/voice.js, ítem 300): apagados, y solo con una voz instalada en el equipo
+  const voice =
+    !EMBED && !HOST && window.speechSynthesis && window.SpeechSynthesisUtterance
+      ? GB.voice.speaker({ synth: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance, lang: () => i18n.locale, region: () => navigator.language, more: (n) => t('toast.more', { n }) })
+      : null;
+  let voiceOn = !!voice && U.store.get('voice', false) === true;
+  function showVoice() {
+    const ready = !!voice?.ready();
+    el.voiceField.hidden = !voice;
+    // sin voz no se enciende, pero se llega con el teclado y se oye por qué (y encendida se puede apagar siempre)
+    if (ready || voiceOn) el.voice.removeAttribute('aria-disabled');
+    else el.voice.setAttribute('aria-disabled', 'true');
+    el.voiceHelp.textContent = t(ready ? 'settings.voiceHelp' : 'settings.voiceNone');
+  }
+  el.voice.addEventListener('click', (ev) => el.voice.getAttribute('aria-disabled') === 'true' && ev.preventDefault());
+  voice?.ready(); // el navegador arma la lista de voces recién al pedirla la primera vez
+  if (voice) window.speechSynthesis.addEventListener?.('voiceschanged', () => $('#settings').open && showVoice());
+
   const feed = new GB.Feed({
+    // en modo TV la oye toda la sala: habla solo si ahí se encendió el sonido
+    onAlert: (acts) => voiceOn && (!tv.on || feed.sound) && voice.say(acts.map((a) => ({ text: [feed.repoOf(a), i18n.text(a.title), i18n.text(a.detail)].filter(Boolean).join('. '), rank: GB.Feed.rank(a) }))),
     list: $('#feed'),
     empty: $('#feed-empty'),
     chips: $('#chips'),
@@ -5182,6 +5205,7 @@
   /** Pausa: no llegan novedades y tampoco se mueve nada solo (giro, director, fondo, Replay de ambiente). */
   function setPaused(v) {
     paused = v;
+    if (v) voice?.stop();
     setPressed(el.pauseBtn, v);
     setPressed(el.tvPause, v);
     renderPause();
@@ -5378,6 +5402,7 @@
     if (on) $('#more-menu').open = false; // el modo TV esconde la barra: el menú «Más» no queda abierto detrás
     if (tv.on === on) return;
     tv.on = on;
+    voice?.stop();
     const root = document.documentElement;
     // el botón TV (en la barra que el modo esconde) o el de salir (en la barra del modo) tenía el foco
     const lostFocus = (on ? [el.tvBtn, el.allTvBtn] : [el.tvBar]).some((b) => b.contains(document.activeElement));
@@ -5498,6 +5523,7 @@
   el.tvSound.addEventListener('click', () => {
     feed.sound = !feed.sound; // solo mientras dura el modo TV: no cambia la preferencia guardada
     if (feed.sound) feed.synth.preview();
+    else voice?.stop();
     setPressed(el.tvSound, feed.sound);
     setPressed(el.soundBtn, feed.sound);
     graph3d?.gx?.pokeAmbience();
@@ -5641,6 +5667,8 @@
     }
     el.depth.value = settings.depth;
     el.marks.checked = settings.marks;
+    el.voice.checked = voiceOn;
+    showVoice();
     // el sitio de Jira es del repo a la vista (ítem 244): sin repo, el campo no se ve
     el.jiraField.hidden = !active || allOn;
     el.jiraRepo.textContent = active && !allOn ? nameOf(active) : '';
@@ -5946,6 +5974,13 @@
     const forgeStored = GB.CodebergSource.pack(settings.forgeToken, FORGE_URL) || null;
     settings.depth = Math.max(10, Math.min(100, Number(el.depth.value) || 40));
     settings.marks = el.marks.checked;
+    const voiceChanged = !!voice && el.voice.checked !== voiceOn;
+    if (voiceChanged) {
+      voiceOn = el.voice.checked;
+      U.store.set('voice', voiceOn || null);
+      if (voiceOn) voice.say([{ text: t('settings.voiceSample') }]);
+      else voice.stop();
+    }
     if (desktop) {
       const failed = (err) => console.error('No se pudo guardar el token:', err);
       desktop.setToken(settings.token).then(showTokenWhere, failed);
@@ -5987,6 +6022,7 @@
     // nada, todo, como dice el botón
     const changed = (tab) =>
       settings.depth !== before.depth || settings.marks !== before.marks || ({ gitlab: settings.gitlabToken !== before.gitlabToken, codeberg: settings.codebergToken !== before.codebergToken, bitbucket: settings.bitbucketToken !== before.bitbucketToken, forgejo: settings.forgeToken !== before.forgeToken, azure: settings.azureToken !== before.azureToken, huggingface: false, gerrit: false, bitbucketdc: settings.bbdcToken !== before.bbdcToken }[tab.source.host] ?? (settings.token !== before.token || accountsStored !== GB.GitHubSource.packAccounts(before.accounts)));
+    if (voiceChanged && !realTabs().some(changed)) return; // encender la voz no pide nada
     if (realTabs().length) reconnectAll(realTabs().some(changed) ? changed : undefined);
     else el.tokenBanner.hidden = true;
     // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida
@@ -6076,6 +6112,7 @@
 
   /* al cambiar de idioma se vuelve a dibujar todo lo que tiene texto (lo estático ya lo tradujo i18n.apply) */
   i18n.onChange(() => {
+    voice?.stop(); // lo que esperaba está en el idioma de antes
     feed.setBaseTitle(pageTitle(source?.data.repo)); // i18n.apply acaba de traducir el <title>: vuelve el del repo, con su contador
     setRecUI(!!recorder);
     sendDesktopLabels();

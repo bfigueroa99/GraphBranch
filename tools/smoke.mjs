@@ -7087,6 +7087,88 @@ if (seccion('El grafo en una ventana flotante'))
   await page.context().close();
 }
 
+if (seccion('Avisos en voz alta'))
+{
+  // ítem 300: la voz se reemplaza por una que anota lo que se le pide decir
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(() => {
+    window.__dicho = [];
+    window.__voces = [{ name: 'Local', lang: 'es-ES', localService: true, default: true }, { name: 'De la red', lang: 'en-US', localService: false, default: false }];
+    const synth = Object.assign(new EventTarget(), {
+      getVoices: () => window.__voces,
+      speak(u) {
+        window.__dicho.push([u.voice.name, u.lang, u.text]);
+        setTimeout(() => u.onend?.(), 50);
+      },
+      cancel() {},
+    });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => synth });
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) {
+        this.text = text;
+      }
+    };
+  });
+  const dicho = () => page.evaluate(() => window.__dicho);
+  await step(page, 'apagada no dice nada; encendida en Ajustes, dice cómo suena y cada aviso nuevo con la voz del equipo', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForSelector('#toasts .toast', { timeout: T(40000) }); // ya hubo un aviso
+    if ((await dicho()).length) throw new Error(`habló apagada: ${JSON.stringify(await dicho())}`);
+    await clickMas(page, '#settings-btn');
+    if (await page.isChecked('#voice')) throw new Error('viene encendida');
+    const ayuda = await page.textContent('#voice-help');
+    if (!/^Dice cada aviso con una voz instalada en este equipo/.test(ayuda)) throw new Error(`la ayuda dice «${ayuda}»`);
+    await page.check('#voice');
+    await page.click('#settings-form [type=submit]');
+    await page.waitForFunction(() => window.__dicho.length >= 1, null, { timeout: T(5000) });
+    const [primera] = await dicho();
+    if (JSON.stringify(primera) !== JSON.stringify(['Local', 'es-ES', 'Así se van a oír los avisos.'])) throw new Error(JSON.stringify(primera));
+    await page.waitForFunction(() => window.__dicho.length >= 2, null, { timeout: T(40000) });
+    const aviso = (await dicho())[1][2];
+    // la voz no dice los signos (js/voice.js): «PR #36» se oye «PR 36»
+    const panel = (await page.$$eval('#feed .act', (els) => els.map((e) => e.textContent).join(' '))).replace(/[\u2066-\u2069\u200e\u200f`*_#<>|]/g, ' ').replace(/\s+/g, ' ');
+    if (!aviso || !panel.includes(aviso.split('. ')[0].slice(0, 12))) throw new Error(`dijo «${aviso}», que no está en el panel`);
+  });
+  await step(page, 'en modo TV calla, y habla si ahí se enciende el sonido', async () => {
+    await page.click('#tv-btn');
+    const antes = (await dicho()).length;
+    const panel = await page.$eval('#feed .act', (e) => e.textContent);
+    await page.waitForFunction((t) => document.querySelector('#feed .act').textContent !== t, panel, { timeout: T(40000) });
+    await page.waitForTimeout(300);
+    if ((await dicho()).length !== antes) throw new Error(`en modo TV habló: ${JSON.stringify((await dicho()).slice(antes))}`);
+    await page.mouse.move(400, 300);
+    await page.click('#tv-sound');
+    await page.waitForFunction((n) => window.__dicho.length > n, antes, { timeout: T(40000) });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'se recuerda al recargar, y sin una voz del equipo en el idioma de la app no habla y Ajustes lo dice', async () => {
+    await page.goto(`${base}/index.html?lang=es`);
+    await loaded(page);
+    await page.waitForFunction(() => window.__dicho.length >= 1, null, { timeout: T(40000) });
+    await page.goto(`${base}/index.html?lang=en`); // en inglés solo hay una voz que manda el texto por la red
+    await loaded(page);
+    await page.waitForSelector('#toasts .toast', { timeout: T(40000) });
+    if ((await dicho()).length) throw new Error(`habló con una voz de la red: ${JSON.stringify(await dicho())}`);
+    await clickMas(page, '#settings-btn');
+    if (!/^This computer has no voice installed/.test(await page.textContent('#voice-help'))) throw new Error('no dice que falta la voz');
+    await page.uncheck('#voice'); // encendida, se puede apagar
+    await page.click('#settings-form [type=submit]');
+    await clickMas(page, '#settings-btn');
+    await page.click('#voice', { force: true });
+    if (await page.isChecked('#voice')) throw new Error('sin voz, se puede encender');
+    await page.focus('#voice');
+    if (!(await page.evaluate(() => document.activeElement.id === 'voice' && document.activeElement.getAttribute('aria-disabled') === 'true'))) throw new Error('sin voz, no se llega a la casilla con el teclado');
+    await page.evaluate(() => {
+      window.__voces.push({ name: 'Nueva', lang: 'en-GB', localService: true, default: false });
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    });
+    await page.check('#voice'); // la voz recién llegada la habilita
+    await page.click('#settings-cancel');
+  });
+  await page.context().close();
+}
+
 if (seccion('Zumbido del espacio'))
 {
   const page = await openPage({ viewport: { width: 1280, height: 800 } });

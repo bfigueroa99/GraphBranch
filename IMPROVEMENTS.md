@@ -589,5 +589,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (la dirección de un servidor propio podía arrastrar un token pegado a mano; la decisión de qué dirección llevar no tenía pruebas) y 4 LOW, arreglados salvo probar RTL y contraste forzado en el smoke · verificación=—
 - Reclamo: loop/446, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1292 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 447, mantenimiento · Deuda: pendiente 1 (`CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan…)

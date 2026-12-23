@@ -688,6 +688,42 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/shortcuts (consultada el 2026-12-23)
 - **Implica:** no necesita código: las URL ya existen.
 
+### 2026-12-23 · Coautores de un commit en GitHub
+
+- **Qué es:** una línea `Co-authored-by: nombre <correo>` por persona al final del mensaje, tras una línea en blanco; el correo tiene que ser de su cuenta (o el privado de GitHub) para que se la atribuya.
+- **Fuente:** https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors (consultada el 2026-12-23)
+- **Implica:** sale del mensaje, sin consultas; el correo no se muestra.
+
+### 2026-12-23 · Reglas de .gitignore
+
+- **Qué es:** gana el último patrón que coincide; `!` vuelve a incluir, pero no si la carpeta de arriba está excluida; `/` al final es solo carpetas y al principio o en medio, relativo al archivo; no toca lo que git ya sigue.
+- **Fuente:** https://git-scm.com/docs/gitignore (consultada el 2026-12-23)
+- **Implica:** el ejercicio que enseña algo es el del archivo ya seguido.
+
+### 2026-12-23 · git-standup
+
+- **Qué es:** por defecto muestra los commits propios desde el último día hábil (semana de lunes a viernes); se elige autor, cuántos días y la semana laboral.
+- **Fuente:** https://github.com/kamranahmedse/git-standup (consultada el 2026-12-23)
+- **Implica:** el lunes mira al viernes; con todos los repos a la vez sirve a un equipo.
+
+### 2026-12-23 · Estadísticas de commits por semana
+
+- **Qué es:** `GET /repos/{owner}/{repo}/stats/commit_activity`: por semana, `days` (desde el domingo), `total` y `week`; sin token en repos públicos; responde 202 mientras se calcula y hay que volver a pedir.
+- **Fuente:** https://docs.github.com/en/rest/metrics/statistics (consultada el 2026-12-23)
+- **Implica:** una consulta por apertura del panel, y decir que se está calculando.
+
+### 2026-12-23 · Generador de códigos QR
+
+- **Qué es:** biblioteca con licencia MIT, también en JavaScript, con las 40 versiones y los 4 niveles de corrección.
+- **Fuente:** https://www.nayuki.io/page/qr-code-generator-library (consultada el 2026-12-23)
+- **Implica:** se puede copiar un archivo sin sumar una dependencia ni pedir la imagen a un servicio.
+
+### 2026-12-23 · Traer un PR a tu equipo
+
+- **Qué es:** `git fetch origin pull/ID/head:RAMA` y `git switch RAMA`, o `gh pr checkout`; `refs/pull/` es de solo lectura.
+- **Fuente:** https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/checking-out-pull-requests-locally (consultada el 2026-12-23)
+- **Implica:** sirve con un fork; en GitLab la referencia es otra y falta su fuente.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -949,6 +985,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Práctica: `describe` | Público | 1×2/1 | 2,0 | git describe | ítem 304 |
 | Horas sin avisos | Plataformas | 2×2/1 | 4,0 | idea propia | ítem 305 |
 | Los repos de la constelación en CSV | Escala | 1×2/1 | 2,0 | idea propia | ítem 306 |
+| Coautores de un commit | Datos | 2×2/1 | 4,0 | Coautores de un commit en GitHub | ítem 307 |
+| Práctica: `.gitignore` | Público | 2×2/1 | 4,0 | Reglas de .gitignore | ítem 308 |
+| Qué hizo cada quien desde el último día hábil | Salidas | 3×2/2 | 3,0 | git-standup | ítem 309 |
+| Calendario de commits del último año | Análisis | 3×2/2 | 3,0 | Estadísticas de commits por semana | ítem 310 |
+| Código QR del enlace | Público | 2×2/2 | 2,0 | Generador de códigos QR | ítem 311 |
+| Traer el PR de un fork a tu equipo | Público | 1×2/1 | 2,0 | Traer un PR a tu equipo | ítem 312 |
 
 ## Públicos
 

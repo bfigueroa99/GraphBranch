@@ -6953,3 +6953,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1245 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 421, expansión: ítem 298 (Accesos directos en el ícono de la app instalada, Plataformas)
+
+### 2026-12-23 · Iteración 421 · Expansión · Plataformas
+
+- **Capacidad nueva: accesos directos en el ícono de la app instalada** (ítem 298 de la hoja de ruta). Al mantener pulsado el ícono: todos los repos a la vez (`?all=1`), el próximo ejercicio de git sin resolver (`?practice=next`, que es nuevo) y los agentes de todos los repos (`?agents=all`). Cada uno con su ícono y su nombre en los 40 idiomas (`name_localized` de la especificación del manifiesto).
+- **Pruebas que fallan sin la capacidad:** `node --test tools/pwa.test.mjs` y la sección «Accesos directos del ícono de la app» del smoke.
+- README: la función, Pruebas, Límites y Estructura; la lista de ejercicios decía 20 y son 22.
+- QA: las tres direcciones, abiertas en Chromium; el menú del ícono, con la app instalada, no se probó: pide un equipo de verdad; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "pwa manifest shortcuts" → descartada: bfigueroa99/skillsf99@web-perimeter-owasp-2025-audit (revisa manifiestos expuestos, no los accesos directos)
+- Guías: ninguna: el formato sale de la especificación del W3C.
+- OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: con la vista conjunta recordada, el acceso de los agentes abría el tablero tapado; y un `?all=1` con un solo repo ya no se abre encima de la práctica. · verificación=—
+- Reclamo: loop/421, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1246 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 422, expansión: ítem 297 (Secretos expuestos: cuántas alertas hay abiertas, Datos)

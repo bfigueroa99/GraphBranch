@@ -83,10 +83,11 @@
   const HEAD_H = 24; // el alto de la etiqueta de una rama, el del CSS (.g3-head)
   /** El ancho de la etiqueta de una rama, sumado sin medir el DOM (fuente monoespaciada, los rellenos y espacios de .g3-head):
       sirve para ver cuáles se pisan, así que cuenta todo lo que la etiqueta muestra: nombre, PR, estado del CI y la marca de fijada. */
+  const headFont = (isDefault) => (isDefault ? GB.graphShared.LABEL_FONT.replace(/^\d+/, '600') : GB.graphShared.LABEL_FONT); // la rama por defecto va más gruesa (.g3-head.default)
   function headWidth({ name, isDefault, pr, ci, pinned }) {
-    const { measure, LABEL_FONT, SMALL_FONT, CI_MARK } = GB.graphShared;
+    const { measure, SMALL_FONT, CI_MARK } = GB.graphShared;
     const extra = (text) => (text ? 6 + measure(text, SMALL_FONT) : 0);
-    return Math.ceil(33 + measure(name, LABEL_FONT) * (isDefault ? 1.04 : 1) + extra(pr) + extra(CI_MARK[ci]) + (pinned ? 13 : 0));
+    return Math.ceil(33 + measure(name, headFont(isDefault)) + extra(pr) + extra(CI_MARK[ci]) + (pinned ? 13 : 0));
   }
   /** El de la fecha de un día o el mensaje de un commit, con su relleno. */
   const smallWidth = (text) => Math.ceil(GB.graphShared.measure(text, GB.graphShared.SMALL_FONT) + 12);

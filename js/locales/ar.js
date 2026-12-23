@@ -769,6 +769,8 @@ GB.i18n.define('ar', {
   'health.ciFails': 'كم مرة يفشل التكامل المستمر على {branch} (آخر عمليات التشغيل)',
   'health.ciFailsRow': 'فشل {failed} من {total} ({pct})',
   'health.ciFailsNone': 'لم يفشل أي من آخر عمليات التشغيل ({n}).',
+  'health.waiting': 'عمليات تنتظر الموافقة على النشر',
+  'health.waitingSince': 'بدأ {ago}',
   'health.ciRetried': 'نجح عند الإعادة: {n}',
   'health.community': 'الملف المجتمعي',
   'health.communityPct': 'يعدّه GitHub مكتملًا بنسبة {pct}%.',

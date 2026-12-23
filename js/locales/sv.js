@@ -670,6 +670,8 @@ GB.i18n.define('sv', {
   'health.ciFails': 'Hur ofta CI misslyckas på {branch} (senaste körningarna)',
   'health.ciFailsRow': '{failed} av {total} misslyckades ({pct})',
   'health.ciFailsNone': 'Ingen av de senaste körningarna misslyckades ({n}).',
+  'health.waiting': 'Körningar som väntar på godkänd driftsättning',
+  'health.waitingSince': 'startade {ago}',
   'health.ciRetried': 'lyckades vid omkörning: {n}',
   'health.community': 'Communityprofil',
   'health.communityPct': 'GitHub räknar den som {pct} % komplett.',

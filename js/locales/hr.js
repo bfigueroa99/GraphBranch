@@ -678,6 +678,8 @@ GB.i18n.define('hr', {
   'health.ciFails': 'Koliko često CI pada na {branch} (zadnja pokretanja)',
   'health.ciFailsRow': 'palo {failed} od {total} ({pct})',
   'health.ciFailsNone': 'Nijedno od zadnjih pokretanja nije palo ({n}).',
+  'health.waiting': 'Pokretanja koja čekaju odobrenje za objavu',
+  'health.waitingSince': 'počelo {ago}',
   'health.ciRetried': 'prošlo nakon ponavljanja: {n}',
   'health.community': 'Profil zajednice',
   'health.communityPct': 'GitHub ga smatra dovršenim {pct} %.',

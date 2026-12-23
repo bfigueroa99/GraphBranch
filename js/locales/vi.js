@@ -670,6 +670,8 @@ GB.i18n.define('vi', {
   'health.ciFails': 'CI thất bại bao nhiêu trên {branch} (các lần chạy gần nhất)',
   'health.ciFailsRow': '{failed} trên {total} thất bại ({pct})',
   'health.ciFailsNone': 'Không lần chạy gần nhất nào thất bại ({n}).',
+  'health.waiting': 'Các lượt chạy đang chờ duyệt triển khai',
+  'health.waitingSince': 'bắt đầu {ago}',
   'health.ciRetried': 'đạt khi chạy lại: {n}',
   'health.community': 'Hồ sơ cộng đồng',
   'health.communityPct': 'GitHub tính là đã hoàn thiện {pct}%.',

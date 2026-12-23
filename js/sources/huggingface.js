@@ -80,7 +80,7 @@
       this.data.repo.host = 'huggingface';
       this.data.repo.private = false;
       // lo que el Hub no da (o esta entrega todavía no lee): la app ve que no está y no lo ofrece ni lo consulta
-      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncWanted', 'syncOrigin', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncMilestones', 'syncCiTimes', 'syncLanguages', 'syncStarters', 'syncParents', 'syncSubs', 'syncCommunity', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
+      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncWanted', 'syncOrigin', 'syncWaiting', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncMilestones', 'syncCiTimes', 'syncLanguages', 'syncStarters', 'syncParents', 'syncSubs', 'syncCommunity', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
     }
 
     /** El dueño y el nombre como los escribe el Hub una vez cargado el repo (así ninguna consulta pasa por su

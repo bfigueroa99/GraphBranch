@@ -671,6 +671,8 @@ GB.i18n.define('th', {
   'health.ciFails': 'CI ล้มเหลวบ่อยแค่ไหนบน {branch} (การรันล่าสุด)',
   'health.ciFailsRow': 'ล้มเหลว {failed} จาก {total} ({pct})',
   'health.ciFailsNone': 'ไม่มีการรันล่าสุดที่ล้มเหลว ({n})',
+  'health.waiting': 'การรันที่รออนุมัติการดีพลอย',
+  'health.waitingSince': 'เริ่ม {ago}',
   'health.ciRetried': 'ผ่านเมื่อรันซ้ำ: {n}',
   'health.community': 'โปรไฟล์ชุมชน',
   'health.communityPct': 'GitHub นับว่าสมบูรณ์แล้ว {pct}%',

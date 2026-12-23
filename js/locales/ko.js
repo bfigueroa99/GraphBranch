@@ -670,6 +670,8 @@ GB.i18n.define('ko', {
   'health.ciFails': '{branch}에서 CI가 실패하는 빈도(최근 실행)',
   'health.ciFailsRow': '{total}개 중 {failed}개 실패({pct})',
   'health.ciFailsNone': '최근 실행 중 실패가 없습니다({n}).',
+  'health.waiting': '배포 승인을 기다리는 실행',
+  'health.waitingSince': '시작: {ago}',
   'health.ciRetried': '다시 실행해 통과: {n}',
   'health.community': '커뮤니티 프로필',
   'health.communityPct': 'GitHub 기준으로 {pct}% 완성되었습니다.',

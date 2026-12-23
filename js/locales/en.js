@@ -676,6 +676,8 @@ GB.i18n.define('en', {
   'health.ciFails': 'How often CI fails on {branch} (latest runs)',
   'health.ciFailsRow': '{failed} of {total} failed ({pct})',
   'health.ciFailsNone': 'None of the latest runs failed ({n}).',
+  'health.waiting': 'Runs waiting for deployment approval',
+  'health.waitingSince': 'started {ago}',
   'health.ciRetried': 'passed when re-run: {n}',
   'health.community': 'Community profile',
   'health.communityPct': 'GitHub counts it as {pct}% complete.',

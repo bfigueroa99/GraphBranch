@@ -7151,3 +7151,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1264 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 434, expansión: ítem 310 (Calendario de commits del último año, Análisis)
+
+### 2026-12-23 · Iteración 434 · Expansión · Análisis
+
+- **Capacidad nueva: ver el ritmo de un año, no solo el de las semanas cargadas** (ítem 310 de la hoja de ruta). En la salud de un repo de GitHub, una columna por semana y una fila por día, más oscuro cuantos más commits, con el total, las semanas que tuvieron alguno y el día con más. Un lector de pantalla oye los commits de cada mes. Es una consulta (`/stats/commit_activity`) con el panel abierto; mientras GitHub la calcula, se dice y se anuncia. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `node --test tools/github.test.mjs`, una de `tools/health.test.mjs` y dos pasos de «Salud del repo directa» del smoke.
+- La consulta de las líneas por semana y esta comparten ahora el mismo código (tope, 202, cuota agotada).
+- README: la función, Pruebas, Límites y Seguridad.
+- QA: visto en la demo a 1000 px y a 320 px (árabe, de derecha a izquierda); no contra la API real. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "calendar heatmap chart" → bfigueroa99/skillsf99@data-visualization, consultada (un solo color en cuatro tonos, y la cifra también en texto)
+- Guías: ninguna: sigue el mapa de día y hora del ítem 258.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (un aviso tapaba al otro; los tonos en alto contraste) y 7 LOW; arreglados los que cambian algo, la zona horaria queda en Límites · verificación=—
+- Reclamo: loop/434, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1266 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 435, mantenimiento · Seguridad: pendiente 3 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

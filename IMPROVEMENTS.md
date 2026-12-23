@@ -588,5 +588,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (los tramos partían semanas y un ritmo parejo salía con picos) y 8 LOW; arreglados menos volver a bajar la respuesta pasados 15 minutos, que queda dicho en el código · verificación=—
 - Reclamo: loop/437, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1270 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 438, expansión: ítem 317 (Abrir una rama en un Codespace, Público)

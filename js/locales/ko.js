@@ -554,6 +554,7 @@ GB.i18n.define('ko', {
   /* ---------- salud del repo ---------- */
   'health.title': '저장소 상태',
   'health.help': '이미 불러온 데이터만으로 계산하며 추가 요청은 없습니다. 저장소를 설명할 뿐, 사람을 평가하지 않습니다.',
+  'health.print': '인쇄 또는 PDF로 저장',
   'health.forks': '최근 활동이 있는 포크, 최신 푸시 순',
   'health.forksShow': '포크 표시',
   'health.forksByStars': '포크를 스타 수로 정렬',

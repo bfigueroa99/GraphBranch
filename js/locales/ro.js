@@ -562,6 +562,7 @@ GB.i18n.define('ro', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Sănătatea depozitului',
   'health.help': 'Se calculează doar din ce e deja încărcat, fără cereri suplimentare. Descrie depozitul, niciodată persoanele.',
+  'health.print': 'Printează sau salvează ca PDF',
   'health.forks': 'Fork-uri cu activitate recentă, cel mai nou push primul',
   'health.forksShow': 'Afișează fork-urile',
   'health.forksByStars': 'Sortează fork-urile după stele',

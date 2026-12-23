@@ -653,6 +653,7 @@ GB.i18n.define('ar', {
   /* ---------- salud del repo ---------- */
   'health.title': 'صحة المستودع',
   'health.help': 'تُحسب فقط مما تم تحميله بالفعل، دون أي طلبات إضافية. تصف المستودع، لا الأشخاص.',
+  'health.print': 'طباعة أو حفظ بصيغة PDF',
   'health.forks': 'فروع (forks) نشطة حديثًا، الأحدث دفعًا أولًا',
   'health.forksShow': 'إظهار الـ forks',
   'health.forksByStars': 'ترتيب الـ forks حسب النجوم',

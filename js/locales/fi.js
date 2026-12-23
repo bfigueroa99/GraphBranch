@@ -554,6 +554,7 @@ GB.i18n.define('fi', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Repon terveys',
   'health.help': 'Lasketaan vain jo ladatusta tiedosta, ilman lisäkyselyjä. Kuvaa repositoriota, ei koskaan ihmisiä.',
+  'health.print': 'Tulosta tai tallenna PDF-tiedostona',
   'health.forks': 'Forkit, joissa on ollut toimintaa äskettäin, uusin push ensin',
   'health.forksShow': 'Näytä forkit',
   'health.forksByStars': 'Järjestä forkit tähtien mukaan',

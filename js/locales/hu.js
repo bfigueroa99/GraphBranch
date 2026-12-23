@@ -554,6 +554,7 @@ GB.i18n.define('hu', {
   /* ---------- salud del repo ---------- */
   'health.title': 'A repó állapota',
   'health.help': 'Csak a már betöltött adatokból számolja, külön lekérdezések nélkül. A tárolót írja le, soha nem az embereket.',
+  'health.print': 'Nyomtatás vagy mentés PDF-ként',
   'health.forks': 'Friss aktivitású forkok, a legújabb push elöl',
   'health.forksShow': 'Forkok megjelenítése',
   'health.forksByStars': 'Forkok rendezése csillagok szerint',

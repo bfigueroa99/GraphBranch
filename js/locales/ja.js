@@ -554,6 +554,7 @@ GB.i18n.define('ja', {
   /* ---------- salud del repo ---------- */
   'health.title': 'リポジトリの健全性',
   'health.help': '読み込み済みのデータだけから計算し、追加のリクエストはしません。対象はリポジトリであり、人ではありません。',
+  'health.print': '印刷または PDF として保存',
   'health.forks': '最近動きのあるフォーク(最新のプッシュ順)',
   'health.forksShow': 'フォークを表示',
   'health.forksByStars': 'フォークをスター数で並べ替え',

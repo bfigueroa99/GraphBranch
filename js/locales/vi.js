@@ -554,6 +554,7 @@ GB.i18n.define('vi', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Sức khỏe repo',
   'health.help': 'Chỉ tính từ dữ liệu đã tải, không gửi thêm yêu cầu. Nó mô tả kho mã, không bao giờ mô tả con người.',
+  'health.print': 'In hoặc lưu dưới dạng PDF',
   'health.forks': 'Fork có hoạt động gần đây, push mới nhất trước',
   'health.forksShow': 'Hiện các fork',
   'health.forksByStars': 'Sắp xếp fork theo số sao',

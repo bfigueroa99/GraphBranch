@@ -9672,3 +9672,100 @@ html.tv #sw-log .sw-log-list {
     grid-row: 6;
   }
 }
+
+/* ---------- imprimir la salud del repo (ítem 275) ----------
+   Con el panel abierto, la página impresa (o guardada en PDF) es solo él: entero, en claro sea cual sea el tema, sin los
+   botones ni lo que hace falta pulsar para llenarse, y con las filas completas en vez de cortadas con «…». */
+.hl-print {
+  display: none;
+}
+@media print {
+  html:has(> body > #health[open]),
+  body:has(> #health[open]) {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    background: #fff;
+  }
+  body:has(> #health[open]) > :not(#health) {
+    display: none !important;
+  }
+  #health[open] {
+    --surface: #fff;
+    --surface-2: #eef1ef;
+    --ink: #101614;
+    --ink-2: #48534f;
+    --ink-3: #5a6561;
+    --line: #d5dbd8;
+    --line-strong: #c9d1cd;
+    --good: #0a7a0a;
+    --warn: #8a5f00;
+    --bad: #b92f2f;
+    --s1: #2a78d6;
+    color-scheme: light;
+    position: absolute;
+    inset: 0 0 auto;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    outline: 0;
+    box-shadow: none;
+  }
+  #health[open]::backdrop {
+    display: none;
+  }
+  #health .tr-wrap {
+    display: block;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+  }
+  #health .hl-print {
+    display: block;
+    margin: 2px 0 14px;
+    color: var(--ink-2);
+  }
+  /* los controles, y lo que solo sirve para pulsarlo: una comparación o unos choques que nadie pidió */
+  #health :is(.btn, .icon-btn, .hl-ctl, select, input, .sr-row, label:has(input)),
+  #health #hl-cmp:has(> #cmp-out:empty),
+  #health #hl-clash:has(> #hl-clash-out:empty),
+  #health :is(#hl-digest, #hl-notes, #hl-digest-org) > .hl-none {
+    display: none !important;
+  }
+  #health-body {
+    display: block;
+  }
+  #health-body > * {
+    margin: 0 0 14px;
+  }
+  #health :is(h3, h4) {
+    break-after: avoid;
+  }
+  #health :is(.hl-row, .hl-line) {
+    break-inside: avoid;
+  }
+  #health .hl-row {
+    min-height: 0;
+    padding-inline: 0;
+  }
+  #health .hl-main {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #health .hl-digest {
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* las barras y las casillas se leen por su relleno, y el navegador quita los fondos al imprimir */
+  #health .hl-punch *,
+  #health .hl-lang-bar,
+  #health .hl-lang-bar > span {
+    print-color-adjust: exact;
+  }
+}

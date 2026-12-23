@@ -554,6 +554,7 @@ GB.i18n.define('sv', {
   /* ---------- salud del repo ---------- */
   'health.title': 'Repots hälsa',
   'health.help': 'Beräknas bara utifrån det som redan är laddat, utan extra förfrågningar. Beskriver repot, aldrig personer.',
+  'health.print': 'Skriv ut eller spara som PDF',
   'health.forks': 'Forkar med nylig aktivitet, senaste push först',
   'health.forksShow': 'Visa forkar',
   'health.forksByStars': 'Sortera forkar efter stjärnor',

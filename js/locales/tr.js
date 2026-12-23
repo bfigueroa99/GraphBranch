@@ -819,6 +819,8 @@ GB.i18n.define('tr', {
   'practice.ex20.goal': 'feature dalındaki ikinci commit’in testi, totals.test.js, eksik; dosya klasörde ayrı duruyor. add . ile hazırla ve commit --fixup HEAD~1 ile o commit’e yönelt. Sonra rebase -i --autosquash main onu içine katar: aynı üç commit kalır ve ikincisinin artık testi vardır.',
   'practice.ex21.title': 'Aynı anda iki dal: worktree',
   'practice.ex21.goal': 'feature üzerinde işin ortasındasın; commit edilmemiş bir değişiklik ve yeni bir dosya var, ama main hemen düzeltilmeli. Her şeyi olduğu gibi bırak: main dalını worktree add ../fix main ile başka bir klasörde aç, cd ../fix ile oraya git ve düzeltmeyi commit -m "Fix login redirect" ile kaydet. cd ../app ile geri dön ve klasörü worktree remove ../fix ile sil: commit main üzerinde kalır, işin de bıraktığın gibidir.',
+  'practice.ex22.title': 'Bir rebase çakışmasını çöz',
+  'practice.ex22.goal': 'main ve feature ayrıldıklarından beri ikisi de login.js dosyasını değiştirdi ve sen feature üzerindesin. rebase main ile onu main’in üstüne taşı: git çakışan commit’te durur. add login.js ile çözüldü olarak işaretle ve rebase --continue ile devam et. Kaybolursan rebase --abort her şeyi eski hâline getirir.',
   'practice.share': 'Alıştırma bağlantısını kopyala',
   'practice.link': 'Alıştırma bağlantısı',
   'practice.copied': 'Bağlantı kopyalandı.',

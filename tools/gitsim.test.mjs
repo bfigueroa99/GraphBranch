@@ -559,6 +559,7 @@ test('cada ejercicio parte sin resolver y se resuelve con sus comandos', () => {
     ['log --oneline main..fix', 'rebase --onto main feature fix', 'log --oneline main..fix'],
     ['add .', 'commit --fixup HEAD~1', 'log --oneline main..feature', 'rebase -i --autosquash main'],
     ['worktree add ../fix main', 'cd ../fix', 'commit -m "Fix login redirect"', 'cd ../app', 'worktree remove ../fix'],
+    ['rebase main', 'status', 'add login.js', 'rebase --continue'],
   ];
   assert.equal(solutions.length, EXERCISES.length);
   EXERCISES.forEach((ex, i) => {
@@ -1632,7 +1633,8 @@ test('los números de la URL piden un ejercicio de la lista; lo demás se descar
   assert.deepEqual(plain(decodeExercise('19')), { index: 18 });
   assert.deepEqual(plain(decodeExercise('20')), { index: 19 });
   assert.deepEqual(plain(decodeExercise('21')), { index: 20 });
-  for (const bad of ['0', '22', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
+  assert.deepEqual(plain(decodeExercise('22')), { index: 21 });
+  for (const bad of ['0', '23', '', 'no es base64!', 'eyJ2IjoyfQ', 'x'.repeat(2000), null, undefined, 7]) assert.equal(decodeExercise(bad), null, String(bad));
 });
 
 test('un ejercicio propio mal hecho no entra: sin meta, condición inventada, comando que falla o demasiados', () => {
@@ -2877,6 +2879,146 @@ test('stash apply sobre un commit que ya tiene el archivo nuevo no lo prepara ot
   assert.ok(r.run('stash apply').ok);
   assert.deepEqual(plain(r.staged), []);
   assert.deepEqual(plain(r.work), ['nuevo.txt']);
+});
+
+/** Un repo con `main` y `feature` (sacada) desde una base con a, b y c: cada commit es [mensaje, { archivo: 'M' | 'A' | 'D' }]. */
+function twoSides(main, feature) {
+  const r = fresh();
+  const save = ([msg, files]) => {
+    for (const [f, how] of Object.entries(files)) for (const c of how === 'D' ? [`git rm ${f}`] : [`touch ${how === 'A' ? '--new ' : ''}${f}`, `add ${f}`]) assert.ok(r.run(c).ok, c);
+    assert.ok(r.run(`commit -m "${msg}"`).ok);
+  };
+  save(['base', { a: 'A', b: 'A', c: 'A' }]);
+  r.run('checkout -b feature');
+  feature.forEach(save);
+  r.run('checkout main');
+  main.forEach(save);
+  r.run('checkout feature');
+  return r;
+}
+const since = (r, base = 'main') => r.log(r.branches.get('feature'), r.ancestors(r.branches.get(base))).map((s) => r.commits.get(s)).map((c) => `${c.message}:${[...(c.removed || []).map((f) => `-${f}`), ...(c.files || [])].sort().join()}`).join(' ');
+
+/* rebase con conflicto (ítem 292). Lo que dice y lo que deja cada caso es lo de git 2.43 con archivos de verdad. */
+test('rebase se detiene en el commit que choca, dice qué hacer y sigue con --continue', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M', n: 'A' }], ['dos', { b: 'M' }], ['tres', { a: 'M' }]]);
+  const tip = r.branches.get('feature');
+  const stop = r.run('rebase main');
+  const uno = r.short(r.rebasing.stopped);
+  assert.deepEqual(plain(stop.lines.filter((l) => !l.startsWith('hint:'))), ['Auto-merging a', 'CONFLICT (content): Merge conflict in a', `error: could not apply ${uno}... uno`, `Could not apply ${uno}... uno`]);
+  assert.deepEqual([r.head.sha, r.branches.get('feature')], [r.branches.get('main'), tip], 'la rama no se mueve hasta el final');
+  assert.deepEqual([plain(r.conflicts), plain(r.staged.map((s) => [s.file, s.isNew]))], [['a'], [['n', true]]], 'lo que no choca queda preparado');
+  assert.match(r.run('status').lines.join('\n'), /You are currently rebasing branch 'feature' on '\w+'\.\n {2}\(fix conflicts and then run "git rebase --continue"\)[^]*both modified: {3}a/);
+  for (const [cmd, says] of [['rebase --continue', /^a: needs merge\nYou must edit all merge conflicts/], ['commit', /unmerged files/], ['checkout main', /already a rebase-merge/], ['rebase main', /rebase --skip/]]) {
+    const no = r.run(cmd);
+    assert.deepEqual([no.ok, no.changed], [false, false], cmd);
+    assert.match(no.lines.join('\n'), says);
+  }
+  assert.ok(r.run('add a').ok);
+  assert.match(r.run('status').lines.join('\n'), /all conflicts fixed: run "git rebase --continue"/);
+  const again = r.run('rebase --continue').lines;
+  assert.match(again[0], /^\[detached HEAD \w+\] uno$/);
+  assert.ok(again.includes('CONFLICT (content): Merge conflict in a'), '«tres» vuelve a chocar en el mismo archivo, como en git');
+  r.run('add a');
+  assert.equal(r.run('commit').lines[0].replace(/\w{7}\]/, ']'), '[detached HEAD ] tres', 'guardado a mano, con el mensaje que traía');
+  assert.equal(r.run('rebase --continue').lines.at(-1), 'Successfully rebased and updated refs/heads/feature.');
+  assert.deepEqual([since(r), r.head.branch, r.rebasing, r.conflictRebases], ['tres:a dos:b uno:a,n', 'feature', null, 1]);
+});
+
+test('rebase --skip deja fuera el commit que choca, y --abort lo deja todo como estaba, también lo preparado', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  const tip = r.headSha;
+  r.run('rebase main');
+  r.run('add a');
+  assert.ok(r.run('rebase --abort').ok);
+  assert.deepEqual([r.headSha, r.head.branch, r.dirty().length, r.conflicts.length], [tip, 'feature', 0, 0]);
+  assert.match(r.run('rebase --skip').lines[0], /No rebase in progress/);
+  r.run('rebase main');
+  assert.ok(r.run('rebase --skip').ok);
+  assert.deepEqual([since(r), r.conflictRebases], ['dos:b', 0]);
+  // lo que cambiaba el commit saltado ya no está: el que lo tocaba después choca
+  const s = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M', b: 'M' }], ['dos', { b: 'M' }]]);
+  s.run('rebase main');
+  s.run('rebase --skip');
+  assert.deepEqual(plain(s.conflicts), ['b']);
+});
+
+test('rebase no repite lo que la base ya tiene, y con --onto choca lo que se apoyaba en un commit que se queda atrás', () => {
+  const picked = twoSides([], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  for (const c of ['checkout main', 'commit -m otro', 'cherry-pick feature~1', 'checkout feature']) assert.ok(picked.run(c).ok, c);
+  assert.match(picked.run('rebase main').lines[0], /^warning: skipped previously applied commit \w{7}$/);
+  assert.equal(since(picked), 'dos:b');
+  const gone = twoSides([['m', { b: 'D' }]], [['uno', { b: 'D' }], ['dos', { c: 'M' }]]);
+  assert.match(gone.run('rebase main').lines[0], /^dropping \w+ uno -- patch contents already upstream$/);
+  assert.equal(since(gone), 'dos:c');
+  const onto = twoSides([['m', { c: 'M' }]], [['uno', { a: 'M' }], ['dos', { a: 'M' }], ['tres', { b: 'M' }]]);
+  onto.run('rebase --onto main feature~2');
+  assert.deepEqual(plain(onto.conflicts), ['a']);
+  const free = twoSides([['m', { c: 'M' }]], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  assert.ok(free.run('rebase --onto main feature~1').ok);
+  assert.equal(since(free), 'dos:b');
+});
+
+test('tras un merge --squash, rebasar la rama pasa solo si cada archivo cambió una vez; un fixup! que choca se junta al resolverlo', () => {
+  const squash = (feature) => {
+    const r = twoSides([['m', { c: 'M' }]], feature);
+    for (const c of ['checkout main', 'merge --squash feature', 'commit -m todo', 'checkout feature', 'rebase main']) assert.ok(r.run(c).ok, c);
+    return r;
+  };
+  assert.equal(since(squash([['uno', { a: 'M' }], ['dos', { b: 'M' }]])), '', 'es el mismo contenido: no queda nada que repetir');
+  assert.deepEqual(plain(squash([['uno', { a: 'M' }], ['dos', { a: 'M' }]]).conflicts), ['a'], 'el primero lleva una versión a medias');
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { b: 'M' }], ['dos', { c: 'M' }]]);
+  for (const c of ['touch a', 'commit -a --fixup HEAD~1', 'rebase --autosquash main']) assert.ok(r.run(c).ok, c);
+  assert.deepEqual(plain(r.conflicts), ['a']);
+  r.run('add a');
+  assert.ok(r.run('rebase --continue').ok);
+  assert.equal(since(r), 'dos:c uno:a,b');
+});
+
+test('en un choque, commit --amend no pierde los fixup! que siguen, y los de un commit que sobra quedan como commits propios', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M' }], ['fixup! uno', { c: 'M' }]]);
+  assert.ok(r.run('rebase --autosquash main').ok);
+  assert.deepEqual(plain(r.conflicts), ['a']);
+  for (const c of ['add a', 'commit --amend', 'rebase --continue']) assert.ok(r.run(c).ok, c);
+  // como git 2.43: ese --amend reescribe la punta de main en la rama, y «c» entra ahí
+  assert.deepEqual([plain(r.commits.get(r.headSha).files).sort(), r.subject(r.headSha), r.conflictRebases], [['a', 'c'], 'm', 1]);
+  const s = twoSides([], [['uno', { a: 'M' }], ['fixup! uno', { b: 'M' }]]);
+  for (const c of ['checkout main', 'cherry-pick feature~1', 'commit --amend -m otro', 'checkout feature', 'rebase --autosquash main']) assert.ok(s.run(c).ok, c);
+  assert.equal(since(s), 'fixup! uno:b');
+  assert.ok(s.isAncestor(s.branches.get('main'), s.headSha), 'la rama sigue saliendo de main');
+});
+
+test('undo, un worktree y pull --rebase con un rebase detenido', () => {
+  const r = twoSides([['m', { a: 'M' }]], [['uno', { a: 'M' }], ['dos', { b: 'M' }]]);
+  const tip = r.headSha;
+  r.run('rebase main');
+  r.run('add a');
+  assert.ok(r.run('undo').ok);
+  assert.deepEqual([plain(r.conflicts), !!r.rebasing.stopped], [['a'], true]);
+  assert.ok(r.run('undo').ok);
+  assert.deepEqual([r.rebasing, r.headSha, r.head.branch], [null, tip, 'feature']);
+  // en otro worktree: la rama queda ocupada y el otro sigue como estaba
+  for (const c of ['checkout main', 'worktree add ../w feature', 'cd ../w']) assert.ok(r.run(c).ok, c);
+  assert.match(r.run('rebase main').lines.at(-1), /^Could not apply/);
+  assert.ok(r.run('cd -').ok);
+  assert.deepEqual([r.rebasing, r.conflicts.length, r.head.branch], [null, 0, 'main']);
+  assert.equal(r.run('branch -D feature').ok, false);
+});
+
+test('rebase en una copia de un repo grande con fusiones no congela la página', () => {
+  const commits = new Map();
+  const at = (i) => `${i.toString(16).padStart(8, '0')}${'0'.repeat(32)}`;
+  for (let i = 0; i < 6000; i++) commits.set(at(i), { sha: at(i), message: `c${i}`, author: { name: 'Ana' }, date: i * 1000, parents: i ? [at(i - 1), ...(i % 3 === 0 ? [at(i - 2)] : [])] : [] });
+  const r = fromData({ commits, branches: new Map([['main', { name: 'main', sha: at(5999) }], ['x', { name: 'x', sha: at(5990) }]]), repo: { defaultBranch: 'main' } });
+  for (const c of ['checkout x', 'touch --new n', 'add .', 'commit -m n', 'checkout main', 'touch --new n', 'add .', 'commit -m otro', 'checkout x']) assert.ok(r.run(c).ok, c);
+  let walks = 0; // cada una recorre la historia: una por fusión eran más de 3 s
+  const { sideStates } = r;
+  r.sideStates = function (...args) {
+    walks++;
+    return sideStates.apply(this, args);
+  };
+  r.run('rebase main');
+  assert.deepEqual(plain(r.conflicts), ['n']);
+  assert.ok(walks < 10, `${walks} recorridos de la historia`);
 });
 
 test('reset --soft no abandona una fusión en conflicto', () => {

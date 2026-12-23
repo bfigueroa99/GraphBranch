@@ -819,6 +819,8 @@ GB.i18n.define('ms', {
   'practice.ex20.goal': 'Commit kedua di feature tiada ujiannya, totals.test.js, yang terbiar dalam folder. Sediakannya dengan add . dan tujukannya kepada commit itu dengan commit --fixup HEAD~1. Kemudian rebase -i --autosquash main menggabungkannya ke situ: tiga commit yang sama kekal, dan yang kedua kini ada ujiannya.',
   'practice.ex21.title': 'Dua cabang serentak: worktree',
   'practice.ex21.goal': 'Anda di pertengahan kerja pada feature, dengan satu perubahan tanpa commit dan satu fail baharu, dan main perlu dibaiki sekarang. Biarkan semuanya seperti sedia ada: buka main dalam folder lain dengan worktree add ../fix main, pergi ke sana dengan cd ../fix dan simpan pembaikan dengan commit -m "Fix login redirect". Kembali dengan cd ../app dan padam folder itu dengan worktree remove ../fix: commit kekal pada main dan kerja anda sama seperti ditinggalkan.',
+  'practice.ex22.title': 'Selesaikan konflik rebase',
+  'practice.ex22.goal': 'main dan feature kedua-duanya mengubah login.js sejak berpisah, dan anda berada di feature. Pindahkannya ke atas main dengan rebase main: git berhenti pada commit yang bercanggah. Tandakan selesai dengan add login.js dan teruskan dengan rebase --continue. Jika keliru, rebase --abort mengembalikan semuanya.',
   'practice.share': 'Salin pautan latihan',
   'practice.link': 'Pautan latihan',
   'practice.copied': 'Pautan disalin.',

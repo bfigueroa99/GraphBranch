@@ -86,7 +86,8 @@
       this.picking = null; // { sha } mientras un cherry-pick --no-commit espera su commit
       this.pickAborts = 0; // cuántos cherry-pick se cancelaron con cherry-pick --abort
       this.revertAborts = 0; // cuántos revert --no-commit se cancelaron con revert --abort
-      this.rebasing = null; // { orig, branch, base, rest } mientras un rebase -i espera su --continue
+      this.rebasing = null; // { orig, branch, onto, rest, done, stopped } mientras un rebase espera su --continue
+      this.conflictRebases = 0; // cuántos rebase terminaron tras resolver algún conflicto
       this.rebaseAborts = 0; // cuántos rebase se cancelaron con rebase --abort
       this.bisecting = null; // { from: HEAD al empezar, bad, good, skip, log, checked } mientras un bisect busca
       this.bug = null; // el commit que rompió las pruebas del proyecto simulado (npm test): el ejercicio de bisect lo pone
@@ -271,10 +272,122 @@
       const from = this.commits.get(src);
       const to = this.commits.get(sha);
       if (from.files) to.files = from.files.slice();
+      if (from.files) to.blobs = Object.fromEntries(from.files.map((f) => [f, from.blobs?.[f] ?? src])); // el mismo contenido (ver treeOf)
       if (from.removed) to.removed = from.removed.slice();
       if (from.renames) to.renames = from.renames;
       if (from.added) to.added = from.added.slice();
+      to.patch = from.patch ?? src; // el mismo cambio en otro lugar: lo que git compara con el patch-id
       return sha;
+    }
+
+    /** Los archivos de un commit: nombre → de qué commit es su contenido, o null si se borró. Uno que ningún commit tocó no
+        está. Sin contenido de verdad, es lo que dice si dos versiones son la misma: una copia lleva la del original. */
+    treeOf(sha, memo) {
+      const path = [];
+      let at = sha;
+      for (; at && !memo.has(at); at = this.commits.get(at).parents[0]) path.push(at);
+      let tree = at ? memo.get(at) : new Map();
+      for (const s of path.reverse()) {
+        const c = this.commits.get(s);
+        const theirs = c.parents[1];
+        if (theirs || c.files || c.removed) tree = new Map(tree);
+        const drop = (f) => (tree.has(`+${f}`) ? tree.delete(f) : tree.set(f, null)); // creado y borrado: como si nunca hubiera estado
+        if (theirs) {
+          const other = this.treeOf(theirs, memo);
+          // sin ningún archivo anotado en esa historia (un repo de verdad copiado) no hay qué traer, y mirarla cuesta
+          if (other.size) {
+            for (const [f, was] of this.sideStates(theirs, c.parents[0])) {
+              if (was === 'A' && !tree.has(f)) tree.set(`+${f}`, true);
+              was === 'D' ? drop(f) : tree.set(f, other.get(f));
+            }
+          }
+        }
+        for (const f of c.removed || []) drop(f);
+        for (const f of c.files || []) {
+          if ((c.added || []).includes(f) && !tree.has(f)) tree.set(`+${f}`, true);
+          tree.set(f, c.blobs?.[f] ?? s);
+        }
+        memo.set(s, tree);
+      }
+      return tree;
+    }
+
+    /** Repite los commits que le faltan al rebase en curso, uno por uno: se detiene en el que choca (o tras el primero, con
+        -i) y al terminar deja la rama en el último. `out`: lo que ya se dijo. */
+    replay(out = []) {
+      const st = this.rebasing;
+      const memo = new Map();
+      let fresh = null; // la copia que hizo esta misma vuelta: solo a esa se le puede juntar un «fixup!» sin copiarla otra vez
+      while (st.rest.length) {
+        const [{ sha: s, fixup }, ...left] = st.rest;
+        const c = this.commits.get(s);
+        const base = this.headSha;
+        st.rest = left;
+        st.done++;
+        if (!fixup && !left[0]?.fixup && c.parents[0] === base) this.head = { sha: s }; // ya está donde tiene que quedar: es el mismo, no una copia
+        else {
+          // fusión de tres lados, archivo por archivo: el del padre del commit, el del commit y el de aquí
+          const mine = this.statesOf([s]);
+          const [was, theirs, ours] = this.lenient || !mine.size ? [] : [c.parents[0] ? this.treeOf(c.parents[0], memo) : new Map(), this.treeOf(s, memo), this.treeOf(base, memo)];
+          const same = (f) => !!ours && ours.get(f) === theirs.get(f); // ya está aquí igual
+          const clash = [...mine.keys()].filter((f) => ours && !same(f) && ours.get(f) !== was.get(f)).sort();
+          if (clash.length) {
+            for (const [f, how] of mine) if (!clash.includes(f) && !same(f)) this.staged.push(how === 'D' ? { file: f, gone: true } : { file: f, isNew: how === 'A', blob: theirs.get(f) });
+            this.conflicts = clash;
+            Object.assign(st, { stopped: s, fixup: !!fixup, edit: false });
+            const name = `${this.short(s)}... ${this.subject(s)}`;
+            return [
+              ...out,
+              ...clash.flatMap((f) => [`Auto-merging ${f}`, `CONFLICT (content): Merge conflict in ${f}`]),
+              `error: could not apply ${name}`,
+              'hint: Resolve all conflicts manually, mark them as resolved with',
+              'hint: "git add/rm <conflicted_files>", then run "git rebase --continue".',
+              'hint: You can instead skip this commit: run "git rebase --skip".',
+              'hint: To abort and get back to the state before "git rebase", run "git rebase --abort".',
+              `Could not apply ${name}`,
+            ];
+          }
+          if (mine.size && [...mine.keys()].every(same)) {
+            // no queda nada que cambiar: git tampoco deja un commit vacío
+            out = [...out, `dropping ${s} ${this.subject(s)} -- patch contents already upstream`];
+            // sus «fixup!» no se juntan al commit de antes, que es de la base: quedan como commits propios
+            const own = fixup ? 0 : left.findIndex((x) => !x.fixup);
+            st.rest = left.map((x, i) => (own < 0 || i < own ? { sha: x.sha } : x));
+            continue;
+          }
+          if (fixup) {
+            if (base !== fresh) fresh = this.copy(base, this.commits.get(base).parents);
+            this.meld(fresh, [s]);
+            memo.delete(fresh);
+          } else {
+            fresh = this.copy(s, [base]);
+            const to = this.commits.get(fresh);
+            for (const k of ['files', 'removed', 'added']) if (to[k]?.some(same)) to[k] = to[k].filter((f) => !same(f));
+          }
+          this.head = { sha: fresh };
+        }
+        if (st.edit) {
+          // sin editor: rebase -i se detiene tras el primer commit, como con «edit», hasta --continue o --abort
+          st.edit = false;
+          return [...out, `Stopped at ${this.short(this.headSha)}  ${this.subject(s)}`, "You can amend the commit now, then run 'rebase --continue' (or 'rebase --abort' to cancel)."];
+        }
+      }
+      this.branches.set(st.branch, this.headSha);
+      this.head = { branch: st.branch };
+      if (st.solved) this.conflictRebases++;
+      this.rebasing = null;
+      return [...out, `Successfully rebased and updated refs/heads/${st.branch}.`];
+    }
+
+    /** Lo resuelto entra en el commit que se había detenido (`msg`, o el mensaje que traía); un «fixup!», en el de antes. */
+    settle(msg, all = false) {
+      const st = this.rebasing;
+      const head = this.headSha;
+      const sha = st.fixup ? this.copy(head, this.commits.get(head).parents) : this.make(msg ?? this.commits.get(st.stopped).message, [head]);
+      this.head = { sha };
+      this.take(sha, all);
+      Object.assign(st, { stopped: null, fixup: false, solved: true });
+      return `[detached HEAD ${this.short(sha)}] ${this.subject(sha)}`;
     }
 
     /** La lista de un rebase con --autosquash: cada «fixup! …» detrás del commit anterior que nombra (por su titular, su sha o
@@ -296,7 +409,7 @@
       for (const c of fixups.map((s) => this.commits.get(s))) {
         const again = to.removed || []; // lo que ese commit borró y el arreglo repone no es nuevo: solo cambió
         this.staged = [
-          ...(c.files || []).map((file) => ({ file, isNew: (c.added || []).includes(file) && !again.includes(file) })),
+          ...(c.files || []).map((file) => ({ file, isNew: (c.added || []).includes(file) && !again.includes(file), blob: c.blobs?.[file] ?? c.sha })),
           ...(c.removed || []).map((file) => ({ file, gone: true })),
         ];
         this.take(sha, false);
@@ -309,10 +422,13 @@
 
     /** Cómo dejaron los commits de `sha` que `other` no tiene cada archivo que tocaron: 'A' creado, 'D' borrado, 'M' cambiado. */
     sideStates(sha, other) {
-      const theirs = this.ancestors(other);
+      return this.statesOf(this.log(sha, this.ancestors(other)).reverse());
+    }
+
+    /** Lo mismo de una lista de commits, del más viejo al más nuevo. */
+    statesOf(shas) {
       const states = new Map();
-      for (const s of this.log(sha).reverse()) {
-        if (theirs.has(s)) continue;
+      for (const s of shas) {
         const c = this.commits.get(s);
         // lo que nació y se borró en el camino no llega a ningún lado, y lo que se borró y volvió solo cambió
         for (const f of c.removed || []) states.get(f) === 'A' ? states.delete(f) : states.set(f, 'D');
@@ -321,11 +437,12 @@
       return states;
     }
 
-    /** Prepara lo que trae la otra rama (`sideStates`) como llegó: nuevo, cambiado o borrado. Lo de `mine` no: choca o ya está. */
-    stageIncoming(incoming, mine = new Map()) {
+    /** Prepara lo que trae la otra rama (`sideStates`) como llegó: nuevo, cambiado o borrado. Lo de `mine` no: choca o ya está.
+        `tree`: los archivos de la otra rama (treeOf). */
+    stageIncoming(incoming, tree, mine = new Map()) {
       for (const f of [...incoming.keys()].filter((x) => !mine.has(x)).sort()) {
         const st = incoming.get(f);
-        this.staged.push(st === 'D' ? { file: f, gone: true } : { file: f, isNew: st === 'A' });
+        this.staged.push(st === 'D' ? { file: f, gone: true } : { file: f, isNew: st === 'A', ...(tree.has(f) && { blob: tree.get(f) }) });
       }
     }
 
@@ -385,12 +502,14 @@
       const staged = this.staged.filter((s) => !(all && s.isNew && this.deleted.includes(s.file)));
       const files = [...new Set([...staged.filter((s) => !s.gone).map((s) => s.file), ...(all ? this.work : [])])];
       const removed = [...new Set([...staged.filter((s) => s.gone || s.from).map((s) => s.from ?? s.file), ...(all ? this.deleted.filter((f) => !this.staged.some((s) => s.isNew && s.file === f)) : [])])];
+      const loose = all ? this.work : [];
       this.staged = [];
       if (all) {
         this.work = [];
         this.deleted = [];
       }
       const c = this.commits.get(sha);
+      if (files.length || removed.length) delete c.patch; // ya no es el mismo cambio que el commit que copió
       // lo que este commit borra deja de contar como cambiado, y lo que crea deja de contar como borrado (commit --amend)
       const keep = (list, drop) => (list || []).filter((f) => !drop.includes(f));
       if (files.length || removed.length) {
@@ -398,6 +517,7 @@
         // con --amend, borrar con git rm un archivo que este mismo commit creó lo deja como si nunca hubiera estado
         const unmade = staged.filter((s) => s.gone && (c.added || []).includes(s.file)).map((s) => s.file);
         const nextRemoved = [...new Set([...keep(c.removed, files), ...removed])].filter((f) => !unmade.includes(f));
+        for (const f of files) (c.blobs ??= {})[f] = (!loose.includes(f) && staged.find((x) => x.file === f)?.blob) || sha;
         if (nextFiles.length) c.files = nextFiles;
         else delete c.files;
         if (nextRemoved.length) c.removed = nextRemoved;
@@ -786,8 +906,8 @@
         if (cmd === '-C') fail('fatal: this practice does not have git -C: go to that folder with cd first');
         if (!handler) fail(`git: '${cmd}' is not a git command. Try 'help'.`);
         const reading = cmd === 'stash' && (args[0] === 'list' || args[0] === 'show'); // solo leen: git los deja pasar
-        if (this.rebasing && REBASE_BLOCKED.has(cmd) && !reading && !(cmd === 'rebase' && (args.includes('--abort') || args.includes('--continue')))) {
-          fail(`fatal: It seems that there is already a rebase-merge directory (a rebase is in progress).\nUse 'rebase --continue' to finish it or 'rebase --abort' to cancel it before you ${cmd}.`);
+        if (this.rebasing && REBASE_BLOCKED.has(cmd) && !reading && !(cmd === 'rebase' && ['--abort', '--continue', '--skip'].some((f) => args.includes(f)))) {
+          fail(`fatal: It seems that there is already a rebase-merge directory (a rebase is in progress).\nUse 'rebase --continue' to finish it, 'rebase --skip' to leave this commit out or 'rebase --abort' to cancel it before you ${cmd}.`);
         }
         const lines = handler.call(this, readOptions(cmd, cmd === 'touch' || (!viaGit && !!SHELL[cmd]), args)) || [];
         // como git, el mensaje de un merge --squash se olvida al hacer el commit, al cambiar de rama y al tirar los cambios (y al apartarlos todos: ver stash)
@@ -1073,7 +1193,7 @@
     checkout: ['-b= -d --detach -q --quiet', 'checkout [-b <new-branch> | --detach] [<branch> | <commit>]'],
     switch: ['-c= --create= -d --detach -q --quiet', 'switch [-c <new-branch> | --detach] [<branch> | <commit>]'],
     merge: ['--no-ff --ff --ff-only --squash --no-commit --no-edit -m= --message= --abort -q --quiet', 'merge [--no-ff | --ff-only] [--squash] [--no-commit] [-m "msg"] <branch> | merge --abort'],
-    rebase: ['-i --interactive --autosquash --onto= --abort --continue -q --quiet', 'rebase [-i] [--autosquash] [--onto <newbase>] <branch> [<branch to move>] | rebase (--continue | --abort)'],
+    rebase: ['-i --interactive --autosquash --onto= --abort --continue --skip -q --quiet', 'rebase [-i] [--autosquash] [--onto <newbase>] <branch> [<branch to move>] | rebase (--continue | --skip | --abort)'],
     'cherry-pick': ['-n --no-commit --abort --continue', 'cherry-pick [-n] <commit>... | cherry-pick (--continue | --abort)'],
     revert: ['-n --no-commit --no-edit --abort --continue', 'revert [-n] <commit>... | revert (--continue | --abort)'],
     reset: ['--soft --mixed --hard -q --quiet', 'reset [--soft | --mixed | --hard] [<commit>]'],
@@ -1161,6 +1281,7 @@
         'rebase --onto <base> <from> [branch]  replay on <base> only what the branch has and <from> does not',
         'rebase -i --autosquash <branch>  meld each "fixup!" commit into the one it corrects',
         'rebase --abort|--continue  cancel a stopped rebase, or replay the rest of it',
+        'rebase --skip              leave out the commit that conflicts and replay the rest',
         'reset [--soft|--mixed|--hard] <to>  move the branch back (HEAD~1, a sha, HEAD@{1}); --hard drops changes',
         'reflog                      where HEAD has been (HEAD@{n}): find a commit again after a reset --hard',
         'stash [-u] [list|pop|apply|drop] put uncommitted changes aside (-u also the untracked files) and bring them back',
@@ -1223,11 +1344,12 @@
         const text = msg || old.message;
         // como git: el commit viejo se reemplaza por uno nuevo con los mismos padres (el viejo queda en el reflog)
         const sha = this.make(text, old.parents);
-        if (old.files) this.commits.get(sha).files = old.files.slice();
+        if (old.files) Object.assign(this.commits.get(sha), { files: old.files.slice(), blobs: Object.fromEntries(old.files.map((f) => [f, old.blobs?.[f] ?? old.sha])) });
         if (old.removed) Object.assign(this.commits.get(sha), { removed: old.removed.slice(), renames: old.renames });
         if (old.added) this.commits.get(sha).added = old.added.slice();
         this.moveHead(sha);
         this.take(sha, all);
+        if (this.rebasing?.stopped) Object.assign(this.rebasing, { stopped: null, fixup: false, solved: true }); // lo que chocó quedó en el commit de antes
         return [`[${this.head.branch || 'detached HEAD'} ${this.short(sha)}] ${this.subject(sha)}`];
       }
       this.needMerged('Committing');
@@ -1244,15 +1366,17 @@
         this.merging = null;
         return [`[${this.head.branch} ${this.short(merged)}] ${this.subject(merged)}`];
       }
-      const text = msg ?? this.squash;
+      const text = msg ?? this.squash ?? (this.rebasing?.stopped ? this.commits.get(this.rebasing.stopped).message : undefined);
       if (!text || text === true) fail('Aborting commit due to empty commit message.\n(use: commit -m "message")');
       // los commits de esta práctica pueden ir vacíos («una foto» de la rama); pero con cambios sin preparar
       // y nada preparado, git no hace el commit: hay que elegir qué entra con add, o llevarse todo con -a
       if (!this.picking && !all && !this.staged.length && (this.work.length || this.deleted.length)) {
         fail(`no changes added to commit (use "git add" and/or "git commit -a")\n${this.commands.status.call(this)[0]}\nChanges not staged for commit:\n${this.unstagedLines().join('\n')}`);
       }
+      if (this.rebasing?.stopped && !this.rebasing.fixup) return [this.settle(text, all)]; // el commit que chocó, hecho a mano: --continue sigue desde aquí
       if (this.picking) this.picking = null;
       const sha = this.make(text, this.headSha ? [this.headSha] : []);
+      if (this.rebasing?.stopped) Object.assign(this.rebasing, { stopped: null, fixup: false, solved: true }); // un «fixup!» resuelto y guardado aparte
       this.moveHead(sha);
       this.take(sha, all);
       const where = this.head.branch || 'detached HEAD';
@@ -1275,7 +1399,15 @@
         if (!this.conflicts.length) return [...where, 'All conflicts fixed but you are still merging.', '  (use "git commit" to conclude merge)', '  (use "git merge --abort" to cancel it)', ...ready, ...loose];
         return [...where, 'You have unmerged paths.', '  (fix conflicts and run "git commit")', '  (use "git merge --abort" to abort the merge)', ...ready, '', 'Unmerged paths:', '  (use "git add <file>..." to mark resolution)', ...this.conflicts.map((f) => `\tboth modified:   ${f}`), ...loose];
       }
-      if (this.rebasing) return [...where, `interactive rebase in progress; onto ${this.short(this.rebasing.onto)}`, `Last command done (1 command done), ${this.rebasing.rest.length} remaining.`, '  (use "git rebase --continue" to replay the rest)', '  (use "git rebase --abort" to check out the original branch)'];
+      if (this.rebasing?.stopped) {
+        const { onto, done, rest: left, branch } = this.rebasing;
+        where.push(
+          `interactive rebase in progress; onto ${this.short(onto)}`,
+          `Last command${done > 1 ? 's' : ''} done (${done} command${done > 1 ? 's' : ''} done), ${left.length} remaining.`,
+          `You are currently rebasing branch '${branch}' on '${this.short(onto)}'.`,
+          ...(this.conflicts.length ? ['  (fix conflicts and then run "git rebase --continue")', '  (use "git rebase --skip" to skip this patch)', '  (use "git rebase --abort" to check out the original branch)'] : ['  (all conflicts fixed: run "git rebase --continue")'])
+        );
+      } else if (this.rebasing) return [...where, `interactive rebase in progress; onto ${this.short(this.rebasing.onto)}`, `Last command done (1 command done), ${this.rebasing.rest.length} remaining.`, '  (use "git rebase --continue" to replay the rest)', '  (use "git rebase --abort" to check out the original branch)'];
       if (this.picking) {
         const verb = this.picking.revert ? 'revert' : 'cherry-pick';
         return [...where, `You are currently ${this.picking.revert ? 'reverting' : 'cherry-picking'} commit ${this.short(this.picking.sha)}.`, `  (use "git ${verb} --continue" to commit it)`, `  (use "git ${verb} --abort" to cancel the ${verb} operation)`];
@@ -1654,7 +1786,7 @@
         const all = this.sideStates(theirs, ours);
         this.needRoom(all);
         this.leaveSquashed(ours, theirs);
-        this.stageIncoming(all);
+        this.stageIncoming(all, this.treeOf(theirs, new Map()));
         return [`Updating ${this.short(ours)}..${this.short(theirs)}`, flags['-m'] || flags['--message'] ? 'Fast-forward (no commit created; -m option ignored)' : 'Fast-forward', 'Squash commit -- not updating HEAD'];
       }
       if (forward && !flags['--no-ff']) {
@@ -1678,7 +1810,7 @@
         if (!squash) this.merging = { name, theirs, msg: text, clash: [...clash] }; // `clash`: los que faltan resolver con add o git rm
         this.conflicts = clash;
         // lo que llega de la otra rama sin chocar ya queda preparado como llegó (nuevo, cambiado o borrado), como en git
-        this.stageIncoming(incoming, mine);
+        this.stageIncoming(incoming, this.treeOf(theirs, new Map()), mine);
         return [...clash.flatMap((f) => [`Auto-merging ${f}`, `CONFLICT (content): Merge conflict in ${f}`]), ...(squash ? ['Squash commit -- not updating HEAD'] : []), 'Automatic merge failed; fix conflicts and then commit the result.'];
       }
       if (squash) {
@@ -1688,7 +1820,7 @@
           if (st === 'D' && mine.get(f) === 'D') incoming.delete(f);
           else if (st === 'A' && mine.get(f) !== 'D') incoming.set(f, 'M');
         }
-        this.stageIncoming(incoming, this.lenient ? new Map() : mine);
+        this.stageIncoming(incoming, this.treeOf(theirs, new Map()), this.lenient ? new Map() : mine);
         return ['Automatic merge went well; stopped before committing as requested', 'Squash commit -- not updating HEAD'];
       }
       if (flags['--no-commit']) {
@@ -1707,18 +1839,31 @@
         this.branches.set(this.rebasing.branch, this.rebasing.orig);
         this.head = { branch: this.rebasing.branch };
         this.rebasing = null;
+        this.conflicts = [];
+        this.discardTree();
         this.rebaseAborts++;
         return [];
       }
-      if (flags['--continue']) {
-        if (!this.rebasing) fail('fatal: No rebase in progress?');
-        const { branch, rest: left } = this.rebasing;
-        let base = this.headSha;
-        for (const s of left) base = this.commits.get(s).parents[0] === base ? s : this.copy(s, [base]);
-        this.branches.set(branch, base);
-        this.head = { branch };
-        this.rebasing = null;
-        return [`Successfully rebased and updated refs/heads/${branch}.`];
+      if (flags['--continue'] || flags['--skip']) {
+        const st = this.rebasing ?? fail('fatal: No rebase in progress?');
+        if (!flags['--skip']) {
+          if (this.conflicts.length || this.work.length || this.deleted.length) fail([...this.conflicts.map((f) => `${f}: needs merge`), 'You must edit all merge conflicts and then', 'mark them as resolved using git add'].join('\n'));
+          if (st.stopped && this.staged.length) return this.replay([this.settle()]);
+          if (this.staged.length) {
+            // detenido por -i: lo preparado entra en el commit que se estaba editando
+            this.head = { sha: this.copy(this.headSha, this.commits.get(this.headSha).parents) };
+            this.take(this.headSha, false);
+          }
+        }
+        if (st.stopped) {
+          // saltado, o resuelto sin dejar ningún cambio: ese commit no queda
+          // los «fixup!» que lo corregían se van con él (git los juntaría al commit de antes, que no es el suyo)
+          while (!st.fixup && st.rest[0]?.fixup) st.rest.shift();
+          Object.assign(st, { stopped: null, fixup: false });
+        }
+        this.conflicts = [];
+        this.discardTree();
+        return this.replay();
       }
       // rebase [--onto <base>] <desde> [<rama>]: los commits de la rama que <desde> no tiene, repetidos sobre <base> (o sobre <desde>)
       if (rest.length > 2) fail('usage: git rebase [-i] [--onto <newbase>] [<upstream> [<branch>]]');
@@ -1746,29 +1891,17 @@
       // los commits propios (sin las fusiones, que git descarta al rebasar, ni lo que la base ya tiene), del más viejo al más nuevo
       const there = this.ancestors(onto);
       const own = mine.filter((s) => !there.has(s) && this.commits.get(s).parents.length < 2).reverse();
-      // un commit que ya está donde tiene que quedar es el mismo, no una copia
-      const put = (s, base) => (this.commits.get(s).parents[0] === base ? s : this.copy(s, [base]));
-      let base = onto;
-      if (autosquash) {
-        // la lista ya viene ordenada: se sigue de corrido, como quien la acepta tal cual en el editor
-        for (const { sha, fixups } of this.autosquash(own)) {
-          base = fixups.length ? this.copy(sha, [base]) : put(sha, base);
-          this.meld(base, fixups);
-        }
-        this.moveHead(base);
-        return [`Successfully rebased and updated refs/heads/${branch}.`];
-      }
-      if (interactive && own.length) {
-        // sin editor: el rebase se detiene tras el primer commit, como con «edit», hasta --continue o --abort
-        const [first, ...left] = own;
-        base = put(first, onto);
-        this.rebasing = { orig: tip, branch, onto, rest: left };
-        this.head = { sha: base };
-        return [`Stopped at ${this.short(base)}  ${this.subject(first)}`, "You can amend the commit now, then run 'rebase --continue' (or 'rebase --abort' to cancel)."];
-      }
-      for (const s of own) base = put(s, base);
-      this.moveHead(base);
-      return [`Successfully rebased and updated refs/heads/${branch}.`];
+      // lo que la base ya tiene como copia (un cherry-pick) no se repite
+      const patch = (s) => this.commits.get(s).patch ?? s;
+      const known = new Set(this.log(upstream, this.ancestors(tip)).map(patch));
+      const isKnown = (s) => known.has(patch(s));
+      const applied = own.filter(isKnown);
+      const todo = own.filter((s) => !isKnown(s));
+      // con --autosquash la lista ya viene ordenada: se sigue de corrido, como quien la acepta tal cual en el editor
+      const steps = autosquash ? this.autosquash(todo).flatMap(({ sha, fixups }) => [{ sha }, ...fixups.map((f) => ({ sha: f, fixup: true }))]) : todo.map((sha) => ({ sha }));
+      this.rebasing = { orig: tip, branch, onto, rest: steps, done: 0, stopped: null, edit: !!interactive && !autosquash };
+      this.head = { sha: onto };
+      return this.replay(applied.length ? [...applied.map((s) => `warning: skipped previously applied commit ${this.short(s)}`), 'hint: use --reapply-cherry-picks to include skipped commits'] : []);
     },
 
     'cherry-pick'(args) {
@@ -2262,7 +2395,11 @@
       const pick = every ? [...this.work] : this.work.filter((w) => rest.includes(w));
       for (const f of pick) {
         this.work = this.work.filter((w) => w !== f);
-        if (this.staged.some((s) => s.file === f)) continue;
+        const ready = this.staged.find((s) => s.file === f);
+        if (ready) {
+          delete ready.blob; // cambió: ya no es el de la otra rama
+          continue;
+        }
         this.staged.push({ file: f, isNew: false });
         this.adds++;
       }
@@ -2288,7 +2425,9 @@
         continue;
       }
       // preparado y cambiado otra vez: add vuelve a prepararlo (sale de lo sin preparar)
-      if (this.staged.some((s) => s.file === f)) {
+      const ready = this.staged.find((s) => s.file === f);
+      if (ready) {
+        if (this.work.includes(f)) delete ready.blob; // cambió: ya no es el de la otra rama
         this.work = this.work.filter((w) => w !== f);
         continue;
       }
@@ -3306,6 +3445,30 @@
         if (!main || !feature || r.trees.length > 1 || !r.treesUsed || r.stashes.length || r.head.branch !== 'feature') return false;
         const here = (f) => [...r.work, ...r.untracked, ...r.staged.map((s) => s.file)].includes(f);
         return r.log(main, r.ancestors(feature)).length > 0 && r.isAncestor(r.commits.get(feature).parents[0], main) && r.log(feature, r.ancestors(main)).length === 1 && here('profile.js') && here('avatar.js');
+      },
+    },
+    {
+      id: 'rebaseconflict',
+      setup: (r) => {
+        // main y el primer commit de feature cambiaron login.js: el rebase se detiene ahí; el segundo pasa solo
+        const save = (file, msg) => {
+          r.commands.touch.call(r, [file]);
+          r.commands.add.call(r, [file]);
+          r.commands.commit.call(r, ['-m', msg]);
+        };
+        r.commands.checkout.call(r, ['-b', 'feature']);
+        save('login.js', 'Validate the login email');
+        save('profile.js', 'Add profile page');
+        r.commands.checkout.call(r, ['main']);
+        save('login.js', 'Trim the login input');
+        r.commands.checkout.call(r, ['feature']);
+      },
+      done: (r) => {
+        const [main, feature] = ['main', 'feature'].map((b) => r.branches.get(b));
+        if (!main || !feature || r.rebasing || !r.conflictRebases || !r.isAncestor(main, feature)) return false;
+        // los dos commits de feature, en su orden y sobre main, que no se movió: saltarse el que choca no cuenta
+        const own = r.log(feature, r.ancestors(main)).map((s) => r.commits.get(s));
+        return own.length === 2 && own.every((c) => c.parents.length === 1) && own[0].files?.includes('profile.js') && own[1].files?.includes('login.js') && r.log(main).length === BASE.length + 1;
       },
     },
   ];

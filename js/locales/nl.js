@@ -820,6 +820,8 @@ GB.i18n.define('nl', {
   'practice.ex20.goal': 'De tweede commit op feature mist zijn test, totals.test.js, die los in de map staat. Zet hem klaar met add . en richt hem op die commit met commit --fixup HEAD~1. Daarna voegt rebase -i --autosquash main hem daarin samen: dezelfde drie commits blijven over, en de tweede heeft nu zijn test.',
   'practice.ex21.title': 'Twee branches tegelijk: worktree',
   'practice.ex21.goal': 'Je zit midden in feature, met een wijziging zonder commit en een nieuw bestand, en main moet nu gerepareerd worden. Laat alles zoals het is: haal main op in een andere map met worktree add ../fix main, ga erheen met cd ../fix en bewaar de reparatie met commit -m "Fix login redirect". Ga terug met cd ../app en verwijder die map met worktree remove ../fix: de commit blijft op main en je werk is zoals je het achterliet.',
+  'practice.ex22.title': 'Een rebase-conflict oplossen',
+  'practice.ex22.goal': 'main en feature hebben sinds hun splitsing allebei login.js gewijzigd, en je zit op feature. Zet die boven op main met rebase main: git stopt bij de commit met het conflict. Markeer hem als opgelost met add login.js en ga verder met rebase --continue. Raak je de weg kwijt, dan zet rebase --abort alles terug.',
   'practice.share': 'Link van de oefening kopiëren',
   'practice.link': 'Link van de oefening',
   'practice.copied': 'Link gekopieerd.',

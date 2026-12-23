@@ -819,6 +819,8 @@ GB.i18n.define('da', {
   'practice.ex20.goal': 'Det andet commit på feature mangler sin test, totals.test.js, som ligger løst i mappen. Klargør den med add . og ret den mod det commit med commit --fixup HEAD~1. Derefter smelter rebase -i --autosquash main den ind i det: de samme tre commits er tilbage, og det andet har nu sin test.',
   'practice.ex21.title': 'To grene på én gang: worktree',
   'practice.ex21.goal': 'Du er midt i feature med en ændring uden commit og en ny fil, og main skal rettes nu. Lad alt være, som det er: hent main frem i en anden mappe med worktree add ../fix main, gå derhen med cd ../fix, og gem rettelsen med commit -m "Fix login redirect". Gå tilbage med cd ../app, og slet mappen med worktree remove ../fix: committet bliver på main, og dit arbejde er, som du forlod det.',
+  'practice.ex22.title': 'Løs en konflikt i rebase',
+  'practice.ex22.goal': 'main og feature har begge ændret login.js, siden de skiltes, og du er på feature. Flyt den oven på main med rebase main: git stopper ved det commit, der er i konflikt. Markér det som løst med add login.js, og fortsæt med rebase --continue. Farer du vild, sætter rebase --abort alt tilbage.',
   'practice.share': 'Kopiér opgavens link',
   'practice.link': 'Opgavens link',
   'practice.copied': 'Link kopieret.',

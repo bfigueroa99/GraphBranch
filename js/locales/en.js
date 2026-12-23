@@ -825,6 +825,8 @@ GB.i18n.define('en', {
   'practice.ex20.goal': 'The second commit on feature is missing its test, totals.test.js, which sits loose in the folder. Prepare it with add . and aim it at that commit with commit --fixup HEAD~1. Then rebase -i --autosquash main melds it in: the same three commits remain, and the second one now has its test.',
   'practice.ex21.title': 'Two branches at once: worktree',
   'practice.ex21.goal': 'You are halfway through feature, with an uncommitted change and a new file, and main needs a fix right now. Leave everything as it is: check out main in another folder with worktree add ../fix main, go there with cd ../fix and save the fix with commit -m "Fix login redirect". Come back with cd ../app and delete that folder with worktree remove ../fix: the commit stays on main and your work is just as you left it.',
+  'practice.ex22.title': 'Resolve a rebase conflict',
+  'practice.ex22.goal': 'main and feature both changed login.js since they split, and you are on feature. Move it on top of main with rebase main: git stops at the commit that conflicts. Mark it resolved with add login.js and carry on with rebase --continue. If you get lost, rebase --abort puts everything back.',
   'practice.share': 'Copy exercise link',
   'practice.link': 'Exercise link',
   'practice.copied': 'Link copied.',

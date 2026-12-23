@@ -827,6 +827,8 @@ GB.i18n.define('hr', {
   'practice.ex20.goal': 'Drugom commitu na feature nedostaje njegov test, totals.test.js, koji stoji sam u mapi. Pripremi ga s add . i usmjeri ga na taj commit s commit --fixup HEAD~1. Zatim ga rebase -i --autosquash main spaja s njim: ostaju ista tri commita, a drugi sada ima svoj test.',
   'practice.ex21.title': 'Dvije grane odjednom: worktree',
   'practice.ex21.goal': 'Usred posla si na feature, s promjenom bez commita i novom datotekom, a main treba popravak odmah. Ostavi sve kako jest: otvori main u drugoj mapi s worktree add ../fix main, prijeđi u nju s cd ../fix i spremi popravak s commit -m "Fix login redirect". Vrati se s cd ../app i izbriši tu mapu s worktree remove ../fix: commit ostaje na main, a tvoj je rad onakav kakvim si ga ostavio.',
+  'practice.ex22.title': 'Riješi sukob pri rebaseu',
+  'practice.ex22.goal': 'main i feature promijenili su login.js otkad su se razdvojili, a ti si na feature. Prebaci je na main naredbom rebase main: git se zaustavi na commitu koji je u sukobu. Označi ga riješenim s add login.js i nastavi s rebase --continue. Ako se izgubiš, rebase --abort vraća sve kako je bilo.',
   'practice.share': 'Kopiraj poveznicu vježbe',
   'practice.link': 'Poveznica vježbe',
   'practice.copied': 'Poveznica kopirana.',

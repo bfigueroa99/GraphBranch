@@ -820,6 +820,8 @@ GB.i18n.define('it', {
   'practice.ex20.goal': 'Al secondo commit di feature manca il suo test, totals.test.js, che è rimasto sciolto nella cartella. Preparalo con add . e puntalo a quel commit con commit --fixup HEAD~1. Poi rebase -i --autosquash main lo unisce: restano gli stessi tre commit, e il secondo ora ha il suo test.',
   'practice.ex21.title': 'Due rami insieme: worktree',
   'practice.ex21.goal': 'Sei a metà di feature, con una modifica senza commit e un file nuovo, e main va corretto subito. Lascia tutto com’è: apri main in un’altra cartella con worktree add ../fix main, vacci con cd ../fix e salva la correzione con commit -m "Fix login redirect". Torna con cd ../app ed elimina quella cartella con worktree remove ../fix: il commit resta su main e il tuo lavoro è come l’avevi lasciato.',
+  'practice.ex22.title': 'Risolvere un conflitto di rebase',
+  'practice.ex22.goal': 'main e feature hanno entrambi modificato login.js da quando si sono separati, e sei su feature. Portalo sopra main con rebase main: git si ferma al commit in conflitto. Segnalo come risolto con add login.js e prosegui con rebase --continue. Se ti perdi, rebase --abort rimette tutto com’era.',
   'practice.share': 'Copia il link dell\'esercizio',
   'practice.link': 'Link dell\'esercizio',
   'practice.copied': 'Link copiato.',

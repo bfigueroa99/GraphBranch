@@ -6789,3 +6789,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1212 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…», «la salud dice qué ramas ya entraron en main y copia el comando que la…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 410, expansión: ítem 287 (Práctica: `worktree`, Público)
+
+### 2026-12-23 · Iteración 410 · Expansión · Público
+
+- **Capacidad nueva: practicar `git worktree`** (ítem 287 de la hoja de ruta). `worktree add` (rama nueva, la que existe, `-b`, `--detach`), `list`, `remove` y `prune`, y `cd` para pasar de una carpeta a otra; la línea de comandos dice en cuál se está. Una rama que está en otra carpeta no se saca, se borra ni se pisa, con el mensaje de git 2.43. Ejercicio 21, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** ocho en `tools/gitsim.test.mjs`, con las salidas medidas en git 2.43, y un paso del smoke que resuelve `?practice=21`.
+- README: la función, Pruebas y Límites.
+- QA: la práctica con un nombre de carpeta largo a 1280, 360 (árabe) y 320 px, sin desborde, y la sección «Varios repos a la vez» del smoke en Chromium; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git worktree practice simulator" → descartada: bfigueroa99/skillsf99@using-git-worktrees (prepara un worktree de verdad para trabajar; aquí se simula para enseñarlo)
+- Guías: ninguna: las salidas se midieron contra git real.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, contra git 2.43: 0 CRITICAL, 0 HIGH, 4 MEDIUM (`-f` no repetía una rama, una fusión a medias se perdía al quitar la carpeta y el ejercicio no admitía otras soluciones) y 9 LOW, arreglados salvo uno (renombrar una rama con un `bisect` que aún no se movió: git deja, la práctica no) · verificación=—
+- Reclamo: loop/410, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1220 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «el interruptor de columnas también pone «SHA · autor · fecha» bajo el…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 411, mantenimiento · Seguridad: pendiente 5 (`npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo q…)

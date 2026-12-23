@@ -876,6 +876,8 @@ GB.i18n.define('he', {
   'practice.ex20.goal': 'ל-commit השני ב-feature חסרה הבדיקה שלו, totals.test.js, שמונחת בתיקייה. הכינו אותה עם add . וכוונו אותה ל-commit הזה עם commit --fixup HEAD~1. אחר כך rebase -i --autosquash main ממזג אותה לתוכו: נשארים אותם שלושה commits, ולשני יש עכשיו את הבדיקה שלו.',
   'practice.ex21.title': 'שני ענפים בבת אחת: worktree',
   'practice.ex21.goal': 'אתם באמצע העבודה על feature, עם שינוי ללא commit וקובץ חדש, ו-main צריך תיקון עכשיו. השאירו הכול כמו שהוא: פתחו את main בתיקייה אחרת עם worktree add ../fix main, עברו אליה עם cd ../fix ושמרו את התיקון עם commit -m "Fix login redirect". חזרו עם cd ../app ומחקו את התיקייה עם worktree remove ../fix: ה-commit נשאר ב-main והעבודה שלכם בדיוק כפי שהשארתם אותה.',
+  'practice.ex22.title': 'פתרון התנגשות ב-rebase',
+  'practice.ex22.goal': 'גם main וגם feature שינו את login.js מאז שנפרדו, ואתם על feature. העבירו אותו מעל main עם rebase main: ‏git נעצר בקומיט שמתנגש. סמנו אותו כפתור עם add login.js והמשיכו עם rebase --continue. אם הסתבכתם, rebase --abort מחזיר הכול לקדמותו.',
   'practice.share': 'העתקת קישור התרגיל',
   'practice.link': 'קישור התרגיל',
   'practice.copied': 'הקישור הועתק.',

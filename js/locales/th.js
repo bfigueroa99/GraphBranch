@@ -820,6 +820,8 @@ GB.i18n.define('th', {
   'practice.ex20.goal': 'commit ที่สองของ feature ขาดไฟล์ทดสอบ totals.test.js ซึ่งยังวางอยู่ในโฟลเดอร์ เตรียมไฟล์ด้วย add . แล้วชี้ไปที่ commit นั้นด้วย commit --fixup HEAD~1 จากนั้น rebase -i --autosquash main จะรวมเข้าไป: เหลือ commit สามรายการเดิม และรายการที่สองมีไฟล์ทดสอบแล้ว',
   'practice.ex21.title': 'สองสาขาพร้อมกัน: worktree',
   'practice.ex21.goal': 'คุณกำลังทำ feature ค้างอยู่ มีการแก้ไขที่ยังไม่ commit และไฟล์ใหม่ แต่ main ต้องแก้เดี๋ยวนี้ ปล่อยทุกอย่างไว้ตามเดิม: เปิด main ในอีกโฟลเดอร์ด้วย worktree add ../fix main ไปที่นั่นด้วย cd ../fix แล้วบันทึกการแก้ด้วย commit -m "Fix login redirect" กลับมาด้วย cd ../app และลบโฟลเดอร์นั้นด้วย worktree remove ../fix: commit จะอยู่ใน main และงานของคุณยังเหมือนตอนที่ทิ้งไว้',
+  'practice.ex22.title': 'แก้ข้อขัดแย้งของ rebase',
+  'practice.ex22.goal': 'main และ feature ต่างแก้ login.js ตั้งแต่แยกกัน และคุณอยู่ที่ feature ย้ายไปไว้บน main ด้วย rebase main: git จะหยุดที่คอมมิตที่ขัดแย้ง ทำเครื่องหมายว่าแก้แล้วด้วย add login.js แล้วไปต่อด้วย rebase --continue ถ้าหลงทาง rebase --abort จะคืนทุกอย่างให้เหมือนเดิม',
   'practice.share': 'คัดลอกลิงก์แบบฝึกหัด',
   'practice.link': 'ลิงก์แบบฝึกหัด',
   'practice.copied': 'คัดลอกลิงก์แล้ว',

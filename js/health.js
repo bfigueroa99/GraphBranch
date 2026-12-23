@@ -168,6 +168,21 @@
     return { state: 'ok', rows: d.list.map((i) => ({ ...i, url: repoUrl ? `${repoUrl}/${d.path}/${i.number}` : null })) };
   }
 
+  /** Un fork frente a su original (`data.origin`, ítem 318): `{ base, ahead, behind, missing }`, con `missing` el enlace a los commits
+      que le faltan (null si no le falta ninguno); `{ state: 'error' }` con un fallo; null sin consulta o si no es un fork. */
+  function originView({ origin: d, repo }) {
+    if (!d || d.state === 'none' || !repo?.parent) return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    const { owner, name, branch } = repo.parent;
+    return {
+      state: 'ok',
+      base: `${owner}/${name}:${branch}`,
+      ahead: d.ahead,
+      behind: d.behind,
+      missing: d.behind && repo.url ? `${repo.url}/compare/${encodeURIComponent(repo.defaultBranch)}...${encodeURIComponent(`${owner}:${branch}`)}` : null,
+    };
+  }
+
   /** El avance de los issues con sub-issues (`data.parents`, ítem 314): null sin consulta o sin ninguno; `{ state: 'error' }` con un
       fallo; y si no, los PARENTS_SHOWN movidos hace menos, cada uno con cuántos lleva cerrados y, si ya se pidieron, sus sub-issues
       (`subs`, como `data['subs:n']`). Los enlaces se arman con la dirección del servicio. */
@@ -984,6 +999,7 @@
       downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
       traffic: trafficView(data, now), // visitas, clones y de dónde llegan: null sin consulta o sin permiso
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
+      origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork
       wanted: wantedView(data.wanted, data.repo?.url), // los issues con más 👍: null sin consulta o sin ninguno
       starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos

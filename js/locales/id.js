@@ -677,6 +677,8 @@ GB.i18n.define('id', {
   'health.panelError': 'Data ini tidak dapat diambil. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
   'health.starters': 'Issue untuk mulai berkontribusi',
   'health.wanted': 'Yang paling banyak diminta orang',
+  'health.origin': 'Dibandingkan repo aslinya',
+  'health.originMissing': 'Lihat di GitHub apa yang belum ada dari repo aslinya',
   'health.startersAll': 'Lihat semuanya di GitHub',
   'health.parents': 'Issue dengan sub-issue',
   'health.subClosed': 'ditutup',

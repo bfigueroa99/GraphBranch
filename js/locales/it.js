@@ -678,6 +678,8 @@ GB.i18n.define('it', {
   'health.panelError': 'Impossibile ottenere questi dati. Si riproverà la prossima volta che apri questo pannello.',
   'health.starters': 'Issue per iniziare a contribuire',
   'health.wanted': 'Ciò che la gente chiede di più',
+  'health.origin': 'Rispetto al repo originale',
+  'health.originMissing': 'Vedi su GitHub cosa gli manca dell\'originale',
   'health.startersAll': 'Vedile tutte su GitHub',
   'health.parents': 'Issue con sotto-issue',
   'health.subClosed': 'chiusa',

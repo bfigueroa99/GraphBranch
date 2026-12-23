@@ -2713,6 +2713,14 @@
     return `<section class="hl-sec" id="hl-history">${head}<p class="hl-line">${U.esc(t('health.historyActive', { n: U.fmtNum(v.active), total: U.fmtNum(v.total) }))}</p><ul class="hl-list" data-list="history">${rows.join('')}</ul></section>`;
   }
 
+  /** Un fork frente a su original (ítem 318): cuánto va por delante y por detrás y, si le falta algo, el enlace para verlo. */
+  function originHtml(o) {
+    if (!o) return '';
+    const link = U.safeUrl(o.missing) ? `<ul class="hl-list" data-list="origin"><li><a class="hl-row" data-key="missing" href="${U.esc(U.safeUrl(o.missing))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.originMissing'))}</span></a></li></ul>` : '';
+    const body = o.state === 'ok' ? `<p class="hl-line">${i18n.html('tip.ahead', { base: `\u2068${o.base}\u2069`, ahead: U.fmtNum(o.ahead), behind: U.fmtNum(o.behind) })}</p>${link}` : `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`;
+    return `<section class="hl-sec" id="hl-origin"><h3>${U.esc(t('health.origin'))}</h3>${body}</section>`;
+  }
+
   /** El avance de los issues con sub-issues (ítem 314): cada fila dice cuántos lleva cerrados y, al abrirla, los trae y los lista. */
   function parentsHtml(p) {
     if (!p) return '';
@@ -2918,6 +2926,7 @@
     if (tight !== null) tightTimer = setTimeout(() => el.health.open && renderHealth(), Math.min(source.rate.reset * 1000 - Date.now() + 5000, 3700000)); // al renovarse, con margen por si el reloj va adelantado
     el.healthBody.innerHTML =
       (tight === null ? '' : `<section class="hl-sec" id="hl-tight"><p class="hl-line">${U.esc(t('health.tight', { n: U.fmtNum(tight) }))}</p>${tight ? `<button type="button" class="btn btn-ghost" id="hl-tight-go">${U.esc(t('health.tightGo'))}</button>` : ''}</section>`) +
+      originHtml(h.origin) +
       // en otro servicio no hay lista que pedir: la sección sale solo si la actividad trajo forks nuevos
       (!givesForks && !forkTrend ? '' : `<section class="hl-sec" id="hl-forks"><h3>${U.esc(t('health.forks'))}${showForks && givesForks && !h.forks.failed ? ` <span class="hl-n">${U.fmtNum(h.forks.total)}</span>` : ''}</h3><label class="hl-switch"><input type="checkbox" id="hl-forks-toggle"${showForks ? ' checked' : ''}> ${U.esc(t('health.forksShow'))}</label>${showForks && givesForks ? `<label class="hl-switch"><input type="checkbox" id="hl-forks-stars"${forksByStars ? ' checked' : ''}> ${U.esc(t('health.forksByStars'))}</label>` : ''}${forksBody}</section>`) +
       `<section class="hl-sec" id="hl-stars"><h3>${U.esc(t('health.stars'))}</h3>${
@@ -3398,6 +3407,7 @@
     if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
     if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
+    if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
     if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
     if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub

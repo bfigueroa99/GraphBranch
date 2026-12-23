@@ -1470,6 +1470,19 @@
       });
     }
 
+    /** Cuántos commits va este fork por delante y por detrás de la rama por defecto de su original (ítem 318, `data.origin`), al
+        abrir la salud: los cuenta GitHub sobre toda la historia, no sobre lo cargado. `USUARIO:rama` nombra la rama de otro repo de la
+        misma red, así que si los dos son del mismo dueño no hay cómo decir cuál es cuál, y no se pregunta. */
+    syncOrigin() {
+      const { owner, defaultBranch, parent } = this.data.repo;
+      if ((this.host && this.host !== 'github') || !parent || parent.owner.toLowerCase() === (owner || this.owner).toLowerCase()) return Promise.resolve(false);
+      const [from, to] = [`${parent.owner}:${parent.branch}`, `${owner || this.owner}:${defaultBranch}`].map(encodeURIComponent);
+      // la página 2, de un commit: los archivos cambiados solo vienen en la primera (y pueden ser megas)
+      return this.askForHealth('origin', `/compare/${from}...${to}?per_page=1&page=2`, (d) =>
+        Number.isInteger(d?.ahead_by) && Number.isInteger(d?.behind_by) ? { state: 'ok', ahead: d.ahead_by, behind: d.behind_by } : null
+      );
+    }
+
     /** Los issues abiertos con sub-issues (ítem 314, `data.parents`), al abrir la salud: de los 100 movidos hace menos, que ya
         dicen cuántos tiene cada uno. Solo de GitHub. */
     syncParents() {
@@ -1655,6 +1668,8 @@
         url: repo.html_url,
         private: !!repo.private,
         fork: !!repo.fork,
+        // el repo del que salió este fork (ítem 318); si se borró o el token no lo ve, no viene
+        parent: repo.parent?.owner?.login && repo.parent.default_branch ? { owner: repo.parent.owner.login, name: repo.parent.name, branch: repo.parent.default_branch } : null,
         description: repo.description || '',
         openItems: Number.isFinite(repo.open_issues_count) ? repo.open_issues_count : null, // issues y PRs abiertos juntos (así lo cuenta GitHub)
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,

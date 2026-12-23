@@ -734,6 +734,8 @@ GB.i18n.define('he', {
   'health.panelError': 'לא ניתן היה לקבל את הנתונים. ננסה שוב בפעם הבאה שתפתח את החלונית הזו.',
   'health.starters': 'issues להתחלת תרומה',
   'health.wanted': 'מה אנשים מבקשים הכי הרבה',
+  'health.origin': 'לעומת המאגר המקורי',
+  'health.originMissing': 'הצגה ב-GitHub של מה שחסר לו מהמקור',
   'health.startersAll': 'הצגת כולם ב-GitHub',
   'health.parents': 'Issues עם תת-issues',
   'health.subClosed': 'סגור',

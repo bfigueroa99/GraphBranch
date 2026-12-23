@@ -677,6 +677,8 @@ GB.i18n.define('zh-Hans', {
   'health.panelError': '无法获取这些数据。下次打开此面板时会重试。',
   'health.starters': '适合新手贡献的 issue',
   'health.wanted': '大家最想要的',
+  'health.origin': '与原始仓库相比',
+  'health.originMissing': '在 GitHub 上查看它缺少原始仓库的哪些内容',
   'health.startersAll': '在 GitHub 上查看全部',
   'health.parents': '包含子 issue 的 issue',
   'health.subClosed': '已关闭',

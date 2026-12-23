@@ -677,6 +677,8 @@ GB.i18n.define('bg', {
   'health.panelError': 'Данните не можаха да се вземат. Ще се опита отново следващия път, когато отворите този панел.',
   'health.starters': 'Задачи за първи принос',
   'health.wanted': 'Какво искат най-много хората',
+  'health.origin': 'Спрямо оригиналното хранилище',
+  'health.originMissing': 'Виж в GitHub какво му липсва от оригинала',
   'health.startersAll': 'Всички в GitHub',
   'health.parents': 'Issue-та с под-issue-та',
   'health.subClosed': 'затворено',

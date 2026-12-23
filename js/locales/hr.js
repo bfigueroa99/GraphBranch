@@ -685,6 +685,8 @@ GB.i18n.define('hr', {
   'health.panelError': 'Ti se podaci nisu mogli dohvatiti. Pokušat će se ponovno kad sljedeći put otvorite ovu ploču.',
   'health.starters': 'Issuei za prvi doprinos',
   'health.wanted': 'Što ljudi najviše traže',
+  'health.origin': 'U odnosu na izvorni repozitorij',
+  'health.originMissing': 'Pogledaj na GitHubu što mu nedostaje iz izvornog',
   'health.startersAll': 'Prikaži sve na GitHubu',
   'health.parents': 'Issuei s podissueima',
   'health.subClosed': 'zatvoreno',

@@ -677,6 +677,8 @@ GB.i18n.define('fi', {
   'health.panelError': 'Näitä tietoja ei saatu. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',
   'health.starters': 'Issuet ensimmäiseen osallistumiseen',
   'health.wanted': 'Mitä ihmiset toivovat eniten',
+  'health.origin': 'Verrattuna alkuperäiseen repoon',
+  'health.originMissing': 'Katso GitHubissa, mitä siitä puuttuu alkuperäiseen nähden',
   'health.startersAll': 'Näytä kaikki GitHubissa',
   'health.parents': 'Issuet, joilla on ali-issueita',
   'health.subClosed': 'suljettu',

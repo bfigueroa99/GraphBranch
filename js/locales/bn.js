@@ -677,6 +677,8 @@ GB.i18n.define('bn', {
   'health.panelError': 'এই তথ্য আনা যায়নি। পরের বার এই প্যানেল খুললে আবার চেষ্টা করা হবে।',
   'health.starters': 'অবদান শুরু করার issue',
   'health.wanted': 'মানুষ সবচেয়ে বেশি যা চায়',
+  'health.origin': 'মূল রিপোর তুলনায়',
+  'health.originMissing': 'মূল রিপোর যা এতে নেই তা GitHub-এ দেখুন',
   'health.startersAll': 'GitHub-এ সব দেখুন',
   'health.parents': 'সাব-ইস্যুসহ ইস্যু',
   'health.subClosed': 'বন্ধ',

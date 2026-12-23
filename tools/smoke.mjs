@@ -2643,7 +2643,7 @@ function fakeGitHub() {
     const r = repos.get(m[1]);
     const [owner, name] = m[1].split('/');
     const rest = m[2] || '';
-    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0 } }; // GitHub cuenta issues y PRs juntos
+    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos
     if (rest === '/branches') return { body: [...r.branches].map(([b, s]) => ({ name: b, commit: { sha: s }, protected: false })) };
     if (rest === '/pulls' && m[1] === 'o/b') {
       const pr = (number, title, draft, extra = {}) => ({ number, title, html_url: `https://github.com/o/b/pull/${number}`, state: 'open', draft, head: { ref: 'main', repo: { full_name: 'o/b' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date(Date.now() - number * 60000).toISOString(), ...extra });
@@ -2664,6 +2664,7 @@ function fakeGitHub() {
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
+    if (rest.startsWith('/compare/original%3Amain...')) return { body: { ahead_by: 4, behind_by: 7 } }; // al abrir la salud de un fork (ítem 318)
     if (rest.startsWith('/compare/')) return { body: { status: 'ahead', ahead_by: 1, behind_by: 0, commits: [], files: [] } }; // y la de otra
     if (rest === '/events' || rest === '/pulls' || rest === '/tags' || rest === '/deployments' || rest === '/forks' || rest === '/activity' || rest === '/stats/code_frequency' || rest === '/stats/commit_activity' || rest === '/stats/contributors' || rest === '/milestones' || rest === '/security-advisories') return { body: [] }; // /activity: solo con token
     if (rest === '/commits') {
@@ -9163,6 +9164,7 @@ if (seccion('Hitos de GitHub en la salud'))
   // ítem 236: al abrir la salud, una consulta de los hitos abiertos (también sin token) y hasta 10, el más cercano primero
   const gh = fakeGitHub();
   gh.repo('o/m'); // con hitos
+  gh.repo('o/copia', { parent: { owner: { login: 'original' }, name: 'm', default_branch: 'main' } }); // un fork de original/m (ítem 318)
   gh.repo('o/n'); // sin issues: 410
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   const asked = [];
@@ -9176,7 +9178,7 @@ if (seccion('Hitos de GitHub en la salud'))
     if (u.pathname === '/repos/o/m/deployments') return r.fulfill({ ...despliegues, contentType: 'application/json', headers }); // iteración 415
     if (u.pathname === '/repos/o/m/deployments/1/statuses') return r.fulfill({ contentType: 'application/json', headers, body: '[{"state":"failure"}]' });
     if (u.pathname === '/repos/o/m/forks') return r.fulfill({ contentType: 'application/json', headers, body: '{"message":"no es una lista"}' }); // iteración 407: una respuesta que no sirve (un 5xx ensucia la consola)
-    if (!u.pathname.endsWith('/milestones')) return gh.handle(r);
+    if (!u.pathname.endsWith('/milestones') || u.pathname.startsWith('/repos/o/copia/')) return gh.handle(r);
     asked.push(u.pathname + u.search);
     if (u.pathname === '/repos/o/m/milestones') return r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify([hito(1, 'Sin fecha', 1, 1, null), hito(2, '<img src=x onerror="document.body.dataset.pwned=1">', 1, 3, now - 2 * 864e5), hito(3, 'Próximo', 4, 0, now + 9 * 864e5)]) });
     return r.fulfill({ status: 410, contentType: 'application/json', headers, body: JSON.stringify({ message: 'Issues are disabled for this repo' }) });
@@ -9299,6 +9301,14 @@ if (seccion('Hitos de GitHub en la salud'))
     if (chicos.length) throw new Error(`controles de la salud chicos para el dedo: ${JSON.stringify(chicos)}`);
     if (m.row[0] < 24 || m.row[1] < 24) throw new Error(`la fila es chica para pulsarla: ${m.row.join('×')} px`);
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'un fork dice cuánto va por delante y por detrás de su original, y lleva a lo que le falta (ítem 318)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/copia&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-origin a.hl-row', { timeout: T(5000) });
+    const origen = await page.$eval('#hl-origin', (e) => `${e.querySelector('.hl-line').textContent.replace(/[\u2068\u2069]/g, '')} ${e.querySelector('a').getAttribute('href')}`);
+    if (origen !== 'Frente a original/m:main: 4 por delante · 7 por detrás https://github.com/o/copia/compare/main...original%3Amain') throw new Error(`el fork frente a su original (ítem 318): «${origen}»`);
     await page.keyboard.press('Escape');
   });
   await step(page, 'un repo sin issues (410) no muestra la sección ni vuelve a preguntar', async () => {

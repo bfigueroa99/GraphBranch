@@ -7059,3 +7059,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1250 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 428, expansión: ítem 304 (Práctica: `describe`, Público)
+
+### 2026-12-23 · Iteración 428 · Expansión · Público
+
+- **Capacidad nueva: leer un número de versión como `v1.0-2-g1a2b3c4`** (ítem 304 de la hoja de ruta). La terminal de la práctica tiene `git describe` con `--tags`, `--always`, `--long`, `--exact-match`, `--abbrev=<n>` y `--dirty`: la etiqueta anotada más cercana, los commits que van desde ella y el sha. Ese nombre sirve donde va un commit, como en git.
+- **Ejercicio 23:** encontrar el commit de la versión `v1.0-2` y sacar de ahí la rama `fix`; sus textos, en los 40 idiomas.
+- **Contra git 2.43:** 1.608 casos al azar en 25 repos con ramas, fusiones y etiquetas de los dos tipos; los tres distintos eran el orden de dos errores, corregido.
+- **Pruebas que fallan sin la capacidad:** una nueva y la de los ejercicios en `node --test tools/gitsim.test.mjs`, y el paso de la práctica en «Varios repos a la vez» del smoke.
+- README: la función, Pruebas y Límites (sin `--all`, `--contains`, `--match`, `--first-parent` ni una marca propia en `--dirty`).
+- QA: solo en español en el navegador; las traducciones no las revisó un hablante de cada idioma. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "git describe version tags" → descartada: bfigueroa99/skillsf99@git-workflow-and-versioning (habla de cuándo etiquetar, no de cómo se calcula el nombre)
+- Guías: ninguna: sigue la forma de los demás comandos de la práctica.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 2 LOW (con varios commits se perdía lo ya resuelto; `--abbrev 4` tomaba el 4), arreglados; él mismo comparó 4.392 casos más con git, sin diferencias · verificación=—
+- Reclamo: loop/428, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1251 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 429, expansión: ítem 306 (Los repos de la constelación en CSV, Escala)

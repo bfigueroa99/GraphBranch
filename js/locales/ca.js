@@ -1293,6 +1293,8 @@ GB.i18n.define('ca', {
   'qr.title': 'Codi QR d\'aquest repositori',
   'qr.help': 'Apunta-hi la càmera del telèfon per obrir aquest repositori a GraphBranch. El codi es dibuixa en aquest dispositiu. Si el repositori és privat, qui l\'obri necessita tenir-hi accés.',
   'qr.url': 'Adreça',
+  'qr.share': 'Comparteix…',
+  'qr.shareFail': 'No s\'ha pogut compartir. Copia l\'adreça.',
   'loopPrompt.title': 'Prompt del bucle autònom',
   'loopPrompt.btnTitle': 'Copia un prompt perquè Claude Code desenvolupi aquest projecte tot sol',
   'loopPrompt.help': 'Enganxa’l en una Routine de Claude Code (una iteració per execució, cada poques hores) o en una sessió. La primera execució munta el bucle al repositori (LOOP.md) i les següents el segueixen i el milloren, com el bucle de Brunell_Node. Serveix per a qualsevol projecte.',

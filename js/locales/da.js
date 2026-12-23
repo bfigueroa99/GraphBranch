@@ -1293,6 +1293,8 @@ GB.i18n.define('da', {
   'qr.title': 'QR-kode til dette repository',
   'qr.help': 'Ret telefonens kamera mod koden for at åbne dette repository i GraphBranch. Koden tegnes på denne enhed. Er det privat, skal den, der åbner det, selv have adgang.',
   'qr.url': 'Adresse',
+  'qr.share': 'Del…',
+  'qr.shareFail': 'Det lykkedes ikke at dele. Kopiér adressen i stedet.',
   'loopPrompt.title': 'Prompt til det autonome loop',
   'loopPrompt.btnTitle': 'Kopiér en prompt, der får Claude Code til at udvikle dette projekt på egen hånd',
   'loopPrompt.help': 'Indsæt den i en Routine i Claude Code (én iteration pr. kørsel, med få timers mellemrum) eller i en session. Den første kørsel sætter loopet op i repoet (LOOP.md), og de næste følger det og forbedrer det, ligesom loopet i Brunell_Node. Det virker til ethvert projekt.',

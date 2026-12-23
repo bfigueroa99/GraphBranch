@@ -1304,6 +1304,8 @@ GB.i18n.define('pl', {
   'qr.title': 'Kod QR tego repozytorium',
   'qr.help': 'Skieruj aparat telefonu na kod, aby otworzyć to repozytorium w GraphBranch. Kod jest rysowany na tym urządzeniu. Jeśli repozytorium jest prywatne, osoba, która je otworzy, musi mieć własny dostęp.',
   'qr.url': 'Adres',
+  'qr.share': 'Udostępnij…',
+  'qr.shareFail': 'Nie udało się udostępnić. Skopiuj adres.',
   'loopPrompt.title': 'Prompt autonomicznej pętli',
   'loopPrompt.btnTitle': 'Skopiuj prompt, dzięki któremu Claude Code sam będzie rozwijać ten projekt',
   'loopPrompt.help': 'Wklej go do Routine w Claude Code (jedna iteracja na uruchomienie, co kilka godzin) albo do sesji. Pierwsze uruchomienie tworzy pętlę w repozytorium (LOOP.md), a kolejne się jej trzymają i ją ulepszają, jak pętla Brunell_Node. Działa z każdym projektem.',

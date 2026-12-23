@@ -1294,6 +1294,8 @@ GB.i18n.define('fr', {
   'qr.title': 'Code QR de ce dépôt',
   'qr.help': 'Pointez l\'appareil photo du téléphone vers le code pour ouvrir ce dépôt dans GraphBranch. Le code est dessiné sur cet appareil. Si le dépôt est privé, il faut y avoir accès pour l\'ouvrir.',
   'qr.url': 'Adresse',
+  'qr.share': 'Partager…',
+  'qr.shareFail': 'Le partage a échoué. Copiez plutôt l\'adresse.',
   'loopPrompt.title': 'Prompt de la boucle autonome',
   'loopPrompt.btnTitle': 'Copier un prompt pour que Claude Code développe ce projet tout seul',
   'loopPrompt.help': 'Collez-le dans une Routine de Claude Code (une itération par exécution, toutes les quelques heures) ou dans une session. La première exécution met en place la boucle dans le dépôt (LOOP.md) et les suivantes l’appliquent et l’améliorent, comme la boucle de Brunell_Node. Cela fonctionne pour n’importe quel projet.',

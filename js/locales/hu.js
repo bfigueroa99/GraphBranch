@@ -1293,6 +1293,8 @@ GB.i18n.define('hu', {
   'qr.title': 'A tároló QR-kódja',
   'qr.help': 'Irányítsa a telefon kameráját a kódra, hogy megnyissa ezt a tárolót a GraphBranchben. A kód ezen az eszközön készül. Ha a tároló privát, a megnyitójának saját hozzáférés kell.',
   'qr.url': 'Cím',
+  'qr.share': 'Megosztás…',
+  'qr.shareFail': 'Nem sikerült megosztani. Másold ki inkább a címet.',
   'loopPrompt.title': 'Prompt az autonóm ciklushoz',
   'loopPrompt.btnTitle': 'Olyan prompt másolása, amellyel a Claude Code magától fejleszti ezt a projektet',
   'loopPrompt.help': 'Illeszd be egy Claude Code Routine-ba (futásonként egy iteráció, néhány óránként) vagy egy munkamenetbe. Az első futás felállítja a ciklust a repóban (LOOP.md), a következők pedig követik és tovább javítják, ahogy a Brunell_Node ciklusa is. Bármilyen projekthez használható.',

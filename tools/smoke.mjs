@@ -6745,6 +6745,41 @@ if (seccion('Fijar una rama con el teclado'))
     if (web.join(' ') !== (rama === 'main' ? 'https://github.dev/o/f _blank noopener noreferrer' : '  ')) throw new Error(`el enlace a github.dev de ${rama}: ` + JSON.stringify(web));
     await page.keyboard.press('Escape');
   });
+  await step(page, 'compartir el repo con otra app (ítem 325): sale solo donde hay hoja de compartir, le da la dirección, cancelar no es un error y un fallo se dice', async () => {
+    const abre = async () => {
+      await clickMas(page, '#qr-btn');
+      await page.waitForSelector('#qr[open]', { timeout: T(3000) });
+      return page.$eval('#qr-share', (b) => b.hidden);
+    };
+    const hoja = (share, canShare) => page.evaluate(([s, c]) => {
+      window.__hoja = [];
+      const poner = (k, value) => Object.defineProperty(navigator, k, { configurable: true, value });
+      poner('share', s === null ? undefined : async (d) => {
+        window.__hoja.push(d);
+        if (s) throw new DOMException('no', s);
+      });
+      poner('canShare', c === null ? undefined : () => c);
+    }, [share, canShare]);
+    try {
+      for (const [share, puede] of [[null, null], ['', false]]) {
+        await hoja(share, puede);
+        if (!(await abre())) throw new Error('ofrece compartir donde el navegador no puede');
+        await page.keyboard.press('Escape');
+      }
+      for (const [share, dice] of [['', ''], ['AbortError', ''], ['NotAllowedError', 'qr.shareFail']]) {
+        await hoja(share, true);
+        if (await abre()) throw new Error('no ofrece compartir');
+        await page.click('#qr-share');
+        await page.waitForFunction((k) => window.__hoja.length === 1 && document.querySelector('#qr-out').textContent === (k ? GB.i18n.t(k) : ''), dice, { timeout: T(3000) });
+        const d = await page.evaluate(() => window.__hoja[0]);
+        if (d.url !== 'https://bfigueroa99.github.io/GraphBranch/?repo=o%2Ff' || d.title !== 'o/f · GraphBranch') throw new Error('compartió ' + JSON.stringify(d));
+        await page.keyboard.press('Escape');
+      }
+    } finally {
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => { delete navigator.share; delete navigator.canShare; });
+    }
+  });
   await step(page, 'el código QR del repo a la vista (ítem 311): lleva a la web aunque la página esté en localhost, se lee sobre blanco y cabe en un teléfono', async () => {
     const antes = page.viewportSize();
     await clickMas(page, '#qr-btn');

@@ -5021,6 +5021,19 @@
 
   /* ---------- el código QR del repo a la vista (ver qr.js) ---------- */
   const qrDialog = $('#qr');
+  // la hoja de compartir del equipo (ítem 325): solo donde el navegador la trae y acepta un enlace
+  const shareData = () => ({ title: `${$('#qr-name').textContent} · GraphBranch`, url: $('#qr-url').value });
+  const canShare = (data) => typeof navigator.share === 'function' && (typeof navigator.canShare !== 'function' || navigator.canShare(data));
+  $('#qr-share').addEventListener('click', async () => {
+    $('#qr-out').textContent = '';
+    const data = shareData();
+    try {
+      await navigator.share(data);
+    } catch (e) {
+      // cerrar la hoja (AbortError) o pulsar otra vez con ella abierta (InvalidStateError) no es un fallo; el de otro repo no se dice en este
+      if (!['AbortError', 'InvalidStateError'].includes(e?.name) && $('#qr-url').value === data.url) $('#qr-out').textContent = t('qr.shareFail');
+    }
+  });
   $('#qr-btn').addEventListener('click', () => {
     const url = active && repoLink(active);
     const m = url && GB.qr.matrix(url);
@@ -5031,6 +5044,7 @@
     $('#qr-url').value = url;
     $('#qr-name').textContent = nameOf(active); // en la vista conjunta no se ve cuál está activo
     $('#qr-out').textContent = '';
+    $('#qr-share').hidden = !canShare(shareData());
     if (typeof qrDialog.showModal === 'function') qrDialog.showModal();
     else qrDialog.setAttribute('open', '');
   });

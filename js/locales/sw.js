@@ -1293,6 +1293,8 @@ GB.i18n.define('sw', {
   'qr.title': 'Msimbo wa QR wa hazina hii',
   'qr.help': 'Elekeza kamera ya simu kwenye msimbo ili kufungua hazina hii katika GraphBranch. Msimbo unachorwa kwenye kifaa hiki. Ikiwa hazina ni ya faragha, anayeifungua anahitaji ruhusa yake mwenyewe.',
   'qr.url': 'Anwani',
+  'qr.share': 'Shiriki…',
+  'qr.shareFail': 'Imeshindikana kushiriki. Nakili anwani badala yake.',
   'loopPrompt.title': 'Prompt ya mzunguko unaojiendesha',
   'loopPrompt.btnTitle': 'Nakili prompt inayoiwezesha Claude Code kuendeleza mradi huu yenyewe',
   'loopPrompt.help': 'Ibandike kwenye Routine ya Claude Code (awamu moja kwa kila uendeshaji, kila baada ya saa chache) au kwenye kipindi. Uendeshaji wa kwanza huandaa mzunguko kwenye hazina (LOOP.md), na uendeshaji unaofuata huufuata na kuuboresha, kama mzunguko wa Brunell_Node. Inafaa kwa mradi wowote.',

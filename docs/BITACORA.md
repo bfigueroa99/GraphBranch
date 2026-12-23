@@ -7648,3 +7648,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1328 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 467, mantenimiento · Errores: pendiente 6 (La salud abierta por la dirección (`?health=1`) se dibuja con lo que hay en ese…)
+
+### 2026-12-23 · Iteración 467 · Mantenimiento · Errores
+
+- **Arreglo: la salud abierta se pone al día cuando llega un push** (pendiente 6). Quedaba con lo que había al abrirla hasta que otra consulta la redibujaba: una rama recién fusionada no salía en «Ramas ya fusionadas». Con texto elegido o una lista desplegada, espera al próximo aviso. Ni el foco ni lo que se está leyendo se mueven.
+- **Reproducción:** `node tools/smoke.mjs --solo "Ramas ya fusionadas en la salud"` sin el cambio → «la salud abierta sigue diciendo feature/login».
+- **Hallazgos:** 1 nuevo, arreglado. La mitad del pendiente (las ramas que llegan mientras carga) ya estaba desde la 452.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "live update dialog" → descartada: bfigueroa99/skillsf99@asciify-engine (convierte imágenes en texto)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `click-path-audit` (qué cambia otro dibujo mientras el panel está abierto: el foco, lo elegido y los avisos se conservan); se saltó `design-critique` (se leyó; en esta tanda se usa en la iteración donde calza)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 2 MEDIO (cada novedad llevaba el panel a donde estaba el foco y cerraba una lista desplegada), corregidos con su prueba · verificación=—
+- Reclamo: loop/467, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1328 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 468, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

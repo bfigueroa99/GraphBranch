@@ -58,7 +58,7 @@ function load(hf) {
 /** El Hub simulado. `cap`: el tope de commits por página del servidor (el real da hasta el `limit` pedido; uno más
     chico obliga a seguir `Link`). `id`: el nombre que el Hub devuelve para el modelo (el suyo, con sus mayúsculas). */
 function fakeHub() {
-  const hf = { commits: new Map(), branches: new Map(), tags: [], calls: [], init: [], cap: 1000, status: 200, id: 'ana/modelo', override: null, link: null, quota: null, kind: 'models' };
+  const hf = { commits: new Map(), branches: new Map(), tags: [], calls: [], init: [], cap: 1000, status: 200, id: 'ana/modelo', override: null, link: null, quota: null, kind: 'models', token: null };
   let n = 0;
   /** Un commit `id` hijo de `parent` (el Hub no lo dice: solo el orden de la lista). */
   hf.commit = (id, parent = null, more = {}) => {
@@ -113,13 +113,14 @@ function fakeHub() {
 
   hf.fetch = async (url, opts = {}) => {
     assert.ok(url.startsWith(HOST + '/api/'), `consulta fuera de la API de huggingface.co: ${url}`);
-    assert.equal(opts.headers?.Authorization, undefined, 'ninguna consulta al Hub lleva un token');
+    if (!hf.token) assert.equal(opts.headers?.Authorization, undefined, 'sin token de Hugging Face, ninguna consulta al Hub lleva uno');
     assert.equal(opts.credentials, 'omit', 'sin cookies');
     assert.equal(opts.referrerPolicy, 'no-referrer', 'la URL de la página no sale');
     hf.init.push(opts);
     const path = url.slice(HOST.length);
     hf.calls.push(path);
-    const { status = 200, body, headers = {} } = hf.override?.(path) || route(path);
+    // con `token`, el repo es privado: solo lo ve quien lo lleva (otro, vencido o mal copiado, es 401, como el Hub)
+    const { status = 200, body, headers = {} } = hf.override?.(path) || (hf.token && opts.headers?.Authorization !== `Bearer ${hf.token}` ? denied : route(path));
     const hs = new Map(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v)]));
     if (hf.quota != null) hs.set('ratelimit', `"api";r=${Math.max(0, hf.quota--)};t=200`); // lo que queda de la ventana, como el Hub
     return { type: 'cors', status, ok: status >= 200 && status < 300, statusText: '', headers: { get: (k) => hs.get(k.toLowerCase()) || null }, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) };
@@ -539,4 +540,60 @@ test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, si
   assert.equal(errors[0]?.error?.kind, 'empty');
   assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
   assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
+});
+
+test('con el token de Hugging Face se lee un repo privado: va como Bearer en cada consulta y nunca se usa el de GitHub (ítem 235)', async () => {
+  const hf = repo();
+  hf.token = 'hf_lee';
+  hf.cap = 2;
+  const { src, updates, errors } = connect(hf, { token: '  hf_lee\n' });
+  await src.cycle();
+  assert.equal(errors.length, 0);
+  assert.ok(updates.length);
+  assert.deepEqual([...src.data.branches.keys()].sort(), ['feature', 'main']);
+  assert.ok(hf.calls.some((c) => c.includes('p=1')), 'también en la página siguiente de Link');
+  assert.ok(hf.init.length >= 3);
+  assert.ok(hf.init.every((o) => o.headers.Authorization === 'Bearer hf_lee' && o.credentials === 'omit'));
+  assert.equal(src.token, '', 'el de GitHub queda vacío: prendería lo que solo da GitHub');
+});
+
+test('un token de Hugging Face rechazado lo dice; sin token, el 401 sigue siendo «no se encontró» (ítem 235)', async () => {
+  for (const [token, key] of [['hf_vencido', 'err.authHf'], ['', 'err.notFoundHf']]) {
+    const hf = repo();
+    hf.token = 'hf_lee';
+    const { src, errors } = connect(hf, { token });
+    await src.cycle();
+    assert.equal(errors.at(-1)?.message?.key, key);
+  }
+});
+
+test('un token que no cabe en una cabecera no se manda: se dice que no es válido, sin consultar (ítem 235)', async () => {
+  for (const token of ['hf_ñandú', 'hf_a\nb', 'hf a']) {
+    const hf = repo();
+    hf.token = 'hf_lee';
+    const { src, errors } = connect(hf, { token });
+    await src.cycle();
+    assert.equal(errors.at(-1)?.message?.key, 'err.authHf', JSON.stringify(token));
+    assert.equal(hf.calls.length, 0);
+  }
+});
+
+test('un repo de acceso restringido con un token sin acceso no culpa al token: dice que hace falta uno que lo vea (ítem 235)', async () => {
+  for (const status of [401, 403]) {
+    const hf = repo();
+    hf.token = 'hf_lee';
+    hf.override = () => ({ status, body: { error: 'Access to model ana/modelo is restricted.' }, headers: { 'X-Error-Code': 'GatedRepo' } });
+    const { src, errors } = connect(hf, { token: 'hf_lee' });
+    await src.cycle();
+    assert.equal(errors.at(-1)?.message?.key, 'err.notFoundHf', String(status));
+  }
+});
+
+test('ninguna ruta, por rara que venga, lleva el token a otro servidor (ítem 235)', async () => {
+  const hf = repo();
+  hf.token = 'hf_lee';
+  const { src } = connect(hf, { token: 'hf_lee' });
+  await assert.rejects(src.api('@evil.example/api/models/ana/modelo'));
+  await assert.rejects(src.api('.evil.example/api/'));
+  assert.equal(hf.calls.length, 0);
 });

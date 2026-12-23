@@ -910,6 +910,11 @@ test('--bitbucket-url suma solo ese host a las conexiones del CSP (sin avatares)
       await window.GBDesktop.setToken('az-e2e', 'azure');
       return (await window.GBDesktop.getToken('azure')).token;
     })).toBe('az-e2e');
+    // y el de Hugging Face ('huggingface'), igual
+    expect(await page.evaluate(async () => {
+      await window.GBDesktop.setToken('hf-e2e', 'huggingface');
+      return (await window.GBDesktop.getToken('huggingface')).token;
+    })).toBe('hf-e2e');
   } finally {
     await app.close();
   }
@@ -920,6 +925,7 @@ test('--bitbucket-url suma solo ese host a las conexiones del CSP (sin avatares)
     await expect(page.locator('#bbdc-token-field')).toBeVisible();
     await expect(page.locator('#bbdc-token-input')).toHaveValue('dc-e2e');
     await expect(page.locator('#azure-token-input')).toHaveValue('az-e2e');
+    await expect(page.locator('#hf-token-input')).toHaveValue('hf-e2e');
     await expect(page.locator('#bbdc-token-where')).toContainText('bb.example.com');
   } finally {
     await app.close();

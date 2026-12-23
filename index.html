@@ -245,6 +245,10 @@
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v7.5M5 6.8l3 3 3-3M2.5 11v2.5h11V11"/></svg>
             <span class="more-label" data-i18n="clone.title">Clone or open in another app</span>
           </button>
+          <button class="icon-btn more-item" type="button" id="qr-btn" aria-haspopup="dialog" hidden title="QR code for this repository" aria-label="QR code for this repository" data-i18n-attr="title:qr.title;aria-label:qr.title">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h1.5v1.5M13.5 9.5v1.5M9.5 13.5h1.5M13.5 13.5h.01"/></svg>
+            <span class="more-label" data-i18n="qr.title">QR code for this repository</span>
+          </button>
           <button class="icon-btn more-item" type="button" id="loop-btn" aria-haspopup="dialog" title="Copy a prompt that makes Claude Code develop this project on its own" aria-label="Autonomous loop prompt" data-i18n-attr="title:loopPrompt.btnTitle;aria-label:loopPrompt.title">
             <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 8c-1.4-1.9-2.6-3-4-3a3 3 0 0 0 0 6c1.4 0 2.6-1.1 4-3s2.6-3 4-3a3 3 0 0 1 0 6c-1.4 0-2.6-1.1-4-3z"/></svg>
             <span class="more-label" data-i18n="loopPrompt.title">Autonomous loop prompt</span>
@@ -858,6 +862,29 @@
   </div>
 </dialog>
 
+<!-- el código QR que abre el repo a la vista en otro equipo (js/qr.js) -->
+<dialog class="settings clone" id="qr" aria-labelledby="qr-title qr-name" aria-describedby="qr-help">
+  <div class="tr-wrap">
+    <div class="tr-head">
+      <h2 id="qr-title" data-i18n="qr.title">QR code for this repository</h2>
+      <button type="button" class="icon-btn" id="qr-close" title="Close" aria-label="Close" data-i18n-attr="title:toast.close;aria-label:toast.close">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <p class="qr-name"><bdi id="qr-name"></bdi></p>
+    <svg class="qr-code" id="qr-code" role="img" aria-labelledby="qr-title" shape-rendering="crispEdges"><path></path></svg>
+    <p class="help" id="qr-help" data-i18n="qr.help">Point a phone camera at the code to open this repository in GraphBranch. The code is drawn on this device. If the repository is private, whoever opens it needs their own access.</p>
+    <div class="field">
+      <label for="qr-url" id="qr-url-label" data-i18n="qr.url">Address</label>
+      <div class="field-row">
+        <input id="qr-url" type="text" readonly dir="ltr" spellcheck="false">
+        <button type="button" class="btn cl-copy" id="qr-url-copy" data-copy="qr-url" aria-labelledby="qr-url-copy qr-url-label" data-i18n="clone.copy">Copy</button>
+      </div>
+    </div>
+    <p class="help cl-out" id="qr-out" role="status"></p>
+  </div>
+</dialog>
+
 <!-- el prompt del loop autónomo (js/loopprompt.js): se arma con el repo a la vista y se copia -->
 <dialog class="settings loop-prompt" id="loop-prompt" aria-labelledby="lp-title">
   <form id="lp-form" novalidate>
@@ -1112,6 +1139,7 @@
 <script src="js/bitacora.js"></script>
 <script src="js/loopprompt.js"></script>
 <script src="js/clone.js"></script>
+<script src="js/qr.js"></script>
 <script src="js/textview.js"></script>
 <script src="js/constellation.js"></script>
 <script src="js/overview.js"></script>

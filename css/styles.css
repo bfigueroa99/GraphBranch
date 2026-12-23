@@ -7754,6 +7754,22 @@ html.tv .agk-btn {
 .cl-out:empty {
   display: none;
 }
+/* el código QR (js/qr.js): oscuro sobre blanco también en el tema oscuro, que muchos lectores no leen uno invertido */
+.qr-name {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.qr-code {
+  display: block;
+  width: min(100%, 420px, 60vh);
+  margin: 0 auto;
+  border-radius: var(--radius);
+  background: #fff;
+  fill: #000;
+  forced-color-adjust: none;
+}
 
 /* ---------- el prompt del loop autónomo (js/loopprompt.js) ---------- */
 .loop-prompt {

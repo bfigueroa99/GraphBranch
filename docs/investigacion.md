@@ -802,6 +802,42 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://git-scm.com/docs/git-describe (consultada el 2026-12-23)
 - **Implica:** se calcula con el grafo cargado; si la historia está cortada, no se afirma nada.
 
+### 2026-12-23 · Web Share
+
+- **Qué es:** `navigator.share()` abre la hoja de compartir del sistema: pide HTTPS y un gesto de la persona, y si se cancela falla con `AbortError`. No está en todos los navegadores.
+- **Fuente:** https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share (consultada el 2026-12-23)
+- **Implica:** el botón sale solo donde existe.
+
+### 2026-12-23 · Archivos CITATION
+
+- **Qué es:** un `CITATION.cff` en la raíz; GitHub arma con él citas APA y BibTeX, y con `preferred-citation` se cita otra cosa, como un artículo.
+- **Fuente:** https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-citation-files (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud; el archivo lo escriben personas, así que puede venir incompleto.
+
+### 2026-12-23 · github.dev
+
+- **Qué es:** cambiar `github.com` por `github.dev` en la dirección de un repo o de un PR lo abre en el editor web; es gratis y pide sesión en GitHub. No documenta una dirección por rama.
+- **Fuente:** https://docs.github.com/en/codespaces/the-githubdev-web-based-editor (consultada el 2026-12-23)
+- **Implica:** el enlace se ofrece para el PR o el repo, no para una rama suelta.
+
+### 2026-12-23 · Caché de Actions
+
+- **Qué es:** `GET /repos/{owner}/{repo}/actions/cache/usage` da cuántas cachés activas hay y cuánto ocupan; sirve sin token en repos públicos.
+- **Fuente:** https://docs.github.com/en/rest/actions/cache (consultada el 2026-12-23)
+- **Implica:** una consulta al abrir la salud, solo de GitHub.
+
+### 2026-12-23 · GitHub Pages
+
+- **Qué es:** `GET /repos/{owner}/{repo}/pages/builds/latest` da el estado, el error, el commit y la fecha de la última publicación, y `/pages` la dirección del sitio; un token fino necesita leer «Pages».
+- **Fuente:** https://docs.github.com/en/rest/pages/pages (consultada el 2026-12-23)
+- **Implica:** dos consultas, y solo si el repo dice que tiene sitio.
+
+### 2026-12-23 · SBOM de GitHub
+
+- **Qué es:** la ruta directa `dependency-graph/sbom` dejó de estar disponible el 2026-11-13; la que queda genera un informe aparte y hay que volver a buscarlo.
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
+- **Implica:** descartado como ítem: crear un informe desde una página que solo lee no corresponde.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -1081,6 +1117,12 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Cuánto tarda la primera respuesta a un issue | Análisis | 2×2/2 | 2,0 | Primera respuesta (CHAOSS) | ítem 322 |
 | Los cambios de un commit como parche | Salidas | 2×1/1 | 2,0 | Parche de un commit | ítem 323 |
 | En qué versión salió un commit | Datos | 3×1/1 | 3,0 | git describe --contains | ítem 324 |
+| Compartir el repo con otra app | Público | 2×1/1 | 2,0 | Web Share | ítem 325 |
+| Cómo citar un repo | Público | 2×2/2 | 2,0 | Archivos CITATION | ítem 326 |
+| Editar o revisar en github.dev | Público | 3×1/1 | 3,0 | github.dev | ítem 327 |
+| Cuánto ocupa la caché de Actions | Datos | 2×1/1 | 2,0 | Caché de Actions | ítem 328 |
+| El sitio de GitHub Pages: si su última publicación falló | Datos | 2×1/1 | 2,0 | GitHub Pages | ítem 329 |
+| Los issues abiertos en una hoja de cálculo | Salidas | 3×1/1 | 3,0 | CSV (RFC 4180) | ítem 330 |
 
 ## Públicos
 

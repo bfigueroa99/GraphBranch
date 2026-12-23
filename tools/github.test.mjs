@@ -906,6 +906,26 @@ test('tags y despliegues: sin la API, o apagados, el grafo sigue y no se gasta c
   assert.equal(off.src.data.tags.size, 0);
 });
 
+test('despliegues: un fallo del servicio se dice en la salud y se vuelve a pedir; sin permiso o sin despliegues, la sección no sale', async () => {
+  for (const [reply, failed] of [[{ status: 502, body: {} }, true], [{ body: { message: 'no es una lista' } }, true], [{ status: 403, body: { message: 'Resource not accessible' } }, false], [{ status: 404, body: {} }, false], [{ body: [] }, false]]) {
+    const gh = fakeGitHub();
+    gh.push('main', 'a1');
+    gh.override = (path) => (path.includes('/deployments?') ? reply : null);
+    const { src, errors, GB } = connect(gh);
+    await src.cycle();
+    assert.equal(errors.length, 0);
+    const vista = () => GB.health.compute(src.data, [], Date.now()).deploys;
+    assert.equal(vista().failed, failed, String(reply.status));
+    gh.override = () => null;
+    gh.deployments = [{ id: 1, sha: 'a1', ref: 'main', environment: 'production' }];
+    await src.syncMarks();
+    assert.deepEqual([vista().failed, vista().total], [false, 1]);
+    gh.override = (path) => (path.includes('/deployments?') ? { status: 500, body: {} } : null);
+    await src.syncMarks();
+    assert.deepEqual([vista().failed, vista().total], [false, 1], 'con los de antes a la vista, se quedan');
+  }
+});
+
 /* Estado de los despliegues: /deployments/:id/statuses, una consulta por entorno, solo con el panel de salud abierto. */
 
 test('estado de los despliegues: una consulta por entorno, solo al pedirla, y no más de una cada 15 minutos', async () => {
@@ -3053,6 +3073,39 @@ test('avisos de seguridad: una consulta al abrir la salud (con ETag, también si
   }
 });
 
+test('avisos de seguridad: con un 403 al token, los de un repo público se piden sin él y su cuota no se mezcla', async () => {
+  const pide = async ({ repo = {}, sin }) => {
+    const gh = fakeGitHub();
+    Object.assign(gh.repo, { private: false }, repo);
+    gh.push('main', 'a1');
+    const vistos = [];
+    const fetch = gh.fetch;
+    let reply = null;
+    gh.override = (path) => (path.includes('/security-advisories') ? reply : null);
+    gh.fetch = (url, opts) => {
+      if (url.includes('/security-advisories')) {
+        vistos.push(!!opts.headers?.Authorization);
+        reply = opts.headers?.Authorization ? { status: 403, body: { message: 'Resource not accessible by personal access token' } } : sin;
+      }
+      return fetch(url, opts);
+    };
+    const { src } = connect(gh, 'tok');
+    await src.cycle();
+    const rate = plain(src.rate ?? null);
+    assert.equal(await src.syncAdvisories(), true);
+    return { vistos, a: src.data.advisories, rate, luego: plain(src.rate ?? null) };
+  };
+  const ok = await pide({ sin: { body: [advisory('GHSA-2222-3333-4444')], headers: { 'X-RateLimit-Limit': '60', 'X-RateLimit-Remaining': '3', 'X-RateLimit-Reset': '1' } } });
+  assert.deepEqual(ok.vistos, [true, false]);
+  assert.equal(ok.a.list.length, 1);
+  assert.deepEqual(ok.luego, ok.rate, 'la cuota de quien no trae token no pisa la del token');
+  const priv = await pide({ repo: { private: true }, sin: { status: 404, body: {} } });
+  assert.deepEqual([priv.vistos, priv.a.state], [[true], 'none'], 'uno privado no se pregunta sin token');
+  assert.equal((await pide({ sin: { status: 404, body: {} } })).a.state, 'none');
+  assert.equal((await pide({ sin: { status: 403, body: { message: 'API rate limit exceeded' }, headers: { 'X-RateLimit-Remaining': '0' } } })).a.state, 'error', 'sin cuota para preguntar, se reintenta en la próxima apertura');
+  for (const sin of [{ status: 429, body: {} }, { status: 403, body: { message: 'You have exceeded a secondary rate limit' }, headers: { 'X-RateLimit-Remaining': '40' } }]) assert.equal((await pide({ sin })).a.state, 'error', 'un límite secundario también se reintenta');
+});
+
 test('avisos de seguridad: un 404 o un 403 es «sin avisos que mostrar» y no vuelve a preguntar; un fallo se reintenta; la cuota lanza; en GitHub Enterprise va a su host', async () => {
   for (const r of [{ status: 404, body: { message: 'Not Found' } }, { status: 403, body: { message: 'Resource not accessible by integration' } }]) {
     const gh = fakeGitHub();
@@ -3065,7 +3118,7 @@ test('avisos de seguridad: un 404 o un 403 es «sin avisos que mostrar» y no vu
     assert.equal(GB.health.compute(src.data, [], Date.now()).advisories, null, 'la salud no muestra la sección');
     src.lastPoll.advisories = Date.now() - 24 * 3600e3;
     assert.equal(await src.syncAdvisories(), false, 'en esa visita no vuelve a preguntar');
-    assert.equal(advAsked(gh).length, 1);
+    assert.equal(advAsked(gh).length, r.status === 403 ? 2 : 1); // con un 403, la segunda es sin el token
     assert.equal(errors.length, 0, 'el grafo no se entera');
   }
   const gh = fakeGitHub();

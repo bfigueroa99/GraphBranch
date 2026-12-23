@@ -755,6 +755,19 @@ test('notas de la versión en Markdown: encabezado, desde qué tag, cada PR con 
   assert.ok(oddMd.includes("`ma'in`") && oddMd.includes('(Eva Pérez)') && oddMd.includes('- Eva Pérez (1)'), oddMd);
 });
 
+test('notas de la versión: quien firma commits sin su cuenta sale una sola vez, con su cuenta', () => {
+  const data = tagged();
+  data.commits.get('s').author = { name: 'Bob Smith', login: 'bob' };
+  data.commits.get('f1').author = { name: 'bob smith ', login: null };
+  const gente = () => [...releaseNotes(data, []).people.rows].map((p) => `${p.at ? '@' : ''}${p.name} ${p.commits}`);
+  assert.deepEqual([...gente()], ['@bob 2', '@ana 1', '@dani 1']);
+  data.commits.get('f2').author = { name: 'Bob Smith', login: null };
+  assert.equal(releaseNotes(data, []).prs.rows.find((r) => r.number === 12).author, 'bob', 'también como autor de su PR');
+  // dos cuentas con el mismo nombre: no se adivina cuál es
+  data.commits.get('d1').author = { name: 'Bob Smith', login: 'otro-bob' };
+  assert.ok(gente().includes('bob smith  1'));
+});
+
 test('notas de la versión: un PR que ya está en el tag no vuelve por la actividad; solo cuentan los mensajes del primer padre; lo cortado se dice', () => {
   const data = tagged();
   // el sondeo vio el merge del #3 después de etiquetar (sin su commit en la actividad): su commit está detrás del tag

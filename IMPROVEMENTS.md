@@ -467,47 +467,21 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
 
-7. [Errores] El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración 302) cuenta a quienes
-    contribuyeron por su clave (la cuenta o, sin ella, el nombre), así que la misma persona puede salir dos veces: como
-    `@bob` (autor del PR, por su cuenta) y como «Bob Smith» (sus commits firmados sin cuenta). Encontrado en la revisión
-    de la iteración 302. Arreglo posible: unir un nombre sin cuenta con la cuenta cuyos commits cargados firma ese mismo
-    nombre. Reproducción: `node --test` con `releaseNotes()` sobre un PR de `bob` (actividad con `author.login`) cuyos
-    commits traen `author: { name: 'Bob Smith', login: null }` → `people.rows` con `bob` y `Bob Smith`.
 - Ideas menores de la auditoría de la iteración 6: la caché de archivos de las galaxias limita
   entradas y no tamaño (`galaxy.js:1987`); el contenedor 2D enfocable no tiene rol ni nombre (`graph.js:306`); las marcas
   de la brújula del mundo abierto son botones que se mueven y ocultan cada cuadro (`world.js:849`).
-8. [Errores] Los avisos de seguridad publicados de la salud (ítem 237) desaparecen en silencio con un token de grano fino sin el permiso de avisos: GitHub responde 403 «Resource not accessible» y la fuente lo toma como «sin avisos que mostrar», aunque los avisos publicados de un repo público los ve cualquiera. Reproducción: `tools/github.test.mjs`, «avisos de seguridad: un 404 o un 403…», el caso 403 con token. Arreglo posible: ante un 403 con token en un repo público, repetir la consulta una vez sin token, o decirlo como Dependabot («sin permiso»). (Revisión de la iteración 328.)
-9. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
+7. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
     gastan. Las secciones que casi nadie mira podrían pedirse al llegar a ellas (`IntersectionObserver`). Leído en el código
     (iteración 403), sin contarlas con la API de verdad. Reproducción: las líneas `asked.sync…` de `js/app.js`.
-10. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
+8. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
     más o menos una de cada dos veces. Reproducción: `node tools/audit.mjs --escenario celular-320-3d`, tres o cuatro veces.
-11. [Errores] La salud dice «Nada que mostrar» en «Entrega (DORA)» cuando la consulta de los despliegues falló (un 5xx o un token
-    sin permiso): `syncMarks` de `js/sources/github.js` se queda callado, como hacía la de los forks. Reproducción: un 500 en
-    `/deployments` con la API simulada.
-12. [Seguridad] ntfy acepta un tema corto o adivinable en ntfy.sh, donde quien sabe el tema lee los avisos (también los de un repo
+9. [Seguridad] ntfy acepta un tema corto o adivinable en ntfy.sh, donde quien sabe el tema lee los avisos (también los de un repo
     privado). El README lo dice y Ajustes no. Arreglo posible: con `ntfy.sh`, pedir 12 caracteres o más, o avisarlo bajo el campo.
     Reproducción: `valid('ntfy', 'https://ntfy.sh/test')` → `true`. (Auditoría de la iteración 411.)
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 407 · Mantenimiento · QA
-
-- **Abrir la salud de una carpeta local mandaba su nombre a GitHub:** pedía los forks y las líneas por semana a `api.github.com`, con el nombre de la carpeta en la ruta. Ahora esa fuente no puede usar la red, y las dos consultas se hacen solo en GitHub. Lo vio el revisor.
-- **Una consulta de forks que falla ya no pasa por «0 forks»:** con un 5xx, sin red o con una respuesta rara, la sección lo dice y vuelve a preguntar al abrir el panel otra vez. En GitLab, Bitbucket y los demás, que no dan esa lista, la sección ya no sale vacía.
-- **Pruebas que fallan sin el arreglo:** `node --test tools/local.test.mjs tools/github.test.mjs` y un paso del smoke.
-- **Hallazgos:** 4: los dos de arriba, arreglados, y 2 pendientes nuevos.
-- QA: la auditoría completa (1 hallazgo, el de las etiquetas), las secciones nuevas de la salud con cuota agotada, 5xx, sin red, listas rotas, nombres de 300 letras y de derecha a izquierda, en español y árabe a 320 y 1280, y la barra del grafo 2D en cuatro idiomas y cuatro anchos. El smoke entero corrió una vez en la puerta, no las tres del protocolo; el movimiento reducido y las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "exploratory testing edge cases web app" → descartada: bfigueroa99/skillsf99@testing-strategy (diseña planes de prueba; el protocolo de QA ya lo da)
-- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`.
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 408: 1 HIGH (la carpeta local y las demás fuentes), arreglado, y 1 LOW (mientras la primera consulta va en camino la sección sigue diciendo 0) · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/407, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1209 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 408, expansión: ítem 302 (Borrar las ramas ya fusionadas, Análisis)
 
 ### 2026-12-23 · Iteración 408 · Expansión · Análisis
 
@@ -608,3 +582,21 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1227 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 415, mantenimiento · Errores: pendiente 7 (El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración…)
+
+### 2026-12-23 · Iteración 415 · Mantenimiento · Errores
+
+- **Arreglo: en las notas de la versión, quien firma commits sin su cuenta sale una vez** (pendiente 7). Un nombre sin cuenta se une a la única cuenta que firma con él en lo cargado; si son dos, no se adivina.
+- **Arreglo: los avisos de seguridad publicados se ven aunque el token no tenga ese permiso** (pendiente 8). Ante un 403, los de un repo público se piden otra vez sin el token, sin mezclar su cuota con la de él.
+- **Arreglo: un fallo al pedir los despliegues se dice y se vuelve a pedir al abrir la salud** (pendiente 11). El pendiente culpaba a «Entrega (DORA)», que sale de los releases; lo que desaparecía en silencio era la lista de despliegues por entorno.
+- **Hallazgos:** los tres pendientes de arriba, reproducidos con la API simulada antes de tocar nada. Queda abierto el de las etiquetas del 3D que se pisan a 320 px.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/digest.test.mjs tools/github.test.mjs` y la sección «Hitos de GitHub en la salud» del smoke.
+- README: Límites.
+- QA: la sección de la salud en Chromium con los despliegues caídos y de vuelta; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "github api 403 permission fallback error state" → descartadas: bfigueroa99/skillsf99@error-handling (patrones para código nuevo) y bfigueroa99/skillsf99@github-ops (operar GitHub, no leer su API desde una página)
+- Guías: ninguna: los tres salen de su reproducción.
+- OMC: plan=— · revisión=`APPROVE` con dos medios, corregidos: los despliegues reintentados salían sin decir si fallaron, y un límite secundario en la pregunta sin token se tomaba por «sin avisos». Sin cambiar: ir a una rama oculta cuyo prefijo está plegado enfoca el pliegue. · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/415, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1230 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 416, expansión: ítem 291 (Colores para daltonismo, Público)

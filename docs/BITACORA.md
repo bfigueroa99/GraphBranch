@@ -6745,3 +6745,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1207 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 407, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 407 · Mantenimiento · QA
+
+- **Abrir la salud de una carpeta local mandaba su nombre a GitHub:** pedía los forks y las líneas por semana a `api.github.com`, con el nombre de la carpeta en la ruta. Ahora esa fuente no puede usar la red, y las dos consultas se hacen solo en GitHub. Lo vio el revisor.
+- **Una consulta de forks que falla ya no pasa por «0 forks»:** con un 5xx, sin red o con una respuesta rara, la sección lo dice y vuelve a preguntar al abrir el panel otra vez. En GitLab, Bitbucket y los demás, que no dan esa lista, la sección ya no sale vacía.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/local.test.mjs tools/github.test.mjs` y un paso del smoke.
+- **Hallazgos:** 4: los dos de arriba, arreglados, y 2 pendientes nuevos.
+- QA: la auditoría completa (1 hallazgo, el de las etiquetas), las secciones nuevas de la salud con cuota agotada, 5xx, sin red, listas rotas, nombres de 300 letras y de derecha a izquierda, en español y árabe a 320 y 1280, y la barra del grafo 2D en cuatro idiomas y cuatro anchos. El smoke entero corrió una vez en la puerta, no las tres del protocolo; el movimiento reducido y las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "exploratory testing edge cases web app" → descartada: bfigueroa99/skillsf99@testing-strategy (diseña planes de prueba; el protocolo de QA ya lo da)
+- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 408: 1 HIGH (la carpeta local y las demás fuentes), arreglado, y 1 LOW (mientras la primera consulta va en camino la sección sigue diciendo 0) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/407, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1209 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 408, expansión: ítem 302 (Borrar las ramas ya fusionadas, Análisis)

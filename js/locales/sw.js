@@ -830,6 +830,7 @@ GB.i18n.define('sw', {
   'health.commitTypes': 'Commit kwa aina, wiki {n} zilizopita: {list}',
   'health.commitOther': 'nyingine',
   'health.commitBreaking': 'Commit zinazovunja upatanifu: {n}',
+  'health.reverts': 'Commit zinazotengua nyingine, kati ya zilizopakiwa za wiki 8 zilizopita: {n} kati ya {total}',
   'health.authorWeeks': 'Waandishi tofauti kwa wiki: {list}',
   'health.newAuthorWeeks': 'Waandishi wapya kwa wiki (commit ya kwanza iliyopakiwa): {list}',
   'health.absence': 'Watu wanaofanya nusu ya commit (kipengele cha kutokuwepo): {n} kati ya waandishi {authors}, katika commit {commits} zilizopakiwa',

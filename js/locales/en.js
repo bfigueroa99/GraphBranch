@@ -836,6 +836,7 @@ GB.i18n.define('en', {
   'health.commitTypes': 'Commits by type, last {n} weeks: {list}',
   'health.commitOther': 'other',
   'health.commitBreaking': 'Commits with breaking changes: {n}',
+  'health.reverts': 'Commits that revert another, among those loaded from the last 8 weeks: {n} of {total}',
   'health.authorWeeks': 'Distinct authors per week: {list}',
   'health.newAuthorWeeks': 'New authors per week (first loaded commit): {list}',
   'health.absence': 'People who make up half the commits (absence factor): {n} of {authors} authors, across {commits} loaded commits',

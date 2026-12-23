@@ -830,6 +830,7 @@ GB.i18n.define('tr', {
   'health.commitTypes': 'Türe göre commit’ler, son {n} hafta: {list}',
   'health.commitOther': 'diğer',
   'health.commitBreaking': 'Uyumluluğu bozan commit’ler: {n}',
+  'health.reverts': 'Son 8 haftanın yüklenen commit’leri içinde başkasını geri alanlar: {total} içinden {n}',
   'health.authorWeeks': 'Haftalık farklı yazar sayısı: {list}',
   'health.newAuthorWeeks': 'Haftalık yeni yazar sayısı (yüklenen ilk commit): {list}',
   'health.absence': 'Commitlerin yarısını oluşturan kişiler (yokluk faktörü): {authors} yazardan {n} kişi, yüklenen {commits} committe',

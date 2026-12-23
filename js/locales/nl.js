@@ -831,6 +831,7 @@ GB.i18n.define('nl', {
   'health.commitTypes': 'Commits per type, laatste {n} weken: {list}',
   'health.commitOther': 'overige',
   'health.commitBreaking': 'Commits die de compatibiliteit breken: {n}',
+  'health.reverts': 'Commits die een andere terugdraaien, van de geladen commits uit de laatste 8 weken: {n} van {total}',
   'health.authorWeeks': 'Verschillende auteurs per week: {list}',
   'health.newAuthorWeeks': 'Nieuwe auteurs per week (eerste geladen commit): {list}',
   'health.absence': 'Personen die samen de helft van de commits maken (afwezigheidsfactor): {n} van {authors} auteurs, in {commits} geladen commits',

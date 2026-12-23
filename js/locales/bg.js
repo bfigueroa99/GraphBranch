@@ -830,6 +830,7 @@ GB.i18n.define('bg', {
   'health.commitTypes': 'Комити по тип, последните {n} седмици: {list}',
   'health.commitOther': 'други',
   'health.commitBreaking': 'Комити, които нарушават съвместимостта: {n}',
+  'health.reverts': 'Къмити, които отменят друг, от заредените за последните 8 седмици: {n} от {total}',
   'health.authorWeeks': 'Различни автори седмично: {list}',
   'health.newAuthorWeeks': 'Нови автори седмично (първи зареден commit): {list}',
   'health.absence': 'Хора, които правят половината от къмитите (фактор на отсъствие): {n} от {authors} автори, в {commits} заредени къмита',

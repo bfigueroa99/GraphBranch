@@ -830,6 +830,7 @@ GB.i18n.define('hi', {
   'health.commitTypes': 'प्रकार के अनुसार कमिट, पिछले {n} हफ़्ते: {list}',
   'health.commitOther': 'अन्य',
   'health.commitBreaking': 'संगतता तोड़ने वाले कमिट: {n}',
+  'health.reverts': 'पिछले 8 हफ़्तों के लोड किए गए कमिट में से दूसरे को वापस लेने वाले: {total} में से {n}',
   'health.authorWeeks': 'प्रति सप्ताह अलग-अलग लेखक: {list}',
   'health.newAuthorWeeks': 'प्रति सप्ताह नए लेखक (लोड किया गया पहला कमिट): {list}',
   'health.absence': 'आधे कमिट करने वाले लोग (अनुपस्थिति कारक): {authors} लेखकों में से {n}, {commits} लोड किए गए कमिट में',

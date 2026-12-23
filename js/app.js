@@ -3128,7 +3128,7 @@
       reviewersHtml(h.reviewers) +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
-      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${yearCalendar(h.year)}${commitTypeLines(h.pace.commitTypes)}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
+      }${weeklyLines(h.pace, showForks)}${weekdayLine(h.pace.commitWeekdays)}${punchCard(h.pace.commitHours)}${yearCalendar(h.year)}${commitTypeLines(h.pace.commitTypes)}${h.reverts ? `<p class="hl-line" id="hl-reverts">${U.esc(t('health.reverts', { n: U.fmtNum(h.reverts.n), total: U.fmtNum(h.reverts.total) }))}</p>` : ''}${hotspotLines(h.pace.hotspots)}${h.code?.pending ? `<p class="hl-none" id="hl-codepending">${U.esc(t('health.codePending'))}</p>` : ''}${h.absence ? `<p class="hl-line" id="hl-absence">${U.esc(t('health.absence', { n: h.absence.n, authors: U.fmtNum(h.absence.authors), commits: U.fmtNum(h.absence.commits) }))}</p>` : ''}</section>` +
       historyHtml(h.history) +
       cycleHtml(h.cycle, span) +
       `<section class="hl-sec" id="hl-dora"><h3>${U.esc(t('health.dora'))}</h3>${

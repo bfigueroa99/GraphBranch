@@ -830,6 +830,7 @@ GB.i18n.define('el', {
   'health.commitTypes': 'Commits ανά τύπο, τελευταίες {n} εβδομάδες: {list}',
   'health.commitOther': 'άλλα',
   'health.commitBreaking': 'Commits που σπάνε τη συμβατότητα: {n}',
+  'health.reverts': 'Commit που αναιρούν άλλο, από όσα φορτώθηκαν των τελευταίων 8 εβδομάδων: {n} από {total}',
   'health.authorWeeks': 'Διαφορετικοί συγγραφείς ανά εβδομάδα: {list}',
   'health.newAuthorWeeks': 'Νέοι συγγραφείς ανά εβδομάδα (πρώτο φορτωμένο commit): {list}',
   'health.absence': 'Άτομα που κάνουν τα μισά commits (συντελεστής απουσίας): {n} από {authors} συντάκτες, σε {commits} φορτωμένα commits',

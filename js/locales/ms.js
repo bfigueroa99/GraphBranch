@@ -830,6 +830,7 @@ GB.i18n.define('ms', {
   'health.commitTypes': 'Komit mengikut jenis, {n} minggu terakhir: {list}',
   'health.commitOther': 'lain-lain',
   'health.commitBreaking': 'Komit yang menjejaskan keserasian: {n}',
+  'health.reverts': 'Komit yang membatalkan komit lain, antara yang dimuatkan dari 8 minggu lepas: {n} daripada {total}',
   'health.authorWeeks': 'Pengarang berbeza setiap minggu: {list}',
   'health.newAuthorWeeks': 'Pengarang baharu setiap minggu (komit pertama yang dimuatkan): {list}',
   'health.absence': 'Orang yang menyumbang separuh commit (faktor ketiadaan): {n} daripada {authors} pengarang, dalam {commits} commit yang dimuatkan',

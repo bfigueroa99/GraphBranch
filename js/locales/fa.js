@@ -873,6 +873,7 @@ GB.i18n.define('fa', {
   'health.commitTypes': 'کامیت‌ها بر اساس نوع، {n} هفتهٔ اخیر: {list}',
   'health.commitOther': 'سایر',
   'health.commitBreaking': 'کامیت‌هایی که سازگاری را می‌شکنند: {n}',
+  'health.reverts': 'کامیت‌هایی که کامیت دیگری را برمی‌گردانند، از بارشده‌های ۸ هفتهٔ اخیر: {n} از {total}',
   'health.authorWeeks': 'نویسندگان متمایز در هفته: {list}',
   'health.newAuthorWeeks': 'نویسندگان تازه در هفته (نخستین کامیت بارشده): {list}',
   'health.absence': 'افرادی که نیمی از کامیت‌ها را انجام داده‌اند (ضریب غیبت): {n} از {authors} نویسنده، در {commits} کامیت بارشده',

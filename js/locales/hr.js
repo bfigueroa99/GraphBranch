@@ -838,6 +838,7 @@ GB.i18n.define('hr', {
   'health.commitTypes': 'Commitovi po vrsti, zadnjih {n} tjedana: {list}',
   'health.commitOther': 'ostalo',
   'health.commitBreaking': 'Commitovi koji narušavaju kompatibilnost: {n}',
+  'health.reverts': 'Commitovi koji poništavaju drugi, među učitanima iz posljednjih 8 tjedana: {n} od {total}',
   'health.authorWeeks': 'Različiti autori tjedno: {list}',
   'health.newAuthorWeeks': 'Novi autori tjedno (prvi učitani commit): {list}',
   'health.absence': 'Osobe koje čine polovicu commitova (faktor odsutnosti): {n} od {authors} autora, u {commits} učitanih commitova',

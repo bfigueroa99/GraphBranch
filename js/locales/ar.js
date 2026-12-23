@@ -929,6 +929,7 @@ GB.i18n.define('ar', {
   'health.commitTypes': 'الإيداعات حسب النوع، آخر {n} أسابيع: {list}',
   'health.commitOther': 'أخرى',
   'health.commitBreaking': 'إيداعات تكسر التوافق: {n}',
+  'health.reverts': 'إيداعات تتراجع عن غيرها، من المحمّلة في آخر 8 أسابيع: {n} من {total}',
   'health.authorWeeks': 'المؤلفون المختلفون في الأسبوع: {list}',
   'health.newAuthorWeeks': 'المؤلفون الجدد في الأسبوع (أول إيداع محمَّل): {list}',
   'health.absence': 'الأشخاص الذين يشكّلون نصف الإيداعات (عامل الغياب): {n} من {authors} مؤلفين، في {commits} إيداعًا محمَّلًا',

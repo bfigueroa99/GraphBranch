@@ -830,6 +830,7 @@ GB.i18n.define('vi', {
   'health.commitTypes': 'Commit theo loại, {n} tuần gần đây: {list}',
   'health.commitOther': 'khác',
   'health.commitBreaking': 'Commit phá vỡ tính tương thích: {n}',
+  'health.reverts': 'Commit hoàn tác commit khác, trong số đã tải của 8 tuần gần đây: {n} trong {total}',
   'health.authorWeeks': 'Số tác giả khác nhau mỗi tuần: {list}',
   'health.newAuthorWeeks': 'Số tác giả mới mỗi tuần (commit đầu tiên đã tải): {list}',
   'health.absence': 'Số người tạo ra một nửa số commit (hệ số vắng mặt): {n} trên {authors} tác giả, trong {commits} commit đã tải',

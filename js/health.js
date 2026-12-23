@@ -421,6 +421,22 @@
     return { types, other, breaking };
   }
 
+  /** Los commits que revierten a otro (ítem 360), de los cargados de las últimas WEEKS semanas y sin los merges: `{ n, total }`, o
+      null si no hay ninguno. Se reconocen por lo que escribe `git revert` (y los botones de GitHub y GitLab) en el título o en el
+      cuerpo, y por el tipo `revert:` de Conventional Commits. */
+  const REVERT = /^(?:revert "|revert(?:\([^()\r\n]+\))?!?:[ \t]+\S)|^This reverts (?:commit|merge request) /im;
+  function reverts(commits, now) {
+    let n = 0;
+    let total = 0;
+    for (const c of commits) {
+      const t = at(c?.date);
+      if (!t || t > now || now - t >= WEEKS * 7 * DAY || (c.parents?.length || 0) > 1) continue;
+      total++;
+      if (REVERT.test(String(c.message || ''))) n++;
+    }
+    return n ? { n, total } : null;
+  }
+
   /** La clave de un autor: su usuario o, sin usuario, su nombre (como en la búsqueda por autor), sin distinguir
       mayúsculas; vacía si el commit no trae autor. La misma en los autores distintos y en los nuevos, para que
       nunca salgan más nuevos que distintos en una semana. */
@@ -1069,6 +1085,7 @@
       codeScanning: codeScanningView(data.codeScanning, data.repo?.url), // las del análisis del código, por gravedad y con sus herramientas: null sin consulta o sin token
       secrets: secretsView(data.secrets, data.repo?.url), // las de secretos expuestos: cuántas, cuántas siguen funcionando y de qué clase
       absence: absenceFactor(data.commits.values()), // cuántas personas suman la mitad de los commits cargados (null: ninguno con autor)
+      reverts: reverts(data.commits.values(), now), // cuántos commits revierten a otro (null: ninguno)
       signed: signatures(data, now), // los commits de la rama por defecto de las 4 semanas sin firma verificada (null: la fuente no da la firma)
       pace: { merges7: within(merges, 7), merges30: within(merges, 30), releases30: within(releases, 30), mergeWeeks: weekly(merges, now), openedWeeks: weekly([...opened.values()], now), closedWeeks: weekly([...closed.values()], now), branchWeeks: weekly([...created.values()], now), commitWeeks: weekly([...data.commits.values()].map((c) => ({ time: at(c.date) })).filter((c) => c.time), now), commitWeekdays: weekdays(data.commits.values(), now), commitHours: commitHours(data.commits.values(), now), hotspots: hotspots(data.commits.values(), now), commitTypes: commitTypes(data.commits.values(), now), authorWeeks: authorsWeekly(data.commits.values(), now), newAuthorWeeks: newAuthorsWeekly(data.commits.values(), now), tagWeeks: weekly(tagTimes, now), issueWeeks: weekly([...issueOpened.values()], now), prCloseWeeks: weekly([...prClosed.values()], now), forkWeeks, starWeeks, addedWeeks: code.added, deletedWeeks: code.deleted }, // mergeWeeks, openedWeeks, closedWeeks y branchWeeks: de la semana más vieja a la actual
     };

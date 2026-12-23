@@ -830,6 +830,7 @@ GB.i18n.define('hu', {
   'health.commitTypes': 'Commitok típus szerint, utolsó {n} hét: {list}',
   'health.commitOther': 'egyéb',
   'health.commitBreaking': 'Kompatibilitást megtörő commitok: {n}',
+  'health.reverts': 'Másikat visszavonó commitok az utolsó 8 hét betöltött commitjai közül: {n} / {total}',
   'health.authorWeeks': 'Különböző szerzők hetente: {list}',
   'health.newAuthorWeeks': 'Új szerzők hetente (első betöltött commit): {list}',
   'health.absence': 'A commitok felét adó személyek (hiánytényező): {n} a(z) {authors} szerzőből, {commits} betöltött commitban',

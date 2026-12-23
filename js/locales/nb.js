@@ -830,6 +830,7 @@ GB.i18n.define('nb', {
   'health.commitTypes': 'Commits etter type, siste {n} uker: {list}',
   'health.commitOther': 'andre',
   'health.commitBreaking': 'Commits som bryter kompatibiliteten: {n}',
+  'health.reverts': 'Commiter som reverserer en annen, blant de innlastede fra de siste 8 ukene: {n} av {total}',
   'health.authorWeeks': 'Ulike forfattere per uke: {list}',
   'health.newAuthorWeeks': 'Nye forfattere per uke (første innlastede commit): {list}',
   'health.absence': 'Personer som står for halvparten av commitene (fraværsfaktor): {n} av {authors} forfattere, i {commits} innlastede commiter',

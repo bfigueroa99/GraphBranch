@@ -8415,6 +8415,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (ci !== 'Cuánto tarda el CI en main (mediana de las últimas corridas con éxito) | CI 12 min · antes 8 min | Deploy 3 min · antes 3 min | Lint 39 s') throw new Error(`cuánto tarda el CI (ítem 259) dice «${ci}»`);
     const falla = (await page.$$eval('#hl-cifails h3, #hl-cifails .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (falla !== 'Cuánto falla el CI en main (últimas corridas) | CI fallidas: 3 de 11 (27 %) · pasaron al repetirse: 2') throw new Error(`cuánto falla el CI (ítem 277) dice «${falla}»`);
+    const falta = (await page.$$eval('#hl-unreleased h3, #hl-unreleased p', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').trim()))).join(' | ');
+    if (!/^Lo que falta publicar \| (\d+ commits? en main desde v1\.4\.0 \(.+\) \| El más antiguo: |Nada: main no tiene commits nuevos desde v1\.4\.0$)/.test(falta)) throw new Error(`lo que falta publicar (ítem 284) dice «${falta}»`);
     const downs = (await page.$$eval('#hl-downloads h3, #hl-downloads .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()}`))).join(' | ');
     if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 /.test(downs)) throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
     const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));

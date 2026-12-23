@@ -2555,6 +2555,18 @@
     return `<section class="hl-sec" id="hl-starters">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="starters">${rows}${all}</ul></section>`;
   }
 
+  /** Lo que falta publicar (ítem 284): los commits de la rama por defecto desde su último tag. Sin un tag cargado, no sale. */
+  function unreleasedHtml(u) {
+    if (!u) return '';
+    const now = Date.now();
+    const iso = (s) => `\u2068${s}\u2069`; // un nombre de rama o de tag, aislado: en árabe no desordena la frase
+    const names = { branch: iso(u.branch), tag: iso(u.tag.name) };
+    const lines = u.commits
+      ? [t('health.unreleasedLine', { ...names, commits: t('galaxy.commits', { n: u.commits }), ago: U.timeAgo(u.tag.time, now) }), u.oldest ? t('health.unreleasedOldest', { ago: U.timeAgo(u.oldest, now) }) : '', u.partial ? t('health.unreleasedPartial') : '']
+      : [t('health.unreleasedNone', names)];
+    return `<section class="hl-sec" id="hl-unreleased"><h3>${U.esc(t('health.unreleased'))}</h3>${lines.filter(Boolean).map((l) => `<p class="hl-line">${U.esc(l)}</p>`).join('')}</section>`;
+  }
+
   /** Las descargas de los últimos releases (ítem 281): la suma en el título y una fila por release, el más nuevo primero, a su
       página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. */
   function downloadsHtml(d) {
@@ -2707,6 +2719,7 @@
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       languagesHtml(h.languages) +
+      unreleasedHtml(GB.digest.unreleased(data)) +
       downloadsHtml(h.downloads) +
       startersHtml(h.starters) +
       communityHtml(h.community) +

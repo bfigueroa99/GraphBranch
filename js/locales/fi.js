@@ -567,7 +567,7 @@ GB.i18n.define('fi', {
   'settings.bbdcTokenWherePlain': 'Tunnus tallennetaan vain tälle tietokoneelle, mutta salaamattomana: järjestelmässä ei ole avainnippua. Se on sidottu kohteeseen {host} ja lähetetään vain sinne.',
   'settings.forgeToken': 'Forgejo- tai Gitea-palvelimesi tunnus',
   'settings.forgeTokenHelp': 'Omalle Forgejolle tai Giteallesi: käyttötunnus, jolla on <code>read:repository</code>-oikeus, yksityisten repojen näkemiseen. Julkiset eivät tarvitse sitä.',
-  'settings.hooks': 'Ilmoitukset Slackiin, Discordiin, Teamsiin, Mattermostiin, Google Chatiin, Matrixiin ja ntfyyn',
+  'settings.hooks': 'Ilmoitukset Slackiin, Discordiin, Teamsiin, Mattermostiin, Google Chatiin, Matrixiin, ntfyyn ja Gotifyyn',
   'settings.hooksHelp': 'Jokainen webhook saa valitsemasi tapahtumat: julkaisut, yhdistämiset oletushaaraan, punaiseksi muuttuvan CI:n ja sen force-pushit. URL on salaisuus: se pysyy tällä tietokoneella (salattuna, jos järjestelmässä on avainnippu) ja lähetetään vain omalle palvelulleen.',
   'settings.webhook': '{service}-webhook',
   'settings.hooksTest': 'Lähetä testi',

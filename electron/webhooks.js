@@ -1,4 +1,4 @@
-/* Avisos a Slack, Discord, Microsoft Teams, Mattermost, Google Chat, Matrix y ntfy desde la app de escritorio: una URL de webhook no acepta llamadas desde
+/* Avisos a Slack, Discord, Microsoft Teams, Mattermost, Google Chat, Matrix, ntfy y Gotify desde la app de escritorio: una URL de webhook no acepta llamadas desde
    una página (no manda CORS), así que las hace el proceso principal. La URL es un secreto (quien la
    tiene puede escribir en el canal): se guarda cifrada como un token (electron/token.js, servicios
    'slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix' y 'ntfy') y solo se acepta si es de verdad del servicio, nunca una dirección
@@ -6,7 +6,7 @@
    de un servidor propio: un nombre DNS con el id del webhook al final; la de ntfy, el público o uno propio, con el tema al final).
    Este archivo no usa Electron: lo prueban tools/webhooks.test.mjs y la e2e de escritorio. */
 
-const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix', 'ntfy'];
+const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix', 'ntfy', 'gotify'];
 const URLS = {
   slack: /^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[\w\-/]{8,200}$/,
   discord: /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[\w-]{8,200}$/,
@@ -24,6 +24,8 @@ const URLS = {
   // ntfy (ítem 286): la dirección de un tema, en ntfy.sh o en un servidor propio con nombre DNS. El tema es lo único que
   // hay que saber para leerlo y escribirle, así que se trata como una clave; ntfy se sirve en la raíz de su dominio
   ntfy: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?\/[A-Za-z0-9_-]{1,64}\/?$/,
+  // Gotify (ítem 356): un servidor propio, la dirección a la que se publica con el token de la aplicación, que es el secreto
+  gotify: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]{1,100}){0,6}\/message\?token=[A-Za-z0-9._-]{8,100}$/,
   teams: /^https:\/\/(?:[\w-]+\.)+(?:logic\.azure\.com(?::443)?\/workflows|environment\.api\.powerplatform\.com(?::443)?\/powerautomate\/automations\/direct\/workflows)\/[\w-]{8,64}\/triggers\/\w{1,40}\/paths\/invoke\?[\w\-.~%=&]{8,600}$|^https:\/\/[\w-]+\.webhook\.office\.com\/webhookb2\/[\w@.-]{8,200}\/IncomingWebhook\/[\w-]{8,100}\/[\w-]{8,100}(?:\/[\w-]{1,60})?$/,
 };
 const TIMEOUT = 10_000;
@@ -166,6 +168,17 @@ function payload(service, ev, { blocks = true } = {}) {
     const message = [matrixText(e.title), e.detail && matrixText(e.detail)].filter(Boolean).join('\n');
     return { ...(title && { title }), message: message || title, ...(e.url && { click: e.url }) };
   }
+  if (service === 'gotify') {
+    // como ntfy, texto sin formato: se dice en `client::display`, para que ningún cliente lo lea como Markdown
+    const title = [e.repo && matrixText(e.repo), matrixText(e.kind)].filter(Boolean).join(' · ');
+    const message = [matrixText(e.title), e.detail && matrixText(e.detail)].filter(Boolean).join('\n');
+    return {
+      ...(title && { title }),
+      message: message || title,
+      priority: 5, // sin ella el servidor la guarda en 0, y la app de Android no muestra nada bajo 1 ni suena bajo 4
+      extras: { 'client::display': { contentType: 'text/plain' }, ...(e.url && { 'client::notification': { click: { url: e.url } } }) },
+    };
+  }
   if (service === 'googlechat') {
     const head = [e.repo && `*${chatText(e.repo)}*`, chatText(e.kind)].filter(Boolean).join(' · ');
     const lines = [head, chatText(e.title), e.detail && `> ${chatText(e.detail)}`, e.url].filter(Boolean);
@@ -194,8 +207,8 @@ function local(ip) {
 }
 
 /** Manda el aviso → { ok, status }. Nunca lleva la URL en un error. `lookup` (dns.promises.lookup; otro en las pruebas)
-    se usa solo con Mattermost, Matrix y ntfy, cuyos servidores no son fijos; `fetchFn` recibe esas direcciones al final. */
-const OWN = new Set(['mattermost', 'matrix', 'ntfy']);
+    se usa solo con Mattermost, Matrix, ntfy y Gotify, cuyos servidores no son fijos; `fetchFn` recibe esas direcciones al final. */
+const OWN = new Set(['mattermost', 'matrix', 'ntfy', 'gotify']);
 async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.promises.lookup) {
   if (!valid(service, url, testPrefix)) throw new Error('webhook inválido');
   let addrs; // las que se comprobaron: el aviso va a una de ellas y no a lo que el DNS conteste después (electron/pinned.js)
@@ -218,9 +231,16 @@ async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.pro
     to = root;
     body.topic = topic;
   }
+  const headers = { 'Content-Type': 'application/json' };
+  if (service === 'gotify') {
+    // el token va en su cabecera y no en la dirección, que queda en el registro de cualquier proxy del camino
+    const at = url.lastIndexOf('?token=');
+    to = url.slice(0, at);
+    headers['X-Gotify-Key'] = url.slice(at + '?token='.length);
+  }
   const res = await fetchFn(to, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT),

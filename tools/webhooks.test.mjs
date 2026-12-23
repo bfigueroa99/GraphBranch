@@ -505,3 +505,30 @@ test('ntfy.sh: un tema corto, o de solo letras o números, se avisa como adivina
   for (const bad of ['test', 'mi-equipo', 'avisos-del-repositorio', '20261223001122', 'abc123', 'MIEQUIPO/']) assert.equal(guessable(`https://ntfy.sh/${bad}`), true, bad);
   for (const ok of ['https://ntfy.sh/a7Kq2-Zp91xWmT', 'https://ntfy.example.org/avisos', 'https://ntfy.sh/', '', undefined, 'https://hooks.slack.com/services/T0/B0/x']) assert.equal(guessable(ok), false, String(ok));
 });
+
+/* Gotify (ítem 356): el servidor propio de cada quien, con el token de la aplicación en la dirección que se pega */
+const GOTIFY = 'https://gotify.example.org/message?token=AbCdEf1234567.x';
+
+test('Gotify: solo /message con su token, en https y en un servidor con nombre DNS', () => {
+  for (const ok of [GOTIFY, 'https://push.example.org:8443/gotify/message?token=AbCdEf123456']) assert.equal(wh.valid('gotify', ok), true, ok);
+  for (const bad of [GOTIFY.replace('https:', 'http:'), 'https://gotify.example.org/message', 'https://gotify.example.org/message?token=', `${GOTIFY}&x=1`, `${GOTIFY}#x`, `${GOTIFY}\n`, 'https://u:p@gotify.example.org/message?token=AbCdEf123456', 'https://127.0.0.1/message?token=AbCdEf123456', 'https://localhost/message?token=AbCdEf123456', 'https://gotify.example.org/../message?token=AbCdEf123456', 'https://gotify.example.org/client?token=AbCdEf123456', undefined])
+    assert.equal(wh.valid('gotify', bad), false, String(bad));
+});
+
+test('Gotify: texto sin formato, el enlace al tocar, y el token en su cabecera y nunca en la dirección', async () => {
+  const ev = { repo: 'acme/app', kind: 'Release', title: '![x](https://evil.example)', detail: 'uno\ndos', url: 'https://github.com/acme/app/releases/tag/v1' };
+  const body = wh.payload('gotify', ev);
+  assert.deepEqual(body.extras, { 'client::display': { contentType: 'text/plain' }, 'client::notification': { click: { url: ev.url } } });
+  assert.equal(body.priority, 5, 'sin prioridad, el teléfono no avisa');
+  assert.equal(body.title, 'acme/app · Release');
+  assert.equal(body.message.replace(/\u200b/g, ''), '![x](https://evil.example)\nuno dos');
+  assert.doesNotMatch(body.message, /evil\.example|:\/\//);
+  assert.equal('client::notification' in wh.payload('gotify', { ...ev, url: 'javascript:alert(1)' }).extras, false);
+  const calls = [];
+  const fetchFn = async (url, opts) => (calls.push([url, opts.headers, opts.redirect]), { status: 200 });
+  for (const addr of ['127.0.0.1', '169.254.169.254', '::1']) assert.equal((await wh.send('gotify', GOTIFY, ev, fetchFn, '', async () => [{ address: addr }])).ok, false, addr);
+  assert.equal(calls.length, 0);
+  assert.equal((await wh.send('gotify', GOTIFY, ev, fetchFn, '', async () => [{ address: '10.0.0.5' }])).ok, true);
+  assert.deepEqual(calls, [['https://gotify.example.org/message', { 'Content-Type': 'application/json', 'X-Gotify-Key': 'AbCdEf1234567.x' }, 'error']]);
+  assert.equal(hooks.route([act('release', null)], 'main', {}, { gotify: true }).gotify.length, 1);
+});

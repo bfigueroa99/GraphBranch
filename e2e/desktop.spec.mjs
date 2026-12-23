@@ -391,7 +391,7 @@ test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat, Matrix y ntfy
     await loaded(page);
     await page.click('#settings-btn');
     await expect(page.locator('#hooks-box')).toBeVisible();
-    await expect(page.locator('#hooks-box .hook')).toHaveCount(7);
+    await expect(page.locator('#hooks-box .hook')).toHaveCount(8);
     await page.fill('#hook-slack', `${base}/slack/${SECRET}`);
     await page.locator('#hooks-box .hook').nth(0).locator('.hook-test').click();
     await expect(page.locator('#hooks-box .hook-state').first()).toHaveText('Enviado.');
@@ -458,6 +458,13 @@ test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat, Matrix y ntfy
     await page.locator('#hook-ntfy').blur();
     await expect(page.locator('#hook-guess')).toBeEmpty();
     await page.fill('#hook-ntfy', '');
+    // Gotify (ítem 356): el token viaja en su cabecera, no en la dirección
+    await page.fill('#hook-gotify', `${base}/message?token=${SECRET}`);
+    await page.locator('#hooks-box .hook').nth(7).locator('.hook-test').click();
+    await expect(page.locator('#hooks-box .hook-state').nth(7)).toHaveText('Enviado.');
+    expect(got.at(-1).url).toBe('/message');
+    expect(got.at(-1).body.title + got.at(-1).body.message).toContain('GraphBranch');
+    await page.fill('#hook-gotify', '');
     // los eventos que se desmarcan quedan desmarcados al volver
     await page.locator('#hooks-box .hook').first().locator('[data-event=force]').uncheck();
     await page.fill('#hook-discord', '');

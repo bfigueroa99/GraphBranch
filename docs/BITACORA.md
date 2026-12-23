@@ -6861,3 +6861,21 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1227 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «salud del repo: listas y ritmo de lo ya cargado, y cada fila lleva a…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 415, mantenimiento · Errores: pendiente 7 (El borrador de notas de la versión (`releaseNotes` de `js/digest.js`, iteración…)
+
+### 2026-12-23 · Iteración 415 · Mantenimiento · Errores
+
+- **Arreglo: en las notas de la versión, quien firma commits sin su cuenta sale una vez** (pendiente 7). Un nombre sin cuenta se une a la única cuenta que firma con él en lo cargado; si son dos, no se adivina.
+- **Arreglo: los avisos de seguridad publicados se ven aunque el token no tenga ese permiso** (pendiente 8). Ante un 403, los de un repo público se piden otra vez sin el token, sin mezclar su cuota con la de él.
+- **Arreglo: un fallo al pedir los despliegues se dice y se vuelve a pedir al abrir la salud** (pendiente 11). El pendiente culpaba a «Entrega (DORA)», que sale de los releases; lo que desaparecía en silencio era la lista de despliegues por entorno.
+- **Hallazgos:** los tres pendientes de arriba, reproducidos con la API simulada antes de tocar nada. Queda abierto el de las etiquetas del 3D que se pisan a 320 px.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/digest.test.mjs tools/github.test.mjs` y la sección «Hitos de GitHub en la salud» del smoke.
+- README: Límites.
+- QA: la sección de la salud en Chromium con los despliegues caídos y de vuelta; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "github api 403 permission fallback error state" → descartadas: bfigueroa99/skillsf99@error-handling (patrones para código nuevo) y bfigueroa99/skillsf99@github-ops (operar GitHub, no leer su API desde una página)
+- Guías: ninguna: los tres salen de su reproducción.
+- OMC: plan=— · revisión=`APPROVE` con dos medios, corregidos: los despliegues reintentados salían sin decir si fallaron, y un límite secundario en la pregunta sin token se tomaba por «sin avisos». Sin cambiar: ir a una rama oculta cuyo prefijo está plegado enfoca el pliegue. · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/415, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1230 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 416, expansión: ítem 291 (Colores para daltonismo, Público)

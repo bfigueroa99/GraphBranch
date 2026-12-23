@@ -7347,3 +7347,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1292 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 447, mantenimiento · Deuda: pendiente 1 (`CHANGELOG.md` desde los títulos de PR (`git log --format=%s`, los que terminan…)
+
+### 2026-12-23 · Iteración 447 · Mantenimiento · Deuda
+
+- **`CHANGELOG.md`, que faltaba:** lo escribe `node tools/changelog.mjs` con los PR fusionados en `dev`, por la promoción a `master` en que salieron; los que no salieron, arriba. `--verificar` dice si quedó atrás. Se corre en cada mantenimiento (`MANTENIMIENTO.md`). La versión de `package.json`, el tag y el Release siguen siendo de Benjamin.
+- **Pruebas que fallan sin el arreglo:** cuatro de `node --test tools/changelog.test.mjs`, una sobre un repo de verdad en una carpeta temporal.
+- **Hallazgos:** 1: el pendiente de Baja, cerrado.
+- QA: el archivo con los 497 PR del repo, 70 sin publicar. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "changelog from git history" → descartada: bfigueroa99/skillsf99@changelog-generator (redacta a mano para clientes; aquí hacía falta un comando que se repita)
+- Guías: ninguna: una herramienta con la forma de las que hay.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (faltaban los PR fusionados con el título de GitHub; las fechas anteriores al #180) y 2 LOW, arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/447, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1296 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 448, expansión: ítem 324 (En qué versión salió un commit, Datos)

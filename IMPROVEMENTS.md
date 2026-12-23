@@ -468,21 +468,6 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
 
-### 2026-12-23 · Iteración 447 · Mantenimiento · Deuda
-
-- **`CHANGELOG.md`, que faltaba:** lo escribe `node tools/changelog.mjs` con los PR fusionados en `dev`, por la promoción a `master` en que salieron; los que no salieron, arriba. `--verificar` dice si quedó atrás. Se corre en cada mantenimiento (`MANTENIMIENTO.md`). La versión de `package.json`, el tag y el Release siguen siendo de Benjamin.
-- **Pruebas que fallan sin el arreglo:** cuatro de `node --test tools/changelog.test.mjs`, una sobre un repo de verdad en una carpeta temporal.
-- **Hallazgos:** 1: el pendiente de Baja, cerrado.
-- QA: el archivo con los 497 PR del repo, 70 sin publicar. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "changelog from git history" → descartada: bfigueroa99/skillsf99@changelog-generator (redacta a mano para clientes; aquí hacía falta un comando que se repita)
-- Guías: ninguna: una herramienta con la forma de las que hay.
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (faltaban los PR fusionados con el título de GitHub; las fechas anteriores al #180) y 2 LOW, arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/447, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1296 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 448, expansión: ítem 324 (En qué versión salió un commit, Datos)
-
 ### 2026-12-23 · Iteración 448 · Expansión · Datos
 
 - **Capacidad nueva: en qué versión salió un commit** (ítem 324 de la hoja de ruta). La ficha abierta de un commit dice el primer tag que lo incluye, o que ningún tag cargado lo incluye; en 2D y en 3D, sin consultas y en los 40 idiomas. Si hay un hueco en la historia o tags más viejos sin cargar, no dice nada.
@@ -585,3 +570,21 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1306 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 455, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 455 · Mantenimiento · QA
+
+- **La ficha de un commit salía cortada en pantallas bajas:** con los botones que sumaron las iteraciones 438, 444 y 449 mide unos 400 a 480 px y el grafo de un teléfono, 350: «Fijar», «Ocultar» y «Ver solo» quedaban fuera, sin forma de llegar con el mouse o el dedo. Ahora no pasa del alto del grafo, se recorre por dentro, se abre siempre por arriba y se vuelve a ubicar si la ventana cambia de alto o se abre la vista del PR (2D y 3D).
+- **«Ver cambios» era el botón gris del navegador** entre los demás de la ficha, y lo mismo «Orden» y «Fecha límite» de la constelación: los tres llevan ya el estilo de la app.
+- **Prueba que falla sin el arreglo:** un paso nuevo en «Fijar una rama con el teclado» del smoke, en 2D y 3D a 320×640.
+- **Hallazgos:** 3: los de arriba, arreglados.
+- Sentry: sin acceso
+- QA: la demo (salud entera, 39 secciones) en español oscuro a 1280, alemán claro a 390, tamil oscuro y árabe claro a 320 y japonés claro a 1280; un repo con una rama de 180 letras, otra en árabe, `feat/$(id)`, PRs de forks con títulos larguísimos, y el CSV de issues vacío, sin cuota y sin red. Sin desbordes, textos sin resolver, ids repetidos, controles de menos de 24 px ni errores de consola fuera de los provocados. El smoke entero corrió una vez en la puerta, no las tres del protocolo; las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- **CHANGELOG al día** con `node tools/changelog.mjs`.
+- Skills: "exploratory qa responsive" → descartada: bfigueroa99/skillsf99@browser-qa (pide una página desplegada; el smoke del repo ya abre Chromium con la red simulada)
+- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`; de turno, de skillsf99, `click-path-audit` (qué cambia cada clic de la ficha: mostrar y esconder el PR vuelven a ubicarla y una respuesta que llega con otro PR elegido no se pinta; sin hallazgos)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 2 MEDIUM (con la vista del PR la ficha seguía saliéndose; la de otro commit se abría desplazada) y 1 LOW (el foco recortado), arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/455, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 456, expansión: ítem 331 (Abrir el pull request de una rama, Salidas)

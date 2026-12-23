@@ -834,6 +834,8 @@ GB.i18n.define('da', {
   'practice.ex21.goal': 'Du er midt i feature med en ændring uden commit og en ny fil, og main skal rettes nu. Lad alt være, som det er: hent main frem i en anden mappe med worktree add ../fix main, gå derhen med cd ../fix, og gem rettelsen med commit -m "Fix login redirect". Gå tilbage med cd ../app, og slet mappen med worktree remove ../fix: committet bliver på main, og dit arbejde er, som du forlod det.',
   'practice.ex22.title': 'Løs en konflikt i rebase',
   'practice.ex22.goal': 'main og feature har begge ændret login.js, siden de skiltes, og du er på feature. Flyt den oven på main med rebase main: git stopper ved det commit, der er i konflikt. Markér det som løst med add login.js, og fortsæt med rebase --continue. Farer du vild, sætter rebase --abort alt tilbage.',
+  'practice.ex23.title': 'Hvilken version er dette commit? describe',
+  'practice.ex23.goal': 'Der er meldt en fejl i version v1.0-2: to commits efter tagget v1.0. Se med describe, hvilken version du står på, og find den anden med describe HEAD~1 og describe HEAD~2. Opret grenen fix der uden at flytte main: branch fix HEAD~2.',
   'practice.share': 'Kopiér opgavens link',
   'practice.link': 'Opgavens link',
   'practice.copied': 'Link kopieret.',

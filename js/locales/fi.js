@@ -834,6 +834,8 @@ GB.i18n.define('fi', {
   'practice.ex21.goal': 'Työ feature-haarassa on kesken: yksi muutos ilman commitia ja uusi tiedosto, ja main pitää korjata heti. Jätä kaikki ennalleen: ota main toiseen kansioon komennolla worktree add ../fix main, siirry sinne komennolla cd ../fix ja tallenna korjaus komennolla commit -m "Fix login redirect". Palaa komennolla cd ../app ja poista kansio komennolla worktree remove ../fix: commit jää mainiin ja työsi on niin kuin sen jätit.',
   'practice.ex22.title': 'Ratkaise rebasen konflikti',
   'practice.ex22.goal': 'main ja feature ovat molemmat muuttaneet login.js-tiedostoa erottuaan, ja olet haarassa feature. Siirrä se mainin päälle komennolla rebase main: git pysähtyy ristiriitaiseen committiin. Merkitse se ratkaistuksi komennolla add login.js ja jatka komennolla rebase --continue. Jos eksyt, rebase --abort palauttaa kaiken.',
+  'practice.ex23.title': 'Mikä versio tämä commit on? describe',
+  'practice.ex23.goal': 'Versiosta v1.0-2 ilmoitettiin virhe: kaksi commitia tagin v1.0 jälkeen. Katso komennolla describe, missä versiossa olet, ja etsi tuo versio komennoilla describe HEAD~1 ja describe HEAD~2. Luo siihen haara fix siirtämättä mainia: branch fix HEAD~2.',
   'practice.share': 'Kopioi tehtävän linkki',
   'practice.link': 'Tehtävän linkki',
   'practice.copied': 'Linkki kopioitu.',

@@ -842,6 +842,8 @@ GB.i18n.define('hr', {
   'practice.ex21.goal': 'Usred posla si na feature, s promjenom bez commita i novom datotekom, a main treba popravak odmah. Ostavi sve kako jest: otvori main u drugoj mapi s worktree add ../fix main, prijeđi u nju s cd ../fix i spremi popravak s commit -m "Fix login redirect". Vrati se s cd ../app i izbriši tu mapu s worktree remove ../fix: commit ostaje na main, a tvoj je rad onakav kakvim si ga ostavio.',
   'practice.ex22.title': 'Riješi sukob pri rebaseu',
   'practice.ex22.goal': 'main i feature promijenili su login.js otkad su se razdvojili, a ti si na feature. Prebaci je na main naredbom rebase main: git se zaustavi na commitu koji je u sukobu. Označi ga riješenim s add login.js i nastavi s rebase --continue. Ako se izgubiš, rebase --abort vraća sve kako je bilo.',
+  'practice.ex23.title': 'Koja je verzija ovaj commit? describe',
+  'practice.ex23.goal': 'Prijavljena je greška u verziji v1.0-2: dva commita nakon oznake v1.0. Naredbom describe pogledaj na kojoj si verziji, a s describe HEAD~1 i describe HEAD~2 pronađi onu traženu. Ondje stvori granu fix bez pomicanja main: branch fix HEAD~2.',
   'practice.share': 'Kopiraj poveznicu vježbe',
   'practice.link': 'Poveznica vježbe',
   'practice.copied': 'Poveznica kopirana.',

@@ -845,6 +845,8 @@ GB.i18n.define('cs', {
   'practice.ex21.goal': 'Jsi uprostřed práce na feature, máš změnu bez commitu a nový soubor, a main potřebuje opravu hned. Nech všechno, jak je: otevři main v jiné složce pomocí worktree add ../fix main, přejdi tam pomocí cd ../fix a ulož opravu pomocí commit -m "Fix login redirect". Vrať se pomocí cd ../app a složku smaž pomocí worktree remove ../fix: commit zůstane v main a tvoje práce je přesně taková, jakou jsi ji nechal.',
   'practice.ex22.title': 'Vyřešit konflikt při rebase',
   'practice.ex22.goal': 'main i feature od rozdělení změnily login.js a vy jste na feature. Přesuňte ji na main příkazem rebase main: git se zastaví u commitu, který koliduje. Označte ho za vyřešený pomocí add login.js a pokračujte rebase --continue. Když se zamotáte, rebase --abort vrátí vše zpět.',
+  'practice.ex23.title': 'Která verze je tento commit? describe',
+  'practice.ex23.goal': 'Ve verzi v1.0-2 byla nahlášena chyba: dva commity po značce v1.0. Příkazem describe zjisti, na které verzi jsi, a pomocí describe HEAD~1 a describe HEAD~2 najdi tu hledanou. Vytvoř na ní větev fix, aniž pohneš main: branch fix HEAD~2.',
   'practice.share': 'Zkopírovat odkaz na úlohu',
   'practice.link': 'Odkaz na úlohu',
   'practice.copied': 'Odkaz zkopírován.',

@@ -850,6 +850,8 @@ GB.i18n.define('ru', {
   'practice.ex21.goal': 'Вы посреди работы над feature: есть изменение без коммита и новый файл, а main нужно исправить прямо сейчас. Оставьте всё как есть: откройте main в другой папке командой worktree add ../fix main, перейдите туда командой cd ../fix и сохраните исправление командой commit -m "Fix login redirect". Вернитесь командой cd ../app и удалите папку командой worktree remove ../fix: коммит останется в main, а ваша работа — такой, какой вы её оставили.',
   'practice.ex22.title': 'Разрешить конфликт при rebase',
   'practice.ex22.goal': 'main и feature изменили login.js с тех пор, как разошлись, а вы на feature. Перенесите её поверх main командой rebase main: git остановится на конфликтующем коммите. Отметьте его решённым через add login.js и продолжите с rebase --continue. Если запутаетесь, rebase --abort вернёт всё как было.',
+  'practice.ex23.title': 'Какая это версия? describe',
+  'practice.ex23.goal': 'Сообщили об ошибке в версии v1.0-2: два коммита после тега v1.0. Посмотри командой describe, на какой версии находишься, и найди ту с помощью describe HEAD~1 и describe HEAD~2. Создай там ветку fix, не сдвигая main: branch fix HEAD~2.',
   'practice.share': 'Скопировать ссылку на упражнение',
   'practice.link': 'Ссылка на упражнение',
   'practice.copied': 'Ссылка скопирована.',

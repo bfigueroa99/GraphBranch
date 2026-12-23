@@ -835,6 +835,8 @@ GB.i18n.define('fil', {
   'practice.ex21.goal': 'Nasa kalagitnaan ka ng feature, may pagbabagong wala pang commit at isang bagong file, at kailangang ayusin ang main ngayon din. Huwag galawin ang anuman: buksan ang main sa ibang folder gamit ang worktree add ../fix main, pumunta roon gamit ang cd ../fix at i-save ang ayos gamit ang commit -m "Fix login redirect". Bumalik gamit ang cd ../app at burahin ang folder gamit ang worktree remove ../fix: mananatili ang commit sa main at ganoon pa rin ang gawa mo.',
   'practice.ex22.title': 'Lutasin ang conflict sa rebase',
   'practice.ex22.goal': 'Parehong binago ng main at feature ang login.js mula nang maghiwalay sila, at nasa feature ka. Ilipat ito sa ibabaw ng main gamit ang rebase main: hihinto ang git sa commit na may conflict. Markahang nalutas gamit ang add login.js at magpatuloy sa rebase --continue. Kung maligaw ka, ibinabalik ng rebase --abort ang lahat.',
+  'practice.ex23.title': 'Anong bersyon ang commit na ito? describe',
+  'practice.ex23.goal': 'May iniulat na bug sa bersyong v1.0-2: dalawang commit pagkatapos ng tag na v1.0. Tingnan sa describe kung nasaang bersyon ka, at hanapin ang bersyong iyon gamit ang describe HEAD~1 at describe HEAD~2. Gawin doon ang branch na fix nang hindi ginagalaw ang main: branch fix HEAD~2.',
   'practice.share': 'Kopyahin ang link ng ehersisyo',
   'practice.link': 'Link ng ehersisyo',
   'practice.copied': 'Nakopya ang link.',

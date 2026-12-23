@@ -834,6 +834,8 @@ GB.i18n.define('zh-Hant', {
   'practice.ex21.goal': '你正在 feature 上做到一半，有一處未提交的變更和一個新檔案，而 main 現在就要修正。保持一切原樣：用 worktree add ../fix main 把 main 取出到另一個資料夾，用 cd ../fix 進入，再用 commit -m "Fix login redirect" 儲存修正。用 cd ../app 回來，並用 worktree remove ../fix 刪除那個資料夾：提交留在 main 上，你的工作原封不動。',
   'practice.ex22.title': '解決 rebase 衝突',
   'practice.ex22.goal': 'main 和 feature 分開後都改過 login.js，而你在 feature 上。用 rebase main 把它移到 main 之上：git 會停在有衝突的提交。用 add login.js 標記為已解決，再用 rebase --continue 繼續。如果弄亂了，rebase --abort 會讓一切恢復原樣。',
+  'practice.ex23.title': '這個 commit 是哪個版本？describe',
+  'practice.ex23.goal': '有人回報 v1.0-2 版本有一個錯誤：也就是標籤 v1.0 之後的第二個提交。用 describe 查看你所在的版本，再用 describe HEAD~1 和 describe HEAD~2 找到那個版本。在那裡建立 fix 分支，不要移動 main：branch fix HEAD~2。',
   'practice.share': '複製練習連結',
   'practice.link': '練習連結',
   'practice.copied': '連結已複製。',

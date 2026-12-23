@@ -845,6 +845,8 @@ GB.i18n.define('pl', {
   'practice.ex21.goal': 'Jesteś w połowie pracy nad feature, masz zmianę bez commita i nowy plik, a main trzeba naprawić od razu. Zostaw wszystko tak, jak jest: otwórz main w innym folderze poleceniem worktree add ../fix main, przejdź tam poleceniem cd ../fix i zapisz poprawkę poleceniem commit -m "Fix login redirect". Wróć poleceniem cd ../app i usuń ten folder poleceniem worktree remove ../fix: commit zostaje w main, a twoja praca jest nietknięta.',
   'practice.ex22.title': 'Rozwiąż konflikt przy rebase',
   'practice.ex22.goal': 'main i feature zmieniły login.js, odkąd się rozeszły, a ty jesteś na feature. Przenieś ją na main poleceniem rebase main: git zatrzyma się na commicie z konfliktem. Oznacz go jako rozwiązany przez add login.js i kontynuuj przez rebase --continue. Jeśli się pogubisz, rebase --abort przywraca wszystko.',
+  'practice.ex23.title': 'Która to wersja? describe',
+  'practice.ex23.goal': 'Zgłoszono błąd w wersji v1.0-2: dwa commity po tagu v1.0. Sprawdź przez describe, na której wersji jesteś, a przez describe HEAD~1 i describe HEAD~2 znajdź tamtą. Utwórz tam gałąź fix bez przesuwania main: branch fix HEAD~2.',
   'practice.share': 'Kopiuj link do ćwiczenia',
   'practice.link': 'Link do ćwiczenia',
   'practice.copied': 'Skopiowano link.',

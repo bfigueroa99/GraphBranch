@@ -834,6 +834,8 @@ GB.i18n.define('ja', {
   'practice.ex21.goal': 'feature の作業中で、コミットしていない変更と新しいファイルがありますが、main をすぐに直す必要があります。今の状態には触らず、worktree add ../fix main で main を別のフォルダーに取り出し、cd ../fix で移動して、commit -m "Fix login redirect" で修正を保存します。cd ../app で戻り、worktree remove ../fix でそのフォルダーを消します。コミットは main に残り、作業は元のままです。',
   'practice.ex22.title': 'rebase の競合を解決する',
   'practice.ex22.goal': 'main と feature は分かれてからどちらも login.js を変更していて、いまは feature にいます。rebase main で main の上に移すと、git は競合するコミットで止まります。add login.js で解決済みにし、rebase --continue で続けます。迷ったら rebase --abort ですべて元に戻ります。',
+  'practice.ex23.title': 'この commit はどのバージョン？ describe',
+  'practice.ex23.goal': 'バージョン v1.0-2（タグ v1.0 から 2 コミット後）で不具合が報告されました。describe で今いる場所のバージョンを確かめ、describe HEAD~1 と describe HEAD~2 で該当するコミットを探します。main を動かさずに、そこへ fix ブランチを作成してください: branch fix HEAD~2',
   'practice.share': '演習のリンクをコピー',
   'practice.link': '演習のリンク',
   'practice.copied': 'リンクをコピーしました。',

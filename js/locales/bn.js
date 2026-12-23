@@ -834,6 +834,8 @@ GB.i18n.define('bn', {
   'practice.ex21.goal': 'আপনি feature-এর কাজের মাঝপথে, একটি পরিবর্তন commit হয়নি আর একটি নতুন ফাইল আছে, অথচ main এখনই ঠিক করতে হবে। সব যেমন আছে তেমনই রাখুন: worktree add ../fix main দিয়ে main আরেকটি ফোল্ডারে খুলুন, cd ../fix দিয়ে সেখানে যান এবং commit -m "Fix login redirect" দিয়ে সংশোধনটি সংরক্ষণ করুন। cd ../app দিয়ে ফিরে আসুন এবং worktree remove ../fix দিয়ে ফোল্ডারটি মুছুন: commit-টি main-এ থাকে আর আপনার কাজ যেমন ছিল তেমনই থাকে।',
   'practice.ex22.title': 'rebase-এর দ্বন্দ্ব মেটানো',
   'practice.ex22.goal': 'আলাদা হওয়ার পর main ও feature দুটোই login.js বদলেছে, আর আপনি feature-এ আছেন। rebase main দিয়ে এটিকে main-এর উপর নিন: যে কমিটে দ্বন্দ্ব, git সেখানে থামে। add login.js দিয়ে মীমাংসিত চিহ্নিত করুন এবং rebase --continue দিয়ে এগিয়ে যান। গুলিয়ে ফেললে rebase --abort সব আগের মতো করে দেয়।',
+  'practice.ex23.title': 'এই commit কোন সংস্করণ? describe',
+  'practice.ex23.goal': 'সংস্করণ v1.0-2-এ একটি ত্রুটি জানানো হয়েছে: v1.0 ট্যাগের দুই কমিট পরে। describe চালিয়ে দেখুন আপনি কোন সংস্করণে আছেন, আর describe HEAD~1 ও describe HEAD~2 দিয়ে সেটি খুঁজুন। main না সরিয়ে সেখানে fix ব্রাঞ্চ তৈরি করুন: branch fix HEAD~2।',
   'practice.share': 'অনুশীলনীর লিংক কপি করুন',
   'practice.link': 'অনুশীলনীর লিংক',
   'practice.copied': 'লিংক কপি হয়েছে।',

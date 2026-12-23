@@ -834,6 +834,8 @@ GB.i18n.define('zh-Hans', {
   'practice.ex21.goal': '你正在 feature 上做到一半，有一处未提交的改动和一个新文件，而 main 现在就要修复。保持一切原样：用 worktree add ../fix main 把 main 检出到另一个文件夹，用 cd ../fix 进入，再用 commit -m "Fix login redirect" 保存修复。用 cd ../app 回来，并用 worktree remove ../fix 删除那个文件夹：提交留在 main 上，你的工作原封不动。',
   'practice.ex22.title': '解决 rebase 冲突',
   'practice.ex22.goal': 'main 和 feature 分开后都改过 login.js，而你在 feature 上。用 rebase main 把它移到 main 之上：git 会停在有冲突的提交。用 add login.js 标记为已解决，再用 rebase --continue 继续。如果弄乱了，rebase --abort 会让一切恢复原样。',
+  'practice.ex23.title': '这个 commit 是哪个版本？describe',
+  'practice.ex23.goal': '有人报告 v1.0-2 版本有一个错误：也就是标签 v1.0 之后的第二个提交。用 describe 查看你所在的版本，再用 describe HEAD~1 和 describe HEAD~2 找到那个版本。在那里创建 fix 分支，不要移动 main：branch fix HEAD~2。',
   'practice.share': '复制练习链接',
   'practice.link': '练习链接',
   'practice.copied': '链接已复制。',

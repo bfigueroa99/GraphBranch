@@ -834,6 +834,8 @@ GB.i18n.define('bg', {
   'practice.ex21.goal': 'По средата си на feature, с промяна без commit и нов файл, а main трябва да се поправи веднага. Остави всичко както е: извади main в друга папка с worktree add ../fix main, отиди там с cd ../fix и запази поправката с commit -m "Fix login redirect". Върни се с cd ../app и изтрий папката с worktree remove ../fix: commit-ът остава в main, а работата ти е такава, каквато я остави.',
   'practice.ex22.title': 'Разрешаване на конфликт при rebase',
   'practice.ex22.goal': 'main и feature промениха login.js, откакто се разделиха, а вие сте на feature. Преместете го върху main с rebase main: git спира на къмита с конфликт. Отбележете го като решен с add login.js и продължете с rebase --continue. Ако се объркате, rebase --abort връща всичко както беше.',
+  'practice.ex23.title': 'Коя версия е този комит? describe',
+  'practice.ex23.goal': 'Съобщена е грешка във версия v1.0-2: два комита след етикета v1.0. Виж с describe в коя версия си, а с describe HEAD~1 и describe HEAD~2 намери онази. Създай там клона fix, без да местиш main: branch fix HEAD~2.',
   'practice.share': 'Копиране на връзката към упражнението',
   'practice.link': 'Връзка към упражнението',
   'practice.copied': 'Връзката е копирана.',

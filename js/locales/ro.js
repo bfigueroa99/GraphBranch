@@ -842,6 +842,8 @@ GB.i18n.define('ro', {
   'practice.ex21.goal': 'Ești la jumătatea lucrului pe feature, cu o modificare fără commit și un fișier nou, iar main are nevoie de o reparație acum. Lasă totul așa cum e: scoate main într-un alt dosar cu worktree add ../fix main, mergi acolo cu cd ../fix și salvează reparația cu commit -m "Fix login redirect". Întoarce-te cu cd ../app și șterge dosarul cu worktree remove ../fix: commitul rămâne pe main, iar munca ta e așa cum ai lăsat-o.',
   'practice.ex22.title': 'Rezolvă un conflict la rebase',
   'practice.ex22.goal': 'main și feature au schimbat amândouă login.js de când s-au despărțit, iar tu ești pe feature. Mut-o peste main cu rebase main: git se oprește la commitul în conflict. Marchează-l rezolvat cu add login.js și continuă cu rebase --continue. Dacă te încurci, rebase --abort pune totul la loc.',
+  'practice.ex23.title': 'Ce versiune este acest commit? describe',
+  'practice.ex23.goal': 'S-a raportat o eroare în versiunea v1.0-2: două commituri după eticheta v1.0. Vezi cu describe la ce versiune ești, iar cu describe HEAD~1 și describe HEAD~2 găsește-o pe aceea. Creează acolo ramura fix fără să muți main: branch fix HEAD~2.',
   'practice.share': 'Copiază linkul exercițiului',
   'practice.link': 'Linkul exercițiului',
   'practice.copied': 'Link copiat.',

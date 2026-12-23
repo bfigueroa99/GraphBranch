@@ -834,6 +834,8 @@ GB.i18n.define('hi', {
   'practice.ex21.goal': 'आप feature के काम के बीच में हैं, एक बदलाव बिना commit के है और एक नई फ़ाइल है, और main को अभी ठीक करना है। सब कुछ जैसा है वैसा ही छोड़ें: worktree add ../fix main से main को दूसरे फ़ोल्डर में खोलें, cd ../fix से वहाँ जाएँ और commit -m "Fix login redirect" से सुधार सहेजें। cd ../app से वापस आएँ और worktree remove ../fix से वह फ़ोल्डर हटाएँ: commit main में रहता है और आपका काम वैसा ही है जैसा आपने छोड़ा था।',
   'practice.ex22.title': 'rebase का टकराव सुलझाएँ',
   'practice.ex22.goal': 'अलग होने के बाद main और feature दोनों ने login.js बदली है, और आप feature पर हैं। rebase main से इसे main के ऊपर ले जाएँ: git टकराने वाले कमिट पर रुक जाता है। add login.js से उसे सुलझा हुआ चिह्नित करें और rebase --continue से आगे बढ़ें। उलझ जाएँ तो rebase --abort सब पहले जैसा कर देता है।',
+  'practice.ex23.title': 'यह commit कौन-सा संस्करण है? describe',
+  'practice.ex23.goal': 'संस्करण v1.0-2 में एक बग बताया गया है: टैग v1.0 के दो कमिट बाद। describe से देखें कि आप किस संस्करण पर हैं, और describe HEAD~1 तथा describe HEAD~2 से उसे खोजें। main को हिलाए बिना वहीं fix ब्रांच बनाएँ: branch fix HEAD~2।',
   'practice.share': 'अभ्यास का लिंक कॉपी करें',
   'practice.link': 'अभ्यास का लिंक',
   'practice.copied': 'लिंक कॉपी हो गया।',

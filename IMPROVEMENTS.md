@@ -645,5 +645,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, junto con la del ítem 278, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH, 3 MEDIUM y 6 LOW entre los dos ítems; los de este, arreglados · verificación=—
 - Reclamo: loop/390, sin colisión
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 391, mantenimiento · Errores: pendiente 7 (Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de …)

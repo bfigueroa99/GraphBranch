@@ -430,7 +430,12 @@
     return set;
   }
 
-  const byVersion = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: true });
+  /** Como SemVer: «v1» va después de «v1-rc.2» (la misma versión sin sufijo es la publicada). */
+  const byVersion = (a, b) => {
+    const cmp = (x, y) => String(x).localeCompare(String(y), 'en', { numeric: true });
+    const core = (v) => String(v).replace(/^(.*\d)-(?!v?\d)[\w.-]+$/, '$1');
+    return cmp(core(a), core(b)) || (core(a) === String(a)) - (core(b) === String(b)) || cmp(a, b);
+  };
   const whoOf = (p) => (p?.login ? { name: String(p.login), at: true } : p?.name ? { name: String(p.name), at: false } : null);
 
   /* Conventional Commits 1.0.0 (ítem 257): «tipo(alcance)!: descripción». La especificación define `feat` y `fix`; los
@@ -461,12 +466,9 @@
     return CC_ORDER.filter((k) => by.get(k).length).map((key) => ({ key, rows: by.get(key) }));
   }
 
-  /** El borrador de notas de la versión, con lo ya cargado y sin consultas: el último tag de la rama por defecto
-      (el del commit más nuevo que alcanza su punta; en un mismo commit, la versión más alta), los PRs fusionados en
-      ella después (de sus commits: «Merge pull request #N» y «Título (#N)»; y de la actividad «PR fusionado» en esa
-      rama, por su commit o, sin él, por la fecha), cada uno una vez, y quienes contribuyeron (los autores de los
-      commits de la versión y de sus PRs). Sin tags, todo lo cargado. null si la rama por defecto no está cargada. */
-  function releaseNotes(data, acts = [], text = (x) => x) {
+  /** Lo que tiene la rama por defecto y no su último tag (el del commit más nuevo que alcanza su punta), con lo ya cargado:
+      `range` son esos commits. Sin tags, todo. null si la rama no está cargada. */
+  function sinceTag(data) {
     const branch = data.repo?.defaultBranch;
     const tip = branch && data.branches?.get(branch)?.sha;
     if (!tip || !data.commits.has(tip)) return null;
@@ -481,6 +483,35 @@
     }
     const before = tag ? reach(data.commits, tag.sha) : new Set();
     const range = [...all].filter((s) => !before.has(s)).map((s) => data.commits.get(s));
+    return { branch, tip, all, tag, before, range };
+  }
+
+  /** Lo que falta publicar (ítem 284): cuántos commits lleva la rama por defecto desde su último tag, y de cuándo es el más viejo.
+      `partial`: la cuenta puede no ser exacta, porque a alguno le falta un padre por cargar, o porque la historia del tag está
+      cortada y entre ellos hay uno más viejo que él, que quizá ya estaba publicado. null sin un tag en la historia cargada. */
+  function unreleased(data) {
+    const s = sinceTag(data);
+    if (!s?.tag) return null;
+    const times = s.range.map((c) => at(c.date)).filter(Boolean);
+    const cut = (c) => (c.parents || []).some((p) => !data.commits.has(p));
+    return {
+      branch: s.branch,
+      tag: s.tag,
+      commits: s.range.length,
+      oldest: times.length ? times.reduce((a, b) => Math.min(a, b)) : null,
+      partial: s.range.some(cut) || (times.some((x) => x < s.tag.time) && [...s.before].some((sha) => cut(data.commits.get(sha)))),
+    };
+  }
+
+  /** El borrador de notas de la versión, con lo ya cargado y sin consultas: el último tag de la rama por defecto
+      (el del commit más nuevo que alcanza su punta; en un mismo commit, la versión más alta), los PRs fusionados en
+      ella después (de sus commits: «Merge pull request #N» y «Título (#N)»; y de la actividad «PR fusionado» en esa
+      rama, por su commit o, sin él, por la fecha), cada uno una vez, y quienes contribuyeron (los autores de los
+      commits de la versión y de sus PRs). Sin tags, todo lo cargado. null si la rama por defecto no está cargada. */
+  function releaseNotes(data, acts = [], text = (x) => x) {
+    const since = sinceTag(data);
+    if (!since) return null;
+    const { branch, tip, all, tag, before, range } = since;
     // los PRs salen de los mensajes del primer padre (los commits que llegaron a la rama): «(#N)» en un commit de dentro
     // de un PR puede ser un issue
     const line = [];
@@ -578,5 +609,5 @@
     return out.join('\n') + '\n';
   }
 
-  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, toMarkdownNotes, conventional };
+  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, toMarkdownNotes, conventional };
 })(window.GB);

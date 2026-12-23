@@ -616,6 +616,31 @@ test('quién cerró más issues: cuenta los issues cerrados de la semana por qui
 /* ---------- borrador de notas de la versión (releaseNotes, toMarkdownNotes) ---------- */
 
 const { releaseNotes, toMarkdownNotes } = ctx.window.GB.digest;
+
+test('unreleased (ítem 284): los commits de la rama por defecto desde su último tag, los de un merge incluidos, y si falta historia lo dice', () => {
+  const { unreleased } = ctx.window.GB.digest;
+  const day = 86400000;
+  const c = (sha, d, ...parents) => [sha, { sha, date: d * day, parents, message: sha }];
+  // t (v1) ← a ← m; la rama r sale de antes del tag y entra con m
+  const commits = new Map([c('0', 1), c('t', 5, '0'), c('a', 6, 't'), c('r', 3, '0'), c('m', 7, 'a', 'r'), c('x', 9, 't')]);
+  const data = { repo: { defaultBranch: 'main' }, branches: new Map([['main', { sha: 'm' }], ['x', { sha: 'x' }]]), commits, tags: new Map([['0', ['v0']], ['t', ['v1-rc', 'v1']], ['x', ['v9']]]) };
+  const at = () => JSON.parse(JSON.stringify(unreleased(data)));
+  assert.deepEqual(at(), { branch: 'main', tag: { name: 'v1', sha: 't', time: 5 * day }, commits: 3, oldest: 3 * day, partial: false }, 'el tag de otra rama no cuenta');
+  commits.get('t').parents = ['no-cargado'];
+  assert.deepEqual([at().commits, at().partial], [4, true], 'la historia del tag está cortada: «0» y «r», más viejos, quizá ya se publicaron');
+  commits.get('t').parents = ['0'];
+  commits.get('r').parents = ['no-cargado'];
+  assert.equal(at().partial, true);
+  data.branches.get('main').sha = 't';
+  assert.deepEqual([at().commits, at().oldest, at().partial], [0, null, false], 'recién publicado');
+  const latest = (...names) => ((data.tags = new Map([['t', names]])), releaseNotes(data).tag.name);
+  assert.equal(latest('v1.4', 'v1.4-rc.2', 'v1.4-rc.10'), 'v1.4', 'en las notas también: la versión publicada va después de sus pruebas');
+  assert.equal(latest('app2-v1.4-rc', 'app2-v1.4'), 'app2-v1.4');
+  assert.equal(latest('v1.9', 'v1.10-beta'), 'v1.10-beta');
+  assert.equal(latest('2026-12-01', '2026-12-02'), '2026-12-02');
+  data.tags = new Map();
+  assert.equal(unreleased(data), null, 'sin tags no hay desde dónde contar');
+});
 const NOTES_T = { head: 'Notas de {repo}', since: 'Desde {tag} ({date}) en {branch}', noTag: 'Sin tags en {branch}', prs: 'PRs fusionados', people: 'Quienes contribuyeron' };
 
 /** Un repo con un tag v1.0 en la rama por defecto y, después, dos PRs (uno con commit de merge y uno aplastado),

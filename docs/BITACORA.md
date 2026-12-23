@@ -6485,3 +6485,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1186 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 390, expansión: ítem 277 (Cuánto falla el CI, Análisis)
+
+### 2026-12-23 · Iteración 390 · Expansión · Análisis
+
+- **Capacidad nueva: cuánto falla el CI** (ítem 277 de la hoja de ruta). Junto a cuánto tarda cada workflow en la rama por defecto, la salud dice qué parte de sus últimas corridas falló y cuántas pasaron al repetirse. Sale de la misma consulta. Los textos, en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** `node --test tools/github.test.mjs`, con corridas simuladas, y el paso de la demo en el smoke.
+- README: Salud del repo, Pruebas y Límites.
+- QA: la demo en claro y oscuro; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "ci failure flaky workflow" → descartadas: bfigueroa99/skillsf99@mle-workflow (modelos de aprendizaje) y bfigueroa99/skillsf99@ci-cd-and-automation (arma un CI, no lo mide)
+- Guías: ninguna: amplía la sección de los tiempos del CI.
+- OMC: plan=— · revisión=sí, junto con la del ítem 278, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH, 3 MEDIUM y 6 LOW entre los dos ítems; los de este, arreglados · verificación=—
+- Reclamo: loop/390, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1187 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 391, mantenimiento · Errores: pendiente 7 (Avisos a Discord (`payload`): el cuerpo se corta a 2.000 caracteres después de …)

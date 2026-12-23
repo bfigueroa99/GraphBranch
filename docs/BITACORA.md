@@ -7982,3 +7982,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1373 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 489, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
+
+### 2026-12-23 · Iteración 489 · Expansión · Público
+
+- **Capacidad nueva: los issues para empezar en un repo de Codeberg** (ítem 347 de la hoja de ruta). La salud lista los que llevan una etiqueta de primeros pasos y enlaza a todos. El enlace filtra por el id de la etiqueta, que es lo que entiende Forgejo.
+- **Pruebas que fallan sin la capacidad:** una de `tools/codeberg.test.mjs` y un paso del smoke.
+- README: la función y Límites.
+- QA: con la API simulada. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "good first issues" → descartada: bfigueroa99/skillsf99@first-customers (es de conseguir clientes)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `journey-mapping` (el recorrido de quien quiere contribuir no se corta: de la lista al issue y a todos los demás; solo supuestos, sin entrevistas)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos); se toma el ítem 347, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/489, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1374 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 490, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

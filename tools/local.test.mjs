@@ -41,7 +41,7 @@ function makeRepo() {
 /** Carga util.js, github.js y local.js con un GBDesktop.git que lee de electron/git.js. */
 function load() {
   const listeners = new Set();
-  const calls = { watch: 0, unwatch: 0, owners: 0 };
+  const calls = { watch: 0, unwatch: 0, owners: 0, ahead: 0 };
   const ctx = vm.createContext({
     console: { ...console, warn() {} },
     setTimeout,
@@ -61,6 +61,7 @@ function load() {
       branches: (id) => gitMain.branches(id),
       log: (id, sha, exclude, count) => gitMain.log(id, sha, exclude, count),
       isAncestor: (id, a, b) => gitMain.isAncestor(id, a, b),
+      ahead: (id, from, to) => (calls.ahead++, gitMain.ahead(id, from, to)),
       files: (id, sha, from) => gitMain.files(id, sha, from),
       ages: (id, sha, from) => gitMain.ages(id, sha, from),
       codeOwners: (id) => (calls.owners++, gitMain.codeOwners(id)),
@@ -113,8 +114,8 @@ test('carga las ramas locales con su historia, sin red y sin enlaces a la web', 
   assert.equal(d.repo.url, null);
   assert.equal(d.repo.local, true);
   assert.equal(src.givesReviews(), false, 'una carpeta local no tiene PRs ni revisiones');
-  assert.equal(src.givesAhead('feature/x'), false, 'una carpeta local no se compara en GitHub (ítem 260)');
-  assert.equal(await src.aheadBehind('feature/x'), null); // con red sería un rechazo: el `fetch` de aquí falla
+  // lo cuenta git y no el /compare de GitHub (ítem 260): con red sería un rechazo, el `fetch` de aquí falla
+  assert.equal((await src.aheadBehind('feature/x')).base, 'main');
   assert.deepEqual([...d.branches.keys()].sort(), ['feature/x', 'main']);
   assert.equal(d.branches.get('main').isDefault, true);
   assert.equal(d.branches.get('feature/x').sha, c3);
@@ -194,6 +195,25 @@ test('fuera de la app de escritorio (sin GBDesktop) también es un error claro, 
   delete ctx.GBDesktop;
   const src = new GB.LocalGitSource({ id: '0123456789ab', name: 'web' });
   await assert.rejects(src.poll(true), (err) => err.kind === 'notfound');
+});
+
+test('por delante y por detrás de la rama por defecto (ítem 365): lo cuenta git, una vez por par de puntas', async () => {
+  const dir = makeRepo();
+  commit(dir, 'README.md', 'hola\n', 'uno');
+  git(dir, 'checkout', '-q', '-b', 'rama');
+  commit(dir, 'a.txt', 'a\n', 'dos');
+  commit(dir, 'b.txt', 'b\n', 'tres');
+  git(dir, 'checkout', '-q', 'main');
+  commit(dir, 'c.txt', 'c\n', 'cuatro');
+  const { src, calls } = await open(dir);
+  await settle(src, true);
+  assert.equal(src.givesAhead('main'), false);
+  assert.equal(src.givesAhead('no-está'), false);
+  const r = await src.aheadBehind('rama');
+  assert.deepEqual({ ...r }, { base: 'main', ahead: 2, behind: 1 });
+  await src.aheadBehind('rama');
+  assert.equal(calls.ahead, 1);
+  await assert.rejects(gitMain.ahead(src.id, '--all', r.base), /commit inválido/);
 });
 
 test('files: el árbol de la rama por defecto y lo que cambió en las demás, sin enlaces', async () => {

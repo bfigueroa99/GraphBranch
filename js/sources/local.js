@@ -214,6 +214,16 @@
       return this.activity('push', { ...base, title: M('act.pushNew', { n: count || 1, name }) });
     }
 
+    /** Por delante y por detrás de la rama por defecto, en la ficha de una rama (ítem 365): aquí lo cuenta git. */
+    givesAhead(name) {
+      const { repo, branches } = this.data;
+      return typeof this.git?.ahead === 'function' && name !== repo.defaultBranch && branches.has(name) && branches.has(repo.defaultBranch);
+    }
+
+    askAhead(from, to) {
+      return this.call('ahead', from, to);
+    }
+
     /* ---------- archivos (los planetas del modo galaxias) ---------- */
 
     async files({ sha, isDefault }) {

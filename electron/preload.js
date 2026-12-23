@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('GBDesktop', {
     branches: (id) => ipcRenderer.invoke('git:branches', String(id)),
     log: (id, sha, exclude, n) => ipcRenderer.invoke('git:log', String(id), String(sha), exclude == null ? null : String(exclude), Number(n)),
     isAncestor: (id, a, b) => ipcRenderer.invoke('git:ancestor', String(id), String(a), String(b)),
+    /** Cuántos commits tiene `to` por delante y por detrás de `from` → { ahead, behind }. */
+    ahead: (id, from, to) => ipcRenderer.invoke('git:ahead', String(id), String(from), String(to)),
     files: (id, sha, base) => ipcRenderer.invoke('git:files', String(id), String(sha), base == null ? null : String(base)),
     /** Cuándo cambió por última vez cada archivo → { at: [[ruta, ms]…], before } o null. */
     ages: (id, sha, base) => ipcRenderer.invoke('git:ages', String(id), String(sha), base == null ? null : String(base)),

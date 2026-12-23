@@ -1530,16 +1530,20 @@
       this.aheads ??= new Map();
       if (!this.aheads.has(key)) {
         if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) throw new Error('sin cuota para /compare');
-        // la página 2, de un commit: los archivos cambiados, con sus tramos, solo vienen en la primera (y pueden ser megas)
-        const p = this.api(`${this.base}/compare/${key}?per_page=1&page=2`).then(({ data }) => {
-          if (!Number.isInteger(data?.ahead_by) || !Number.isInteger(data?.behind_by)) throw new Error('/compare sin ahead_by ni behind_by');
-          return { base, ahead: data.ahead_by, behind: data.behind_by };
-        });
+        const p = this.askAhead(from, to).then((n) => ({ base, ...n }));
         this.aheads.set(key, p);
         p.catch((e) => e?.status === 404 || this.aheads.delete(key));
         if (this.aheads.size > 200) this.aheads.delete(this.aheads.keys().next().value);
       }
       return this.aheads.get(key);
+    }
+
+    /** La consulta de aheadBehind: cuántos commits tiene `to` que no están en `from` (`ahead`) y al revés (`behind`). */
+    async askAhead(from, to) {
+      // la página 2, de un commit: los archivos cambiados, con sus tramos, solo vienen en la primera (y pueden ser megas)
+      const { data } = await this.api(`${this.base}/compare/${from}...${to}?per_page=1&page=2`);
+      if (!Number.isInteger(data?.ahead_by) || !Number.isInteger(data?.behind_by)) throw new Error('/compare sin ahead_by ni behind_by');
+      return { ahead: data.ahead_by, behind: data.behind_by };
     }
 
     /** ¿Se puede preguntar qué reglas protegen esta rama (ítem 261)? Solo la de por defecto y solo en GitHub: ver givesAhead. */

@@ -322,7 +322,7 @@
     const nameOf = (p) => p?.login || (p?.name && accounts.get(low(p.name))) || p?.name || '';
     const of = (p) => {
       const name = String(nameOf(p));
-      if (!name || p.bot || /\[bot\]$/i.test(name) || GB.agents?.detectActor?.({ login: name }) || GB.agents?.detectActor?.(p)) return null;
+      if (!name || p.bot || /\[bot\]$/i.test(name) || GB.agents?.detectActor?.({ login: name }) || (name === p.name && GB.agents?.detectActor?.(p))) return null; // con cuenta manda ella: hay personas que se llaman Devin
       const key = low(name);
       if (!people.has(key)) people.set(key, { name, commits: [], opened: [], merged: [], reviewed: [] });
       return people.get(key);

@@ -120,6 +120,14 @@
       .filter((w) => Array.isArray(w) && Number.isFinite(w[0]) && w[0] > 0)
       .map(([t, add, del]) => ({ time: t * 1000, added: Number.isFinite(add) ? Math.abs(add) : 0, deleted: Number.isFinite(del) ? Math.abs(del) : 0 }))
       .slice(-12);
+  /** Las de `/stats/commit_activity` (`[{ week: inicio en segundos, days: de domingo a sábado, total }]`) como
+      `[{ time, days }]`, de la más vieja a la actual (ítem 310). Una sin fecha o sin sus 7 días no entra. */
+  const yearWeeks = (list) =>
+    (Array.isArray(list) ? list : [])
+      .filter((w) => Number.isFinite(w?.week) && w.week > 0 && Array.isArray(w.days) && w.days.length === 7)
+      .map((w) => ({ time: w.week * 1000, days: w.days.map((n) => (Number.isFinite(n) && n > 0 ? n : 0)) }))
+      .sort((a, b) => a.time - b.time)
+      .slice(-53);
   /** La API de OpenSSF Scorecard (ítem 218): el puntaje ya calculado de un repo público de github.com (o, desde la fuente
       de GitLab, de gitlab.com: ítem 225), sin token y con CORS abierto. Es el único servidor que no es de GitHub al que
       habla esta fuente (y está en el CSP por eso). Cada proyecto es `{plataforma}/{dueño}/{repo}`. */
@@ -1052,28 +1060,40 @@
         La cuota agotada o la red caída cortan la consulta (lanza, como `syncForks`) y se vuelve a pedir la próxima vez.
         Devuelve si preguntó. */
     syncCodeFrequency() {
+      return this.syncStats('codeFreq', 'code_frequency', codeWeeks);
+    }
+
+    /** Los commits de cada día de las últimas 52 semanas (`/stats/commit_activity`, ítem 310), con las mismas reglas:
+        `data.commitYear` = { state, weeks: [{ time, days }] }. */
+    syncCommitYear() {
+      return this.syncStats('commitYear', 'commit_activity', yearWeeks);
+    }
+
+    /** Una estadística por semana de GitHub en `data[field]`, con `weeks` = `map(respuesta)`. */
+    syncStats(field, path, map) {
       if (this.host && this.host !== 'github') return Promise.resolve(false); // las demás no la tienen, y una carpeta local no sale del equipo
-      if (this.codeFreqAsk) return this.codeFreqAsk.then(() => false);
-      const wait = this.data.codeFreq?.state === 'pending' ? 60000 : 15 * 60000;
-      if (this.lastPoll.codeFreq && Date.now() - this.lastPoll.codeFreq < wait) return Promise.resolve(false);
-      this.lastPoll.codeFreq = Date.now();
-      const ask = this.askCodeFrequency().finally(() => (this.codeFreqAsk = null));
-      this.codeFreqAsk = ask.catch(() => {});
+      this.statsAsk ||= {};
+      if (this.statsAsk[field]) return this.statsAsk[field].then(() => false);
+      const wait = this.data[field]?.state === 'pending' ? 60000 : 15 * 60000;
+      if (this.lastPoll[field] && Date.now() - this.lastPoll[field] < wait) return Promise.resolve(false);
+      this.lastPoll[field] = Date.now();
+      const ask = this.askStats(field, path, map).finally(() => (this.statsAsk[field] = null));
+      this.statsAsk[field] = ask.catch(() => {});
       return ask;
     }
 
-    async askCodeFrequency() {
-      const prev = this.data.codeFreq;
+    async askStats(field, path, map) {
+      const prev = this.data[field];
       try {
-        const { data, status } = await this.api(`${this.base}/stats/code_frequency`, { cacheKey: 'code-freq', allow: [202, 204] });
-        if (status === 202) this.data.codeFreq = { state: 'pending', weeks: prev?.weeks || [] };
-        else this.data.codeFreq = { state: 'ok', weeks: codeWeeks(data) };
+        const { data, status } = await this.api(`${this.base}/stats/${path}`, { cacheKey: `stats-${path}`, allow: [202, 204] });
+        if (status === 202) this.data[field] = { state: 'pending', weeks: prev?.weeks || [] };
+        else this.data[field] = { state: 'ok', weeks: map(data) };
       } catch (err) {
         if (!SOFT.has(err.kind)) {
-          this.lastPoll.codeFreq = 0; // no llegó a responder: se puede pedir otra vez sin esperar el tope
+          this.lastPoll[field] = 0; // no llegó a responder: se puede pedir otra vez sin esperar el tope
           throw err;
         }
-        this.data.codeFreq = { state: 'none', weeks: [] };
+        this.data[field] = { state: 'none', weeks: [] };
       }
       return true;
     }

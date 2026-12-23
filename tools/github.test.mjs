@@ -1424,6 +1424,25 @@ test('líneas por semana: una consulta al pedirlas (con ETag), el 202 queda «ca
   }
 });
 
+test('los commits por día del último año (ítem 310): una consulta, con el 202 mientras se calcula, y solo en GitHub', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let res = { status: 202, body: {} };
+  gh.override = (path) => (path === '/repos/o/r/stats/commit_activity' ? res : null);
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(await src.syncCommitYear(), true);
+  assert.equal(src.data.commitYear.state, 'pending');
+  assert.equal(await src.syncCommitYear(), false, 'antes del minuto no se repite');
+  src.lastPoll.commitYear = Date.now() - 61000;
+  res = { status: 200, body: [{ week: 1767484800, total: 3, days: [0, 1, 2, 0, 0, 0, 0] }, { week: 1766880000, total: 1, days: [1, 0, 0, null, 0, 0, -4] }, { week: 'x', days: [] }] };
+  assert.equal(await src.syncCommitYear(), true);
+  assert.deepEqual([...src.data.commitYear.weeks].map((w) => [w.time, [...w.days]]), [[1766880000000, [1, 0, 0, 0, 0, 0, 0]], [1767484800000, [0, 1, 2, 0, 0, 0, 0]]]);
+  src.host = 'gitlab';
+  src.lastPoll.commitYear = 0;
+  assert.equal(await src.syncCommitYear(), false);
+});
+
 test('las líneas por semana que cortó la cuota se piden otra vez sin esperar los 15 minutos (iteración 431)', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

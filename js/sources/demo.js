@@ -290,6 +290,9 @@
       this.data.deploys.set('production', { sha: rel.sha, ref: 'main', status: 'success' });
       // líneas añadidas y borradas por semana, como las daría /stats/code_frequency: cifras propias de las últimas 8 semanas (la actual, a medias)
       this.data.codeFreq = { state: 'ok', weeks: [[1840, 420], [960, 310], [2310, 1205], [640, 180], [1475, 890], [3120, 1460], [880, 240], [415, 95]].map(([added, deleted], i) => ({ time: Date.now() - ((7 - i) * 7 + 2) * 864e5, added, deleted })) };
+      // los commits por día del último año, como los daría /stats/commit_activity: un ritmo propio, siempre el mismo, con una pausa
+      const sunday = Math.floor((Date.now() / 864e5 + 4) / 7) * 7 - 4; // el 1 de enero de 1970 fue jueves
+      this.data.commitYear = { state: 'ok', weeks: Array.from({ length: 52 }, (_, w) => ({ time: (sunday - (51 - w) * 7) * 864e5, days: Array.from({ length: 7 }, (_, d) => (w > 17 && w < 21 ? 0 : Math.max(0, ((w * 7 + d) * 37) % 11 - (d === 0 || d === 6 ? 8 : 4) + (w > 40 ? 2 : 0)))) })) };
       // el puntaje de OpenSSF Scorecard, como lo daría api.scorecard.dev (sus motivos van en inglés, como los de la API):
       // un análisis de hace 3 días, con las comprobaciones de un proyecto chico y una no concluyente (-1)
       this.data.scorecard = {

@@ -785,6 +785,27 @@ test('líneas añadidas y borradas por semana: las de /stats/code_frequency en l
   assert.deepEqual(Array.from(p.pace.addedWeeks), [0, 0, 0, 0, 0, 0, 0, 0]);
 });
 
+test('calendario de commits del último año (ítem 310): total, semanas con commits, el mejor día, por mes y el nivel de cada día', () => {
+  const data = repo();
+  const sunday = Math.floor((NOW / DAY + 4) / 7) * 7 * DAY - 4 * DAY;
+  const week = (ago, days) => ({ time: sunday - ago * 7 * DAY, days });
+  assert.equal(compute(data, [], NOW).year, null, 'sin la consulta');
+  data.commitYear = { state: 'pending', weeks: [] };
+  assert.deepEqual({ ...compute(data, [], NOW).year }, { pending: true });
+  data.commitYear = { state: 'ok', weeks: [week(1, [0, 0, 0, 0, 0, 0, 0])] };
+  assert.equal(compute(data, [], NOW).year, null, 'un año sin commits');
+  data.commitYear = { state: 'ok', weeks: [week(9, [16, 0, 0, 0, 0, 0, 1]), week(1, [0, 4, 0, 0, 0, 0, 0]), week(0, [1, 5, 5, 5, 5, 5, 5])] };
+  const y = compute(data, [], NOW).year;
+  const past = Math.floor((NOW - sunday) / DAY); // los días de esta semana que ya empezaron, sin el domingo
+  assert.equal(y.total, 16 + 1 + 4 + 1 + 5 * past, 'lo que todavía no llega no cuenta');
+  assert.equal(y.active, 3);
+  assert.deepEqual({ ...y.best }, { time: sunday - 63 * DAY, n: 16 });
+  assert.deepEqual([...y.weeks[0]].map((d) => d.level), [4, 0, 0, 0, 0, 0, 1]);
+  assert.equal(y.weeks[1][1].level, 2);
+  assert.equal([...y.weeks[2]].filter((d) => d === null).length, 6 - past);
+  assert.equal([...y.months].reduce((n, m) => n + m.n, 0), y.total);
+});
+
 test('tiempo de ciclo por etapas: la mediana de cada etapa de los PRs fusionados de las últimas 4 semanas, y aparte los que no tuvieron revisión o aprobación', () => {
   const mg = (id, number, mergedDays, openedDays) => ({ kind: 'pr-merge', id, number, time: ago(mergedDays), openedAt: openedDays == null ? null : ago(openedDays) });
   const rv = (kind, number, days, extra = {}) => ({ kind, id: `${kind}:${number}:${days}`, number, time: ago(days), ...extra });

@@ -5947,6 +5947,67 @@ a.hl-row:focus-visible {
     forced-color-adjust: none;
   }
 }
+/* el calendario de commits del último año (ítem 310): una columna por semana, que entran a 320 px; cuatro tonos sobre el fondo */
+.hl-ygrid,
+.hl-ydays {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  max-width: 640px;
+}
+.hl-ygrid {
+  margin: 4px 0;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.hl-ym {
+  grid-row: 1;
+  width: 0;
+  white-space: nowrap;
+}
+.hl-ydays {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto);
+}
+.hl-ydays > * {
+  aspect-ratio: 1;
+  margin: 0.5px;
+  border-radius: 2px;
+}
+.hl-ydays i {
+  background: color-mix(in srgb, var(--line-strong) 45%, transparent);
+}
+.hl-ydays .y1 {
+  background: color-mix(in srgb, var(--s1) 42%, transparent);
+}
+.hl-ydays .y2 {
+  background: color-mix(in srgb, var(--s1) 60%, transparent);
+}
+.hl-ydays .y3 {
+  background: color-mix(in srgb, var(--s1) 78%, transparent);
+}
+.hl-ydays .y4 {
+  background: var(--s1);
+}
+@media (forced-colors: active) {
+  .hl-ydays i[class] {
+    background: color-mix(in srgb, CanvasText calc(12% + var(--y, 0) * 22%), Canvas);
+    forced-color-adjust: none;
+  }
+  .hl-ydays .y1 {
+    --y: 1;
+  }
+  .hl-ydays .y2 {
+    --y: 2;
+  }
+  .hl-ydays .y3 {
+    --y: 3;
+  }
+  .hl-ydays .y4 {
+    --y: 4;
+  }
+}
 /* los commits por tipo (ítem 256): un tipo y su cifra no se separan al partir la línea */
 #hl-types bdi {
   white-space: nowrap;

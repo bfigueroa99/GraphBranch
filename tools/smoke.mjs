@@ -1710,16 +1710,17 @@ if (seccion('Escritorio (1280×800)'))
   await step(page, 'avisos en mazo: el más nuevo entero y los anteriores asomando detrás, desplegados con el puntero', async () => {
     await page.mouse.move(5, 5);
     await page.evaluate(() => document.activeElement?.blur());
-    // la demo trae actividad cada 3 a 7 s y un aviso común dura 6: se espera a tener dos a la vez
-    await page.waitForFunction(() => document.querySelectorAll('#toasts .toast:not(.leaving)').length >= 2, null, { timeout: T(45000) });
-    // el aviso de atrás se pliega con una transición de max-height (0,25 s): bajo carga se medía a medio plegar
-    await page.waitForFunction(() => [...document.querySelectorAll('#toasts .toast:not(.leaving)')].every((t) => t.dataset.depth === '0' || t.getBoundingClientRect().height <= 20), null, { timeout: T(2000) }).catch(() => {});
-    const deck = await page.evaluate(() => {
-      const ts = [...document.querySelectorAll('#toasts .toast:not(.leaving)')];
-      return { depths: ts.map((t) => t.dataset.depth), back: ts.filter((t) => t.dataset.depth !== '0').map((t) => Math.round(t.getBoundingClientRect().height)), front: Math.round(ts.find((t) => t.dataset.depth === '0')?.getBoundingClientRect().height || 0) };
+    // la demo trae actividad cada 3 a 7 s y un aviso común dura 6: se espera a ver, en un mismo cuadro, dos o más avisos con uno
+    // solo entero al frente y los demás plegados. Mirarlo en dos momentos falla sin que nada esté mal: entre uno y otro llega un
+    // aviso nuevo y el que estaba al frente todavía se está plegando (0,25 s)
+    await page.waitForFunction(() => {
+      const ts = [...document.querySelectorAll('#toasts .toast:not(.leaving)')].map((t) => ({ depth: t.dataset.depth, h: Math.round(t.getBoundingClientRect().height) }));
+      if (ts.length >= 2) window.__mazo = ts;
+      const [front, back] = [ts.filter((t) => t.depth === '0'), ts.filter((t) => t.depth !== '0')];
+      return front.length === 1 && front[0].h >= 40 && back.length > 0 && back.every((t) => t.h <= 20);
+    }, null, { timeout: T(45000) }).catch(async () => {
+      throw new Error(`el mazo no se pliega: ${JSON.stringify(await page.evaluate(() => window.__mazo || 'no hubo dos avisos a la vez'))}`);
     });
-    if (deck.depths.filter((d) => d === '0').length !== 1) throw new Error(`profundidades: ${deck.depths.join(',')} (se espera un solo aviso al frente)`);
-    if (deck.front < 40 || deck.back.some((h) => h > 20)) throw new Error(`el mazo no se pliega: al frente ${deck.front} px, detrás ${deck.back.join(', ')} px`);
     await page.hover('#toasts .toast[data-depth="0"]');
     // desplegado: los de atrás vuelven a su alto (o ya se fueron, que también vale)
     await page.waitForFunction(() => [...document.querySelectorAll('#toasts .toast:not(.leaving):not([data-depth="0"])')].every((t) => t.getBoundingClientRect().height > 30), null, { timeout: T(3000) });
@@ -8189,8 +8190,14 @@ if (seccion('Columnas de SHA, autor y fecha en el 3D'))
     await page.click('#search-btn');
     await page.waitForSelector('#search[open]', { timeout: T(3000) });
     await page.uncheck('#graph-columns');
-    await page.waitForFunction(() => ![...document.querySelectorAll('#graph3d .g3-note')].some((n) => getComputedStyle(n).display !== 'none' && n.querySelector('.g3-meta:not([hidden])')), null, { timeout: T(5000) });
-    if (!(await notes()).length) throw new Error('al apagar las columnas también se fueron los mensajes de los commits');
+    // en un mismo cuadro: mensajes a la vista y ninguno con columna (la demo sigue, y un rótulo puede ocultarse un momento)
+    await page.waitForFunction(() => {
+      const vistos = [...document.querySelectorAll('#graph3d .g3-note')].filter((n) => getComputedStyle(n).display !== 'none');
+      return vistos.length > 0 && !vistos.some((n) => n.querySelector('.g3-meta:not([hidden])'));
+    }, null, { timeout: T(5000) }).catch(async () => {
+      const quedan = await notes();
+      throw new Error(quedan.length ? `al apagar las columnas, ${quedan.filter((n) => n.meta).length} siguen` : 'al apagar las columnas también se fueron los mensajes de los commits');
+    });
   });
   await page.context().close();
 }

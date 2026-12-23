@@ -810,6 +810,66 @@ test('los comentarios de un PR llevan su número para las interacciones; pedir r
   assert.equal(e.actor.bot, true);
 });
 
+test('cada tipo de evento de GitHub se vuelve la actividad que le toca, con su texto y su enlace; lo que no dice nada no sale', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const { src } = connect(gh);
+  await src.cycle();
+  const es = readFileSync(join(root, 'js', 'locales', 'es.js'), 'utf8');
+  const R = src.data.repo.url;
+  const sha = 'c'.repeat(40);
+  const pr = { number: 7, title: 'Arreglo', html_url: `${R}/pull/7`, head: { ref: 'feat' }, base: { ref: 'main' } };
+  const issue = { number: 3, title: 'Falla', html_url: `${R}/issues/3` };
+  const nota = { body: 'primera línea\nsegunda', html_url: `${R}/x#nota` };
+  // [tipo, payload, kind, clave del título, sus datos, enlace, detalle]
+  const casos = [
+    ['PushEvent', { ref: 'refs/heads/feat/a', size: 2, head: sha, before: '0'.repeat(40), commits: [{ message: 'uno' }, { message: 'dos\n\ncuerpo' }] }, 'push', 'act.pushCommits', { n: 2, name: 'feat/a' }, `${R}/commits/feat%2Fa`, 'dos'],
+    ['PushEvent', { ref: 'refs/heads/main', head: sha, before: 'b'.repeat(40) }, 'push', 'act.pushTo', { name: 'main' }, `${R}/compare/${'b'.repeat(12)}...${'c'.repeat(12)}`],
+    ['PushEvent', { ref: 'refs/tags/v1' }, 'tag', 'act.tagPushed', { name: 'v1' }, R],
+    ['CreateEvent', { ref_type: 'branch', ref: 'a/b' }, 'branch-create', 'act.branchCreated', { name: 'a/b' }, `${R}/tree/a%2Fb`],
+    ['CreateEvent', { ref_type: 'tag', ref: 'v1' }, 'tag', 'act.tagCreated', { name: 'v1' }, `${R}/releases/tag/v1`],
+    ['CreateEvent', { ref_type: 'repository' }, 'other', 'act.repoCreated', undefined, R],
+    ['DeleteEvent', { ref_type: 'branch', ref: 'a' }, 'branch-delete', 'act.branchDeleted', { name: 'a' }, undefined],
+    ['DeleteEvent', { ref_type: 'tag', ref: 'v1' }, 'tag', 'act.tagDeleted', { name: 'v1' }, undefined],
+    ['PullRequestEvent', { action: 'opened', number: 7, pull_request: pr }, 'pr-open', 'act.prOpened', { num: 7 }, pr.html_url, 'Arreglo'],
+    ['PullRequestEvent', { action: 'reopened', number: 7, pull_request: pr }, 'pr-open', 'act.prReopened', { num: 7 }, pr.html_url, 'Arreglo'],
+    ['PullRequestEvent', { action: 'ready_for_review', number: 7, pull_request: pr }, 'pr-open', 'act.prReady', { num: 7 }, pr.html_url, 'Arreglo'],
+    ['PullRequestEvent', { action: 'merged', number: 7, pull_request: pr }, 'pr-merge', 'act.prMergedInto', { num: 7, base: 'main' }, pr.html_url, 'Arreglo'],
+    ['PullRequestEvent', { action: 'closed', number: 7, pull_request: { number: 7, merged_at: '2026-10-28T12:00:00Z' } }, 'pr-merge', 'act.prMerged', { num: 7 }, `${R}/pull/7`, ''],
+    ['PullRequestEvent', { action: 'closed', number: 7, pull_request: pr }, 'pr-close', 'act.prClosed', { num: 7 }, pr.html_url, 'Arreglo'],
+    ['PullRequestReviewEvent', { review: { state: 'APPROVED' }, pull_request: pr }, 'review-ok', 'act.prApproved', { num: 7 }, pr.html_url, 'Arreglo'],
+    ['PullRequestReviewEvent', { review: { state: 'changes_requested', body: 'Falta algo\nmás' }, pull_request: pr }, 'review-changes', 'act.prChanges', { num: 7 }, pr.html_url, 'Falta algo'],
+    ['PullRequestReviewEvent', { review: { state: 'commented' }, pull_request: pr }, 'review', 'act.prReview', { num: 7 }, pr.html_url, 'Arreglo'],
+    ['PullRequestReviewCommentEvent', { pull_request: pr, comment: nota }, 'comment', 'act.prCodeComment', { num: 7 }, nota.html_url, 'primera línea'],
+    ['IssuesEvent', { action: 'opened', issue }, 'issue-open', 'act.issueOpened', { num: 3 }, issue.html_url, 'Falla'],
+    ['IssuesEvent', { action: 'reopened', issue }, 'issue-open', 'act.issueReopened', { num: 3 }, issue.html_url, 'Falla'],
+    ['IssuesEvent', { action: 'closed', issue }, 'issue-close', 'act.issueClosed', { num: 3 }, issue.html_url, 'Falla'],
+    ['IssueCommentEvent', { issue, comment: nota }, 'comment', 'act.commentIssue', { num: 3 }, nota.html_url, 'primera línea'],
+    ['IssueCommentEvent', { issue: { ...issue, pull_request: {} }, comment: { body: 'x'.repeat(300) } }, 'comment', 'act.commentPr', { num: 3 }, issue.html_url, 'x'.repeat(159) + '…'],
+    ['CommitCommentEvent', { comment: { ...nota, commit_id: sha } }, 'comment', 'act.commentCommit', { sha: 'ccccccc' }, nota.html_url, 'primera línea'],
+    ['ReleaseEvent', { action: 'published', release: { tag_name: 'v1', name: 'Uno', html_url: `${R}/releases/tag/v1` } }, 'release', 'act.release', { tag: 'v1' }, `${R}/releases/tag/v1`, 'Uno'],
+    ['ReleaseEvent', { action: 'published' }, 'release', 'act.releaseNoTag', undefined, `${R}/releases`, ''],
+    ['WatchEvent', { action: 'started' }, 'star', 'act.star', undefined, R],
+    ['ForkEvent', { forkee: { full_name: 'ana/r', html_url: 'https://github.com/ana/r' } }, 'fork', 'act.fork', undefined, 'https://github.com/ana/r', 'ana/r'],
+    ['MemberEvent', { member: { login: 'ana' } }, 'other', 'act.member', { login: 'ana' }, R],
+    ['MemberEvent', {}, 'other', 'act.memberNoName', undefined, R],
+    ['PublicEvent', {}, 'other', 'act.public', undefined, R],
+    ['GollumEvent', { pages: [{ title: 'Inicio' }, { title: 'Guía' }] }, 'other', 'act.wiki', undefined, `${R}/wiki`, 'Inicio, Guía'],
+    ['DiscussionEvent', { discussion: { title: 'Ideas', html_url: `${R}/discussions/1` } }, 'comment', 'act.discussionNew', undefined, `${R}/discussions/1`, 'Ideas'],
+    ['DiscussionCommentEvent', { comment: nota }, 'comment', 'act.discussionComment', undefined, nota.html_url, 'primera línea'],
+  ];
+  const de = (type, payload, id = 1) => plain(src.mapEvent({ id, type, actor: { login: 'beto', avatar_url: '' }, created_at: '2026-10-28T12:00:00Z', payload }));
+  for (const [type, payload, kind, key, params, url, detail] of casos) {
+    const a = de(type, payload);
+    const cual = `${type} ${payload.action || payload.ref_type || payload.ref || ''}`;
+    assert.deepEqual([a.id, a.actor.login, a.time, a.kind, a.title.key, a.title.params ?? undefined, a.url], ['ev:1', 'beto', Date.UTC(2026, 9, 28, 12), kind, key, params, url], cual);
+    if (detail !== undefined) assert.equal(a.detail, detail, cual);
+    assert.ok(es.includes(`'${key}': `), `${key} tiene texto`);
+  }
+  for (const [type, action] of [['PullRequestEvent', 'labeled'], ['PullRequestEvent', 'synchronize'], ['IssuesEvent', 'labeled'], ['ReleaseEvent', 'edited']]) assert.equal(src.mapEvent({ id: 2, type, payload: { action, pull_request: pr, issue } }), null, `${type} ${action}`);
+  assert.equal(de('SponsorshipEvent', {}).title, 'Sponsorship', 'uno nuevo se nombra por su tipo');
+});
+
 test('un PR fusionado por el feed lleva quién lo abrió (notas de la versión), no solo quién lo fusionó', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

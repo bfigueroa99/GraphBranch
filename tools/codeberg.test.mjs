@@ -810,3 +810,15 @@ test('un repo sin ningún commit se dice vacío y se mira de nuevo con calma, si
   assert.equal(GB.U.statusKey(src.status), 'status.errorEmpty');
   assert.ok(src.running && src.failures === 0 && src.status.nextAt - Date.now() >= 55000 && src.status.nextAt - Date.now() <= 60000, `reintenta en ${src.status.nextAt - Date.now()} ms`);
 });
+
+test('por delante y por detrás en Codeberg (ítem 344): el total de cada lado', async () => {
+  const cb = repo();
+  const { src } = connect(cb);
+  await src.cycle();
+  const [m, f] = ['main', 'feature'].map((n) => src.data.branches.get(n).sha);
+  cb.override = (path) => (path.endsWith(`/compare/${m}...${f}`) ? { body: { total_commits: 312, commits: [] } } : path.endsWith(`/compare/${f}...${m}`) ? { body: { total_commits: 0, commits: [] } } : null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await src.aheadBehind('feature'))), { base: 'main', ahead: 312, behind: 0 });
+  cb.override = (path) => (path.includes('/compare/') ? { status: 404, body: {} } : null);
+  src.aheads.clear();
+  await assert.rejects(src.aheadBehind('feature'));
+});

@@ -5804,6 +5804,7 @@ function fakeAzure() {
         const list = chain(u.searchParams.get('searchCriteria.itemVersion.version')).slice(0, Number(u.searchParams.get('searchCriteria.$top') || 100)).map(({ parents, ...c }) => c);
         return route.fulfill(json({ count: list.length, value: list }));
       }
+      if (p === `${REPO}/stats/branches`) return route.fulfill(json({ name: u.searchParams.get('name'), aheadCount: 2, behindCount: 0, isBaseVersion: false, commit: { commitId: branches.get(u.searchParams.get('name')) } })); // ítem 344
       const chg = p.match(/\/repositories\/api\/commits\/(\w+)\/changes$/);
       if (chg && commits.has(chg[1])) return route.fulfill(json({ changes: [{ changeType: 'edit', item: { path: '/src/azure-cambio.js' } }, { changeType: 'add', item: { path: '/docs/nuevo.md' } }], allChangesIncluded: true }));
       const one = p.match(/\/repositories\/api\/commits\/(\w+)$/);

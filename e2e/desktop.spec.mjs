@@ -391,7 +391,7 @@ test('los avisos a Slack, Discord, Teams, Mattermost, Google Chat, Matrix y ntfy
     await loaded(page);
     await page.click('#settings-btn');
     await expect(page.locator('#hooks-box')).toBeVisible();
-    await expect(page.locator('#hooks-box .hook')).toHaveCount(8);
+    await expect(page.locator('#hooks-box .hook')).toHaveCount(9);
     await page.fill('#hook-slack', `${base}/slack/${SECRET}`);
     await page.locator('#hooks-box .hook').nth(0).locator('.hook-test').click();
     await expect(page.locator('#hooks-box .hook-state').first()).toHaveText('Enviado.');

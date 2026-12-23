@@ -532,3 +532,29 @@ test('Gotify: texto sin formato, el enlace al tocar, y el token en su cabecera y
   assert.deepEqual(calls, [['https://gotify.example.org/message', { 'Content-Type': 'application/json', 'X-Gotify-Key': 'AbCdEf1234567.x' }, 'error']]);
   assert.equal(hooks.route([act('release', null)], 'main', {}, { gotify: true }).gotify.length, 1);
 });
+
+/* Zulip (ítem 357): la integración que entiende los avisos con el formato de Slack */
+const ZULIP = `https://acme.zulipchat.com/api/v1/external/slack_incoming?api_key=${'aB3'.repeat(10)}xy&stream=12&topic=avisos%20del%20repo`;
+
+test('Zulip: solo la integración de Slack de un bot, con su api_key', () => {
+  for (const ok of [ZULIP, ZULIP.split('&')[0], ZULIP.replace('acme.zulipchat.com', 'chat.example.org:8443'), `${ZULIP}!%20(de%20Ana)*'`]) assert.equal(wh.valid('zulip', ok), true, ok);
+  for (const bad of [ZULIP.replace('https:', 'http:'), ZULIP.replace('slack_incoming', 'github'), ZULIP.replace(/api_key=\w+&/, ''), `${ZULIP}&extra=1`, `${ZULIP}#x`, `${ZULIP}\n`, ZULIP.replace('acme.zulipchat.com', '127.0.0.1'), ZULIP.replace('acme', 'u:p@acme'), null]) assert.equal(wh.valid('zulip', bad), false, String(bad));
+  assert.equal(wh.valid('slack', ZULIP), false);
+});
+
+test('Zulip: un texto ajeno no menciona, no enlaza ni da formato', async () => {
+  const ev = { repo: 'acme/app', kind: 'Merge', title: '@**all** [x](https://evil.example) #**general** `a` *b*', detail: '- uno $$x$$ <https://evil.example|clic>', url: 'https://github.com/acme/app/pull/1' };
+  const { text, ...rest } = wh.payload('zulip', ev);
+  assert.deepEqual(rest, {});
+  const [head, title, detail, url] = text.split('\n');
+  assert.equal(head, '*acme/app* · Merge');
+  assert.equal(url, ev.url);
+  for (const t of [title, detail]) assert.doesNotMatch(t, /@\*|\*\*|\]\(|:\/\/|\$\$|<h|^-|evil\.example/);
+  assert.equal(title.replace(/\u200b/g, ''), ev.title);
+  const calls = [];
+  const fetchFn = async (to, opts) => (calls.push([to, opts.redirect]), { status: 200 });
+  assert.equal((await wh.send('zulip', ZULIP, ev, fetchFn, '', async () => [{ address: '127.0.0.1' }])).ok, false);
+  assert.equal((await wh.send('zulip', ZULIP, ev, fetchFn, '', async () => [{ address: '203.0.113.9' }])).ok, true);
+  assert.deepEqual(calls, [[ZULIP, 'error']]);
+  assert.equal(hooks.route([act('release', null)], 'main', {}, { zulip: true }).zulip.length, 1);
+});

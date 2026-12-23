@@ -1,4 +1,4 @@
-/* Avisos a Slack, Discord, Microsoft Teams, Mattermost, Google Chat, Matrix, ntfy y Gotify desde la app de escritorio: una URL de webhook no acepta llamadas desde
+/* Avisos a Slack, Discord, Microsoft Teams, Mattermost, Google Chat, Matrix, ntfy, Gotify y Zulip desde la app de escritorio: una URL de webhook no acepta llamadas desde
    una página (no manda CORS), así que las hace el proceso principal. La URL es un secreto (quien la
    tiene puede escribir en el canal): se guarda cifrada como un token (electron/token.js, servicios
    'slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix' y 'ntfy') y solo se acepta si es de verdad del servicio, nunca una dirección
@@ -6,7 +6,7 @@
    de un servidor propio: un nombre DNS con el id del webhook al final; la de ntfy, el público o uno propio, con el tema al final).
    Este archivo no usa Electron: lo prueban tools/webhooks.test.mjs y la e2e de escritorio. */
 
-const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix', 'ntfy', 'gotify'];
+const SERVICES = ['slack', 'discord', 'teams', 'mattermost', 'googlechat', 'matrix', 'ntfy', 'gotify', 'zulip'];
 const URLS = {
   slack: /^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[\w\-/]{8,200}$/,
   discord: /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d{5,30}\/[\w-]{8,200}$/,
@@ -26,6 +26,9 @@ const URLS = {
   ntfy: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?\/[A-Za-z0-9_-]{1,64}\/?$/,
   // Gotify (ítem 356): un servidor propio, la dirección a la que se publica con el token de la aplicación, que es el secreto
   gotify: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?(?:\/(?!\.\.?\/)[\w.~-]{1,100}){0,6}\/message\?token=[A-Za-z0-9._-]{8,100}$/,
+  // Zulip (ítem 357): la integración «Slack incoming webhook» de un bot, en Zulip Cloud o en un servidor propio, con su `api_key`
+  // (el secreto) y el canal y el tema a donde escribe
+  zulip: /^https:\/\/(?=[a-z0-9.-]{4,253}(?::\d{1,5})?\/)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5]))?\/api\/v1\/external\/slack_incoming\?api_key=[A-Za-z0-9]{32}(?:&(?:stream|topic)=[\w%.+~!'()*-]{1,200}){0,2}$/,
   teams: /^https:\/\/(?:[\w-]+\.)+(?:logic\.azure\.com(?::443)?\/workflows|environment\.api\.powerplatform\.com(?::443)?\/powerautomate\/automations\/direct\/workflows)\/[\w-]{8,64}\/triggers\/\w{1,40}\/paths\/invoke\?[\w\-.~%=&]{8,600}$|^https:\/\/[\w-]+\.webhook\.office\.com\/webhookb2\/[\w@.-]{8,200}\/IncomingWebhook\/[\w-]{8,100}\/[\w-]{8,100}(?:\/[\w-]{1,60})?$/,
 };
 const TIMEOUT = 10_000;
@@ -115,6 +118,11 @@ const matrixText = (s) =>
     .replace(/@/g, '@\u200b');
 const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+/* Zulip: su integración pasa `text` de la sintaxis de Slack a su Markdown (`*x*` queda en negrita, `<url|texto>` en un enlace) y
+   no hay cómo escapar un carácter: lo que da formato, enlaza o menciona (`@**nombre**`, `#**canal**`, `$$`) lleva detrás un
+   espacio de ancho cero, además de lo de Matrix. */
+const zulipText = (s) => matrixText(s).replace(/[*_~`$#<>|[\]\\]/g, '$&\u200b').replace(/^([-+>\d/])/, '\u200b$1');
+
 const teamsText = (s) => s.replace(/([\\`*_{}[\]()#+!|<>~&@:-])/g, '\\$1'); // Markdown de la tarjeta, sin @menciones ni enlaces ajenos
 
 /** El cuerpo JSON que cada servicio espera. Un texto de GitHub no puede mencionar a nadie ni dar formato.
@@ -179,6 +187,11 @@ function payload(service, ev, { blocks = true } = {}) {
       extras: { 'client::display': { contentType: 'text/plain' }, ...(e.url && { 'client::notification': { click: { url: e.url } } }) },
     };
   }
+  if (service === 'zulip') {
+    const head = [e.repo && `*${zulipText(e.repo)}*`, zulipText(e.kind)].filter(Boolean).join(' · ');
+    const lines = [head, zulipText(e.title), e.detail && zulipText(e.detail), e.url].filter(Boolean);
+    return { text: lines.join('\n') }; // sin cortar: los topes de cada campo (clean) quedan muy por debajo de los 10 000 de Zulip
+  }
   if (service === 'googlechat') {
     const head = [e.repo && `*${chatText(e.repo)}*`, chatText(e.kind)].filter(Boolean).join(' · ');
     const lines = [head, chatText(e.title), e.detail && `> ${chatText(e.detail)}`, e.url].filter(Boolean);
@@ -207,8 +220,8 @@ function local(ip) {
 }
 
 /** Manda el aviso → { ok, status }. Nunca lleva la URL en un error. `lookup` (dns.promises.lookup; otro en las pruebas)
-    se usa solo con Mattermost, Matrix, ntfy y Gotify, cuyos servidores no son fijos; `fetchFn` recibe esas direcciones al final. */
-const OWN = new Set(['mattermost', 'matrix', 'ntfy', 'gotify']);
+    se usa solo con Mattermost, Matrix, ntfy, Gotify y Zulip, cuyos servidores no son fijos; `fetchFn` recibe esas direcciones al final. */
+const OWN = new Set(['mattermost', 'matrix', 'ntfy', 'gotify', 'zulip']);
 async function send(service, url, ev, fetchFn, testPrefix = '', lookup = dns.promises.lookup) {
   if (!valid(service, url, testPrefix)) throw new Error('webhook inválido');
   let addrs; // las que se comprobaron: el aviso va a una de ellas y no a lo que el DNS conteste después (electron/pinned.js)

@@ -610,7 +610,7 @@ GB.i18n.define('fa', {
   'settings.bbdcTokenWherePlain': 'توکن فقط روی همین رایانه ذخیره می‌شود، اما بدون رمزگذاری: سیستم جاکلیدی در دسترس ندارد. وابسته به {host} است و فقط به همان‌جا فرستاده می‌شود.',
   'settings.forgeToken': 'توکن سرور Forgejo یا Gitea شما',
   'settings.forgeTokenHelp': 'برای Forgejo یا Gitea شخصی شما: یک توکن دسترسی با دامنهٔ <code>read:repository</code> برای دیدن مخزن‌های خصوصی. مخزن‌های عمومی به آن نیاز ندارند.',
-  'settings.hooks': 'اعلان‌ها به Slack، Discord، Teams، Mattermost، Google Chat، Matrix، ntfy و Gotify',
+  'settings.hooks': 'اعلان‌ها به Slack، Discord، Teams، Mattermost، Google Chat، Matrix، ntfy، Gotify و Zulip',
   'settings.hooksHelp': 'هر webhook رویدادهایی را که علامت می‌زنید دریافت می‌کند: انتشارها، ادغام در شاخهٔ پیش‌فرض، قرمز شدن CI و فورس‌پوش روی آن. نشانی یک راز است: روی همین رایانه می‌ماند (اگر سیستم دسته‌کلید داشته باشد رمزگذاری‌شده) و فقط به سرویس خودش فرستاده می‌شود.',
   'settings.webhook': 'webhook ‏{service}',
   'settings.hooksTest': 'ارسال آزمایشی',

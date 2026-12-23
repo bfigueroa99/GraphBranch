@@ -568,7 +568,7 @@ GB.i18n.define('th', {
   'settings.bbdcTokenWherePlain': 'โทเค็นถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้เท่านั้น แต่ไม่ได้เข้ารหัส: ระบบไม่มีพวงกุญแจให้ใช้ โทเค็นผูกกับ {host} และส่งไปที่นั่นเท่านั้น',
   'settings.forgeToken': 'โทเคนของเซิร์ฟเวอร์ Forgejo หรือ Gitea ของคุณ',
   'settings.forgeTokenHelp': 'สำหรับ Forgejo หรือ Gitea ของคุณเอง: โทเคนเข้าถึงที่มีขอบเขต <code>read:repository</code> เพื่อดูที่เก็บส่วนตัว ที่เก็บสาธารณะไม่จำเป็นต้องใช้',
-  'settings.hooks': 'การแจ้งเตือนไปยัง Slack, Discord, Teams, Mattermost, Google Chat, Matrix, ntfy และ Gotify',
+  'settings.hooks': 'การแจ้งเตือนไปยัง Slack, Discord, Teams, Mattermost, Google Chat, Matrix, ntfy, Gotify และ Zulip',
   'settings.hooksHelp': 'แต่ละ webhook จะได้รับเหตุการณ์ที่คุณเลือก: รีลีส การเมิร์จเข้าสาขาเริ่มต้น CI ที่เปลี่ยนเป็นสีแดง และการ force-push ไปยังสาขานั้น URL เป็นความลับ: เก็บไว้ในคอมพิวเตอร์เครื่องนี้เท่านั้น (เข้ารหัสหากระบบมีพวงกุญแจ) และส่งไปยังบริการของตัวเองเท่านั้น',
   'settings.webhook': 'Webhook ของ {service}',
   'settings.hooksTest': 'ส่งทดสอบ',

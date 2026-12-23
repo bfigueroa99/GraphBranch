@@ -830,6 +830,7 @@ GB.i18n.define('zh-Hans', {
   'health.commitTypes': '按类型统计的提交，最近 {n} 周：{list}',
   'health.commitOther': '其他',
   'health.commitBreaking': '破坏兼容性的提交：{n}',
+  'health.reverts': '最近 8 周已加载的提交中还原其他提交的：{total} 个中的 {n} 个',
   'health.authorWeeks': '每周不同作者数：{list}',
   'health.newAuthorWeeks': '每周新作者数（已加载的第一个提交）：{list}',
   'health.absence': '贡献一半提交的人数（缺席系数）：{authors} 位作者中的 {n} 位，基于已加载的 {commits} 个提交',

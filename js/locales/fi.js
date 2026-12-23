@@ -830,6 +830,7 @@ GB.i18n.define('fi', {
   'health.commitTypes': 'Commitit tyypin mukaan, viimeiset {n} viikkoa: {list}',
   'health.commitOther': 'muut',
   'health.commitBreaking': 'Yhteensopivuuden rikkovat commitit: {n}',
+  'health.reverts': 'Toisen kumoavat commitit viimeisten 8 viikon ladatuista: {n}/{total}',
   'health.authorWeeks': 'Eri tekijöitä viikossa: {list}',
   'health.newAuthorWeeks': 'Uusia tekijöitä viikossa (ensimmäinen ladattu commit): {list}',
   'health.absence': 'Henkilöt, jotka tekevät puolet commiteista (poissaolokerroin): {n}/{authors} tekijää, {commits} ladatussa commitissa',

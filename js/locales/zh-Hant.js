@@ -830,6 +830,7 @@ GB.i18n.define('zh-Hant', {
   'health.commitTypes': '依類型統計的提交，最近 {n} 週：{list}',
   'health.commitOther': '其他',
   'health.commitBreaking': '破壞相容性的提交：{n}',
+  'health.reverts': '最近 8 週已載入的提交中還原其他提交的：{total} 個中的 {n} 個',
   'health.authorWeeks': '每週不同作者數：{list}',
   'health.newAuthorWeeks': '每週新作者數（已載入的第一個提交）：{list}',
   'health.absence': '貢獻一半提交的人數（缺席係數）：{authors} 位作者中的 {n} 位，基於已載入的 {commits} 個提交',

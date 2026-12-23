@@ -873,6 +873,7 @@ GB.i18n.define('ur', {
   'health.commitTypes': 'قسم کے لحاظ سے کمٹس، پچھلے {n} ہفتے: {list}',
   'health.commitOther': 'دیگر',
   'health.commitBreaking': 'مطابقت توڑنے والے کمٹس: {n}',
+  'health.reverts': 'پچھلے 8 ہفتوں کے لوڈ شدہ کمٹس میں سے دوسرے کو واپس لینے والے: {total} میں سے {n}',
   'health.authorWeeks': 'ہفتہ وار مختلف مصنفین: {list}',
   'health.newAuthorWeeks': 'ہفتہ وار نئے مصنفین (لوڈ شدہ پہلا کمٹ): {list}',
   'health.absence': 'وہ لوگ جو آدھے کمٹس کرتے ہیں (غیر حاضری کا عنصر): {authors} مصنفین میں سے {n}، {commits} لوڈ شدہ کمٹس میں',

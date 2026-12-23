@@ -887,6 +887,7 @@ GB.i18n.define('he', {
   'health.commitTypes': 'קומיטים לפי סוג, {n} השבועות האחרונים: {list}',
   'health.commitOther': 'אחרים',
   'health.commitBreaking': 'קומיטים ששוברים תאימות: {n}',
+  'health.reverts': 'קומיטים שמבטלים קומיט אחר, מתוך אלה שנטענו מ-8 השבועות האחרונים: {n} מתוך {total}',
   'health.authorWeeks': 'מחברים שונים בשבוע: {list}',
   'health.newAuthorWeeks': 'מחברים חדשים בשבוע (הקומיט הטעון הראשון): {list}',
   'health.absence': 'אנשים שמהווים מחצית מהקומיטים (מקדם היעדרות): {n} מתוך {authors} מחברים, ב־{commits} קומיטים טעונים',

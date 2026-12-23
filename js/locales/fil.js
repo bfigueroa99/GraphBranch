@@ -831,6 +831,7 @@ GB.i18n.define('fil', {
   'health.commitTypes': 'Mga commit ayon sa uri, huling {n} linggo: {list}',
   'health.commitOther': 'iba pa',
   'health.commitBreaking': 'Mga commit na sumisira sa compatibility: {n}',
+  'health.reverts': 'Mga commit na bumabawi sa iba, sa mga na-load mula sa huling 8 linggo: {n} sa {total}',
   'health.authorWeeks': 'Magkakaibang may-akda kada linggo: {list}',
   'health.newAuthorWeeks': 'Bagong may-akda kada linggo (unang na-load na commit): {list}',
   'health.absence': 'Mga taong bumubuo sa kalahati ng mga commit (absence factor): {n} sa {authors} na may-akda, sa {commits} na na-load na commit',

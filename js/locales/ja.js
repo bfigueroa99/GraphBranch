@@ -830,6 +830,7 @@ GB.i18n.define('ja', {
   'health.commitTypes': '種類別のコミット（直近 {n} 週間）: {list}',
   'health.commitOther': 'その他',
   'health.commitBreaking': '互換性を壊すコミット: {n}',
+  'health.reverts': '別のコミットを取り消すコミット（読み込み済みの直近 8 週間分）: {total} 件中 {n} 件',
   'health.authorWeeks': '週ごとの異なる作成者数：{list}',
   'health.newAuthorWeeks': '週ごとの新しい作成者数（読み込んだ最初のコミット）：{list}',
   'health.absence': 'コミットの半分を占める人数（不在係数）：{authors} 人の作成者のうち {n} 人、読み込んだ {commits} 件のコミット',

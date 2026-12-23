@@ -830,6 +830,7 @@ GB.i18n.define('id', {
   'health.commitTypes': 'Commit menurut jenis, {n} minggu terakhir: {list}',
   'health.commitOther': 'lainnya',
   'health.commitBreaking': 'Commit yang merusak kompatibilitas: {n}',
+  'health.reverts': 'Commit yang membatalkan commit lain, dari yang dimuat dalam 8 minggu terakhir: {n} dari {total}',
   'health.authorWeeks': 'Penulis berbeda per minggu: {list}',
   'health.newAuthorWeeks': 'Penulis baru per minggu (commit pertama yang dimuat): {list}',
   'health.absence': 'Orang yang menyumbang separuh commit (faktor ketidakhadiran): {n} dari {authors} penulis, dalam {commits} commit yang dimuat',

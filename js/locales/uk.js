@@ -846,6 +846,7 @@ GB.i18n.define('uk', {
   'health.commitTypes': 'Коміти за типом, останні {n} тижнів: {list}',
   'health.commitOther': 'інші',
   'health.commitBreaking': 'Коміти, що порушують сумісність: {n}',
+  'health.reverts': 'Коміти, що скасовують інший, серед завантажених за останні 8 тижнів: {n} із {total}',
   'health.authorWeeks': 'Різні автори за тиждень: {list}',
   'health.newAuthorWeeks': 'Нові автори за тиждень (перший завантажений коміт): {list}',
   'health.absence': 'Люди, на яких припадає половина комітів (фактор відсутності): {n} з {authors} авторів, у {commits} завантажених комітах',

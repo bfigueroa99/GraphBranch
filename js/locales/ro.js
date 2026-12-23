@@ -838,6 +838,7 @@ GB.i18n.define('ro', {
   'health.commitTypes': 'Commituri după tip, ultimele {n} săptămâni: {list}',
   'health.commitOther': 'altele',
   'health.commitBreaking': 'Commituri care strică compatibilitatea: {n}',
+  'health.reverts': 'Commituri care anulează altul, din cele încărcate din ultimele 8 săptămâni: {n} din {total}',
   'health.authorWeeks': 'Autori diferiți pe săptămână: {list}',
   'health.newAuthorWeeks': 'Autori noi pe săptămână (primul commit încărcat): {list}',
   'health.absence': 'Persoane care fac jumătate din commituri (factor de absență): {n} din {authors} autori, în {commits} commituri încărcate',

@@ -1182,3 +1182,16 @@ test('ramas ya fusionadas (ítem 302): las que entraron por un merge, con un com
   for (const extra of [{ local: true }, { demo: true }, { practice: true }, { rehearsal: true }, { host: 'gerrit' }]) assert.equal(mergedBranches({ ...con([['fix-a', id('a')]]), repo: { defaultBranch: 'main', ...extra } }), null);
   assert.equal(mergedBranches({ repo: { defaultBranch: 'main' }, commits, branches: new Map(), pulls: new Map() }), null, 'sin la rama por defecto cargada, nada');
 });
+
+test('reversiones (ítem 360): los commits que deshacen otro en las últimas 8 semanas, sin merges ni los que solo lo nombran', () => {
+  const now = Date.UTC(2026, 11, 22, 12);
+  const c = (message, daysAgo = 1, parents = ['p']) => ({ date: now - daysAgo * 864e5, parents, message });
+  const of = (list) => {
+    const data = { repo: { defaultBranch: 'main' }, branches: new Map(), pulls: new Map(), commits: new Map(list.map((x, i) => [`s${i}`, { sha: `s${i}`, ...x }])), tags: new Map() };
+    const r = ctx.window.GB.health.compute(data, [], now).reverts;
+    return r && [r.n, r.total];
+  };
+  const no = [c('Explica cómo usar git revert'), c('Reverted colors in the chart'), c('revert:sin espacio'), c('Merge\n\nThis reverts commit abc.', 1, ['p', 'q']), c('Revert "vieja"', 56), c('Revert "futura"', -1), { date: now - 1, parents: [] }];
+  assert.equal(of(no), null, 'sin ninguna no hay línea');
+  assert.deepEqual(of([...no, c('Revert "feat: algo"'), c('revert(api): vuelve al anterior'), c('Quita el filtro\n\nThis reverts commit 0123abc.'), c('Otro\n\nThis reverts merge request !12')]), [4, 8]);
+});

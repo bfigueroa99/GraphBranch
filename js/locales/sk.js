@@ -841,6 +841,7 @@ GB.i18n.define('sk', {
   'health.commitTypes': 'Commity podľa typu, posledných {n} týždňov: {list}',
   'health.commitOther': 'ostatné',
   'health.commitBreaking': 'Commity, ktoré porušujú kompatibilitu: {n}',
+  'health.reverts': 'Commity, ktoré vracajú iný, z načítaných za posledných 8 týždňov: {n} z {total}',
   'health.authorWeeks': 'Rôzni autori za týždeň: {list}',
   'health.newAuthorWeeks': 'Noví autori za týždeň (prvý načítaný commit): {list}',
   'health.absence': 'Ľudia, ktorí tvoria polovicu commitov (faktor absencie): {n} z {authors} autorov, v {commits} načítaných commitoch',

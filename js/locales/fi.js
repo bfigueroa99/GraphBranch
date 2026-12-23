@@ -254,6 +254,7 @@ GB.i18n.define('fi', {
 
   /* ---------- haarat ja commitin tiedot ---------- */
   'branch.aria': 'Haara {name}',
+  'branch.foldAria': '{name}, tiivistetyt haarat: {n}',
   'branch.ariaDefault': 'Haara {name} (oletus)',
   'branch.pinned': 'Kiinnitetty haara',
   'branch.prAria': 'PR #{num} haaraan {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('fi', {
   'tip.unpin': 'Poista kiinnitys: <code>{branch}</code>',
   'tip.hide': 'Piilota <code>{branch}</code>',
   'tip.solo': 'Näytä vain <code>{branch}</code>',
+  'tip.fold': 'Tiivistä <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Laajenna <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopioi linkki tähän commitiin',
   'commit.notInView': 'Linkin commit {sha} ei näy: se ei ole ladattujen joukossa tai suodatin piilottaa sen.',
   'tip.switch': 'Kopioi <code>{cmd}</code>',

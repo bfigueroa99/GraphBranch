@@ -254,6 +254,7 @@ GB.i18n.define('bg', {
 
   /* ---------- клонове и подробности за комит ---------- */
   'branch.aria': 'Клон {name}',
+  'branch.foldAria': '{name}, сгънати клонове: {n}',
   'branch.ariaDefault': 'Клон {name} (по подразбиране)',
   'branch.pinned': 'Закрепен клон',
   'branch.prAria': 'PR #{num} към {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('bg', {
   'tip.unpin': 'Открепване на <code>{branch}</code>',
   'tip.hide': 'Скриване на <code>{branch}</code>',
   'tip.solo': 'Само <code>{branch}</code>',
+  'tip.fold': 'Сгъване на <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Разгъване на <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Копиране на връзка към този commit',
   'commit.notInView': 'Commit {sha} от връзката не се вижда: не е сред заредените или го скрива филтър.',
   'tip.switch': 'Копиране на <code>{cmd}</code>',

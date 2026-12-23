@@ -254,6 +254,7 @@ GB.i18n.define('pt', {
 
   /* ---------- branches e detalhes do commit ---------- */
   'branch.aria': 'Branch {name}',
+  'branch.foldAria': '{name}, branches recolhidas: {n}',
   'branch.ariaDefault': 'Branch {name} (padrão)',
   'branch.pinned': 'Branch fixado',
   'branch.prAria': 'PR #{num} para {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('pt', {
   'tip.unpin': 'Desafixar <code>{branch}</code>',
   'tip.hide': 'Ocultar <code>{branch}</code>',
   'tip.solo': 'Mostrar só <code>{branch}</code>',
+  'tip.fold': 'Recolher <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Expandir <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Copiar link para este commit',
   'commit.notInView': 'O commit {sha} do link não está à vista: não está entre os carregados ou um filtro o esconde.',
   'tip.switch': 'Copiar <code>{cmd}</code>',

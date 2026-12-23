@@ -258,6 +258,7 @@ GB.i18n.define('hr', {
 
   /* ---------- grane i detalji commita ---------- */
   'branch.aria': 'Grana {name}',
+  'branch.foldAria': '{name}, sažete grane: {n}',
   'branch.ariaDefault': 'Grana {name} (zadana)',
   'branch.pinned': 'Prikvačena grana',
   'branch.prAria': 'PR #{num}, ciljna grana: {base}',
@@ -288,6 +289,8 @@ GB.i18n.define('hr', {
   'tip.unpin': 'Otkvačite <code>{branch}</code>',
   'tip.hide': 'Sakrij <code>{branch}</code>',
   'tip.solo': 'Prikaži samo <code>{branch}</code>',
+  'tip.fold': 'Sažmi <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Proširi <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopiraj poveznicu na ovaj commit',
   'commit.notInView': 'Commit {sha} iz poveznice nije vidljiv: nije među učitanima ili ga skriva filtar.',
   'tip.switch': 'Kopiraj <code>{cmd}</code>',

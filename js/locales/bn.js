@@ -254,6 +254,7 @@ GB.i18n.define('bn', {
 
   /* ---------- ব্রাঞ্চ ও কমিটের বিবরণ ---------- */
   'branch.aria': 'ব্রাঞ্চ {name}',
+  'branch.foldAria': '{name}, ভাঁজ করা শাখা: {n}',
   'branch.ariaDefault': 'ব্রাঞ্চ {name} (ডিফল্ট)',
   'branch.pinned': 'পিন করা ব্রাঞ্চ',
   'branch.prAria': '{base} ব্রাঞ্চের জন্য PR #{num}',
@@ -284,6 +285,8 @@ GB.i18n.define('bn', {
   'tip.unpin': 'আনপিন করুন: <code>{branch}</code>',
   'tip.hide': '<code>{branch}</code> লুকান',
   'tip.solo': 'শুধু <code>{branch}</code> দেখান',
+  'tip.fold': '<code>{prefix}</code> ভাঁজ করুন ({n})',
+  'tip.unfold': '<code>{prefix}</code> ভাঁজ খুলুন ({n})',
   'tip.copyLink': 'এই কমিটের লিংক কপি করুন',
   'commit.notInView': 'লিংকের কমিট {sha} দেখা যাচ্ছে না: এটি লোড হওয়াগুলোর মধ্যে নেই, অথবা কোনো ফিল্টার এটি লুকিয়েছে।',
   'tip.switch': '<code>{cmd}</code> কপি করুন',

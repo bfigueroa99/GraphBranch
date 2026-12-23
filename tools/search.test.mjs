@@ -218,6 +218,33 @@ test('byBranches oculta ramas o deja una sola, siempre con la rama por defecto y
   assert.equal(data.branches.size, 4);
 });
 
+test('byBranches pliega las ramas de un prefijo en la más reciente, con su cuenta (ítem 290)', () => {
+  const br = (name, sha) => [name, { name, sha }];
+  const data = {
+    repo: { defaultBranch: 'bot/main' },
+    commits: new Map([['a', { date: 9 }], ['b', { date: 1 }], ['c', { date: 5 }], ['d', { date: 3 }], ['e', { date: 2 }]]),
+    branches: new Map([br('bot/main', 'a'), br('bot/x', 'b'), br('bot/y/z', 'c'), br('bot/w', 'd'), br('fix/uno', 'e'), br('bot/lejana', 'zz')]),
+    pulls: new Map([[1, { head: 'bot/x', sameRepo: true }], [2, { head: 'bot/y/z', sameRepo: true }], [3, { head: 'bot/x', sameRepo: false }]]),
+  };
+  const view = { hidden: [], solo: '', folded: ['bot/', 'fix/', 'nada/'] };
+  const r = S.byBranches(data, view);
+  assert.deepEqual([...r.data.branches.keys()], ['bot/main', 'bot/y/z', 'fix/uno', 'bot/lejana'], 'queda la más reciente; la por defecto, la que está sola en su prefijo y la que no cargó, también');
+  assert.deepEqual(plain([...r.folds]), [['bot/y/z', { prefix: 'bot/', n: 4, top: 'bot/y/z' }]], 'la cuenta es la de todas las ramas del prefijo, también la que no cargó');
+  assert.deepEqual([...r.data.pulls.keys()], [2, 3]);
+  assert.deepEqual([r.shown, r.total], [3, 5]);
+  assert.equal(data.branches.size, 6);
+  // una oculta no cuenta ni representa, y una fijada se queda fuera del pliegue
+  const hid = S.byBranches(data, { ...view, hidden: ['bot/y/z'] });
+  assert.deepEqual(plain([...hid.folds.values()]), [{ prefix: 'bot/', n: 3, top: 'bot/w' }]);
+  assert.ok(!hid.data.branches.has('bot/y/z'));
+  const pin = S.byBranches({ ...data, branches: new Map([...data.branches, br('bot/v', 'e')]) }, { ...view, pins: new Set(['bot/x']) });
+  assert.ok(pin.data.branches.has('bot/x') && !pin.data.branches.has('bot/v'));
+  // «Solo esta» manda, y sin dos ramas que juntar no hay pliegue
+  assert.equal(S.byBranches(data, { ...view, solo: 'bot/x' }).folds.size, 0);
+  assert.equal(S.byBranches(data, { hidden: [], solo: '', folded: ['fix/'] }).data, data);
+  assert.equal(S.foldOf(data, view, S.prefixOf('suelta')), null);
+});
+
 test('firstParent deja la cadena del primer padre de cada rama, sin mutar', () => {
   const c = (sha, parents = []) => [sha, { sha, parents, message: sha, date: 1 }];
   const data = {
@@ -258,7 +285,8 @@ test('branchViewParam lee ?solo= y ?ocultar= de la URL: solo manda, ocultar se r
   assert.equal(JSON.stringify(S.branchViewParam(q('solo=feature%2Fa'))), JSON.stringify({ hidden: [], solo: 'feature/a' }));
   assert.equal(JSON.stringify(S.branchViewParam(q('ocultar=a&ocultar=b,c&ocultar=a'))), JSON.stringify({ hidden: ['a', 'b,c'], solo: '' }));
   assert.equal(JSON.stringify(S.branchViewParam(q('solo=x&ocultar=y'))), JSON.stringify({ hidden: [], solo: 'x' }));
-  assert.equal(S.branchViewParam(q('solo=%20&ocultar=')), null);
+  assert.equal(JSON.stringify(S.branchViewParam(q('plegar=dependabot/&plegar=fix/uno&plegar=sin-barra&ocultar=a'))), JSON.stringify({ hidden: ['a'], solo: '', folded: ['dependabot/', 'fix/'] }));
+  assert.equal(S.branchViewParam(q('solo=%20&ocultar=&plegar=x')), null);
   assert.equal(S.branchViewParam(q('solo=a%00b')).solo, 'ab');
   assert.equal(S.branchViewParam(q('solo=' + 'x'.repeat(500))).solo.length, 200);
 });

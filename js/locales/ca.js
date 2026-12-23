@@ -254,6 +254,7 @@ GB.i18n.define('ca', {
 
   /* ---------- branques i detall del commit ---------- */
   'branch.aria': 'Branca {name}',
+  'branch.foldAria': '{name}, branques plegades: {n}',
   'branch.ariaDefault': 'Branca {name} (per defecte)',
   'branch.pinned': 'Branca fixada',
   'branch.prAria': 'PR #{num} cap a {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('ca', {
   'tip.unpin': 'Deixa de fixar <code>{branch}</code>',
   'tip.hide': 'Amaga <code>{branch}</code>',
   'tip.solo': 'Mostra només <code>{branch}</code>',
+  'tip.fold': 'Plega <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Desplega <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Copia l’enllaç a aquest commit',
   'commit.notInView': 'El commit {sha} de l’enllaç no és a la vista: no és entre els carregats o l’amaga un filtre.',
   'tip.switch': 'Copiar <code>{cmd}</code>',

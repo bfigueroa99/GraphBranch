@@ -259,6 +259,7 @@ GB.i18n.define('sk', {
 
   /* ---------- branches and commit details ---------- */
   'branch.aria': 'Vetva {name}',
+  'branch.foldAria': '{name}, zbalené vetvy: {n}',
   'branch.ariaDefault': 'Vetva {name} (predvolená)',
   'branch.pinned': 'Pripnutá vetva',
   'branch.prAria': 'PR #{num} do {base}',
@@ -289,6 +290,8 @@ GB.i18n.define('sk', {
   'tip.unpin': 'Odopnúť <code>{branch}</code>',
   'tip.hide': 'Skryť <code>{branch}</code>',
   'tip.solo': 'Zobraziť len <code>{branch}</code>',
+  'tip.fold': 'Zbaliť <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Rozbaliť <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopírovať odkaz na tento commit',
   'commit.notInView': 'Commit {sha} z odkazu nie je vidieť: nie je medzi načítanými alebo ho skrýva filter.',
   'tip.switch': 'Kopírovať <code>{cmd}</code>',

@@ -254,6 +254,7 @@ GB.i18n.define('th', {
 
   /* ---------- branches and commit details ---------- */
   'branch.aria': 'branch {name}',
+  'branch.foldAria': '{name}, แบรนช์ที่ยุบไว้: {n}',
   'branch.ariaDefault': 'branch {name} (ค่าเริ่มต้น)',
   'branch.pinned': 'branch ที่ปักหมุดไว้',
   'branch.prAria': 'PR #{num} ไปยัง {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('th', {
   'tip.unpin': 'เลิกปักหมุด <code>{branch}</code>',
   'tip.hide': 'ซ่อน <code>{branch}</code>',
   'tip.solo': 'แสดงเฉพาะ <code>{branch}</code>',
+  'tip.fold': 'ยุบ <code>{prefix}</code> ({n})',
+  'tip.unfold': 'ขยาย <code>{prefix}</code> ({n})',
   'tip.copyLink': 'คัดลอกลิงก์ไปยังคอมมิตนี้',
   'commit.notInView': 'ไม่เห็นคอมมิต {sha} จากลิงก์: ไม่อยู่ในรายการที่โหลดไว้ หรือถูกตัวกรองซ่อนไว้',
   'tip.switch': 'คัดลอก <code>{cmd}</code>',

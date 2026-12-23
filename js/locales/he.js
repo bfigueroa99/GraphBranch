@@ -290,6 +290,7 @@ GB.i18n.define('he', {
 
   /* ---------- branches and commit details ---------- */
   'branch.aria': 'ענף {name}',
+  'branch.foldAria': '{name}, ענפים מקופלים: {n}',
   'branch.ariaDefault': 'ענף {name} (ברירת מחדל)',
   'branch.pinned': 'ענף מוצמד',
   'branch.prAria': 'PR #{num} אל {base}',
@@ -324,6 +325,8 @@ GB.i18n.define('he', {
   'tip.unpin': 'בטל הצמדה של <code>{branch}</code>',
   'tip.hide': 'הסתרת <code>{branch}</code>',
   'tip.solo': 'הצגת <code>{branch}</code> בלבד',
+  'tip.fold': 'קיפול <code>{prefix}</code> ({n})',
+  'tip.unfold': 'פתיחה <code>{prefix}</code> ({n})',
   'tip.copyLink': 'העתקת קישור לקומיט הזה',
   'commit.notInView': 'הקומיט {sha} שבקישור אינו מוצג: הוא לא בין אלה שנטענו, או שמסנן מסתיר אותו.',
   'tip.switch': 'העתקת <code>{cmd}</code>',

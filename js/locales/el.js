@@ -254,6 +254,7 @@ GB.i18n.define('el', {
 
   /* ---------- branches και λεπτομέρειες commit ---------- */
   'branch.aria': 'Branch {name}',
+  'branch.foldAria': '{name}, συμπτυγμένοι κλάδοι: {n}',
   'branch.ariaDefault': 'Branch {name} (προεπιλογή)',
   'branch.pinned': 'Καρφιτσωμένο branch',
   'branch.prAria': 'PR #{num} προς {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('el', {
   'tip.unpin': 'Ξεκαρφίτσωμα του <code>{branch}</code>',
   'tip.hide': 'Απόκρυψη του <code>{branch}</code>',
   'tip.solo': 'Μόνο το <code>{branch}</code>',
+  'tip.fold': 'Σύμπτυξη <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Ανάπτυξη <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Αντιγραφή συνδέσμου σε αυτό το commit',
   'commit.notInView': 'Το commit {sha} του συνδέσμου δεν φαίνεται: δεν είναι ανάμεσα στα φορτωμένα ή το κρύβει ένα φίλτρο.',
   'tip.switch': 'Αντιγραφή <code>{cmd}</code>',

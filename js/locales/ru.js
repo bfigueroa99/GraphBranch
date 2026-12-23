@@ -259,6 +259,7 @@ GB.i18n.define('ru', {
 
   /* ---------- ветки и сведения о коммите ---------- */
   'branch.aria': 'Ветка {name}',
+  'branch.foldAria': '{name}, свёрнутые ветки: {n}',
   'branch.ariaDefault': 'Ветка {name} (по умолчанию)',
   'branch.pinned': 'Закреплённая ветка',
   'branch.prAria': 'PR #{num} в {base}',
@@ -294,6 +295,8 @@ GB.i18n.define('ru', {
   'tip.unpin': 'Открепить <code>{branch}</code>',
   'tip.hide': 'Скрыть <code>{branch}</code>',
   'tip.solo': 'Показать только <code>{branch}</code>',
+  'tip.fold': 'Свернуть <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Развернуть <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Скопировать ссылку на этот коммит',
   'commit.notInView': 'Коммит {sha} из ссылки не виден: его нет среди загруженных или его скрывает фильтр.',
   'tip.switch': 'Копировать <code>{cmd}</code>',

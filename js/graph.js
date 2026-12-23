@@ -201,7 +201,7 @@
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
         ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${branch && ctx.canPin ? pinButtonHTML(branch, !!ctx.pins?.has(branch)) : ''}
-        ${branch && ctx.canHide ? viewButtonsHTML(branch) : ''}
+        ${branch && ctx.canHide ? viewButtonsHTML(branch, ctx) : ''}
         ${branch && ctx.hasMore?.(branch) ? `<button type="button" class="tip-more" data-branch="${U.esc(branch)}">${i18n.html('tip.more', { branch: U.truncate(branch, 28) })}</button><span class="tip-more-note" role="status"></span>` : ''}
       </div>` : ''}`;
   }
@@ -229,10 +229,13 @@
     return `<button type="button" class="tip-pin" data-branch="${U.esc(branch)}" data-on="${on}">${pinLabel(branch, on)}</button>`;
   }
 
-  /** «Ocultar» y «Solo esta» de la ficha de una rama (el grafo muestra menos ramas; ver search.byBranches). */
-  function viewButtonsHTML(branch) {
+  /** «Plegar», «Ocultar» y «Solo esta» de la ficha de una rama (el grafo muestra menos ramas; ver search.byBranches). */
+  function viewButtonsHTML(branch, ctx) {
     const name = U.truncate(branch, 28);
-    return `<button type="button" class="tip-view tip-hide" data-branch="${U.esc(branch)}">${i18n.html('tip.hide', { branch: name })}</button>
+    const fold = ctx.foldOf?.(branch); // las de su prefijo en una sola línea (ítem 290), si hay al menos dos
+    const on = fold && ctx.folds?.has(fold.top); // por prefijo: la fijada o la por defecto que lo comparten también lo dicen
+    return `${fold ? `<button type="button" class="tip-view tip-fold" data-branch="${U.esc(branch)}">${i18n.html(on ? 'tip.unfold' : 'tip.fold', { prefix: U.truncate(fold.prefix, 28), n: U.fmtNum(fold.n) })}</button>
+        ` : ''}<button type="button" class="tip-view tip-hide" data-branch="${U.esc(branch)}">${i18n.html('tip.hide', { branch: name })}</button>
         <button type="button" class="tip-view tip-solo" data-branch="${U.esc(branch)}">${i18n.html('tip.solo', { branch: name })}</button>`;
   }
 
@@ -255,6 +258,18 @@
     if (shown !== h.name) out.push(h.name);
     return out;
   };
+
+  /** Lo que se ve en la línea de un prefijo plegado (`dependabot/… ×80`) y su nombre accesible, que empieza igual. Si no
+      entra (`fits`), se recorta el prefijo y no la cuenta. */
+  const foldName = (fold, fits) => {
+    let p = fold.prefix;
+    const text = () => `${p}… ×${U.fmtNum(fold.n)}`;
+    while (p.length > 1 && !fits(text())) p = p.slice(0, -1);
+    return text();
+  };
+  /** La rama que se ve en lugar de `name`: ella misma o la que representa a su prefijo plegado. */
+  const shownFor = (heads, ctx, name) => heads.get(name) || heads.get([...(ctx?.folds?.values() || [])].find((f) => String(name).startsWith(f.prefix))?.top);
+  const foldAria = (fold, shown) => tr('branch.foldAria', { name: shown, n: U.fmtNum(fold.n) });
 
   /** Abierta con el teclado, la ficha recibe el foco: sus botones quedan a un Tab, y no detrás de
       todas las etiquetas del grafo. Al cerrarse, el foco vuelve a quien la abrió (ver returnFocus). */
@@ -451,11 +466,11 @@
     });
   }
 
-  /** Conecta «Ocultar» y «Solo esta» de un tooltip con la acción de la app: (nombre, 'hide' | 'solo'). */
+  /** Conecta «Plegar», «Ocultar» y «Solo esta» de un tooltip con la acción de la app: (nombre, 'fold' | 'hide' | 'solo'). */
   function wireViewButtons(tip, onBranchView) {
     tip.addEventListener('click', (ev) => {
-      const b = ev.target.closest('.tip-hide, .tip-solo');
-      if (b) onBranchView?.(b.dataset.branch, b.classList.contains('tip-solo') ? 'solo' : 'hide');
+      const b = ev.target.closest('.tip-fold, .tip-hide, .tip-solo');
+      if (b) onBranchView?.(b.dataset.branch, b.classList.contains('tip-solo') ? 'solo' : b.classList.contains('tip-fold') ? 'fold' : 'hide');
     });
   }
 
@@ -583,7 +598,10 @@
         if (!ev.target.closest('.node, .head')) this.unpin();
       });
       wirePinButton(this.tip, (name) => this.opts.onTogglePin?.(name));
-      wireViewButtons(this.tip, (name, how) => this.opts.onBranchView?.(name, how));
+      wireViewButtons(this.tip, (name, how) => {
+        if (how === 'fold') this.unpin(); // la rama puede seguir ahí, con otro rótulo: su ficha ya no dice la verdad
+        this.opts.onBranchView?.(name, how);
+      });
       // la nota de «Cargar más» cambia el tamaño de la ficha: se vuelve a medir para ubicarla
       wireMoreButton(this.tip, async (name) => {
         try {
@@ -865,6 +883,7 @@
 
     exit(el) {
       if (!el) return;
+      if (el === document.activeElement) this.wrap.focus({ preventScroll: true }); // el foco no se va con ella
       el.classList.add('exit');
       el.style.pointerEvents = 'none';
       setTimeout(() => el.remove(), 450);
@@ -1202,24 +1221,25 @@
     /** Etiqueta de rama: se rehace solo si cambió lo que muestra (en cada sondeo llegan las mismas ramas). */
     buildHead(it, h, ctx) {
       const g = it.el;
-      const pr = ctx.prs?.get(h.name);
+      const fold = ctx.folds?.get(h.name); // representa a las de su prefijo: ni PR ni CI, que serían los de una sola
+      const pr = fold ? null : ctx.prs?.get(h.name);
       const pinned = !!ctx.pins?.has(h.name);
       const hl = g.classList.contains('hl') ? ' hl' : '';
       const keep = ['moved', 'enter'].filter((c) => g.classList.contains(c)).map((c) => ' ' + c).join('');
       g.setAttribute('class', `head ${h.color}${h.isDefault ? ' default' : ''}${h.own ? '' : ' pointer-head'}${keep}${hl}`);
-      const ci = ctx.ci?.get(h.name) || '';
-      const key = `${h.name}\n${h.isDefault}\n${pinned}\n${ci}\n${pr ? `${prRef(pr)}:${pr.draft}:${pr.base}` : ''}\n${i18n.locale}`;
+      const ci = (!fold && ctx.ci?.get(h.name)) || '';
+      const key = `${h.name}\n${fold ? fold.n : ''}\n${h.isDefault}\n${pinned}\n${ci}\n${pr ? `${prRef(pr)}:${pr.draft}:${pr.base}` : ''}\n${i18n.locale}`;
       if (it.key === key) return;
       it.key = key;
       g.textContent = '';
       const bg = mk('rect', { class: 'h-bg', x: 0, y: -12, height: 24, rx: 12 }, g);
       mk('circle', { class: 'h-dot', cx: 11, cy: 0, r: 3.5 }, g);
       let x = 20;
-      const name = fitText(h.name, LABEL_FONT, 210);
+      const name = fold ? foldName(fold, (s) => measure(s, LABEL_FONT) <= 210) : fitText(h.name, LABEL_FONT, 210);
       const t = mk('text', { class: 'h-name', x, y: 0, dy: '0.35em' }, g);
       t.textContent = name;
       x += measure(name, LABEL_FONT) + 8;
-      const aria = headAria(h, name, pr);
+      const aria = fold ? [foldAria(fold, name)] : headAria(h, name, pr);
       if (pinned) {
         const pg = mk('g', { class: 'h-pin', transform: `translate(${x + 4},0)` }, g);
         mk('path', { d: 'M0,-4L4,0L0,4L-4,0Z' }, pg);
@@ -1250,7 +1270,8 @@
       const g = it.el;
       const hl = g.classList.contains('hl') ? ' hl' : '';
       g.setAttribute('class', `legend-item ${r.color}${r.ghost ? ' ghost-row' : ''}${hl}`);
-      const name = r.ghost ? tr('legend.merged') : r.name;
+      const fold = !r.ghost && this.ctx?.folds?.get(r.name);
+      const name = r.ghost ? tr('legend.merged') : fold ? foldName(fold, (s) => measure(s, SMALL_FONT) <= this.legendW - 26) : r.name;
       const key = `${name}\n${r.ghost}\n${this.legendW}`;
       if (it.key === key) return;
       it.key = key;
@@ -1262,13 +1283,13 @@
       } else {
         g.setAttribute('tabindex', '0');
         g.setAttribute('role', 'button');
-        g.setAttribute('aria-label', tr('branch.aria', { name: r.name }));
+        g.setAttribute('aria-label', fold ? foldAria(fold, name) : tr('branch.aria', { name: r.name }));
       }
       mk('rect', { class: 'l-bg', x: 0, y: -12, height: 24, rx: 12, width: this.legendW }, g);
       mk('circle', { class: 'l-dot', cx: 10, cy: 0, r: 3.5 }, g);
       const t = mk('text', { class: 'l-name', x: 19, y: 0, dy: '0.35em' }, g);
       t.textContent = fitText(name, SMALL_FONT, this.legendW - 26);
-      if (!r.ghost) mk('title', null, g).textContent = r.name;
+      if (!r.ghost) mk('title', null, g).textContent = fold ? foldAria(fold, name) : r.name;
     }
 
     /** Cambio de idioma: etiquetas accesibles, días del eje y rótulos de las ramas. */
@@ -1675,7 +1696,7 @@
     }
 
     focusBranch(name) {
-      const h = this.heads.get(name);
+      const h = shownFor(this.heads, this.ctx, name);
       if (!h) return false;
       this.focusSha(h.data.sha);
       this.mark(h, 'moved', 1800);
@@ -2390,5 +2411,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, fillAhead, fillRules, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, fillAhead, fillRules, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

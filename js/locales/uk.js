@@ -259,6 +259,7 @@ GB.i18n.define('uk', {
 
   /* ---------- гілки та подробиці коміта ---------- */
   'branch.aria': 'Гілка {name}',
+  'branch.foldAria': '{name}, згорнуті гілки: {n}',
   'branch.ariaDefault': 'Гілка {name} (за замовчуванням)',
   'branch.pinned': 'Закріплена гілка',
   'branch.prAria': 'PR #{num} до {base}',
@@ -294,6 +295,8 @@ GB.i18n.define('uk', {
   'tip.unpin': 'Відкріпити <code>{branch}</code>',
   'tip.hide': 'Приховати <code>{branch}</code>',
   'tip.solo': 'Показати лише <code>{branch}</code>',
+  'tip.fold': 'Згорнути <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Розгорнути <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Скопіювати посилання на цей коміт',
   'commit.notInView': 'Коміт {sha} з посилання не видно: його немає серед завантажених або його приховує фільтр.',
   'tip.switch': 'Копіювати <code>{cmd}</code>',

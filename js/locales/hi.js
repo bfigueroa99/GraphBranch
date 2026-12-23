@@ -254,6 +254,7 @@ GB.i18n.define('hi', {
 
   /* ---------- ब्रांच और कमिट का विवरण ---------- */
   'branch.aria': 'ब्रांच {name}',
+  'branch.foldAria': '{name}, समेटी गई शाखाएँ: {n}',
   'branch.ariaDefault': 'ब्रांच {name} (डिफ़ॉल्ट)',
   'branch.pinned': 'पिन की गई ब्रांच',
   'branch.prAria': '{base} के लिए PR #{num}',
@@ -284,6 +285,8 @@ GB.i18n.define('hi', {
   'tip.unpin': 'अनपिन करें: <code>{branch}</code>',
   'tip.hide': '<code>{branch}</code> छिपाएँ',
   'tip.solo': 'केवल <code>{branch}</code> दिखाएँ',
+  'tip.fold': '<code>{prefix}</code> समेटें ({n})',
+  'tip.unfold': '<code>{prefix}</code> खोलें ({n})',
   'tip.copyLink': 'इस कमिट का लिंक कॉपी करें',
   'commit.notInView': 'लिंक का कमिट {sha} दिख नहीं रहा: वह लोड किए गए कमिट में नहीं है, या कोई फ़िल्टर उसे छिपा रहा है।',
   'tip.switch': '<code>{cmd}</code> कॉपी करें',

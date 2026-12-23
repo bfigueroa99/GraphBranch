@@ -254,6 +254,7 @@ GB.i18n.define('fil', {
 
   /* ---------- branches and commit details ---------- */
   'branch.aria': 'Branch {name}',
+  'branch.foldAria': '{name}, mga nakatiklop na branch: {n}',
   'branch.ariaDefault': 'Branch {name} (default)',
   'branch.pinned': 'Naka-pin na branch',
   'branch.prAria': 'PR #{num} papunta sa {base}',
@@ -284,6 +285,8 @@ GB.i18n.define('fil', {
   'tip.unpin': 'I-unpin ang <code>{branch}</code>',
   'tip.hide': 'Itago ang <code>{branch}</code>',
   'tip.solo': 'Ipakita lang ang <code>{branch}</code>',
+  'tip.fold': 'Itiklop ang <code>{prefix}</code> ({n})',
+  'tip.unfold': 'Ibuka ang <code>{prefix}</code> ({n})',
   'tip.copyLink': 'Kopyahin ang link sa commit na ito',
   'commit.notInView': 'Hindi makita ang commit na {sha} mula sa link: wala ito sa mga na-load, o itinatago ito ng filter.',
   'tip.switch': 'Kopyahin ang <code>{cmd}</code>',

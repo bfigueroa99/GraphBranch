@@ -254,6 +254,7 @@ GB.i18n.define('zh-Hans', {
 
   /* ---------- 分支与提交详情 ---------- */
   'branch.aria': '分支 {name}',
+  'branch.foldAria': '{name}，已折叠的分支：{n}',
   'branch.ariaDefault': '分支 {name}（默认）',
   'branch.pinned': '已固定的分支',
   'branch.prAria': '指向 {base} 的 PR #{num}',
@@ -284,6 +285,8 @@ GB.i18n.define('zh-Hans', {
   'tip.unpin': '取消固定 <code>{branch}</code>',
   'tip.hide': '隐藏 <code>{branch}</code>',
   'tip.solo': '只显示 <code>{branch}</code>',
+  'tip.fold': '折叠 <code>{prefix}</code> ({n})',
+  'tip.unfold': '展开 <code>{prefix}</code> ({n})',
   'tip.copyLink': '复制此提交的链接',
   'commit.notInView': '看不到链接中的提交 {sha}：它不在已加载的提交中，或被筛选器隐藏。',
   'tip.switch': '复制 <code>{cmd}</code>',

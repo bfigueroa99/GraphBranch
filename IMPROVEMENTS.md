@@ -591,5 +591,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: 0 CRITICAL, 1 HIGH (quien firma con su correo como nombre lo mostraba), 1 MEDIUM (Dependabot, Renovate y GitHub Actions sin «[bot]» salían como personas) y 3 LOW (contar dos veces en un commit, mencionar una cuenta de GitHub desde otro servicio; que una persona llamada Claude o Jules no salga queda dicho en Límites) · verificación=—
 - Reclamo: loop/430, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1254 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 431, mantenimiento · Rendimiento: pendiente 5 (Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 …)

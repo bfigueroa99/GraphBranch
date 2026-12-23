@@ -590,5 +590,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=`REQUEST CHANGES`, corregido: GitLab solo da los 5 lenguajes que más pesan, y repartirlos a 100 % los inflaba (en graphviz, C salía 78 % en vez de 70 %). Lo que falta va como «Otros». · verificación=—
 - Reclamo: loop/420, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1245 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 421, expansión: ítem 298 (Accesos directos en el ícono de la app instalada, Plataformas)

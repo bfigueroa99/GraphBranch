@@ -6624,3 +6624,22 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1194 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas; intermitente, en verde al repetir su sección: «el interruptor de columnas también pone «SHA · autor · fecha» bajo el…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 399, mantenimiento · Deuda: pendiente 1 (Pasos ajenos del smoke que fallan una vez y pasan al repetir su sección, casi s…)
+
+### 2026-12-23 · Iteración 399 · Mantenimiento · Deuda
+
+- **Arreglo: al llegar a una galaxia, el lector de pantalla la lee una sola vez** (pendiente 2). La edad del último commit cambiaba con el reloj («hace 5 s», «hace 6 s») y el lector repetía el rótulo entero. Era lo que hacía fallar a ratos su paso del smoke.
+- **Arreglo: los PRs pospuestos ya vencidos se borran al leerlos** (pendiente 7).
+- **Causa encontrada de «filtro por ruta…» del smoke** (pendiente 1): fallaba siempre junto con «salud del repo…», que al cortarse a mitad dejaba marcada su comparación de ramas, y esas marcas atenúan los demás commits. Ahora el paso las quita primero y corre con la demo en pausa. El pendiente queda con los dos pasos que siguen vistos.
+- El paso de las columnas (pendiente 2) no volvió a fallar desde la iteración 258, ni en 20 repeticiones con la CPU frenada 6 veces: se cierra sin cambio.
+- **Hallazgos:** 1, la lectura repetida, arreglado. Benjamin contestó #451: el loop sigue mejorando lo que ya existe, sin un frente nuevo; sale de «Para Benjamin».
+- **Pruebas que fallan sin el arreglo:** el paso del smoke de la llegada a una galaxia, con el reloj adelantado, y el del Launchpad con un PR pospuesto y vencido.
+- README: sin cambios de función.
+- QA: las secciones de las galaxias y de la cola de fusión; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "flaky test hardening" → descartadas: bfigueroa99/skillsf99@testing-strategy (planes de prueba) y bfigueroa99/skillsf99@e2e-testing (patrones generales de Playwright)
+- Guías: ninguna: se midió repitiendo las secciones que fallaban.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 2 LOW (la edad del rótulo al cambiar de idioma y al llegar otro commit), arreglados · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/399, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1194 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 400, expansión: ítem 286 (Avisos a ntfy, Salidas)

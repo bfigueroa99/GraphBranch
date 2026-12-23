@@ -490,29 +490,15 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 10. [Rendimiento] Abrir la salud de un repo de GitHub hace unas 15 consultas, y sin token hay 60 por hora: tres o cuatro repos la
     gastan. Las secciones que casi nadie mira podrían pedirse al llegar a ellas (`IntersectionObserver`). Leído en el código
     (iteración 403), sin contarlas con la API de verdad. Reproducción: las líneas `asked.sync…` de `js/app.js`.
+11. [Errores] Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama nítidas quedan una encima de la otra
+    más o menos una de cada dos veces. Reproducción: `node tools/audit.mjs --escenario celular-320-3d`, tres o cuatro veces.
+12. [Errores] La salud dice «Nada que mostrar» en «Entrega (DORA)» cuando la consulta de los despliegues falló (un 5xx o un token
+    sin permiso): `syncMarks` de `js/sources/github.js` se queda callado, como hacía la de los forks. Reproducción: un 500 en
+    `/deployments` con la API simulada.
 
 ## Bitácora
 
 Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las lleva `node tools/loop.mjs --rotar`); el loop lee las dos.
-
-### 2026-12-23 · Iteración 399 · Mantenimiento · Deuda
-
-- **Arreglo: al llegar a una galaxia, el lector de pantalla la lee una sola vez** (pendiente 2). La edad del último commit cambiaba con el reloj («hace 5 s», «hace 6 s») y el lector repetía el rótulo entero. Era lo que hacía fallar a ratos su paso del smoke.
-- **Arreglo: los PRs pospuestos ya vencidos se borran al leerlos** (pendiente 7).
-- **Causa encontrada de «filtro por ruta…» del smoke** (pendiente 1): fallaba siempre junto con «salud del repo…», que al cortarse a mitad dejaba marcada su comparación de ramas, y esas marcas atenúan los demás commits. Ahora el paso las quita primero y corre con la demo en pausa. El pendiente queda con los dos pasos que siguen vistos.
-- El paso de las columnas (pendiente 2) no volvió a fallar desde la iteración 258, ni en 20 repeticiones con la CPU frenada 6 veces: se cierra sin cambio.
-- **Hallazgos:** 1, la lectura repetida, arreglado. Benjamin contestó #451: el loop sigue mejorando lo que ya existe, sin un frente nuevo; sale de «Para Benjamin».
-- **Pruebas que fallan sin el arreglo:** el paso del smoke de la llegada a una galaxia, con el reloj adelantado, y el del Launchpad con un PR pospuesto y vencido.
-- README: sin cambios de función.
-- QA: las secciones de las galaxias y de la cola de fusión; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
-- Skills: "flaky test hardening" → descartadas: bfigueroa99/skillsf99@testing-strategy (planes de prueba) y bfigueroa99/skillsf99@e2e-testing (patrones generales de Playwright)
-- Guías: ninguna: se midió repitiendo las secciones que fallaban.
-- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 0 MEDIUM y 2 LOW (la edad del rótulo al cambiar de idioma y al llegar otro commit), arreglados · verificación=—
-- Sentry: sin acceso
-- Reclamo: loop/399, sin colisión
-- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: 1194 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
-- **Siguiente:** iteración 400, expansión: ítem 286 (Avisos a ntfy, Salidas)
 
 ### 2026-12-23 · Iteración 400 · Expansión · Salidas
 
@@ -615,3 +601,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1207 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 407, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 407 · Mantenimiento · QA
+
+- **Abrir la salud de una carpeta local mandaba su nombre a GitHub:** pedía los forks y las líneas por semana a `api.github.com`, con el nombre de la carpeta en la ruta. Ahora esa fuente no puede usar la red, y las dos consultas se hacen solo en GitHub. Lo vio el revisor.
+- **Una consulta de forks que falla ya no pasa por «0 forks»:** con un 5xx, sin red o con una respuesta rara, la sección lo dice y vuelve a preguntar al abrir el panel otra vez. En GitLab, Bitbucket y los demás, que no dan esa lista, la sección ya no sale vacía.
+- **Pruebas que fallan sin el arreglo:** `node --test tools/local.test.mjs tools/github.test.mjs` y un paso del smoke.
+- **Hallazgos:** 4: los dos de arriba, arreglados, y 2 pendientes nuevos.
+- QA: la auditoría completa (1 hallazgo, el de las etiquetas), las secciones nuevas de la salud con cuota agotada, 5xx, sin red, listas rotas, nombres de 300 letras y de derecha a izquierda, en español y árabe a 320 y 1280, y la barra del grafo 2D en cuatro idiomas y cuatro anchos. El smoke entero corrió una vez en la puerta, no las tres del protocolo; el movimiento reducido y las 1.000 ramas no se miraron a mano. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "exploratory testing edge cases web app" → descartada: bfigueroa99/skillsf99@testing-strategy (diseña planes de prueba; el protocolo de QA ya lo da)
+- Guías: ninguna: se siguió el protocolo de QA de `MANTENIMIENTO.md`.
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes, junto con la 408: 1 HIGH (la carpeta local y las demás fuentes), arreglado, y 1 LOW (mientras la primera consulta va en camino la sección sigue diciendo 0) · verificación=—
+- Sentry: sin acceso
+- Reclamo: loop/407, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 408, expansión: ítem 302 (Borrar las ramas ya fusionadas, Análisis)

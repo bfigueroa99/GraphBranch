@@ -7921,3 +7921,18 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1367 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 485, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 485 · Expansión · Datos
+
+- **Capacidad nueva: por delante y por detrás en Codeberg, Bitbucket y Azure DevOps** (ítem 344 de la hoja de ruta). También en un Forgejo y un Bitbucket propios. En Azure DevOps los cuenta el servidor en una consulta; en los demás son dos.
+- **Pruebas que fallan sin la capacidad:** una en la prueba de cada fuente (cuatro) y el smoke de Azure DevOps.
+- README: la función.
+- QA: con las APIs simuladas. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "rate limited api" → descartada: bfigueroa99/skillsf99@api-design (es para diseñar una API propia)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `latency-critical-systems` (los viajes van contados en el README, y se piden al abrir la ficha y no en cada ciclo); se saltó `accessibility-engineering` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: en Azure DevOps si la rama se movía entre medio se guardaba la cifra de otra punta, arreglado · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 344, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/485, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1371 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 486, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)

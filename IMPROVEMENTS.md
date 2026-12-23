@@ -587,5 +587,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 CRITICAL, 1 HIGH (dentro de otra app el enlace no hacía nada; ya no sale) y 3 LOW; queda que el aviso del costo va en el texto de ayuda del enlace · verificación=—
 - Reclamo: loop/438, sin colisión
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
-- Validado: pendiente
+- Validado: 1271 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 439, mantenimiento · Errores: pendiente 5 (Etiquetas del 3D que se pisan a 320 px: con la demo, dos etiquetas de rama níti…)

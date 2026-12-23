@@ -8741,6 +8741,50 @@ if (seccion('Hitos de GitHub en la salud'))
   await page.context().close();
 }
 
+if (seccion('Ramas ya fusionadas en la salud'))
+{
+  // ítem 302: las ramas que ya entraron en la rama por defecto y el comando que las borra, sin borrar nada desde la app
+  const gh = fakeGitHub();
+  const r = gh.repo('o/z');
+  const sha = (c) => c.repeat(40);
+  const tip = r.branches.get('main');
+  const add = (id, message, ...parents) => r.commits.set(id, { sha: id, parents: parents.map((x) => ({ sha: x })), commit: { message, author: { name: 'Ana', date: new Date().toISOString() }, committer: { date: new Date().toISOString() } }, html_url: `https://github.com/o/z/commit/${id}`, author: null });
+  add(sha('a'), 'la función', tip);
+  add(sha('c'), "Merge branch 'feature/login'", tip, sha('a'));
+  add(sha('e'), 'a medias', sha('c'));
+  for (const [name, at] of [['main', sha('c')], ['feature/login', sha('a')], ["raro';id;'", sha('a')], ['en-curso', sha('e')], ['develop', sha('a')]]) r.branches.set(name, at);
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', (x) => gh.handle(x));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => void (window.__copiado = x) } }));
+  await step(page, 'la salud dice qué ramas ya entraron en main y copia el comando que las borra, sin escribir en el repo', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/z&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-merged .hl-row', { timeout: T(10000) }).catch(() => {
+      throw new Error('la salud no muestra las ramas ya fusionadas');
+    });
+    const filas = await page.$$eval('#hl-merged .hl-main', (els) => els.map((e) => e.textContent));
+    if (filas.join(' | ') !== "feature/login | raro';id;'") throw new Error(`las ramas fusionadas son «${filas.join(' | ')}»`);
+    const texto = (await page.$eval('#hl-merged', (e) => e.innerText)).replace(/[\u2068\u2069]/g, '');
+    if (!/^Ramas ya fusionadas en main que siguen en el remoto/.test(texto) || !/Fuera del comando, por su nombre o porque no caben: 1$/.test(texto.trim())) throw new Error(`la sección dice «${texto}»`);
+    await page.click('#cleanup-copy');
+    await page.waitForFunction(() => document.querySelector('#cleanup-out').textContent === 'Copiado.', null, { timeout: T(3000) });
+    const cmd = await page.evaluate(() => window.__copiado);
+    if (cmd !== `git push origin --force-with-lease=refs/heads/feature/login:${sha('a')} :refs/heads/feature/login`) throw new Error(`se copió «${cmd}»`);
+    if (gh.writes.length) throw new Error(`se escribió en el repo: ${gh.writes.join(', ')}`);
+  });
+  await step(page, 'a 320 px y en árabe, el comando no desborda el panel y se lee de izquierda a derecha', async () => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}/index.html?lang=ar&repo=o/z&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #cleanup-md', { timeout: T(10000) });
+    const m = await page.evaluate(() => ({ sw: document.querySelector('#health .tr-wrap').scrollWidth, cw: document.querySelector('#health .tr-wrap').clientWidth, dir: getComputedStyle(document.querySelector('#cleanup-md')).direction }));
+    if (m.sw > m.cw) throw new Error(`el comando desborda el panel: ${m.sw} > ${m.cw}`);
+    if (m.dir !== 'ltr') throw new Error('el comando va de derecha a izquierda');
+  });
+  await page.context().close();
+}
+
 if (seccion('Discusiones sin respuesta en la salud'))
 {
   // ítem 238: con token, al abrir la salud, una consulta GraphQL de las discusiones sin respuesta y las 5 más viejas

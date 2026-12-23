@@ -533,6 +533,73 @@
       .map(([number]) => number);
   }
 
+  /* Ramas que viven aunque se fusionen una y otra vez: nadie las borra después de un merge. */
+  const LONG_LIVED = new RegExp(
+'^(main|master|trunk|mainline|dev|devel|develop|development|integration|staging|stage|qa|uat|acceptance|homolog|pre-?prod|pre-?production|prod|production)([-_/].*)?$' +
+      '|^(next|edge|test|testing|preview|sandbox|demo|live|stable|latest|beta|alpha|canary|nightly|gh-pages|pages|docs|website)$' +
+      '|^v?\\d+([.-](\\d+|x))*([-_.](dev|lts|stable|maint|x))?$|^(rel|releases?|stable|support|maint|maintenance|lts|env|deploy|branch|gh-readonly-queue)([-_/].*)?$|[-_/](stable|lts)$',
+    'i',
+  );
+  const CLEAN_MAX = 20; // ramas a la vista y por comando: se revisan antes de borrarlas
+  const CLEAN_CHARS = 7000; // la línea de cmd.exe admite 8191
+  /** Lo que puede ir sin comillas igual en bash, PowerShell y cmd, y que se lee como lo que es: solo ASCII, sin signos que una
+      terminal interprete ni letras que parezcan otra cosa o cambien el orden. */
+  const PLAIN_REF = /^[A-Za-z0-9._/@#+=-]+$/;
+
+  /** Las ramas que ya están enteras en la rama por defecto y siguen en el remoto (ítem 302), con lo ya cargado: su punta es la
+      que trajo un merge que está en la historia de la rama por defecto. Quedan fuera las protegidas que la fuente marque, las de
+      vida larga (por su nombre, o porque ya se fusionaron antes) y las que son origen o destino de un PR abierto, o destino de
+      uno ya fusionado. `command` borra del remoto las que se listan, y cada una solo si sigue en el commit que se vio
+      (`--force-with-lease`); `left` son las que no van en él. null si la rama por defecto no está cargada, o si no hay un remoto
+      de verdad: una carpeta local, la demo, la práctica (un ensayo lleva los nombres y los commits de un repo real) y Gerrit. */
+  function mergedBranches(data, acts = [], now = Date.now()) {
+    const repo = data.repo || {};
+    const def = repo.defaultBranch;
+    const tip = data.branches?.get(def)?.sha;
+    if (repo.local || repo.demo || repo.practice || repo.rehearsal || repo.host === 'gerrit' || !tip || !data.commits.has(tip)) return null;
+    const inside = new Set();
+    const merged = new Set(); // lo que trajo cada merge: sus padres, menos el primero
+    for (const stack = [tip]; stack.length; ) {
+      const s = stack.pop();
+      if (inside.has(s) || !data.commits.has(s)) continue;
+      inside.add(s);
+      const parents = data.commits.get(s).parents || [];
+      for (const p of parents.slice(1)) merged.add(p);
+      stack.push(...parents);
+    }
+    const line = new Set();
+    for (let s = tip; s && inside.has(s) && !line.has(s); s = data.commits.get(s).parents?.[0]) line.add(s);
+    /** Si alguno de los commits de su línea, antes de salir de la rama por defecto, ya había entrado con otro merge. */
+    const again = (sha) => {
+      for (let s = data.commits.get(sha).parents?.[0], n = 0; s && inside.has(s) && !line.has(s) && n < 2000; s = data.commits.get(s).parents?.[0], n++) if (merged.has(s)) return true;
+      return false;
+    };
+    const used = new Set();
+    for (const p of data.pulls?.values() || []) {
+      if (p.base) used.add(p.base);
+      if (p.sameRepo && p.head) used.add(p.head);
+    }
+    for (const a of acts) if (a.kind === 'pr-merge' && a.branch) used.add(a.branch);
+    const list = [];
+    for (const b of data.branches.values()) {
+      if (b.isDefault || b.name === def || b.protected || b.remote || used.has(b.name) || LONG_LIVED.test(b.name)) continue;
+      if (!inside.has(b.sha) || line.has(b.sha) || !merged.has(b.sha) || again(b.sha)) continue;
+      list.push({ name: b.name, sha: b.sha, idle: Math.max(0, now - at(data.commits.get(b.sha).date)) });
+    }
+    list.sort((a, b) => b.idle - a.idle);
+    const rows = list.slice(0, CLEAN_MAX);
+    const go = [];
+    let size = 0;
+    for (const r of rows) {
+      if (!PLAIN_REF.test(r.name) || !/^([0-9a-f]{40}|[0-9a-f]{64})$/i.test(r.sha)) continue;
+      size += r.name.length * 2 + r.sha.length + 46;
+      if (size > CLEAN_CHARS) break;
+      go.push(r);
+    }
+    const command = go.length ? ['git push origin', ...go.map((r) => `--force-with-lease=refs/heads/${r.name}:${r.sha}`), ...go.map((r) => `:refs/heads/${r.name}`)].join(' ') : '';
+    return { branch: def, total: list.length, rows, command, left: list.length - go.length };
+  }
+
   /** El tiempo de ciclo de los PRs fusionados en las últimas CYCLE_DAYS, partido en tres etapas como lo hace Swarmia: de
       abierto a la primera revisión, de ahí a la aprobación (la última antes de fusionar) y de la aprobación a la fusión,
       cada una con su mediana y cuántos PRs la midieron. Sale de la actividad ya cargada: el merge (con su número y su
@@ -788,6 +855,7 @@
       deploys: { total: deploys.length, rows: deploys.slice(0, ROWS) },
       forks: { total: forks.length, rows: forks.slice(0, ROWS), failed: !!data.forksFailed && !forks.length }, // failed: la consulta falló y no hay una lista anterior
       stale: { total: stale.length, rows: stale.slice(0, ROWS) },
+      mergedBranches: mergedBranches(data, acts, now), // las que ya entraron en la rama por defecto y se pueden borrar
       prs: { total: prs.length, rows: prs.slice(0, ROWS) },
       prStates,
       prSizes, // PRs abiertos por tamaño: null si ninguno trae el suyo
@@ -906,5 +974,5 @@
     return !(q && typeof q.has === 'function' && q.has('forks') && /^(0|false|no|off)$/i.test(String(q.get('forks')).trim()));
   }
 
-  GB.health = { compute, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS, SIZE_SMALL, SIZE_LARGE };
+  GB.health = { compute, mergedBranches, hotspots, commitTypes, commitHours, clashes, clashCandidates, compare, conflictsParam, healthParam, forksParam, splitFiles, earlyMerges, signatures, STALE_DAYS, CYCLE_DAYS, SIGN_DAYS, SIZE_SMALL, SIZE_LARGE };
 })(window.GB);

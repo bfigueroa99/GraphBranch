@@ -1161,6 +1161,34 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Los PR abiertos como lista para una reunión | Salidas | 2×1/1 | 2,0 | CSV (RFC 4180) | ítem 336 |
 | Clonar un repo enorme sin esperar | Salidas | 2×1/1 | 2,0 | Clon parcial de git | ítem 337 |
 | De qué depende el proyecto | Datos | 2×2/2 | 2,0 | SBOM de GitHub | ítem 338 |
+| Quién tocó un archivo, en una carpeta local | Datos | 1×2/1 | 2,0 | (ítem 130) | ítem 339 |
+| Quién tocó un archivo, en GitLab | Datos | 1×2/1 | 2,0 | (ítem 130) | ítem 340 |
+| Quién tocó un archivo, en Bitbucket | Datos | 1×2/1 | 2,0 | (ítem 130) | ítem 341 |
+| Quién tocó un archivo, en Azure DevOps | Datos | 1×1/1 | 1,0 | (ítem 130) | ítem 342 |
+| Por delante y por detrás, en GitLab | Datos | 1×2/1 | 2,0 | (ítem 260) | ítem 343 |
+| Por delante y por detrás, en Codeberg, Bitbucket y Azure DevOps | Datos | 1×2/1 | 2,0 | (ítem 260) | ítem 344 |
+| Los lenguajes y las descargas, en Codeberg | Análisis | 1×2/1 | 2,0 | (ítem 271) | ítem 345 |
+| Los hitos abiertos, en Codeberg | Análisis | 1×2/1 | 2,0 | (ítem 236) | ítem 346 |
+| Los issues para empezar, en Codeberg | Público | 1×2/1 | 2,0 | (ítem 272) | ítem 347 |
+| Los tags de un proyecto de GitLab | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 348 |
+| Los tags de un repo de Codeberg | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 349 |
+| Los tags de un repo de Bitbucket | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 350 |
+| Los tags de una carpeta local | Datos | 1×2/1 | 2,0 | (ítem 17) | ítem 351 |
+| Quién sostuvo el proyecto, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 313) | ítem 352 |
+| El calendario del año, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 310) | ítem 353 |
+| Las líneas por semana, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 206) | ítem 354 |
+| Los lenguajes, en una carpeta local | Análisis | 1×2/1 | 2,0 | (ítem 271) | ítem 355 |
+| Avisos a Gotify | Salidas | 1×2/1 | 2,0 | (ítem 286) | ítem 356 |
+| Avisos a Zulip | Salidas | 1×2/1 | 2,0 | (ítem 251) | ítem 357 |
+| El grafo en Graphviz | Salidas | 1×2/1 | 2,0 | (ítem 228) | ítem 358 |
+| Cuántas personas suman la mitad de los commits | Análisis | 1×2/1 | 2,0 | (ítem 313) | ítem 359 |
+| Cuántos commits revierten a otro | Análisis | 1×2/1 | 2,0 | (ítem 256) | ítem 360 |
+| Lo guardado con git stash | Análisis | 1×2/1 | 2,0 | (ítem 10) | ítem 361 |
+| Las otras carpetas de trabajo | Análisis | 1×2/1 | 2,0 | (ítem 10) | ítem 362 |
+| Las ramas con commits sin publicar | Análisis | 2×2/1 | 4,0 | (ítem 366) | ítem 363 |
+| La insignia para el README | Público | 2×1/1 | 2,0 | (ítem 311) | ítem 364 |
+| Por delante y por detrás, en una carpeta local | Datos | 1×2/1 | 2,0 | (ítem 260) | ítem 365 |
+| La rama remota que sigue cada rama local | Datos | 2×2/1 | 4,0 | (ítem 365) | ítem 366 |
 
 ## Públicos
 

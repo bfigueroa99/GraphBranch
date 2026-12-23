@@ -138,3 +138,21 @@ test('el 3D estrena sus programas de shaders de a pocos antes del primer cuadro,
   assert.equal(dibujos.length, antes);
   assert.equal(g3.warmed.size, 0, 'la clave no cuenta como estrenada');
 });
+
+test('las listas de archivos de las galaxias se sueltan por cuántos archivos traen, no solo por cuántas son', () => {
+  const s = src('galaxy.js');
+  const ini = s.indexOf('  const CACHE_KEYS');
+  const trim = new Function(`${s.slice(ini, s.indexOf('\n  }\n', ini) + 4)}\nreturn trimFiles;`)();
+  const lista = (n) => ({ state: 'ok', data: { files: Array(n) } });
+  // un repo de 60 000 archivos con un push cada tanto: sin el tope quedarían los cinco árboles enteros
+  const cache = new Map([['main@1', lista(60000)], ['x@1', { state: 'loading' }], ['main@2', lista(60000)], ['f@1', lista(3)], ['main@3', lista(60000)], ['main@4', lista(60000)]]);
+  trim(cache, 'main@4');
+  assert.deepEqual([...cache.keys()], ['x@1', 'f@1', 'main@3', 'main@4']);
+  const solo = new Map([['main@1', lista(900000)]]);
+  trim(solo, 'main@1');
+  assert.equal(solo.size, 1, 'la que se mira no se suelta aunque sola pase del tope');
+  const muchas = new Map(Array.from({ length: 305 }, (_, i) => [`r${i}`, lista(1)]));
+  trim(muchas, 'r0');
+  assert.equal(muchas.size, 300);
+  assert.ok(muchas.has('r0') && !muchas.has('r5') && muchas.has('r6'));
+});

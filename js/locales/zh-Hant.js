@@ -634,6 +634,8 @@ GB.i18n.define('zh-Hant', {
   'health.panelError': '無法取得這些資料。下次開啟此面板時會再試一次。',
   'health.starters': '適合新手貢獻的 issue',
   'health.startersAll': '在 GitHub 上查看全部',
+  'health.downloads': '最近發行版本的下載量',
+  'health.downloadsRow': '下載：{n} · 檔案：{files}',
   'health.fileLicense': '授權條款',
   'health.fileContributing': '貢獻指南',
   'health.fileConduct': '行為準則',

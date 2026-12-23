@@ -634,6 +634,8 @@ GB.i18n.define('hu', {
   'health.panelError': 'Ezeket az adatokat nem sikerült lekérni. A panel következő megnyitásakor újra próbálkozik.',
   'health.starters': 'Issue-k az első közreműködéshez',
   'health.startersAll': 'Mind megtekintése a GitHubon',
+  'health.downloads': 'A legutóbbi kiadások letöltései',
+  'health.downloadsRow': 'letöltések: {n} · fájlok: {files}',
   'health.fileLicense': 'licenc',
   'health.fileContributing': 'közreműködési útmutató',
   'health.fileConduct': 'magatartási kódex',

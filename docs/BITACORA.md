@@ -6457,3 +6457,17 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
 - Validado: 1184 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 388, expansión: ítem 275 (Imprimir la salud del repo, Salidas)
+
+### 2026-12-23 · Iteración 388 · Expansión · Salidas
+
+- **Capacidad nueva: imprimir la salud del repo** (ítem 275 de la hoja de ruta). Con la salud abierta, imprimir la página (o guardarla en PDF) saca solo ese panel, entero, en claro, sin botones y sin cortar las listas, con el repo y la fecha arriba.
+- **Pruebas que fallan sin la capacidad:** el paso del smoke con el medio `print` emulado, que mide el panel y saca un PDF de más de una página.
+- README: Salud del repo, Pruebas y Límites.
+- QA: el PDF de la demo, mirado; auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "print stylesheet pdf" → descartadas: bfigueroa99/skillsf99@pdf (crea y edita archivos PDF, no la hoja de impresión de una página) y bfigueroa99/skillsf99@inherit-legacy-style (estilo de código heredado)
+- Guías: ninguna: una hoja de estilo para imprimir.
+- OMC: plan=— · revisión=sí, junto con la del ítem 276, de un revisor en subagente en los dos ejes: 0 CRITICAL, 0 HIGH, 1 MEDIUM y 7 LOW (7 arreglados, 1 dicho en Límites) · verificación=—
+- Reclamo: loop/388, sin colisión
+- Issues: sin pedidos (#381, #438 y #451 esperan a Benjamin)
+- Validado: 1184 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 389, expansión: ítem 276 (Práctica: `rebase --onto`, Público)

@@ -634,6 +634,8 @@ GB.i18n.define('zh-Hans', {
   'health.panelError': '无法获取这些数据。下次打开此面板时会重试。',
   'health.starters': '适合新手贡献的 issue',
   'health.startersAll': '在 GitHub 上查看全部',
+  'health.downloads': '最近发布版本的下载量',
+  'health.downloadsRow': '下载：{n} · 文件：{files}',
   'health.fileLicense': '许可证',
   'health.fileContributing': '贡献指南',
   'health.fileConduct': '行为准则',

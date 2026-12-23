@@ -134,6 +134,15 @@
     return { state: 'ok', rows, total: d.list.length, more: d.more, url };
   }
 
+  /** Las descargas de los últimos releases (`data.downloads`, ítem 281): null sin consulta o sin releases con archivos;
+      `{ state: 'error' }` con un fallo; y si no, cada release con las suyas y su enlace (en la demo no hay), y la suma. */
+  function downloadsView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length) return null;
+    return { state: 'ok', total: d.list.reduce((sum, r) => sum + r.downloads, 0), rows: d.list.map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })) };
+  }
+
   /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);
       `{ state: 'error' }` con un fallo; y si no, el porcentaje de GitHub, los archivos recomendados que encontró, los que no, y
       la página donde GitHub los explica (null en la demo). */
@@ -767,6 +776,7 @@
       ciTimes: ciTimesView(data.ciTimes), // cuánto tarda el CI de la rama por defecto, por workflow: null sin consulta o sin corridas
       milestones: milestonesView(data.milestones, data.repo?.url, now), // los hitos abiertos: null sin consulta o sin hitos; un fallo, o hasta 10 con su avance y su fecha
       languages: languagesView(data.languages), // de qué está hecho el repo: null sin consulta o sin código; un fallo, o cada lenguaje con su parte
+      downloads: downloadsView(data.downloads, data.repo?.url), // descargas de los últimos releases: null sin consulta o sin releases con archivos
       starters: startersView(data.starters, data.repo?.url), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas

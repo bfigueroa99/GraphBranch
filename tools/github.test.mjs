@@ -2351,6 +2351,45 @@ test('lenguajes del repo (ítem 271): una consulta al pedirlos, cada uno con su 
   assert.equal(await src.syncLanguages(), false, 'una fuente que hereda de esta no lo pide');
 });
 
+/* Descargas de los releases (ítem 281): /releases, solo al abrir la salud y solo de GitHub. */
+test('descargas de cada release (ítem 281): la suma de sus archivos, sin borradores ni releases sin archivos, y con el enlace armado con el repo', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const rel = (tag_name, counts, extra = {}) => ({ tag_name, published_at: '2026-01-01T00:00:00Z', html_url: 'https://evil.example/x', body: 'secreta', assets: counts.map((download_count, i) => ({ name: `a${i}`, download_count })), ...extra });
+  let reply = { body: [rel('v3', [9], { draft: true }), rel('web/v2', [10, 5, null]), rel('v1', []), rel('v0', [0], { published_at: null }), rel('', [1]), null] };
+  gh.override = (path) => (path.includes('/releases?') ? reply : null);
+  const asked = () => gh.calls.filter((c) => c.includes('/releases?'));
+  const { src, errors, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'sin abrir la salud no se consulta');
+  assert.deepEqual(await Promise.all([src.syncDownloads(), src.syncDownloads()]), [true, false], 'dos a la vez, una consulta');
+  assert.deepEqual(asked(), ['/repos/o/r/releases?per_page=10']);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).downloads);
+  assert.deepEqual(view(), {
+    state: 'ok',
+    total: 15,
+    rows: [
+      { tag: 'web/v2', time: Date.parse('2026-01-01T00:00:00Z'), downloads: 15, files: 3, url: 'https://github.com/o/r/releases/tag/web%2Fv2' },
+      { tag: 'v0', time: null, downloads: 0, files: 1, url: 'https://github.com/o/r/releases/tag/v0' },
+    ],
+  });
+  assert.ok(!/secreta|evil/.test(JSON.stringify(src.data.downloads)), 'solo queda lo que se muestra');
+  src.lastPoll.downloads = 0;
+  reply = { body: [rel('v1.9.1', [1]), rel('v2', [1], { published_at: '2026-02-01T00:00:00Z' })] };
+  await src.syncDownloads();
+  assert.deepEqual(view().rows.map((r) => r.tag), ['v2', 'v1.9.1'], 'por la fecha de publicación');
+  assert.equal(await src.syncDownloads(), false, 'otra apertura antes de 15 minutos no pregunta');
+  const again = (r) => ((reply = r), (src.lastPoll.downloads = 0), src.syncDownloads());
+  await again({ body: { message: 'x' } });
+  assert.deepEqual(view(), { state: 'error' });
+  await again({ body: [rel('v1', [])] });
+  assert.equal(view(), null, 'sin archivos que descargar no hay sección');
+  assert.equal(errors.length, 0);
+  src.lastPoll.downloads = 0;
+  src.host = 'gitlab';
+  assert.equal(await src.syncDownloads(), false, 'una fuente que hereda de esta no lo pide');
+});
+
 /* Issues para empezar a contribuir (ítem 272): los de la etiqueta «good first issue», al abrir la salud de un repo público. */
 test('issues para empezar (ítem 272): los más nuevos con la etiqueta, sin los PRs que mezcla la API y con el enlace armado con el repo', async () => {
   const gh = fakeGitHub();

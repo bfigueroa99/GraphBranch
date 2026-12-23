@@ -2555,6 +2555,21 @@
     return `<section class="hl-sec" id="hl-starters">${head(s.total ? U.fmtNum(s.total) + (s.more ? '+' : '') : '')}<ul class="hl-list" data-list="starters">${rows}${all}</ul></section>`;
   }
 
+  /** Las descargas de los últimos releases (ítem 281): la suma en el título y una fila por release, el más nuevo primero, a su
+      página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. */
+  function downloadsHtml(d) {
+    if (!d) return '';
+    const head = (n) => `<h3>${U.esc(t('health.downloads'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (d.state !== 'ok') return `<section class="hl-sec" id="hl-downloads">${head('')}<p class="hl-none" id="hl-downloads-error">${U.esc(t('health.panelError'))}</p></section>`;
+    const now = Date.now();
+    const rows = d.rows.map((r) => {
+      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : ''].filter(Boolean).join(' · ');
+      const body = `<span class="hl-main"><bdi>${U.esc(r.tag)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
+      return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.tag)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.tag)}">${body}</span>`}</li>`;
+    });
+    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
+  }
+
   /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y
       el enlace a la página donde GitHub los explica. Con un fallo, lo dice; sin consulta, privado o de un fork, no sale. */
   const COMMUNITY = { readme: 'README', license: 'health.fileLicense', contributing: 'health.fileContributing', code_of_conduct: 'health.fileConduct', issue_template: 'health.fileIssue', pull_request_template: 'health.filePr' };
@@ -2692,6 +2707,7 @@
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       languagesHtml(h.languages) +
+      downloadsHtml(h.downloads) +
       startersHtml(h.starters) +
       communityHtml(h.community) +
       discussionsHtml(h.discussions) +
@@ -3014,6 +3030,7 @@
     if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
     if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // cuánto tarda el CI: solo con el panel abierto y de GitHub
     if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // lenguajes: solo con el panel abierto y de GitHub
+    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // descargas de los releases: solo con el panel abierto y de GitHub
     if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
     if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // hitos abiertos: solo con el panel abierto y de GitHub

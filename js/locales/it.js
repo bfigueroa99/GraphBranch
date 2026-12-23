@@ -635,6 +635,8 @@ GB.i18n.define('it', {
   'health.panelError': 'Impossibile ottenere questi dati. Si riproverà la prossima volta che apri questo pannello.',
   'health.starters': 'Issue per iniziare a contribuire',
   'health.startersAll': 'Vedile tutte su GitHub',
+  'health.downloads': 'Download delle ultime release',
+  'health.downloadsRow': 'download: {n} · file: {files}',
   'health.fileLicense': 'licenza',
   'health.fileContributing': 'guida per contribuire',
   'health.fileConduct': 'codice di condotta',

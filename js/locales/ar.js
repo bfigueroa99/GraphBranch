@@ -733,6 +733,8 @@ GB.i18n.define('ar', {
   'health.panelError': 'تعذّر جلب هذه البيانات. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
   'health.starters': 'issues للبدء في المساهمة',
   'health.startersAll': 'عرضها كلها في GitHub',
+  'health.downloads': 'تنزيلات آخر الإصدارات',
+  'health.downloadsRow': 'التنزيلات: {n} · الملفات: {files}',
   'health.fileLicense': 'الترخيص',
   'health.fileContributing': 'دليل المساهمة',
   'health.fileConduct': 'مدونة السلوك',

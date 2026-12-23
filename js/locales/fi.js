@@ -634,6 +634,8 @@ GB.i18n.define('fi', {
   'health.panelError': 'Näitä tietoja ei saatu. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',
   'health.starters': 'Issuet ensimmäiseen osallistumiseen',
   'health.startersAll': 'Näytä kaikki GitHubissa',
+  'health.downloads': 'Uusimpien julkaisujen lataukset',
+  'health.downloadsRow': 'lataukset: {n} · tiedostot: {files}',
   'health.fileLicense': 'lisenssi',
   'health.fileContributing': 'osallistumisohje',
   'health.fileConduct': 'käytännesäännöt',

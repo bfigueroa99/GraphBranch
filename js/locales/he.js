@@ -691,6 +691,8 @@ GB.i18n.define('he', {
   'health.panelError': 'לא ניתן היה לקבל את הנתונים. ננסה שוב בפעם הבאה שתפתח את החלונית הזו.',
   'health.starters': 'issues להתחלת תרומה',
   'health.startersAll': 'הצגת כולם ב-GitHub',
+  'health.downloads': 'הורדות של הגרסאות האחרונות',
+  'health.downloadsRow': 'הורדות: {n} · קבצים: {files}',
   'health.fileLicense': 'רישיון',
   'health.fileContributing': 'מדריך לתרומה',
   'health.fileConduct': 'קוד התנהגות',

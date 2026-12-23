@@ -650,6 +650,8 @@ GB.i18n.define('ru', {
   'health.panelError': 'Не удалось получить эти данные. Попытка повторится, когда вы снова откроете эту панель.',
   'health.starters': 'Issues для первого вклада',
   'health.startersAll': 'Показать все на GitHub',
+  'health.downloads': 'Скачивания последних релизов',
+  'health.downloadsRow': 'скачивания: {n} · файлы: {files}',
   'health.fileLicense': 'лицензия',
   'health.fileContributing': 'руководство для участников',
   'health.fileConduct': 'кодекс поведения',

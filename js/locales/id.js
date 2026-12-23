@@ -634,6 +634,8 @@ GB.i18n.define('id', {
   'health.panelError': 'Data ini tidak dapat diambil. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
   'health.starters': 'Issue untuk mulai berkontribusi',
   'health.startersAll': 'Lihat semuanya di GitHub',
+  'health.downloads': 'Unduhan rilis terbaru',
+  'health.downloadsRow': 'unduhan: {n} · berkas: {files}',
   'health.fileLicense': 'lisensi',
   'health.fileContributing': 'panduan kontribusi',
   'health.fileConduct': 'kode etik',

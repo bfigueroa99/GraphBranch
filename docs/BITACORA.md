@@ -7449,3 +7449,19 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1305 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
 - **Siguiente:** iteración 454, expansión: ítem 322 (Cuánto tarda la primera respuesta a un issue, Análisis)
+
+### 2026-12-23 · Iteración 454 · Expansión · Análisis
+
+- **Capacidad nueva: primera respuesta a un issue** (ítem 322 de la hoja de ruta). En la salud de un repo de GitHub con token, en cuánto tuvo respuesta la mitad de los issues que abrió gente de afuera, y cuántos siguen sin respuesta. No cuentan los bots, ni quien abrió el issue, ni los issues de quien es del repo. Dos consultas más al abrir la salud, solo con token. El texto está en los 40 idiomas.
+- **Decisión:** con las páginas de 100, lo más viejo queda a medias; solo entran los issues abiertos después de lo más viejo que se tiene de las dos listas, y la sección dice desde cuándo.
+- **Pruebas que fallan sin la capacidad:** una de `tools/github.test.mjs` y un paso del smoke (la demo).
+- README: la función, Pruebas y Límites.
+- Hoja: repuesta con 6 ítems (331 a 336), con sus fuentes en `docs/investigacion.md`. Réplica: paridad, sin pasada nueva.
+- QA: las consultas, solo con servidor simulado. Auditoría: con la puerta. La puerta corrió con este código y sin esta entrada; con ella se repitieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera y `--check`.
+- Skills: "issue response time metrics" → descartada: bfigueroa99/skillsf99@incident-response (atiende un incidente en curso; aquí se mide una espera)
+- Guías: ninguna: sigue el molde de las demás consultas de la salud; de turno, de skillsf99, `error-handling` (las dos consultas: si falla cualquiera la sección lo dice, sin cuota se corta sin reintentar y un permiso que falta no se vuelve a pedir; sin hallazgos)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIUM (la mediana de los contestados salía corta en repos movidos; ahora es de todos) y 4 LOW, arreglados · verificación=—
+- Reclamo: loop/454, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1306 pruebas (`node --test`), frontera (1 declaración(es) «Frontera:»), smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 40 e2e en verde.
+- **Siguiente:** iteración 455, mantenimiento · QA: auditoría (sin pendientes de QA)

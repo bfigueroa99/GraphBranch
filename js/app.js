@@ -2804,6 +2804,18 @@
     return `<section class="hl-sec" id="hl-parents">${head(U.fmtNum(p.total) + (p.more ? '+' : ''))}<ul class="hl-list" data-list="parents">${rows.join('')}</ul></section>`;
   }
 
+  /** De qué hablan los issues abiertos (ítem 332): las etiquetas más usadas, cada una con cuántos la llevan y el enlace a esos
+      issues. El nombre lo escribió alguien: va como texto. Sin consulta o sin etiquetas, no sale. */
+  function labelsHtml(l) {
+    if (!l) return '';
+    const row = (r) => {
+      const body = `<span class="hl-main">${r.name === null ? U.esc(t('health.labelsBare')) : `<bdi>${U.esc(r.name)}</bdi>`}</span><span class="hl-aside">${U.esc(asideOf([U.fmtNum(r.n), i18n.fmtPct(r.share)]))}</span>`;
+      const key = r.name === null ? 'bare' : `l:${r.name}`;
+      return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(key)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(key)}">${body}</span>`}</li>`;
+    };
+    return `<section class="hl-sec" id="hl-labels"><h3>${U.esc(t('health.labels'))}</h3><p class="hl-line">${U.esc(t(l.more ? 'health.labelsMore' : 'health.labelsAll', { n: U.fmtNum(l.total) }))}</p><ul class="hl-list" data-list="labels">${l.rows.map(row).join('')}</ul>${l.rest ? `<p class="hl-line" id="hl-labels-rest">${U.esc(t('notify.more', { n: U.fmtNum(l.rest) }))}</p>` : ''}</section>`;
+  }
+
   /** Dos listas de issues con la misma forma. Los que más pide la gente (`wanted`, ítem 315), con sus 👍; y los de para empezar a
       contribuir (ítem 272): los más nuevos con la etiqueta «good first issue», cada uno a su página
       salvo en la demo, y si hay más, el enlace a todos. Con un fallo, lo dice; sin ninguno, no sale. El título lo escribió
@@ -3085,6 +3097,7 @@
       unreleasedHtml(GB.digest.unreleased(data)) +
       downloadsHtml(h.downloads) +
       trafficHtml(h.traffic) +
+      labelsHtml(h.labels) +
       parentsHtml(h.parents) +
       repliesHtml(h.replies, span) +
       startersHtml(h.wanted, 'wanted') +

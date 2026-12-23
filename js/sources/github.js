@@ -366,15 +366,29 @@
       });
     return { state: 'ok', rows, from };
   };
-  /** Los issues abiertos que tienen sub-issues (ítem 314), en el orden en que llegan: `{ list: [{ number, title, total, closed }], more }`.
+  /** De qué hablan los issues abiertos de una página (ítem 332): `{ total, bare, kinds, labels: [[nombre, cuántos]] }`, la etiqueta más
+      usada primero, `kinds` cuántas distintas hay y `bare` los que no llevan ninguna. */
+  const labelsOf = (issues) => {
+    const n = new Map();
+    let bare = 0;
+    for (const i of issues) {
+      const names = new Set((Array.isArray(i.labels) ? i.labels : []).map((l) => (typeof l?.name === 'string' ? l.name.slice(0, 120) : '')).filter((x) => x.trim()));
+      if (!names.size) bare++;
+      for (const name of names) n.set(name, (n.get(name) || 0) + 1);
+    }
+    return { total: issues.length, bare, kinds: n.size, labels: [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 20) };
+  };
+  /** Los issues abiertos que tienen sub-issues (ítem 314), en el orden en que llegan: `{ list: [{ number, title, total, closed }], more }`,
+      y las etiquetas de todos (`about`, ítem 332).
       `more`: la página vino llena y puede haber otros más atrás. */
   const PARENTS_PAGE = 100;
   const parentsOf = (body) => {
     if (!Array.isArray(body)) return null;
-    const list = body
-      .filter((i) => i && !i.pull_request && Number.isInteger(i.number) && i.number > 0 && i.sub_issues_summary?.total > 0)
+    const issues = body.filter((i) => i && !i.pull_request && Number.isInteger(i.number) && i.number > 0);
+    const list = issues
+      .filter((i) => i.sub_issues_summary?.total > 0)
       .map((i) => ({ number: i.number, title: shortTitle(i.title), total: i.sub_issues_summary.total, closed: Math.min(i.sub_issues_summary.total, Math.max(0, Number(i.sub_issues_summary.completed) || 0)) }));
-    return { state: 'ok', list, more: body.length >= PARENTS_PAGE };
+    return { state: 'ok', list, more: body.length >= PARENTS_PAGE, about: labelsOf(issues) };
   };
   /** Los sub-issues de uno, los abiertos primero: `{ list: [{ number, title, closed, repo }] }`; `repo` solo si es de otro. */
   const subsOf = (home) => (body) => {

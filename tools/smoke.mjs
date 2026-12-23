@@ -2661,7 +2661,7 @@ function fakeGitHub() {
     }
     if (rest === '/issues' && q.get('sort') === 'updated') {
       // al abrir la salud: los issues con sub-issues (ítem 314), mezclados con los PRs y con los que no tienen
-      return { body: m[1] === 'o/m' ? [{ number: 41, title: 'Un PR', pull_request: {}, sub_issues_summary: { total: 2, completed: 1 } }, { number: 42, title: '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', sub_issues_summary: { total: 2, completed: 1 } }, { number: 43, title: 'Sin partes', sub_issues_summary: { total: 0, completed: 0 } }] : [] };
+      return { body: m[1] === 'o/m' ? [{ number: 41, title: 'Un PR', pull_request: {}, sub_issues_summary: { total: 2, completed: 1 } }, { number: 42, title: '<img src=x onerror="document.body.dataset.pwned=1">', html_url: 'https://evil.example/x', labels: [{ name: '<b>raro</b>' }, { name: 'área: ui' }], sub_issues_summary: { total: 2, completed: 1 } }, { number: 43, title: 'Sin partes', sub_issues_summary: { total: 0, completed: 0 } }] : [] };
     }
     if (rest === '/issues/42/sub_issues') return { body: [{ number: 44, title: 'Parte <b>lista</b>', state: 'closed', html_url: 'https://evil.example/x' }, { number: 7, title: 'Parte en otro repo', state: 'open', repository_url: 'https://api.github.com/repos/o/b' }] };
     if (rest === '/issues/comments') return { body: [] }; // al abrir la salud con token (ítem 322)
@@ -9518,6 +9518,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (visitas !== 'Visitas y clones, últimos 14 días | Visitas: 1508 · únicas: 389 | Por día: 82 · 75 · 31 · 28 · 90 · 104 · 97 · 88 · 79 · 35 · 30 · 412 · 236 · 121 | Clones: 119 · únicos: 64 | Por día: 9 · 7 · 2 · 0 · 11 · 8 · 12 · 6 · 9 · 1 · 3 · 24 · 17 · 10 | De dónde llegan | github.com Visitas: 502 · únicas: 168 | Google Visitas: 311 · únicas: 122 | news.ycombinator.com Visitas: 287 · únicas: 201 | dev.to Visitas: 44 · únicas: 31') throw new Error(`las visitas y los clones (ítem 288) dicen «${visitas}»`);
     const espera = await page.$eval('#hl-waiting .hl-row', (e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()); // ítem 321
     if (espera !== 'Deploy · Release v1.4.0 main · empezó hace 3 h') throw new Error(`las corridas en espera (ítem 321), en la demo: «${espera}»`);
+    const temas = await page.$$eval('#hl-labels h3, #hl-labels .hl-line, #hl-labels .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); // ítem 332
+    if (temas !== 'De qué hablan los issues abiertos | Issues abiertos: 8 | bug 4 · 50 % | good first issue 3 · 38 % | docs 1 · 13 % | Sin etiqueta 2 · 25 %') throw new Error(`las etiquetas de los issues (ítem 332), en la demo: «${temas}»`);
     const cache = await page.$$eval('#hl-cache h3, #hl-cache .hl-line, #hl-cache a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 328
     if (cache !== 'Caché de Actions | 9,7 GB · Cachés guardadas: 38 | Límite: 10 GB · ocupado: 97 % | Está casi llena: para guardar cachés nuevas, GitHub borra las que llevan más tiempo sin usarse.') throw new Error(`la caché de Actions (ítem 328), en la demo: «${cache}»`);
     const primera = await page.$$eval('#hl-replies h3, #hl-replies .hl-line', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 322
@@ -9613,6 +9615,8 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForFunction(() => /falló/.test(document.querySelector('#hl-deploys')?.textContent), null, { timeout: T(5000) }).catch(() => {
       throw new Error('los despliegues que llegaron al reintentar no dicen cómo terminaron');
     });
+    const temas = await page.$$eval('#hl-labels a', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${decodeURIComponent(e.getAttribute('href'))}`).join(' | '));
+    if (temas !== '<b>raro</b> https://github.com/o/m/issues?q=is:issue is:open label:"<b>raro</b>" | área: ui https://github.com/o/m/issues?q=is:issue is:open label:"área: ui" | Sin etiqueta https://github.com/o/m/issues?q=is:issue is:open no:label') throw new Error(`las etiquetas de los issues (ítem 332): «${temas}»`);
     const cache = await page.$eval('#hl-cache', (e) => `${[...e.querySelectorAll('.hl-line')].map((x) => x.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')} ${e.querySelector('a').getAttribute('href')}`);
     if (cache !== '3 MB · Cachés guardadas: 2 https://github.com/o/m/actions/caches') throw new Error(`la caché de Actions (ítem 328), sin token: «${cache}»`);
     await page.waitForTimeout(500);

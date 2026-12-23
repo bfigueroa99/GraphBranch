@@ -2860,6 +2860,35 @@ test('la caché de Actions (ítem 328): cuánto ocupa, y el tope solo con token'
   assert.equal(await src.syncCache(), false);
 });
 
+test('de qué hablan los issues abiertos (ítem 332): las etiquetas más usadas, sin otra consulta y sin contar los PRs', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const issue = (number, names, extra = {}) => ({ number, title: 'x', labels: names.map((name) => ({ name })), ...extra });
+  let reply = { body: [issue(1, ['bug', 'ui', 'bug']), issue(2, ['bug', 'a "b"']), issue(3, []), issue(4, ['bug'], { pull_request: {} }), { number: 5, labels: 'x' }, null] };
+  gh.override = (path) => (path.includes('/issues?state=open&sort=updated') ? reply : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  await src.syncParents();
+  assert.equal(gh.calls.filter((c) => c.includes('/issues')).length, 1);
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).labels));
+  const q = (x) => `https://github.com/o/r/issues?q=${encodeURIComponent(`is:issue is:open ${x}`)}`;
+  assert.deepEqual(view(), { total: 4, more: false, rest: 0, rows: [
+    { name: 'bug', n: 2, share: 0.5, url: q('label:"bug"') },
+    { name: 'a "b"', n: 1, share: 0.25, url: null },
+    { name: 'ui', n: 1, share: 0.25, url: q('label:"ui"') },
+    { name: null, n: 2, share: 0.5, url: q('no:label') },
+  ] });
+  const again = (body) => ((reply = { body }), (src.lastPoll.parents = 0), src.syncParents());
+  await again(Array.from({ length: 100 }, (_, i) => issue(i + 1, [`t${i % 9}`])));
+  assert.deepEqual([view().rows.length, view().more, view().rest, view().rows[0].n], [6, true, 3, 12]);
+  await again([issue(1, ['a  b']), issue(2, ['C:\\'])]);
+  assert.deepEqual(view().rows.map((r) => r.url), [null, q('label:"a  b"')], 'el nombre va tal cual en el enlace, y uno que lo rompería no lo lleva');
+  await again([issue(1, []), issue(2, [])]);
+  assert.equal(view(), null, 'sin etiquetas, la sección no sale');
+  await again({ message: 'x' });
+  assert.equal(view(), null);
+});
+
 test('primera respuesta a un issue (ítem 322): cuenta el primer comentario de otra persona, solo en el tramo que se tiene entero', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

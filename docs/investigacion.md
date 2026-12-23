@@ -856,6 +856,18 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases y https://docs.github.com/en/rest/releases/releases (consultada el 2026-12-23)
 - **Implica:** sin otra consulta: la de las descargas ya trae esa lista.
 
+### 2026-12-23 · Clon parcial de git
+
+- **Qué es:** `git clone --filter=blob:none` trae todos los commits y carpetas, y el contenido de cada archivo solo cuando git lo necesita.
+- **Fuente:** https://git-scm.com/docs/git-clone (consultada el 2026-12-23)
+- **Implica:** es un comando más para copiar, con la misma regla de direcciones que los otros. Conserva la historia entera, a diferencia de un clon con `--depth`.
+
+### 2026-12-23 · SBOM de GitHub
+
+- **Qué es:** GitHub arma la lista de dependencias de un repo en SPDX. La consulta directa (`/dependency-graph/sbom`) se retiraba el 2026-11-13; quedan pedir el informe (`/dependency-graph/sbom/generate-report`) y bajarlo cuando está listo (`/fetch-report/{id}`).
+- **Fuente:** https://docs.github.com/en/rest/dependency-graph/sboms (consultada el 2026-12-23)
+- **Implica:** son dos pasos y una espera, así que va con un botón y no al abrir la salud. Falta comprobar que la descarga, que redirige a otro servidor, se deje leer desde el navegador.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -1147,6 +1159,8 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Abrir una rama en otra carpeta | Público | 2×1/1 | 2,0 | Comandos de git listos para pegar | ítem 334 |
 | Si los releases se pueden cambiar después de publicados | Datos | 2×1/1 | 2,0 | Releases inmutables | ítem 335 |
 | Los PR abiertos como lista para una reunión | Salidas | 2×1/1 | 2,0 | CSV (RFC 4180) | ítem 336 |
+| Clonar un repo enorme sin esperar | Salidas | 2×1/1 | 2,0 | Clon parcial de git | ítem 337 |
+| De qué depende el proyecto | Datos | 2×2/2 | 2,0 | SBOM de GitHub | ítem 338 |
 
 ## Públicos
 

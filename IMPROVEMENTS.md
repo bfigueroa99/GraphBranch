@@ -455,7 +455,19 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     puerta de la 513 (2026-12-24), en la comprobación de los sub-issues (ítem 314) de la demo, y pasó al repetir su sección.
     Si vuelve, mirar si la demo publica a mitad del paso (envolverlo en `quieta`). En la segunda puerta de la 513 pasó lo
     mismo con «mapa del cambio: la ficha de una rama abre el mapa…» (`waitForSelector` a 15 s). Reproducción: `node
-    tools/smoke.mjs --seccion "Hitos de GitHub en la salud"` repetido con la máquina cargada.
+    tools/smoke.mjs --seccion "Hitos de GitHub en la salud"` repetido con la máquina cargada. Volvió en el primer smoke de la
+    auditoría de QA de la 515 (2026-12-24), en otra comprobación del mismo paso: «los issues para empezar (ítem 272)» leyó
+    `Document the new filters#940`, sin el espacio que pone el CSS, que es lo que da `innerText` de una fila que la salud
+    acababa de rehacer. Apunta otra vez a que la demo publica a mitad del paso: envolverlo en `quieta`.
+6. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
+    la red), `ciFailures` rechaza entera y la ficha dice «no se pudo leer», aunque ya sabía qué checks están en rojo y las
+    anotaciones de los demás. Que cada consulta de anotaciones que falle se salte (y la respuesta diga que faltan las de ese
+    check), sin perder lo demás. Reproducción: en `tools/github.test.mjs`, dos checks en rojo con una anotación cada uno y
+    `gh.override` que responda 500 a `/check-runs/2/annotations` → `ciFailures('main')` rechaza con `err.http`.
+7. [Errores] La vista del PR y «Por qué falló el CI» (`wirePrButton` y `wireCiButton` de `js/graph.js`): en el `catch`, el
+    texto del fallo se escribe en la caja sin mirar si en medio se pidió otro PR u otra rama, como sí lo mira el camino que
+    sale bien (`box.dataset.pr` y `box.dataset.branch`): una respuesta vieja que falla tapa la nueva. Reproducción: con una
+    `load` que rechaza tarde para el primero y resuelve al toque para el segundo, la caja termina en «no se pudo leer».
 
 ## Bitácora
 
@@ -613,3 +625,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 espera a Benjamin)
 - Validado: 1422 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 515, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-24 · Iteración 515 · Mantenimiento · QA
+
+- **Auditoría de QA: lo que abren «Ver el PR» y «Por qué falló el CI» queda a la vista en la ficha.** De las expansiones desde la última QA (508 a 510, 512 a 514). En una pantalla baja, la ficha fijada de una rama, con todos sus botones, ya se recorre por dentro, y lo leído se agregaba al final, debajo del borde: el botón parecía no hacer nada (a 1280×600, la caja empezaba 3 px antes del borde de la ficha). Ahora la ficha baja lo justo para mostrarlo entero, sin dejar fuera su comienzo, en 2D y en 3D (comparten los botones).
+- **Hallazgos:** 3 nuevos (el arreglado y los pendientes 6 y 7 de Mantenimiento), 0 a la base de la auditoría; el pendiente 5 volvió en el primer smoke, en otra comprobación del mismo paso, y suma ese dato.
+- **Pruebas que fallan sin el arreglo:** el paso «por qué falló el CI (ítem 367)» del smoke, ahora a 1280×600, comprueba que lo leído quede dentro de la ficha; sin el arreglo falla con `lo leído no queda a la vista dentro de la ficha: {"tip":[270,524],"caja":[521,647]}`.
+- README: sin cambios (un arreglo de algo que ya dice).
+- QA: auditoría completa con `--langs`: 0 hallazgos, 0 fuera de la base (169 s). Smoke: el primero, 1 fallo, el intermitente del pendiente 5; el segundo, sobre `dev` en otra carpeta; el tercero, el de la puerta. A mano, con Playwright contra `node e2e/serve.mjs`: «Por qué falló el CI» en árabe y en tamil a 320 px y en español a 1280×700, 1280×800 y 1280×640 (sin desbordes ni errores de consola; de derecha a izquierda en árabe; lo leído, fuera de la vista hasta el arreglo), y la API simulada con un 500 en las anotaciones (pendiente 6). No se miraron las carpetas locales de la 508 a la 510 (piden la app de escritorio con un repo real).
+- Skills: "qa exploratory testing edge cases" → descartadas: bfigueroa99/skillsf99@e2e-testing (Page Object Model y CI de Playwright; el smoke ya tiene su molde) y bfigueroa99/skillsf99@testing-with-discernment (pruebas de un backend)
+- Guías: design-critique (su eje de usabilidad sobre las capturas de la ficha: el botón no mostraba nada); de turno, de skillsf99, `security-and-hardening` sobre lo que llega de GitHub a las capacidades nuevas (nada que cambiar: las anotaciones, los nombres y los enlaces de los checks pasan por `U.esc` y `U.safeUrl`, y la insignia escapa lo que cerraría el enlace)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=— · verificación=—
+- Reclamo: loop/515, sin colisión
+- Issues: sin pedidos (#381 espera a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 516, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)

@@ -2122,6 +2122,7 @@ if (seccion('Escritorio (1280×800)'))
         return this.data.branches.has(name);
       };
     });
+    await page.setViewportSize({ width: 1280, height: 600 }); // la ficha con todos sus botones no cabe: se recorre por dentro
     try {
       await quieta(page, async () => {
         const b = await openBranchTip(page, '.tip-ciwhy');
@@ -2129,6 +2130,14 @@ if (seccion('Escritorio (1280×800)'))
         await b.focus();
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => document.querySelector('#graph .tip .tip-cibox li'), null, { timeout: T(3000) });
+        // en una pantalla baja la ficha fijada se recorre por dentro: lo leído, que va al final, tiene que quedar a la vista
+        // (iteración 515: quedaba debajo del borde y el botón parecía no hacer nada)
+        const vista = await page.evaluate(() => {
+          const t = document.querySelector('#graph .tip').getBoundingClientRect();
+          const b = document.querySelector('#graph .tip .tip-cibox').getBoundingClientRect();
+          return { tip: [Math.round(t.top), Math.round(t.bottom)], caja: [Math.round(b.top), Math.round(b.bottom)] };
+        });
+        if (vista.caja[0] < vista.tip[0] || vista.caja[1] > vista.tip[1] + 1) throw new Error(`lo leído no queda a la vista dentro de la ficha: ${JSON.stringify(vista)}`);
         const r = await page.evaluate(() => ({
           runs: document.querySelector('#graph .tip .tip-cibox .cw-runs')?.textContent.trim(),
           notes: [...document.querySelectorAll('#graph .tip .tip-cibox li')].map((li) => li.textContent.trim()),
@@ -2141,6 +2150,7 @@ if (seccion('Escritorio (1280×800)'))
         await page.waitForSelector('#graph .tip .tip-cibox[hidden]', { state: 'attached', timeout: T(2000) });
       });
     } finally {
+      await page.setViewportSize({ width: 1280, height: 800 });
       await page.evaluate(() => (window.GB.DemoSource.prototype.givesCiWhy = window.__ciWhy));
       await page.keyboard.press('Escape');
     }

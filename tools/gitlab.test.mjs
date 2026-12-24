@@ -1190,3 +1190,36 @@ test('los tags de un proyecto de GitLab (ítem 348): sobre su commit, una consul
   await off.src.cycle();
   assert.equal(asked(), 3, 'apagados en Ajustes no se piden');
 });
+
+test('los hitos abiertos de un proyecto (ítem 375): solo con token, el que venció primero, con sus issues y sin fecha al final', async () => {
+  const gl = project();
+  const asked = [];
+  gl.override = (path) => {
+    if (path.includes('/milestones')) return asked.push(path), { body: gl.hitos };
+    if (path.includes('/issues_statistics')) {
+      const name = new URL('http://x' + path).searchParams.get('milestone');
+      asked.push(name);
+      return name === 'Sin acceso' ? { status: 403, body: {} } : { body: { statistics: { counts: { all: 5, closed: 3, opened: 2 } } } };
+    }
+    return null;
+  };
+  const hito = (iid, title, due_date) => ({ id: 900 + iid, iid, title, due_date, state: 'active', web_url: 'https://evil.example/x' });
+  gl.hitos = [hito(1, 'Sin acceso', null), hito(2, 'Ojo & más', '2026-12-31'), hito(3, 'v1', '2026-12-24')];
+  const { src: sin } = connect(gl);
+  await sin.cycle();
+  assert.deepEqual([await sin.syncMilestones(), asked], [false, []], 'sin token GitLab contesta 401: no se pregunta');
+  gl.tokens.set('glpat-bueno', ['read_api']);
+  gl.expect = 'glpat-bueno';
+  const { src, GB } = connect(gl, { token: 'glpat-bueno' });
+  await src.cycle();
+  assert.equal(await src.syncMilestones(), true);
+  const view = (now) => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.parse(now)).milestones));
+  const v = view('2026-12-24T12:00:00Z');
+  assert.deepEqual(v.rows.map((r) => [r.title, r.open, r.closed, r.overdue, r.url]), [
+    ['v1', 2, 3, false, 'https://gitlab.com/g/sub/p/-/milestones/3'],
+    ['Ojo & más', 2, 3, false, 'https://gitlab.com/g/sub/p/-/milestones/2'],
+    ['Sin acceso', 0, 0, false, 'https://gitlab.com/g/sub/p/-/milestones/1'],
+  ]);
+  assert.equal(view('2026-12-25T00:00:01Z').rows[0].overdue, true, 'vence al terminar su día');
+  assert.equal(asked.filter((x) => !x.startsWith('/')).length, 3);
+});

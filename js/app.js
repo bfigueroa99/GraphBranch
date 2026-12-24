@@ -3053,7 +3053,7 @@
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
       })
       .join('');
-    const forge = /^(codeberg|forgejo)$/.test(source?.host); // los otros textos nombran a GitHub
+    const forge = /^(codeberg|forgejo|gitlab)$/.test(source?.host); // los otros textos nombran a GitHub
     const tail = m.more || m.hidden ? t(forge ? 'health.milestonesHere' : m.more ? 'health.milestonesMany' : 'health.milestonesMore', { n: U.fmtNum(m.rows.length + m.hidden) + (forge && m.more ? '+' : ''), shown: U.fmtNum(m.rows.length) }) : '';
     return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}${m.rows.some((r) => r.due) ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-milestones-ics">${U.esc(t('health.milestonesIcs'))}</button></div><div id="hl-milestones-out" role="status" aria-live="polite"></div>` : ''}</section>`;
   }

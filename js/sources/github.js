@@ -3547,7 +3547,7 @@
     'syncWanted', // los issues con más 👍: de GitHub o GitLab
     'syncStarters', // issues para empezar: de un repo público de GitHub, Codeberg o Forgejo
     'syncCommunity', // perfil de comunidad: de un repo público de GitHub
-    'syncMilestones', // hitos abiertos: de GitHub, Codeberg y Forgejo
+    'syncMilestones', // hitos abiertos: de GitHub, Codeberg y Forgejo, y de GitLab con token
     'syncDiscussions', // discusiones sin respuesta: de GitHub y con token
   ];
   GitHubSource.health = { milestonesOf, topicsOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma

@@ -5369,6 +5369,8 @@ function fakeGitLab() {
       const old = reach(from);
       return { body: { commit: commits.get(to), commits: [...reach(to)].filter((s) => !old.has(s)).map((s) => commits.get(s)), diffs: [], compare_timeout: false } };
     }
+    if (rest === '/milestones') return { body: [{ id: 91, iid: 4, title: '<b>v2</b> & más', due_date: '2020-01-02', state: 'active' }, { id: 92, iid: 5, title: 'Algún día', due_date: null, state: 'active' }] }; // al abrir la salud, con token (ítem 375)
+    if (rest === '/issues_statistics') return { body: { statistics: { counts: q.get('milestone') === '<b>v2</b> & más' ? { all: 4, closed: 3, opened: 1 } : { all: 0, closed: 0, opened: 0 } } } };
     if (rest === '/repository/tags') return { body: [{ name: 'v1.0-gitlab', commit: { id: branches.get('main') } }] };
     if (rest === '/repository/merge_base') return { body: { id: resolve(q.getAll('refs[]')[0]) } };
     if (rest === '/issues') return { body: [{ iid: 9, title: 'Modo oscuro', upvotes: 12, created_at: '2026-01-01T00:00:00Z' }] }; // al abrir la salud: los issues con más 👍 (ítem 315)
@@ -5576,6 +5578,12 @@ if (seccion('GitLab'))
     if (saved[0] !== JSON.stringify(GITLAB_TOKEN)) throw new Error(`se guardó ${saved[0]}`);
     const sent = gl.auths.slice(from).filter((a) => a.path.includes('g%2Fprivado'));
     if (!sent.length || sent.some((a) => a.auth !== `Bearer ${GITLAB_TOKEN}`)) throw new Error(`a g/privado fue ${[...new Set(sent.map((a) => a.auth))]}`);
+    if (gl.calls.some((c) => c.includes('/milestones'))) throw new Error('pidió los hitos sin abrir la salud con el token');
+    await clickMas(page, '#health-btn'); // ítem 375: sus hitos, que GitLab solo da con token
+    await page.waitForSelector('#hl-milestones a.hl-row', { timeout: T(8000) });
+    const hitos = await page.$$eval('#hl-milestones a.hl-row', (els) => els.map((e) => `${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()} ${e.getAttribute('href')}`).join(' | '));
+    if (!/^<b>v2<\/b> & más .*3.*4.*75.* venció .*2020 https:\/\/gitlab\.com\/g\/privado\/-\/milestones\/4 \| Algún día sin issues · sin fecha https:\/\/gitlab\.com\/g\/privado\/-\/milestones\/5$/.test(hitos)) throw new Error(`los hitos de un proyecto de GitLab: «${hitos}»`);
+    await page.keyboard.press('Escape');
   }, { allow: /40[14]/ });
 
   await step(page, 'OpenSSF Scorecard de gitlab.com: un proyecto público lo consulta al abrir la salud, una vez y sin el token de GitLab; uno de un subgrupo lo dice sin consultar y uno privado no consulta', async () => {

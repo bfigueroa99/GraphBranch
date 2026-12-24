@@ -28,6 +28,7 @@
   const M = i18n.msg;
   const { ApiError } = GB.GitHubSource;
   const WEB = 'https://gitlab.com';
+  const MILESTONES = 100; // el máximo de una página
   const CLOSES_MS = 5 * 60000; // cada cuánto se vuelve a preguntar qué issues cierra una MR (ítem 301)
   const CLOSES_MAX = 3; // cuántos nombra la ficha; los demás, por su cuenta
   /** Las direcciones de un GitLab: el público o uno propio (`https://gitlab.miempresa.com`, también con una
@@ -483,6 +484,29 @@
         createdAt: Date.parse(m.created_at) || Date.now(),
         mr: true,
       };
+    }
+
+    /** Los hitos abiertos del proyecto (ítem 375, `data.milestones`), al abrir la salud, con la forma de los de GitHub. Solo con token: GitLab los
+        niega a quien no inició sesión, también en un proyecto público. El hito no trae sus issues: es otra consulta por cada uno de los que se
+        muestran. Vence al terminar su día. */
+    syncMilestones() {
+      if (!this.gitlabToken) return Promise.resolve(false);
+      return this.askForHealth('milestones', `/milestones?state=active&per_page=${MILESTONES}`, async (body, headers) => {
+        const list = Array.isArray(body) ? body.map((m) => m && { state: 'open', number: m.iid, title: m.title, due_on: m.due_date ? `${m.due_date}T23:59:59Z` : null, name: m.title }) : body;
+        const got = GB.GitHubSource.health.milestonesOf(list);
+        if (!got) return null;
+        const names = new Map(list.filter(Boolean).map((m) => [m.number, m.name])); // el título entero, que es por el que se pregunta
+        await Promise.all(
+          got.list.map(async (m) => {
+            m.path = `-/milestones/${m.number}`;
+            const { data } = await this.api(`${this.base}/issues_statistics?milestone=${encodeURIComponent(names.get(m.number))}`, { allow: [403, 404] }); // con los issues cerrados al público: ninguno
+            const n = data?.statistics?.counts || {};
+            m.open = Number(n.opened) || 0;
+            m.closed = Number(n.closed) || 0;
+          })
+        );
+        return { ...got, more: got.more || !!headers?.get?.('X-Next-Page') };
+      });
     }
 
     /** ¿Se puede preguntar qué issues cierra esta MR (ítem 301)? Todas las abiertas: GitLab no lo dice en su lista. */

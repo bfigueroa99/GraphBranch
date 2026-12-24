@@ -93,7 +93,7 @@
       .map((m) => {
         const open = count(m.open), closed = count(m.closed), total = open + closed;
         const due = Number.isFinite(m.due) && m.due > 0 ? m.due : null;
-        return { number: m.number, title: m.title, open, closed, total, pct: total ? donePct(closed, total) : null, due, overdue: !!due && due < now, url: repoUrl ? `${repoUrl}/milestone/${m.number}` : null };
+        return { number: m.number, title: m.title, open, closed, total, pct: total ? donePct(closed, total) : null, due, overdue: !!due && due < now, url: repoUrl ? `${repoUrl}/${m.path || `milestone/${m.number}`}` : null };
       });
     if (!rows.length) return null;
     return { state: 'ok', rows, hidden: Math.max(0, count(d.total) - rows.length), more: !!d.more };

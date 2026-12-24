@@ -378,9 +378,24 @@
       ${comments ? `<ul class="pv-list">${comments}</ul>` : `<p class="pv-none">${U.esc(tr('prview.noComments'))}</p>`}`;
   }
 
+  /** Lo que un botón abre al final de una ficha fijada (la vista del PR, por qué falló el CI) queda a la vista: la ficha,
+      que con todos sus botones se recorre por dentro, baja lo justo para mostrarlo entero, sin dejar fuera su comienzo.
+      Sin esto, en una pantalla baja lo leído quedaba debajo del borde y el botón parecía no hacer nada. */
+  function revealIn(tip, box) {
+    if (!tip || !box || box.hidden || !tip.contains(box) || tip.scrollHeight <= tip.clientHeight) return;
+    const t = tip.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    const below = b.bottom - t.bottom + 12; // el borde y el relleno de la ficha, para que el final no quede pegado
+    if (below > 0) tip.scrollTop += Math.min(below, Math.max(0, b.top - t.top - 8));
+  }
+
   /** Conecta el botón de la vista del PR de la ficha de una rama: `load(número)` da {body, comments}; una consulta,
       solo al pulsarlo, y pulsarlo otra vez esconde la vista. `moved`: la ficha cambió de alto y hay que volver a ubicarla. */
   function wirePrButton(tip, load, moved) {
+    const shown = (box) => {
+      moved?.();
+      revealIn(tip, box);
+    };
     tip.addEventListener('click', async (ev) => {
       const b = ev.target.closest('.tip-prview');
       if (!b || !load || b.dataset.busy) return;
@@ -402,13 +417,13 @@
       box.hidden = false;
       b.setAttribute('aria-expanded', 'true');
       if (box.dataset.pr === b.dataset.pr && box.dataset.ok) {
-        moved?.();
+        shown(box);
         return;
       }
       box.dataset.pr = b.dataset.pr;
       delete box.dataset.ok;
       box.textContent = tr('prview.busy');
-      moved?.();
+      shown(box);
       b.dataset.busy = '1';
       try {
         const d = await load(Number(b.dataset.pr));
@@ -419,7 +434,7 @@
         box.textContent = tr('prview.fail');
       } finally {
         delete b.dataset.busy;
-        moved?.();
+        shown(box);
       }
     });
   }
@@ -451,6 +466,10 @@
   /** Conecta el botón «Por qué falló» de la ficha de una rama con el CI en rojo (ítem 367): `load(rama)` da lo que dice
       ciWhyHTML; las consultas, solo al pulsarlo, y pulsarlo otra vez esconde lo leído. `moved`: la ficha cambió de alto. */
   function wireCiButton(tip, load, moved) {
+    const shown = (box) => {
+      moved?.();
+      revealIn(tip, box);
+    };
     tip.addEventListener('click', async (ev) => {
       const b = ev.target.closest('.tip-ciwhy');
       if (!b || !load || b.dataset.busy) return;
@@ -472,13 +491,13 @@
       box.hidden = false;
       b.setAttribute('aria-expanded', 'true');
       if (box.dataset.branch === b.dataset.branch && box.dataset.ok) {
-        moved?.();
+        shown(box);
         return;
       }
       box.dataset.branch = b.dataset.branch;
       delete box.dataset.ok;
       box.textContent = tr('ciwhy.busy');
-      moved?.();
+      shown(box);
       b.dataset.busy = '1';
       try {
         const d = await load(b.dataset.branch);
@@ -490,7 +509,7 @@
         box.textContent = tr('ciwhy.fail');
       } finally {
         delete b.dataset.busy;
-        moved?.();
+        shown(box);
       }
     });
   }

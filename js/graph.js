@@ -204,12 +204,13 @@
       <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, GB.jira.opens(ctx.jira, tr)) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.canCiWhy?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
         ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${canTr ? `<button type="button" class="tip-translate" title="${U.esc(tr('tip.translateHelp'))}">${U.esc(tr('tip.translate'))}</button><span class="tip-more-note" role="status" dir="auto">${U.esc(translated || '')}</span>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
+        ${branch && ctx.canCiWhy?.(branch) ? `<button type="button" class="tip-ciwhy" data-branch="${U.esc(branch)}" aria-expanded="false">${U.esc(tr('ciwhy.show'))}</button>` : ''}
         ${branch && ctx.canMap?.(branch) ? `<button type="button" class="tip-map" data-branch="${U.esc(branch)}">${U.esc(tr('map.show'))}</button>` : ''}
         ${prUrl ? `<a class="tip-link tip-openpr" href="${U.esc(U.safeUrl(prUrl))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.openPrHelp'))}">${U.esc(tr('tip.openPr'))} ↗</a>` : ''}
         ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
@@ -413,6 +414,77 @@
         box.dataset.ok = '1';
       } catch (e) {
         box.textContent = tr('prview.fail');
+      } finally {
+        delete b.dataset.busy;
+        moved?.();
+      }
+    });
+  }
+
+  /** Por qué falló el CI de una rama (ítem 367), lo que da `ciFailures` de la fuente, como HTML: los checks en rojo, cada uno
+      con el enlace a su registro si lo trae, y las primeras anotaciones con su archivo y su línea, y cuántas más hay. */
+  function ciWhyHTML(d) {
+    if (!d) return `<p class="cw-none">${U.esc(tr('ciwhy.fail'))}</p>`; // sin permiso o sin la API de checks: no se sabe
+    // el rojo vino de un estado de commit de otro servicio (Jenkins, CircleCI…), que no deja anotaciones en GitHub
+    if (!d.runs?.length) return `<p class="cw-none">${U.esc(tr('ciwhy.status'))}</p>`;
+    const runs = (d?.runs || []).map((r) => {
+      const name = `<code>${U.esc(U.truncate(r.name || '?', 40))}</code>`;
+      return U.safeUrl(r.url) ? `<a href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
+    });
+    const [a, b = ''] = tr('ciwhy.runs', { list: '\u0001' }).split('\u0001');
+    const head = runs.length ? `<p class="cw-runs">${U.esc(a)}${runs.slice(0, 4).join(', ')}${runs.length > 4 ? ` +${U.fmtNum(runs.length - 4)}` : ''}${U.esc(b)}</p>` : '';
+    const notes = d?.notes || [];
+    if (!notes.length && !(d.more > 0)) return `${head}<p class="cw-none">${U.esc(tr('ciwhy.none'))}</p>`;
+    const items = notes.map((n) => {
+      // una ruta larga se corta por delante: lo que se busca es el archivo, al final
+      const path = n.path.length > 60 ? '…' + n.path.slice(-59) : n.path;
+      const where = n.path ? `<code title="${U.esc(n.path)}">${U.esc(path)}${n.line ? ':' + U.esc(String(n.line)) : ''}</code> ` : '';
+      return `<li>${where}<bdi>${U.esc(U.truncate(n.text, 160))}</bdi></li>`;
+    });
+    if (d.more > 0) items.push(`<li class="cw-more">+${U.esc(U.fmtNum(d.more))}</li>`);
+    return `${head}<ul class="cw-list">${items.join('')}</ul>`;
+  }
+
+  /** Conecta el botón «Por qué falló» de la ficha de una rama con el CI en rojo (ítem 367): `load(rama)` da lo que dice
+      ciWhyHTML; las consultas, solo al pulsarlo, y pulsarlo otra vez esconde lo leído. `moved`: la ficha cambió de alto. */
+  function wireCiButton(tip, load, moved) {
+    tip.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('.tip-ciwhy');
+      if (!b || !load || b.dataset.busy) return;
+      let box = tip.querySelector('.tip-cibox');
+      if (box && b.getAttribute('aria-expanded') === 'true') {
+        box.hidden = true;
+        b.setAttribute('aria-expanded', 'false');
+        moved?.();
+        return;
+      }
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'tip-cibox';
+        box.setAttribute('role', 'region');
+        box.setAttribute('aria-live', 'polite');
+        box.setAttribute('aria-label', tr('ciwhy.show'));
+        tip.append(box);
+      }
+      box.hidden = false;
+      b.setAttribute('aria-expanded', 'true');
+      if (box.dataset.branch === b.dataset.branch && box.dataset.ok) {
+        moved?.();
+        return;
+      }
+      box.dataset.branch = b.dataset.branch;
+      delete box.dataset.ok;
+      box.textContent = tr('ciwhy.busy');
+      moved?.();
+      b.dataset.busy = '1';
+      try {
+        const d = await load(b.dataset.branch);
+        if (box.dataset.branch !== b.dataset.branch) return;
+        box.innerHTML = ciWhyHTML(d);
+        box.dataset.ok = '1';
+      } catch (e) {
+        console.warn('No se pudo leer por qué falló el CI:', e?.message || e);
+        box.textContent = tr('ciwhy.fail');
       } finally {
         delete b.dataset.busy;
         moved?.();
@@ -699,6 +771,10 @@
       wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
       wireMapButton(this.tip, (name) => this.opts.onMap?.(name));
       wirePrButton(this.tip, (n) => this.opts.onPrView?.(n), () => {
+        this.tipBox = null;
+        if (!this.tip.hidden) this.placeTip();
+      });
+      wireCiButton(this.tip, (name) => this.opts.onCiWhy?.(name), () => {
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
       });
@@ -2509,5 +2585,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wireMapButton, wirePrButton, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wireMapButton, wirePrButton, wireCiButton, ciWhyHTML, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

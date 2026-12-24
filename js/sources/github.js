@@ -161,6 +161,33 @@
     return out;
   }
 
+  /* Por qué falló el CI de una rama (ítem 367): las conclusiones que cuentan como rojo, cuántos check-runs en rojo se
+     abren y cuántas anotaciones dice la ficha. */
+  const CI_BAD = ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'];
+  const CI_WHY_RUNS = 3;
+  const CI_WHY_NOTES = 5;
+  const CI_LEVELS = { failure: 0, warning: 1, notice: 2 };
+  /** La línea con que termina un paso de GitHub Actions que falla: dice que falló, no por qué; va después de las demás. */
+  const CI_EXIT = /^Process completed with exit code \d+\.?$/i;
+  /** Una anotación de un check-run (`/check-runs/:id/annotations`) en lo que dice la ficha: `{ path, line, level, text, run }`,
+      con su archivo, su primera línea (null si no la trae), su nivel y su texto (el título si lo tiene, si no la primera
+      línea del mensaje). null si no trae ni archivo ni texto. */
+  function ciNote(a, run) {
+    if (!a || typeof a !== 'object') return null;
+    const path = typeof a.path === 'string' ? a.path.trim().slice(0, 200) : '';
+    const text = U.firstLine(String(a.title || a.message || '')).trim().slice(0, 200);
+    if (!path && !text) return null;
+    const line = Number.isInteger(a.start_line) && a.start_line > 0 ? a.start_line : null;
+    const level = a.annotation_level in CI_LEVELS ? a.annotation_level : 'failure';
+    return { path, line, level, text, run };
+  }
+  /** Las anotaciones de los check-runs en rojo, en el orden en que la ficha las dice: primero las de nivel `failure`, después
+      las advertencias y las notas, y la del código de salida al final; a igual nivel, como llegaron. */
+  function ciNotesOrder(notes) {
+    const rank = (n) => CI_LEVELS[n.level] + (CI_EXIT.test(n.text) ? 3 : 0);
+    return notes.map((n, i) => [n, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([n]) => n);
+  }
+
   class GitHubSource extends U.Emitter {
     constructor({ owner, name, token = '', depth = 40, filter = '', pins = [], apiUrl = '', marks = true }) {
       super();
@@ -1624,6 +1651,50 @@
         },
       );
       this.rulesAsk = ask;
+      return ask.list;
+    }
+
+    /** ¿Se puede preguntar por qué falló el CI de esta rama (ítem 367)? Solo en GitHub y solo si sus checks están en rojo. */
+    givesCiWhy(name) {
+      return (!this.host || this.host === 'github') && this.data.ci.get(name) === 'failure' && !!this.data.branches.get(name)?.sha;
+    }
+
+    /** Por qué falló el CI de una rama, al pedirlo desde su ficha: `{ runs: [{ name, url }], notes, more }`, los check-runs
+        en rojo de la cabeza de la rama y las primeras anotaciones de los tres primeros, con su archivo y su línea (ver
+        ciNote), y cuántas más dejaron. Una consulta por los check-runs y otra por cada uno que dejó anotaciones; lo que se
+        sabe de un commit vale mientras la rama no se mueva. Sin permiso o sin la API, null; los demás fallos no se guardan. */
+    async ciFailures(name) {
+      if (!this.givesCiWhy(name)) return null;
+      const sha = this.data.branches.get(name).sha;
+      if (this.ciWhyAsk?.sha === sha) return this.ciWhyAsk.list;
+      if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) throw new Error('sin cuota para los checks');
+      const ask = { sha };
+      ask.list = (async () => {
+        const res = await this.api(`${this.base}/commits/${sha}/check-runs?per_page=100`, { allow: [403, 404] });
+        if (!Array.isArray(res.data?.check_runs)) return null;
+        const bad = res.data.check_runs.filter((r) => r && CI_BAD.includes(r.conclusion));
+        const runs = bad.map((r) => ({ name: String(r.name || '').slice(0, 100), url: U.safeUrl(r.html_url) || '' }));
+        let notes = [];
+        let total = 0;
+        let opened = 0; // los tres primeros que dejaron anotaciones: uno en rojo sin ninguna no gasta su lugar
+        for (const r of bad) {
+          const count = Number(r.output?.annotations_count) || 0;
+          if (!count || !Number.isInteger(r.id)) continue;
+          total += count;
+          if (opened++ >= CI_WHY_RUNS) continue;
+          const got = await this.api(`${this.base}/check-runs/${r.id}/annotations?per_page=50`, { allow: [403, 404] });
+          if (Array.isArray(got.data)) notes.push(...got.data.map((a) => ciNote(a, String(r.name || ''))).filter(Boolean));
+        }
+        notes = ciNotesOrder(notes);
+        const shown = notes.slice(0, CI_WHY_NOTES);
+        // con checks todavía corriendo, lo leído no es lo último: la próxima vez se pregunta otra vez
+        if (res.data.check_runs.some((r) => r && r.status !== 'completed') && this.ciWhyAsk === ask) this.ciWhyAsk = null;
+        return { runs, notes: shown, more: Math.max(0, total, notes.length) - shown.length };
+      })().catch((e) => {
+        if (this.ciWhyAsk === ask) this.ciWhyAsk = null;
+        throw e;
+      });
+      this.ciWhyAsk = ask;
       return ask.list;
     }
 

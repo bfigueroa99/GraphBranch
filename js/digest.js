@@ -827,5 +827,18 @@
     return out.join('\n') + '\n';
   }
 
-  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, lastWorkday, standup, toMarkdownStandup, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, releasedIn, toMarkdownNotes, conventional };
+  /** Los PRs abiertos de `data` como lista de Markdown con casilla (ítem 336), del más viejo al más nuevo, como el .csv: número y título
+      con su enlace, autor y lo que `say(estado)` diga en el idioma de la página. Devuelve { text, count }. */
+  function toMarkdownPulls(data, { state, say }) {
+    const rows = [...data.pulls.values()]
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.number - b.number)
+      .map((p) => {
+        const name = `#${p.number} ${md(p.title)}`.trim();
+        const url = /^https?:\/\//i.test(p.url || '') ? mdUrl(p.url) : '';
+        return `- [ ] ${[url ? `[${name}](${url})` : name, md(p.user?.login || p.user?.name), say(state(p, data))].filter(Boolean).join(' · ')}`;
+      });
+    return { text: rows.length ? rows.join('\n') + '\n' : '', count: rows.length };
+  }
+
+  GB.digest = { compute, toMarkdown, toMarkdownPulls, computeOrg, toMarkdownOrg, lastWorkday, standup, toMarkdownStandup, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, releasedIn, toMarkdownNotes, conventional };
 })(window.GB);

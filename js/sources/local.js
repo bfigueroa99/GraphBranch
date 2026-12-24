@@ -236,7 +236,7 @@
         }
       }
       const base = { branch: name, sha: to, actor: this.authorOf(to), detail: head ? U.firstLine(head.message) : '' };
-      if (force) return this.activity('force', { ...base, title: M('act.force', { name }), detail: M('act.forceDetail', { sha: U.shortSha(to) }) });
+      if (force) return this.activity('force', { ...base, was: from, title: M('act.force', { name }), detail: M('act.forceDetail', { sha: U.shortSha(to) }) });
       if (head && head.parents.length > 1) return this.activity('merge', { ...base, title: M('act.merge', { name }) });
       return this.activity('push', { ...base, title: M('act.pushNew', { n: count || 1, name }) });
     }

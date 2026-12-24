@@ -114,7 +114,7 @@ function fakeGitLab(web = 'https://gitlab.com') {
     const u = new URL(gl.web + '/api/v4' + path);
     const p = u.pathname.replace(new URL(gl.web).pathname.replace(/\/$/, '') + '/api/v4', '');
     const q = u.searchParams;
-    if (p === PROJECT) return { body: { id: 7, path_with_namespace: 'g/sub/p', default_branch: 'main', web_url: gl.web + '/g/sub/p', visibility: gl.visibility, description: 'un proyecto', open_issues_count: 4, star_count: 11, forks_count: 6, ...gl.extra } };
+    if (p === PROJECT) return { body: { id: 7, path_with_namespace: 'g/sub/p', default_branch: 'main', web_url: gl.web + '/g/sub/p', visibility: gl.visibility, description: 'un proyecto', open_issues_count: 4, star_count: 11, topics: ['Diseño web'], forks_count: 6, ...gl.extra } };
     const grp = p.match(/^\/groups\/([^/]+)\/projects$/);
     if (grp) {
       const g = decodeURIComponent(grp[1]);
@@ -550,6 +550,7 @@ test('con un token, un proyecto privado carga, y el token va en cada consulta', 
   assert.equal(src.data.repo.private, true);
   assert.equal(src.data.repo.openIssues, 4, 'los issues abiertos salen de la consulta del proyecto');
   assert.equal(src.data.repo.stars, 11, 'las estrellas salen de la consulta del proyecto');
+  assert.deepEqual(JSON.parse(JSON.stringify(src.data.repo.topics)), [{ name: 'Diseño web', url: 'https://gitlab.com/explore/projects/topics/Dise%C3%B1o%20web?sort=stars_desc' }]);
   assert.equal(src.data.repo.forks, 6, 'los forks también');
   assert.deepEqual([...src.data.branches.keys()].sort(), ['feature', 'main']);
   for (const sha of ['m1', 'm2', 'm3', 'f1', 'f2']) assert.ok(src.data.commits.has(sha), `falta ${sha}`);
@@ -1188,4 +1189,37 @@ test('los tags de un proyecto de GitLab (ítem 348): sobre su commit, una consul
   const off = connect(gl, { marks: false });
   await off.src.cycle();
   assert.equal(asked(), 3, 'apagados en Ajustes no se piden');
+});
+
+test('los hitos abiertos de un proyecto (ítem 375): solo con token, el que venció primero, con sus issues y sin fecha al final', async () => {
+  const gl = project();
+  const asked = [];
+  gl.override = (path) => {
+    if (path.includes('/milestones')) return asked.push(path), { body: gl.hitos };
+    if (path.includes('/issues_statistics')) {
+      const name = new URL('http://x' + path).searchParams.get('milestone');
+      asked.push(name);
+      return name === 'Sin acceso' ? { status: 403, body: {} } : { body: { statistics: { counts: { all: 5, closed: 3, opened: 2 } } } };
+    }
+    return null;
+  };
+  const hito = (iid, title, due_date) => ({ id: 900 + iid, iid, title, due_date, state: 'active', web_url: 'https://evil.example/x' });
+  gl.hitos = [hito(1, 'Sin acceso', null), hito(2, 'Ojo & más', '2026-12-31'), hito(3, 'v1', '2026-12-24')];
+  const { src: sin } = connect(gl);
+  await sin.cycle();
+  assert.deepEqual([await sin.syncMilestones(), asked], [false, []], 'sin token GitLab contesta 401: no se pregunta');
+  gl.tokens.set('glpat-bueno', ['read_api']);
+  gl.expect = 'glpat-bueno';
+  const { src, GB } = connect(gl, { token: 'glpat-bueno' });
+  await src.cycle();
+  assert.equal(await src.syncMilestones(), true);
+  const view = (now) => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.parse(now)).milestones));
+  const v = view('2026-12-24T12:00:00Z');
+  assert.deepEqual(v.rows.map((r) => [r.title, r.open, r.closed, r.overdue, r.url]), [
+    ['v1', 2, 3, false, 'https://gitlab.com/g/sub/p/-/milestones/3'],
+    ['Ojo & más', 2, 3, false, 'https://gitlab.com/g/sub/p/-/milestones/2'],
+    ['Sin acceso', 0, 0, false, 'https://gitlab.com/g/sub/p/-/milestones/1'],
+  ]);
+  assert.equal(view('2026-12-25T00:00:01Z').rows[0].overdue, true, 'vence al terminar su día');
+  assert.equal(asked.filter((x) => !x.startsWith('/')).length, 3);
 });

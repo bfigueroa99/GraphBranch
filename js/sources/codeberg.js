@@ -280,6 +280,7 @@
         url: typeof p.html_url === 'string' && p.html_url.startsWith(this.ep.web + '/') ? p.html_url : this.data.repo.url,
         private: !!p.private,
         description: p.description || '',
+        topics: GB.GitHubSource.health.topicsOf(p.topics, (x) => `${this.ep.web}/explore/repos?q=${x}&topic=1&sort=moststars`),
         openIssues: Number.isFinite(p.open_issues_count) ? p.open_issues_count : null, // solo issues: los PRs van en open_pr_counter
         stars: Number.isFinite(p.stars_count) ? p.stars_count : null,
         forks: Number.isFinite(p.forks_count) ? p.forks_count : null,
@@ -381,6 +382,7 @@
       if (force) {
         return this.activity('force', {
           ...base,
+          was: from,
           title: M('act.force', { name }),
           detail: behind ? M('act.forceDetailDropped', { n: behind, sha: U.shortSha(to) }) : M('act.forceDetail', { sha: U.shortSha(to) }),
           url: this.link('commits', name),

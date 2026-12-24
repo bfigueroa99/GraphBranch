@@ -32,11 +32,12 @@
   // lo que lee cada respuesta (js/sources/github-parse.js)
   const {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
-    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
-    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
+    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
+    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, WORKFLOWS_PAGE, offWorkflowsOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
-    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
+    DISCUSSIONS_QUERY, discussionsOf, PINNED_QUERY, pinnedOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
   } = GB.githubParse;
+  const DEPS_PAGES = 5; // cuántas páginas de dependencias cambiadas lee el mapa del cambio
   /** Las direcciones de un GitHub: el público, o un GitHub Enterprise Server (`https://host/api/v3`, con su
       GraphQL en `https://host/api/graphql` y sus páginas en `https://host`). null si no es una URL https. */
   const endpoints = (apiUrl) => {
@@ -164,6 +165,11 @@
   /* Por qué falló el CI de una rama (ítem 367): las conclusiones que cuentan como rojo, cuántos check-runs en rojo se
      abren y cuántas anotaciones dice la ficha. */
   const CI_BAD = ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'];
+  const ARTS_RUNS = 4; // corridas de un commit cuyos artefactos se leen
+  const ARTS_SHOWN = 8;
+  const WHOM_FILES = 5; // archivos cuya historia se lee para decir a quién pedirle la revisión
+  /** Lo que escribe una herramienta: quien lo tocó no lo conoce por eso. */
+  const TOOL_MADE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|[^/]*[.-]lock(?:b|\.yaml|file)?|go\.sum)$|\.min\.\w+$|(?:^|\/)(?:dist|vendor|node_modules)\//i;
   const CI_WHY_RUNS = 3;
   const CI_WHY_NOTES = 5;
   const CI_LEVELS = { failure: 0, warning: 1, notice: 2 };
@@ -1112,7 +1118,7 @@
     /** Una consulta REST que solo pide el panel de salud, guardada en `data[key]`: no más de una cada 15 minutos y nunca dos a la
         vez. `read` pasa la respuesta a lo que se muestra, o a null si no se entiende. Un 403, un 404 o un 410 (los
         issues desactivados) quedan como «no hay» y en esta visita no se vuelve a preguntar; otro fallo se dice y se reintenta en la próxima apertura; la cuota agotada lanza su
-        error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
+        error y no cambia nada. Lo que no está en esa API pasa en `path` la función que lo pide. Devuelve si cambió lo que muestra la salud. */
     askForHealth(key, path, read, base = this.base) {
       const prev = this.data[key];
       if (prev?.state === 'none') return Promise.resolve(false);
@@ -1123,11 +1129,11 @@
       const ask = (async () => {
         let next;
         try {
-          const { data, headers } = await this.api(`${base}${path}`);
+          const { data, headers } = typeof path === 'function' ? await path() : await this.api(`${base}${path}`);
           next = await read(data, headers);
         } catch (err) {
           if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
-          if (err?.kind === 'notfound' || [403, 404, 410, 422].includes(err?.status)) next = { state: 'none' };
+          if (err?.kind === 'notfound' || [403, 404, 410, 422].includes(err?.status) || (err?.status === 401 && !this.token && (!this.host || this.host === 'github'))) next = { state: 'none' }; // un 401 sin token: eso pide entrar
         }
         this.data[key] = next || { state: 'error', at: Date.now() };
         return true;
@@ -1207,10 +1213,47 @@
       });
     }
 
+    /** La última publicación del sitio de GitHub Pages (ítem 329, `data.pages`: `{ status, error, sha, at, site }`), al abrir la salud. Solo
+        de GitHub y si el repo dice que tiene sitio. Uno que publica con su propio workflow no trae publicaciones acá (404) y no sale: sus
+        corridas ya están en los despliegues. La dirección (`site`) es otra consulta: sin ella, lo demás se muestra igual. */
+    syncPages() {
+      if ((this.host && this.host !== 'github') || !this.data.repo.pages) return Promise.resolve(false);
+      return this.askForHealth('pages', '/pages/builds/latest', async (d) => {
+        if (typeof d?.status !== 'string') return null;
+        let site = null;
+        try {
+          site = (await this.api(`${this.base}/pages`)).data?.html_url;
+        } catch (err) {
+          if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+          site = this.data.pages?.site; // un fallo de paso: vale la que ya se tenía
+        }
+        const error = typeof d.error?.message === 'string' ? d.error.message.trim().slice(0, 300) : '';
+        return { state: 'ok', status: d.status, error, sha: typeof d.commit === 'string' ? d.commit : '', at: Date.parse(d.updated_at || d.created_at) || null, site: typeof site === 'string' ? site : null };
+      });
+    }
+
+    /** Los issues que fijó el equipo (ítem 374, `data.pinned`), al abrir la salud. Solo de GitHub y con token: GraphQL lo pide siempre. */
+    syncPinned() {
+      if ((this.host && this.host !== 'github') || !this.token) return Promise.resolve(false);
+      return this.askForHealth('pinned', async () => ({ data: await this.gql(PINNED_QUERY) }), (d) => (d?.repository === null ? { state: 'none' } : pinnedOf(d?.repository)));
+    }
+
+    /** Cómo apoyar el proyecto (ítem 373, `data.funding`), al abrir la salud: el `.github/FUNDING.yml` de la rama por defecto. Solo de GitHub. */
+    syncFunding() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('funding', '/contents/.github/FUNDING.yml', (d) => (typeof d?.content === 'string' ? { state: 'ok', list: fundingOf(U.b64decode(d.content).text) } : null));
+    }
+
     /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */
     syncWaiting() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
       return this.askForHealth('waiting', `/actions/runs?status=waiting&per_page=${WAITING_PAGE}`, waitingOf);
+    }
+
+    /** Los workflows apagados (ítem 377, `data.offWorkflows`), al abrir la salud. Solo de GitHub. */
+    syncOffWorkflows() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('offWorkflows', `/actions/workflows?per_page=${WORKFLOWS_PAGE}`, offWorkflowsOf);
     }
 
     /** Cuánto espera quien abre un issue (ítem 322, `data.replies`), al abrir la salud: los 100 últimos issues y los 100 últimos comentarios
@@ -1455,9 +1498,11 @@
         url: repo.html_url,
         private: !!repo.private,
         fork: !!repo.fork,
+        pages: !!repo.has_pages, // tiene sitio de GitHub Pages: sin él, la salud no pregunta por su publicación (ítem 329)
         // el repo del que salió este fork (ítem 318); si se borró o el token no lo ve, no viene
         parent: repo.parent?.owner?.login && repo.parent.default_branch ? { owner: repo.parent.owner.login, name: repo.parent.name, branch: repo.parent.default_branch } : null,
         description: repo.description || '',
+        topics: topicsOf(repo.topics, (x) => `${new URL(repo.html_url).origin}/topics/${x}?o=desc&s=stars`),
         openItems: Number.isFinite(repo.open_issues_count) ? repo.open_issues_count : null, // issues y PRs abiertos juntos (así lo cuenta GitHub)
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
         forks: Number.isFinite(repo.forks_count) ? repo.forks_count : null,
@@ -1530,7 +1575,40 @@
       const { data } = await this.api(`${this.base}/compare/${from}...${to}`);
       if (!data?.merge_base_commit?.sha) throw new Error('/compare sin merge_base_commit');
       const files = (data.files || []).map((f) => ({ path: f.filename, status: f.status, from: f.status === 'renamed' ? f.previous_filename || null : null }));
-      return { from: data.merge_base_commit.sha, to, files, truncated: files.length >= 300 };
+      const merge = data.merge_base_commit.sha;
+      return { from: merge, to, files, truncated: files.length >= 300, deps: await this.changeDeps(merge, to) };
+    }
+
+    /** Las dependencias que cambian entre dos commits (ítem 368), de todos los manifiestos que GitHub entiende y con las vulnerabilidades que
+        conoce: [{ status, manifest, name, version, vulns }]. null si GitHub no lo da: un repo privado sin Advanced Security, un fork, el grafo de
+        dependencias apagado o un fallo del servicio. Es un agregado del mapa, así que solo la cuota agotada lo corta. Una consulta por página,
+        hasta DEPS_PAGES; si quedaron más, la lista lleva `more`. */
+    async changeDeps(from, to) {
+      if (this.host && this.host !== 'github') return null;
+      try {
+        const all = [];
+        let more = true;
+        for (let page = 1; more && page <= DEPS_PAGES; page++) {
+          const { data, headers } = await this.api(`${this.base}/dependency-graph/compare/${from}...${to}?per_page=100${page > 1 ? `&page=${page}` : ''}`);
+          if (!Array.isArray(data)) return null;
+          all.push(...data);
+          more = data.length > 0 && /\brel="next"/.test(headers?.get?.('Link') || '');
+        }
+        const str = (x) => (typeof x === 'string' ? x : '');
+        const deps = all
+          .filter((d) => (d?.change_type === 'added' || d?.change_type === 'removed') && str(d.name) && str(d.manifest))
+          .map((d) => ({
+            status: d.change_type,
+            manifest: d.manifest,
+            name: d.name,
+            version: str(d.version),
+            vulns: (Array.isArray(d.vulnerabilities) ? d.vulnerabilities : []).filter(Boolean).map((v) => ({ severity: str(v.severity), summary: str(v.advisory_summary) || str(v.advisory_ghsa_id), url: str(v.advisory_url) })),
+          }));
+        return more ? Object.assign(deps, { more }) : deps;
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        return null;
+      }
     }
 
     /** El texto de un archivo en un commit, para el mapa. */
@@ -1695,6 +1773,85 @@
         throw e;
       });
       this.ciWhyAsk = ask;
+      return ask.list;
+    }
+
+    /** ¿Se puede preguntar qué artefactos dejó el CI de esta rama (ítem 370)? Solo en GitHub y si su último commit tiene checks. */
+    givesArtifacts(name) {
+      return (!this.host || this.host === 'github') && !!this.data.branches.get(name)?.sha && !!this.data.ci.get(name);
+    }
+
+    /** Los artefactos de las corridas de Actions del último commit de una rama: `{ list: [{ name, bytes, until, expired, url }], more }`, los
+        que todavía se pueden bajar primero. `url` es la de su corrida: el archivo mismo pide sesión en GitHub. Una consulta por las corridas y otra
+        por cada una de las ARTS_RUNS más nuevas; no se guarda, porque una corrida que sigue puede dejar más. Sin Actions o sin permiso, null. */
+    async artifactsOf(name) {
+      if (!this.givesArtifacts(name)) return null;
+      const no = [403, 404];
+      const { data } = await this.api(`${this.base}/actions/runs?head_sha=${this.data.branches.get(name).sha}&per_page=20`, { allow: no });
+      if (!Array.isArray(data?.workflow_runs)) return null;
+      const runs = data.workflow_runs.filter((r) => Number.isInteger(r?.id)).slice(0, ARTS_RUNS);
+      const got = await Promise.all(runs.map((r) => this.api(`${this.base}/actions/runs/${r.id}/artifacts?per_page=30`, { allow: no })));
+      if (runs.length && !got.some(({ data: d }) => Array.isArray(d?.artifacts))) return null; // no se pudo ver ninguna: no es que no haya
+      const all = got.flatMap(({ data: d }, i) =>
+        (Array.isArray(d?.artifacts) ? d.artifacts : []).map((a) => ({ name: String(a?.name || '?'), bytes: Number(a?.size_in_bytes) || 0, until: Date.parse(a?.expires_at) || 0, expired: a?.expired === true, url: U.safeUrl(runs[i].html_url) || '' })),
+      );
+      all.sort((a, b) => a.expired - b.expired);
+      return { list: all.slice(0, ARTS_SHOWN), more: Math.max(0, all.length - ARTS_SHOWN) };
+    }
+
+    /** ¿Se puede decir a quién pedirle la revisión de esta rama (ítem 369)? Solo en GitHub y si tiene un PR abierto. */
+    givesReviewers(name) {
+      return (!this.host || this.host === 'github') && !!this.data.branches.get(name)?.sha && !!this.prOf(name);
+    }
+
+    /** El PR abierto desde una rama de este repo, o undefined. */
+    prOf(name) {
+      return [...this.data.pulls.values()].find((p) => p.sameRepo && p.head === name);
+    }
+
+    /** Quiénes más tocaron antes los archivos que cambia el PR de una rama, sin contar a quien lo abrió ni a los bots: `{ files, people: [{ name,
+        url, files, commits, last }] }`, primero quien tocó más de esos archivos. Mira los WHOM_FILES que más cambian, sin los nuevos ni los que
+        escribe una herramienta, y hasta 30 commits de cada uno en la rama a la que va el PR. Una consulta, y una por archivo; vale mientras el
+        PR no se mueva ni cambie de base. */
+    async reviewersFor(name) {
+      if (!this.givesReviewers(name)) return null;
+      const pr = this.prOf(name);
+      const to = this.data.branches.get(name).sha;
+      const key = `${pr.number} ${pr.base} ${to}`;
+      if (this.whomAsk?.key === key) return this.whomAsk.list;
+      const ask = { key };
+      ask.list = (async () => {
+        const from = this.data.branches.get(pr.base)?.sha || encodeURIComponent(pr.base);
+        const { data } = await this.api(`${this.base}/compare/${from}...${to}`);
+        const files = (data?.files || [])
+          .filter((f) => typeof f?.filename === 'string' && f.status !== 'added' && !TOOL_MADE.test(f.filename))
+          .sort((a, b) => (b.changes || 0) - (a.changes || 0))
+          .slice(0, WHOM_FILES);
+        const people = new Map();
+        const logs = await Promise.all(files.map((f) => this.api(`${this.base}/commits?sha=${from}&path=${encodeURIComponent(f.previous_filename || f.filename)}&per_page=30`, { allow: [404, 409, 422] })));
+        const mine = [pr.user?.login, pr.user?.name].filter(Boolean).map((x) => x.toLowerCase());
+        // los commits con un correo sin vincular llegan sin cuenta: si quien abrió el PR firma otros con ese nombre, son suyos
+        for (const c of [data?.commits, ...logs.map((l) => l.data)].filter(Array.isArray).flat()) if (c?.commit?.author?.name && mine.includes((c.author?.login || '').toLowerCase())) mine.push(c.commit.author.name.toLowerCase());
+        for (const { data: log } of logs) {
+          const here = new Set();
+          for (const c of Array.isArray(log) ? log : []) {
+            const login = c?.author?.login || '';
+            const who = login || c?.commit?.author?.name || '';
+            const id = who.toLowerCase();
+            if (!who || mine.includes(id) || c.author?.type === 'Bot' || /\[bot\]$/i.test(who) || GB.agents?.detectActor?.({ login: who })) continue;
+            const p = people.get(id) || { name: who, url: U.safeUrl(c.author?.html_url) || '', files: 0, commits: 0, last: 0 };
+            people.set(id, p);
+            if (!here.has(id)) here.add(id), p.files++;
+            p.commits++;
+            p.last = Math.max(p.last, Date.parse(c.commit?.author?.date) || 0);
+          }
+        }
+        return { files: files.length, people: [...people.values()].sort((a, b) => b.files - a.files || b.commits - a.commits || b.last - a.last).slice(0, 5) };
+      })().catch((e) => {
+        if (this.whomAsk === ask) this.whomAsk = null;
+        throw e;
+      });
+      this.whomAsk = ask;
       return ask.list;
     }
 
@@ -2827,6 +2984,7 @@
       if (force) {
         return this.activity('force', {
           ...base,
+          was: from,
           title: M('act.force', { name }),
           detail: behind ? M('act.forceDetailDropped', { n: behind, sha: U.shortSha(to) }) : M('act.forceDetail', { sha: U.shortSha(to) }),
           url: `${this.data.repo.url}/commits/${encodeURIComponent(name)}`,
@@ -3367,6 +3525,38 @@
   GitHubSource.ApiError = ApiError;
   GitHubSource.editError = editError; // para las fuentes que heredan de esta (GitLab, Codeberg)
   GitHubSource.editKey = editKey;
-  GitHubSource.health = { milestonesOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
+  /** Lo que la salud pide al abrirse, en el orden en que se pregunta: cada una dice sola si le toca (el servicio, el token, si pasaron 15
+      minutos). La fuente que no puede dar una la deja en null; las que piden un dato más van aparte, en `askHealthRest` de app.js. */
+  GitHubSource.HEALTH_ASKS = [
+    'syncHistory', // quién hizo commits en toda la historia: de GitHub
+    'syncStashes', // solo en una carpeta local
+    'syncWorktrees', // solo en una carpeta local
+    'syncUnpushed', // solo en una carpeta local
+    'syncCommitYear', // calendario de commits del último año: de GitHub
+    'syncCodeFrequency', // líneas añadidas y borradas
+    'syncDependabot', // alertas de Dependabot: de GitHub y con token
+    'syncCodeScanning', // alertas del análisis del código: igual
+    'syncSecrets', // alertas de secretos expuestos: igual
+    'syncAdvisories', // avisos de seguridad publicados: de GitHub
+    'syncCiTimes', // cuánto tarda el CI: de GitHub
+    'syncLanguages', // lenguajes: de GitHub, GitLab, Codeberg y Forgejo
+    'syncTraffic', // visitas y clones: de GitHub y con token
+    'syncDownloads', // descargas de los releases: de GitHub, Codeberg y Forgejo
+    'syncParents', // issues con sub-issues: de GitHub
+    'syncPinned', // los issues fijados: de GitHub y con token
+    'syncFunding', // cómo apoyar el proyecto: de GitHub
+    'syncWaiting', // corridas que esperan permiso para desplegar: de GitHub
+    'syncOffWorkflows', // los workflows apagados: de GitHub
+    'syncPages', // la última publicación de GitHub Pages: de GitHub y si el repo tiene sitio
+    'syncCache', // la caché de Actions: de GitHub
+    'syncReplies', // primera respuesta a un issue: de GitHub y con token
+    'syncOrigin', // un fork frente a su original: de GitHub
+    'syncWanted', // los issues con más 👍: de GitHub o GitLab
+    'syncStarters', // issues para empezar: de un repo público de GitHub, Codeberg o Forgejo
+    'syncCommunity', // perfil de comunidad: de un repo público de GitHub
+    'syncMilestones', // hitos abiertos: de GitHub, Codeberg y Forgejo, y de GitLab con token
+    'syncDiscussions', // discusiones sin respuesta: de GitHub y con token
+  ];
+  GitHubSource.health = { milestonesOf, topicsOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
   GB.GitHubSource = GitHubSource;
 })(window.GB);

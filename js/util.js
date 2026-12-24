@@ -34,6 +34,25 @@ window.GB = window.GB || {};
     const times = list.map((e) => Date.parse(e?.created_at)).filter(Boolean);
     return times.length ? Math.min(...times) : null;
   };
+  /** Copia un texto y lo dice en `note` (una región viva). Sin permiso del portapapeles nunca se queda callado: hace lo que diga `failed`, o deja el
+      texto escrito en la nota para copiarlo a mano. */
+  U.copy = async (text, note, failed) => {
+    note.textContent = ''; // el «Copiado.» de la vez anterior no puede quedar si esta falla
+    try {
+      await navigator.clipboard.writeText(text);
+      note.textContent = GB.i18n.t('digest.copied');
+    } catch {
+      if (failed) failed();
+      else note.innerHTML = `<code dir="ltr">${U.esc(text)}</code>`;
+    }
+  };
+  /** Lo mismo con lo escrito en un campo: si no se puede, queda seleccionado y la nota lo dice. */
+  U.copyField = (field, note) =>
+    U.copy(field.value, note, () => {
+      field.focus();
+      field.select();
+      note.textContent = GB.i18n.t('clone.copyFail');
+    });
   U.fmtDate = (ms) => GB.i18n.fmtDate(ms);
   U.fmtDateTime = (ms) => GB.i18n.fmtDateTime(ms);
   U.fmtNum = (n) => GB.i18n.fmtNum(n);

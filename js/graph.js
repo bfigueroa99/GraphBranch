@@ -200,23 +200,26 @@
     const canTr = pin && !!GB.translate?.can() && !!U.firstLine(c.message);
     // ítem 333: llevar el commit a otra rama; una fusión no, que git solo copia eligiendo un padre
     const canPick = pin && parents < 2 && !!ctx.canPick?.(c.sha);
+    const asks = pin && branch ? Object.keys(ASKS).filter((k) => ctx.canAsk?.(k, branch)) : [];
+    const tree = (pin && branch && ctx.worktree?.(branch)) || ''; // ítem 334
     const translated = canTr ? GB.translate.known(U.firstLine(c.message), i18n.locale) : null;
     return `
       <div class="tip-head">${U.avatarHTML(c.author, 22)}<span class="tip-author">${U.esc(c.author.name || tr('author.unknown'))}</span><span class="tip-time" title="${U.esc(U.fmtDateTime(c.date))}">${U.timeAgo(c.date)}</span></div>
       <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, GB.jira.opens(ctx.jira, tr)) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || canPick || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.canCiWhy?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || canPick || tree || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || asks.length || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
         ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${canPick ? `<button type="button" class="tip-pick" data-pick="${U.esc(c.sha)}">${i18n.html('tip.switch', { cmd: 'git cherry-pick -x' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${canTr ? `<button type="button" class="tip-translate" title="${U.esc(tr('tip.translateHelp'))}">${U.esc(tr('tip.translate'))}</button><span class="tip-more-note" role="status" dir="auto">${U.esc(translated || '')}</span>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
-        ${branch && ctx.canCiWhy?.(branch) ? `<button type="button" class="tip-ciwhy" data-branch="${U.esc(branch)}" aria-expanded="false">${U.esc(tr('ciwhy.show'))}</button>` : ''}
+        ${asks.map((k) => `<button type="button" class="tip-ask tip-${k}" data-ask="${k}" data-branch="${U.esc(branch)}" aria-expanded="false">${U.esc(tr(k + '.show'))}</button>`).join('')}
         ${branch && ctx.canMap?.(branch) ? `<button type="button" class="tip-map" data-branch="${U.esc(branch)}">${U.esc(tr('map.show'))}</button>` : ''}
         ${prUrl ? `<a class="tip-link tip-openpr" href="${U.esc(U.safeUrl(prUrl))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.openPrHelp'))}">${U.esc(tr('tip.openPr'))} ↗</a>` : ''}
         ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
+        ${tree ? `<button type="button" class="tip-tree" data-cmd="${U.esc(tree)}">${i18n.html('tip.switch', { cmd: 'git worktree' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${branch && U.safeUrl(ctx.codespace?.(branch)) ? `<a class="tip-link tip-codespace" href="${U.esc(U.safeUrl(ctx.codespace(branch)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.codespaceHelp'))}">${U.esc(tr('tip.codespace'))} ↗</a>` : ''}
         ${branch && U.safeUrl(ctx.webEditor?.(branch, ctx.prs?.get(branch)?.number)) ? `<a class="tip-link tip-webeditor" href="${U.esc(U.safeUrl(ctx.webEditor(branch, ctx.prs?.get(branch)?.number)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.webEditorHelp'))}">${U.esc(tr('tip.webEditor'))} ↗</a>` : ''}
         ${branch && ctx.canPin ? pinButtonHTML(branch, !!ctx.pins?.has(branch)) : ''}
@@ -324,22 +327,15 @@
     });
   }
 
-  /** Conecta los botones de la ficha que copian: «Copiar git switch» de una rama y «Copiar git cherry-pick -x» de un commit
+  /** Conecta los botones de la ficha que copian: «Copiar git switch» y «Copiar git worktree» de una rama y «Copiar git cherry-pick -x» de un commit
       (ítem 333; los dos de js/clone.js) y «Copiar enlace a este commit» (ítem 269; `linkTo` da la dirección). Sin permiso del portapapeles, la nota da el texto para copiarlo a mano;
       `moved` avisa de que la ficha cambió de tamaño. */
   function wireCopyButtons(tip, linkTo, moved) {
     tip.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('.tip-switch, .tip-copylink, .tip-pick');
+      const b = ev.target.closest('.tip-switch, .tip-copylink, .tip-pick, .tip-tree');
       if (!b) return;
-      const cmd = b.dataset.pick ? GB.clone.pickOf(b.dataset.pick) : b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
-      const note = b.nextElementSibling;
-      note.textContent = '';
-      try {
-        await navigator.clipboard.writeText(cmd);
-        note.textContent = tr('digest.copied');
-      } catch {
-        note.innerHTML = `<code dir="ltr">${U.esc(cmd)}</code>`;
-      }
+      const cmd = b.dataset.cmd ? b.dataset.cmd : b.dataset.pick ? GB.clone.pickOf(b.dataset.pick) : b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
+      await U.copy(cmd, b.nextElementSibling);
       moved?.();
     });
   }
@@ -420,6 +416,7 @@
       } finally {
         delete b.dataset.busy;
         moved?.();
+        box.scrollIntoView({ block: 'nearest' }); // la ficha se desplaza por dentro: lo pedido no puede quedar debajo de su borde
       }
     });
   }
@@ -448,13 +445,45 @@
     return `${head}<ul class="cw-list">${items.join('')}</ul>`;
   }
 
-  /** Conecta el botón «Por qué falló» de la ficha de una rama con el CI en rojo (ítem 367): `load(rama)` da lo que dice
-      ciWhyHTML; las consultas, solo al pulsarlo, y pulsarlo otra vez esconde lo leído. `moved`: la ficha cambió de alto. */
-  function wireCiButton(tip, load, moved) {
+  /** A quién pedirle la revisión del PR de una rama (ítem 369), lo que da `reviewersFor` de la fuente, como HTML. */
+  function whomHTML(d) {
+    if (!d) return `<p class="cw-none">${U.esc(tr('whom.fail'))}</p>`;
+    if (!d.people.length) return `<p class="cw-none">${U.esc(tr('whom.none'))}</p>`;
+    const row = (p) => {
+      const name = `<bdi>${U.esc(U.truncate(p.name, 40))}</bdi>`;
+      const who = U.safeUrl(p.url) ? `<a href="${U.esc(U.safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">${name}</a>` : `<b>${name}</b>`;
+      return `<li>${who} <span>${U.esc(tr('whom.row', { files: U.fmtNum(p.files), total: U.fmtNum(d.files), commits: U.fmtNum(p.commits) }))}${p.last ? ` · ${U.esc(U.timeAgo(p.last))}` : ''}</span></li>`;
+    };
+    return `<ul class="cw-list">${d.people.map(row).join('')}</ul>`;
+  }
+
+  /** Los artefactos que dejaron las corridas del último commit de una rama (ítem 370), lo que da `artifactsOf` de la fuente, como HTML: cada
+      uno lleva a su corrida, que es donde se baja. */
+  function artsHTML(d) {
+    if (!d) return `<p class="cw-none">${U.esc(tr('arts.fail'))}</p>`;
+    if (!d.list.length) return `<p class="cw-none">${U.esc(tr('arts.none'))}</p>`;
+    const items = d.list.map((a) => {
+      const name = `<bdi>${U.esc(U.truncate(a.name, 60))}</bdi>`;
+      const size = GB.allspace?.sizeParts(a.bytes / 1024);
+      const rest = [size ? i18n.fmtUnit(...size) : '', a.expired ? tr('arts.gone') : a.until ? tr('arts.until', { date: U.fmtDate(a.until) }) : ''].filter(Boolean);
+      return `<li>${U.safeUrl(a.url) ? `<a href="${U.esc(U.safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">${name}</a>` : `<b>${name}</b>`} <span>${U.esc(rest.join(' · '))}</span></li>`;
+    });
+    if (d.more > 0) items.push(`<li class="cw-more">+${U.esc(U.fmtNum(d.more))}</li>`);
+    return `<ul class="cw-list">${items.join('')}</ul>`;
+  }
+
+  /** Lo que la ficha de una rama lee solo cuando se pide, cada cosa con su botón: la clave da sus textos (`<clave>.show`, `.busy` y `.fail`) y
+      la función, el HTML de lo que trajo la fuente. */
+  const ASKS = { ciwhy: ciWhyHTML, arts: artsHTML, whom: whomHTML };
+
+  /** Conecta esos botones: `load(clave, rama)` da lo que dice su función; las consultas, solo al pulsarlo, y pulsarlo otra vez esconde lo
+      leído. `moved`: la ficha cambió de alto. */
+  function wireAskButtons(tip, load, moved) {
     tip.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('.tip-ciwhy');
+      const b = ev.target.closest('.tip-ask');
       if (!b || !load || b.dataset.busy) return;
-      let box = tip.querySelector('.tip-cibox');
+      const key = b.dataset.ask;
+      let box = tip.querySelector(`.tip-cibox[data-ask="${key}"]`);
       if (box && b.getAttribute('aria-expanded') === 'true') {
         box.hidden = true;
         b.setAttribute('aria-expanded', 'false');
@@ -464,9 +493,10 @@
       if (!box) {
         box = document.createElement('div');
         box.className = 'tip-cibox';
+        box.dataset.ask = key;
         box.setAttribute('role', 'region');
         box.setAttribute('aria-live', 'polite');
-        box.setAttribute('aria-label', tr('ciwhy.show'));
+        box.setAttribute('aria-label', tr(key + '.show'));
         tip.append(box);
       }
       box.hidden = false;
@@ -477,20 +507,21 @@
       }
       box.dataset.branch = b.dataset.branch;
       delete box.dataset.ok;
-      box.textContent = tr('ciwhy.busy');
+      box.textContent = tr(key + '.busy');
       moved?.();
       b.dataset.busy = '1';
       try {
-        const d = await load(b.dataset.branch);
+        const d = await load(key, b.dataset.branch);
         if (box.dataset.branch !== b.dataset.branch) return;
-        box.innerHTML = ciWhyHTML(d);
+        box.innerHTML = ASKS[key](d);
         box.dataset.ok = '1';
       } catch (e) {
-        console.warn('No se pudo leer por qué falló el CI:', e?.message || e);
-        box.textContent = tr('ciwhy.fail');
+        console.warn(`No se pudo leer lo que pidió la ficha (${key}):`, e?.message || e);
+        box.textContent = tr(key + '.fail');
       } finally {
         delete b.dataset.busy;
         moved?.();
+        box.scrollIntoView({ block: 'nearest' });
       }
     });
   }
@@ -777,7 +808,7 @@
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
       });
-      wireCiButton(this.tip, (name) => this.opts.onCiWhy?.(name), () => {
+      wireAskButtons(this.tip, (key, name) => this.opts.onAsk?.(key, name), () => {
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
       });
@@ -2588,5 +2619,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wireMapButton, wirePrButton, wireCiButton, ciWhyHTML, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wireMapButton, wirePrButton, wireAskButtons, ciWhyHTML, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

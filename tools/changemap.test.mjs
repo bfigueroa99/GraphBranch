@@ -163,6 +163,25 @@ test('las dependencias de npm y de pip, y un package.json roto que no tira el ma
   assert.deepEqual([roto.sections.length, roto.unread], [0, 1]);
 });
 
+test('el mapa no calla un cambio que está en los archivos (iteración 515)', () => {
+  const rows = (path, before, after) => M.project([{ path, status: 'modified', areas: M.areasOf(path), before, after }]).sections.flatMap((s) => s.groups.flatMap((g) => g.rows.map((r) => `${s.area} ${r.status} ${r.label}: ${r.before} → ${r.after}`)));
+  const pkg = (peer) => JSON.stringify({ peerDependencies: { react: peer }, devDependencies: { react: '^19' } });
+  assert.deepEqual([...rows('package.json', pkg('^17'), pkg('^18'))], ['deps modified react: devDependencies ^19, peerDependencies ^17 → devDependencies ^19, peerDependencies ^18'], 'en dos listas, cuentan las dos');
+  assert.deepEqual([...rows('requirements.txt', 'Foo_Bar==1', 'foo-bar==1')], [], 'para pip es el mismo paquete');
+  assert.deepEqual([...rows('requirements.txt', 'x==1; python_version<"3"\nx==2; python_version>="3"', 'x==0; python_version<"3"\nx==2; python_version>="3"')], ['deps modified x: ==1 | ==2 → ==0 | ==2']);
+  const f = 'export function f(a: number): void;\nexport function f(a: any) {}';
+  assert.deepEqual([...rows('s.ts', `export function f(a: string): void;\n${f}`, f)], ['api modified f: (a: string): void; (a: number): void → (a: number): void'], 'una sobrecarga que se quita rompe a quien la usa');
+  assert.deepEqual([...rows('s.ts', f, f.replace('any', 'number | boolean'))], [], 'la firma del cuerpo de una sobrecarga no la ve nadie');
+  const g = (t) => `export function g(a: string): { x: ${t} };\nexport function g(a: number): { x: ${t} };\nexport function g(a: any): { x: any } { return a; }`;
+  assert.match([...rows('s.ts', g('string'), g('number'))].join(), /^api modified g: .*x: string.* → .*x: number/, 'lo que devuelve es un objeto, no el cuerpo');
+  const muchas = (t) => Array.from({ length: 4000 }, (_, i) => `export function f(a: ${t}${i}): void;`).join('\n');
+  const t0 = performance.now();
+  assert.equal([...rows('s.ts', muchas('A'), muchas('B'))].length, 1);
+  assert.ok(performance.now() - t0 < 2000, 'un archivo generado con miles de sobrecargas no congela la página'); // con el arreglo, unos 100 ms; antes, más de 3 s
+  assert.deepEqual([...rows('m.sql', "create table t (/* don't */ a int, -- it's one\n z int);", "create table t (/* don't */ a int, -- it's two\n z int);")], [], 'un apóstrofo en un comentario no abre un texto');
+  assert.deepEqual([...rows('m.sql', "create table t (a text default '--', b int);", "create table t (a text default '--', b bigint);")], ['db modified t.b: int → bigint'], 'dos guiones dentro de un texto no son un comentario');
+});
+
 test('los imports: flechas nuevas y quitadas, y un archivo renombrado sigue siendo el mismo', () => {
   assert.deepEqual(plain(M.importsOf(`import a, { b } from './a';\nimport './css.js';\nexport { c } from "../c";\nconst d = require('./d');\nawait import('./e');\nimport react from 'react';\n// import z from './z';`)), ['./a', '../c', './css.js', './d', './e']);
   assert.equal(M.resolve('src/a/b.ts', '../c/index.ts'), 'src/c');
@@ -212,9 +231,9 @@ test('GitHub: compara desde el ancestro común con la base del PR, y solo donde 
   src.data.branches.set('main', { name: 'main', sha: 'm1' }).set('x', { name: 'x', sha: 'x1' });
   const asked = [];
   src.api = async (path) => (asked.push(path), { data: { merge_base_commit: { sha: 'f0' }, files: [{ filename: 'b.ts', previous_filename: 'a.ts', status: 'renamed' }, { filename: 'c.ts', status: 'added' }] } });
-  assert.deepEqual(plain(await src.changeFiles('x', 'main')), { from: 'f0', to: 'x1', files: [{ path: 'b.ts', status: 'renamed', from: 'a.ts' }, { path: 'c.ts', status: 'added', from: null }], truncated: false });
+  assert.deepEqual(plain(await src.changeFiles('x', 'main')), { from: 'f0', to: 'x1', files: [{ path: 'b.ts', status: 'renamed', from: 'a.ts' }, { path: 'c.ts', status: 'added', from: null }], truncated: false, deps: null });
   await src.changeFiles('x', 'release/2');
-  assert.deepEqual(asked, ['/repos/o/r/compare/m1...x1', '/repos/o/r/compare/release%2F2...x1']);
+  assert.deepEqual(asked, ['/repos/o/r/compare/m1...x1', '/repos/o/r/dependency-graph/compare/f0...x1?per_page=100', '/repos/o/r/compare/release%2F2...x1', '/repos/o/r/dependency-graph/compare/f0...x1?per_page=100']);
   assert.deepEqual([src.givesMap('x', 'main'), src.givesMap('main', 'main'), src.givesMap('otra', 'main')], [true, false, false]);
   const cb = new GB.CodebergSource({ owner: 'o', name: 'r' });
   cb.data.branches.set('x', { name: 'x', sha: 'x1' });
@@ -239,4 +258,57 @@ test('la demo trae las cinco secciones en una rama de función', async () => {
   assert.deepEqual(plain(m.sections.map((s) => s.area)), plain(M.AREAS));
   assert.equal(m.partial, false);
   assert.deepEqual(plain((await map('fix/api')).sections.map((s) => s.area)), ['modules', 'api']);
+});
+
+test('qué dependencias cambia una rama y cuáles son vulnerables (ítem 368): con lo que sabe GitHub, sin perder lo que ya leía el mapa', async () => {
+  const dep = (change_type, manifest, name, version, vulnerabilities = []) => ({ change_type, manifest, ecosystem: 'npm', name, version, vulnerabilities });
+  const aviso = { severity: 'high', advisory_ghsa_id: 'GHSA-1', advisory_summary: '<img src=x>', advisory_url: 'https://github.com/advisories/GHSA-1' };
+  let reply = [
+    dep('added', 'package.json', 'left-pad', '^2', [aviso]),
+    dep('removed', 'go.mod', 'x/net', '0.1'), dep('added', 'go.mod', 'x/net', '0.2'), dep('added', 'go.mod', 'x/mala', '1', [aviso, aviso]), dep('removed', 'go.mod', 'x/vieja', '3', [aviso]),
+    null, dep('otro', 'go.mod', 'x', '1'),
+  ];
+  const { GB } = ctx;
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r' });
+  for (const [n, sha] of [['main', 'm1'], ['x', 'x1']]) src.data.branches.set(n, { name: n, sha });
+  const asked = [];
+  let page = null;
+  src.api = async (path) => {
+    asked.push(path.replace(/^.*\/repos\/o\/r/, ''));
+    if (path.includes('/dependency-graph/')) {
+      if (reply instanceof Error) throw reply;
+      return { data: page ? page(path) : reply, headers: { get: () => (page ? '<https://api.github.com/x>; rel="next"' : null) } };
+    }
+    return { data: { merge_base_commit: { sha: 'f0' }, files: [{ filename: 'package.json', status: 'modified' }] } };
+  };
+  const read = async (ref) => ({ text: JSON.stringify({ dependencies: ref === 'f0' ? { a: '1' } : { a: '2', 'left-pad': '^2' } }) });
+  const deps = async () => M.build(await src.changeFiles('x', 'main'), read).then((m) => plain(m.sections.find((s) => s.area === 'deps')));
+  const s = await deps();
+  assert.deepEqual(asked, ['/compare/m1...x1', '/dependency-graph/compare/f0...x1?per_page=100'], 'desde el commit en que se separaron');
+  assert.deepEqual(s.groups.map((g) => [g.title, g.rows.map((r) => [r.status, r.label, r.before, r.after, r.vulns.length])]), [
+    ['package.json', [['added', 'left-pad', '', '^2', 1], ['modified', 'a', '1', '2', 0]]],
+    ['go.mod', [['added', 'x/mala', '', '1', 1], ['modified', 'x/net', '0.1', '0.2', 0], ['removed', 'x/vieja', '3', '', 0]]],
+  ]);
+  assert.equal(s.note, undefined);
+  const html = M.html({ sections: [s], read: 1, total: 1 }, { base: 'main', text: (k) => k, esc: (x) => String(x).replace(/</g, '&lt;') });
+  assert.ok(html.includes('<a href="https://github.com/advisories/GHSA-1"') && html.includes('&lt;img src=x>') && html.includes('health.advisoryHigh') && !html.includes('<img'));
+  reply = [dep('added', 'go.mod', 'x/net', '0.2')];
+  assert.equal((await deps()).note, 'vulnNone', 'se buscó y no hay: se dice');
+  asked.length = 0;
+  page = (path) => [dep('added', 'go.mod', `x/p${/page=(\d+)$/.exec(path)?.[1]}`, '1')];
+  const cinco = await deps();
+  assert.deepEqual([asked.length, asked[2], cinco.groups.find((g) => g.title === 'go.mod').rows.length, cinco.note], [6, '/dependency-graph/compare/f0...x1?per_page=100&page=2', 5, undefined], 'las páginas que siguen, hasta cinco, y si quedan más no dice que no hay');
+  page = null;
+  reply = [dep('removed', 'package-lock.json', 'object-assign', '4.1.1'), dep('added', 'package-lock.json', 'object.assign', '4.1.1', [aviso]), dep('removed', 'poetry.lock', 'Foo_Bar', '1'), dep('added', 'poetry.lock', 'foo-bar', '2')];
+  assert.deepEqual((await deps()).groups.slice(1).map((g) => g.rows.map((r) => [r.status, r.label, r.vulns.length])), [[['added', 'object.assign', 1], ['removed', 'object-assign', 0]], [['modified', 'Foo_Bar', 0]]], 'en npm son dos paquetes; en Python, uno');
+  reply = [dep('added', 'package.json', 'mala', '1', [aviso])];
+  const roto = M.project([{ path: 'package.json', status: 'modified', areas: ['deps'], before: '{}', after: '<<<<<<<' }], undefined, reply.map((d) => ({ ...d, status: d.change_type, vulns: d.vulnerabilities })));
+  assert.deepEqual([roto.unread, roto.sections[0].groups[0].rows[0].label], [1, 'mala'], 'un manifiesto que no se pudo leer no tapa lo que dijo GitHub');
+  for (const kind of ['notfound', undefined]) {
+    reply = Object.assign(new Error('no'), { kind });
+    assert.deepEqual((await deps()).groups.map((g) => g.title), ['package.json'], 'sin el grafo de dependencias, el mapa de siempre');
+    assert.equal((await deps()).note, undefined, 'y no dice que no hay vulnerabilidades');
+  }
+  reply = Object.assign(new Error('cuota'), { kind: 'rate' });
+  await assert.rejects(deps());
 });

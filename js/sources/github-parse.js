@@ -125,6 +125,61 @@
     const top = [...types].sort((x, y) => y[1] - x[1]).slice(0, SECRET_TYPES_SHOWN).map(([name, count]) => ({ name, count }));
     return { state: 'ok', total, active, types: top, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Los issues que fijó el equipo (ítem 374): GitHub solo los da por GraphQL y admite tres. */
+  const PINNED_QUERY = `query($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) { pinnedIssues(first: 3) { nodes { issue { number title createdAt } } } }
+  }`;
+  /** La respuesta de esa consulta, en el orden en que los puso el equipo, o null si no se entiende; de cada uno solo su número, su título y cuándo
+      se abrió. */
+  const pinnedOf = (repo) => {
+    const nodes = repo?.pinnedIssues?.nodes;
+    if (!Array.isArray(nodes)) return null;
+    const list = nodes.map((n) => n?.issue).filter((i) => Number.isInteger(i?.number) && i.number > 0).map((i) => ({ number: i.number, title: oneLine(i.title, 120), created: Date.parse(i.createdAt) || null }));
+    return { state: 'ok', path: 'issues', list: list.filter((i) => i.title) };
+  };
+  /** Cómo apoyar el proyecto (ítem 373): los enlaces de un `FUNDING.yml`, `[{ name, url }]`. Es YAML de una sola forma (una plataforma por línea,
+      con un valor, una lista entre corchetes o una de guiones), así que se lee sin una librería. De cada plataforma conocida se arma la dirección
+      con el nombre que trae; una propia (`custom`) solo entra si es `https` o un dominio a secas, como admite GitHub. */
+  const FUNDING = {
+    github: (x) => `https://github.com/sponsors/${x}`, patreon: (x) => `https://www.patreon.com/${x}`, open_collective: (x) => `https://opencollective.com/${x}`,
+    ko_fi: (x) => `https://ko-fi.com/${x}`, liberapay: (x) => `https://liberapay.com/${x}`, buy_me_a_coffee: (x) => `https://buymeacoffee.com/${x}`,
+    polar: (x) => `https://polar.sh/${x}`, issuehunt: (x) => `https://issuehunt.io/r/${x}`, thanks_dev: (x) => `https://thanks.dev/${x}`, tidelift: (x) => `https://tidelift.com/funding/github/${x}`,
+    community_bridge: (x) => `https://crowdfunding.lfx.linuxfoundation.org/projects/${x}`, lfx_crowdfunding: (x) => `https://crowdfunding.lfx.linuxfoundation.org/projects/${x}`,
+  };
+  const FUNDING_SHOWN = 12;
+  const fundingOf = (text) => {
+    const out = new Map();
+    let key = '';
+    const add = (raw) => {
+      const x = raw.trim().replace(/^(["'])(.*)\1$/, '$2').trim();
+      if (!x || x === '~' || x === 'null') return;
+      let url = '';
+      if (key === 'custom') url = /^https:\/\//i.test(x) ? x : /^[\w-]+(?:\.[\w-]+)+(?:[/?#]|$)/.test(x) ? `https://${x}` : '';
+      else if (Object.hasOwn(FUNDING, key) && /^[\w.@-]+(?:\/[\w.@-]+){0,3}$/.test(x) && !x.split('/').some((s) => /^\.+$/.test(s))) url = FUNDING[key](x.replace(/^@/, ''));
+      url = U.safeUrl(url);
+      if (url) out.set(url, { name: url.replace(/^https:\/\/(?:www\.)?/, '').replace(/\/$/, '').slice(0, 80), url });
+    };
+    // sin comentarios, y una lista entre corchetes en varias líneas, en una
+    const plain = String(text).slice(0, 20000).split(/\r?\n/).map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n').replace(/\[[^[\]]*\]/g, (m) => m.replace(/\n/g, ' '));
+    for (const clean of plain.split('\n')) {
+      const item = /^\s*-\s+(.*)$/.exec(clean);
+      if (item) {
+        add(item[1]);
+        continue;
+      }
+      const pair = /^(\w+)\s*:\s*(.*)$/.exec(clean);
+      if (!pair) continue;
+      key = pair[1].toLowerCase();
+      const list = /^\[(.*)\]\s*$/.exec(pair[2]);
+      for (const x of list ? list[1].split(',') : [pair[2]]) add(x);
+    }
+    return [...out.values()].slice(0, FUNDING_SHOWN);
+  };
+  /** Los temas del repo (ítem 372), cada uno con la página del servicio que lista los repos que lo comparten: `[{ name, url }]`. `page` recibe
+      el tema ya codificado. */
+  const TOPICS_SHOWN = 20; // los que admite GitHub
+  const topicsOf = (list, page) =>
+    [...new Set((Array.isArray(list) ? list : []).filter((x) => typeof x === 'string').map((x) => oneLine(x, 60)).filter(Boolean))].slice(0, TOPICS_SHOWN).map((name) => ({ name, url: page(encodeURIComponent(name)) }));
   /** Hitos de GitHub (ítem 236): una página de `/milestones?state=open`, ordenada por fecha de vencimiento. La salud muestra
       hasta MILESTONES_SHOWN, el de fecha más cercana primero. */
   const MILESTONES_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -245,6 +300,23 @@
       .sort((a, b) => (a.since || 0) - (b.since || 0));
     return { state: 'ok', list, total: Math.max(list.length, Number(body.total_count) || 0) };
   };
+  /** Los workflows de Actions que están apagados (ítem 377), o null si no se entiende; de cada uno su nombre, su archivo (vacío en los que
+      pone GitHub, que no tienen uno en el repo) y por qué: 'idle' (GitHub apaga los programados de un repo público tras 60 días sin
+      actividad), 'manual', 'fork' o '' si es un motivo que no se conoce. */
+  const WORKFLOWS_PAGE = 100;
+  const OFF_WHY = { disabled_inactivity: 'idle', disabled_manually: 'manual', disabled_fork: 'fork' };
+  const offWorkflowsOf = (body) => {
+    if (!Array.isArray(body?.workflows)) return null;
+    const list = body.workflows
+      .filter((w) => typeof w?.state === 'string' && w.state.startsWith('disabled'))
+      .map((w) => {
+        const file = /^\.github\/workflows\/([^/]+)$/.exec(w.path)?.[1] || '';
+        return { name: shortTitle(w.name) || file, file, why: (Object.hasOwn(OFF_WHY, w.state) && OFF_WHY[w.state]) || '' };
+      })
+      .filter((w) => w.name)
+      .sort((a, b) => (b.why === 'idle') - (a.why === 'idle') || (a.name < b.name ? -1 : 1));
+    return { state: 'ok', list };
+  };
   /** Cuánto tardó en llegar la primera respuesta a cada issue de alguien de afuera (ítem 322): `{ rows: [{ number, wait }], from }`,
       con `wait` en ms o null sin respuesta. Cuenta el primer comentario de otra persona, no de un bot. Las dos páginas traen lo más
       nuevo: solo entran los issues abiertos desde `from`, el momento desde el que se tienen todos los issues y todos los comentarios. Lo que
@@ -317,8 +389,9 @@
       });
     return list.length ? { list, total: Number.isInteger(conn.totalCount) ? conn.totalCount : list.length } : null;
   };
-  /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files }] }`,
-      solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente. */
+  /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files, fixed }] }`,
+      solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente.
+      `fixed` (ítem 335): si el release es inmutable; sin el dato (Codeberg, un GitHub Enterprise anterior) no viene. */
   const HEALTH_RESERVE = 30; // sin token hay 60 por hora: con menos que esto, la salud pregunta antes de gastar
   const DOWNLOADS_PAGE = 10; // cada release trae todos sus archivos: una página de 100 puede pesar varios MB
   const downloadsOf = (body) => {
@@ -327,7 +400,7 @@
     const list = body
       .filter((r) => r && !r.draft && typeof r.tag_name === 'string' && r.tag_name && Array.isArray(r.assets) && r.assets.length)
       .slice(0, DOWNLOADS_PAGE)
-      .map((r) => ({ tag: r.tag_name, time: Date.parse(r.published_at) || null, downloads: r.assets.reduce((sum, a) => sum + count(a), 0), files: r.assets.length }))
+      .map((r) => ({ tag: r.tag_name, time: Date.parse(r.published_at) || null, downloads: r.assets.reduce((sum, a) => sum + count(a), 0), files: r.assets.length, ...(typeof r.immutable === 'boolean' && { fixed: r.immutable }) }))
       .sort((a, b) => (b.time || 0) - (a.time || 0)); // GitHub ordena por la fecha del commit, no por la de publicación
     return { state: 'ok', list };
   };
@@ -427,9 +500,9 @@
 
   GB.githubParse = {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
-    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
-    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
+    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
+    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, WORKFLOWS_PAGE, offWorkflowsOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
-    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
+    DISCUSSIONS_QUERY, discussionsOf, PINNED_QUERY, pinnedOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
   };
 })((window.GB = window.GB || {}));

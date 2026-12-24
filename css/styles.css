@@ -3937,9 +3937,10 @@ kbd {
 .tip-diff,
 .tip-map,
 .tip-prview,
-.tip-ciwhy,
+.tip-ask,
 .tip-switch,
 .tip-pick,
+.tip-tree,
 .tip-copylink,
 .tip-translate,
 .tip-pin,
@@ -3959,9 +3960,11 @@ kbd {
 }
 .tip-diff:hover,
 .tip-map:hover,
+.tip-ask:hover,
 .tip-prview:hover,
 .tip-switch:hover,
 .tip-pick:hover,
+.tip-tree:hover,
 .tip-copylink:hover,
 .tip-translate:hover,
 .tip-pin:hover,
@@ -3979,6 +3982,10 @@ kbd {
   overflow-wrap: anywhere;
   font-size: 12px;
   color: var(--ink-2);
+}
+/* vacía no ocupa su espacio: si no, unos botones quedan al doble de distancia que otros. Sigue en la página, que es una región viva */
+.tip-more-note:empty {
+  margin-inline-end: -12px;
 }
 .tip-pin[data-on="true"] {
   background: var(--surface-2);
@@ -4188,6 +4195,31 @@ html.tv .feed-resize {
   position: relative;
   display: flex;
   align-items: flex-start;
+}
+/* lo que se copia de una actividad (ítem 371): en su propio renglón, bajo el texto */
+.act:has(> .act-copy) {
+  flex-wrap: wrap;
+}
+.act-copy {
+  flex: 1 0 100%;
+  padding-inline: 50px 14px;
+  padding-bottom: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.act-copy button {
+  min-height: 28px;
+  margin-inline-end: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.act-copy button:hover {
+  background: var(--surface-2);
 }
 .act + .act {
   border-top: 1px solid var(--line);
@@ -5949,6 +5981,27 @@ a.hl-row:focus-visible {
   text-decoration: line-through;
 }
 /* los lenguajes (ítem 271): la barra va bajo su fila, del mismo color en todos; el nombre y el porcentaje dicen cuál es */
+.hl-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hl-topics a {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.hl-topics a:hover {
+  background: var(--surface-2);
+}
 .hl-lang-bar {
   display: block;
   height: 4px;
@@ -7110,6 +7163,14 @@ html.tv .agk-btn {
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   font: 12px/1.5 var(--font-mono, ui-monospace, monospace);
+}
+textarea.hl-digest {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 #graph-author {

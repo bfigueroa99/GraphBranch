@@ -8,7 +8,7 @@
      api      lo que exporta un archivo de JavaScript o TypeScript, y las funciones y clases públicas de Python
      db       las tablas y columnas de SQL (con sus migraciones) y de Prisma
      ci       los trabajos de GitHub Actions y de cuáles depende cada uno
-     deps     package.json y requirements*.txt
+     deps     package.json y requirements*.txt; con el grafo de dependencias de GitHub, los demás manifiestos y las vulnerabilidades
    Todo texto que viene del repo pasa por `esc` antes de llegar a la página. */
 (function (GB) {
   'use strict';
@@ -131,8 +131,14 @@
   /** El tipo que sigue a los dos puntos en `i`; un tipo que es un objeto (`: { a: 1 } {`) no se confunde con el cuerpo.
       Con `fn`, lo que devuelve un `function`: ahí un `=>` es parte del tipo, y no la flecha de la función. */
   function typeAfter(src, i, fn = false) {
+    const [from, end] = typeSpan(src, i, fn);
+    return end > from ? ': ' + squash(src.slice(from, end)) : '';
+  }
+
+  /** Dónde empieza y dónde termina ese tipo; sin tipo, `[i, i]`. */
+  function typeSpan(src, i, fn) {
     const m = /^\s*:\s*/.exec(src.slice(i, i + 200));
-    if (!m) return '';
+    if (!m) return [i, i];
     const from = i + m[0].length;
     const start = src[from] === '{' ? pastGroup(src, from) : from;
     let end = until(src, start, '{;=\n');
@@ -141,7 +147,7 @@
       else if ((src[end] === '{' || src[end] === '\n') && /[<,|&]\s*$/.test(src.slice(Math.max(from, end - 20), end))) end = until(src, src[end] === '{' ? pastGroup(src, end) : end + 1, '{;=\n'); // Promise<{ a: 1 }>
       else break;
     }
-    return ': ' + squash(src.slice(from, end));
+    return [from, end];
   }
 
   /** Los parámetros y lo que devuelve una función cuyo nombre termina en `i`. */
@@ -150,6 +156,14 @@
     if (open >= src.length) return '()';
     const end = pastGroup(src, open);
     return squash(src.slice(open, end)).replace(/\( /g, '(').replace(/,? \)/g, ')') + typeAfter(src, end, fn);
+  }
+
+  /** Si la función cuyo nombre termina en `i` no trae cuerpo: es una de las firmas de una sobrecargada. */
+  function bodyless(src, i) {
+    const open = until(src, i, '(');
+    if (open >= src.length) return false;
+    const [, end] = typeSpan(src, pastGroup(src, open), true);
+    return !/^\s*\{/.test(src.slice(end, end + 200));
   }
 
   /** Donde termina un `type` que empieza en `i`: en su `;` o, sin él, en la línea que ya no sigue a la siguiente. */
@@ -173,11 +187,18 @@
     const src = bare(text);
     const out = new Map();
     const put = (name, sig = '') => name && out.set(name, { id: name, label: name, sig: squash(sig) || null });
+    const overloads = new Map(); // las firmas sin cuerpo de una función sobrecargada: son las que ve quien la usa, y no la del cuerpo
     for (const m of src.matchAll(/^[ \t]*export\s+(default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(function\s*\*?|class|interface|type|enum|const\s+enum|const|let|var)(?=[\s{([])\s*([\w$]*)/gm)) {
       const kind = m[2].replace(/\s+/g, ' ');
       const name = m[1] ? 'default' : m[3];
       const at = m.index + m[0].length;
-      if (/^function/.test(kind)) put(name, callable(src, at, true));
+      if (/^function/.test(kind)) {
+        const sig = callable(src, at, true);
+        if (!bodyless(src, at)) {
+          if (!overloads.has(name)) put(name, sig);
+        } else if (overloads.has(name)) overloads.get(name).push(sig);
+        else put(name, sig), overloads.set(name, [sig]);
+      }
       else if (kind === 'class') put(name, 'class ' + src.slice(at, until(src, at, '{')));
       else if (kind === 'interface' || /enum$/.test(kind)) {
         const open = until(src, at, '{');
@@ -201,6 +222,7 @@
         put(name, sig);
       }
     }
+    for (const [name, sigs] of overloads) put(name, sigs.join('; ')); // al final y de una vez: un archivo generado puede traer miles
     for (const m of src.matchAll(/^[ \t]*export\s+default\s+(?!(?:async\s+)?function\b|(?:abstract\s+)?class\b|interface\b)([\w$]+)?/gm)) put('default', m[1] || '');
     for (const m of src.matchAll(/^[ \t]*export\s+(?:type\s+)?\{([^}]{0,5000})\}/gm)) for (const p of parts(m[1])) put(/([\w$]{1,200})$/.exec(p)?.[1]);
     for (const m of src.matchAll(/^[ \t]*export\s+\*\s*(?:as\s+([\w$]+)\s*)?from\s*['"]([^'"\n]+)['"]/gm)) put(m[1] || `* (${m[2]})`);
@@ -257,7 +279,7 @@
   /** Las tablas de un SQL y lo que una migración les hace: { tables: Map(tabla → Map(columna → tipo)), ops }. */
   function sqlTables(text) {
     const undo = text.search(UNDO);
-    const src = bare((undo < 0 ? text : text.slice(0, undo)).replace(/--[^\n]*/g, ''));
+    const src = bare((undo < 0 ? text : text.slice(0, undo)).replace(/'(?:[^'\n]|'')*'|\/\*(?:[\s\S]*?\*\/|[\s\S]*$)|--[^\n]*/g, (m) => (m[0] === '-' ? '' : m)));
     const tables = new Map();
     const ops = [];
     for (let i = 0; i < src.length; ) {
@@ -343,16 +365,58 @@
 
   function dependencies(path, text) {
     if (/\.txt$/i.test(path)) {
-      return text.split(/\r?\n/).flatMap((l) => {
+      const out = new Map(); // un paquete puede ir en varias líneas, cada una con su condición: cuentan todas
+      for (const l of text.split(/\r?\n/)) {
         const m = /^\s*([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?\s*([^#;]*)/.exec(l);
-        return m ? [{ id: m[1].toLowerCase(), label: m[1], sig: squash(m[2]) }] : [];
-      });
+        if (!m) continue;
+        const id = m[1].toLowerCase().replace(/[-_.]+/g, '-'); // para pip, `Foo_Bar` y `foo-bar` son el mismo (PEP 503)
+        const had = out.get(id);
+        out.set(id, { id, label: m[1], sig: (had ? `${had.sig} | ` : '') + squash(m[2]) });
+      }
+      return [...out.values()];
     }
     const pkg = JSON.parse(text);
     const out = new Map();
-    for (const k of ['peerDependencies', 'optionalDependencies', 'devDependencies', 'dependencies'])
-      for (const [name, v] of Object.entries(pkg?.[k] && typeof pkg[k] === 'object' ? pkg[k] : {})) out.set(name, { id: name, label: name, sig: String(v) });
-    return [...out.values()];
+    for (const k of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+      for (const [name, v] of Object.entries(pkg?.[k] && typeof pkg[k] === 'object' ? pkg[k] : {})) out.set(name, [...(out.get(name) || []), [k, String(v)]]);
+    // en dos listas con versiones distintas (react en `peerDependencies` y en `devDependencies`), cada una con su nombre
+    return [...out].map(([name, in_]) => ({ id: name, label: name, sig: in_.every(([, v]) => v === in_[0][1]) ? in_[0][1] : in_.map(([k, v]) => `${k} ${v}`).join(', ') }));
+  }
+
+  /** El nombre de un paquete para comparar. Solo en los manifiestos de Python `Foo_Bar` y `foo-bar` son el mismo; en npm, `object-assign` y
+      `object.assign` son dos. */
+  const PYTHON = /(?:\.txt|(?:^|\/)(?:pyproject\.toml|(?:poetry|uv|pdm)\.lock|Pipfile(?:\.lock)?|setup\.(?:py|cfg)))$/i;
+  const depId = (name, manifest) => (PYTHON.test(manifest) ? String(name).toLowerCase().replace(/[-_.]+/g, '-') : String(name));
+  /** Suma a los grupos de `dependencies` (uno por manifiesto que el mapa leyó) lo que dijo el servicio, `known`: [{ status: 'added' o 'removed',
+      manifest, name, version, vulns: [{ severity, summary, url }] }]. Un manifiesto que el mapa ya leyó se queda como está (sabe de rangos y de
+      `peerDependencies`) y gana las vulnerabilidades; los demás (`go.mod`, `pom.xml`, los de bloqueo, o uno de
+      `unread`, que no se pudo leer) son grupos nuevos. Lo vulnerable va primero. */
+  function withKnown(groups, known, unread) {
+    const by = new Map(); // manifiesto → paquete → { label, before: Set, after: Set, vulns }
+    for (const d of known) {
+      if (!by.has(d.manifest)) by.set(d.manifest, new Map());
+      const pkgs = by.get(d.manifest);
+      const id = depId(d.name, d.manifest);
+      if (!pkgs.has(id)) pkgs.set(id, { label: d.name, before: new Set(), after: new Set(), vulns: [] });
+      const p = pkgs.get(id);
+      p[d.status === 'added' ? 'after' : 'before'].add(d.version || '?');
+      for (const v of (d.status === 'added' && d.vulns) || []) if (!p.vulns.some((x) => x.url === v.url && x.summary === v.summary)) p.vulns.push(v);
+    }
+    const text = (set) => [...set].sort().join(', ');
+    const all = groups.filter((g) => !(unread.has(g.title) && by.has(g.title)));
+    for (const [title, pkgs] of by) {
+      const own = all.find((g) => g.title === title);
+      if (own) for (const r of own.rows) r.vulns = r.status === 'removed' ? [] : pkgs.get(depId(r.label, title))?.vulns || [];
+      else
+        all.push({
+          title,
+          rows: [...pkgs.values()]
+            .map((p) => ({ status: !p.before.size ? 'added' : !p.after.size ? 'removed' : 'modified', label: p.label, before: text(p.before), after: text(p.after), vulns: p.vulns }))
+            .filter((r) => r.before !== r.after),
+        });
+    }
+    for (const g of all) g.rows.sort((a, b) => !!b.vulns?.length - !!a.vulns?.length);
+    return all;
   }
 
   /* ---------- comparador ---------- */
@@ -394,7 +458,8 @@
   /* las pruebas, al final: si el tope deja algo afuera, que sean ellas */
   const RANK = { db: 0, ci: 1, deps: 2, modules: 3, api: 3 };
 
-  /** Lee los archivos que cambiaron y arma el mapa. `change`: { files: [{ path, from, status }], from, to, truncated };
+  /** Lee los archivos que cambiaron y arma el mapa. `change`: { files: [{ path, from, status }], from, to, truncated, deps } (`deps`: lo que
+      el servicio sabe de las dependencias, como lo pide `withKnown`; sin él, solo lo que se lee de los archivos);
       `read(ref, path)` da { text } (o { missing }, { binary }, { tooLarge }). Se leen hasta `max` archivos, dos consultas
       cada uno: mientras `wanted()` diga que alguien lo espera; primero los de base de datos, CI y dependencias, y al final las pruebas. Devuelve { sections, total, known, read, partial }. */
   async function build(change, read, { max = 40, wanted = () => true } = {}) {
@@ -427,13 +492,13 @@
     await Promise.all(Array.from({ length: PARALLEL }, worker));
     const got = done.filter(Boolean);
     if (!got.length && failed) throw failed; // ni un archivo: es un fallo, no un mapa vacío
-    const { sections, unread } = project(got, change.files);
+    const { sections, unread } = project(got, change.files, change.deps);
     const n = got.length - unread;
     return { sections, total: change.files.length, known: known.length, read: n, partial: !!change.truncated || n < known.length };
   }
 
   /** Los archivos leídos ({ path, from, status, areas, before, after }) → las secciones del mapa que tienen algo que decir. */
-  function project(files, all = files) {
+  function project(files, all = files, known = null) {
     const sections = [];
     let unread = 0;
     const bad = new Set(); // rutas que no se pudieron leer
@@ -517,11 +582,15 @@
       return { title: f.path, rows, graph: rows.length ? g : null };
     }));
 
-    add('deps', of('deps').map((f) => {
+    const deps = of('deps').map((f) => {
       // un package.json que no es JSON no se leyó, y el mapa lo dice
       const rows = safe(f, () => compare(...[f.before, f.after].map((text) => (text.trim() ? dependencies(f.path, text) : []))), []);
       return { title: f.path, rows };
-    }));
+    });
+    add('deps', known ? withKnown(deps, known, bad) : deps);
+    const last = sections.at(-1);
+    // se buscó y no hay: se dice, para que no parezca que no se miró (`more`: el servicio tenía más y no se pidió)
+    if (last?.area === 'deps' && !known?.more && known?.some((d) => d.status === 'added') && !known.some((d) => d.status === 'added' && d.vulns?.length)) last.note = 'vulnNone';
     return { sections, unread };
   }
 
@@ -611,9 +680,14 @@
   function html(map, { base, text, esc, num = String }) {
     const status = (s) => `<span class="cm-mark ${s}" aria-hidden="true">${MARK[s]}</span><span class="sr-only">${esc(text('diff.status.' + s))}: </span>`;
     const code = (s) => `<code dir="ltr">${esc(s.length > 240 ? s.slice(0, 239) + '…' : s)}</code>`;
+    const SEVERITY = { critical: 'Critical', high: 'High', moderate: 'Medium', medium: 'Medium', low: 'Low' };
+    const vuln = (v) => {
+      const what = esc(v.summary || v.url || '?');
+      return `<span class="cm-sig"><span class="cm-break">${esc(text('map.vuln'))}</span> ${esc(text('health.advisory' + (SEVERITY[v.severity] || 'Unknown')))} · ${/^https:\/\//.test(v.url || '') ? `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer"><bdi>${what}</bdi></a>` : `<bdi>${what}</bdi>`}</span>`;
+    };
     const row = (r) => {
       const detail = r.before && r.after ? `<del>${code(r.before)}</del> <ins>${code(r.after)}</ins>` : r.before || r.after ? code(r.before || r.after) : '';
-      return `<li class="cm-row">${status(r.status)}<b dir="ltr">${esc(r.label)}</b>${r.breaking ? ` <span class="cm-break">${esc(text('map.breaking'))}</span>` : ''}${detail ? `<span class="cm-sig">${detail}</span>` : ''}</li>`;
+      return `<li class="cm-row">${status(r.status)}<b dir="ltr">${esc(r.label)}</b>${r.breaking ? ` <span class="cm-break">${esc(text('map.breaking'))}</span>` : ''}${detail ? `<span class="cm-sig">${detail}</span>` : ''}${(r.vulns || []).slice(0, 5).map(vuln).join('')}</li>`;
     };
     const group = (g, title) => {
       const drawing = g.graph ? svg(g.graph, esc) : '';
@@ -623,7 +697,7 @@
     const sections = map.sections
       .map((s) => {
         const title = text('map.' + s.area);
-        return `<section class="cm-area" data-area="${s.area}"><h3>${esc(title)}</h3>${s.groups.map((g) => group(g, title)).join('')}</section>`;
+        return `<section class="cm-area" data-area="${s.area}"><h3>${esc(title)}</h3>${s.note ? `<p class="cm-note">${esc(text('map.' + s.note))}</p>` : ''}${s.groups.map((g) => group(g, title)).join('')}</section>`;
       })
       .join('');
     return `<p class="cm-note">${esc(text('map.scope', { base, read: num(map.read), total: num(map.total) }))}</p>

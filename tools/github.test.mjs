@@ -148,7 +148,7 @@ test('un push forzado o una rama nueva que se ven justo cuando el ciclo se corta
   await src.cycle();
   assert.equal(updates.length, 1);
   await src.cycle();
-  assert.deepEqual(plain(updates[1].activities.map((a) => [a.kind, a.sha])), [['force', 'z1']]);
+  assert.deepEqual(plain(updates[1].activities.map((a) => [a.kind, a.was, a.sha])), [['force', 'a1', 'z1']]);
   gh.commit('b1', 'z1');
   gh.branches.set('nueva', 'b1');
   gh.failOnce = (path) => path.includes('sha=b1') || path.includes('sha=nueva'); // su historia
@@ -2861,6 +2861,7 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   const view = () => plain(GB.health.compute(src.data, [], Date.now()).downloads);
   assert.deepEqual(view(), {
     state: 'ok',
+    fixed: null,
     total: 15,
     rows: [
       { tag: 'web/v2', time: Date.parse('2026-01-01T00:00:00Z'), downloads: 15, files: 3, url: 'https://github.com/o/r/releases/tag/web%2Fv2' },
@@ -2872,6 +2873,11 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   reply = { body: [rel('v1.9.1', [1]), rel('v2', [1], { published_at: '2026-02-01T00:00:00Z' })] };
   await src.syncDownloads();
   assert.deepEqual(view().rows.map((r) => r.tag), ['v2', 'v1.9.1'], 'por la fecha de publicación');
+  // ítem 335: inmutables, con lo que ya trae la misma consulta
+  const fijos = async (...body) => ((src.lastPoll.downloads = 0), (reply = { body }), await src.syncDownloads(), [view().fixed, view().rows.map((r) => r.fixed)]);
+  assert.deepEqual(await fijos(rel('a', [1], { immutable: true }), rel('b', [1], { immutable: false })), ['some', [true, false]]);
+  assert.deepEqual(await fijos(rel('a', [1], { immutable: false }), rel('b', [1], { immutable: false })), ['none', [false, false]]);
+  assert.deepEqual(await fijos(rel('a', [1], { immutable: false }), rel('b', [1], { immutable: 'x' })), [null, [false, undefined]], 'sin el dato de todos no se dice que ninguno lo es');
   assert.equal(await src.syncDownloads(), false, 'otra apertura antes de 15 minutos no pregunta');
   const again = (r) => ((reply = r), (src.lastPoll.downloads = 0), src.syncDownloads());
   await again({ body: { message: 'x' } });
@@ -3031,6 +3037,47 @@ test('la caché de Actions (ítem 328): cuánto ocupa, y el tope solo con token'
   src.host = 'gitlab';
   src.data.cache = null;
   assert.equal(await src.syncCache(), false);
+});
+
+test('la última publicación de GitHub Pages (ítem 329): cómo salió, su error y el sitio, y solo si el repo tiene uno', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let build = { body: { status: 'errored', error: { message: ' Page build failed. ' }, commit: 'a1', updated_at: '2026-12-20T00:00:00Z' } };
+  let site = { body: { html_url: 'https://o.github.io/r/' } };
+  const asked = () => gh.calls.filter((c) => c.includes('/pages')).map((c) => c.split('/').pop());
+  gh.override = (path) => (path.endsWith('/pages/builds/latest') ? build : path.endsWith('/pages') ? site : null);
+  const { src: sin } = connect(gh);
+  await sin.cycle();
+  assert.deepEqual([await sin.syncPages(), asked()], [false, []], 'un repo sin sitio no gasta una consulta');
+  gh.repo.has_pages = true;
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'solo al abrir la salud');
+  const now = Date.parse('2026-12-22T00:00:00Z');
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], now).pages));
+  assert.equal(await src.syncPages(), true);
+  assert.deepEqual([asked(), view()], [['latest', 'pages'], { state: 'ok', result: 'failed', error: 'Page build failed.', sha: 'a1', age: 2 * 864e5, site: 'https://o.github.io/r/' }]);
+  const again = () => ((src.lastPoll.pages = 0), src.syncPages());
+  site = { status: 500, body: {} };
+  build = { body: { status: 'built', error: { message: null }, commit: 'a2', created_at: '2026-12-21T00:00:00Z' } };
+  await again();
+  assert.deepEqual(view(), { state: 'ok', result: 'ok', error: '', sha: 'a2', age: 864e5, site: 'https://o.github.io/r/' }, 'sin la dirección, vale la de antes');
+  build = { body: { status: 'building', error: { message: null } } };
+  await again();
+  assert.deepEqual([view().result, view().age, view().sha], ['running', null, '']);
+  build = { body: { message: 'no es una publicación' } };
+  await again();
+  assert.deepEqual(view(), { state: 'error' });
+  build = { status: 404, body: { message: 'Not Found' } };
+  await again();
+  assert.equal(view(), null, 'el que publica con su workflow no trae publicaciones: la sección no sale');
+  src.data.pages = null;
+  build = { status: 401, body: { message: 'Requires authentication' } };
+  await again();
+  assert.equal(view(), null, 'si sin token pide entrar, no es un fallo');
+  src.host = 'gitlab';
+  src.data.pages = null;
+  assert.equal(await src.syncPages(), false);
 });
 
 test('de qué hablan los issues abiertos (ítem 332): las etiquetas más usadas, sin otra consulta y sin contar los PRs', async () => {
@@ -4315,4 +4362,197 @@ test('github-parse.js da todo lo que github.js toma de él, sin red ni estado', 
   assert.deepEqual(taken.filter((n) => GB.githubParse[n] === undefined), [], 'falta en github-parse.js');
   assert.deepEqual(Object.keys(GB.githubParse).filter((n) => !taken.includes(n)), [], 'sobra en github-parse.js');
   assert.doesNotMatch(readFileSync(new URL('../js/sources/github-parse.js', import.meta.url), 'utf8'), /fetch\(|this\./);
+});
+
+test('a quién pedirle la revisión (ítem 369): quienes más tocaron sus archivos, sin quien abrió el PR, los bots ni lo que escribe una herramienta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('feat', 'b1');
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.givesReviewers('feat'), false, 'sin PR no se ofrece');
+  src.data.pulls.set(4, { number: 4, head: 'feat', base: 'main', sameRepo: true, user: { login: 'Ana' } });
+  src.data.pulls.set(5, { number: 5, head: 'main', base: 'x', sameRepo: false, user: { login: 'otra' } });
+  assert.deepEqual([src.givesReviewers('feat'), src.givesReviewers('main')], [true, false], 'el PR de un fork con el mismo nombre no es de la rama');
+  const file = (filename, changes, extra = {}) => ({ filename, changes, status: 'modified', ...extra });
+  let files = [file('package-lock.json', 900), file('poco.js', 1), file('a.js', 50), file('nuevo.js', 80, { status: 'added' }), file('b.js', 40, { status: 'renamed', previous_filename: 'viejo b.js' }), file('c.js', 30), file('d.js', 20), file('e.js', 10)];
+  const by = (login, day, extra = {}) => ({ author: login ? { login, html_url: `https://github.com/${login}`, ...extra } : null, commit: { author: { name: login || 'Sin Cuenta', date: `2026-12-${day}T00:00:00Z` } } });
+  const logs = { 'a.js': [by('ana', '09'), by('beto', '01'), by('beto', '03'), by('caro', '02')], 'viejo b.js': [by('caro', '05'), by('x[bot]', '05'), by('robot', '05', { type: 'Bot' }), by('dependabot', '05')], 'c.js': [by('', '01')], 'd.js': [], 'e.js': null };
+  const asked = [];
+  gh.override = (path) => {
+    if (path.includes('/compare/')) return asked.push('compare'), { body: { files } };
+    const m = /\/commits\?.*[?&]path=([^&]*)/.exec(path);
+    if (!m) return null;
+    asked.push(decodeURIComponent(m[1]));
+    return logs[asked.at(-1)] === null ? { status: 404, body: { message: 'Not Found' } } : { body: logs[asked.at(-1)] };
+  };
+  const got = plain(await src.reviewersFor('feat'));
+  assert.deepEqual(asked, ['compare', 'a.js', 'viejo b.js', 'c.js', 'd.js', 'e.js'], 'los cinco que más cambian, uno renombrado con su nombre de antes');
+  assert.deepEqual(got, {
+    files: 5,
+    people: [
+      { name: 'caro', url: 'https://github.com/caro', files: 2, commits: 2, last: Date.parse('2026-12-05T00:00:00Z') },
+      { name: 'beto', url: 'https://github.com/beto', files: 1, commits: 2, last: Date.parse('2026-12-03T00:00:00Z') },
+      { name: 'Sin Cuenta', url: '', files: 1, commits: 1, last: Date.parse('2026-12-01T00:00:00Z') },
+    ],
+  });
+  asked.length = 0;
+  await src.reviewersFor('feat');
+  assert.deepEqual(asked, [], 'mientras el PR no se mueva no vuelve a preguntar');
+  src.data.pulls.get(4).base = 'rel';
+  logs['c.js'] = [{ ...by('', '01'), commit: { author: { name: 'Ana Pérez', date: '2026-12-01T00:00:00Z' } } }];
+  logs['a.js'][0].commit.author.name = 'Ana Pérez';
+  assert.deepEqual([plain(await src.reviewersFor('feat')).people.map((p) => p.name), asked.length], [['caro', 'beto'], 6], 'si cambia de base, pregunta otra vez; y sus commits sin cuenta tampoco cuentan');
+  src.data.pulls.get(4).base = 'main';
+  asked.length = 0;
+  src.data.branches.get('feat').sha = 'b2';
+  files = [file('nuevo.js', 80, { status: 'added' })];
+  assert.deepEqual([plain(await src.reviewersFor('feat')), asked], [{ files: 0, people: [] }, ['compare']]);
+  src.host = 'gitlab';
+  assert.deepEqual([src.givesReviewers('feat'), await src.reviewersFor('feat')], [false, null]);
+});
+
+test('los artefactos de la última corrida de una rama (ítem 370): los de su último commit, los vencidos al final, y el enlace a la corrida', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.givesArtifacts('main'), false, 'sin checks no se ofrece');
+  src.data.ci.set('main', 'success');
+  assert.equal(src.givesArtifacts('main'), true);
+  const art = (name, extra = {}) => ({ name, size_in_bytes: 2048, expired: false, expires_at: '2027-01-02T00:00:00Z', archive_download_url: 'https://api.github.com/x', ...extra });
+  const asked = [];
+  let runs = [1, 2, 3, 4, 5].map((id) => ({ id, html_url: id === 2 ? 'javascript:alert(1)' : `https://github.com/o/r/actions/runs/${id}` }));
+  const arts = { 1: [art('viejo', { expired: true }), art('web')], 2: [art('raro')], 3: null, 4: Array.from({ length: 7 }, (_, i) => art(`n${i}`)) };
+  gh.override = (path) => {
+    if (!path.includes('/actions/runs')) return null;
+    asked.push(path);
+    const m = /runs\/(\d+)\/artifacts/.exec(path);
+    if (!m) return runs ? { body: { workflow_runs: runs } } : { status: 403, body: { message: 'no' } };
+    return arts[m[1]] ? { body: { artifacts: arts[m[1]] } } : { status: 404, body: { message: 'Not Found' } };
+  };
+  const got = plain(await src.artifactsOf('main'));
+  assert.deepEqual(asked, [`/repos/o/r/actions/runs?head_sha=${src.data.branches.get('main').sha}&per_page=20`, ...[1, 2, 3, 4].map((id) => `/repos/o/r/actions/runs/${id}/artifacts?per_page=30`)]);
+  assert.deepEqual(got.list[0], { name: 'web', bytes: 2048, until: Date.parse('2027-01-02T00:00:00Z'), expired: false, url: 'https://github.com/o/r/actions/runs/1' });
+  assert.deepEqual([got.list[1].name, got.list[1].url], ['raro', ''], 'no enlaza lo que no es https');
+  assert.deepEqual([got.list.length, got.more, got.list.some((a) => a.expired)], [8, 2, false], 'el vencido queda para el final');
+  runs = [];
+  assert.deepEqual(plain(await src.artifactsOf('main')), { list: [], more: 0 }, 'se vuelve a preguntar: una corrida puede dejar más');
+  runs = [{ id: 3 }];
+  assert.equal(await src.artifactsOf('main'), null, 'si no se pudo ver ninguna corrida, no dice que no dejaron artefactos');
+  runs = null;
+  assert.equal(await src.artifactsOf('main'), null, 'sin permiso no se sabe');
+  src.host = 'codeberg';
+  assert.deepEqual([src.givesArtifacts('main'), await src.artifactsOf('main')], [false, null]);
+});
+
+test('los temas del repo (ítem 372): cada uno con la página que lista los repos que lo comparten, sin otra consulta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.repo.html_url = 'https://github.com/o/r';
+  gh.repo.topics = ['git', 'git', ' ', 7, 'a/b?c', ...Array.from({ length: 30 }, (_, i) => `t${i}`)];
+  const { src } = connect(gh);
+  await src.cycle();
+  const { topics } = plain(src.data.repo);
+  assert.deepEqual(topics.slice(0, 2), [
+    { name: 'git', url: 'https://github.com/topics/git?o=desc&s=stars' },
+    { name: 'a/b?c', url: 'https://github.com/topics/a%2Fb%3Fc?o=desc&s=stars' },
+  ]);
+  assert.equal(topics.length, 20);
+});
+
+test('cómo apoyar el proyecto (ítem 373): los enlaces del FUNDING.yml, y nada que no sea https o el nombre de una plataforma conocida', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const yml = `# These are supported funding model platforms
+github: [ana, "@beto"] # up to 4
+patreon:
+ko_fi: ../../evil
+tidelift: npm/pkg
+otra_cosa: ana
+open_collective: 'org'
+custom:
+  - https://donar.example/x#a
+  - www.sitio.example/apoyo
+  - javascript:alert(1)
+  - http://sin-cifrar.example
+`;
+  let reply = { body: { content: Buffer.from(yml).toString('base64') } };
+  gh.override = (path) => (path.includes('/contents/') ? reply : null);
+  assert.equal(await src.syncFunding(), true);
+  assert.deepEqual(plain(src.data.funding.list.map((x) => x.url)), ['https://github.com/sponsors/ana', 'https://github.com/sponsors/beto', 'https://tidelift.com/funding/github/npm/pkg', 'https://opencollective.com/org', 'https://donar.example/x#a', 'https://www.sitio.example/apoyo']);
+  assert.equal(src.data.funding.list[5].name, 'sitio.example/apoyo');
+  assert.deepEqual(gh.calls.filter((c) => c.includes('/contents/')), ['/repos/o/r/contents/.github/FUNDING.yml']);
+  src.data.funding = null;
+  reply = { status: 404, body: { message: 'Not Found' } };
+  await src.syncFunding();
+  assert.equal(src.data.funding.state, 'none', 'sin el archivo no sale, y no se vuelve a preguntar');
+  src.host = 'gitlab';
+  src.data.funding = null;
+  assert.equal(await src.syncFunding(), false);
+  const corchetes = 'custom: [ # dos\n  "https://a.example",\n  "https://b.example" # y ya\n]\ngithub: ana\n';
+  assert.deepEqual(plain(GB.githubParse.fundingOf(corchetes)).map((x) => x.name), ['a.example', 'b.example', 'github.com/sponsors/ana'], 'una lista entre corchetes en varias líneas');
+});
+
+test('los issues que fijó el equipo (ítem 374): en su orden, solo con token, y un fallo se dice y se reintenta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const asked = [];
+  let reply = { data: { repository: { pinnedIssues: { nodes: [{ issue: { number: 9, title: ' Léeme\nprimero ', createdAt: '2026-12-01T00:00:00Z' } }, null, { issue: { number: 3, title: 'Hoja de ruta' } }, { issue: { number: 0, title: 'raro' } }] } } } };
+  gh.override = (path, opts) => (path.endsWith('/graphql') && /pinnedIssues/.test(opts?.body || '') ? (asked.push(1), { body: reply }) : null);
+  const { src: sin } = connect(gh);
+  await sin.cycle();
+  assert.deepEqual([await sin.syncPinned(), asked.length], [false, 0], 'sin token no se pregunta');
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(await src.syncPinned(), true);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).pinned);
+  assert.deepEqual(view(), { state: 'ok', rows: [{ number: 9, title: 'Léeme primero', created: Date.parse('2026-12-01T00:00:00Z'), url: 'https://github.com/o/r/issues/9' }, { number: 3, title: 'Hoja de ruta', created: null, url: 'https://github.com/o/r/issues/3' }] });
+  assert.deepEqual([await src.syncPinned(), asked.length], [false, 1], 'no vuelve a preguntar antes de 15 minutos');
+  src.lastPoll.pinned = 0;
+  reply = { errors: [{ message: 'algo se rompió' }] };
+  await src.syncPinned();
+  assert.deepEqual(view(), { state: 'error' });
+  reply = { data: { repository: { pinnedIssues: { nodes: [] } } } };
+  await src.syncPinned();
+  assert.equal(view(), null, 'sin ninguno no sale');
+  src.data.pinned = null;
+  src.host = 'gitlab';
+  assert.equal(await src.syncPinned(), false);
+});
+
+test('los workflows apagados (ítem 377): cuáles y por qué, los que apagó GitHub primero, y un fallo se dice', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const wf = (name, state, path = `.github/workflows/${name}.yml`) => ({ name, state, path });
+  let reply = { body: { total_count: 8, workflows: [wf('ci', 'active'), wf('viejo', 'deleted'), wf('a mano', 'disabled_manually'), wf('cada\nnoche', 'disabled_inactivity', '.github/workflows/cada noche.yml'), wf('CodeQL', 'disabled_fork', 'dynamic/github-code-scanning/codeql'), wf('', 'disabled_otro', '.github/workflows/raro.yml'), wf('x', 7), null] } };
+  gh.override = (path) => (path.includes('/actions/workflows?') ? reply : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const asked = () => gh.calls.filter((c) => c.includes('/actions/workflows?')).length;
+  assert.equal(asked(), 0, 'solo al abrir la salud');
+  assert.equal(await src.syncOffWorkflows(), true);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).offWorkflows);
+  const web = 'https://github.com/o/r/actions';
+  assert.deepEqual(view(), { state: 'ok', total: 4, url: null, rows: [
+    { name: 'cada noche', file: 'cada noche.yml', why: 'idle', url: `${web}/workflows/cada%20noche.yml` },
+    { name: 'CodeQL', file: '', why: 'fork', url: web },
+    { name: 'a mano', file: 'a mano.yml', why: 'manual', url: `${web}/workflows/a%20mano.yml` },
+    { name: 'raro.yml', file: 'raro.yml', why: '', url: `${web}/workflows/raro.yml` },
+  ] });
+  assert.deepEqual([await src.syncOffWorkflows(), asked()], [false, 1], 'no vuelve a preguntar antes de 15 minutos');
+  const again = (r) => ((reply = r), (src.lastPoll.offWorkflows = 0), src.syncOffWorkflows());
+  await again({ body: { workflows: Array.from({ length: 9 }, (_, i) => wf(`w${i}`, 'disabled_manually')) } });
+  assert.deepEqual([view().rows.length, view().total, view().url], [8, 9, web], 'los que no caben, en su página');
+  await again({ body: { workflows: 'no es una lista' } });
+  assert.deepEqual(view(), { state: 'error' });
+  await again({ body: { workflows: [wf('ci', 'active')] } });
+  assert.equal(view(), null, 'sin ninguno apagado no sale');
+  await again({ status: 403, body: { message: 'Resource not accessible' } });
+  assert.equal(view(), null, 'sin permiso no sale');
+  src.host = 'gitlab';
+  src.data.offWorkflows = null;
+  assert.equal(await src.syncOffWorkflows(), false);
 });

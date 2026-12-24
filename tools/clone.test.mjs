@@ -34,7 +34,7 @@ for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHu
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
+const { urlOf, command, partial, apps, switchTo, worktree, rangeDiff, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -91,6 +91,25 @@ test('nada que una terminal pueda interpretar se ofrece para copiar', () => {
   }
   for (const b of ['$(id)', 'a$(id)', 'a`id`', 'a;id', 'a&id', 'a|id', "a'b", 'a"b', '-f', '--orphan', 'a>b', 'a b', 'a\nid', 'a%PATH%', '!x', '@', 'a#b', '', null]) assert.equal(switchTo(b), '', String(b));
   for (const b of ['main', 'feat/x-1', 'dependabot/npm_and_yarn/a-1.2.3', 'año/ñandú', '修正/甲', 'feat/@scope/x']) assert.equal(switchTo(b), `git fetch origin && git switch ${b}`);
+});
+
+test('el clon parcial de un repo enorme (ítem 337): solo si pesa más de 500 MB, y con una dirección segura', () => {
+  const url = 'https://github.com/o/r.git';
+  assert.equal(partial(url, 500 * 1024 + 1), 'git clone --filter=blob:none https://github.com/o/r.git');
+  for (const kb of [500 * 1024, 0, null, undefined, NaN]) assert.equal(partial(url, kb), '', String(kb));
+  assert.equal(partial('https://x/$(id)', 9e9), '');
+});
+
+test('abrir una rama en otra carpeta (ítem 334): una carpeta con nombre seguro en cualquier sistema', () => {
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r.js', token: 'ghp_x' });
+  assert.equal(worktree(src, 'feat/x-1'), 'git fetch origin && git worktree add ../r.js-feat-x-1 feat/x-1');
+  assert.equal(worktree(src, 'año/ñandú@2'), 'git fetch origin && git worktree add ../r.js-a-o-and-2 año/ñandú@2');
+  assert.equal(worktree(src, '修正/甲'), 'git fetch origin && git worktree add ../r.js 修正/甲');
+  for (const b of ['$(id)', 'a;id', '--orphan', '-f', 'a b', "a'b", '', null]) assert.equal(worktree(src, b), '', String(b));
+  assert.equal(worktree({ host: 'local', data: { repo: { name: '../mi $(id) repo', url: '' } } }, 'a/b'), 'git worktree add ../mi-id-repo-a-b a/b', 'en una carpeta de este equipo no hay que traer nada');
+  assert.equal(worktree({ host: 'local', data: { repo: { name: '..' } } }, '甲'), 'git worktree add ../rama 甲');
+  src.data.repo.demo = true;
+  assert.equal(worktree(src, 'main'), '');
 });
 
 test('abrir una rama en un Codespace (ítem 317): solo de github.com, con el nombre codificado y sin token', () => {
@@ -154,4 +173,13 @@ test('los enlaces a los programas llevan la dirección codificada, y la app de e
   ]) assert.equal(isCloneLink(malo), false, String(malo));
   const forma = (file, name) => readFileSync(join(root, file), 'utf8').match(new RegExp(`const ${name} = (.+);`))[1];
   assert.equal(forma('electron/clone-link.js', 'REPO'), forma('js/clone.js', 'SAFE_URL'), 'la página y la app de escritorio piden la misma forma');
+});
+
+test('qué cambió un push forzado (ítem 371): el range-diff de las dos puntas, traídas por su identificador donde se puede', () => {
+  const [a, b] = ['a', 'b'].map((x) => x.repeat(40));
+  const gh = new GB.GitHubSource({ owner: 'o', name: 'r' });
+  assert.equal(rangeDiff(gh, a, b), `git fetch origin ${a} ${b} && git range-diff ${a}...${b}`);
+  assert.equal(rangeDiff(new GB.LocalGitSource({ id: 'x', name: 'c' }), a, b), `git range-diff ${a}...${b}`, 'en una carpeta de este equipo no hay nada que traer');
+  assert.equal(rangeDiff({ host: 'bitbucket', data: { repo: { url: 'https://bitbucket.org/o/r' } } }, a, b), `git fetch origin && git range-diff ${a}...${b}`, 'donde no se puede pedir un commit suelto');
+  assert.deepEqual([rangeDiff(gh, a, a), rangeDiff(gh, a, 'main; rm'), rangeDiff(gh, '', b), rangeDiff({ data: { repo: { demo: true } } }, a, b)], ['', '', '', '']);
 });

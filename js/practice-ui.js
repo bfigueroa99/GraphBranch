@@ -298,7 +298,9 @@
         await navigator.clipboard.writeText(url);
         this.status.textContent = i18n.t('practice.copied');
       } catch {
-        /* sin portapapeles: el enlace queda a la vista para copiarlo a mano */
+        this.link.focus(); // sin permiso del portapapeles: el enlace queda seleccionado para copiarlo a mano, y se dice
+        this.link.select();
+        this.status.textContent = i18n.t('clone.copyFail');
       }
     }
 

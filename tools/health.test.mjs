@@ -1195,3 +1195,27 @@ test('reversiones (ítem 360): los commits que deshacen otro en las últimas 8 s
   assert.equal(of(no), null, 'sin ninguna no hay línea');
   assert.deepEqual(of([...no, c('Revert "feat: algo"'), c('revert(api): vuelve al anterior'), c('Quita el filtro\n\nThis reverts commit 0123abc.'), c('Otro\n\nThis reverts merge request !12')]), [4, 8]);
 });
+
+test('cuántos PRs abiertos tiene cada persona (ítem 376): quien más tiene primero, sin bots, y nada si nadie tiene dos', () => {
+  const r = repo();
+  r.pulls.clear();
+  const pr = (n, login, days, extra = {}) => r.pulls.set(n, { number: n, title: 't', head: 'h' + n, createdAt: ago(days), user: login && { login }, ...extra });
+  pr(1, 'ana', 3);
+  pr(2, 'leo', 9);
+  pr(3, 'dependabot[bot]', 50);
+  pr(4, 'dependabot[bot]', 50);
+  pr(5, null, 1);
+  assert.equal(compute(r, [], NOW).wip, null, 'uno cada uno: nada que repartir');
+  pr(6, 'ana', 8, { draft: true });
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(compute(r, [], NOW).wip), { counted: 3, total: null, more: false, rows: [{ name: 'ana', n: 2, drafts: 1, age: NOW - ago(8) }, { name: 'leo', n: 1, drafts: 0, age: NOW - ago(9) }] });
+  r.totalPulls = 60;
+  assert.equal(compute(r, [], NOW).wip.total, 60, 'con más de los que llegaron, lo dice');
+  r.totalPulls = r.pulls.size; // sin token GitHub no da el total: queda el de la página
+  r.loaded = true;
+  assert.equal(compute(r, [], NOW).wip.more, false);
+  for (let n = 100; r.pulls.size < 50; n++) pr(n, 'ana', 1);
+  r.totalPulls = 50;
+  vm.runInContext(readFileSync(join(root, 'js', 'textview.js'), 'utf8'), ctx, { filename: 'textview.js' }); // pullsComplete
+  assert.equal(compute(r, [], NOW).wip.more, true, 'una página llena: puede haber más');
+});

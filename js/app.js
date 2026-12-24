@@ -262,6 +262,12 @@
   })();
   U.bitbucketBase = BITBUCKET_URL;
   const EMBED = document.documentElement.classList.contains('embed'); // ?embed=1, ver i18n.js
+  /** Lo que la ficha de una rama lee al pulsar su botón (`ASKS` de graph.js): qué dice si la fuente lo puede dar y qué lo trae. */
+  const ASKED = {
+    ciwhy: { gives: 'givesCiWhy', read: 'ciFailures' }, // por qué falló el CI (ítem 367)
+    arts: { gives: 'givesArtifacts', read: 'artifactsOf' }, // los artefactos de su última corrida (ítem 370)
+    whom: { gives: 'givesReviewers', read: 'reviewersFor' }, // a quién pedirle la revisión (ítem 369)
+  };
   // ?host=1 dentro de un marco (ver i18n.js y host.js): la red, la cuenta y el repo son del anfitrión. Quedan todas las
   // vistas; se apaga lo que es suyo o no aplica ahí (repos, tokens, pestañas, TV, notificaciones, gasto, Sentry, editar)
   const HOST = !!GB.host?.active;
@@ -331,7 +337,7 @@
     onPrView: (n) => active.source.prDetail(n),
     onAhead: (name) => active.source.aheadBehind(name),
     onRules: (name) => active.source.branchRules(name),
-    onCiWhy: (name) => active.source.ciFailures(name),
+    onAsk: (key, name) => active.source[ASKED[key].read](name),
     onCloses: (n) => active.source.closesIssues(n),
     diffing: () => diffView.isOpen,
   });
@@ -368,7 +374,7 @@
       onPrView: (n) => active.source.prDetail(n),
       onAhead: (name) => active.source.aheadBehind(name),
       onRules: (name) => active.source.branchRules(name),
-      onCiWhy: (name) => active.source.ciFailures(name),
+      onAsk: (key, name) => active.source[ASKED[key].read](name),
       onCloses: (n) => active.source.closesIssues(n),
       diffing: () => diffView.isOpen,
       onFlightChange: (on) => setPressed(el.flyBtn, on),
@@ -517,6 +523,7 @@
     quiet: isQuiet,
     // en modo TV la oye toda la sala: habla solo si ahí se encendió el sonido
     onAlert: (acts) => voiceOn && (!tv.on || feed.sound) && voice.say(acts.map((a) => ({ text: [feed.repoOf(a), i18n.text(a.title), i18n.text(a.detail)].filter(Boolean).join('. '), rank: GB.Feed.rank(a) }))),
+    commandOf: (a) => (EMBED ? '' : GB.clone.rangeDiff((a.repo == null ? active : tabs.find((x) => x.key === a.repo))?.source, a.was, a.sha)),
     list: $('#feed'),
     empty: $('#feed-empty'),
     chips: $('#chips'),
@@ -1914,14 +1921,15 @@
     canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     // las reglas que protegen la rama por defecto (ítem 261): una consulta al abrir su ficha
     canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
-    // por qué falló el CI de una rama en rojo (ítem 367): sus check-runs y anotaciones, solo al pulsar «Por qué falló»
-    canCiWhy: tab.source.givesCiWhy && !EMBED && tab === active && !allOn ? (name) => tab.source.givesCiWhy(name) : null,
+    canAsk: !EMBED && tab === active && !allOn ? (key, name) => !!tab.source[ASKED[key].gives]?.(name) : null, // lo que se lee solo al pulsar su botón
     // los issues que cierra una MR de GitLab (ítem 301): una consulta al abrir la ficha de su rama
     canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
     canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
     // copiar el `git cherry-pick -x` que lleva un commit a otra rama (ítem 333), con las mismas condiciones
     canPick: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (sha) => GB.clone.pickOf(sha) : null,
+    // copiar el `git worktree` que la abre en otra carpeta (ítem 334): también en una carpeta de este equipo
+    worktree: !EMBED && tab === active && !allOn ? (name) => GB.clone.worktree(tab.source, name) : null,
     // abrir la rama en un Codespace (ítem 317): solo de un repo de github.com, y no dentro de otra app, que frena los enlaces
     codespace: !EMBED && !HOST && tab === active && !allOn && GB.clone.codespace(tab.source, 'x') ? (name) => GB.clone.codespace(tab.source, name) : null,
     // y en github.dev, el PR de la rama o el repo (ítem 327), con las mismas condiciones
@@ -2597,9 +2605,9 @@
     const a = document.activeElement;
     if (!a || a === el.healthBody || !el.healthBody.contains(a)) return null;
     if (a.id) return '#' + CSS.escape(a.id);
-    const ul = a.closest('.hl-list[data-list]');
+    const ul = a.closest('ul[data-list]');
     // la fila por su rama, PR o fork y no por su lugar: si la lista se reordena, el foco no cae en otra
-    if (ul && a.dataset.key != null) return `.hl-list[data-list="${CSS.escape(ul.dataset.list)}"] [data-key="${CSS.escape(a.dataset.key)}"]`;
+    if (ul && a.dataset.key != null) return `ul[data-list="${CSS.escape(ul.dataset.list)}"] [data-key="${CSS.escape(a.dataset.key)}"]`;
     return '#health-close'; // un control sin forma de volver a encontrarlo: el foco queda en el panel, no en <body>
   }
 
@@ -2735,6 +2743,14 @@
     return `<section class="hl-sec" id="hl-reviewers"><h3>${U.esc(t('health.reviewers'))} <span class="hl-n">${n(v.people)}</span></h3><p class="hl-line">${U.esc(t('health.reviewersLine', { n: n(v.prs), weeks: n(v.weeks) }))}</p><ul class="hl-list">${rows}</ul></section>`;
   }
 
+  /** Cuántos PRs abiertos tiene cada persona a la vez (ítem 376). */
+  function wipHtml(v) {
+    if (!v) return '';
+    const n = U.fmtNum;
+    const rows = v.rows.map((r) => `<li><span class="hl-row"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(t('health.wipRow', { n: n(r.n), drafts: n(r.drafts), age: i18n.fmtSpan(r.age) }))}</span></span></li>`);
+    return `<section class="hl-sec" id="hl-wip"><h3>${U.esc(t('health.wip'))} <span class="hl-n">${n(v.counted)}${v.total ? `/${n(v.total)}` : v.more ? '+' : ''}</span></h3><ul class="hl-list" data-list="wip">${rows.join('')}</ul></section>`;
+  }
+
   /** Cuánto tarda el CI de la rama por defecto (ítem 259): por workflow, el más lento primero, la mediana de sus últimas
       corridas con éxito y la de las anteriores. Con un fallo, lo dice; sin consulta o sin corridas, no sale. */
   function ciTimesHtml(c) {
@@ -2785,15 +2801,41 @@
     return `<section class="hl-sec" id="hl-cache"><h3>${U.esc(t('health.cache'))}</h3>${body}</section>`;
   }
 
+  /** La última publicación de GitHub Pages (ítem 329): cómo salió, hace cuánto y de qué commit; si falló, su error y que el sitio sigue con
+      lo anterior; y el enlace al sitio. El error y la dirección los escribe el servicio: van escapados y solo si es http(s). */
+  function pagesHtml(p) {
+    if (!p) return '';
+    const site = U.safeUrl(p.site);
+    const body = p.state !== 'ok' ? `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`
+      : `<p class="hl-line">${U.esc(asideOf([t({ ok: 'health.deployOk', failed: 'health.deployFailed', running: 'health.deployRunning' }[p.result]), p.age != null ? U.timeAgo(Date.now() - p.age) : '', p.sha.slice(0, 7)]))}</p>` +
+        (p.error ? `<p class="hl-line" dir="auto">${U.esc(p.error)}</p>` : '') +
+        (p.result === 'failed' ? `<p class="hl-line">${U.esc(t('health.pagesStale'))}</p>` : '') +
+        (site ? `<ul class="hl-list"><li><a class="hl-row" id="hl-pages-link" href="${U.esc(U.safeUrl(p.site))}" target="_blank" rel="noopener noreferrer"><span class="hl-main"><bdi>${U.esc(site.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</bdi> ↗</span></a></li></ul>` : '');
+    return `<section class="hl-sec" id="hl-pages"><h3>${U.esc(t('health.pages'))}</h3>${body}</section>`;
+  }
+
+  /** Una fila de la salud que lleva a otra página, o sin enlace si no hay a dónde. `body` ya viene escapado. */
+  const linkRow = (key, url, body) => `<li>${U.safeUrl(url) ? `<a class="hl-row" data-key="${U.esc(key)}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(key)}">${body}</span>`}</li>`;
+
+  /** Los workflows apagados (ítem 377), con quién lo hizo y el enlace a su página, donde se vuelven a prender. */
+  function offWorkflowsHtml(w) {
+    if (!w) return '';
+    const head = (n) => `<h3>${U.esc(t('health.off'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (w.state !== 'ok') return `<section class="hl-sec" id="hl-off">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
+    const why = { idle: 'health.offIdle', manual: 'health.offManual', fork: 'health.offFork' };
+    const rows = w.rows.map((r) => linkRow(r.file || r.name, r.url, `<span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span>${why[r.why] ? `<span class="hl-aside">${U.esc(t(why[r.why]))}</span>` : ''}`));
+    if (w.url) rows.push(linkRow('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    return `<section class="hl-sec" id="hl-off">${head(U.fmtNum(w.total))}<ul class="hl-list" data-list="off">${rows.join('')}</ul></section>`;
+  }
+
   /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
   function waitingHtml(w) {
     if (!w) return '';
     const head = (n) => `<h3>${U.esc(t('health.waiting'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
     if (w.state !== 'ok') return `<section class="hl-sec" id="hl-waiting">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
-    const row = (key, url, body) => `<li>${U.safeUrl(url) ? `<a class="hl-row" data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
     const now = Date.now();
-    const rows = w.rows.map((r) => row(r.id, r.url, `<span class="hl-main"><bdi>${U.esc([r.name, r.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') || `#${r.id}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.branch, r.since ? t('health.waitingSince', { ago: U.timeAgo(r.since, now) }) : '']))}</span>`)); // desde que empezó la corrida: GitHub no dice desde cuándo espera
-    if (w.url) rows.push(row('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    const rows = w.rows.map((r) => linkRow(r.id, r.url, `<span class="hl-main"><bdi>${U.esc([r.name, r.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') || `#${r.id}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.branch, r.since ? t('health.waitingSince', { ago: U.timeAgo(r.since, now) }) : '']))}</span>`)); // desde que empezó la corrida: GitHub no dice desde cuándo espera
+    if (w.url) rows.push(linkRow('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
     return `<section class="hl-sec" id="hl-waiting">${head(U.fmtNum(w.total))}<ul class="hl-list" data-list="waiting">${rows.join('')}</ul></section>`;
   }
 
@@ -2811,6 +2853,14 @@
       `<li class="hl-lang" data-key="${U.esc(key)}"><span class="hl-row"><span class="hl-main"><bdi>${U.esc(name)}</bdi></span><span class="hl-aside">${U.esc(pct(share))}</span></span><span class="hl-lang-bar" aria-hidden="true"><span style="width:${(share * 100).toFixed(1)}%"></span></span></li>`;
     const rows = l.rows.map((r) => row(r.name, r.name, r.share)).join('') + (l.others ? row('', t('health.languagesOthers', { n: U.fmtNum(l.others) }), l.othersShare) : '') + (l.missing ? row('', t('health.languagesRest'), l.missing) : '');
     return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
+  }
+
+  /** Los temas del repo (ítem 372), como enlaces a los repos que los comparten, y las páginas para apoyarlo (ítem 373), sin la ayuda; sin
+      ninguno, no sale. Los escribió alguien: van como texto. */
+  function linksHtml(id, list) {
+    if (!list?.length) return '';
+    const links = list.map((x) => `<li><a data-key="${U.esc(x.name)}" href="${U.esc(U.safeUrl(x.url))}" target="_blank" rel="noopener noreferrer"><bdi>${U.esc(x.name)}</bdi></a></li>`).join('');
+    return `<section class="hl-sec" id="hl-${id}"><h3>${U.esc(t(`health.${id}`))}</h3>${id === 'topics' ? `<p class="hl-none">${U.esc(t('health.topicsHelp'))}</p>` : ''}<ul class="hl-topics" data-list="${id}">${links}</ul></section>`;
   }
 
   /** Quién sostuvo el proyecto en toda su historia (ítem 313): por persona, cuántos commits, entre qué meses y una barra por tramo. */
@@ -2873,7 +2923,7 @@
       alguien: va como texto. */
   function startersHtml(s, id = 'starters') {
     if (!s) return '';
-    const head = (n) => `<h3>${U.esc(t(id === 'wanted' ? 'health.wanted' : 'health.starters'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    const head = (n) => `<h3>${U.esc(t(`health.${id}`))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
     if (s.state !== 'ok') return `<section class="hl-sec" id="hl-${id}">${head('')}<p class="hl-none" id="hl-${id}-error">${U.esc(t('health.panelError'))}</p></section>`;
     const now = Date.now();
     const row = (key, url, body, own = '') =>
@@ -2941,11 +2991,11 @@
     if (d.state !== 'ok') return `<section class="hl-sec" id="hl-downloads">${head('')}<p class="hl-none" id="hl-downloads-error">${U.esc(t('health.panelError'))}</p></section>`;
     const now = Date.now();
     const rows = d.rows.map((r) => {
-      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : ''].filter(Boolean).join(' · ');
+      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : '', r.fixed ? t('health.relFixed') : ''].filter(Boolean).join(' · ');
       const body = `<span class="hl-main"><bdi>${U.esc(r.tag)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
       return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.tag)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.tag)}">${body}</span>`}</li>`;
     });
-    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
+    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul>${d.fixed ? `<p class="hl-none" id="hl-downloads-fixed">${U.esc(t(d.fixed === 'some' ? 'health.relFixedNote' : 'health.relOpen'))}</p>` : ''}</section>`;
   }
 
   /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y
@@ -3024,7 +3074,7 @@
         return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${r.number}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${r.number}">${body}</span>`}</li>`;
       })
       .join('');
-    const forge = /^(codeberg|forgejo)$/.test(source?.host); // los otros textos nombran a GitHub
+    const forge = /^(codeberg|forgejo|gitlab)$/.test(source?.host); // los otros textos nombran a GitHub
     const tail = m.more || m.hidden ? t(forge ? 'health.milestonesHere' : m.more ? 'health.milestonesMany' : 'health.milestonesMore', { n: U.fmtNum(m.rows.length + m.hidden) + (forge && m.more ? '+' : ''), shown: U.fmtNum(m.rows.length) }) : '';
     return `<section class="hl-sec" id="hl-milestones"><h3>${U.esc(t('health.milestones'))} <span class="hl-n">${U.fmtNum(m.rows.length + m.hidden)}</span></h3><ul class="hl-list" data-list="milestones">${rows}</ul>${tail ? `<p class="hl-none" id="hl-milestones-more">${U.esc(tail)}</p>` : ''}${m.rows.some((r) => r.due) ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-milestones-ics">${U.esc(t('health.milestonesIcs'))}</button></div><div id="hl-milestones-out" role="status" aria-live="polite"></div>` : ''}</section>`;
   }
@@ -3085,7 +3135,21 @@
     }
   }
 
+  /** Rehace la salud con lo que llegó de `asked`, junto con lo que llegue en los próximos HEALTH_WAIT ms. Al abrirla contestan unas 30
+      consultas casi a la vez, y rehacer el panel entero por cada una frenaba la página (iteración 523). */
+  const HEALTH_WAIT = 150;
+  let healthTimer = 0;
+  function healthSoon(asked) {
+    if (source !== asked || !el.health.open || healthTimer) return;
+    healthTimer = setTimeout(() => {
+      healthTimer = 0;
+      if (source === asked && el.health.open) renderHealth();
+    }, HEALTH_WAIT);
+  }
+
   function renderHealth() {
+    clearTimeout(healthTimer); // este dibujo ya trae lo que esperaba
+    healthTimer = 0;
     const had = healthFocusKey();
     // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
     const kept =
@@ -3141,9 +3205,10 @@
       `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
-        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
+        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button><button type="button" class="btn btn-ghost" id="hl-prs-list">${U.esc(t('health.prsList'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
       prSizesHtml(h.prSizes) +
       (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
+      wipHtml(h.wip) +
       reviewersHtml(h.reviewers) +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
@@ -3156,7 +3221,9 @@
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
       (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
+      pagesHtml(h.pages) +
       waitingHtml(h.waiting) +
+      offWorkflowsHtml(h.offWorkflows) +
       cacheHtml(h.cache) +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
         h.ci.prs || h.ci.fails30
@@ -3169,15 +3236,18 @@
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       languagesHtml(h.languages) +
+      linksHtml('topics', data.repo.topics) +
       unreleasedHtml(GB.digest.unreleased(data)) +
       downloadsHtml(h.downloads) +
       trafficHtml(h.traffic) +
       labelsHtml(h.labels) +
       parentsHtml(h.parents) +
       repliesHtml(h.replies, span) +
+      startersHtml(h.pinned, 'pinned') +
       startersHtml(h.wanted, 'wanted') +
       startersHtml(h.starters) +
       communityHtml(h.community) +
+      linksHtml('funding', data.funding?.list) +
       citeHtml(source) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
@@ -3187,8 +3257,8 @@
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-cmp"><h3>${U.esc(t('cmp.title'))}</h3><p class="hl-none">${U.esc(t('cmp.help'))}</p><div class="sr-row"><select id="cmp-a" aria-label="${U.esc(t('cmp.a'))}"></select><select id="cmp-b" aria-label="${U.esc(t('cmp.b'))}"></select></div><button type="button" class="btn btn-ghost" id="cmp-go">${U.esc(t('cmp.go'))}</button><div id="cmp-out" role="status" aria-live="polite"></div></section>` +
-      `<section class="hl-sec" id="hl-digest"><h3>${U.esc(digestTitle())}</h3><p class="hl-none">${U.esc(t(digestDays === 7 ? 'digest.help' : 'digest.helpAny'))}</p><div class="sr-row"><select id="digest-days" aria-label="${U.esc(t('digest.span'))}">${DIGEST_SPANS.map((n) => `<option value="${n}"${n === digestDays ? ' selected' : ''}>${U.esc(i18n.fmtDays(n))}</option>`).join('')}</select></div><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(digestTitle())}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
-      `<section class="hl-sec" id="hl-notes"><h3>${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
+      `<section class="hl-sec" id="hl-digest"><h3 id="digest-h">${U.esc(digestTitle())}</h3><p class="hl-none">${U.esc(t(digestDays === 7 ? 'digest.help' : 'digest.helpAny'))}</p><div class="sr-row"><select id="digest-days" aria-label="${U.esc(t('digest.span'))}">${DIGEST_SPANS.map((n) => `<option value="${n}"${n === digestDays ? ' selected' : ''}>${U.esc(i18n.fmtDays(n))}</option>`).join('')}</select></div><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(digestTitle())}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy" aria-labelledby="digest-copy digest-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save" aria-labelledby="digest-save digest-h">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png" aria-labelledby="digest-png digest-h">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
+      `<section class="hl-sec" id="hl-notes"><h3 id="notes-h">${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy" aria-labelledby="notes-copy notes-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save" aria-labelledby="notes-save notes-h">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
       standupHtml() +
       orgDigestHtml() +
       `<div class="hl-stats">${stat(t('health.merges7'), h.pace.merges7)}${stat(t('health.merges30'), h.pace.merges30)}${stat(t('health.releases30'), h.pace.releases30)}</div>`;
@@ -3219,6 +3289,22 @@
       const n = U.fmtNum(count);
       const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
       $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
+    });
+    // y como lista de Markdown para un acta o un chat (ítem 336); sin permiso del portapapeles, el texto queda seleccionado
+    $('#hl-prs-list')?.addEventListener('click', async () => {
+      const { text, count } = GB.digest.toMarkdownPulls(data, { state: GB.health.prState, say: (s) => t(s === 'approved' ? 'kind.review-ok' : 'health.prState.' + s) });
+      const n = U.fmtNum(count) + (data.totalPulls > count ? `/${U.fmtNum(data.totalPulls)}` : GB.textview.pullsComplete(source.data) ? '' : '+'); // cuántos quedaron fuera, si se sabe
+      const done = t('health.prsListDone', { n });
+      try {
+        await navigator.clipboard.writeText(text);
+        $('#hl-prs-out').textContent = done;
+      } catch {
+        const box = Object.assign(document.createElement('textarea'), { className: 'hl-digest', readOnly: true, rows: 6, value: text });
+        box.setAttribute('aria-label', t('health.prsList'));
+        $('#hl-prs-out').replaceChildren(t('clone.copyFail'), box);
+        box.focus();
+        box.select();
+      }
     });
     // quienes contribuyeron en toda la historia (ítem 359), con lo que ya trajo la sección: sin consultas
     $('#hl-people-csv')?.addEventListener('click', () => {
@@ -3505,7 +3591,7 @@
     const o = orgTabs();
     if (!o) return '';
     const title = t('digest.org', { owner: o.owner });
-    return `<section class="hl-sec" id="hl-digest-org"><h3>${U.esc(title)}</h3><p class="hl-none">${U.esc(t('digest.help'))}</p><pre class="hl-digest" id="digest-org-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-org-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-org-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-org-png">${U.esc(t('digest.png'))}</button></div><div id="digest-org-out" role="status" aria-live="polite"></div></section>`;
+    return `<section class="hl-sec" id="hl-digest-org"><h3 id="digest-org-h">${U.esc(title)}</h3><p class="hl-none">${U.esc(t('digest.help'))}</p><pre class="hl-digest" id="digest-org-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-org-copy" aria-labelledby="digest-org-copy digest-org-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-org-save" aria-labelledby="digest-org-save digest-org-h">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-org-png" aria-labelledby="digest-org-png digest-org-h">${U.esc(t('digest.png'))}</button></div><div id="digest-org-out" role="status" aria-live="polite"></div></section>`;
   }
 
   /** Copiar y guardar un resumen como Markdown o como imagen: `id` es el prefijo de sus elementos y
@@ -3580,7 +3666,7 @@
     const title = t('standup.title');
     const opt = (v, text, on) => `<option value="${v}"${on ? ' selected' : ''}>${U.esc(text)}</option>`;
     const pick = canStandupAll() ? `<div class="sr-row"><select id="standup-repos" aria-label="${U.esc(t('standup.repos'))}">${opt('one', nameOf(active), !standupAll)}${opt('all', t('all.prs.allRepos'), standupAll)}</select></div>` : '';
-    return `<section class="hl-sec" id="hl-standup"><h3>${U.esc(title)}</h3><p class="hl-none">${U.esc(t('standup.help'))}</p>${pick}<pre class="hl-digest" id="standup-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="standup-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="standup-save">${U.esc(t('digest.save'))}</button></div><div id="standup-out" role="status" aria-live="polite"></div></section>`;
+    return `<section class="hl-sec" id="hl-standup"><h3 id="standup-h">${U.esc(title)}</h3><p class="hl-none">${U.esc(t('standup.help'))}</p>${pick}<pre class="hl-digest" id="standup-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="standup-copy" aria-labelledby="standup-copy standup-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="standup-save" aria-labelledby="standup-save standup-h">${U.esc(t('digest.save'))}</button></div><div id="standup-out" role="status" aria-live="polite"></div></section>`;
   }
   function setupStandup(data, acts) {
     const all = standupAll && canStandupAll();
@@ -3641,13 +3727,9 @@
     asked.healthAt = Date.now();
     const cut = (err) => cutHealth(asked, err);
     if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
-    if (asked.syncHistory) asked.syncHistory().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // quién hizo commits en toda la historia: solo con el panel abierto y en GitHub
-    if (asked.syncStashes) asked.syncStashes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
-    if (asked.syncWorktrees) asked.syncWorktrees().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
-    if (asked.syncUnpushed) asked.syncUnpushed().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
-    if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
-    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
-    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+    const draw = (ran) => ran && healthSoon(asked);
+    for (const k of GB.GitHubSource.HEALTH_ASKS) asked[k]?.().then(draw, cut);
+    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then(draw, cut);
     // los despliegues fallaron al cargar el repo: se piden otra vez al abrir el panel, de a una vez, y con ellos cómo terminaron
     if (asked.data.deploysFailed) {
       asked.marksAsk ||= asked.syncMarks().then(
@@ -3659,33 +3741,15 @@
         () => {}
       ).finally(() => (asked.marksAsk = null));
     } else deployStatuses();
-    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
-    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas del análisis del código: igual
-    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de secretos expuestos: igual
-    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
-    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // cuánto tarda el CI: solo con el panel abierto y de GitHub
-    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // lenguajes: solo con el panel abierto y de GitHub
-    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // visitas y clones: solo con el panel abierto, de GitHub y con token
-    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
-    if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
-    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
-    if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
-    if (asked.syncCache) asked.syncCache().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la caché de Actions: solo con el panel abierto y de GitHub
-    if (asked.syncReplies) asked.syncReplies().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
-    if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
-    if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
-    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // hitos abiertos: solo con el panel abierto y de GitHub
-    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
+    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then(draw, cut); // las filas que quedaron abiertas, al día con su cifra
     if (asked.syncFirstCommits) {
       const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
-      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+      asked.syncFirstCommits(merged.map((a) => a.number)).then(draw, cut);
     }
     if (asked.syncPrReviews) {
       // tiempo de ciclo (ítem 223): las revisiones de los fusionados abiertos antes de la actividad cargada, que el feed no trajo
       const early = GB.health.earlyMerges(feed.items.filter((a) => a.repo === active?.key), Date.now());
-      if (early.length) asked.syncPrReviews(early).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+      if (early.length) asked.syncPrReviews(early).then(draw, cut);
     }
   }
   function openHealth() {
@@ -3694,7 +3758,7 @@
     renderHealth();
     const asked = source;
     syncHealthForks();
-    if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
+    if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && healthSoon(asked), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.healthLow?.() == null) askHealthRest(asked); // con poca cuota y todo ya pedido en esta hora, tampoco se repite
     if (typeof el.health.showModal === 'function') el.health.showModal();
     else el.health.setAttribute('open', '');
@@ -4855,12 +4919,11 @@
   const bitFile = (ext) => GB.snapshot.fileName(active.demo ? 'demo' : active.key, { ext, kind: 'bitacora' });
   $('#bt-copy').addEventListener('click', async () => {
     const text = GB.bitacora.toMarkdown(bitCompute(), bitFormat());
-    try {
-      await navigator.clipboard.writeText(text);
-      el.btOutText.textContent = t('digest.copied');
-    } catch {
-      GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), bitFile('md')); // sin permiso del portapapeles, se guarda
-    }
+    await U.copy(text, el.btOutText, () => {
+      const file = bitFile('md'); // sin permiso del portapapeles, se guarda, y se dice
+      GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), file);
+      el.btOutText.textContent = t('health.saved', { file });
+    });
     el.btUndo.hidden = true;
   });
   $('#bt-save').addEventListener('click', () => GB.snapshot.download(new Blob([GB.bitacora.toMarkdown(bitCompute(), bitFormat())], { type: 'text/markdown' }), bitFile('md')));
@@ -4957,16 +5020,10 @@
       lp.out.textContent = '';
       if (lpTab && !lpTab.demo) U.store.set('loopPrompt:' + lpTab.key, lpRead());
     });
-  $('#lp-form').addEventListener('submit', async (ev) => {
+  $('#lp-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const text = lpRender();
-    try {
-      await navigator.clipboard.writeText(text);
-      lp.out.textContent = t('digest.copied');
-    } catch {
-      lp.text.focus();
-      lp.text.select(); // sin permiso del portapapeles: queda seleccionado para copiar a mano
-    }
+    lpRender(); // lo que se copia es lo que se ve
+    U.copyField(lp.text, lp.out);
   });
   $('#lp-save').addEventListener('click', () => GB.snapshot.download(new Blob([lpRender()], { type: 'text/markdown' }), GB.snapshot.fileName(lp.repo.value.trim() || 'loop', { ext: 'md', kind: 'loop' })));
 
@@ -5068,21 +5125,32 @@
     if (!n || !src.prDetail) return;
     el.prviewTitle.textContent = t('prview.title', { n });
     el.prviewBody.textContent = t('prview.busy');
+    sayIn('prview', '');
     if (typeof el.prview.showModal === 'function') el.prview.showModal();
     else el.prview.setAttribute('open', '');
     el.prviewBody.focus();
+    sayIn('prview', t('prview.busy'));
     try {
       const d = await src.prDetail(n);
       if (src !== source || !el.prview.open) return;
       el.prviewBody.innerHTML = GB.graphShared.prBodyHTML(d || {});
+      sayIn('prview', `${t('prview.title', { n })}. ${d?.comments?.length ? `${t('prview.comments')}: ${U.fmtNum(d.comments.length)}` : t('prview.noComments')}`);
     } catch {
       el.prviewBody.textContent = t('prview.fail');
+      sayIn('prview', t('prview.fail'));
     }
   }
   $('#prview-close').addEventListener('click', () => {
     if (typeof el.prview.close === 'function') el.prview.close();
     else el.prview.removeAttribute('open');
   });
+
+  /** Lo que un lector de pantalla oye de un diálogo que se llena solo (`#<id>-live`): cómo va y un resumen. El contenido no es una región
+      viva: se leería entero, de corrido y sin poder pararlo. El mismo texto no se dice dos veces. */
+  function sayIn(id, text) {
+    const live = $(`#${id}-live`);
+    if (live.textContent !== text) live.textContent = text;
+  }
 
   /* ---------- el mapa del cambio de una rama (ver changemap.js) ---------- */
 
@@ -5103,6 +5171,7 @@
     el.changemapBody.textContent = t('map.busy');
     if (!el.changemap.open) el.changemap.showModal();
     el.changemapBody.focus();
+    sayIn('changemap', t('map.busy'));
     const max = src.diffCheap?.() ? 40 : 10;
     const { branches } = src.data;
     const key = [active.key, branches.get(base)?.sha || base, branches.get(name).sha, max].join(' ');
@@ -5114,9 +5183,13 @@
         if (!map.partial && branches.has(base)) maps.set(key, map);
         if (maps.size > MAPS) maps.delete(maps.keys().next().value);
       }
-      if (now()) el.changemapBody.innerHTML = GB.changemap.html(map, { base, text: t, esc: U.esc, num: U.fmtNum });
+      if (!now()) return;
+      el.changemapBody.innerHTML = GB.changemap.html(map, { base, text: t, esc: U.esc, num: U.fmtNum });
+      sayIn('changemap', [t('map.scope', { base, read: U.fmtNum(map.read), total: U.fmtNum(map.total) }), map.partial ? t('map.partial') : '', map.sections.length ? i18n.fmtList(map.sections.map((s) => t('map.' + s.area))) : t('map.none')].filter(Boolean).join(' '));
     } catch {
-      if (now()) el.changemapBody.textContent = t('map.fail');
+      if (!now()) return;
+      el.changemapBody.textContent = t('map.fail');
+      sayIn('changemap', t('map.fail'));
     }
   }
   $('#changemap-close').addEventListener('click', () => el.changemap.close());
@@ -5184,6 +5257,8 @@
         (d.columns.length ? `<div class="pj-cols">${cols}</div>` : pjNote('empty', 'project.emptyBoard'));
     }
     el.projectBody.innerHTML = html;
+    const ready = d?.state === 'ok' && d.key === key;
+    sayIn('project', ready ? `${d.title || key}: ${U.fmtNum(d.total)}${d.more ? '+' : ''}` : el.projectBody.textContent);
     el.projectBody.querySelectorAll('.pj-go').forEach((b) =>
       b.addEventListener('click', () => {
         const it = d.columns[Number(b.dataset.col)]?.items[Number(b.dataset.go)];
@@ -5202,7 +5277,7 @@
     if (asked?.syncProject)
       asked.syncProject(wantProject.owner, wantProject.number).then(
         (ran) => ran && source === asked && el.project.open && renderProject(),
-        () => source === asked && el.project.open && !source.data.project && (el.projectBody.innerHTML = pjNote('error', 'project.error')), // la cuota o un corte: lo dice en vez de quedar «cargando»
+        () => source === asked && el.project.open && !source.data.project && ((el.projectBody.innerHTML = pjNote('error', 'project.error')), sayIn('project', t('project.error'))), // la cuota o un corte: lo dice en vez de quedar «cargando»
       );
     if (!el.project.open) {
       if (typeof el.project.showModal === 'function') el.project.showModal();
@@ -5219,6 +5294,12 @@
     if (!url) return;
     $('#cl-url').value = url;
     $('#cl-cmd').value = GB.clone.command(url);
+    // un repo que pesa mucho: el clon que baja cada archivo cuando hace falta (ítem 337)
+    const kb = source.data.repo.sizeKB;
+    const partial = GB.clone.partial(url, kb);
+    $('#cl-part').hidden = !partial;
+    $('#cl-partial').value = partial;
+    $('#cl-partial-help').textContent = partial ? t('clone.partialHelp', { size: i18n.fmtUnit(...GB.allspace.sizeParts(kb)) }) : '';
     // en el marco de un anfitrión, un enlace a otro programa no puede salir: quedan la dirección y el comando
     cl.apps.hidden = !!HOST;
     $('#cl-links').replaceChildren(
@@ -5268,19 +5349,9 @@
   $('#qr-close').addEventListener('click', () => (typeof qrDialog.close === 'function' ? qrDialog.close() : qrDialog.removeAttribute('open')));
 
   // los botones de copiar de los dos diálogos: el campo que nombra `data-copy`, y el aviso en el suyo
-  const copyFrom = (out) => async (ev) => {
+  const copyFrom = (out) => (ev) => {
     const b = ev.target.closest('.cl-copy');
-    if (!b) return;
-    const input = $('#' + b.dataset.copy);
-    out.textContent = '';
-    try {
-      await navigator.clipboard.writeText(input.value);
-      out.textContent = t('digest.copied');
-    } catch {
-      input.focus();
-      input.select(); // sin permiso del portapapeles: queda seleccionado para copiar a mano, y se dice
-      out.textContent = t('clone.copyFail');
-    }
+    if (b) U.copyField($('#' + b.dataset.copy), out);
   };
   cl.dialog.addEventListener('click', copyFrom(cl.out));
   qrDialog.addEventListener('click', copyFrom($('#qr-out')));

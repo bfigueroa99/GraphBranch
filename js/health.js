@@ -93,7 +93,7 @@
       .map((m) => {
         const open = count(m.open), closed = count(m.closed), total = open + closed;
         const due = Number.isFinite(m.due) && m.due > 0 ? m.due : null;
-        return { number: m.number, title: m.title, open, closed, total, pct: total ? donePct(closed, total) : null, due, overdue: !!due && due < now, url: repoUrl ? `${repoUrl}/milestone/${m.number}` : null };
+        return { number: m.number, title: m.title, open, closed, total, pct: total ? donePct(closed, total) : null, due, overdue: !!due && due < now, url: repoUrl ? `${repoUrl}/${m.path || `milestone/${m.number}`}` : null };
       });
     if (!rows.length) return null;
     return { state: 'ok', rows, hidden: Math.max(0, count(d.total) - rows.length), more: !!d.more };
@@ -180,6 +180,16 @@
     return { state: 'ok', bytes: d.bytes, count: d.count, limit: d.limit, pct, full: pct !== null && pct >= CACHE_FULL, url: repoUrl ? `${repoUrl}/actions/caches` : null };
   }
 
+  /** La última publicación de GitHub Pages (`data.pages`, ítem 329): `result` es 'ok', 'failed' (con su `error`) o 'running'; un estado que
+      no se conoce va como 'running', porque GitHub solo documenta con nombre los que terminan. `{ state: 'error' }` con un fallo; null sin
+      consulta o sin sitio. */
+  function pagesView(d, now) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    const result = d.status === 'built' ? 'ok' : d.status === 'errored' ? 'failed' : 'running';
+    return { state: 'ok', result, error: result === 'failed' ? d.error : '', sha: d.sha, age: d.at ? Math.max(0, now - d.at) : null, site: d.site };
+  }
+
   /** Las corridas que esperan un permiso para desplegar (`data.waiting`, ítem 321): hasta WAITING_SHOWN, la que empezó antes primero, con su
       enlace; `{ state: 'error' }` con un fallo; null sin consulta o si no espera ninguna. */
   const WAITING_SHOWN = 5;
@@ -188,6 +198,17 @@
     if (d.state !== 'ok') return { state: 'error' };
     if (!d.list.length) return null;
     return { state: 'ok', total: d.total, rows: d.list.slice(0, WAITING_SHOWN).map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/actions/runs/${r.id}` : null })), url: d.total > WAITING_SHOWN && repoUrl ? `${repoUrl}/actions` : null };
+  }
+
+  /** Los workflows apagados (`data.offWorkflows`, ítem 377): hasta OFF_SHOWN, los que apagó GitHub primero, cada uno con el enlace a su
+      página, donde se vuelve a prender; `{ state: 'error' }` con un fallo; null sin consulta o si no hay ninguno. */
+  const OFF_SHOWN = 8;
+  function offWorkflowsView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length) return null;
+    const page = repoUrl ? `${repoUrl}/actions` : null;
+    return { state: 'ok', total: d.list.length, rows: d.list.slice(0, OFF_SHOWN).map((w) => ({ ...w, url: page && w.file ? `${page}/workflows/${encodeURIComponent(w.file)}` : page })), url: d.list.length > OFF_SHOWN ? page : null };
   }
 
   /** Cuánto espera quien abre un issue (`data.replies`, ítem 322): `{ from, total, open, median }`, con `open` los que nadie contestó. La
@@ -275,7 +296,9 @@
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
     if (!d.list.length) return null;
-    return { state: 'ok', total: d.list.reduce((sum, r) => sum + r.downloads, 0), rows: d.list.map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })) };
+    // `fixed` (ítem 335): cuáles son inmutables ('some'), que ninguno lo es ('none'), o null si no se sabe de todos
+    const fixed = d.list.some((r) => r.fixed) ? 'some' : d.list.every((r) => r.fixed === false) ? 'none' : null;
+    return { state: 'ok', fixed, total: d.list.reduce((sum, r) => sum + r.downloads, 0), rows: d.list.map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })) };
   }
 
   /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);
@@ -570,6 +593,30 @@
     return { n, authors: counts.length, commits: total };
   }
 
+  const nameOf = (x) => x?.login || x?.name || '';
+  const isBot = (who) => /\[bot\]$/i.test(who) || !!GB.agents?.detectActor?.({ login: who });
+
+  /** Cuántos PRs abiertos tiene cada persona a la vez (ítem 376), con los que ya llegaron: `rows`, primero quien más tiene, con cuántos son
+      borradores y la edad del más viejo. Sin bots ni agentes. `counted` son los que entraron, de `total`, o con `more` si faltan y el servicio no dice cuántos. null
+      si nadie tiene más de uno: ahí no hay nada que repartir. */
+  function wipView(data, now) {
+    const people = new Map();
+    let counted = 0;
+    for (const p of data.pulls.values()) {
+      const name = nameOf(p.user);
+      if (!name || isBot(name)) continue;
+      counted++;
+      const r = people.get(name) || people.set(name, { name, n: 0, drafts: 0, age: 0 }).get(name);
+      r.n++;
+      if (p.draft) r.drafts++;
+      if (p.createdAt) r.age = Math.max(r.age, now - p.createdAt);
+    }
+    const rows = [...people.values()].sort((a, b) => b.n - a.n || b.age - a.age);
+    if (!(rows[0]?.n > 1)) return null;
+    const total = data.totalPulls > data.pulls.size ? data.totalPulls : null;
+    return { counted, total, more: !total && GB.textview?.pullsComplete(data) === false, rows: rows.slice(0, ROWS) };
+  }
+
   /** Quién revisa los PRs (ítem 267): por persona, cuántos PRs revisó en las últimas CYCLE_DAYS (cada PR cuenta una vez,
       por más comentarios que deje) y en cuántos de los abiertos se le pidió revisión y todavía no la dio. Sale de la
       actividad y los PRs ya cargados. No cuentan los bots ni agentes, ni lo que alguien contesta en su propio PR, ni los
@@ -578,8 +625,6 @@
       persona; null si no hay nada que decir, o si la fuente no da revisiones. */
   function reviewLoad(data, acts, now, reviews = true, stays = false) {
     if (!reviews) return null;
-    const nameOf = (x) => x?.login || x?.name || '';
-    const isBot = (who) => /\[bot\]$/i.test(who) || !!GB.agents?.detectActor?.({ login: who });
     const opener = new Map(); // quien abrió cada PR que se fusionó, dicho por su merge
     const authors = new Map(); // de los PRs que ya no están abiertos, quien los abrió, si la actividad lo trae
     for (const a of acts) {
@@ -1054,6 +1099,7 @@
       prStates,
       prSizes, // PRs abiertos por tamaño: null si ninguno trae el suyo
       unreviewed: opts.reviews === false && !opts.votes ? null : { total: unreviewed.length, rows: unreviewed.slice(0, ROWS) }, // null: la fuente no dice si se revisó, ni con la actividad ni con votos
+      wip: wipView(data, now), // cuántos PRs abiertos tiene cada persona a la vez (null: nadie más de uno)
       reviewers: reviewLoad(data, acts, now, opts.reviews !== false, !!opts.requestedStays), // cuántos PRs revisó cada persona y cuántas revisiones le esperan (null: nada que decir)
       merged: spans.length ? { n: spans.length, median: median(spans), max: Math.max(...spans) } : null,
       cycle: cycleTime(acts, now, opts.reviews !== false, data.prReviews), // el tiempo de ciclo de los PRs fusionados de las 4 semanas, por etapas (con las revisiones consultadas de los que el feed no trajo)
@@ -1077,10 +1123,13 @@
       labels: labelsView(data), // las etiquetas de los issues abiertos: null sin consulta o sin ninguna
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
       cache: cacheView(data.cache, data.repo?.url), // la caché de Actions: null sin consulta o sin ninguna
+      pages: pagesView(data.pages, now), // la última publicación de GitHub Pages: null sin consulta o sin sitio
       waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna
+      offWorkflows: offWorkflowsView(data.offWorkflows, data.repo?.url), // los workflows apagados: null sin consulta o sin ninguno
       replies: repliesView(data.replies), // cuánto espera quien abre un issue: null sin consulta, sin token o sin issues de gente de afuera
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork
       wanted: wantedView(data.wanted, data.repo?.url), // los issues con más 👍: null sin consulta o sin ninguno
+      pinned: wantedView(data.pinned, data.repo?.url), // los issues que fijó el equipo: null sin consulta, sin token o sin ninguno
       starters: startersView(data.starters, data.repo?.url, data.repo?.host), // issues para empezar a contribuir: null sin consulta o sin ninguno; un fallo, o los más nuevos
       community: communityView(data.community, data.repo?.url), // el perfil de comunidad: null sin consulta o sin perfil; un fallo, o el porcentaje y los archivos
       discussions: discussionsView(data.discussions, data.repo?.url), // las discusiones sin respuesta: null sin consulta o sin discusiones; sin token, un fallo, o cuántas y las 5 más viejas

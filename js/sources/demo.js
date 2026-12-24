@@ -73,7 +73,7 @@
     constructor() {
       super();
       this.data = {
-        repo: { owner: 'acme', name: 'orbita', defaultBranch: 'main', url: null, demo: true },
+        repo: { owner: 'acme', name: 'orbita', defaultBranch: 'main', url: null, demo: true, topics: ['kanban', 'productivity', 'offline-first'].map((name) => ({ name, url: `https://github.com/topics/${name}?o=desc&s=stars` })) },
         mode: 'demo',
         branches: new Map(),
         commits: new Map(),
@@ -333,7 +333,7 @@
       // los lenguajes, como los daría la fuente de GitHub (ítem 271)
       this.data.languages = { state: 'ok', list: [['TypeScript', 412300], ['CSS', 88100], ['Python', 46200], ['HTML', 21900], ['Shell', 6100], ['Dockerfile', 1400], ['Makefile', 700], ['Batchfile', 180]].map(([name, bytes]) => ({ name, bytes })) };
       // las descargas de los últimos releases, como las daría la fuente de GitHub (ítem 281): el nuevo todavía va detrás del anterior
-      this.data.downloads = { state: 'ok', list: [['v2.2.0', 4, 1284, 4], ['v2.1.1', 19, 9630, 4], ['v2.1.0', 33, 2175, 3]].map(([tag, days, downloads, files]) => ({ tag, time: Date.now() - days * 86400000, downloads, files })) };
+      this.data.downloads = { state: 'ok', list: [['v2.2.0', 4, 1284, 4], ['v2.1.1', 19, 9630, 4], ['v2.1.0', 33, 2175, 3]].map(([tag, days, downloads, files]) => ({ tag, time: Date.now() - days * 86400000, downloads, files, fixed: tag === 'v2.2.0' })) };
       // las visitas y los clones de 14 días y de dónde llegan, como los daría la fuente de GitHub (ítem 288)
       const today = Math.floor(Date.now() / 86400000) * 86400000;
       const daily = (list, uniques) => ({ state: 'ok', count: list.reduce((a, b) => a + b, 0), uniques, days: list.map((n, i) => ({ day: today - (list.length - 1 - i) * 86400000, n })) });
@@ -342,8 +342,11 @@
       this.data.referrers = { state: 'ok', list: [['github.com', 502, 168], ['Google', 311, 122], ['news.ycombinator.com', 287, 201], ['dev.to', 44, 31]].map(([name, count, uniques]) => ({ name, count, uniques })) };
       this.data.replies = { state: 'ok', from: Date.now() - 41 * 864e5, rows: [2, 5, 7, 26, 71, null, null].map((h, i) => ({ number: 930 + i, wait: h && h * 36e5 })) };
       this.data.cache = { state: 'ok', bytes: 9.7 * 1024 ** 3, count: 38, limit: 10 * 1024 ** 3 };
+      this.data.pages = { state: 'ok', status: 'errored', error: 'Page build failed: docs/index.md', sha: '', at: Date.now() - 2 * 864e5, site: null };
       this.data.waiting = { state: 'ok', total: 1, list: [{ id: 5120, name: 'Deploy', title: 'Release v1.4.0', branch: 'main', since: Date.now() - 3 * 36e5 }] };
+      this.data.offWorkflows = { state: 'ok', list: [{ name: 'Nightly benchmarks', file: 'nightly.yml', why: 'idle' }, { name: 'Old deploy', file: 'deploy-old.yml', why: 'manual' }] }; // ítem 377
       // los issues para empezar a contribuir, como los daría la fuente de GitHub (ítem 272)
+      this.data.pinned = { state: 'ok', path: 'issues', list: [['Roadmap 2.0: vote here', 802, 210], ['Known problems with the new board', 951, 4]].map(([title, number, days]) => ({ number, title, created: Date.now() - days * 86400000 })) }; // ítem 374
       this.data.wanted = { state: 'ok', path: 'issues', list: [['Offline mode', 128, 921, 140], ['Keyboard shortcuts for the board', 47, 744, 390], ['Export to CSV', 12, 868, 75]].map(([title, up, number, days]) => ({ number, title, up, created: Date.now() - days * 86400000 })) };
       this.data.starters = { state: 'ok', more: false, list: [['Document the new filters', 3], ['Typo in the welcome message', 11], ['Add an empty state to the search', 26]].map(([title, days], i) => ({ number: 940 - i * 7, title, created: Date.now() - days * 86400000 })) };
       // dos issues con sub-issues, como los daría la fuente de GitHub (ítem 314)
@@ -734,6 +737,32 @@
       };
     }
 
+    /** Los artefactos que dejó el CI de una rama de la demo (ítem 370): dos que se pueden bajar y uno que ya venció. */
+    givesArtifacts(name) {
+      return !!this.data.ci.get(name);
+    }
+
+    async artifactsOf(name) {
+      if (!this.givesArtifacts(name)) return null;
+      const until = Date.now() + 30 * 86400e3;
+      const one = (n, kb, extra) => ({ name: n, bytes: kb * 1024, until, expired: false, url: '', ...extra });
+      return { list: [one('orbita-web', 4300), one('coverage', 812), one('screenshots', 9200, { expired: true })], more: 0 };
+    }
+
+    /** A quién pedirle la revisión de una rama de la demo con PR (ítem 369): gente del repo que no lo abrió, siempre la misma para el mismo PR. */
+    givesReviewers(name) {
+      return [...this.data.pulls.values()].some((p) => p.sameRepo && p.head === name);
+    }
+
+    async reviewersFor(name) {
+      const pr = [...this.data.pulls.values()].find((p) => p.sameRepo && p.head === name);
+      if (!pr) return null;
+      const seen = new Map();
+      for (const c of this.data.commits.values()) if (c.author?.login && c.author.login !== pr.user?.login && !/\[bot\]$/.test(c.author.login)) seen.set(c.author.login, Math.max(seen.get(c.author.login) || 0, c.date));
+      const people = [...seen].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, 3);
+      return { files: 5, people: people.map(([who, last], i) => ({ name: who, url: '', files: 4 - i, commits: 17 - 5 * i, last })) };
+    }
+
     /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
         soltó no vuelve: entonces el botón no se ofrece) */
     hasMore(name) {
@@ -919,7 +948,10 @@
       const s = (this.data.branches.get(name).scope || 'app').replace(/\W/g, '') || 'app';
       const files = Object.entries(demoChange(s, fix)).map(([path, [before, after]]) => ({ path, from: null, status: before == null ? 'added' : after == null ? 'removed' : 'modified' }));
       const id = `${fix ? 'fix' : 'feat'}:${s}`;
-      return new Promise((resolve) => setTimeout(() => resolve({ from: `0:${id}`, to: `1:${id}`, files, truncated: false }), 150));
+      // lo que GitHub diría de las dependencias (ítem 368); el paquete con el aviso es inventado, como su aviso
+      const dep = (status, name, version, vulns = []) => ({ status, manifest: 'package-lock.json', name, version, vulns });
+      const deps = fix ? [] : [dep('removed', 'vite', '6.1.0'), dep('added', 'vite', '6.2.0'), dep('added', 'orbita-query', '1.0.2', [{ severity: 'moderate', summary: 'Regular expression denial of service', url: '' }])];
+      return new Promise((resolve) => setTimeout(() => resolve({ from: `0:${id}`, to: `1:${id}`, files, truncated: false, deps }), 150));
     }
 
     changeText(ref, path) {

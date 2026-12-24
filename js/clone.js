@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
+   `git clone` (parcial, si el repo pesa mucho), los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git worktree` que la abre en otra carpeta, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -30,6 +30,10 @@
   }
 
   const command = (url) => (SAFE_URL.test(url) ? `git clone ${url}` : '');
+  /** El clon parcial de un repo de más de PARTIAL_KB (ítem 337), o '' si pesa menos o no se sabe: trae todos los commits y baja el contenido de
+      cada archivo cuando hace falta. Un servidor que no lo admite clona completo y git lo avisa. */
+  const PARTIAL_KB = 500 * 1024;
+  const partial = (url, sizeKB) => (sizeKB > PARTIAL_KB && command(url) ? `git clone --filter=blob:none ${url}` : '');
 
   /** Los programas que abren un clon desde un enlace. Los esquemas de Tower y de Sourcetree son los de la documentación de
       GitLab («Custom Git clients in the Code dropdown list»); el de VS Code, el de su extensión de Git. */
@@ -48,6 +52,27 @@
       caracteres, o 64 en un repo con SHA-256): uno corto puede ser ambiguo en otro clon. La ficha no lo ofrece en una fusión, que
       git solo copia con `-m` y eligiendo un padre. */
   const pickOf = (sha) => (typeof sha === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha) ? `git cherry-pick -x ${sha.toLowerCase()}` : '');
+
+  /** El comando que abre una rama en una carpeta nueva, al lado del clon (ítem 334), sin tocar lo que hay a medias en él. La carpeta es
+      `<repo>-<rama>` con `-` en lugar de lo que no sea letra ASCII, número, punto o guion: así vale en cualquier sistema. En una carpeta de
+      este equipo no hace falta traer nada. '' si el nombre no puede ir en una terminal o si el repo no se puede clonar. */
+  function worktree(src, branch) {
+    const own = src?.host === 'local';
+    if (!SAFE_BRANCH.test(String(branch ?? '')) || !(own || urlOf(src))) return '';
+    const slug = (s) => String(s || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+    const dir = [slug(src.data?.repo?.name), slug(branch)].filter(Boolean).join('-') || 'rama';
+    return `${own ? '' : 'git fetch origin && '}git worktree add ../${dir} ${branch}`;
+  }
+
+  /** El comando que dice qué cambió un push forzado (ítem 371), de la punta `was` a la nueva: `git range-diff` empareja los commits de las dos por su
+      contenido. En los servicios que dejan pedir un commit por su identificador se traen las dos puntas, porque la vieja ya no está en ninguna
+      rama; en los demás sirve si el clon ya la tenía. '' si no son dos commits o si el repo no se puede clonar. */
+  function rangeDiff(src, was, now) {
+    const own = src?.host === 'local';
+    if (![was, now].every((s) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(s || '')) || was === now || !(own || urlOf(src))) return '';
+    const both = ['github', 'gitlab', 'codeberg', 'forgejo'].includes(src.host || 'github') ? ` ${was} ${now}` : '';
+    return `${own ? '' : `git fetch origin${both} && `}git range-diff ${was}...${now}`;
+  }
 
   /** El comando que trae a un clon ya hecho los commits del PR `n`, aunque su rama esté en un fork (ítem 312): el servicio guarda la
       punta de cada PR en una referencia del repo. '' en un servicio que no la publica. Sin rama (`--detach`): así sirve otra vez
@@ -97,5 +122,5 @@
     return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr };
+  GB.clone = { urlOf, command, partial, apps, switchTo, worktree, rangeDiff, pullTo, pickOf, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

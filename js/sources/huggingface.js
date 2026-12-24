@@ -88,7 +88,7 @@
       this.data.repo.host = 'huggingface';
       this.data.repo.private = false;
       // lo que el Hub no da (o esta entrega todavía no lee): la app ve que no está y no lo ofrece ni lo consulta
-      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncWanted', 'syncOrigin', 'syncWaiting', 'syncCache', 'syncReplies', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncMilestones', 'syncCiTimes', 'syncLanguages', 'syncStarters', 'syncParents', 'syncSubs', 'syncCommunity', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
+      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncDeployStatuses', 'syncScorecard', 'syncSubs', 'syncFirstCommits', 'syncPrReviews', ...GB.GitHubSource.HEALTH_ASKS]) this[k] = null;
     }
 
     /** El dueño y el nombre como los escribe el Hub una vez cargado el repo (así ninguna consulta pasa por su
@@ -340,7 +340,7 @@
       const before = now.has(from) ? U.ancestors(commits, from).set : new Set();
       const n = Math.max(1, [...now].filter((s) => !before.has(s)).length);
       const base = { branch: name, sha: to, actor: this.authorOf(to), detail: head ? U.firstLine(head.message) : '' };
-      if (force) return this.activity('force', { ...base, title: M('act.force', { name }), detail: M('act.forceDetail', { sha: U.shortSha(to) }), url: this.link('commits', name) });
+      if (force) return this.activity('force', { ...base, was: from, title: M('act.force', { name }), detail: M('act.forceDetail', { sha: U.shortSha(to) }), url: this.link('commits', name) });
       return this.activity('push', { ...base, title: M('act.pushNew', { n, name }), url: n > 1 ? this.link('commits', name) : head?.url });
     }
 

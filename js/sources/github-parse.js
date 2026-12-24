@@ -300,6 +300,23 @@
       .sort((a, b) => (a.since || 0) - (b.since || 0));
     return { state: 'ok', list, total: Math.max(list.length, Number(body.total_count) || 0) };
   };
+  /** Los workflows de Actions que están apagados (ítem 377), o null si no se entiende; de cada uno su nombre, su archivo (vacío en los que
+      pone GitHub, que no tienen uno en el repo) y por qué: 'idle' (GitHub apaga los programados de un repo público tras 60 días sin
+      actividad), 'manual', 'fork' o '' si es un motivo que no se conoce. */
+  const WORKFLOWS_PAGE = 100;
+  const OFF_WHY = { disabled_inactivity: 'idle', disabled_manually: 'manual', disabled_fork: 'fork' };
+  const offWorkflowsOf = (body) => {
+    if (!Array.isArray(body?.workflows)) return null;
+    const list = body.workflows
+      .filter((w) => typeof w?.state === 'string' && w.state.startsWith('disabled'))
+      .map((w) => {
+        const file = /^\.github\/workflows\/([^/]+)$/.exec(w.path)?.[1] || '';
+        return { name: shortTitle(w.name) || file, file, why: (Object.hasOwn(OFF_WHY, w.state) && OFF_WHY[w.state]) || '' };
+      })
+      .filter((w) => w.name)
+      .sort((a, b) => (b.why === 'idle') - (a.why === 'idle') || (a.name < b.name ? -1 : 1));
+    return { state: 'ok', list };
+  };
   /** Cuánto tardó en llegar la primera respuesta a cada issue de alguien de afuera (ítem 322): `{ rows: [{ number, wait }], from }`,
       con `wait` en ms o null sin respuesta. Cuenta el primer comentario de otra persona, no de un bot. Las dos páginas traen lo más
       nuevo: solo entran los issues abiertos desde `from`, el momento desde el que se tienen todos los issues y todos los comentarios. Lo que
@@ -484,7 +501,7 @@
   GB.githubParse = {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
     codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
-    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
+    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, WORKFLOWS_PAGE, offWorkflowsOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
     DISCUSSIONS_QUERY, discussionsOf, PINNED_QUERY, pinnedOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
   };

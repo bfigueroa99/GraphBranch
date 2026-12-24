@@ -4522,3 +4522,37 @@ test('los issues que fijó el equipo (ítem 374): en su orden, solo con token, y
   src.host = 'gitlab';
   assert.equal(await src.syncPinned(), false);
 });
+
+test('los workflows apagados (ítem 377): cuáles y por qué, los que apagó GitHub primero, y un fallo se dice', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const wf = (name, state, path = `.github/workflows/${name}.yml`) => ({ name, state, path });
+  let reply = { body: { total_count: 8, workflows: [wf('ci', 'active'), wf('viejo', 'deleted'), wf('a mano', 'disabled_manually'), wf('cada\nnoche', 'disabled_inactivity', '.github/workflows/cada noche.yml'), wf('CodeQL', 'disabled_fork', 'dynamic/github-code-scanning/codeql'), wf('', 'disabled_otro', '.github/workflows/raro.yml'), wf('x', 7), null] } };
+  gh.override = (path) => (path.includes('/actions/workflows?') ? reply : null);
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const asked = () => gh.calls.filter((c) => c.includes('/actions/workflows?')).length;
+  assert.equal(asked(), 0, 'solo al abrir la salud');
+  assert.equal(await src.syncOffWorkflows(), true);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).offWorkflows);
+  const web = 'https://github.com/o/r/actions';
+  assert.deepEqual(view(), { state: 'ok', total: 4, url: null, rows: [
+    { name: 'cada noche', file: 'cada noche.yml', why: 'idle', url: `${web}/workflows/cada%20noche.yml` },
+    { name: 'CodeQL', file: '', why: 'fork', url: web },
+    { name: 'a mano', file: 'a mano.yml', why: 'manual', url: `${web}/workflows/a%20mano.yml` },
+    { name: 'raro.yml', file: 'raro.yml', why: '', url: `${web}/workflows/raro.yml` },
+  ] });
+  assert.deepEqual([await src.syncOffWorkflows(), asked()], [false, 1], 'no vuelve a preguntar antes de 15 minutos');
+  const again = (r) => ((reply = r), (src.lastPoll.offWorkflows = 0), src.syncOffWorkflows());
+  await again({ body: { workflows: Array.from({ length: 9 }, (_, i) => wf(`w${i}`, 'disabled_manually')) } });
+  assert.deepEqual([view().rows.length, view().total, view().url], [8, 9, web], 'los que no caben, en su página');
+  await again({ body: { workflows: 'no es una lista' } });
+  assert.deepEqual(view(), { state: 'error' });
+  await again({ body: { workflows: [wf('ci', 'active')] } });
+  assert.equal(view(), null, 'sin ninguno apagado no sale');
+  await again({ status: 403, body: { message: 'Resource not accessible' } });
+  assert.equal(view(), null, 'sin permiso no sale');
+  src.host = 'gitlab';
+  src.data.offWorkflows = null;
+  assert.equal(await src.syncOffWorkflows(), false);
+});

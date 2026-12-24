@@ -200,6 +200,17 @@
     return { state: 'ok', total: d.total, rows: d.list.slice(0, WAITING_SHOWN).map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/actions/runs/${r.id}` : null })), url: d.total > WAITING_SHOWN && repoUrl ? `${repoUrl}/actions` : null };
   }
 
+  /** Los workflows apagados (`data.offWorkflows`, ítem 377): hasta OFF_SHOWN, los que apagó GitHub primero, cada uno con el enlace a su
+      página, donde se vuelve a prender; `{ state: 'error' }` con un fallo; null sin consulta o si no hay ninguno. */
+  const OFF_SHOWN = 8;
+  function offWorkflowsView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    if (!d.list.length) return null;
+    const page = repoUrl ? `${repoUrl}/actions` : null;
+    return { state: 'ok', total: d.list.length, rows: d.list.slice(0, OFF_SHOWN).map((w) => ({ ...w, url: page && w.file ? `${page}/workflows/${encodeURIComponent(w.file)}` : page })), url: d.list.length > OFF_SHOWN ? page : null };
+  }
+
   /** Cuánto espera quien abre un issue (`data.replies`, ítem 322): `{ from, total, open, median }`, con `open` los que nadie contestó. La
       mediana es de todos: en cuánto tuvo respuesta la mitad, o null si más de la mitad sigue sin ella (la de los contestados saldría corta); `{ state: 'error' }` con un fallo; null sin consulta o sin issues. */
   function repliesView(d) {
@@ -1114,6 +1125,7 @@
       cache: cacheView(data.cache, data.repo?.url), // la caché de Actions: null sin consulta o sin ninguna
       pages: pagesView(data.pages, now), // la última publicación de GitHub Pages: null sin consulta o sin sitio
       waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna
+      offWorkflows: offWorkflowsView(data.offWorkflows, data.repo?.url), // los workflows apagados: null sin consulta o sin ninguno
       replies: repliesView(data.replies), // cuánto espera quien abre un issue: null sin consulta, sin token o sin issues de gente de afuera
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork
       wanted: wantedView(data.wanted, data.repo?.url), // los issues con más 👍: null sin consulta o sin ninguno

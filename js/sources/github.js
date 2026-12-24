@@ -33,7 +33,7 @@
   const {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
     codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
-    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
+    STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, WORKFLOWS_PAGE, offWorkflowsOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
     DISCUSSIONS_QUERY, discussionsOf, PINNED_QUERY, pinnedOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
   } = GB.githubParse;
@@ -1248,6 +1248,12 @@
     syncWaiting() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
       return this.askForHealth('waiting', `/actions/runs?status=waiting&per_page=${WAITING_PAGE}`, waitingOf);
+    }
+
+    /** Los workflows apagados (ítem 377, `data.offWorkflows`), al abrir la salud. Solo de GitHub. */
+    syncOffWorkflows() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('offWorkflows', `/actions/workflows?per_page=${WORKFLOWS_PAGE}`, offWorkflowsOf);
     }
 
     /** Cuánto espera quien abre un issue (ítem 322, `data.replies`), al abrir la salud: los 100 últimos issues y los 100 últimos comentarios
@@ -3540,6 +3546,7 @@
     'syncPinned', // los issues fijados: de GitHub y con token
     'syncFunding', // cómo apoyar el proyecto: de GitHub
     'syncWaiting', // corridas que esperan permiso para desplegar: de GitHub
+    'syncOffWorkflows', // los workflows apagados: de GitHub
     'syncPages', // la última publicación de GitHub Pages: de GitHub y si el repo tiene sitio
     'syncCache', // la caché de Actions: de GitHub
     'syncReplies', // primera respuesta a un issue: de GitHub y con token

@@ -213,6 +213,10 @@ async function openBranchTip(page, inner) {
   throw new Error(`ninguna de las primeras 6 ramas a la vista abrió su ficha con ${inner}`);
 }
 
+/** Lo que da `fn` con los elementos de `sel`, leídos en una sola ida a la página. `page.$$eval` hace dos: si entre una y otra la demo rehace
+    el panel, los elementos ya no están en él y su `innerText` sale sin los espacios entre sus partes. `fn` no puede usar nada de aquí. */
+const enUna = (page, sel, fn) => page.evaluate(`(${fn})([...document.querySelectorAll(${JSON.stringify(sel)})])`);
+
 /** Corre `fn` con la demo en pausa y la deja como estaba, también si falla: un paso que compara lo que
     ve antes y después (ramas, etiquetas, la región viva) no puede depender de que la demo no publique a
     mitad, y bajo carga en la nube la demo publica a mitad (pendiente 1 de Mantenimiento). */
@@ -2111,7 +2115,7 @@ if (seccion('Escritorio (1280×800)'))
     await page.keyboard.press('Escape');
   });
 
-  await step(page, 'mapa del cambio: la ficha de una rama abre el mapa con sus secciones y su grafo, y Esc devuelve el foco', async () => {
+  await step(page, 'mapa del cambio: la ficha de una rama abre el mapa con sus secciones y su grafo, y Esc devuelve el foco', () => quieta(page, async () => { // quieta: si la demo fusiona la rama entre abrir su ficha y pulsar el botón, ya no hay mapa que abrir
     await page.keyboard.press('Escape');
     await page.click('#view-2d');
     // una rama de función trae las cinco secciones; una de arreglo, solo dos: se busca una de función
@@ -2150,7 +2154,7 @@ if (seccion('Escritorio (1280×800)'))
     const focus = await page.evaluate(() => document.activeElement?.className);
     if (focus !== 'tip-map') throw new Error('al cerrar el mapa, el foco quedó en ' + focus);
     await page.keyboard.press('Escape');
-  });
+  }));
 
   await step(page, 'por delante y por detrás (ítem 260): la ficha abierta de una rama lo dice frente a main', async () => {
     await page.keyboard.press('Escape');
@@ -2824,6 +2828,7 @@ function fakeGitHub() {
     if (rest === '/issues/42/sub_issues') return { body: [{ number: 44, title: 'Parte <b>lista</b>', state: 'closed', html_url: 'https://evil.example/x' }, { number: 7, title: 'Parte en otro repo', state: 'open', repository_url: 'https://api.github.com/repos/o/b' }] };
     if (rest === '/issues/comments') return { body: [] }; // al abrir la salud con token (ítem 322)
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
+    if (rest === '/actions/workflows') return { body: { total_count: 1, workflows: m[1] === 'o/m' ? [{ name: '<img src=x onerror="document.body.dataset.pwned=1">', path: '.github/workflows/noche.yml', state: 'disabled_inactivity' }] : [] } }; // al abrir la salud (ítem 377)
     if (rest === '/actions/runs' && q.get('status') === 'waiting') return { body: { total_count: 1, workflow_runs: m[1] === 'o/m' ? [{ id: 77, status: 'waiting', name: 'Deploy', display_title: '<img src=x onerror="document.body.dataset.pwned=1">', head_branch: 'main', created_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/x' }] : [] } }; // al abrir la salud (ítem 321)
     if (rest === '/pages/builds/latest') return { body: { status: 'errored', error: { message: '<img src=x onerror="document.body.dataset.pwned=1">' }, commit: 'abcdef0123', updated_at: new Date(Date.now() - 3 * 864e5).toISOString() } }; // al abrir la salud (ítem 329)
     if (rest === '/contents/.github/FUNDING.yml' && m[1] === 'o/m') return { body: { content: Buffer.from('github: [ana]\ncustom: ["https://donar.example/<b>x</b>", "javascript:alert(1)"]\n').toString('base64') } }; // al abrir la salud (ítem 373)
@@ -10042,29 +10047,31 @@ if (seccion('Hitos de GitHub en la salud'))
     if (got.length !== 4 || got[0].title !== 'v2.3 · login nuevo' || !got[0].overdue || !/^9 de 11 cerrados \(82 %\) · venció el /.test(got[0].aside)) throw new Error(`los hitos dicen ${JSON.stringify(got)}`);
     if (!got.some((r) => /^sin issues · vence el /.test(r.aside)) || !/· sin fecha$/.test(got[3].aside)) throw new Error(`falta el sin issues o el sin fecha: ${JSON.stringify(got)}`);
     if (got.some((r) => r.href)) throw new Error('la demo, que no es un repo de GitHub, lleva enlaces');
-    const ci = (await page.$$eval('#hl-citimes h3, #hl-citimes .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    const ci = (await enUna(page, '#hl-citimes h3, #hl-citimes .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (ci !== 'Cuánto tarda el CI en main (mediana de las últimas corridas con éxito) | CI 12 min · antes 8 min | Deploy 3 min · antes 3 min | Lint 39 s') throw new Error(`cuánto tarda el CI (ítem 259) dice «${ci}»`);
-    const falla = (await page.$$eval('#hl-cifails h3, #hl-cifails .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    const falla = (await enUna(page, '#hl-cifails h3, #hl-cifails .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (falla !== 'Cuánto falla el CI en main (últimas corridas) | CI fallidas: 3 de 11 (27 %) · pasaron al repetirse: 2') throw new Error(`cuánto falla el CI (ítem 277) dice «${falla}»`);
-    const falta = (await page.$$eval('#hl-unreleased h3, #hl-unreleased p', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').trim()))).join(' | ');
+    const falta = (await enUna(page, '#hl-unreleased h3, #hl-unreleased p', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').trim()))).join(' | ');
     if (!/^Lo que falta publicar \| (\d+ commits? en main desde v1\.4\.0 \(.+\) \| El más antiguo: .+ \| Versión siguiente según los commits: v1\.\d\.\d \(.*(feat|fix): \d|Nada: main no tiene commits nuevos desde v1\.4\.0$)/.test(falta)) throw new Error(`lo que falta publicar (ítems 284 y 319) dice «${falta}»`);
-    const downs = (await page.$$eval('#hl-downloads h3, #hl-downloads .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()}`))).join(' | ');
+    const downs = (await enUna(page, '#hl-downloads h3, #hl-downloads .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()}`))).join(' | ');
     if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 .*?inmutable \| /.test(downs) || (await page.$eval('#hl-downloads-fixed', (e) => e.textContent)) !== 'Inmutable: GitHub no deja cambiar sus archivos ni su tag después de publicarlo.') throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
-    const visitas = (await page.$$eval('#hl-traffic h3, #hl-traffic .hl-line, #hl-traffic h4, #hl-traffic .hl-row', (els) => els.map((e) => [...e.childNodes].map((x) => (x.classList?.contains('sr-only') ? '' : x.textContent)).join(' ').replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
+    const visitas = (await enUna(page, '#hl-traffic h3, #hl-traffic .hl-line, #hl-traffic h4, #hl-traffic .hl-row', (els) => els.map((e) => [...e.childNodes].map((x) => (x.classList?.contains('sr-only') ? '' : x.textContent)).join(' ').replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (visitas !== 'Visitas y clones, últimos 14 días | Visitas: 1508 · únicas: 389 | Por día: 82 · 75 · 31 · 28 · 90 · 104 · 97 · 88 · 79 · 35 · 30 · 412 · 236 · 121 | Clones: 119 · únicos: 64 | Por día: 9 · 7 · 2 · 0 · 11 · 8 · 12 · 6 · 9 · 1 · 3 · 24 · 17 · 10 | De dónde llegan | github.com Visitas: 502 · únicas: 168 | Google Visitas: 311 · únicas: 122 | news.ycombinator.com Visitas: 287 · únicas: 201 | dev.to Visitas: 44 · únicas: 31') throw new Error(`las visitas y los clones (ítem 288) dicen «${visitas}»`);
     const espera = await page.$eval('#hl-waiting .hl-row', (e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()); // ítem 321
     if (espera !== 'Deploy · Release v1.4.0 main · empezó hace 3 h') throw new Error(`las corridas en espera (ítem 321), en la demo: «${espera}»`);
-    const temas = await page.$$eval('#hl-labels h3, #hl-labels .hl-line, #hl-labels .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); // ítem 332
+    const apagados = await enUna(page, '#hl-off h3, #hl-off .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); // ítem 377
+    if (apagados !== 'Workflows apagados 2 | Nightly benchmarks lo apagó GitHub: 60 días sin actividad en el repo | Old deploy lo apagó alguien') throw new Error(`los workflows apagados (ítem 377), en la demo: «${apagados}»`);
+    const temas = await enUna(page, '#hl-labels h3, #hl-labels .hl-line, #hl-labels .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); // ítem 332
     if (temas !== 'De qué hablan los issues abiertos | Issues abiertos: 8 | bug 4 · 50 % | good first issue 3 · 38 % | docs 1 · 13 % | Sin etiqueta 2 · 25 %') throw new Error(`las etiquetas de los issues (ítem 332), en la demo: «${temas}»`);
-    const cache = await page.$$eval('#hl-cache h3, #hl-cache .hl-line, #hl-cache a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 328
+    const cache = await enUna(page, '#hl-cache h3, #hl-cache .hl-line, #hl-cache a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 328
     if (cache !== 'Caché de Actions | 9,7 GB · Cachés guardadas: 38 | Límite: 10 GB · ocupado: 97 % | Está casi llena: para guardar cachés nuevas, GitHub borra las que llevan más tiempo sin usarse.') throw new Error(`la caché de Actions (ítem 328), en la demo: «${cache}»`);
-    const sitio = await page.$$eval('#hl-pages h3, #hl-pages .hl-line, #hl-pages a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 329
-    const fijados = await page.$$eval('#hl-pinned h3, #hl-pinned .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); // ítem 374
+    const sitio = await enUna(page, '#hl-pages h3, #hl-pages .hl-line, #hl-pages a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 329
+    const fijados = await enUna(page, '#hl-pinned h3, #hl-pinned .hl-row', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()).join(' | ')); // ítem 374
     if (!/^Issues que fijó el equipo \| Roadmap 2\.0: vote here #802 · .+ \| Known problems with the new board #951 · hace 4 d$/.test(fijados)) throw new Error(`los issues fijados (ítem 374), en la demo: «${fijados}»`);
-    const parecidos = await page.$$eval('#hl-topics h3, #hl-topics a', (els) => els.map((e) => `${e.textContent}${e.href ? ` ${e.href} ${e.offsetHeight >= 24}` : ''}`).join(' | ')); // ítem 372
+    const parecidos = await enUna(page, '#hl-topics h3, #hl-topics a', (els) => els.map((e) => `${e.textContent}${e.href ? ` ${e.href} ${e.offsetHeight >= 24}` : ''}`).join(' | ')); // ítem 372
     if (parecidos !== `Temas del repo | ${['kanban', 'productivity', 'offline-first'].map((x) => `${x} https://github.com/topics/${x}?o=desc&s=stars true`).join(' | ')}`) throw new Error(`los temas del repo (ítem 372), en la demo: «${parecidos}»`);
     if (sitio !== 'Última publicación en GitHub Pages | falló · hace 2 d | Page build failed: docs/index.md | El sitio sigue mostrando la versión anterior.') throw new Error(`la publicación de GitHub Pages (ítem 329), en la demo: «${sitio}»`);
-    const primera = await page.$$eval('#hl-replies h3, #hl-replies .hl-line', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 322
+    const primera = await enUna(page, '#hl-replies h3, #hl-replies .hl-line', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 322
     if (!/^Primera respuesta a un issue \| La mitad tuvo respuesta en 1 d o menos \| Abiertos por gente de afuera desde el \d+ \S+ \d{4}: 7 · sin respuesta: 2$/.test(primera)) throw new Error(`la primera respuesta a un issue (ítem 322), en la demo: «${primera}»`);
     // los issues con sub-issues (ítem 314): cuántos lleva cerrados, y su lista al abrir la fila, con el foco en ella
     // en una sola lectura: la demo rehace el panel sola, y el texto de un botón que ya no está sale sin el espacio entre sus partes
@@ -10079,7 +10086,7 @@ if (seccion('Hitos de GitHub en la salud'))
       return [document.activeElement !== antes, document.activeElement?.closest('#hl-topics') && document.activeElement.dataset.key === antes.dataset.key];
     });
     if (foco.join() !== 'true,true') throw new Error(`al rehacerse la salud, el foco sale de los temas (ítem 372): ${foco}`);
-    const pedidos = await page.$$eval('#hl-wanted .hl-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())); // ítem 315
+    const pedidos = await enUna(page, '#hl-wanted .hl-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())); // ítem 315
     if (pedidos.length !== 3 || !/^Offline mode 👍 \+1: 128 · #921 · \S/.test(pedidos[0])) throw new Error(`lo que más pide la gente (ítem 315), en la demo: «${pedidos.join(' | ')}»`);
     const [issuesCsv] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-issues-csv')]); // ítem 330
     const filasIssues = readFileSync(await issuesCsv.path(), 'utf8').split('\r\n');
@@ -10087,11 +10094,11 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.click('#hl-parents [data-subs]');
     if (await page.$('#hl-parents .hl-subs')) throw new Error('la fila de los sub-issues no se cierra');
     if (!(await page.$eval('#hl-issues-out', (e) => e.textContent)).startsWith('Issues guardados (')) throw new Error('al rehacerse la salud se pierde qué archivo de issues se guardó');
-    const starters = await page.$$eval('#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
+    const starters = await enUna(page, '#hl-starters .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/\s+/g, ' ').trim()}`));
     if (starters.length !== 3 || !/^SPAN Document the new filters #940 · hace 3 /.test(starters[0])) throw new Error(`los issues para empezar (ítem 272) de la demo: «${starters.join(' | ')}»`);
-    const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));
+    const langs = await enUna(page, '#hl-languages .hl-lang', (els) => els.map((e) => `${e.querySelector('.hl-main').textContent} ${e.querySelector('.hl-aside').textContent.replace(/\s/g, ' ')} ${e.querySelector('.hl-lang-bar > span').style.width}`));
     if (langs.join(' | ') !== 'TypeScript 71,5 % 71.5% | CSS 15,3 % 15.3% | Python 8 % 8% | HTML 3,8 % 3.8% | Shell 1,1 % 1.1% | Dockerfile 0,2 % 0.2% | Otros (2) 0,2 % 0.2%') throw new Error(`los lenguajes (ítem 271) dicen «${langs.join(' | ')}»`);
-    const com = (await page.$$eval('#hl-community .hl-line', (els) => els.map((e) => e.textContent))).join(' | ');
+    const com = (await enUna(page, '#hl-community .hl-line', (els) => els.map((e) => e.textContent))).join(' | ');
     if (com !== 'GitHub lo da por completo al 71 %. | Tiene: README, licencia, guía para contribuir, plantilla de issue | GitHub no encontró: código de conducta y plantilla de pull request' || (await page.$('#hl-community-link'))) throw new Error(`el perfil de comunidad (ítem 262) dice «${com}»`);
     if (await page.$('#hl-cite')) throw new Error('la demo, que no es un repo publicado, ofrece citarlo (ítem 326)');
     if (asked.length) throw new Error(`la demo consultó los hitos: ${JSON.stringify(asked)}`);
@@ -10137,6 +10144,9 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForSelector('#hl-waiting a.hl-row', { timeout: T(5000) });
     const espera = await page.$eval('#hl-waiting', (e) => `${e.querySelector('h3').textContent} | ${e.querySelector('a').textContent.replace(/[\u2068\u2069]/g, '')} ${e.querySelector('a').getAttribute('href')}`);
     if (!/^Corridas que esperan permiso para desplegar 1 \| Deploy · <img src=x .*main · .* https:\/\/github\.com\/o\/m\/actions\/runs\/77$/.test(espera)) throw new Error(`las corridas en espera (ítem 321): «${espera}»`);
+    await page.waitForSelector('#hl-off a.hl-row', { timeout: T(5000) });
+    const apagado = await page.evaluate(() => { const s = document.querySelector('#hl-off'); return `${s.querySelector('h3').textContent} | ${s.querySelector('a').innerText.replace(/\s+/g, ' ').trim()} ${s.querySelector('a').getAttribute('href')}`; });
+    if (apagado !== 'Workflows apagados 1 | <img src=x onerror="document.body.dataset.pwned=1"> lo apagó GitHub: 60 días sin actividad en el repo https://github.com/o/m/actions/workflows/noche.yml') throw new Error(`los workflows apagados (ítem 377): «${apagado}»`);
     await page.waitForSelector('#hl-parents [data-subs="42"]', { timeout: T(5000) });
     await page.click('#hl-parents [data-subs="42"]');
     await page.waitForSelector('#hl-parents .hl-subs a.hl-row', { timeout: T(5000) });

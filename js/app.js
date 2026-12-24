@@ -2814,15 +2814,28 @@
     return `<section class="hl-sec" id="hl-pages"><h3>${U.esc(t('health.pages'))}</h3>${body}</section>`;
   }
 
+  /** Una fila de la salud que lleva a otra página, o sin enlace si no hay a dónde. `body` ya viene escapado. */
+  const linkRow = (key, url, body) => `<li>${U.safeUrl(url) ? `<a class="hl-row" data-key="${U.esc(key)}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(key)}">${body}</span>`}</li>`;
+
+  /** Los workflows apagados (ítem 377), con quién lo hizo y el enlace a su página, donde se vuelven a prender. */
+  function offWorkflowsHtml(w) {
+    if (!w) return '';
+    const head = (n) => `<h3>${U.esc(t('health.off'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    if (w.state !== 'ok') return `<section class="hl-sec" id="hl-off">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
+    const why = { idle: 'health.offIdle', manual: 'health.offManual', fork: 'health.offFork' };
+    const rows = w.rows.map((r) => linkRow(r.file || r.name, r.url, `<span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span>${why[r.why] ? `<span class="hl-aside">${U.esc(t(why[r.why]))}</span>` : ''}`));
+    if (w.url) rows.push(linkRow('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    return `<section class="hl-sec" id="hl-off">${head(U.fmtNum(w.total))}<ul class="hl-list" data-list="off">${rows.join('')}</ul></section>`;
+  }
+
   /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
   function waitingHtml(w) {
     if (!w) return '';
     const head = (n) => `<h3>${U.esc(t('health.waiting'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
     if (w.state !== 'ok') return `<section class="hl-sec" id="hl-waiting">${head('')}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
-    const row = (key, url, body) => `<li>${U.safeUrl(url) ? `<a class="hl-row" data-key="${key}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${key}">${body}</span>`}</li>`;
     const now = Date.now();
-    const rows = w.rows.map((r) => row(r.id, r.url, `<span class="hl-main"><bdi>${U.esc([r.name, r.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') || `#${r.id}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.branch, r.since ? t('health.waitingSince', { ago: U.timeAgo(r.since, now) }) : '']))}</span>`)); // desde que empezó la corrida: GitHub no dice desde cuándo espera
-    if (w.url) rows.push(row('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
+    const rows = w.rows.map((r) => linkRow(r.id, r.url, `<span class="hl-main"><bdi>${U.esc([r.name, r.title].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ') || `#${r.id}`)}</bdi></span><span class="hl-aside">${U.esc(asideOf([r.branch, r.since ? t('health.waitingSince', { ago: U.timeAgo(r.since, now) }) : '']))}</span>`)); // desde que empezó la corrida: GitHub no dice desde cuándo espera
+    if (w.url) rows.push(linkRow('all', w.url, `<span class="hl-main">${U.esc(t('health.startersAll'))}</span>`));
     return `<section class="hl-sec" id="hl-waiting">${head(U.fmtNum(w.total))}<ul class="hl-list" data-list="waiting">${rows.join('')}</ul></section>`;
   }
 
@@ -3210,6 +3223,7 @@
       (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
       pagesHtml(h.pages) +
       waitingHtml(h.waiting) +
+      offWorkflowsHtml(h.offWorkflows) +
       cacheHtml(h.cache) +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
         h.ci.prs || h.ci.fails30

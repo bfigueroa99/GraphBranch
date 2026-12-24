@@ -2045,6 +2045,40 @@ if (seccion('Escritorio (1280×800)'))
     await page.keyboard.press('Escape');
   }));
 
+  await step(page, 'mapa del cambio: la ficha de una rama abre el mapa con sus secciones y su grafo, y Esc devuelve el foco', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    // una rama de función trae las cinco secciones; una de arreglo, solo dos: se busca una de función
+    const btn = await cadaPunta(page, '#graph svg .head[role=button]', async (h) => {
+      await h.focus();
+      await page.keyboard.press('Enter');
+      const b = await page.$('#graph .tip .tip-map');
+      if (b && !/^(hot)?fix\//.test(await b.getAttribute('data-branch'))) return b;
+      await page.keyboard.press('Escape');
+      return null;
+    });
+    if (!btn) throw new Error('ninguna ficha de rama trae «Mapa del cambio»');
+    await btn.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#changemap[open] .cm-area', { timeout: T(5000) });
+    const r = await page.evaluate(() => {
+      const box = document.querySelector('#changemap');
+      return {
+        areas: [...box.querySelectorAll('.cm-area')].map((s) => s.dataset.area).join(' '),
+        graphs: [...box.querySelectorAll('.cm-graph svg')].map((s) => s.querySelectorAll('.cm-node').length > 1 && s.querySelectorAll('.cm-edge.added').length > 0),
+        breaks: box.querySelectorAll('.cm-break').length,
+        text: box.textContent,
+        over: box.scrollWidth - box.clientWidth,
+      };
+    });
+    if (r.areas !== 'modules api db ci deps' || r.graphs.length !== 2 || r.graphs.includes(false) || !r.breaks || r.over > 1 || /undefined|NaN|map\.\w/.test(r.text)) throw new Error('mapa del cambio roto: ' + JSON.stringify(r));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#changemap:not([open])', { state: 'attached', timeout: T(3000) });
+    const focus = await page.evaluate(() => document.activeElement?.className);
+    if (focus !== 'tip-map') throw new Error('al cerrar el mapa, el foco quedó en ' + focus);
+    await page.keyboard.press('Escape');
+  });
+
   await step(page, 'por delante y por detrás (ítem 260): la ficha abierta de una rama lo dice frente a main', async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');

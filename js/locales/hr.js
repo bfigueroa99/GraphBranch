@@ -650,6 +650,8 @@ GB.i18n.define('hr', {
   'health.prsCsvDone': 'Spremljeni PR-ovi ({n}): {file}',
   'health.prsCsvPart': 'Otvorenih je {total}: u datoteci su oni koje je stranica učitala ({n}).',
   'health.prsCsvMaybe': 'Možda ih ima još: u datoteci su oni koje je stranica učitala ({n}).',
+  'health.prsList': 'Kopiraj otvorene PR-ove kao popis',
+  'health.prsListDone': 'Popis je kopiran. PR-ovi: {n}.',
   'health.issuesCsv': 'Spremi otvorene issue-e (.csv)',
   'health.issuesCsvDone': 'Issue-i spremljeni ({n}): {file}',
   'health.issuesCsvMore': 'Ima ih još: datoteka sadrži {n} zadnje ažuriranih.',

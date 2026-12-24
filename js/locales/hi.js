@@ -642,6 +642,8 @@ GB.i18n.define('hi', {
   'health.prsCsvDone': 'सहेजे गए PR ({n}): {file}',
   'health.prsCsvPart': '{total} खुले हैं: फ़ाइल में पेज पर लोड हुए {n} हैं।',
   'health.prsCsvMaybe': 'और भी हो सकते हैं: फ़ाइल में पेज पर लोड हुए {n} हैं।',
+  'health.prsList': 'खुले PR सूची के रूप में कॉपी करें',
+  'health.prsListDone': 'सूची कॉपी हो गई। PR: {n}।',
   'health.issuesCsv': 'खुले इश्यू सहेजें (.csv)',
   'health.issuesCsvDone': 'इश्यू सहेजे गए ({n}): {file}',
   'health.issuesCsvMore': 'और भी हैं: फ़ाइल में सबसे हाल में अपडेट हुए {n} हैं।',

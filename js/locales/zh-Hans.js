@@ -642,6 +642,8 @@ GB.i18n.define('zh-Hans', {
   'health.prsCsvDone': '已保存的 PR ({n})：{file}',
   'health.prsCsvPart': '共有 {total} 个未关闭的 PR：文件包含页面已加载的 {n} 个。',
   'health.prsCsvMaybe': '可能还有更多：文件包含页面已加载的 {n} 个。',
+  'health.prsList': '将未关闭的 PR 复制为列表',
+  'health.prsListDone': '列表已复制。PR：{n} 个。',
   'health.issuesCsv': '保存未关闭的 issue (.csv)',
   'health.issuesCsvDone': '已保存 issue（{n}）：{file}',
   'health.issuesCsvMore': '还有更多：文件中是最近更新的 {n} 个。',

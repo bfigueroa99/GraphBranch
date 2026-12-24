@@ -741,6 +741,8 @@ GB.i18n.define('ar', {
   'health.prsCsvDone': 'طلبات السحب المحفوظة ({n}): {file}',
   'health.prsCsvPart': 'يوجد {total} مفتوحة: يحتوي الملف على الـ {n} التي حمّلتها الصفحة.',
   'health.prsCsvMaybe': 'قد يكون هناك المزيد: يحتوي الملف على الـ {n} التي حمّلتها الصفحة.',
+  'health.prsList': 'نسخ طلبات السحب المفتوحة كقائمة',
+  'health.prsListDone': 'نُسخت القائمة. عدد طلبات السحب: {n}.',
   'health.issuesCsv': 'حفظ المشكلات المفتوحة (.csv)',
   'health.issuesCsvDone': 'تم حفظ المشكلات ({n}): {file}',
   'health.issuesCsvMore': 'هناك المزيد: يحتوي الملف على {n} من الأحدث تحديثًا.',

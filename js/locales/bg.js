@@ -642,6 +642,8 @@ GB.i18n.define('bg', {
   'health.prsCsvDone': 'Запазени PR ({n}): {file}',
   'health.prsCsvPart': 'Отворени са {total}: във файла са тези {n}, които страницата е заредила.',
   'health.prsCsvMaybe': 'Може да има още: във файла са тези {n}, които страницата е заредила.',
+  'health.prsList': 'Копирай отворените PR като списък',
+  'health.prsListDone': 'Списъкът е копиран. PR: {n}.',
   'health.issuesCsv': 'Запазване на отворените issues (.csv)',
   'health.issuesCsvDone': 'Запазени issues ({n}): {file}',
   'health.issuesCsvMore': 'Има още: файлът съдържа {n}, променени най-скоро.',

@@ -642,6 +642,8 @@ GB.i18n.define('ta', {
   'health.prsCsvDone': 'சேமித்த PR-கள் ({n}): {file}',
   'health.prsCsvPart': '{total} திறந்துள்ளன: பக்கம் ஏற்றிய {n} மட்டுமே கோப்பில் உள்ளன.',
   'health.prsCsvMaybe': 'இன்னும் இருக்கலாம்: பக்கம் ஏற்றிய {n} மட்டுமே கோப்பில் உள்ளன.',
+  'health.prsList': 'திறந்த PR-களைப் பட்டியலாக நகலெடு',
+  'health.prsListDone': 'பட்டியல் நகலெடுக்கப்பட்டது. PR-கள்: {n}.',
   'health.issuesCsv': 'திறந்த சிக்கல்களைச் சேமி (.csv)',
   'health.issuesCsvDone': 'சிக்கல்கள் சேமிக்கப்பட்டன ({n}): {file}',
   'health.issuesCsvMore': 'இன்னும் உள்ளன: கோப்பில் அண்மையில் புதுப்பிக்கப்பட்ட {n} உள்ளன.',

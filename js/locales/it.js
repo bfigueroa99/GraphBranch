@@ -643,6 +643,8 @@ GB.i18n.define('it', {
   'health.prsCsvDone': 'PR salvate ({n}): {file}',
   'health.prsCsvPart': 'Ce ne sono {total} aperte: il file contiene le {n} caricate dalla pagina.',
   'health.prsCsvMaybe': 'Potrebbero essercene altre: il file contiene le {n} caricate dalla pagina.',
+  'health.prsList': 'Copia le PR aperte come elenco',
+  'health.prsListDone': 'Elenco copiato. PR: {n}.',
   'health.issuesCsv': 'Salva le issue aperte (.csv)',
   'health.issuesCsvDone': 'Issue salvate ({n}): {file}',
   'health.issuesCsvMore': 'Ce ne sono altre: il file contiene le {n} aggiornate più di recente.',

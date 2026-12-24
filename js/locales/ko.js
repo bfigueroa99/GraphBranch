@@ -642,6 +642,8 @@ GB.i18n.define('ko', {
   'health.prsCsvDone': '저장한 PR({n}): {file}',
   'health.prsCsvPart': '열린 PR은 {total}개이며, 파일에는 페이지가 불러온 {n}개가 들어 있습니다.',
   'health.prsCsvMaybe': '더 있을 수 있습니다. 파일에는 페이지가 불러온 {n}개가 들어 있습니다.',
+  'health.prsList': '열린 PR을 목록으로 복사',
+  'health.prsListDone': '목록을 복사했습니다. PR: {n}개.',
   'health.issuesCsv': '열린 이슈 저장 (.csv)',
   'health.issuesCsvDone': '이슈 저장됨 ({n}): {file}',
   'health.issuesCsvMore': '더 있습니다: 파일에는 최근에 업데이트된 {n}개가 들어 있습니다.',

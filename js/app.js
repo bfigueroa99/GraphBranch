@@ -3156,7 +3156,7 @@
       `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
-        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
+        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button><button type="button" class="btn btn-ghost" id="hl-prs-list">${U.esc(t('health.prsList'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
       prSizesHtml(h.prSizes) +
       (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
       reviewersHtml(h.reviewers) +
@@ -3235,6 +3235,22 @@
       const n = U.fmtNum(count);
       const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
       $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
+    });
+    // y como lista de Markdown para un acta o un chat (ítem 336); sin permiso del portapapeles, el texto queda seleccionado
+    $('#hl-prs-list')?.addEventListener('click', async () => {
+      const { text, count } = GB.digest.toMarkdownPulls(data, { state: GB.health.prState, say: (s) => t(s === 'approved' ? 'kind.review-ok' : 'health.prState.' + s) });
+      const n = U.fmtNum(count) + (data.totalPulls > count ? `/${U.fmtNum(data.totalPulls)}` : GB.textview.pullsComplete(source.data) ? '' : '+'); // cuántos quedaron fuera, si se sabe
+      const done = t('health.prsListDone', { n });
+      try {
+        await navigator.clipboard.writeText(text);
+        $('#hl-prs-out').textContent = done;
+      } catch {
+        const box = Object.assign(document.createElement('textarea'), { className: 'hl-digest', readOnly: true, rows: 6, value: text });
+        box.setAttribute('aria-label', t('health.prsList'));
+        $('#hl-prs-out').replaceChildren(t('clone.copyFail'), box);
+        box.focus();
+        box.select();
+      }
     });
     // quienes contribuyeron en toda la historia (ítem 359), con lo que ya trajo la sección: sin consultas
     $('#hl-people-csv')?.addEventListener('click', () => {

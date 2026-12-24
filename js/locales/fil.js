@@ -643,6 +643,8 @@ GB.i18n.define('fil', {
   'health.prsCsvDone': 'Mga na-save na PR ({n}): {file}',
   'health.prsCsvPart': 'May {total} na bukas: nasa file ang {n} na na-load ng page.',
   'health.prsCsvMaybe': 'Maaaring may iba pa: nasa file ang {n} na na-load ng page.',
+  'health.prsList': 'Kopyahin ang mga bukas na PR bilang listahan',
+  'health.prsListDone': 'Nakopya ang listahan. Mga PR: {n}.',
   'health.issuesCsv': 'I-save ang mga bukas na issue (.csv)',
   'health.issuesCsvDone': 'Na-save ang mga issue ({n}): {file}',
   'health.issuesCsvMore': 'Mayroon pa: nasa file ang {n} na pinakahuling na-update.',

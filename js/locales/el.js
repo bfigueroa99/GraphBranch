@@ -642,6 +642,8 @@ GB.i18n.define('el', {
   'health.prsCsvDone': 'Αποθηκευμένα PR ({n}): {file}',
   'health.prsCsvPart': 'Υπάρχουν {total} ανοιχτά: το αρχείο έχει τα {n} που φόρτωσε η σελίδα.',
   'health.prsCsvMaybe': 'Ίσως υπάρχουν κι άλλα: το αρχείο έχει τα {n} που φόρτωσε η σελίδα.',
+  'health.prsList': 'Αντιγραφή των ανοιχτών PR ως λίστα',
+  'health.prsListDone': 'Η λίστα αντιγράφηκε. PR: {n}.',
   'health.issuesCsv': 'Αποθήκευση των ανοιχτών issues (.csv)',
   'health.issuesCsvDone': 'Αποθηκεύτηκαν issues ({n}): {file}',
   'health.issuesCsvMore': 'Υπάρχουν κι άλλα: το αρχείο έχει τα {n} που ενημερώθηκαν πιο πρόσφατα.',

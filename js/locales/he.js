@@ -699,6 +699,8 @@ GB.i18n.define('he', {
   'health.prsCsvDone': 'PR שנשמרו ({n}): {file}',
   'health.prsCsvPart': 'יש {total} פתוחים: הקובץ כולל את {n} שהדף טען.',
   'health.prsCsvMaybe': 'ייתכן שיש עוד: הקובץ כולל את {n} שהדף טען.',
+  'health.prsList': 'העתקת ה-PR הפתוחים כרשימה',
+  'health.prsListDone': 'הרשימה הועתקה. PR: {n}.',
   'health.issuesCsv': 'שמירת ה-issues הפתוחים (.csv)',
   'health.issuesCsvDone': 'נשמרו issues ({n}): {file}',
   'health.issuesCsvMore': 'יש עוד: בקובץ נמצאים {n} שעודכנו לאחרונה.',

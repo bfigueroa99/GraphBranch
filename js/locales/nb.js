@@ -642,6 +642,8 @@ GB.i18n.define('nb', {
   'health.prsCsvDone': 'Lagrede PR-er ({n}): {file}',
   'health.prsCsvPart': 'Det er {total} åpne: filen har de {n} siden har lastet inn.',
   'health.prsCsvMaybe': 'Det kan finnes flere: filen har de {n} siden har lastet inn.',
+  'health.prsList': 'Kopier åpne PR-er som liste',
+  'health.prsListDone': 'Listen er kopiert. PR-er: {n}.',
   'health.issuesCsv': 'Lagre de åpne sakene (.csv)',
   'health.issuesCsvDone': 'Saker lagret ({n}): {file}',
   'health.issuesCsvMore': 'Det finnes flere: filen har de {n} sist oppdaterte.',

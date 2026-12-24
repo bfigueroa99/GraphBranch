@@ -642,6 +642,8 @@ GB.i18n.define('fi', {
   'health.prsCsvDone': 'Tallennetut PR:t ({n}): {file}',
   'health.prsCsvPart': 'Avoimia on {total}: tiedostossa ovat sivun lataamat {n}.',
   'health.prsCsvMaybe': 'Niitä voi olla enemmän: tiedostossa ovat sivun lataamat {n}.',
+  'health.prsList': 'Kopioi avoimet PR:t luettelona',
+  'health.prsListDone': 'Luettelo kopioitu. PR:iä: {n}.',
   'health.issuesCsv': 'Tallenna avoimet issuet (.csv)',
   'health.issuesCsvDone': 'Issuet tallennettu ({n}): {file}',
   'health.issuesCsvMore': 'Niitä on lisää: tiedostossa on {n} viimeksi päivitettyä.',

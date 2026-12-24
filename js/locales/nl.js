@@ -643,6 +643,8 @@ GB.i18n.define('nl', {
   'health.prsCsvDone': 'Opgeslagen PR\'s ({n}): {file}',
   'health.prsCsvPart': 'Er staan er {total} open: het bestand bevat de {n} die de pagina heeft geladen.',
   'health.prsCsvMaybe': 'Er kunnen er meer zijn: het bestand bevat de {n} die de pagina heeft geladen.',
+  'health.prsList': 'Open PR\'s als lijst kopiëren',
+  'health.prsListDone': 'Lijst gekopieerd. PR\'s: {n}.',
   'health.issuesCsv': 'De open issues opslaan (.csv)',
   'health.issuesCsvDone': 'Issues opgeslagen ({n}): {file}',
   'health.issuesCsvMore': 'Er zijn er meer: het bestand bevat de {n} laatst bijgewerkte.',

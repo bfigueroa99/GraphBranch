@@ -642,6 +642,8 @@ GB.i18n.define('ja', {
   'health.prsCsvDone': '保存した PR ({n}): {file}',
   'health.prsCsvPart': 'オープン中は {total} 件です。ファイルに入るのは、ページが読み込んだ {n} 件です。',
   'health.prsCsvMaybe': 'ほかにもある可能性があります。ファイルに入るのは、ページが読み込んだ {n} 件です。',
+  'health.prsList': 'オープンな PR をリストとしてコピー',
+  'health.prsListDone': 'リストをコピーしました。PR: {n} 件。',
   'health.issuesCsv': 'オープンな Issue を保存 (.csv)',
   'health.issuesCsvDone': 'Issue を保存しました ({n}): {file}',
   'health.issuesCsvMore': 'ほかにもあります。ファイルには最近更新された {n} 件が入っています。',

@@ -642,6 +642,8 @@ GB.i18n.define('hu', {
   'health.prsCsvDone': 'Mentett PR-ek ({n}): {file}',
   'health.prsCsvPart': '{total} nyitott van: a fájlban az oldal által betöltött {n} szerepel.',
   'health.prsCsvMaybe': 'Lehet, hogy több is van: a fájlban az oldal által betöltött {n} szerepel.',
+  'health.prsList': 'Nyitott PR-ek másolása listaként',
+  'health.prsListDone': 'A lista a vágólapon. PR-ek: {n}.',
   'health.issuesCsv': 'Nyitott issue-k mentése (.csv)',
   'health.issuesCsvDone': 'Mentett issue-k ({n}): {file}',
   'health.issuesCsvMore': 'Van még: a fájl a {n} legutóbb frissítettet tartalmazza.',

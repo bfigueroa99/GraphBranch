@@ -642,6 +642,8 @@ GB.i18n.define('vi', {
   'health.prsCsvDone': 'PR đã lưu ({n}): {file}',
   'health.prsCsvPart': 'Có {total} PR đang mở: tệp chứa {n} PR mà trang đã tải.',
   'health.prsCsvMaybe': 'Có thể còn nữa: tệp chứa {n} PR mà trang đã tải.',
+  'health.prsList': 'Sao chép các PR đang mở thành danh sách',
+  'health.prsListDone': 'Đã sao chép danh sách. PR: {n}.',
   'health.issuesCsv': 'Lưu các issue đang mở (.csv)',
   'health.issuesCsvDone': 'Đã lưu issue ({n}): {file}',
   'health.issuesCsvMore': 'Còn nữa: tệp có {n} issue được cập nhật gần đây nhất.',

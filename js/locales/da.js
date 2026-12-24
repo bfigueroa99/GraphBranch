@@ -642,6 +642,8 @@ GB.i18n.define('da', {
   'health.prsCsvDone': 'Gemte PR\'er ({n}): {file}',
   'health.prsCsvPart': 'Der er {total} åbne: filen har de {n}, som siden har indlæst.',
   'health.prsCsvMaybe': 'Der kan være flere: filen har de {n}, som siden har indlæst.',
+  'health.prsList': 'Kopiér de åbne PR’er som liste',
+  'health.prsListDone': 'Listen er kopieret. PR’er: {n}.',
   'health.issuesCsv': 'Gem de åbne issues (.csv)',
   'health.issuesCsvDone': 'Issues gemt ({n}): {file}',
   'health.issuesCsvMore': 'Der er flere: filen har de {n} senest opdaterede.',

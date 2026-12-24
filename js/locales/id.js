@@ -642,6 +642,8 @@ GB.i18n.define('id', {
   'health.prsCsvDone': 'PR tersimpan ({n}): {file}',
   'health.prsCsvPart': 'Ada {total} yang terbuka: file ini berisi {n} yang dimuat halaman.',
   'health.prsCsvMaybe': 'Mungkin masih ada lagi: file ini berisi {n} yang dimuat halaman.',
+  'health.prsList': 'Salin PR terbuka sebagai daftar',
+  'health.prsListDone': 'Daftar disalin. PR: {n}.',
   'health.issuesCsv': 'Simpan isu yang terbuka (.csv)',
   'health.issuesCsvDone': 'Isu tersimpan ({n}): {file}',
   'health.issuesCsvMore': 'Masih ada lagi: berkas berisi {n} yang terakhir diperbarui.',

@@ -658,6 +658,8 @@ GB.i18n.define('uk', {
   'health.prsCsvDone': 'Збережені PR ({n}): {file}',
   'health.prsCsvPart': 'Усього відкрито: {total}. У файлі ті, що завантажила сторінка: {n}.',
   'health.prsCsvMaybe': 'Можливо, є ще. У файлі ті, що завантажила сторінка: {n}.',
+  'health.prsList': 'Скопіювати відкриті PR списком',
+  'health.prsListDone': 'Список скопійовано. PR: {n}.',
   'health.issuesCsv': 'Зберегти відкриті issues (.csv)',
   'health.issuesCsvDone': 'Issues збережено ({n}): {file}',
   'health.issuesCsvMore': 'Є ще: у файлі {n} оновлених останніми.',

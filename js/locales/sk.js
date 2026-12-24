@@ -653,6 +653,8 @@ GB.i18n.define('sk', {
   'health.prsCsvDone': 'Uložené PR ({n}): {file}',
   'health.prsCsvPart': 'Otvorených je {total}: v súbore sú tie, ktoré stránka načítala ({n}).',
   'health.prsCsvMaybe': 'Môže ich byť viac: v súbore sú tie, ktoré stránka načítala ({n}).',
+  'health.prsList': 'Kopírovať otvorené PR ako zoznam',
+  'health.prsListDone': 'Zoznam skopírovaný. PR: {n}.',
   'health.issuesCsv': 'Uložiť otvorené issues (.csv)',
   'health.issuesCsvDone': 'Uložené issues ({n}): {file}',
   'health.issuesCsvMore': 'Je ich viac: súbor obsahuje {n} naposledy zmenených.',

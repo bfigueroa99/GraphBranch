@@ -642,6 +642,8 @@ GB.i18n.define('tr', {
   'health.prsCsvDone': 'Kaydedilen PR\'ler ({n}): {file}',
   'health.prsCsvPart': '{total} açık PR var: dosyada sayfanın yüklediği {n} tanesi bulunuyor.',
   'health.prsCsvMaybe': 'Daha fazlası olabilir: dosyada sayfanın yüklediği {n} tanesi bulunuyor.',
+  'health.prsList': 'Açık PR\'leri liste olarak kopyala',
+  'health.prsListDone': 'Liste kopyalandı. PR: {n}.',
   'health.issuesCsv': 'Açık issue\'ları kaydet (.csv)',
   'health.issuesCsvDone': 'Issue\'lar kaydedildi ({n}): {file}',
   'health.issuesCsvMore': 'Daha fazlası var: dosyada en son güncellenen {n} tane bulunuyor.',

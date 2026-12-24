@@ -642,6 +642,8 @@ GB.i18n.define('zh-Hant', {
   'health.prsCsvDone': '已儲存的 PR ({n})：{file}',
   'health.prsCsvPart': '共有 {total} 個未關閉的 PR：檔案包含頁面已載入的 {n} 個。',
   'health.prsCsvMaybe': '可能還有更多：檔案包含頁面已載入的 {n} 個。',
+  'health.prsList': '將未關閉的 PR 複製為清單',
+  'health.prsListDone': '清單已複製。PR：{n} 個。',
   'health.issuesCsv': '儲存未關閉的 issue (.csv)',
   'health.issuesCsvDone': '已儲存 issue（{n}）：{file}',
   'health.issuesCsvMore': '還有更多：檔案中是最近更新的 {n} 個。',

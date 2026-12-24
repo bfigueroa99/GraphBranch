@@ -642,6 +642,8 @@ GB.i18n.define('sw', {
   'health.prsCsvDone': 'PR zilizohifadhiwa ({n}): {file}',
   'health.prsCsvPart': 'Ziko {total} zilizo wazi: faili lina {n} ambazo ukurasa umepakia.',
   'health.prsCsvMaybe': 'Huenda ziko zaidi: faili lina {n} ambazo ukurasa umepakia.',
+  'health.prsList': 'Nakili PR zilizo wazi kama orodha',
+  'health.prsListDone': 'Orodha imenakiliwa. PR: {n}.',
   'health.issuesCsv': 'Hifadhi issues zilizo wazi (.csv)',
   'health.issuesCsvDone': 'Issues zimehifadhiwa ({n}): {file}',
   'health.issuesCsvMore': 'Kuna zaidi: faili ina {n} zilizosasishwa hivi karibuni.',

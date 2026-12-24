@@ -685,6 +685,8 @@ GB.i18n.define('ur', {
   'health.prsCsvDone': 'محفوظ کردہ PR ({n}): {file}',
   'health.prsCsvPart': '{total} کھلے ہیں: فائل میں وہ {n} ہیں جو صفحے نے لوڈ کیے۔',
   'health.prsCsvMaybe': 'مزید بھی ہو سکتے ہیں: فائل میں وہ {n} ہیں جو صفحے نے لوڈ کیے۔',
+  'health.prsList': 'کھلے PR فہرست کی شکل میں کاپی کریں',
+  'health.prsListDone': 'فہرست کاپی ہو گئی۔ PR: {n}۔',
   'health.issuesCsv': 'کھلے ایشوز محفوظ کریں (.csv)',
   'health.issuesCsvDone': 'ایشوز محفوظ ہو گئے ({n}): {file}',
   'health.issuesCsvMore': 'اور بھی ہیں: فائل میں حال ہی میں اپ ڈیٹ ہونے والے {n} ہیں۔',

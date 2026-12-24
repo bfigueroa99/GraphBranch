@@ -643,6 +643,8 @@ GB.i18n.define('th', {
   'health.prsCsvDone': 'PR ที่บันทึกแล้ว ({n}): {file}',
   'health.prsCsvPart': 'มี PR ที่เปิดอยู่ {total} รายการ ไฟล์มี {n} รายการที่หน้านี้โหลดไว้',
   'health.prsCsvMaybe': 'อาจมีมากกว่านี้ ไฟล์มี {n} รายการที่หน้านี้โหลดไว้',
+  'health.prsList': 'คัดลอก PR ที่เปิดอยู่เป็นรายการ',
+  'health.prsListDone': 'คัดลอกรายการแล้ว PR: {n}',
   'health.issuesCsv': 'บันทึก issue ที่เปิดอยู่ (.csv)',
   'health.issuesCsvDone': 'บันทึก issue แล้ว ({n}): {file}',
   'health.issuesCsvMore': 'ยังมีอีก: ไฟล์มี {n} รายการที่อัปเดตล่าสุด',

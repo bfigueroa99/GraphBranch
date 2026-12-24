@@ -10815,6 +10815,21 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     if (!/^graphbranch-o-q-prs-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 4 || !filas[0].startsWith('\ufeffnumber,title,author,state,') || !/^7,En la cola,bea,approved,approved,success,.*,feat\/cola,main,.*,https:\/\/github\.com\/o\/q\/pull\/7$/.test(filas[1]) || !/^8,Fuera de la cola,bea,conflict,/.test(filas[2])) throw new Error(`el archivo ${bajada.suggestedFilename()}: ${JSON.stringify(filas)}`);
     const dice = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
     if (!/^PRs guardados \(2\): graphbranch-o-q-prs-.*\.csv Hay 120 abiertos: el archivo trae los 2 que la página tiene cargados\.$/.test(dice)) throw new Error(`dice «${dice}»`);
+    // y como lista de Markdown (ítem 336): copiada, o seleccionada si el navegador no deja copiar
+    await page.evaluate(() => {
+      window.__copiado = [];
+      window.__niega = true;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ writeText: async (x) => (window.__niega ? Promise.reject(new Error('no')) : void window.__copiado.push(x)) }) });
+    });
+    const lista = /^- \[ \] \[#7 En la cola\]\(https:\/\/github\.com\/o\/q\/pull\/7\) · bea · Aprobado\n- \[ \] \[#8 Fuera de la cola\]\(\S+\) · bea · Con conflictos\n$/;
+    await page.click('#hl-prs-list');
+    const mano = await page.waitForSelector('#hl-prs-out textarea', { timeout: T(3000) }).then((x) => x.evaluate((e) => [e.value, document.activeElement === e && e.selectionEnd - e.selectionStart === e.value.length]));
+    if (!lista.test(mano[0]) || !mano[1]) throw new Error(`sin permiso para copiar: ${JSON.stringify(mano)}`);
+    await page.evaluate(() => (window.__niega = false));
+    await page.click('#hl-prs-list');
+    await page.waitForFunction(() => window.__copiado.length === 1 && !document.querySelector('#hl-prs-out textarea'), null, { timeout: T(3000) });
+    const copia = await page.evaluate(() => [window.__copiado[0], document.querySelector('#hl-prs-out').textContent.replace(/[\u2068\u2069]/g, '')]);
+    if (!lista.test(copia[0]) || copia[1] !== 'Lista copiada. PRs: 2/120.') throw new Error(`la lista de PRs: ${JSON.stringify(copia)}`);
     // los issues abiertos (ítem 330) sí se piden, al pulsar; sin ninguno, lo dice y no baja un archivo vacío
     await page.click('#hl-issues-csv');
     await page.waitForFunction(() => document.querySelector('#hl-issues-out').textContent === GB.i18n.t('health.none'), null, { timeout: T(5000) });

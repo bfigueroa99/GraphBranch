@@ -642,6 +642,8 @@ GB.i18n.define('sv', {
   'health.prsCsvDone': 'Sparade PR:er ({n}): {file}',
   'health.prsCsvPart': 'Det finns {total} öppna: filen har de {n} som sidan har läst in.',
   'health.prsCsvMaybe': 'Det kan finnas fler: filen har de {n} som sidan har läst in.',
+  'health.prsList': 'Kopiera öppna PR:er som lista',
+  'health.prsListDone': 'Listan har kopierats. PR:er: {n}.',
   'health.issuesCsv': 'Spara de öppna ärendena (.csv)',
   'health.issuesCsvDone': 'Ärenden sparade ({n}): {file}',
   'health.issuesCsvMore': 'Det finns fler: filen har de {n} senast uppdaterade.',

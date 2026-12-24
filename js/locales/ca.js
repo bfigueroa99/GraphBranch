@@ -642,6 +642,8 @@ GB.i18n.define('ca', {
   'health.prsCsvDone': 'PR desats ({n}): {file}',
   'health.prsCsvPart': 'N\'hi ha {total} d\'oberts: el fitxer porta els {n} que la pàgina ha carregat.',
   'health.prsCsvMaybe': 'Pot ser que n\'hi hagi més: el fitxer porta els {n} que la pàgina ha carregat.',
+  'health.prsList': 'Copia els PR oberts com a llista',
+  'health.prsListDone': 'Llista copiada. PR: {n}.',
   'health.issuesCsv': 'Desa les issues obertes (.csv)',
   'health.issuesCsvDone': 'Issues desades ({n}): {file}',
   'health.issuesCsvMore': 'N\'hi ha més: el fitxer porta les {n} actualitzades més recentment.',

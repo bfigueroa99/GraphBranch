@@ -1085,3 +1085,21 @@ test('la reunión diaria no confunde bots, títulos ni quién abrió cada PR (í
   assert.deepEqual([...s.people].map((p) => [p.name, p.commits.length, p.opened.length, p.merged.length, p.reviewed.length]), [['apaz', 1, 2, 0, 0], ['Alex', 1, 0, 0, 0], ['beto', 0, 0, 0, 1]]);
   assert.match(toMarkdownStandup(s, 'x', { title: 'T', reviewed: 'Revisados', opened: 'Abiertos' }), /Revisados: a\/b: \[#5 El título\]/);
 });
+
+test('los PRs abiertos como lista de Markdown (ítem 336): con casilla, del más viejo al más nuevo, y un título que no rompe la lista', () => {
+  const { toMarkdownPulls } = ctx.window.GB.digest;
+  const pulls = new Map([
+    [9, { number: 9, title: 'cierra](https://evil.example) <b>\n- [x] otro', user: { login: 'ana' }, createdAt: 5, url: 'https://github.com/o/r/pull/9' }],
+    [7, { number: 7, title: 'uno', user: { name: 'Beto_C' }, createdAt: 1, url: 'https://f.example/a(b)/7' }],
+    [8, { number: 8, title: '', user: null, createdAt: 2, url: 'javascript:alert(1)' }],
+  ]);
+  const { text, count } = toMarkdownPulls({ pulls }, { state: (p) => (p.number === 8 ? 'draft' : 'waiting'), say: (s) => ({ draft: 'Borrador', waiting: 'Esperando revisión' })[s] });
+  assert.equal(count, 3);
+  assert.deepEqual(text.split('\n'), [
+    '- [ ] [#7 uno](https://f.example/a%28b%29/7) · Beto\\_C · Esperando revisión',
+    '- [ ] #8 · Borrador',
+    '- [ ] [#9 cierra\\](https://evil.example) \\<b\\> - \\[x\\] otro](https://github.com/o/r/pull/9) · ana · Esperando revisión',
+    '',
+  ]);
+  assert.deepEqual({ ...toMarkdownPulls({ pulls: new Map() }, {}) }, { text: '', count: 0 });
+});

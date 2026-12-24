@@ -642,6 +642,8 @@ GB.i18n.define('bn', {
   'health.prsCsvDone': 'সংরক্ষিত PR ({n}): {file}',
   'health.prsCsvPart': 'মোট {total}টি খোলা: ফাইলে আছে পেজে লোড হওয়া {n}টি।',
   'health.prsCsvMaybe': 'আরও থাকতে পারে: ফাইলে আছে পেজে লোড হওয়া {n}টি।',
+  'health.prsList': 'খোলা PR-গুলো তালিকা হিসেবে কপি করুন',
+  'health.prsListDone': 'তালিকা কপি হয়েছে। PR: {n}।',
   'health.issuesCsv': 'খোলা ইস্যুগুলো সংরক্ষণ করুন (.csv)',
   'health.issuesCsvDone': 'ইস্যু সংরক্ষিত ({n}): {file}',
   'health.issuesCsvMore': 'আরও আছে: ফাইলে সবচেয়ে সম্প্রতি হালনাগাদ হওয়া {n}টি আছে।',

@@ -685,6 +685,8 @@ GB.i18n.define('fa', {
   'health.prsCsvDone': 'PRهای ذخیره‌شده ({n}): {file}',
   'health.prsCsvPart': '{total} مورد باز است: فایل {n} موردی را دارد که صفحه بارگذاری کرده است.',
   'health.prsCsvMaybe': 'ممکن است بیشتر باشد: فایل {n} موردی را دارد که صفحه بارگذاری کرده است.',
+  'health.prsList': 'رونوشت از PRهای باز به‌صورت فهرست',
+  'health.prsListDone': 'فهرست رونوشت شد. تعداد PR: {n}.',
   'health.issuesCsv': 'ذخیرهٔ ایشوهای باز (.csv)',
   'health.issuesCsvDone': 'ایشوها ذخیره شد ({n}): {file}',
   'health.issuesCsvMore': 'موارد بیشتری هست: فایل {n} موردی را دارد که تازه‌تر به‌روز شده‌اند.',

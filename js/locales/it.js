@@ -738,6 +738,8 @@ GB.i18n.define('it', {
   'health.citeOwn': 'Dal CITATION.cff del repository.',
   'health.citeNone': 'Nessun CITATION.cff leggibile: la citazione viene dal nome e dall\'indirizzo del repository e dalla data di oggi.',
   'health.languages': 'Linguaggi',
+  'health.topics': 'Argomenti del repository',
+  'health.topicsHelp': 'Ogni link apre i repository che condividono l’argomento, prima quelli con più stelle.',
   'health.languagesOthers': 'Altri ({n})',
   'health.languagesRest': 'Altri',
   'health.panelError': 'Impossibile ottenere questi dati. Si riproverà la prossima volta che apri questo pannello.',

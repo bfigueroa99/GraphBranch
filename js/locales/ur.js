@@ -780,6 +780,8 @@ GB.i18n.define('ur', {
   'health.citeOwn': 'ریپوزٹری کی CITATION.cff سے۔',
   'health.citeNone': 'پڑھنے کے قابل CITATION.cff موجود نہیں: حوالہ ریپوزٹری کے نام، پتے اور آج کی تاریخ سے بنا ہے۔',
   'health.languages': 'زبانیں',
+  'health.topics': 'ریپوزٹری کے موضوعات',
+  'health.topicsHelp': 'ہر لنک اسی موضوع کی ریپوزٹریاں کھولتا ہے، سب سے زیادہ ستاروں والی پہلے۔',
   'health.languagesOthers': 'دیگر ({n})',
   'health.languagesRest': 'دیگر',
   'health.panelError': 'یہ ڈیٹا حاصل نہیں ہو سکا۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',

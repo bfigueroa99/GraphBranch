@@ -738,6 +738,8 @@ GB.i18n.define('nl', {
   'health.citeOwn': 'Uit de CITATION.cff van de repository.',
   'health.citeNone': 'Er is geen leesbare CITATION.cff: de verwijzing komt uit de naam en het adres van de repository en de datum van vandaag.',
   'health.languages': 'Talen',
+  'health.topics': 'Onderwerpen van de repository',
+  'health.topicsHelp': 'Elke link opent de repository\'s met hetzelfde onderwerp, die met de meeste sterren eerst.',
   'health.languagesOthers': 'Overige ({n})',
   'health.languagesRest': 'Overige',
   'health.panelError': 'Deze gegevens konden niet worden opgehaald. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',

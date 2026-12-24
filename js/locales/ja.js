@@ -737,6 +737,8 @@ GB.i18n.define('ja', {
   'health.citeOwn': 'リポジトリの CITATION.cff から作成しました。',
   'health.citeNone': '読み取れる CITATION.cff がないため、リポジトリの名前とアドレス、今日の日付から作成しました。',
   'health.languages': '言語',
+  'health.topics': 'リポジトリのトピック',
+  'health.topicsHelp': '各リンクは同じトピックのリポジトリを、スターの多い順に開きます。',
   'health.languagesOthers': 'その他 ({n})',
   'health.languagesRest': 'その他',
   'health.panelError': 'このデータを取得できませんでした。次にこのパネルを開いたときに再試行します。',

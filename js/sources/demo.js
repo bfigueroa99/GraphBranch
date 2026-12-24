@@ -73,7 +73,7 @@
     constructor() {
       super();
       this.data = {
-        repo: { owner: 'acme', name: 'orbita', defaultBranch: 'main', url: null, demo: true },
+        repo: { owner: 'acme', name: 'orbita', defaultBranch: 'main', url: null, demo: true, topics: ['kanban', 'productivity', 'offline-first'].map((name) => ({ name, url: `https://github.com/topics/${name}?o=desc&s=stars` })) },
         mode: 'demo',
         branches: new Map(),
         commits: new Map(),

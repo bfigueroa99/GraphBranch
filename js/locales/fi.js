@@ -737,6 +737,8 @@ GB.i18n.define('fi', {
   'health.citeOwn': 'Repositorion CITATION.cff-tiedostosta.',
   'health.citeNone': 'Luettavaa CITATION.cff-tiedostoa ei ole: viite koostuu repositorion nimestä ja osoitteesta sekä tästä päivästä.',
   'health.languages': 'Kielet',
+  'health.topics': 'Repositorion aiheet',
+  'health.topicsHelp': 'Jokainen linkki avaa repositoriot, joilla on sama aihe, eniten tähtiä saaneet ensin.',
   'health.languagesOthers': 'Muut ({n})',
   'health.languagesRest': 'Muut',
   'health.panelError': 'Näitä tietoja ei saatu. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',

@@ -753,6 +753,8 @@ GB.i18n.define('ru', {
   'health.citeOwn': 'Из файла CITATION.cff репозитория.',
   'health.citeNone': 'Читаемого CITATION.cff нет: ссылка составлена из названия и адреса репозитория и сегодняшней даты.',
   'health.languages': 'Языки',
+  'health.topics': 'Темы репозитория',
+  'health.topicsHelp': 'Каждая ссылка открывает репозитории с той же темой, сначала с наибольшим числом звёзд.',
   'health.languagesOthers': 'Другие ({n})',
   'health.languagesRest': 'Другие',
   'health.panelError': 'Не удалось получить эти данные. Попытка повторится, когда вы снова откроете эту панель.',

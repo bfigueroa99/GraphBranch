@@ -745,6 +745,8 @@ GB.i18n.define('ro', {
   'health.citeOwn': 'Din fișierul CITATION.cff al depozitului.',
   'health.citeNone': 'Nu există un CITATION.cff care poate fi citit: citarea vine din numele și adresa depozitului și data de azi.',
   'health.languages': 'Limbaje',
+  'health.topics': 'Subiectele depozitului',
+  'health.topicsHelp': 'Fiecare link deschide depozitele cu același subiect, întâi cele cu cele mai multe stele.',
   'health.languagesOthers': 'Altele ({n})',
   'health.languagesRest': 'Altele',
   'health.panelError': 'Aceste date nu au putut fi obținute. Se va încerca din nou data viitoare când deschizi acest panou.',

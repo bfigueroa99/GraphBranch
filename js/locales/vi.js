@@ -737,6 +737,8 @@ GB.i18n.define('vi', {
   'health.citeOwn': 'Từ CITATION.cff của kho.',
   'health.citeNone': 'Không có CITATION.cff đọc được: trích dẫn lấy từ tên và địa chỉ của kho cùng ngày hôm nay.',
   'health.languages': 'Ngôn ngữ',
+  'health.topics': 'Chủ đề của kho',
+  'health.topicsHelp': 'Mỗi liên kết mở các kho có cùng chủ đề, nhiều sao nhất trước.',
   'health.languagesOthers': 'Khác ({n})',
   'health.languagesRest': 'Khác',
   'health.panelError': 'Không lấy được dữ liệu này. Sẽ thử lại vào lần tới bạn mở bảng này.',

@@ -836,6 +836,8 @@ GB.i18n.define('ar', {
   'health.citeOwn': 'من ملف CITATION.cff الخاص بالمستودع.',
   'health.citeNone': 'لا يوجد ملف CITATION.cff صالح للقراءة: الاستشهاد مأخوذ من اسم المستودع وعنوانه وتاريخ اليوم.',
   'health.languages': 'اللغات',
+  'health.topics': 'مواضيع المستودع',
+  'health.topicsHelp': 'يفتح كل رابط المستودعات التي تشترك في الموضوع، الأكثر نجومًا أولًا.',
   'health.languagesOthers': 'أخرى ({n})',
   'health.languagesRest': 'أخرى',
   'health.panelError': 'تعذّر جلب هذه البيانات. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',

@@ -2834,6 +2834,13 @@
     return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
   }
 
+  /** Los temas del repo (ítem 372), como enlaces a los repos que los comparten; sin temas, no sale. Los escribió alguien: van como texto. */
+  function topicsHtml(list) {
+    if (!list?.length) return '';
+    const links = list.map((x) => `<li><a href="${U.esc(U.safeUrl(x.url))}" target="_blank" rel="noopener noreferrer"><bdi>${U.esc(x.name)}</bdi></a></li>`).join('');
+    return `<section class="hl-sec" id="hl-topics"><h3>${U.esc(t('health.topics'))}</h3><p class="hl-none">${U.esc(t('health.topicsHelp'))}</p><ul class="hl-topics">${links}</ul></section>`;
+  }
+
   /** Quién sostuvo el proyecto en toda su historia (ítem 313): por persona, cuántos commits, entre qué meses y una barra por tramo. */
   function historyHtml(v) {
     if (!v) return '';
@@ -3205,6 +3212,7 @@
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       languagesHtml(h.languages) +
+      topicsHtml(data.repo.topics) +
       unreleasedHtml(GB.digest.unreleased(data)) +
       downloadsHtml(h.downloads) +
       trafficHtml(h.traffic) +

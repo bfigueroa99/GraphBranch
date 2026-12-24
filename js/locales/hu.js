@@ -737,6 +737,8 @@ GB.i18n.define('hu', {
   'health.citeOwn': 'A tároló CITATION.cff fájljából.',
   'health.citeNone': 'Nincs olvasható CITATION.cff: a hivatkozás a tároló nevéből és címéből, valamint a mai dátumból áll.',
   'health.languages': 'Nyelvek',
+  'health.topics': 'A tároló témái',
+  'health.topicsHelp': 'Minden hivatkozás az azonos témájú tárolókat nyitja meg, a legtöbb csillagúval kezdve.',
   'health.languagesOthers': 'Egyéb ({n})',
   'health.languagesRest': 'Egyéb',
   'health.panelError': 'Ezeket az adatokat nem sikerült lekérni. A panel következő megnyitásakor újra próbálkozik.',

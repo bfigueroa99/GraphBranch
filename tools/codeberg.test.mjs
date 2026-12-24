@@ -111,7 +111,7 @@ function fakeCodeberg(site = 'https://codeberg.org') {
     const u = new URL(`${site}/api/v1` + path);
     const p = u.pathname.replace('/api/v1', '');
     const q = u.searchParams;
-    if (p === REPO) return { body: { name: 'api', owner: { login: 'ana' }, default_branch: 'main', html_url: web, private: cb.private, description: 'un repo', open_issues_count: 3, open_pr_counter: 1, stars_count: 9, forks_count: 2, size: 812 } };
+    if (p === REPO) return { body: { name: 'api', owner: { login: 'ana' }, default_branch: 'main', html_url: web, private: cb.private, description: 'un repo', open_issues_count: 3, open_pr_counter: 1, stars_count: 9, topics: ['mapas'], forks_count: 2, size: 812 } };
     if (p === REPO + '/branches') {
       const all = [...cb.branches].sort((a, b) => a[0].localeCompare(b[0])).map(([name, sha]) => ({ name, commit: { id: sha }, protected: name === 'main' }));
       return paged(all, q);
@@ -215,6 +215,7 @@ test('carga un repo: ramas, historia y PRs, sin token y solo contra codeberg.org
   assert.equal(r.host, 'codeberg');
   assert.equal(r.openIssues, 3, 'los issues abiertos salen de la consulta del repo, sin contar los PRs');
   assert.equal(r.stars, 9, 'las estrellas salen de la consulta del repo, sin otra');
+  assert.deepEqual(JSON.parse(JSON.stringify(r.topics)), [{ name: 'mapas', url: 'https://codeberg.org/explore/repos?q=mapas&topic=1&sort=moststars' }]);
   assert.equal(r.forks, 2, 'los forks también, sin otra');
   assert.equal(r.sizeKB, 812, 'y el tamaño en disco, en KB como en GitHub');
   assert.equal(src.host, 'codeberg');

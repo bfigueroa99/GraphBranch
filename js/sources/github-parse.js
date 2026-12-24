@@ -125,6 +125,11 @@
     const top = [...types].sort((x, y) => y[1] - x[1]).slice(0, SECRET_TYPES_SHOWN).map(([name, count]) => ({ name, count }));
     return { state: 'ok', total, active, types: top, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Los temas del repo (ítem 372), cada uno con la página del servicio que lista los repos que lo comparten: `[{ name, url }]`. `page` recibe
+      el tema ya codificado. */
+  const TOPICS_SHOWN = 20; // los que admite GitHub
+  const topicsOf = (list, page) =>
+    [...new Set((Array.isArray(list) ? list : []).filter((x) => typeof x === 'string').map((x) => oneLine(x, 60)).filter(Boolean))].slice(0, TOPICS_SHOWN).map((name) => ({ name, url: page(encodeURIComponent(name)) }));
   /** Hitos de GitHub (ítem 236): una página de `/milestones?state=open`, ordenada por fecha de vencimiento. La salud muestra
       hasta MILESTONES_SHOWN, el de fecha más cercana primero. */
   const MILESTONES_PAGE = 100; // el máximo de la API: lo que pasa de ahí no se pide (la salud dice que hay más)
@@ -428,7 +433,7 @@
 
   GB.githubParse = {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
-    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
+    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
     DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,

@@ -737,6 +737,8 @@ GB.i18n.define('ms', {
   'health.citeOwn': 'Daripada CITATION.cff repositori.',
   'health.citeNone': 'Tiada CITATION.cff yang boleh dibaca: petikan dibina daripada nama dan alamat repositori serta tarikh hari ini.',
   'health.languages': 'Bahasa',
+  'health.topics': 'Topik repositori',
+  'health.topicsHelp': 'Setiap pautan membuka repositori yang berkongsi topik, yang paling banyak bintang dahulu.',
   'health.languagesOthers': 'Lain-lain ({n})',
   'health.languagesRest': 'Lain-lain',
   'health.panelError': 'Data ini tidak dapat diperoleh. Akan dicuba semula apabila anda membuka panel ini lain kali.',

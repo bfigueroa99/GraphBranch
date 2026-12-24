@@ -737,6 +737,8 @@ GB.i18n.define('ca', {
   'health.citeOwn': 'Del CITATION.cff del repositori.',
   'health.citeNone': 'No hi ha cap CITATION.cff que es pugui llegir: la cita surt del nom i l\'adreça del repositori i de la data d\'avui.',
   'health.languages': 'Llenguatges',
+  'health.topics': 'Temes del repositori',
+  'health.topicsHelp': 'Cada enllaç obre els repositoris que comparteixen el tema, primer els que tenen més estrelles.',
   'health.languagesOthers': 'Altres ({n})',
   'health.languagesRest': 'Altres',
   'health.panelError': 'No s’han pogut obtenir aquestes dades. Es tornarà a provar la propera vegada que obris aquest panell.',

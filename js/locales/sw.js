@@ -737,6 +737,8 @@ GB.i18n.define('sw', {
   'health.citeOwn': 'Kutoka CITATION.cff ya hazina.',
   'health.citeNone': 'Hakuna CITATION.cff inayosomeka: nukuu imetokana na jina na anwani ya hazina na tarehe ya leo.',
   'health.languages': 'Lugha',
+  'health.topics': 'Mada za hazina',
+  'health.topicsHelp': 'Kila kiungo hufungua hazina zenye mada hiyo, zenye nyota nyingi kwanza.',
   'health.languagesOthers': 'Nyingine ({n})',
   'health.languagesRest': 'Nyingine',
   'health.panelError': 'Data hii haikuweza kupatikana. Itajaribiwa tena utakapofungua paneli hii wakati ujao.',

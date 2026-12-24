@@ -738,6 +738,8 @@ GB.i18n.define('th', {
   'health.citeOwn': 'จาก CITATION.cff ของคลัง',
   'health.citeNone': 'ไม่มี CITATION.cff ที่อ่านได้ จึงใช้ชื่อและที่อยู่ของคลังกับวันที่วันนี้',
   'health.languages': 'ภาษา',
+  'health.topics': 'หัวข้อของที่เก็บ',
+  'health.topicsHelp': 'แต่ละลิงก์เปิดที่เก็บที่มีหัวข้อเดียวกัน เรียงจากดาวมากที่สุด',
   'health.languagesOthers': 'อื่น ๆ ({n})',
   'health.languagesRest': 'อื่น ๆ',
   'health.panelError': 'ดึงข้อมูลนี้ไม่ได้ จะลองใหม่เมื่อคุณเปิดแผงนี้ครั้งถัดไป',

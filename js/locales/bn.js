@@ -737,6 +737,8 @@ GB.i18n.define('bn', {
   'health.citeOwn': 'রিপোজিটরির CITATION.cff থেকে।',
   'health.citeNone': 'পড়ার মতো কোনো CITATION.cff নেই: উদ্ধৃতিটি রিপোজিটরির নাম, ঠিকানা ও আজকের তারিখ থেকে তৈরি।',
   'health.languages': 'ভাষা',
+  'health.topics': 'রিপোজিটরির বিষয়',
+  'health.topicsHelp': 'প্রতিটি লিংক একই বিষয়ের রিপোজিটরিগুলো খোলে, সবচেয়ে বেশি তারাযুক্তটি আগে।',
   'health.languagesOthers': 'অন্যান্য ({n})',
   'health.languagesRest': 'অন্যান্য',
   'health.panelError': 'এই তথ্য আনা যায়নি। পরের বার এই প্যানেল খুললে আবার চেষ্টা করা হবে।',

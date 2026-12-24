@@ -32,7 +32,7 @@
   // lo que lee cada respuesta (js/sources/github-parse.js)
   const {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
-    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
+    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
     DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
@@ -1484,6 +1484,7 @@
         // el repo del que salió este fork (ítem 318); si se borró o el token no lo ve, no viene
         parent: repo.parent?.owner?.login && repo.parent.default_branch ? { owner: repo.parent.owner.login, name: repo.parent.name, branch: repo.parent.default_branch } : null,
         description: repo.description || '',
+        topics: topicsOf(repo.topics, (x) => `${new URL(repo.html_url).origin}/topics/${x}?o=desc&s=stars`),
         openItems: Number.isFinite(repo.open_issues_count) ? repo.open_issues_count : null, // issues y PRs abiertos juntos (así lo cuenta GitHub)
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
         forks: Number.isFinite(repo.forks_count) ? repo.forks_count : null,
@@ -3506,6 +3507,6 @@
   GitHubSource.ApiError = ApiError;
   GitHubSource.editError = editError; // para las fuentes que heredan de esta (GitLab, Codeberg)
   GitHubSource.editKey = editKey;
-  GitHubSource.health = { milestonesOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
+  GitHubSource.health = { milestonesOf, topicsOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
   GB.GitHubSource = GitHubSource;
 })(window.GB);

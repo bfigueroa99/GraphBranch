@@ -737,6 +737,8 @@ GB.i18n.define('zh-Hant', {
   'health.citeOwn': '取自儲存庫的 CITATION.cff。',
   'health.citeNone': '沒有可讀取的 CITATION.cff：引用由儲存庫的名稱、位址和今天的日期產生。',
   'health.languages': '語言',
+  'health.topics': '儲存庫主題',
+  'health.topicsHelp': '每個連結會開啟相同主題的儲存庫，星號最多的在前。',
   'health.languagesOthers': '其他（{n}）',
   'health.languagesRest': '其他',
   'health.panelError': '無法取得這些資料。下次開啟此面板時會再試一次。',

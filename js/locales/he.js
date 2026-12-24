@@ -794,6 +794,8 @@ GB.i18n.define('he', {
   'health.citeOwn': 'מתוך CITATION.cff של המאגר.',
   'health.citeNone': 'אין קובץ CITATION.cff קריא: הציטוט נבנה משם המאגר, מהכתובת שלו ומהתאריך של היום.',
   'health.languages': 'שפות',
+  'health.topics': 'נושאי המאגר',
+  'health.topicsHelp': 'כל קישור פותח את המאגרים עם אותו נושא, בעלי הכי הרבה כוכבים תחילה.',
   'health.languagesOthers': 'אחרות ({n})',
   'health.languagesRest': 'אחרות',
   'health.panelError': 'לא ניתן היה לקבל את הנתונים. ננסה שוב בפעם הבאה שתפתח את החלונית הזו.',

@@ -737,6 +737,8 @@ GB.i18n.define('sv', {
   'health.citeOwn': 'Från repots CITATION.cff.',
   'health.citeNone': 'Det finns ingen läsbar CITATION.cff: referensen bygger på repots namn och adress och dagens datum.',
   'health.languages': 'Språk',
+  'health.topics': 'Kodförrådets ämnen',
+  'health.topicsHelp': 'Varje länk öppnar de kodförråd som delar ämnet, flest stjärnor först.',
   'health.languagesOthers': 'Övriga ({n})',
   'health.languagesRest': 'Övriga',
   'health.panelError': 'Uppgifterna kunde inte hämtas. Det försöks igen nästa gång du öppnar den här panelen.',

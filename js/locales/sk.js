@@ -748,6 +748,8 @@ GB.i18n.define('sk', {
   'health.citeOwn': 'Zo súboru CITATION.cff v repozitári.',
   'health.citeNone': 'Nie je tu čitateľný CITATION.cff: citácia vychádza z názvu a adresy repozitára a dnešného dátumu.',
   'health.languages': 'Jazyky',
+  'health.topics': 'Témy repozitára',
+  'health.topicsHelp': 'Každý odkaz otvorí repozitáre s rovnakou témou, najprv tie s najviac hviezdami.',
   'health.languagesOthers': 'Ostatné ({n})',
   'health.languagesRest': 'Ostatné',
   'health.panelError': 'Tieto údaje sa nepodarilo získať. Skúsi sa to znova, keď tento panel nabudúce otvoríte.',

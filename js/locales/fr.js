@@ -738,6 +738,8 @@ GB.i18n.define('fr', {
   'health.citeOwn': 'D\'après le CITATION.cff du dépôt.',
   'health.citeNone': 'Aucun CITATION.cff lisible : la citation vient du nom et de l\'adresse du dépôt et de la date du jour.',
   'health.languages': 'Langages',
+  'health.topics': 'Sujets du dépôt',
+  'health.topicsHelp': 'Chaque lien ouvre les dépôts qui partagent le sujet, les plus étoilés d’abord.',
   'health.languagesOthers': 'Autres ({n})',
   'health.languagesRest': 'Autres',
   'health.panelError': 'Impossible d’obtenir ces données. Nouvel essai à la prochaine ouverture de ce panneau.',

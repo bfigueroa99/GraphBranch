@@ -737,6 +737,8 @@ GB.i18n.define('id', {
   'health.citeOwn': 'Dari CITATION.cff repositori.',
   'health.citeNone': 'Tidak ada CITATION.cff yang bisa dibaca: kutipan dibuat dari nama dan alamat repositori serta tanggal hari ini.',
   'health.languages': 'Bahasa',
+  'health.topics': 'Topik repositori',
+  'health.topicsHelp': 'Setiap tautan membuka repositori dengan topik yang sama, yang paling banyak bintang lebih dulu.',
   'health.languagesOthers': 'Lainnya ({n})',
   'health.languagesRest': 'Lainnya',
   'health.panelError': 'Data ini tidak dapat diambil. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',

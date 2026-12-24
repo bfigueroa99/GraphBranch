@@ -780,6 +780,8 @@ GB.i18n.define('fa', {
   'health.citeOwn': 'از CITATION.cff مخزن.',
   'health.citeNone': 'فایل CITATION.cff خوانایی وجود ندارد: استناد از نام و نشانی مخزن و تاریخ امروز ساخته شده است.',
   'health.languages': 'زبان‌ها',
+  'health.topics': 'موضوع‌های مخزن',
+  'health.topicsHelp': 'هر پیوند مخزن‌های دارای همان موضوع را باز می‌کند، پرستاره‌ترین‌ها اول.',
   'health.languagesOthers': 'بقیه ({n})',
   'health.languagesRest': 'بقیه',
   'health.panelError': 'این داده‌ها دریافت نشد. دفعهٔ بعد که این پنل را باز کنید دوباره تلاش می‌شود.',

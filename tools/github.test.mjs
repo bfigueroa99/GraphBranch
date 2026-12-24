@@ -4445,3 +4445,18 @@ test('los artefactos de la última corrida de una rama (ítem 370): los de su ú
   src.host = 'codeberg';
   assert.deepEqual([src.givesArtifacts('main'), await src.artifactsOf('main')], [false, null]);
 });
+
+test('los temas del repo (ítem 372): cada uno con la página que lista los repos que lo comparten, sin otra consulta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.repo.html_url = 'https://github.com/o/r';
+  gh.repo.topics = ['git', 'git', ' ', 7, 'a/b?c', ...Array.from({ length: 30 }, (_, i) => `t${i}`)];
+  const { src } = connect(gh);
+  await src.cycle();
+  const { topics } = plain(src.data.repo);
+  assert.deepEqual(topics.slice(0, 2), [
+    { name: 'git', url: 'https://github.com/topics/git?o=desc&s=stars' },
+    { name: 'a/b?c', url: 'https://github.com/topics/a%2Fb%3Fc?o=desc&s=stars' },
+  ]);
+  assert.equal(topics.length, 20);
+});

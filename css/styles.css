@@ -5981,6 +5981,27 @@ a.hl-row:focus-visible {
   text-decoration: line-through;
 }
 /* los lenguajes (ítem 271): la barra va bajo su fila, del mismo color en todos; el nombre y el porcentaje dicen cuál es */
+.hl-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hl-topics a {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.hl-topics a:hover {
+  background: var(--surface-2);
+}
 .hl-lang-bar {
   display: block;
   height: 4px;

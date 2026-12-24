@@ -737,6 +737,8 @@ GB.i18n.define('bg', {
   'health.citeOwn': 'От файла CITATION.cff на хранилището.',
   'health.citeNone': 'Няма четим файл CITATION.cff: цитатът е от името и адреса на хранилището и днешната дата.',
   'health.languages': 'Езици',
+  'health.topics': 'Теми на хранилището',
+  'health.topicsHelp': 'Всяка връзка отваря хранилищата със същата тема, първо тези с най-много звезди.',
   'health.languagesOthers': 'Други ({n})',
   'health.languagesRest': 'Други',
   'health.panelError': 'Данните не можаха да се вземат. Ще се опита отново следващия път, когато отворите този панел.',

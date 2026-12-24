@@ -737,6 +737,8 @@ GB.i18n.define('da', {
   'health.citeOwn': 'Fra repositoryets CITATION.cff.',
   'health.citeNone': 'Der er ingen læsbar CITATION.cff: henvisningen bygger på repositoryets navn og adresse og dagens dato.',
   'health.languages': 'Sprog',
+  'health.topics': 'Repositoriets emner',
+  'health.topicsHelp': 'Hvert link åbner de repositorier, der deler emnet, dem med flest stjerner først.',
   'health.languagesOthers': 'Andre ({n})',
   'health.languagesRest': 'Andre',
   'health.panelError': 'Dataene kunne ikke hentes. Der prøves igen, næste gang du åbner dette panel.',

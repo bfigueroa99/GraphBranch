@@ -748,6 +748,8 @@ GB.i18n.define('pl', {
   'health.citeOwn': 'Z pliku CITATION.cff w repozytorium.',
   'health.citeNone': 'Brak czytelnego pliku CITATION.cff: cytowanie powstało z nazwy i adresu repozytorium oraz dzisiejszej daty.',
   'health.languages': 'Języki',
+  'health.topics': 'Tematy repozytorium',
+  'health.topicsHelp': 'Każdy link otwiera repozytoria z tym samym tematem, najpierw te z największą liczbą gwiazdek.',
   'health.languagesOthers': 'Inne ({n})',
   'health.languagesRest': 'Inne',
   'health.panelError': 'Nie udało się pobrać tych danych. Ponowna próba nastąpi przy następnym otwarciu tego panelu.',

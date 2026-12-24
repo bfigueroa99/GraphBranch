@@ -743,6 +743,8 @@ GB.i18n.define('en', {
   'health.citeOwn': 'From the repository\'s CITATION.cff.',
   'health.citeNone': 'There is no readable CITATION.cff: the citation comes from the repository\'s name and address and today\'s date.',
   'health.languages': 'Languages',
+  'health.topics': 'Repository topics',
+  'health.topicsHelp': 'Each link opens the repositories that share the topic, most starred first.',
   'health.languagesOthers': 'Others ({n})',
   'health.languagesRest': 'Others',
   'health.panelError': 'Couldn\'t get this data. It will try again the next time you open this panel.',

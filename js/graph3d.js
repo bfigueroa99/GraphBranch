@@ -755,6 +755,10 @@
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
       });
+      GB.graphShared.wireCiButton(this.tip, (name) => this.opts.onCiWhy?.(name), () => {
+        this.tipBox = null;
+        if (!this.tip.hidden) this.placeTip();
+      });
       GB.graphShared.wireCopyButtons(this.tip, (sha) => this.ctx.linkTo(sha), () => (this.tipBox = null));
       GB.graphShared.wireTranslate(this.tip, () => (this.tipBox = null));
 

@@ -715,6 +715,25 @@
       return this.givesRules(name) ? [{ rule: 'pr', n: 1 }, { rule: 'checks', names: ['test', 'lint'] }, { rule: 'push' }, { rule: 'delete' }] : [];
     }
 
+    /** Por qué falló el CI de una rama de la demo (ítem 367): un check en rojo con dos anotaciones, como las de un test y
+        un linter, y la del código de salida, que la ficha dice al final. */
+    givesCiWhy(name) {
+      return this.data.ci.get(name) === 'failure' && this.data.branches.has(name);
+    }
+
+    async ciFailures(name) {
+      if (!this.givesCiWhy(name)) return null;
+      return {
+        runs: [{ name: 'test', url: '' }],
+        notes: [
+          { path: 'src/graph.test.js', line: 42, level: 'failure', text: 'AssertionError: expected 3 to equal 4', run: 'test' },
+          { path: 'src/layout.js', line: 118, level: 'warning', text: "'lane' is assigned a value but never used", run: 'test' },
+          { path: '.github', line: null, level: 'failure', text: 'Process completed with exit code 1.', run: 'test' },
+        ],
+        more: 0,
+      };
+    }
+
     /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
         soltó no vuelve: entonces el botón no se ofrece) */
     hasMore(name) {

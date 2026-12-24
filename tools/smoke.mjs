@@ -2111,6 +2111,41 @@ if (seccion('Escritorio (1280×800)'))
     await page.keyboard.press('Escape');
   });
 
+  await step(page, 'por qué falló el CI (ítem 367): la ficha de una rama en rojo lo lee al pedirlo, con archivo y línea', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    // la demo pone en rojo los checks de una rama al azar: aquí cualquiera lo ofrece, y se deja como estaba
+    await page.evaluate(() => {
+      const P = window.GB.DemoSource.prototype;
+      window.__ciWhy = P.givesCiWhy;
+      P.givesCiWhy = function (name) {
+        return this.data.branches.has(name);
+      };
+    });
+    try {
+      await quieta(page, async () => {
+        const b = await openBranchTip(page, '.tip-ciwhy');
+        if ((await b.getAttribute('aria-expanded')) !== 'false') throw new Error('el botón empieza abierto');
+        await b.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('#graph .tip .tip-cibox li'), null, { timeout: T(3000) });
+        const r = await page.evaluate(() => ({
+          runs: document.querySelector('#graph .tip .tip-cibox .cw-runs')?.textContent.trim(),
+          notes: [...document.querySelectorAll('#graph .tip .tip-cibox li')].map((li) => li.textContent.trim()),
+          open: document.querySelector('#graph .tip .tip-ciwhy')?.getAttribute('aria-expanded'),
+        }));
+        if (r.runs !== 'En rojo: test') throw new Error(`los checks en rojo: «${r.runs}»`);
+        if (r.notes[0] !== 'src/graph.test.js:42 AssertionError: expected 3 to equal 4' || !/^\.github Process completed/.test(r.notes.at(-1))) throw new Error(`las anotaciones: ${JSON.stringify(r.notes)}`);
+        if (r.open !== 'true') throw new Error('el botón no dice que está abierto');
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('#graph .tip .tip-cibox[hidden]', { state: 'attached', timeout: T(2000) });
+      });
+    } finally {
+      await page.evaluate(() => (window.GB.DemoSource.prototype.givesCiWhy = window.__ciWhy));
+      await page.keyboard.press('Escape');
+    }
+  });
+
   await step(page, 'firma de los commits: la ficha de un commit dice su firma, y la salud cuenta los de main sin firma verificada y lleva a cada uno', async () => {
     // la demo firma cada commit como lo diría GitHub (ítem 230): verificada, sin firma o firmado sin verificar con su motivo
     await page.keyboard.press('Escape');

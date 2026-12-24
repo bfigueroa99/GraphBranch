@@ -886,6 +886,74 @@ test('qué protege la rama por defecto (ítem 261): las reglas en palabras, una 
   assert.equal(asked.length, 0);
 });
 
+test('por qué falló el CI de una rama (ítem 367): los checks en rojo y sus anotaciones con archivo y línea, solo al pedirlo', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('feat', 'b1', 'a1');
+  gh.checks = new Map([
+    ['a1', [
+      { id: 1, name: 'build', status: 'completed', conclusion: 'success', output: { annotations_count: 1 } },
+      { id: 2, name: 'test', status: 'completed', conclusion: 'failure', html_url: 'https://github.com/o/r/runs/2', output: { annotations_count: 3 } },
+      { id: 3, name: 'lint', status: 'completed', conclusion: 'timed_out', html_url: 'javascript:alert(1)', output: { annotations_count: 0 } },
+    ]],
+  ]);
+  gh.annotations = new Map([
+    [1, [{ path: 'no.js', start_line: 1, annotation_level: 'failure', message: 'de un check en verde' }]],
+    [2, [
+      { path: '.github', start_line: 1, annotation_level: 'failure', message: 'Process completed with exit code 1.' },
+      { path: 'src/a.test.js', start_line: 12, annotation_level: 'warning', message: 'lento' },
+      { path: 'src/a.js', start_line: 40, annotation_level: 'failure', title: 'AssertionError', message: 'expected 3\nto equal 4' },
+    ]],
+  ]);
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.data.ci.get('main'), 'failure');
+  const asked = () => gh.calls.filter((c) => c.includes('/check-runs')).length;
+  const before = asked();
+  assert.equal(src.givesCiWhy('feat'), false, 'una rama sin checks en rojo no lo ofrece');
+  assert.equal(await src.ciFailures('feat'), null);
+  assert.equal(asked(), before, 'ni pregunta');
+  assert.equal(src.givesCiWhy('main'), true);
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const why = plain(await src.ciFailures('main'));
+  assert.deepEqual(why.runs, [{ name: 'test', url: 'https://github.com/o/r/runs/2' }, { name: 'lint', url: '' }], 'los dos en rojo, sin enlaces que no son https');
+  assert.deepEqual(why.notes.map((n) => [n.path, n.line, n.level, n.text]), [
+    ['src/a.js', 40, 'failure', 'AssertionError'],
+    ['src/a.test.js', 12, 'warning', 'lento'],
+    ['.github', 1, 'failure', 'Process completed with exit code 1.'],
+  ], 'primero los fallos, después las advertencias y al final el código de salida');
+  assert.equal(why.more, 0);
+  assert.ok(!gh.calls.some((c) => c.includes('/check-runs/1/')), 'no se abre un check en verde');
+  assert.ok(!gh.calls.some((c) => c.includes('/check-runs/3/')), 'ni uno sin anotaciones');
+  const after = asked();
+  await src.ciFailures('main');
+  assert.equal(asked(), after, 'el mismo commit no se vuelve a preguntar');
+
+  // muchas: cinco a la vista y cuántas más, y de los check-runs en rojo se abren los tres primeros
+  gh.push('main', 'a2', 'a1');
+  const many = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, name: `job${i}`, status: 'completed', conclusion: 'failure', output: { annotations_count: 2 } }));
+  gh.checks.set('a2', many);
+  for (const r of many) gh.annotations.set(r.id, [{ path: `f${r.id}.js`, start_line: 1, annotation_level: 'failure', message: 'x' }, { path: `g${r.id}.js`, annotation_level: 'notice', message: 'y' }]);
+  await src.cycle();
+  const lot = plain(await src.ciFailures('main'));
+  assert.equal(lot.runs.length, 6);
+  assert.equal(lot.notes.length, 5);
+  assert.equal(lot.more, 12 - 5);
+  assert.equal(gh.calls.filter((c) => /\/check-runs\/\d+\/annotations/.test(c) && /\/1[0-5]\//.test(c)).length, 3);
+  assert.equal(lot.notes.find((n) => n.path.startsWith('g'))?.line, null, 'sin línea, null');
+
+  // sin la API de checks (o sin permiso): nada que decir, sin fallar
+  gh.push('main', 'a3', 'a2');
+  gh.checks.set('a3', [{ id: 20, name: 't', status: 'completed', conclusion: 'failure', output: { annotations_count: 0 } }]);
+  await src.cycle();
+  gh.checks = null;
+  assert.equal(await src.ciFailures('main'), null);
+
+  // otros servicios que heredan de esta fuente no lo ofrecen
+  src.host = 'gitea';
+  assert.equal(src.givesCiWhy('main'), false);
+});
+
 test('por delante y por detrás (ítem 260): solo GitHub lo ofrece; ninguna fuente que hereda de él pregunta', async () => {
   const dir = new URL('../js/sources/', import.meta.url);
   const heirs = readdirSync(dir).filter((f) => /extends GB\.GitHubSource/.test(readFileSync(new URL(f, dir), 'utf8')));

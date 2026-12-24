@@ -3886,7 +3886,8 @@ kbd {
   font-size: 12.5px;
   text-underline-offset: 3px;
 }
-.tip-prbody {
+.tip-prbody,
+.tip-cibox {
   margin-top: 8px;
   padding-top: 7px;
   border-top: 1px solid var(--line);
@@ -3894,8 +3895,18 @@ kbd {
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
-.tip-prbody p {
+.tip-prbody p,
+.tip-cibox p {
   margin: 0 0 6px;
+}
+/* por qué falló el CI (ítem 367): cada anotación en su renglón, con el archivo y la línea primero */
+.tip-cibox .cw-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tip-cibox .cw-list li {
+  margin: 0 0 4px;
 }
 .tip-prbody .pv-body {
   white-space: pre-wrap;
@@ -3926,6 +3937,7 @@ kbd {
 .tip-diff,
 .tip-map,
 .tip-prview,
+.tip-ciwhy,
 .tip-switch,
 .tip-copylink,
 .tip-translate,

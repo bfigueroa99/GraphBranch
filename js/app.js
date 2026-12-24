@@ -2956,11 +2956,11 @@
     if (d.state !== 'ok') return `<section class="hl-sec" id="hl-downloads">${head('')}<p class="hl-none" id="hl-downloads-error">${U.esc(t('health.panelError'))}</p></section>`;
     const now = Date.now();
     const rows = d.rows.map((r) => {
-      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : ''].filter(Boolean).join(' · ');
+      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : '', r.fixed ? t('health.relFixed') : ''].filter(Boolean).join(' · ');
       const body = `<span class="hl-main"><bdi>${U.esc(r.tag)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
       return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.tag)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.tag)}">${body}</span>`}</li>`;
     });
-    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
+    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul>${d.fixed ? `<p class="hl-none" id="hl-downloads-fixed">${U.esc(t(d.fixed === 'some' ? 'health.relFixedNote' : 'health.relOpen'))}</p>` : ''}</section>`;
   }
 
   /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y

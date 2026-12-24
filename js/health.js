@@ -285,7 +285,9 @@
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
     if (!d.list.length) return null;
-    return { state: 'ok', total: d.list.reduce((sum, r) => sum + r.downloads, 0), rows: d.list.map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })) };
+    // `fixed` (ítem 335): cuáles son inmutables ('some'), que ninguno lo es ('none'), o null si no se sabe de todos
+    const fixed = d.list.some((r) => r.fixed) ? 'some' : d.list.every((r) => r.fixed === false) ? 'none' : null;
+    return { state: 'ok', fixed, total: d.list.reduce((sum, r) => sum + r.downloads, 0), rows: d.list.map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })) };
   }
 
   /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);

@@ -2861,6 +2861,7 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   const view = () => plain(GB.health.compute(src.data, [], Date.now()).downloads);
   assert.deepEqual(view(), {
     state: 'ok',
+    fixed: null,
     total: 15,
     rows: [
       { tag: 'web/v2', time: Date.parse('2026-01-01T00:00:00Z'), downloads: 15, files: 3, url: 'https://github.com/o/r/releases/tag/web%2Fv2' },
@@ -2872,6 +2873,11 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   reply = { body: [rel('v1.9.1', [1]), rel('v2', [1], { published_at: '2026-02-01T00:00:00Z' })] };
   await src.syncDownloads();
   assert.deepEqual(view().rows.map((r) => r.tag), ['v2', 'v1.9.1'], 'por la fecha de publicación');
+  // ítem 335: inmutables, con lo que ya trae la misma consulta
+  const fijos = async (...body) => ((src.lastPoll.downloads = 0), (reply = { body }), await src.syncDownloads(), [view().fixed, view().rows.map((r) => r.fixed)]);
+  assert.deepEqual(await fijos(rel('a', [1], { immutable: true }), rel('b', [1], { immutable: false })), ['some', [true, false]]);
+  assert.deepEqual(await fijos(rel('a', [1], { immutable: false }), rel('b', [1], { immutable: false })), ['none', [false, false]]);
+  assert.deepEqual(await fijos(rel('a', [1], { immutable: false }), rel('b', [1], { immutable: 'x' })), [null, [false, undefined]], 'sin el dato de todos no se dice que ninguno lo es');
   assert.equal(await src.syncDownloads(), false, 'otra apertura antes de 15 minutos no pregunta');
   const again = (r) => ((reply = r), (src.lastPoll.downloads = 0), src.syncDownloads());
   await again({ body: { message: 'x' } });

@@ -317,8 +317,9 @@
       });
     return list.length ? { list, total: Number.isInteger(conn.totalCount) ? conn.totalCount : list.length } : null;
   };
-  /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files }] }`,
-      solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente. */
+  /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files, fixed }] }`,
+      solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente.
+      `fixed` (ítem 335): si el release es inmutable; sin el dato (Codeberg, un GitHub Enterprise anterior) no viene. */
   const HEALTH_RESERVE = 30; // sin token hay 60 por hora: con menos que esto, la salud pregunta antes de gastar
   const DOWNLOADS_PAGE = 10; // cada release trae todos sus archivos: una página de 100 puede pesar varios MB
   const downloadsOf = (body) => {
@@ -327,7 +328,7 @@
     const list = body
       .filter((r) => r && !r.draft && typeof r.tag_name === 'string' && r.tag_name && Array.isArray(r.assets) && r.assets.length)
       .slice(0, DOWNLOADS_PAGE)
-      .map((r) => ({ tag: r.tag_name, time: Date.parse(r.published_at) || null, downloads: r.assets.reduce((sum, a) => sum + count(a), 0), files: r.assets.length }))
+      .map((r) => ({ tag: r.tag_name, time: Date.parse(r.published_at) || null, downloads: r.assets.reduce((sum, a) => sum + count(a), 0), files: r.assets.length, ...(typeof r.immutable === 'boolean' && { fixed: r.immutable }) }))
       .sort((a, b) => (b.time || 0) - (a.time || 0)); // GitHub ordena por la fecha del commit, no por la de publicación
     return { state: 'ok', list };
   };

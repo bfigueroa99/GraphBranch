@@ -333,7 +333,7 @@
       // los lenguajes, como los daría la fuente de GitHub (ítem 271)
       this.data.languages = { state: 'ok', list: [['TypeScript', 412300], ['CSS', 88100], ['Python', 46200], ['HTML', 21900], ['Shell', 6100], ['Dockerfile', 1400], ['Makefile', 700], ['Batchfile', 180]].map(([name, bytes]) => ({ name, bytes })) };
       // las descargas de los últimos releases, como las daría la fuente de GitHub (ítem 281): el nuevo todavía va detrás del anterior
-      this.data.downloads = { state: 'ok', list: [['v2.2.0', 4, 1284, 4], ['v2.1.1', 19, 9630, 4], ['v2.1.0', 33, 2175, 3]].map(([tag, days, downloads, files]) => ({ tag, time: Date.now() - days * 86400000, downloads, files })) };
+      this.data.downloads = { state: 'ok', list: [['v2.2.0', 4, 1284, 4], ['v2.1.1', 19, 9630, 4], ['v2.1.0', 33, 2175, 3]].map(([tag, days, downloads, files]) => ({ tag, time: Date.now() - days * 86400000, downloads, files, fixed: tag === 'v2.2.0' })) };
       // las visitas y los clones de 14 días y de dónde llegan, como los daría la fuente de GitHub (ítem 288)
       const today = Math.floor(Date.now() / 86400000) * 86400000;
       const daily = (list, uniques) => ({ state: 'ok', count: list.reduce((a, b) => a + b, 0), uniques, days: list.map((n, i) => ({ day: today - (list.length - 1 - i) * 86400000, n })) });

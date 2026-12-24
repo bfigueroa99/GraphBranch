@@ -787,6 +787,7 @@ GB.i18n.define('ur', {
   'health.languagesRest': 'دیگر',
   'health.panelError': 'یہ ڈیٹا حاصل نہیں ہو سکا۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',
   'health.starters': 'حصہ ڈالنا شروع کرنے کے لیے issues',
+  'health.pinned': 'ٹیم کے پن کیے ہوئے ایشو',
   'health.wanted': 'لوگ سب سے زیادہ کیا مانگتے ہیں',
   'health.origin': 'اصل ریپو کے مقابلے میں',
   'health.originMissing': 'GitHub پر دیکھیں کہ اصل ریپو کی کون سی چیزیں اس میں نہیں',

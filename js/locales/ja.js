@@ -744,6 +744,7 @@ GB.i18n.define('ja', {
   'health.languagesRest': 'その他',
   'health.panelError': 'このデータを取得できませんでした。次にこのパネルを開いたときに再試行します。',
   'health.starters': '貢献を始めるのに向いた Issue',
+  'health.pinned': 'チームが固定した Issue',
   'health.wanted': '最も要望の多い issue',
   'health.origin': 'フォーク元との比較',
   'health.originMissing': 'フォーク元から取り込んでいない分を GitHub で見る',

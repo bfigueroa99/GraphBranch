@@ -744,6 +744,7 @@ GB.i18n.define('hu', {
   'health.languagesRest': 'Egyéb',
   'health.panelError': 'Ezeket az adatokat nem sikerült lekérni. A panel következő megnyitásakor újra próbálkozik.',
   'health.starters': 'Issue-k az első közreműködéshez',
+  'health.pinned': 'A csapat által kitűzött issue-k',
   'health.wanted': 'Amit a legtöbben kérnek',
   'health.origin': 'Az eredeti repóhoz képest',
   'health.originMissing': 'Nézd meg a GitHubon, mi hiányzik belőle az eredetiből',

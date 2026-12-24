@@ -843,6 +843,7 @@ GB.i18n.define('ar', {
   'health.languagesRest': 'أخرى',
   'health.panelError': 'تعذّر جلب هذه البيانات. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',
   'health.starters': 'issues للبدء في المساهمة',
+  'health.pinned': 'مشكلات ثبّتها الفريق',
   'health.wanted': 'أكثر ما يطلبه الناس',
   'health.origin': 'مقارنة بالمستودع الأصلي',
   'health.originMissing': 'اعرض على GitHub ما ينقصه من الأصل',

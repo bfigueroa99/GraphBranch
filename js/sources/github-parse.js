@@ -125,6 +125,18 @@
     const top = [...types].sort((x, y) => y[1] - x[1]).slice(0, SECRET_TYPES_SHOWN).map(([name, count]) => ({ name, count }));
     return { state: 'ok', total, active, types: top, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Los issues que fijó el equipo (ítem 374): GitHub solo los da por GraphQL y admite tres. */
+  const PINNED_QUERY = `query($owner: String!, $name: String!) {
+    repository(owner: $owner, name: $name) { pinnedIssues(first: 3) { nodes { issue { number title createdAt } } } }
+  }`;
+  /** La respuesta de esa consulta, en el orden en que los puso el equipo, o null si no se entiende; de cada uno solo su número, su título y cuándo
+      se abrió. */
+  const pinnedOf = (repo) => {
+    const nodes = repo?.pinnedIssues?.nodes;
+    if (!Array.isArray(nodes)) return null;
+    const list = nodes.map((n) => n?.issue).filter((i) => Number.isInteger(i?.number) && i.number > 0).map((i) => ({ number: i.number, title: oneLine(i.title, 120), created: Date.parse(i.createdAt) || null }));
+    return { state: 'ok', path: 'issues', list: list.filter((i) => i.title) };
+  };
   /** Cómo apoyar el proyecto (ítem 373): los enlaces de un `FUNDING.yml`, `[{ name, url }]`. Es YAML de una sola forma (una plataforma por línea,
       con un valor, una lista entre corchetes o una de guiones), así que se lee sin una librería. De cada plataforma conocida se arma la dirección
       con el nombre que trae; una propia (`custom`) solo entra si es `https` o un dominio a secas, como admite GitHub. */
@@ -474,6 +486,6 @@
     codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
-    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
+    DISCUSSIONS_QUERY, discussionsOf, PINNED_QUERY, pinnedOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
   };
 })((window.GB = window.GB || {}));

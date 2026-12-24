@@ -744,6 +744,7 @@ GB.i18n.define('hi', {
   'health.languagesRest': 'अन्य',
   'health.panelError': 'यह डेटा नहीं मिल सका। अगली बार यह पैनल खोलने पर फिर कोशिश होगी।',
   'health.starters': 'योगदान शुरू करने के लिए issue',
+  'health.pinned': 'टीम द्वारा पिन किए गए इश्यू',
   'health.wanted': 'लोग सबसे ज़्यादा क्या माँगते हैं',
   'health.origin': 'मूल रिपो की तुलना में',
   'health.originMissing': 'GitHub पर देखें कि मूल रिपो का क्या इसमें नहीं है',

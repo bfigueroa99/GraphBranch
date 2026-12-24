@@ -744,6 +744,7 @@ GB.i18n.define('ko', {
   'health.languagesRest': '기타',
   'health.panelError': '이 데이터를 가져올 수 없습니다. 다음에 이 패널을 열 때 다시 시도합니다.',
   'health.starters': '기여를 시작하기 좋은 이슈',
+  'health.pinned': '팀이 고정한 이슈',
   'health.wanted': '사람들이 가장 많이 요청하는 것',
   'health.origin': '원본 저장소와 비교',
   'health.originMissing': '원본에서 아직 가져오지 않은 내용을 GitHub에서 보기',

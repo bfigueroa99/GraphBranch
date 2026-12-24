@@ -744,6 +744,7 @@ GB.i18n.define('vi', {
   'health.languagesRest': 'Khác',
   'health.panelError': 'Không lấy được dữ liệu này. Sẽ thử lại vào lần tới bạn mở bảng này.',
   'health.starters': 'Issue để bắt đầu đóng góp',
+  'health.pinned': 'Issue được nhóm ghim',
   'health.wanted': 'Điều mọi người yêu cầu nhiều nhất',
   'health.origin': 'So với repo gốc',
   'health.originMissing': 'Xem trên GitHub những gì còn thiếu so với bản gốc',

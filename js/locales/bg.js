@@ -744,6 +744,7 @@ GB.i18n.define('bg', {
   'health.languagesRest': 'Други',
   'health.panelError': 'Данните не можаха да се вземат. Ще се опита отново следващия път, когато отворите този панел.',
   'health.starters': 'Задачи за първи принос',
+  'health.pinned': 'Проблеми, закачени от екипа',
   'health.wanted': 'Какво искат най-много хората',
   'health.origin': 'Спрямо оригиналното хранилище',
   'health.originMissing': 'Виж в GitHub какво му липсва от оригинала',

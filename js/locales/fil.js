@@ -745,6 +745,7 @@ GB.i18n.define('fil', {
   'health.languagesRest': 'Iba pa',
   'health.panelError': 'Hindi nakuha ang datos na ito. Susubukan ulit sa susunod na buksan mo ang panel na ito.',
   'health.starters': 'Mga issue para magsimulang mag-ambag',
+  'health.pinned': 'Mga issue na na-pin ng team',
   'health.wanted': 'Ang pinakahinihiling ng mga tao',
   'health.origin': 'Kumpara sa orihinal na repo',
   'health.originMissing': 'Tingnan sa GitHub ang kulang nito mula sa orihinal',

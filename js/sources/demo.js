@@ -345,6 +345,7 @@
       this.data.pages = { state: 'ok', status: 'errored', error: 'Page build failed: docs/index.md', sha: '', at: Date.now() - 2 * 864e5, site: null };
       this.data.waiting = { state: 'ok', total: 1, list: [{ id: 5120, name: 'Deploy', title: 'Release v1.4.0', branch: 'main', since: Date.now() - 3 * 36e5 }] };
       // los issues para empezar a contribuir, como los daría la fuente de GitHub (ítem 272)
+      this.data.pinned = { state: 'ok', path: 'issues', list: [['Roadmap 2.0: vote here', 802, 210], ['Known problems with the new board', 951, 4]].map(([title, number, days]) => ({ number, title, created: Date.now() - days * 86400000 })) }; // ítem 374
       this.data.wanted = { state: 'ok', path: 'issues', list: [['Offline mode', 128, 921, 140], ['Keyboard shortcuts for the board', 47, 744, 390], ['Export to CSV', 12, 868, 75]].map(([title, up, number, days]) => ({ number, title, up, created: Date.now() - days * 86400000 })) };
       this.data.starters = { state: 'ok', more: false, list: [['Document the new filters', 3], ['Typo in the welcome message', 11], ['Add an empty state to the search', 26]].map(([title, days], i) => ({ number: 940 - i * 7, title, created: Date.now() - days * 86400000 })) };
       // dos issues con sub-issues, como los daría la fuente de GitHub (ítem 314)

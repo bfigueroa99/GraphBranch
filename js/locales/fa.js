@@ -787,6 +787,7 @@ GB.i18n.define('fa', {
   'health.languagesRest': 'بقیه',
   'health.panelError': 'این داده‌ها دریافت نشد. دفعهٔ بعد که این پنل را باز کنید دوباره تلاش می‌شود.',
   'health.starters': 'issueهایی برای شروع مشارکت',
+  'health.pinned': 'ایشوهایی که تیم سنجاق کرده',
   'health.wanted': 'بیشترین درخواست‌های مردم',
   'health.origin': 'در مقایسه با مخزن اصلی',
   'health.originMissing': 'در GitHub ببینید چه چیزی از نسخهٔ اصلی کم دارد',

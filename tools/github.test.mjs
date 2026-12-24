@@ -4495,3 +4495,30 @@ custom:
   const corchetes = 'custom: [ # dos\n  "https://a.example",\n  "https://b.example" # y ya\n]\ngithub: ana\n';
   assert.deepEqual(plain(GB.githubParse.fundingOf(corchetes)).map((x) => x.name), ['a.example', 'b.example', 'github.com/sponsors/ana'], 'una lista entre corchetes en varias líneas');
 });
+
+test('los issues que fijó el equipo (ítem 374): en su orden, solo con token, y un fallo se dice y se reintenta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const asked = [];
+  let reply = { data: { repository: { pinnedIssues: { nodes: [{ issue: { number: 9, title: ' Léeme\nprimero ', createdAt: '2026-12-01T00:00:00Z' } }, null, { issue: { number: 3, title: 'Hoja de ruta' } }, { issue: { number: 0, title: 'raro' } }] } } } };
+  gh.override = (path, opts) => (path.endsWith('/graphql') && /pinnedIssues/.test(opts?.body || '') ? (asked.push(1), { body: reply }) : null);
+  const { src: sin } = connect(gh);
+  await sin.cycle();
+  assert.deepEqual([await sin.syncPinned(), asked.length], [false, 0], 'sin token no se pregunta');
+  const { src, GB } = connect(gh, 'tok');
+  await src.cycle();
+  assert.equal(await src.syncPinned(), true);
+  const view = () => plain(GB.health.compute(src.data, [], Date.now()).pinned);
+  assert.deepEqual(view(), { state: 'ok', rows: [{ number: 9, title: 'Léeme primero', created: Date.parse('2026-12-01T00:00:00Z'), url: 'https://github.com/o/r/issues/9' }, { number: 3, title: 'Hoja de ruta', created: null, url: 'https://github.com/o/r/issues/3' }] });
+  assert.deepEqual([await src.syncPinned(), asked.length], [false, 1], 'no vuelve a preguntar antes de 15 minutos');
+  src.lastPoll.pinned = 0;
+  reply = { errors: [{ message: 'algo se rompió' }] };
+  await src.syncPinned();
+  assert.deepEqual(view(), { state: 'error' });
+  reply = { data: { repository: { pinnedIssues: { nodes: [] } } } };
+  await src.syncPinned();
+  assert.equal(view(), null, 'sin ninguno no sale');
+  src.data.pinned = null;
+  src.host = 'gitlab';
+  assert.equal(await src.syncPinned(), false);
+});

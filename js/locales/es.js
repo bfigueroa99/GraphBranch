@@ -744,6 +744,7 @@ GB.i18n.define('es', {
   'health.languagesRest': 'Otros',
   'health.panelError': 'No se pudieron traer estos datos. Se vuelve a intentar la próxima vez que abras este panel.',
   'health.starters': 'Issues para empezar a contribuir',
+  'health.pinned': 'Issues que fijó el equipo',
   'health.wanted': 'Lo que más pide la gente',
   'health.origin': 'Frente a su repo original',
   'health.originMissing': 'Ver en GitHub lo que le falta del original',

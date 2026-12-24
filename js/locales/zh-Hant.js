@@ -744,6 +744,7 @@ GB.i18n.define('zh-Hant', {
   'health.languagesRest': '其他',
   'health.panelError': '無法取得這些資料。下次開啟此面板時會再試一次。',
   'health.starters': '適合新手貢獻的 issue',
+  'health.pinned': '團隊置頂的 issue',
   'health.wanted': '大家最想要的',
   'health.origin': '與原始儲存庫相比',
   'health.originMissing': '在 GitHub 上查看它缺少原始儲存庫的哪些內容',

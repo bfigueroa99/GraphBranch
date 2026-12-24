@@ -752,6 +752,7 @@ GB.i18n.define('hr', {
   'health.languagesRest': 'Ostali',
   'health.panelError': 'Ti se podaci nisu mogli dohvatiti. Pokušat će se ponovno kad sljedeći put otvorite ovu ploču.',
   'health.starters': 'Issuei za prvi doprinos',
+  'health.pinned': 'Issuei koje je tim prikvačio',
   'health.wanted': 'Što ljudi najviše traže',
   'health.origin': 'U odnosu na izvorni repozitorij',
   'health.originMissing': 'Pogledaj na GitHubu što mu nedostaje iz izvornog',

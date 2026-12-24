@@ -744,6 +744,7 @@ GB.i18n.define('ca', {
   'health.languagesRest': 'Altres',
   'health.panelError': 'No s’han pogut obtenir aquestes dades. Es tornarà a provar la propera vegada que obris aquest panell.',
   'health.starters': 'Issues per començar a contribuir',
+  'health.pinned': 'Issues fixats per l’equip',
   'health.wanted': 'El que més demana la gent',
   'health.origin': 'Respecte del repo original',
   'health.originMissing': 'Veure a GitHub què li falta de l\'original',

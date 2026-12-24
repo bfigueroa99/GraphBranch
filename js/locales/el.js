@@ -744,6 +744,7 @@ GB.i18n.define('el', {
   'health.languagesRest': 'Άλλες',
   'health.panelError': 'Δεν ήταν δυνατή η λήψη αυτών των δεδομένων. Θα γίνει νέα προσπάθεια την επόμενη φορά που θα ανοίξετε αυτό το πλαίσιο.',
   'health.starters': 'Issues για να ξεκινήσετε να συνεισφέρετε',
+  'health.pinned': 'Issues που καρφίτσωσε η ομάδα',
   'health.wanted': 'Τι ζητά περισσότερο ο κόσμος',
   'health.origin': 'Σε σχέση με το αρχικό αποθετήριο',
   'health.originMissing': 'Δες στο GitHub τι του λείπει από το αρχικό',

@@ -35,7 +35,7 @@
     codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
-    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
+    DISCUSSIONS_QUERY, discussionsOf, PINNED_QUERY, pinnedOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
   } = GB.githubParse;
   const DEPS_PAGES = 5; // cuántas páginas de dependencias cambiadas lee el mapa del cambio
   /** Las direcciones de un GitHub: el público, o un GitHub Enterprise Server (`https://host/api/v3`, con su
@@ -1118,7 +1118,7 @@
     /** Una consulta REST que solo pide el panel de salud, guardada en `data[key]`: no más de una cada 15 minutos y nunca dos a la
         vez. `read` pasa la respuesta a lo que se muestra, o a null si no se entiende. Un 403, un 404 o un 410 (los
         issues desactivados) quedan como «no hay» y en esta visita no se vuelve a preguntar; otro fallo se dice y se reintenta en la próxima apertura; la cuota agotada lanza su
-        error y no cambia nada. Devuelve si cambió lo que muestra la salud. */
+        error y no cambia nada. Lo que no está en esa API pasa en `path` la función que lo pide. Devuelve si cambió lo que muestra la salud. */
     askForHealth(key, path, read, base = this.base) {
       const prev = this.data[key];
       if (prev?.state === 'none') return Promise.resolve(false);
@@ -1129,7 +1129,7 @@
       const ask = (async () => {
         let next;
         try {
-          const { data, headers } = await this.api(`${base}${path}`);
+          const { data, headers } = typeof path === 'function' ? await path() : await this.api(`${base}${path}`);
           next = await read(data, headers);
         } catch (err) {
           if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
@@ -1230,6 +1230,12 @@
         const error = typeof d.error?.message === 'string' ? d.error.message.trim().slice(0, 300) : '';
         return { state: 'ok', status: d.status, error, sha: typeof d.commit === 'string' ? d.commit : '', at: Date.parse(d.updated_at || d.created_at) || null, site: typeof site === 'string' ? site : null };
       });
+    }
+
+    /** Los issues que fijó el equipo (ítem 374, `data.pinned`), al abrir la salud. Solo de GitHub y con token: GraphQL lo pide siempre. */
+    syncPinned() {
+      if ((this.host && this.host !== 'github') || !this.token) return Promise.resolve(false);
+      return this.askForHealth('pinned', async () => ({ data: await this.gql(PINNED_QUERY) }), (d) => (d?.repository === null ? { state: 'none' } : pinnedOf(d?.repository)));
     }
 
     /** Cómo apoyar el proyecto (ítem 373, `data.funding`), al abrir la salud: el `.github/FUNDING.yml` de la rama por defecto. Solo de GitHub. */

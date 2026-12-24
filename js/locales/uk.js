@@ -760,6 +760,7 @@ GB.i18n.define('uk', {
   'health.languagesRest': 'Інші',
   'health.panelError': 'Не вдалося отримати ці дані. Спробу буде повторено, коли ви наступного разу відкриєте цю панель.',
   'health.starters': 'Issues для першого внеску',
+  'health.pinned': 'Закріплені командою issues',
   'health.wanted': 'Про що просять найчастіше',
   'health.origin': 'Порівняно з вихідним репозиторієм',
   'health.originMissing': 'Переглянути на GitHub, чого бракує з вихідного',

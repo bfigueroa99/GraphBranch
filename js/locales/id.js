@@ -744,6 +744,7 @@ GB.i18n.define('id', {
   'health.languagesRest': 'Lainnya',
   'health.panelError': 'Data ini tidak dapat diambil. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',
   'health.starters': 'Issue untuk mulai berkontribusi',
+  'health.pinned': 'Isu yang disematkan tim',
   'health.wanted': 'Yang paling banyak diminta orang',
   'health.origin': 'Dibandingkan repo aslinya',
   'health.originMissing': 'Lihat di GitHub apa yang belum ada dari repo aslinya',

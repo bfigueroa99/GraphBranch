@@ -2902,7 +2902,7 @@
       alguien: va como texto. */
   function startersHtml(s, id = 'starters') {
     if (!s) return '';
-    const head = (n) => `<h3>${U.esc(t(id === 'wanted' ? 'health.wanted' : 'health.starters'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
+    const head = (n) => `<h3>${U.esc(t(`health.${id}`))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
     if (s.state !== 'ok') return `<section class="hl-sec" id="hl-${id}">${head('')}<p class="hl-none" id="hl-${id}-error">${U.esc(t('health.panelError'))}</p></section>`;
     const now = Date.now();
     const row = (key, url, body, own = '') =>
@@ -3220,6 +3220,7 @@
       labelsHtml(h.labels) +
       parentsHtml(h.parents) +
       repliesHtml(h.replies, span) +
+      startersHtml(h.pinned, 'pinned') +
       startersHtml(h.wanted, 'wanted') +
       startersHtml(h.starters) +
       communityHtml(h.community) +
@@ -3731,6 +3732,7 @@
     if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && healthSoon(asked), cut); // descargas de los releases: solo con el panel abierto y de GitHub
     if (asked.syncParents) asked.syncParents().then((ran) => ran && healthSoon(asked), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && healthSoon(asked), cut); // las filas que quedaron abiertas, al día con su cifra
+    if (asked.syncPinned) asked.syncPinned().then((ran) => ran && healthSoon(asked), cut); // los issues fijados: solo con el panel abierto, de GitHub y con token
     if (asked.syncFunding) asked.syncFunding().then((ran) => ran && healthSoon(asked), cut); // cómo apoyar el proyecto: solo con el panel abierto y de GitHub
     if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && healthSoon(asked), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
     if (asked.syncPages) asked.syncPages().then((ran) => ran && healthSoon(asked), cut); // la última publicación de GitHub Pages: solo con el panel abierto, de GitHub y si el repo tiene sitio

@@ -2068,10 +2068,12 @@ if (seccion('Escritorio (1280×800)'))
         graphs: [...box.querySelectorAll('.cm-graph svg')].map((s) => s.querySelectorAll('.cm-node').length > 1 && s.querySelectorAll('.cm-edge.added').length > 0),
         breaks: box.querySelectorAll('.cm-break').length,
         text: box.textContent,
+        says: box.querySelector('#changemap-live').textContent.replace(/[\u2068\u2069]/g, ''),
+        loud: !!box.querySelector('#changemap-body').closest('[aria-live]'), // iteración 519: el mapa entero no se anuncia, solo su resumen
         over: box.scrollWidth - box.clientWidth,
       };
     });
-    if (r.areas !== 'modules api db ci deps' || r.graphs.length !== 2 || r.graphs.includes(false) || !r.breaks || r.over > 1 || /undefined|NaN|map\.\w/.test(r.text)) throw new Error('mapa del cambio roto: ' + JSON.stringify(r));
+    if (r.areas !== 'modules api db ci deps' || r.graphs.length !== 2 || r.graphs.includes(false) || !r.breaks || r.over > 1 || r.loud || !/^Frente a .+\. Archivos leídos: \d+ de \d+\. .*Módulos y sus imports, .*, Dependencias$/.test(r.says) || /undefined|NaN|map\.\w/.test(r.text)) throw new Error('mapa del cambio roto: ' + JSON.stringify(r));
     await page.keyboard.press('Escape');
     await page.waitForSelector('#changemap:not([open])', { state: 'attached', timeout: T(3000) });
     const focus = await page.evaluate(() => document.activeElement?.className);
@@ -8790,7 +8792,10 @@ if (seccion('Vista de un PR desde la URL (?pr=N)'))
       title: document.querySelector('#prview-title').textContent,
       body: document.querySelector('#prview-body').textContent,
       n: document.querySelectorAll('#prview-body .pv-list li').length,
+      says: document.querySelector('#prview-live').textContent,
+      loud: !!document.querySelector('#prview-body').closest('[aria-live]'),
     }));
+    if (r.loud || r.says !== `Pull request n.º 36. Últimos comentarios: ${r.n}`) throw new Error(`la vista del PR anuncia «${r.says}»${r.loud ? ' y todo su contenido' : ''}`); // iteración 519
     if (!r.title.includes('36') || !r.n || /undefined|NaN|prview\./.test(r.title + r.body)) throw new Error('vista del PR rota: ' + JSON.stringify(r));
     await page.keyboard.press('Escape');
     await page.waitForSelector('#prview:not([open])', { state: 'attached', timeout: T(3000) });
@@ -9951,7 +9956,8 @@ if (seccion('Hitos de GitHub en la salud'))
     const primera = await page.$$eval('#hl-replies h3, #hl-replies .hl-line', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 322
     if (!/^Primera respuesta a un issue \| La mitad tuvo respuesta en 1 d o menos \| Abiertos por gente de afuera desde el \d+ \S+ \d{4}: 7 · sin respuesta: 2$/.test(primera)) throw new Error(`la primera respuesta a un issue (ítem 322), en la demo: «${primera}»`);
     // los issues con sub-issues (ítem 314): cuántos lleva cerrados, y su lista al abrir la fila, con el foco en ella
-    const padre = await page.$eval('#hl-parents [data-subs]', (b) => [b.innerText.replace(/\s+/g, ' ').trim(), b.getAttribute('aria-expanded'), document.querySelectorAll('#hl-parents .hl-subs').length]);
+    // en una sola lectura: la demo rehace el panel sola, y el texto de un botón que ya no está sale sin el espacio entre sus partes
+    const padre = await page.evaluate(() => { const b = document.querySelector('#hl-parents [data-subs]'); return [b.innerText.replace(/\s+/g, ' ').trim(), b.getAttribute('aria-expanded'), document.querySelectorAll('#hl-parents .hl-subs').length]; });
     await page.click('#hl-parents [data-subs]');
     const hijos = await page.evaluate(() => [document.activeElement?.dataset.subs, document.activeElement?.getAttribute('aria-expanded'), ...[...document.querySelectorAll('#hl-parents .hl-subs .hl-row')].map((e) => e.innerText.replace(/\s+/g, ' ').trim())]);
     if (!/^Offline mode #921 · 3 de 4 cerrados \(75 %\)$/.test(padre[0]) || padre[1] !== 'false' || padre[2] || hijos.length !== 6 || hijos[0] !== '921' || hijos[1] !== 'true' || hijos[2] !== 'Sync when the network is back #922' || hijos[3] !== 'Cache the last graph #923 · cerrado') throw new Error(`los sub-issues (ítem 314) de la demo: ${JSON.stringify([padre, hijos])}`);
@@ -10020,6 +10026,9 @@ if (seccion('Hitos de GitHub en la salud'))
     if (partes.length !== 4 || !partes[0][0].startsWith('<img') || !partes[0][2] || partes[1][1] !== 'https://github.com/o/b/issues/7' || partes[2][0] !== 'Parte <b>lista</b>' || partes[2][1] !== 'https://github.com/o/m/issues/44' || partes[3][1] !== 'https://github.com/o/m/issues/42') throw new Error(`los sub-issues de un repo de GitHub (ítem 314): ${JSON.stringify(partes)}`);
     // abrir esa fila rehízo el panel entero: lo que dijo el botón del calendario sigue ahí, y también lo que diga un resumen
     if (!/^Hitos guardados/.test(await page.textContent('#hl-milestones-out'))) throw new Error('al rehacerse el panel se perdió qué archivo se guardó');
+    // iteración 519: «Copiar Markdown» y «Guardar .md» se repiten en varias secciones; quien no ve la pantalla oye de cuál es cada uno
+    const nombres = await page.$$eval('#hl-digest .btn, #hl-notes .btn, #hl-standup .btn, #hl-digest-org .btn', (els) => els.map((e) => (e.getAttribute('aria-labelledby') || '').split(' ').map((i) => document.getElementById(i)?.textContent).join(' ')));
+    if (nombres.length < 7 || new Set(nombres).size !== nombres.length || nombres.some((n) => /undefined/.test(n))) throw new Error(`los botones de los resúmenes se llaman igual: ${nombres.join(' | ')}`);
     await page.click('#notes-copy'); // sin portapapeles, como quedó arriba: no se calla
     await page.waitForFunction(() => /^No se pudo copiar/.test(document.querySelector('#notes-out').textContent), null, { timeout: T(3000) });
     const [md] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#notes-save')]);
@@ -10581,6 +10590,7 @@ if (seccion('Tablero de un GitHub Project'))
     await loaded(page);
     const hint = await page.waitForSelector('#project[open] #pj-notoken', { timeout: T(15000) });
     if (!/read:project/.test(await hint.textContent())) throw new Error(`sin token dice ${await hint.textContent()}`);
+    if (!/read:project/.test(await page.textContent('#project-live')) || (await page.$('[aria-live] #project-body, #project-body[aria-live]'))) throw new Error('el tablero no anuncia qué pasó, o anuncia todo su contenido'); // iteración 519
     if (asked.length) throw new Error(`sin token se consultó el project: ${JSON.stringify(asked)}`);
     await page.keyboard.press('Escape');
   });

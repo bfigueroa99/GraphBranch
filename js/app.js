@@ -3203,8 +3203,8 @@
       scorecardHtml(h.scorecard, data.repo?.host) +
       `<section class="hl-sec" id="hl-clash"><h3>${U.esc(t('health.clash'))}</h3><p class="hl-none">${U.esc(t('health.clashHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-clash-go">${U.esc(t('health.clashGo'))}</button><div id="hl-clash-out" role="status" aria-live="polite"></div></section>` +
       `<section class="hl-sec" id="hl-cmp"><h3>${U.esc(t('cmp.title'))}</h3><p class="hl-none">${U.esc(t('cmp.help'))}</p><div class="sr-row"><select id="cmp-a" aria-label="${U.esc(t('cmp.a'))}"></select><select id="cmp-b" aria-label="${U.esc(t('cmp.b'))}"></select></div><button type="button" class="btn btn-ghost" id="cmp-go">${U.esc(t('cmp.go'))}</button><div id="cmp-out" role="status" aria-live="polite"></div></section>` +
-      `<section class="hl-sec" id="hl-digest"><h3>${U.esc(digestTitle())}</h3><p class="hl-none">${U.esc(t(digestDays === 7 ? 'digest.help' : 'digest.helpAny'))}</p><div class="sr-row"><select id="digest-days" aria-label="${U.esc(t('digest.span'))}">${DIGEST_SPANS.map((n) => `<option value="${n}"${n === digestDays ? ' selected' : ''}>${U.esc(i18n.fmtDays(n))}</option>`).join('')}</select></div><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(digestTitle())}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
-      `<section class="hl-sec" id="hl-notes"><h3>${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
+      `<section class="hl-sec" id="hl-digest"><h3 id="digest-h">${U.esc(digestTitle())}</h3><p class="hl-none">${U.esc(t(digestDays === 7 ? 'digest.help' : 'digest.helpAny'))}</p><div class="sr-row"><select id="digest-days" aria-label="${U.esc(t('digest.span'))}">${DIGEST_SPANS.map((n) => `<option value="${n}"${n === digestDays ? ' selected' : ''}>${U.esc(i18n.fmtDays(n))}</option>`).join('')}</select></div><pre class="hl-digest" id="digest-md" tabindex="0" aria-label="${U.esc(digestTitle())}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-copy" aria-labelledby="digest-copy digest-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-save" aria-labelledby="digest-save digest-h">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-png" aria-labelledby="digest-png digest-h">${U.esc(t('digest.png'))}</button></div><div id="digest-out" role="status" aria-live="polite"></div></section>` +
+      `<section class="hl-sec" id="hl-notes"><h3 id="notes-h">${U.esc(t('notes.title'))}</h3><p class="hl-none">${U.esc(t('notes.help'))}</p><pre class="hl-digest" id="notes-md" tabindex="0" aria-label="${U.esc(t('notes.title'))}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="notes-copy" aria-labelledby="notes-copy notes-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="notes-save" aria-labelledby="notes-save notes-h">${U.esc(t('digest.save'))}</button></div><div id="notes-out" role="status" aria-live="polite"></div></section>` +
       standupHtml() +
       orgDigestHtml() +
       `<div class="hl-stats">${stat(t('health.merges7'), h.pace.merges7)}${stat(t('health.merges30'), h.pace.merges30)}${stat(t('health.releases30'), h.pace.releases30)}</div>`;
@@ -3521,7 +3521,7 @@
     const o = orgTabs();
     if (!o) return '';
     const title = t('digest.org', { owner: o.owner });
-    return `<section class="hl-sec" id="hl-digest-org"><h3>${U.esc(title)}</h3><p class="hl-none">${U.esc(t('digest.help'))}</p><pre class="hl-digest" id="digest-org-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-org-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-org-save">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-org-png">${U.esc(t('digest.png'))}</button></div><div id="digest-org-out" role="status" aria-live="polite"></div></section>`;
+    return `<section class="hl-sec" id="hl-digest-org"><h3 id="digest-org-h">${U.esc(title)}</h3><p class="hl-none">${U.esc(t('digest.help'))}</p><pre class="hl-digest" id="digest-org-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="digest-org-copy" aria-labelledby="digest-org-copy digest-org-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="digest-org-save" aria-labelledby="digest-org-save digest-org-h">${U.esc(t('digest.save'))}</button><button type="button" class="btn btn-ghost" id="digest-org-png" aria-labelledby="digest-org-png digest-org-h">${U.esc(t('digest.png'))}</button></div><div id="digest-org-out" role="status" aria-live="polite"></div></section>`;
   }
 
   /** Copiar y guardar un resumen como Markdown o como imagen: `id` es el prefijo de sus elementos y
@@ -3596,7 +3596,7 @@
     const title = t('standup.title');
     const opt = (v, text, on) => `<option value="${v}"${on ? ' selected' : ''}>${U.esc(text)}</option>`;
     const pick = canStandupAll() ? `<div class="sr-row"><select id="standup-repos" aria-label="${U.esc(t('standup.repos'))}">${opt('one', nameOf(active), !standupAll)}${opt('all', t('all.prs.allRepos'), standupAll)}</select></div>` : '';
-    return `<section class="hl-sec" id="hl-standup"><h3>${U.esc(title)}</h3><p class="hl-none">${U.esc(t('standup.help'))}</p>${pick}<pre class="hl-digest" id="standup-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="standup-copy">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="standup-save">${U.esc(t('digest.save'))}</button></div><div id="standup-out" role="status" aria-live="polite"></div></section>`;
+    return `<section class="hl-sec" id="hl-standup"><h3 id="standup-h">${U.esc(title)}</h3><p class="hl-none">${U.esc(t('standup.help'))}</p>${pick}<pre class="hl-digest" id="standup-md" tabindex="0" aria-label="${U.esc(title)}"></pre><div class="sr-row"><button type="button" class="btn btn-ghost" id="standup-copy" aria-labelledby="standup-copy standup-h">${U.esc(t('digest.copy'))}</button><button type="button" class="btn btn-ghost" id="standup-save" aria-labelledby="standup-save standup-h">${U.esc(t('digest.save'))}</button></div><div id="standup-out" role="status" aria-live="polite"></div></section>`;
   }
   function setupStandup(data, acts) {
     const all = standupAll && canStandupAll();
@@ -5085,21 +5085,32 @@
     if (!n || !src.prDetail) return;
     el.prviewTitle.textContent = t('prview.title', { n });
     el.prviewBody.textContent = t('prview.busy');
+    sayIn('prview', '');
     if (typeof el.prview.showModal === 'function') el.prview.showModal();
     else el.prview.setAttribute('open', '');
     el.prviewBody.focus();
+    sayIn('prview', t('prview.busy'));
     try {
       const d = await src.prDetail(n);
       if (src !== source || !el.prview.open) return;
       el.prviewBody.innerHTML = GB.graphShared.prBodyHTML(d || {});
+      sayIn('prview', `${t('prview.title', { n })}. ${d?.comments?.length ? `${t('prview.comments')}: ${U.fmtNum(d.comments.length)}` : t('prview.noComments')}`);
     } catch {
       el.prviewBody.textContent = t('prview.fail');
+      sayIn('prview', t('prview.fail'));
     }
   }
   $('#prview-close').addEventListener('click', () => {
     if (typeof el.prview.close === 'function') el.prview.close();
     else el.prview.removeAttribute('open');
   });
+
+  /** Lo que un lector de pantalla oye de un diálogo que se llena solo (`#<id>-live`): cómo va y un resumen. El contenido no es una región
+      viva: se leería entero, de corrido y sin poder pararlo. El mismo texto no se dice dos veces. */
+  function sayIn(id, text) {
+    const live = $(`#${id}-live`);
+    if (live.textContent !== text) live.textContent = text;
+  }
 
   /* ---------- el mapa del cambio de una rama (ver changemap.js) ---------- */
 
@@ -5120,6 +5131,7 @@
     el.changemapBody.textContent = t('map.busy');
     if (!el.changemap.open) el.changemap.showModal();
     el.changemapBody.focus();
+    sayIn('changemap', t('map.busy'));
     const max = src.diffCheap?.() ? 40 : 10;
     const { branches } = src.data;
     const key = [active.key, branches.get(base)?.sha || base, branches.get(name).sha, max].join(' ');
@@ -5131,9 +5143,13 @@
         if (!map.partial && branches.has(base)) maps.set(key, map);
         if (maps.size > MAPS) maps.delete(maps.keys().next().value);
       }
-      if (now()) el.changemapBody.innerHTML = GB.changemap.html(map, { base, text: t, esc: U.esc, num: U.fmtNum });
+      if (!now()) return;
+      el.changemapBody.innerHTML = GB.changemap.html(map, { base, text: t, esc: U.esc, num: U.fmtNum });
+      sayIn('changemap', [t('map.scope', { base, read: U.fmtNum(map.read), total: U.fmtNum(map.total) }), map.partial ? t('map.partial') : '', map.sections.length ? i18n.fmtList(map.sections.map((s) => t('map.' + s.area))) : t('map.none')].filter(Boolean).join(' '));
     } catch {
-      if (now()) el.changemapBody.textContent = t('map.fail');
+      if (!now()) return;
+      el.changemapBody.textContent = t('map.fail');
+      sayIn('changemap', t('map.fail'));
     }
   }
   $('#changemap-close').addEventListener('click', () => el.changemap.close());
@@ -5201,6 +5217,8 @@
         (d.columns.length ? `<div class="pj-cols">${cols}</div>` : pjNote('empty', 'project.emptyBoard'));
     }
     el.projectBody.innerHTML = html;
+    const ready = d?.state === 'ok' && d.key === key;
+    sayIn('project', ready ? `${d.title || key}: ${U.fmtNum(d.total)}${d.more ? '+' : ''}` : el.projectBody.textContent);
     el.projectBody.querySelectorAll('.pj-go').forEach((b) =>
       b.addEventListener('click', () => {
         const it = d.columns[Number(b.dataset.col)]?.items[Number(b.dataset.go)];
@@ -5219,7 +5237,7 @@
     if (asked?.syncProject)
       asked.syncProject(wantProject.owner, wantProject.number).then(
         (ran) => ran && source === asked && el.project.open && renderProject(),
-        () => source === asked && el.project.open && !source.data.project && (el.projectBody.innerHTML = pjNote('error', 'project.error')), // la cuota o un corte: lo dice en vez de quedar «cargando»
+        () => source === asked && el.project.open && !source.data.project && ((el.projectBody.innerHTML = pjNote('error', 'project.error')), sayIn('project', t('project.error'))), // la cuota o un corte: lo dice en vez de quedar «cargando»
       );
     if (!el.project.open) {
       if (typeof el.project.showModal === 'function') el.project.showModal();

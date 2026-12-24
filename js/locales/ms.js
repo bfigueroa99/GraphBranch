@@ -1347,6 +1347,8 @@ GB.i18n.define('ms', {
   'clone.title': 'Klon atau buka dalam aplikasi lain',
   'clone.url': 'Alamat (HTTPS)',
   'clone.cmd': 'Perintah',
+  'clone.partial': 'Arahan lebih pantas',
+  'clone.partialHelp': 'Saiz repositori ialah {size}. Arahan ini mengambil seluruh sejarah dan memuat turun versi lama fail hanya apabila diperlukan.',
   'clone.copy': 'Salin',
   'clone.copyFail': 'Tidak dapat menyalin: teks telah dipilih supaya anda boleh menyalinnya sendiri.',
   'clone.open': 'Buka klon dalam',

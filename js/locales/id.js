@@ -1347,6 +1347,8 @@ GB.i18n.define('id', {
   'clone.title': 'Klona atau buka di aplikasi lain',
   'clone.url': 'Alamat (HTTPS)',
   'clone.cmd': 'Perintah',
+  'clone.partial': 'Perintah lebih cepat',
+  'clone.partialHelp': 'Ukuran repositori {size}. Perintah ini mengambil seluruh riwayat dan mengunduh versi lama berkas hanya saat diperlukan.',
   'clone.copy': 'Salin',
   'clone.copyFail': 'Gagal menyalin: teks sudah dipilih agar dapat disalin secara manual.',
   'clone.open': 'Buka klona di',

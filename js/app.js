@@ -5270,6 +5270,12 @@
     if (!url) return;
     $('#cl-url').value = url;
     $('#cl-cmd').value = GB.clone.command(url);
+    // un repo que pesa mucho: el clon que baja cada archivo cuando hace falta (ítem 337)
+    const kb = source.data.repo.sizeKB;
+    const partial = GB.clone.partial(url, kb);
+    $('#cl-part').hidden = !partial;
+    $('#cl-partial').value = partial;
+    $('#cl-partial-help').textContent = partial ? t('clone.partialHelp', { size: i18n.fmtUnit(...GB.allspace.sizeParts(kb)) }) : '';
     // en el marco de un anfitrión, un enlace a otro programa no puede salir: quedan la dirección y el comando
     cl.apps.hidden = !!HOST;
     $('#cl-links').replaceChildren(

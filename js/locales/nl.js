@@ -1348,6 +1348,8 @@ GB.i18n.define('nl', {
   'clone.title': 'Klonen of openen in een andere app',
   'clone.url': 'Adres (HTTPS)',
   'clone.cmd': 'Opdracht',
+  'clone.partial': 'Sneller commando',
+  'clone.partialHelp': 'De repository is {size}. Dit commando haalt de hele geschiedenis op en downloadt oude bestandsversies pas als ze nodig zijn.',
   'clone.copy': 'Kopiëren',
   'clone.copyFail': 'Kopiëren is niet gelukt: de tekst is geselecteerd zodat je hem zelf kunt kopiëren.',
   'clone.open': 'De kloon openen in',

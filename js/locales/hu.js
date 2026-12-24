@@ -1347,6 +1347,8 @@ GB.i18n.define('hu', {
   'clone.title': 'Klónozás vagy megnyitás másik alkalmazásban',
   'clone.url': 'Cím (HTTPS)',
   'clone.cmd': 'Parancs',
+  'clone.partial': 'Gyorsabb parancs',
+  'clone.partialHelp': 'A tároló mérete {size}. Ez a parancs a teljes előzményt lehozza, a fájlok régi verzióit pedig csak akkor, amikor kellenek.',
   'clone.copy': 'Másolás',
   'clone.copyFail': 'Nem sikerült a másolás: a szöveg ki van jelölve, hogy kézzel másolhasd.',
   'clone.open': 'A klón megnyitása ebben',

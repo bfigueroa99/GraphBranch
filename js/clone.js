@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git worktree` que la abre en otra carpeta, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
+   `git clone` (parcial, si el repo pesa mucho), los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git worktree` que la abre en otra carpeta, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -30,6 +30,10 @@
   }
 
   const command = (url) => (SAFE_URL.test(url) ? `git clone ${url}` : '');
+  /** El clon parcial de un repo de más de PARTIAL_KB (ítem 337), o '' si pesa menos o no se sabe: trae todos los commits y baja el contenido de
+      cada archivo cuando hace falta. Un servidor que no lo admite clona completo y git lo avisa. */
+  const PARTIAL_KB = 500 * 1024;
+  const partial = (url, sizeKB) => (sizeKB > PARTIAL_KB && command(url) ? `git clone --filter=blob:none ${url}` : '');
 
   /** Los programas que abren un clon desde un enlace. Los esquemas de Tower y de Sourcetree son los de la documentación de
       GitLab («Custom Git clients in the Code dropdown list»); el de VS Code, el de su extensión de Git. */
@@ -108,5 +112,5 @@
     return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr };
+  GB.clone = { urlOf, command, partial, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

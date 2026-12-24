@@ -2738,7 +2738,7 @@ function fakeGitHub() {
     const r = repos.get(m[1]);
     const [owner, name] = m[1].split('/');
     const rest = m[2] || '';
-    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, has_pages: m[1] === 'o/m', description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos
+    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, has_pages: m[1] === 'o/m', ...(m[1] === 'o/f' && { size: 2 * 1024 * 1024 }), description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos
     if (rest === '/branches') return { body: [...r.branches].map(([b, s]) => ({ name: b, commit: { sha: s }, protected: false })) };
     if (rest === '/pulls' && m[1] === 'o/b') {
       const pr = (number, title, draft, extra = {}) => ({ number, title, html_url: `https://github.com/o/b/pull/${number}`, state: 'open', draft, head: { ref: 'main', repo: { full_name: 'o/b' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date(Date.now() - number * 60000).toISOString(), ...extra });
@@ -7029,6 +7029,9 @@ if (seccion('Fijar una rama con el teclado'))
     if (d.copiado.join(' | ') !== 'https://github.com/o/f.git | git clone https://github.com/o/f.git') throw new Error('copió ' + d.copiado.join(' | '));
     if (d.hrefs.length !== 3 || d.hrefs.some((h) => !h.endsWith('https%3A%2F%2Fgithub.com%2Fo%2Ff.git'))) throw new Error('los enlaces: ' + d.hrefs.join(' '));
     if (d.sobra > 0) throw new Error(`el diálogo se desborda ${d.sobra} px`);
+    // ítem 337: pesa 2 GB, así que ofrece también el clon que baja cada archivo cuando hace falta
+    const parcial = await page.evaluate(() => [document.querySelector('#cl-part').offsetHeight > 0, document.querySelector('#cl-partial').value, document.querySelector('#cl-partial-help').textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')]);
+    if (!parcial[0] || parcial[1] !== 'git clone --filter=blob:none https://github.com/o/f.git' || !parcial[2].startsWith('El repo pesa 2 GB.')) throw new Error('el clon parcial: ' + JSON.stringify(parcial));
     await page.evaluate(() => (window.__niega = true)); // sin permiso del portapapeles, el campo queda seleccionado
     await page.click('#cl-cmd-copy');
     await page.waitForFunction(() => { const i = document.activeElement; return i?.id === 'cl-cmd' && i.selectionEnd - i.selectionStart === i.value.length && document.querySelector('#cl-out').textContent === GB.i18n.t('clone.copyFail'); }, null, { timeout: T(3000) });

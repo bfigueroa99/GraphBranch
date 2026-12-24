@@ -1347,6 +1347,8 @@ GB.i18n.define('nb', {
   'clone.title': 'Klon eller åpne i en annen app',
   'clone.url': 'Adresse (HTTPS)',
   'clone.cmd': 'Kommando',
+  'clone.partial': 'Raskere kommando',
+  'clone.partialHelp': 'Repositoriet er på {size}. Kommandoen henter hele historikken og laster ned gamle filversjoner først når de trengs.',
   'clone.copy': 'Kopier',
   'clone.copyFail': 'Kunne ikke kopiere: teksten er markert så du kan kopiere den selv.',
   'clone.open': 'Åpne klonen i',

@@ -1347,6 +1347,8 @@ GB.i18n.define('zh-Hant', {
   'clone.title': '複製 (clone) 儲存庫或在其他應用程式中開啟',
   'clone.url': '網址 (HTTPS)',
   'clone.cmd': '指令',
+  'clone.partial': '更快的指令',
+  'clone.partialHelp': '儲存庫大小為 {size}。此指令會取得完整歷史，檔案的舊版本只在需要時才下載。',
   'clone.copy': '拷貝',
   'clone.copyFail': '無法拷貝：文字已選取，可手動拷貝。',
   'clone.open': '在以下應用程式中開啟',

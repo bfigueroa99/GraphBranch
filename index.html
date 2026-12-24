@@ -875,6 +875,14 @@
         <button type="button" class="btn cl-copy" id="cl-cmd-copy" data-copy="cl-cmd" aria-labelledby="cl-cmd-copy cl-cmd-label" data-i18n="clone.copy">Copy</button>
       </div>
     </div>
+    <div class="field" id="cl-part" hidden>
+      <label for="cl-partial" id="cl-partial-label" data-i18n="clone.partial">Faster command</label>
+      <div class="field-row">
+        <input id="cl-partial" type="text" readonly dir="ltr" spellcheck="false" aria-describedby="cl-partial-help">
+        <button type="button" class="btn cl-copy" id="cl-partial-copy" data-copy="cl-partial" aria-labelledby="cl-partial-copy cl-partial-label" data-i18n="clone.copy">Copy</button>
+      </div>
+      <p class="help" id="cl-partial-help"></p>
+    </div>
     <div class="field" id="cl-apps" role="group" aria-labelledby="cl-apps-label">
       <span class="cl-label" id="cl-apps-label" data-i18n="clone.open">Open the clone in</span>
       <div class="field-row cl-links" id="cl-links"></div>

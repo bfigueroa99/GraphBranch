@@ -1348,6 +1348,8 @@ GB.i18n.define('fil', {
   'clone.title': 'I-clone o buksan sa ibang app',
   'clone.url': 'Address (HTTPS)',
   'clone.cmd': 'Command',
+  'clone.partial': 'Mas mabilis na command',
+  'clone.partialHelp': '{size} ang repository. Kinukuha ng command na ito ang buong kasaysayan at dina-download lang ang mga lumang bersyon ng file kapag kailangan.',
   'clone.copy': 'Kopyahin',
   'clone.copyFail': 'Hindi nakopya: napili ang teksto para makopya mo nang mano-mano.',
   'clone.open': 'Buksan ang clone sa',

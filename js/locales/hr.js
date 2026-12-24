@@ -1355,6 +1355,8 @@ GB.i18n.define('hr', {
   'clone.title': 'Kloniraj ili otvori u drugoj aplikaciji',
   'clone.url': 'Adresa (HTTPS)',
   'clone.cmd': 'Naredba',
+  'clone.partial': 'Brža naredba',
+  'clone.partialHelp': 'Repozitorij ima {size}. Ova naredba dohvaća cijelu povijest, a stare verzije datoteka preuzima tek kad zatrebaju.',
   'clone.copy': 'Kopiraj',
   'clone.copyFail': 'Kopiranje nije uspjelo: tekst je označen da ga kopiraš ručno.',
   'clone.open': 'Otvori klon u',

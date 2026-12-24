@@ -1347,6 +1347,8 @@ GB.i18n.define('zh-Hans', {
   'clone.title': '克隆或在其他应用中打开',
   'clone.url': '地址 (HTTPS)',
   'clone.cmd': '命令',
+  'clone.partial': '更快的命令',
+  'clone.partialHelp': '仓库大小为 {size}。此命令获取完整历史，文件的旧版本只在需要时才下载。',
   'clone.copy': '复制',
   'clone.copyFail': '无法复制：文字已选中，可手动复制。',
   'clone.open': '在以下应用中打开克隆',

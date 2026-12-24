@@ -34,7 +34,7 @@ for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHu
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
+const { urlOf, command, partial, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -91,6 +91,13 @@ test('nada que una terminal pueda interpretar se ofrece para copiar', () => {
   }
   for (const b of ['$(id)', 'a$(id)', 'a`id`', 'a;id', 'a&id', 'a|id', "a'b", 'a"b', '-f', '--orphan', 'a>b', 'a b', 'a\nid', 'a%PATH%', '!x', '@', 'a#b', '', null]) assert.equal(switchTo(b), '', String(b));
   for (const b of ['main', 'feat/x-1', 'dependabot/npm_and_yarn/a-1.2.3', 'año/ñandú', '修正/甲', 'feat/@scope/x']) assert.equal(switchTo(b), `git fetch origin && git switch ${b}`);
+});
+
+test('el clon parcial de un repo enorme (ítem 337): solo si pesa más de 500 MB, y con una dirección segura', () => {
+  const url = 'https://github.com/o/r.git';
+  assert.equal(partial(url, 500 * 1024 + 1), 'git clone --filter=blob:none https://github.com/o/r.git');
+  for (const kb of [500 * 1024, 0, null, undefined, NaN]) assert.equal(partial(url, kb), '', String(kb));
+  assert.equal(partial('https://x/$(id)', 9e9), '');
 });
 
 test('abrir una rama en otra carpeta (ítem 334): una carpeta con nombre seguro en cualquier sistema', () => {

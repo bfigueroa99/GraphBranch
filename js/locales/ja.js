@@ -1347,6 +1347,8 @@ GB.i18n.define('ja', {
   'clone.title': 'クローンする、または別のアプリで開く',
   'clone.url': 'アドレス (HTTPS)',
   'clone.cmd': 'コマンド',
+  'clone.partial': 'より速いコマンド',
+  'clone.partialHelp': 'リポジトリのサイズは {size} です。このコマンドは履歴をすべて取得し、ファイルの古い版は必要になったときだけダウンロードします。',
   'clone.copy': 'コピー',
   'clone.copyFail': 'コピーできませんでした。手動でコピーできるようテキストを選択しています。',
   'clone.open': 'クローンを開くアプリ',

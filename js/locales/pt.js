@@ -1348,6 +1348,8 @@ GB.i18n.define('pt', {
   'clone.title': 'Clonar ou abrir em outro aplicativo',
   'clone.url': 'Endereço (HTTPS)',
   'clone.cmd': 'Comando',
+  'clone.partial': 'Comando mais rápido',
+  'clone.partialHelp': 'O repositório tem {size}. Este comando traz todo o histórico e baixa as versões antigas dos arquivos só quando fazem falta.',
   'clone.copy': 'Copiar',
   'clone.copyFail': 'Não foi possível copiar: o texto ficou selecionado para copiar à mão.',
   'clone.open': 'Abrir o clone em',

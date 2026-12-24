@@ -1355,6 +1355,8 @@ GB.i18n.define('ro', {
   'clone.title': 'Clonează sau deschide în altă aplicație',
   'clone.url': 'Adresă (HTTPS)',
   'clone.cmd': 'Comandă',
+  'clone.partial': 'Comandă mai rapidă',
+  'clone.partialHelp': 'Depozitul are {size}. Această comandă aduce tot istoricul și descarcă versiunile vechi ale fișierelor doar când e nevoie de ele.',
   'clone.copy': 'Copiază',
   'clone.copyFail': 'Nu s-a putut copia: textul este selectat ca să îl copiezi manual.',
   'clone.open': 'Deschide clona în',

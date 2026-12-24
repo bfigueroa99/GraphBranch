@@ -2045,6 +2045,27 @@ if (seccion('Escritorio (1280×800)'))
     await page.keyboard.press('Escape');
   }));
 
+  await step(page, 'a quién pedirle la revisión (ítem 369): la ficha de una rama con PR lo dice al pedirlo, y pulsar otra vez lo esconde', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    await quieta(page, async () => {
+      const b = await openBranchTip(page, '.tip-whom');
+      const box = '#graph .tip .tip-cibox[data-ask="whom"]';
+      await b.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForSelector(`${box} li`, { timeout: T(3000) });
+      const r = await page.evaluate((box) => ({
+        rows: [...document.querySelectorAll(`${box} li`)].map((li) => li.textContent.replace(/[\u2068\u2069]/g, '')),
+        author: [...document.querySelectorAll('#graph .tip .tip-pr, #graph .tip .tip-extra')].map((x) => x.textContent).join(' '),
+        focus: document.activeElement?.dataset.ask,
+      }), box);
+      if (r.rows.length !== 3 || !/^\S+ archivos: 4 de 5 · commits: 17 · (hace|ahora)/.test(r.rows[0]) || r.focus !== 'whom') throw new Error(`a quién pedirle la revisión: ${JSON.stringify(r)}`);
+      await page.keyboard.press('Enter');
+      await page.waitForSelector(`${box}[hidden]`, { state: 'attached', timeout: T(2000) });
+    });
+    await page.keyboard.press('Escape');
+  });
+
   await step(page, 'mapa del cambio: la ficha de una rama abre el mapa con sus secciones y su grafo, y Esc devuelve el foco', async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');

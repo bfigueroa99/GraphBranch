@@ -755,7 +755,7 @@
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
       });
-      GB.graphShared.wireCiButton(this.tip, (name) => this.opts.onCiWhy?.(name), () => {
+      GB.graphShared.wireAskButtons(this.tip, (key, name) => this.opts.onAsk?.(key, name), () => {
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
       });

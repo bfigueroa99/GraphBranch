@@ -4363,3 +4363,51 @@ test('github-parse.js da todo lo que github.js toma de él, sin red ni estado', 
   assert.deepEqual(Object.keys(GB.githubParse).filter((n) => !taken.includes(n)), [], 'sobra en github-parse.js');
   assert.doesNotMatch(readFileSync(new URL('../js/sources/github-parse.js', import.meta.url), 'utf8'), /fetch\(|this\./);
 });
+
+test('a quién pedirle la revisión (ítem 369): quienes más tocaron sus archivos, sin quien abrió el PR, los bots ni lo que escribe una herramienta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('feat', 'b1');
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.givesReviewers('feat'), false, 'sin PR no se ofrece');
+  src.data.pulls.set(4, { number: 4, head: 'feat', base: 'main', sameRepo: true, user: { login: 'Ana' } });
+  src.data.pulls.set(5, { number: 5, head: 'main', base: 'x', sameRepo: false, user: { login: 'otra' } });
+  assert.deepEqual([src.givesReviewers('feat'), src.givesReviewers('main')], [true, false], 'el PR de un fork con el mismo nombre no es de la rama');
+  const file = (filename, changes, extra = {}) => ({ filename, changes, status: 'modified', ...extra });
+  let files = [file('package-lock.json', 900), file('poco.js', 1), file('a.js', 50), file('nuevo.js', 80, { status: 'added' }), file('b.js', 40, { status: 'renamed', previous_filename: 'viejo b.js' }), file('c.js', 30), file('d.js', 20), file('e.js', 10)];
+  const by = (login, day, extra = {}) => ({ author: login ? { login, html_url: `https://github.com/${login}`, ...extra } : null, commit: { author: { name: login || 'Sin Cuenta', date: `2026-12-${day}T00:00:00Z` } } });
+  const logs = { 'a.js': [by('ana', '09'), by('beto', '01'), by('beto', '03'), by('caro', '02')], 'viejo b.js': [by('caro', '05'), by('x[bot]', '05'), by('robot', '05', { type: 'Bot' }), by('dependabot', '05')], 'c.js': [by('', '01')], 'd.js': [], 'e.js': null };
+  const asked = [];
+  gh.override = (path) => {
+    if (path.includes('/compare/')) return asked.push('compare'), { body: { files } };
+    const m = /\/commits\?.*[?&]path=([^&]*)/.exec(path);
+    if (!m) return null;
+    asked.push(decodeURIComponent(m[1]));
+    return logs[asked.at(-1)] === null ? { status: 404, body: { message: 'Not Found' } } : { body: logs[asked.at(-1)] };
+  };
+  const got = plain(await src.reviewersFor('feat'));
+  assert.deepEqual(asked, ['compare', 'a.js', 'viejo b.js', 'c.js', 'd.js', 'e.js'], 'los cinco que más cambian, uno renombrado con su nombre de antes');
+  assert.deepEqual(got, {
+    files: 5,
+    people: [
+      { name: 'caro', url: 'https://github.com/caro', files: 2, commits: 2, last: Date.parse('2026-12-05T00:00:00Z') },
+      { name: 'beto', url: 'https://github.com/beto', files: 1, commits: 2, last: Date.parse('2026-12-03T00:00:00Z') },
+      { name: 'Sin Cuenta', url: '', files: 1, commits: 1, last: Date.parse('2026-12-01T00:00:00Z') },
+    ],
+  });
+  asked.length = 0;
+  await src.reviewersFor('feat');
+  assert.deepEqual(asked, [], 'mientras el PR no se mueva no vuelve a preguntar');
+  src.data.pulls.get(4).base = 'rel';
+  logs['c.js'] = [{ ...by('', '01'), commit: { author: { name: 'Ana Pérez', date: '2026-12-01T00:00:00Z' } } }];
+  logs['a.js'][0].commit.author.name = 'Ana Pérez';
+  assert.deepEqual([plain(await src.reviewersFor('feat')).people.map((p) => p.name), asked.length], [['caro', 'beto'], 6], 'si cambia de base, pregunta otra vez; y sus commits sin cuenta tampoco cuentan');
+  src.data.pulls.get(4).base = 'main';
+  asked.length = 0;
+  src.data.branches.get('feat').sha = 'b2';
+  files = [file('nuevo.js', 80, { status: 'added' })];
+  assert.deepEqual([plain(await src.reviewersFor('feat')), asked], [{ files: 0, people: [] }, ['compare']]);
+  src.host = 'gitlab';
+  assert.deepEqual([src.givesReviewers('feat'), await src.reviewersFor('feat')], [false, null]);
+});

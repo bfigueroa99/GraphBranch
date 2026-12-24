@@ -165,6 +165,9 @@
   /* Por qué falló el CI de una rama (ítem 367): las conclusiones que cuentan como rojo, cuántos check-runs en rojo se
      abren y cuántas anotaciones dice la ficha. */
   const CI_BAD = ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'];
+  const WHOM_FILES = 5; // archivos cuya historia se lee para decir a quién pedirle la revisión
+  /** Lo que escribe una herramienta: quien lo tocó no lo conoce por eso. */
+  const TOOL_MADE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|[^/]*[.-]lock(?:b|\.yaml|file)?|go\.sum)$|\.min\.\w+$|(?:^|\/)(?:dist|vendor|node_modules)\//i;
   const CI_WHY_RUNS = 3;
   const CI_WHY_NOTES = 5;
   const CI_LEVELS = { failure: 0, warning: 1, notice: 2 };
@@ -1749,6 +1752,62 @@
         throw e;
       });
       this.ciWhyAsk = ask;
+      return ask.list;
+    }
+
+    /** ¿Se puede decir a quién pedirle la revisión de esta rama (ítem 369)? Solo en GitHub y si tiene un PR abierto. */
+    givesReviewers(name) {
+      return (!this.host || this.host === 'github') && !!this.data.branches.get(name)?.sha && !!this.prOf(name);
+    }
+
+    /** El PR abierto desde una rama de este repo, o undefined. */
+    prOf(name) {
+      return [...this.data.pulls.values()].find((p) => p.sameRepo && p.head === name);
+    }
+
+    /** Quiénes más tocaron antes los archivos que cambia el PR de una rama, sin contar a quien lo abrió ni a los bots: `{ files, people: [{ name,
+        url, files, commits, last }] }`, primero quien tocó más de esos archivos. Mira los WHOM_FILES que más cambian, sin los nuevos ni los que
+        escribe una herramienta, y hasta 30 commits de cada uno en la rama a la que va el PR. Una consulta, y una por archivo; vale mientras el
+        PR no se mueva ni cambie de base. */
+    async reviewersFor(name) {
+      if (!this.givesReviewers(name)) return null;
+      const pr = this.prOf(name);
+      const to = this.data.branches.get(name).sha;
+      const key = `${pr.number} ${pr.base} ${to}`;
+      if (this.whomAsk?.key === key) return this.whomAsk.list;
+      const ask = { key };
+      ask.list = (async () => {
+        const from = this.data.branches.get(pr.base)?.sha || encodeURIComponent(pr.base);
+        const { data } = await this.api(`${this.base}/compare/${from}...${to}`);
+        const files = (data?.files || [])
+          .filter((f) => typeof f?.filename === 'string' && f.status !== 'added' && !TOOL_MADE.test(f.filename))
+          .sort((a, b) => (b.changes || 0) - (a.changes || 0))
+          .slice(0, WHOM_FILES);
+        const people = new Map();
+        const logs = await Promise.all(files.map((f) => this.api(`${this.base}/commits?sha=${from}&path=${encodeURIComponent(f.previous_filename || f.filename)}&per_page=30`, { allow: [404, 409, 422] })));
+        const mine = [pr.user?.login, pr.user?.name].filter(Boolean).map((x) => x.toLowerCase());
+        // los commits con un correo sin vincular llegan sin cuenta: si quien abrió el PR firma otros con ese nombre, son suyos
+        for (const c of [data?.commits, ...logs.map((l) => l.data)].filter(Array.isArray).flat()) if (c?.commit?.author?.name && mine.includes((c.author?.login || '').toLowerCase())) mine.push(c.commit.author.name.toLowerCase());
+        for (const { data: log } of logs) {
+          const here = new Set();
+          for (const c of Array.isArray(log) ? log : []) {
+            const login = c?.author?.login || '';
+            const who = login || c?.commit?.author?.name || '';
+            const id = who.toLowerCase();
+            if (!who || mine.includes(id) || c.author?.type === 'Bot' || /\[bot\]$/i.test(who) || GB.agents?.detectActor?.({ login: who })) continue;
+            const p = people.get(id) || { name: who, url: U.safeUrl(c.author?.html_url) || '', files: 0, commits: 0, last: 0 };
+            people.set(id, p);
+            if (!here.has(id)) here.add(id), p.files++;
+            p.commits++;
+            p.last = Math.max(p.last, Date.parse(c.commit?.author?.date) || 0);
+          }
+        }
+        return { files: files.length, people: [...people.values()].sort((a, b) => b.files - a.files || b.commits - a.commits || b.last - a.last).slice(0, 5) };
+      })().catch((e) => {
+        if (this.whomAsk === ask) this.whomAsk = null;
+        throw e;
+      });
+      this.whomAsk = ask;
       return ask.list;
     }
 

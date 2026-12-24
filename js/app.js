@@ -262,6 +262,11 @@
   })();
   U.bitbucketBase = BITBUCKET_URL;
   const EMBED = document.documentElement.classList.contains('embed'); // ?embed=1, ver i18n.js
+  /** Lo que la ficha de una rama lee al pulsar su botón (`ASKS` de graph.js): qué dice si la fuente lo puede dar y qué lo trae. */
+  const ASKED = {
+    ciwhy: { gives: 'givesCiWhy', read: 'ciFailures' }, // por qué falló el CI (ítem 367)
+    whom: { gives: 'givesReviewers', read: 'reviewersFor' }, // a quién pedirle la revisión (ítem 369)
+  };
   // ?host=1 dentro de un marco (ver i18n.js y host.js): la red, la cuenta y el repo son del anfitrión. Quedan todas las
   // vistas; se apaga lo que es suyo o no aplica ahí (repos, tokens, pestañas, TV, notificaciones, gasto, Sentry, editar)
   const HOST = !!GB.host?.active;
@@ -331,7 +336,7 @@
     onPrView: (n) => active.source.prDetail(n),
     onAhead: (name) => active.source.aheadBehind(name),
     onRules: (name) => active.source.branchRules(name),
-    onCiWhy: (name) => active.source.ciFailures(name),
+    onAsk: (key, name) => active.source[ASKED[key].read](name),
     onCloses: (n) => active.source.closesIssues(n),
     diffing: () => diffView.isOpen,
   });
@@ -368,7 +373,7 @@
       onPrView: (n) => active.source.prDetail(n),
       onAhead: (name) => active.source.aheadBehind(name),
       onRules: (name) => active.source.branchRules(name),
-      onCiWhy: (name) => active.source.ciFailures(name),
+      onAsk: (key, name) => active.source[ASKED[key].read](name),
       onCloses: (n) => active.source.closesIssues(n),
       diffing: () => diffView.isOpen,
       onFlightChange: (on) => setPressed(el.flyBtn, on),
@@ -1914,8 +1919,7 @@
     canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     // las reglas que protegen la rama por defecto (ítem 261): una consulta al abrir su ficha
     canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
-    // por qué falló el CI de una rama en rojo (ítem 367): sus check-runs y anotaciones, solo al pulsar «Por qué falló»
-    canCiWhy: tab.source.givesCiWhy && !EMBED && tab === active && !allOn ? (name) => tab.source.givesCiWhy(name) : null,
+    canAsk: !EMBED && tab === active && !allOn ? (key, name) => !!tab.source[ASKED[key].gives]?.(name) : null, // lo que se lee solo al pulsar su botón
     // los issues que cierra una MR de GitLab (ítem 301): una consulta al abrir la ficha de su rama
     canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar

@@ -3937,7 +3937,7 @@ kbd {
 .tip-diff,
 .tip-map,
 .tip-prview,
-.tip-ciwhy,
+.tip-ask,
 .tip-switch,
 .tip-pick,
 .tip-tree,
@@ -3960,6 +3960,7 @@ kbd {
 }
 .tip-diff:hover,
 .tip-map:hover,
+.tip-ask:hover,
 .tip-prview:hover,
 .tip-switch:hover,
 .tip-pick:hover,

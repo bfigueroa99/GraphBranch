@@ -2133,10 +2133,12 @@ if (seccion('Escritorio (1280×800)'))
         // en una pantalla baja la ficha fijada se recorre por dentro: lo leído, que va al final, tiene que quedar a la vista
         // (iteración 515: quedaba debajo del borde y el botón parecía no hacer nada)
         const vista = await page.evaluate(() => {
-          const t = document.querySelector('#graph .tip').getBoundingClientRect();
+          const tip = document.querySelector('#graph .tip');
+          const t = tip.getBoundingClientRect();
           const b = document.querySelector('#graph .tip .tip-cibox').getBoundingClientRect();
-          return { tip: [Math.round(t.top), Math.round(t.bottom)], caja: [Math.round(b.top), Math.round(b.bottom)] };
+          return { recorre: tip.scrollHeight > tip.clientHeight, tip: [Math.round(t.top), Math.round(t.bottom)], caja: [Math.round(b.top), Math.round(b.bottom)] };
         });
+        if (!vista.recorre) throw new Error('a 1280×600 la ficha ya no se recorre por dentro: el paso no prueba nada, hay que achicar más la ventana');
         if (vista.caja[0] < vista.tip[0] || vista.caja[1] > vista.tip[1] + 1) throw new Error(`lo leído no queda a la vista dentro de la ficha: ${JSON.stringify(vista)}`);
         const r = await page.evaluate(() => ({
           runs: document.querySelector('#graph .tip .tip-cibox .cw-runs')?.textContent.trim(),

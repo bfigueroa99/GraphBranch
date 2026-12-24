@@ -636,7 +636,7 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Skills: "qa exploratory testing edge cases" → descartadas: bfigueroa99/skillsf99@e2e-testing (Page Object Model y CI de Playwright; el smoke ya tiene su molde) y bfigueroa99/skillsf99@testing-with-discernment (pruebas de un backend)
 - Guías: design-critique (su eje de usabilidad sobre las capturas de la ficha: el botón no mostraba nada; de turno, de skillsf99, `security-and-hardening` sobre lo que llega de GitHub a las capacidades nuevas: nada que cambiar, porque las anotaciones, los nombres y los enlaces de los checks pasan por `U.esc` y `U.safeUrl` y la insignia escapa lo que cerraría el enlace)
 - Sentry: sin acceso
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee; 4 BAJOS, 2 arreglados (el paso exige que la ficha se recorra por dentro; la guarda pide que la caja siga en la ficha) y 2 quedan (la vista del PR sin paso propio en el smoke; con lo leído largo, el botón con el foco puede quedar fuera de la vista) · verificación=—
 - Reclamo: loop/515, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
 - Validado: pendiente

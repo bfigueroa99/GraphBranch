@@ -382,7 +382,7 @@
       que con todos sus botones se recorre por dentro, baja lo justo para mostrarlo entero, sin dejar fuera su comienzo.
       Sin esto, en una pantalla baja lo leído quedaba debajo del borde y el botón parecía no hacer nada. */
   function revealIn(tip, box) {
-    if (!tip || !box || box.hidden || tip.scrollHeight <= tip.clientHeight) return;
+    if (!tip || !box || box.hidden || !tip.contains(box) || tip.scrollHeight <= tip.clientHeight) return;
     const t = tip.getBoundingClientRect();
     const b = box.getBoundingClientRect();
     const below = b.bottom - t.bottom + 12; // el borde y el relleno de la ficha, para que el final no quede pegado

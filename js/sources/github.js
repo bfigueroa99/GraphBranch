@@ -37,6 +37,7 @@
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
     DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
   } = GB.githubParse;
+  const DEPS_PAGES = 5; // cuántas páginas de dependencias cambiadas lee el mapa del cambio
   /** Las direcciones de un GitHub: el público, o un GitHub Enterprise Server (`https://host/api/v3`, con su
       GraphQL en `https://host/api/graphql` y sus páginas en `https://host`). null si no es una URL https. */
   const endpoints = (apiUrl) => {
@@ -1550,7 +1551,40 @@
       const { data } = await this.api(`${this.base}/compare/${from}...${to}`);
       if (!data?.merge_base_commit?.sha) throw new Error('/compare sin merge_base_commit');
       const files = (data.files || []).map((f) => ({ path: f.filename, status: f.status, from: f.status === 'renamed' ? f.previous_filename || null : null }));
-      return { from: data.merge_base_commit.sha, to, files, truncated: files.length >= 300 };
+      const merge = data.merge_base_commit.sha;
+      return { from: merge, to, files, truncated: files.length >= 300, deps: await this.changeDeps(merge, to) };
+    }
+
+    /** Las dependencias que cambian entre dos commits (ítem 368), de todos los manifiestos que GitHub entiende y con las vulnerabilidades que
+        conoce: [{ status, manifest, name, version, vulns }]. null si GitHub no lo da: un repo privado sin Advanced Security, un fork, el grafo de
+        dependencias apagado o un fallo del servicio. Es un agregado del mapa, así que solo la cuota agotada lo corta. Una consulta por página,
+        hasta DEPS_PAGES; si quedaron más, la lista lleva `more`. */
+    async changeDeps(from, to) {
+      if (this.host && this.host !== 'github') return null;
+      try {
+        const all = [];
+        let more = true;
+        for (let page = 1; more && page <= DEPS_PAGES; page++) {
+          const { data, headers } = await this.api(`${this.base}/dependency-graph/compare/${from}...${to}?per_page=100${page > 1 ? `&page=${page}` : ''}`);
+          if (!Array.isArray(data)) return null;
+          all.push(...data);
+          more = data.length > 0 && /\brel="next"/.test(headers?.get?.('Link') || '');
+        }
+        const str = (x) => (typeof x === 'string' ? x : '');
+        const deps = all
+          .filter((d) => (d?.change_type === 'added' || d?.change_type === 'removed') && str(d.name) && str(d.manifest))
+          .map((d) => ({
+            status: d.change_type,
+            manifest: d.manifest,
+            name: d.name,
+            version: str(d.version),
+            vulns: (Array.isArray(d.vulnerabilities) ? d.vulnerabilities : []).filter(Boolean).map((v) => ({ severity: str(v.severity), summary: str(v.advisory_summary) || str(v.advisory_ghsa_id), url: str(v.advisory_url) })),
+          }));
+        return more ? Object.assign(deps, { more }) : deps;
+      } catch (err) {
+        if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
+        return null;
+      }
     }
 
     /** El texto de un archivo en un commit, para el mapa. */

@@ -1405,6 +1405,8 @@ GB.i18n.define('ro', {
   'map.db': 'Bază de date',
   'map.ci': 'Sarcini CI',
   'map.deps': 'Dependențe',
+  'map.vuln': 'Vulnerabilitate cunoscută',
+  'map.vulnNone': 'GitHub nu cunoaște vulnerabilități în ce adaugă ramura.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenți și interacțiuni',

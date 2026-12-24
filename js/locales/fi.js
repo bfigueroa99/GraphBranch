@@ -1397,6 +1397,8 @@ GB.i18n.define('fi', {
   'map.db': 'Tietokanta',
   'map.ci': 'CI-työt',
   'map.deps': 'Riippuvuudet',
+  'map.vuln': 'Tunnettu haavoittuvuus',
+  'map.vulnNone': 'GitHub ei tiedä haavoittuvuuksia siinä, mitä haara lisää.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agentit ja vuorovaikutus',

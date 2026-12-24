@@ -1397,6 +1397,8 @@ GB.i18n.define('bg', {
   'map.db': 'База данни',
   'map.ci': 'Задачи на CI',
   'map.deps': 'Зависимости',
+  'map.vuln': 'Известна уязвимост',
+  'map.vulnNone': 'GitHub не знае за уязвимости в това, което клонът добавя.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Агенти и взаимодействия',

@@ -1397,6 +1397,8 @@ GB.i18n.define('ta', {
   'map.db': 'தரவுத்தளம்',
   'map.ci': 'CI பணிகள்',
   'map.deps': 'சார்புகள்',
+  'map.vuln': 'அறியப்பட்ட பாதிப்பு',
+  'map.vulnNone': 'கிளை சேர்ப்பவற்றில் GitHub அறிந்த பாதிப்பு எதுவும் இல்லை.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'முகவர்களும் தொடர்புகளும்',

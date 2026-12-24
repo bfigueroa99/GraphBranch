@@ -1398,6 +1398,8 @@ GB.i18n.define('nl', {
   'map.db': 'Databank',
   'map.ci': 'CI-taken',
   'map.deps': 'Afhankelijkheden',
+  'map.vuln': 'Bekende kwetsbaarheid',
+  'map.vulnNone': 'GitHub kent geen kwetsbaarheden in wat de branch toevoegt.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenten en interacties',

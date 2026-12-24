@@ -1397,6 +1397,8 @@ GB.i18n.define('vi', {
   'map.db': 'Cơ sở dữ liệu',
   'map.ci': 'Tác vụ CI',
   'map.deps': 'Phần phụ thuộc',
+  'map.vuln': 'Lỗ hổng đã biết',
+  'map.vulnNone': 'GitHub không biết lỗ hổng nào trong những gì nhánh thêm vào.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Tác tử và tương tác',

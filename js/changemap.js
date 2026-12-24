@@ -8,7 +8,7 @@
      api      lo que exporta un archivo de JavaScript o TypeScript, y las funciones y clases públicas de Python
      db       las tablas y columnas de SQL (con sus migraciones) y de Prisma
      ci       los trabajos de GitHub Actions y de cuáles depende cada uno
-     deps     package.json y requirements*.txt
+     deps     package.json y requirements*.txt; con el grafo de dependencias de GitHub, los demás manifiestos y las vulnerabilidades
    Todo texto que viene del repo pasa por `esc` antes de llegar a la página. */
 (function (GB) {
   'use strict';
@@ -383,6 +383,42 @@
     return [...out].map(([name, in_]) => ({ id: name, label: name, sig: in_.every(([, v]) => v === in_[0][1]) ? in_[0][1] : in_.map(([k, v]) => `${k} ${v}`).join(', ') }));
   }
 
+  /** El nombre de un paquete para comparar. Solo en los manifiestos de Python `Foo_Bar` y `foo-bar` son el mismo; en npm, `object-assign` y
+      `object.assign` son dos. */
+  const PYTHON = /(?:\.txt|(?:^|\/)(?:pyproject\.toml|(?:poetry|uv|pdm)\.lock|Pipfile(?:\.lock)?|setup\.(?:py|cfg)))$/i;
+  const depId = (name, manifest) => (PYTHON.test(manifest) ? String(name).toLowerCase().replace(/[-_.]+/g, '-') : String(name));
+  /** Suma a los grupos de `dependencies` (uno por manifiesto que el mapa leyó) lo que dijo el servicio, `known`: [{ status: 'added' o 'removed',
+      manifest, name, version, vulns: [{ severity, summary, url }] }]. Un manifiesto que el mapa ya leyó se queda como está (sabe de rangos y de
+      `peerDependencies`) y gana las vulnerabilidades; los demás (`go.mod`, `pom.xml`, los de bloqueo, o uno de
+      `unread`, que no se pudo leer) son grupos nuevos. Lo vulnerable va primero. */
+  function withKnown(groups, known, unread) {
+    const by = new Map(); // manifiesto → paquete → { label, before: Set, after: Set, vulns }
+    for (const d of known) {
+      if (!by.has(d.manifest)) by.set(d.manifest, new Map());
+      const pkgs = by.get(d.manifest);
+      const id = depId(d.name, d.manifest);
+      if (!pkgs.has(id)) pkgs.set(id, { label: d.name, before: new Set(), after: new Set(), vulns: [] });
+      const p = pkgs.get(id);
+      p[d.status === 'added' ? 'after' : 'before'].add(d.version || '?');
+      for (const v of (d.status === 'added' && d.vulns) || []) if (!p.vulns.some((x) => x.url === v.url && x.summary === v.summary)) p.vulns.push(v);
+    }
+    const text = (set) => [...set].sort().join(', ');
+    const all = groups.filter((g) => !(unread.has(g.title) && by.has(g.title)));
+    for (const [title, pkgs] of by) {
+      const own = all.find((g) => g.title === title);
+      if (own) for (const r of own.rows) r.vulns = r.status === 'removed' ? [] : pkgs.get(depId(r.label, title))?.vulns || [];
+      else
+        all.push({
+          title,
+          rows: [...pkgs.values()]
+            .map((p) => ({ status: !p.before.size ? 'added' : !p.after.size ? 'removed' : 'modified', label: p.label, before: text(p.before), after: text(p.after), vulns: p.vulns }))
+            .filter((r) => r.before !== r.after),
+        });
+    }
+    for (const g of all) g.rows.sort((a, b) => !!b.vulns?.length - !!a.vulns?.length);
+    return all;
+  }
+
   /* ---------- comparador ---------- */
 
   /** Dos listas de hechos → las filas que cambiaron: [{ status, label, before, after }]. */
@@ -422,7 +458,8 @@
   /* las pruebas, al final: si el tope deja algo afuera, que sean ellas */
   const RANK = { db: 0, ci: 1, deps: 2, modules: 3, api: 3 };
 
-  /** Lee los archivos que cambiaron y arma el mapa. `change`: { files: [{ path, from, status }], from, to, truncated };
+  /** Lee los archivos que cambiaron y arma el mapa. `change`: { files: [{ path, from, status }], from, to, truncated, deps } (`deps`: lo que
+      el servicio sabe de las dependencias, como lo pide `withKnown`; sin él, solo lo que se lee de los archivos);
       `read(ref, path)` da { text } (o { missing }, { binary }, { tooLarge }). Se leen hasta `max` archivos, dos consultas
       cada uno: mientras `wanted()` diga que alguien lo espera; primero los de base de datos, CI y dependencias, y al final las pruebas. Devuelve { sections, total, known, read, partial }. */
   async function build(change, read, { max = 40, wanted = () => true } = {}) {
@@ -455,13 +492,13 @@
     await Promise.all(Array.from({ length: PARALLEL }, worker));
     const got = done.filter(Boolean);
     if (!got.length && failed) throw failed; // ni un archivo: es un fallo, no un mapa vacío
-    const { sections, unread } = project(got, change.files);
+    const { sections, unread } = project(got, change.files, change.deps);
     const n = got.length - unread;
     return { sections, total: change.files.length, known: known.length, read: n, partial: !!change.truncated || n < known.length };
   }
 
   /** Los archivos leídos ({ path, from, status, areas, before, after }) → las secciones del mapa que tienen algo que decir. */
-  function project(files, all = files) {
+  function project(files, all = files, known = null) {
     const sections = [];
     let unread = 0;
     const bad = new Set(); // rutas que no se pudieron leer
@@ -545,11 +582,15 @@
       return { title: f.path, rows, graph: rows.length ? g : null };
     }));
 
-    add('deps', of('deps').map((f) => {
+    const deps = of('deps').map((f) => {
       // un package.json que no es JSON no se leyó, y el mapa lo dice
       const rows = safe(f, () => compare(...[f.before, f.after].map((text) => (text.trim() ? dependencies(f.path, text) : []))), []);
       return { title: f.path, rows };
-    }));
+    });
+    add('deps', known ? withKnown(deps, known, bad) : deps);
+    const last = sections.at(-1);
+    // se buscó y no hay: se dice, para que no parezca que no se miró (`more`: el servicio tenía más y no se pidió)
+    if (last?.area === 'deps' && !known?.more && known?.some((d) => d.status === 'added') && !known.some((d) => d.status === 'added' && d.vulns?.length)) last.note = 'vulnNone';
     return { sections, unread };
   }
 
@@ -639,9 +680,14 @@
   function html(map, { base, text, esc, num = String }) {
     const status = (s) => `<span class="cm-mark ${s}" aria-hidden="true">${MARK[s]}</span><span class="sr-only">${esc(text('diff.status.' + s))}: </span>`;
     const code = (s) => `<code dir="ltr">${esc(s.length > 240 ? s.slice(0, 239) + '…' : s)}</code>`;
+    const SEVERITY = { critical: 'Critical', high: 'High', moderate: 'Medium', medium: 'Medium', low: 'Low' };
+    const vuln = (v) => {
+      const what = esc(v.summary || v.url || '?');
+      return `<span class="cm-sig"><span class="cm-break">${esc(text('map.vuln'))}</span> ${esc(text('health.advisory' + (SEVERITY[v.severity] || 'Unknown')))} · ${/^https:\/\//.test(v.url || '') ? `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer"><bdi>${what}</bdi></a>` : `<bdi>${what}</bdi>`}</span>`;
+    };
     const row = (r) => {
       const detail = r.before && r.after ? `<del>${code(r.before)}</del> <ins>${code(r.after)}</ins>` : r.before || r.after ? code(r.before || r.after) : '';
-      return `<li class="cm-row">${status(r.status)}<b dir="ltr">${esc(r.label)}</b>${r.breaking ? ` <span class="cm-break">${esc(text('map.breaking'))}</span>` : ''}${detail ? `<span class="cm-sig">${detail}</span>` : ''}</li>`;
+      return `<li class="cm-row">${status(r.status)}<b dir="ltr">${esc(r.label)}</b>${r.breaking ? ` <span class="cm-break">${esc(text('map.breaking'))}</span>` : ''}${detail ? `<span class="cm-sig">${detail}</span>` : ''}${(r.vulns || []).slice(0, 5).map(vuln).join('')}</li>`;
     };
     const group = (g, title) => {
       const drawing = g.graph ? svg(g.graph, esc) : '';
@@ -651,7 +697,7 @@
     const sections = map.sections
       .map((s) => {
         const title = text('map.' + s.area);
-        return `<section class="cm-area" data-area="${s.area}"><h3>${esc(title)}</h3>${s.groups.map((g) => group(g, title)).join('')}</section>`;
+        return `<section class="cm-area" data-area="${s.area}"><h3>${esc(title)}</h3>${s.note ? `<p class="cm-note">${esc(text('map.' + s.note))}</p>` : ''}${s.groups.map((g) => group(g, title)).join('')}</section>`;
       })
       .join('');
     return `<p class="cm-note">${esc(text('map.scope', { base, read: num(map.read), total: num(map.total) }))}</p>

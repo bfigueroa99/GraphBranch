@@ -1398,6 +1398,8 @@ GB.i18n.define('th', {
   'map.db': 'ฐานข้อมูล',
   'map.ci': 'งาน CI',
   'map.deps': 'การพึ่งพา',
+  'map.vuln': 'ช่องโหว่ที่ทราบแล้ว',
+  'map.vulnNone': 'GitHub ไม่พบช่องโหว่ที่ทราบในสิ่งที่แบรนช์นี้เพิ่ม',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'เอเจนต์และการโต้ตอบ',

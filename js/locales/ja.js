@@ -1397,6 +1397,8 @@ GB.i18n.define('ja', {
   'map.db': 'データベース',
   'map.ci': 'CI ジョブ',
   'map.deps': '依存関係',
+  'map.vuln': '既知の脆弱性',
+  'map.vulnNone': 'このブランチが追加するものに、GitHub が把握している脆弱性はありません。',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'エージェントとやり取り',

@@ -1405,6 +1405,8 @@ GB.i18n.define('hr', {
   'map.db': 'Baza podataka',
   'map.ci': 'CI poslovi',
   'map.deps': 'Ovisnosti',
+  'map.vuln': 'Poznata ranjivost',
+  'map.vulnNone': 'GitHub ne zna ni za jednu ranjivost u onome što grana dodaje.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenti i interakcije',

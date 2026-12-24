@@ -1403,6 +1403,8 @@ GB.i18n.define('en', {
   'map.db': 'Database',
   'map.ci': 'CI jobs',
   'map.deps': 'Dependencies',
+  'map.vuln': 'Known vulnerability',
+  'map.vulnNone': 'GitHub knows of no vulnerability in what the branch adds.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agents and interactions',

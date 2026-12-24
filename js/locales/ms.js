@@ -1397,6 +1397,8 @@ GB.i18n.define('ms', {
   'map.db': 'Pangkalan data',
   'map.ci': 'Kerja CI',
   'map.deps': 'Kebergantungan',
+  'map.vuln': 'Kerentanan yang diketahui',
+  'map.vulnNone': 'GitHub tidak mengetahui sebarang kerentanan pada apa yang ditambah oleh cabang ini.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Ejen dan interaksi',

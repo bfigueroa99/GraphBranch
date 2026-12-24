@@ -1397,6 +1397,8 @@ GB.i18n.define('bn', {
   'map.db': 'ডেটাবেস',
   'map.ci': 'CI-এর কাজ',
   'map.deps': 'নির্ভরতা',
+  'map.vuln': 'জানা দুর্বলতা',
+  'map.vulnNone': 'ব্রাঞ্চটি যা যোগ করে তাতে GitHub-এর জানা কোনো দুর্বলতা নেই।',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'এজেন্ট ও মিথস্ক্রিয়া',

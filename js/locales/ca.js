@@ -1397,6 +1397,8 @@ GB.i18n.define('ca', {
   'map.db': 'Base de dades',
   'map.ci': 'Tasques de CI',
   'map.deps': 'Dependències',
+  'map.vuln': 'Vulnerabilitat coneguda',
+  'map.vulnNone': 'GitHub no coneix cap vulnerabilitat en el que afegeix la branca.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agents i interaccions',

@@ -1408,6 +1408,8 @@ GB.i18n.define('cs', {
   'map.db': 'Databáze',
   'map.ci': 'Úlohy CI',
   'map.deps': 'Závislosti',
+  'map.vuln': 'Známá zranitelnost',
+  'map.vulnNone': 'GitHub nezná žádnou zranitelnost v tom, co větev přidává.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenti a interakce',

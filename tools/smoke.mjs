@@ -2058,8 +2058,12 @@ if (seccion('Escritorio (1280×800)'))
       return null;
     });
     if (!btn) throw new Error('ninguna ficha de rama trae «Mapa del cambio»');
-    await btn.focus();
-    await page.keyboard.press('Enter');
+    // la demo repinta la ficha sola: el botón que se encontró puede no ser ya el de la página, y la tecla se perdería
+    for (let i = 0; i < 3 && !(await page.$('#changemap[open]')); i++) {
+      await page.focus('#graph .tip .tip-map');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#changemap[open]', { timeout: T(1000) }).catch(() => {});
+    }
     await page.waitForSelector('#changemap[open] .cm-area', { timeout: T(5000) });
     const r = await page.evaluate(() => {
       const box = document.querySelector('#changemap');
@@ -2067,13 +2071,14 @@ if (seccion('Escritorio (1280×800)'))
         areas: [...box.querySelectorAll('.cm-area')].map((s) => s.dataset.area).join(' '),
         graphs: [...box.querySelectorAll('.cm-graph svg')].map((s) => s.querySelectorAll('.cm-node').length > 1 && s.querySelectorAll('.cm-edge.added').length > 0),
         breaks: box.querySelectorAll('.cm-break').length,
+        deps: [...box.querySelectorAll('[data-area="deps"] .cm-row:first-child')].map((x) => x.textContent.trim()).join(' | '), // ítem 368
         text: box.textContent,
         says: box.querySelector('#changemap-live').textContent.replace(/[\u2068\u2069]/g, ''),
         loud: !!box.querySelector('#changemap-body').closest('[aria-live]'), // iteración 519: el mapa entero no se anuncia, solo su resumen
         over: box.scrollWidth - box.clientWidth,
       };
     });
-    if (r.areas !== 'modules api db ci deps' || r.graphs.length !== 2 || r.graphs.includes(false) || !r.breaks || r.over > 1 || r.loud || !/^Frente a .+\. Archivos leídos: \d+ de \d+\. .*Módulos y sus imports, .*, Dependencias$/.test(r.says) || /undefined|NaN|map\.\w/.test(r.text)) throw new Error('mapa del cambio roto: ' + JSON.stringify(r));
+    if (r.areas !== 'modules api db ci deps' || r.graphs.length !== 2 || r.graphs.includes(false) || !r.breaks || r.over > 1 || r.loud || !/orbita-query1\.0\.2Vulnerabilidad conocida gravedad media · Regular expression denial of service$/.test(r.deps) || !/^Frente a .+\. Archivos leídos: \d+ de \d+\. .*Módulos y sus imports, .*, Dependencias$/.test(r.says) || /undefined|NaN|map\.\w/.test(r.text)) throw new Error('mapa del cambio roto: ' + JSON.stringify(r));
     await page.keyboard.press('Escape');
     await page.waitForSelector('#changemap:not([open])', { state: 'attached', timeout: T(3000) });
     const focus = await page.evaluate(() => document.activeElement?.className);

@@ -1440,6 +1440,8 @@ GB.i18n.define('ur', {
   'map.db': 'ڈیٹا بیس',
   'map.ci': 'CI کے کام',
   'map.deps': 'انحصارات',
+  'map.vuln': 'معلوم کمزوری',
+  'map.vulnNone': 'شاخ جو کچھ شامل کرتی ہے، اس میں GitHub کو کسی کمزوری کا علم نہیں۔',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'ایجنٹ اور تعاملات',

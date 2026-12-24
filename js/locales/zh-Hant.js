@@ -1397,6 +1397,8 @@ GB.i18n.define('zh-Hant', {
   'map.db': '資料庫',
   'map.ci': 'CI 工作',
   'map.deps': '相依套件',
+  'map.vuln': '已知漏洞',
+  'map.vulnNone': 'GitHub 在該分支新增的內容中未發現已知漏洞。',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': '代理與互動',

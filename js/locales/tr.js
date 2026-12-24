@@ -1397,6 +1397,8 @@ GB.i18n.define('tr', {
   'map.db': 'Veritabanı',
   'map.ci': 'CI işleri',
   'map.deps': 'Bağımlılıklar',
+  'map.vuln': 'Bilinen güvenlik açığı',
+  'map.vulnNone': 'GitHub, dalın eklediklerinde bilinen bir güvenlik açığı görmüyor.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Ajanlar ve etkileşimler',

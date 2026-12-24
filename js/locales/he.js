@@ -1454,6 +1454,8 @@ GB.i18n.define('he', {
   'map.db': 'מסד נתונים',
   'map.ci': 'משימות CI',
   'map.deps': 'תלויות',
+  'map.vuln': 'פגיעות ידועה',
+  'map.vulnNone': 'ל-GitHub לא ידוע על פגיעות במה שהענף מוסיף.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'סוכנים ואינטראקציות',

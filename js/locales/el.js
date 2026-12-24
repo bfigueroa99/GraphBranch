@@ -1397,6 +1397,8 @@ GB.i18n.define('el', {
   'map.db': 'Βάση δεδομένων',
   'map.ci': 'Εργασίες CI',
   'map.deps': 'Εξαρτήσεις',
+  'map.vuln': 'Γνωστή ευπάθεια',
+  'map.vulnNone': 'Το GitHub δεν γνωρίζει ευπάθειες σε όσα προσθέτει ο κλάδος.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Πράκτορες και αλληλεπιδράσεις',

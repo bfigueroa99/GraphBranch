@@ -1397,6 +1397,8 @@ GB.i18n.define('nb', {
   'map.db': 'Databasen',
   'map.ci': 'CI-jobber',
   'map.deps': 'Avhengigheter',
+  'map.vuln': 'Kjent sårbarhet',
+  'map.vulnNone': 'GitHub kjenner ingen sårbarheter i det grenen legger til.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenter og samhandling',

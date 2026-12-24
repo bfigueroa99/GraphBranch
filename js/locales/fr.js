@@ -1398,6 +1398,8 @@ GB.i18n.define('fr', {
   'map.db': 'Base de données',
   'map.ci': 'Tâches de CI',
   'map.deps': 'Dépendances',
+  'map.vuln': 'Vulnérabilité connue',
+  'map.vulnNone': 'GitHub ne connaît aucune vulnérabilité dans ce qu’ajoute la branche.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agents et interactions',

@@ -1408,6 +1408,8 @@ GB.i18n.define('pl', {
   'map.db': 'Baza danych',
   'map.ci': 'Zadania CI',
   'map.deps': 'Zależności',
+  'map.vuln': 'Znana podatność',
+  'map.vulnNone': 'GitHub nie zna podatności w tym, co dodaje gałąź.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenci i interakcje',

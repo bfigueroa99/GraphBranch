@@ -1413,6 +1413,8 @@ GB.i18n.define('uk', {
   'map.db': 'База даних',
   'map.ci': 'Завдання CI',
   'map.deps': 'Залежності',
+  'map.vuln': 'Відома вразливість',
+  'map.vulnNone': 'GitHub не знає вразливостей у тому, що додає гілка.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Агенти та взаємодії',

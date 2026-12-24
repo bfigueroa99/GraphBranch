@@ -1397,6 +1397,8 @@ GB.i18n.define('hu', {
   'map.db': 'Adatbázis',
   'map.ci': 'CI-feladatok',
   'map.deps': 'Függőségek',
+  'map.vuln': 'Ismert sebezhetőség',
+  'map.vulnNone': 'A GitHub nem ismer sebezhetőséget abban, amit az ág hozzáad.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Ügynökök és interakciók',

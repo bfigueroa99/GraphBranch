@@ -1397,6 +1397,8 @@ GB.i18n.define('hi', {
   'map.db': 'डेटाबेस',
   'map.ci': 'CI के काम',
   'map.deps': 'निर्भरताएँ',
+  'map.vuln': 'ज्ञात भेद्यता',
+  'map.vulnNone': 'ब्रांच जो जोड़ती है, उसमें GitHub को कोई भेद्यता ज्ञात नहीं है।',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'एजेंट और इंटरैक्शन',

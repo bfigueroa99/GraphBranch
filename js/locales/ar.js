@@ -1496,6 +1496,8 @@ GB.i18n.define('ar', {
   'map.db': 'قاعدة البيانات',
   'map.ci': 'مهام CI',
   'map.deps': 'الاعتماديات',
+  'map.vuln': 'ثغرة معروفة',
+  'map.vulnNone': 'لا يعرف GitHub أي ثغرة فيما يضيفه الفرع.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'الوكلاء والتفاعلات',

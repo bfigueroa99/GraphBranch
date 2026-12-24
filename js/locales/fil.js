@@ -1398,6 +1398,8 @@ GB.i18n.define('fil', {
   'map.db': 'Database',
   'map.ci': 'Mga trabaho sa CI',
   'map.deps': 'Mga dependency',
+  'map.vuln': 'Kilalang kahinaan',
+  'map.vulnNone': 'Walang alam na kahinaan ang GitHub sa idinaragdag ng branch.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Mga agent at interaksyon',

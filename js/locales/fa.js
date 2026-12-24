@@ -1440,6 +1440,8 @@ GB.i18n.define('fa', {
   'map.db': 'پایگاه داده',
   'map.ci': 'کارهای CI',
   'map.deps': 'وابستگی‌ها',
+  'map.vuln': 'آسیب‌پذیری شناخته‌شده',
+  'map.vulnNone': 'GitHub در آنچه شاخه اضافه می‌کند آسیب‌پذیری‌ای نمی‌شناسد.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'عامل‌ها و تعامل‌ها',

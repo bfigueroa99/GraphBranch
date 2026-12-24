@@ -920,7 +920,10 @@
       const s = (this.data.branches.get(name).scope || 'app').replace(/\W/g, '') || 'app';
       const files = Object.entries(demoChange(s, fix)).map(([path, [before, after]]) => ({ path, from: null, status: before == null ? 'added' : after == null ? 'removed' : 'modified' }));
       const id = `${fix ? 'fix' : 'feat'}:${s}`;
-      return new Promise((resolve) => setTimeout(() => resolve({ from: `0:${id}`, to: `1:${id}`, files, truncated: false }), 150));
+      // lo que GitHub diría de las dependencias (ítem 368); el paquete con el aviso es inventado, como su aviso
+      const dep = (status, name, version, vulns = []) => ({ status, manifest: 'package-lock.json', name, version, vulns });
+      const deps = fix ? [] : [dep('removed', 'vite', '6.1.0'), dep('added', 'vite', '6.2.0'), dep('added', 'orbita-query', '1.0.2', [{ severity: 'moderate', summary: 'Regular expression denial of service', url: '' }])];
+      return new Promise((resolve) => setTimeout(() => resolve({ from: `0:${id}`, to: `1:${id}`, files, truncated: false, deps }), 150));
     }
 
     changeText(ref, path) {

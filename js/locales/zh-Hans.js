@@ -1397,6 +1397,8 @@ GB.i18n.define('zh-Hans', {
   'map.db': '数据库',
   'map.ci': 'CI 任务',
   'map.deps': '依赖项',
+  'map.vuln': '已知漏洞',
+  'map.vulnNone': 'GitHub 在该分支新增的内容中未发现已知漏洞。',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': '智能体与互动',

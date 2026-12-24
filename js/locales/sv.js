@@ -1397,6 +1397,8 @@ GB.i18n.define('sv', {
   'map.db': 'Databas',
   'map.ci': 'CI-jobb',
   'map.deps': 'Beroenden',
+  'map.vuln': 'Känd sårbarhet',
+  'map.vulnNone': 'GitHub känner inte till någon sårbarhet i det som grenen lägger till.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenter och interaktioner',

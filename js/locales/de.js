@@ -1398,6 +1398,8 @@ GB.i18n.define('de', {
   'map.db': 'Datenbank',
   'map.ci': 'CI-Jobs',
   'map.deps': 'Abhängigkeiten',
+  'map.vuln': 'Bekannte Schwachstelle',
+  'map.vulnNone': 'GitHub kennt keine Schwachstelle in dem, was der Branch hinzufügt.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Agenten und Interaktionen',

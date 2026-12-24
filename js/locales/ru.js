@@ -1413,6 +1413,8 @@ GB.i18n.define('ru', {
   'map.db': 'База данных',
   'map.ci': 'Задания CI',
   'map.deps': 'Зависимости',
+  'map.vuln': 'Известная уязвимость',
+  'map.vulnNone': 'GitHub не знает уязвимостей в том, что добавляет ветка.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Агенты и взаимодействия',

@@ -1397,6 +1397,8 @@ GB.i18n.define('ko', {
   'map.db': '데이터베이스',
   'map.ci': 'CI 작업',
   'map.deps': '의존성',
+  'map.vuln': '알려진 취약점',
+  'map.vulnNone': '이 브랜치가 추가하는 항목에서 GitHub가 아는 취약점은 없습니다.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': '에이전트와 상호작용',

@@ -1397,6 +1397,8 @@ GB.i18n.define('sw', {
   'map.db': 'Hifadhidata',
   'map.ci': 'Kazi za CI',
   'map.deps': 'Vitegemezi',
+  'map.vuln': 'Udhaifu unaojulikana',
+  'map.vulnNone': 'GitHub haijui udhaifu wowote katika kile ambacho tawi linaongeza.',
 
   /* ---------- agentes e interacciones (js/agents.js) ---------- */
   'agents.title': 'Mawakala na mwingiliano',

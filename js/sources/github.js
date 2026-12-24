@@ -1488,6 +1488,29 @@
       return { kind: 'diff', base: def.name, files, truncated: files.length >= 300 };
     }
 
+    /* ---------- el mapa del cambio de una rama (js/changemap.js) ---------- */
+
+    /** ¿Se puede armar el mapa de esta rama frente a `base`? GitHub y GitLab; las demás fuentes que heredan de esta, no. */
+    givesMap(name, base) {
+      return (!this.host || this.host === 'github' || this.changeFiles !== GitHubSource.prototype.changeFiles) && !!base && name !== base && this.data.branches.has(name);
+    }
+
+    /** Los archivos que cambió la rama desde que se separó de `base`, y los dos commits entre los que cambiaron: `from` es el
+        ancestro común y no la punta de `base`, para no contar como de la rama lo que avanzó la otra. Una consulta. */
+    async changeFiles(name, base) {
+      const to = this.data.branches.get(name).sha;
+      const from = this.data.branches.get(base)?.sha || encodeURIComponent(base);
+      const { data } = await this.api(`${this.base}/compare/${from}...${to}`);
+      if (!data?.merge_base_commit?.sha) throw new Error('/compare sin merge_base_commit');
+      const files = (data.files || []).map((f) => ({ path: f.filename, status: f.status, from: f.status === 'renamed' ? f.previous_filename || null : null }));
+      return { from: data.merge_base_commit.sha, to, files, truncated: files.length >= 300 };
+    }
+
+    /** El texto de un archivo en un commit, para el mapa. */
+    changeText(ref, path) {
+      return this.readFile({ path, ref });
+    }
+
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
 
     /** Los archivos que cambió un commit frente a su primer padre, con sus tramos: una consulta, hasta 300

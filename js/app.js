@@ -101,6 +101,9 @@
     btCloseHelp: $('#bt-close-help'),
     btOutText: $('#bt-out-text'),
     btUndo: $('#bt-undo'),
+    changemap: $('#changemap'),
+    changemapBody: $('#changemap-body'),
+    changemapTitle: $('#changemap-title'),
     prview: $('#prview'),
     prviewBody: $('#prview-body'),
     prviewTitle: $('#prview-title'),
@@ -324,6 +327,7 @@
     onBranchView: (name, how) => onBranchView(name, how),
     onMore: (name) => loadMore(name),
     onDiff: (sha) => openDiff(sha),
+    onMap: (name) => openMap(name),
     onPrView: (n) => active.source.prDetail(n),
     onAhead: (name) => active.source.aheadBehind(name),
     onRules: (name) => active.source.branchRules(name),
@@ -359,6 +363,7 @@
       onBranchView: (name, how) => onBranchView(name, how),
       onMore: (name) => loadMore(name),
       onDiff: (sha) => openDiff(sha),
+      onMap: (name) => openMap(name),
       onPrView: (n) => active.source.prDetail(n),
       onAhead: (name) => active.source.aheadBehind(name),
       onRules: (name) => active.source.branchRules(name),
@@ -1901,6 +1906,8 @@
     canHide: tab === active && !allOn, // y ocultarla o dejarla sola, también en la demo
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
+    // el mapa del cambio (js/changemap.js): lee los archivos que cambió la rama, solo al pedirlo
+    canMap: tab.source.changeFiles && !EMBED && tab === active && !allOn ? (name) => tab.source.givesMap(name, mapBase(tab, name)) : null,
     // por delante y por detrás de la rama por defecto (ítem 260): una consulta al abrir la ficha de otra rama
     canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     // las reglas que protegen la rama por defecto (ítem 261): una consulta al abrir su ficha
@@ -5070,6 +5077,43 @@
     if (typeof el.prview.close === 'function') el.prview.close();
     else el.prview.removeAttribute('open');
   });
+
+  /* ---------- el mapa del cambio de una rama (ver changemap.js) ---------- */
+
+  /** Contra qué se compara una rama: la base de su PR abierto o, sin PR, la rama por defecto. */
+  const mapBase = (tab, name) => prsByBranch(tab.source.data).get(name)?.base || tab.source.data.repo.defaultBranch;
+  const MAPS = 20; // mapas que se recuerdan: el de dos puntas no cambia nunca
+  const maps = new Map();
+  let mapAsk = 0; // el último pedido: la respuesta de uno anterior no pisa la vista
+  /** Abre el mapa de una rama del repo a la vista. Dos consultas por archivo que el mapa sabe leer: con la cuota justa (sin
+      token), hasta 10 archivos en vez de 40. */
+  async function openMap(name) {
+    const src = source;
+    const base = mapBase(active, name);
+    if (!src.givesMap?.(name, base)) return;
+    const ask = ++mapAsk;
+    const now = () => ask === mapAsk && src === source && el.changemap.open;
+    el.changemapTitle.textContent = t('map.title', { branch: name });
+    el.changemapBody.textContent = t('map.busy');
+    if (!el.changemap.open) el.changemap.showModal();
+    el.changemapBody.focus();
+    const max = src.diffCheap?.() ? 40 : 10;
+    const { branches } = src.data;
+    const key = [active.key, branches.get(base)?.sha || base, branches.get(name).sha, max].join(' ');
+    try {
+      let map = maps.get(key);
+      if (!map) {
+        map = await GB.changemap.build(await src.changeFiles(name, base), (ref, path) => src.changeText(ref, path), { max, wanted: now });
+        // uno al que le faltó algo se vuelve a pedir la próxima vez, y uno frente a una base cuya punta no se conoce también
+        if (!map.partial && branches.has(base)) maps.set(key, map);
+        if (maps.size > MAPS) maps.delete(maps.keys().next().value);
+      }
+      if (now()) el.changemapBody.innerHTML = GB.changemap.html(map, { base, text: t, esc: U.esc, num: U.fmtNum });
+    } catch {
+      if (now()) el.changemapBody.textContent = t('map.fail');
+    }
+  }
+  $('#changemap-close').addEventListener('click', () => el.changemap.close());
   let initialText = false; // ?vista=texto: se abre una vez, con ?path= y ?q= aplicados a la vista
   /** La vista de texto que pide la URL: espera al filtro por ruta, lo abre y escribe el ?q= en su filtro de ramas. */
   async function startUrlText() {

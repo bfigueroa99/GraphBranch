@@ -204,12 +204,13 @@
       <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, GB.jira.opens(ctx.jira, tr)) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
         ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${canTr ? `<button type="button" class="tip-translate" title="${U.esc(tr('tip.translateHelp'))}">${U.esc(tr('tip.translate'))}</button><span class="tip-more-note" role="status" dir="auto">${U.esc(translated || '')}</span>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
+        ${branch && ctx.canMap?.(branch) ? `<button type="button" class="tip-map" data-branch="${U.esc(branch)}">${U.esc(tr('map.show'))}</button>` : ''}
         ${prUrl ? `<a class="tip-link tip-openpr" href="${U.esc(U.safeUrl(prUrl))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.openPrHelp'))}">${U.esc(tr('tip.openPr'))} ↗</a>` : ''}
         ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${branch && U.safeUrl(ctx.codespace?.(branch)) ? `<a class="tip-link tip-codespace" href="${U.esc(U.safeUrl(ctx.codespace(branch)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.codespaceHelp'))}">${U.esc(tr('tip.codespace'))} ↗</a>` : ''}
@@ -308,6 +309,14 @@
     tip.addEventListener('click', (ev) => {
       const b = ev.target.closest('.tip-diff');
       if (b) onDiff?.(b.dataset.sha);
+    });
+  }
+
+  /** Conecta «Mapa del cambio» de la ficha de una rama (js/changemap.js). */
+  function wireMapButton(tip, onMap) {
+    tip.addEventListener('click', (ev) => {
+      const b = ev.target.closest('.tip-map');
+      if (b) onMap?.(b.dataset.branch);
     });
   }
 
@@ -688,6 +697,7 @@
         }
       });
       wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
+      wireMapButton(this.tip, (name) => this.opts.onMap?.(name));
       wirePrButton(this.tip, (n) => this.opts.onPrView?.(n), () => {
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
@@ -2499,5 +2509,5 @@
   }
 
   GB.Graph = Graph;
-  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wirePrButton, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
+  GB.graphShared = { headAria, foldName, foldAria, shownFor, tipHTML, queueText, wirePinButton, wireViewButtons, wireMoreButton, wireDiffButton, wireMapButton, wirePrButton, wireCopyButtons, wireTranslate, fillAhead, fillRules, fillCloses, prBodyHTML, focusTip, returnFocus, measure, fitText, prRef, prKey, CI_MARK, ciText, LABEL_FONT, SMALL_FONT };
 })(window.GB);

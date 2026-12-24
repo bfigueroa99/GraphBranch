@@ -1004,6 +1004,19 @@
   </form>
 </dialog>
 
+<!-- el mapa del cambio de una rama (js/changemap.js): qué partes del sistema mueve -->
+<dialog class="settings trophies health" id="changemap" aria-labelledby="changemap-title">
+  <div class="tr-wrap">
+    <div class="tr-head">
+      <h2 id="changemap-title" data-i18n="map.show">Change map</h2>
+      <button type="button" class="icon-btn" id="changemap-close" title="Close" aria-label="Close" data-i18n-attr="title:toast.close;aria-label:toast.close">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <div id="changemap-body" role="region" aria-live="polite" tabindex="0" aria-labelledby="changemap-title"></div>
+  </div>
+</dialog>
+
 <dialog class="settings trophies health" id="prview" aria-labelledby="prview-title">
   <div class="tr-wrap">
     <div class="tr-head">
@@ -1138,6 +1151,7 @@
 <script src="js/jira.js"></script>
 <script src="js/host.js"></script>
 <script src="js/diff.js"></script>
+<script src="js/changemap.js"></script>
 <script src="js/agents.js"></script>
 <script src="js/swarm.js"></script>
 <script src="js/cortex.js"></script>

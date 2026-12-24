@@ -887,6 +887,28 @@
       return new Promise((resolve) => setTimeout(() => resolve(out), 350 + Math.random() * 450));
     }
 
+    /* ---------- el mapa del cambio de una rama (js/changemap.js) ---------- */
+
+    givesMap(name, base) {
+      return !!base && name !== base && this.data.branches.has(name);
+    }
+
+    /** Un cambio inventado, siempre el mismo para la misma rama: una función nueva de punta a punta o, en una rama de arreglo,
+        un retoque del cliente de la API. */
+    changeFiles(name) {
+      const fix = /^(hot)?fix\//.test(name);
+      const s = (this.data.branches.get(name).scope || 'app').replace(/\W/g, '') || 'app';
+      const files = Object.entries(demoChange(s, fix)).map(([path, [before, after]]) => ({ path, from: null, status: before == null ? 'added' : after == null ? 'removed' : 'modified' }));
+      const id = `${fix ? 'fix' : 'feat'}:${s}`;
+      return new Promise((resolve) => setTimeout(() => resolve({ from: `0:${id}`, to: `1:${id}`, files, truncated: false }), 150));
+    }
+
+    changeText(ref, path) {
+      const [side, kind, s] = ref.split(':');
+      const text = demoChange(s, kind === 'fix')[path]?.[Number(side)];
+      return Promise.resolve(text == null ? { missing: true } : { text });
+    }
+
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
 
     /** Los cambios de un commit, inventados a partir de su mensaje («feat(search): …» toca src/search/…),
@@ -1052,6 +1074,26 @@
 
   /** ¿Existe esta ruta en la demo? Las de su árbol y las que tocan sus commits inventados (src/, tests/, docs/…). */
   const demoKnown = (path) => DEMO_TREE.includes(path) || /^(src|tests|docs)\/[\w./-]+\.\w+$/.test(path) || ['README.md', 'package.json', 'package-lock.json', 'vite.config.ts', '.github/workflows/ci.yml'].includes(path);
+
+  /** Los archivos del mapa del cambio de una rama de la demo: ruta → [antes, después] (null: no estaba o se fue). Código, así
+      que en inglés. */
+  function demoChange(s, fix) {
+    const Cap = s[0].toUpperCase() + s.slice(1);
+    const client = (sig) => `import { ApiError } from './errors';\nexport function request(${sig}) {}\n`;
+    if (fix) return { 'src/api/client.ts': [client('path: string'), `import { retry } from './retry';\n${client('path: string, options: RequestOptions')}`] };
+    const flow = (extra, needs) => `name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n  build:\n    needs: test\n    runs-on: ubuntu-latest\n${extra}  deploy:\n    needs: ${needs}\n    runs-on: ubuntu-latest\n`;
+    const pkg = (deps) => JSON.stringify({ name: 'orbita', dependencies: deps });
+    return {
+      [`server/db/migrations/003_${s}.sql`]: [null, `CREATE TABLE ${s}_items (id bigint PRIMARY KEY, user_id bigint NOT NULL, created_at timestamptz);\nALTER TABLE users ADD COLUMN ${s}_enabled boolean;\nALTER TABLE sessions DROP COLUMN legacy_token;\n`],
+      '.github/workflows/ci.yml': [flow('', 'build'), flow('  e2e:\n    needs: build\n    runs-on: ubuntu-latest\n', '[build, e2e]')],
+      'package.json': [pkg({ react: '^19.0.0', vite: '^6.1.0' }), pkg({ react: '^19.0.0', vite: '^6.2.0', zod: '^3.24.0' })],
+      'src/router.ts': ["import { App } from './App';\nexport const routes = [App];\n", `import { App } from './App';\nimport { ${Cap}View } from './${s}';\nexport const routes = [App, ${Cap}View];\n`],
+      [`src/${s}/index.ts`]: [null, `import { use${Cap} } from './use${Cap}';\nexport function ${Cap}View(props: { id: string }) {}\n`],
+      [`src/${s}/use${Cap}.ts`]: [null, `import { request } from '../api/client';\nexport function use${Cap}(id: string): ${Cap}State {}\n`],
+      'src/api/client.ts': [client('path: string'), client('path: string, options: RequestOptions')],
+      'src/utils/legacy.ts': ["import { format } from './format';\nexport const legacyFormat = (value: Date) => format(value);\n", null],
+    };
+  }
 
   /** Un archivo de la demo, inventado a partir de su ruta (siempre el mismo): código, Markdown o configuración. */
   function demoFile(path) {

@@ -453,8 +453,9 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
 5. [Deuda] «la demo muestra sus hitos con su avance y su fecha…» (sección «Hitos de GitHub en la salud») falló una vez en la
     puerta de la 513 (2026-12-24), en la comprobación de los sub-issues (ítem 314) de la demo, y pasó al repetir su sección.
-    Si vuelve, mirar si la demo publica a mitad del paso (envolverlo en `quieta`). Reproducción: `node tools/smoke.mjs
-    --seccion "Hitos de GitHub en la salud"` repetido con la máquina cargada.
+    Si vuelve, mirar si la demo publica a mitad del paso (envolverlo en `quieta`). En la segunda puerta de la 513 pasó lo
+    mismo con «mapa del cambio: la ficha de una rama abre el mapa…» (`waitForSelector` a 15 s). Reproducción: `node
+    tools/smoke.mjs --seccion "Hitos de GitHub en la salud"` repetido con la máquina cargada.
 
 ## Bitácora
 
@@ -589,12 +590,12 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - **Capacidad nueva: por qué falló el CI de una rama** (ítem 367 de la hoja de ruta). En la ficha de una rama de GitHub con los checks en rojo (2D y 3D, y en la demo), el botón «Por qué falló el CI» dice qué checks están en rojo, con el enlace a su registro, y sus primeras anotaciones con el archivo y la línea: primero los fallos, después las advertencias y al final la línea del código de salida de GitHub Actions. Solo al pulsarlo, y lo leído vale mientras la rama no se mueva. El texto está en los 40 idiomas.
 - **Pruebas que fallan sin la capacidad:** una de `tools/github.test.mjs` con check-runs y anotaciones simuladas (`tools/fake-github.mjs` responde ahora `/check-runs/:id/annotations`) y el paso «por qué falló el CI (ítem 367)» del smoke.
 - README: la función, Pruebas, Límites conocidos y Seguridad.
-- Intermitente: «la demo muestra sus hitos…», ajeno (pendiente 5 de Mantenimiento).
+- Intermitente: en la primera puerta, «la demo muestra sus hitos…»; en la segunda, «mapa del cambio: la ficha de una rama abre el mapa…» (a 15 s, con la máquina cargada; el paso nuevo, que abre la misma ficha, pasó en las dos y en su sección sola). Los dos pasaron al repetir su sección: pendiente 5 de Mantenimiento.
 - QA: la ficha 2D de la demo con el teclado (Enter abre y Enter esconde, `aria-expanded` al día, la región se anuncia con `aria-live`), con el smoke; la 3D comparte el mismo botón (`GB.graphShared`). No se miró contra un repo real con un workflow en rojo. Auditoría: con la puerta.
 - Skills: "ci check annotations" → descartadas: bfigueroa99/skillsf99@deploy-checklist (una lista previa al despliegue) y bfigueroa99/skillsf99@ci-cd-and-automation (arma pipelines; aquí se leen los checks que dejaron)
 - Guías: ninguna: sigue el molde de lo que ya hay al lado (la vista del PR y las reglas de la rama); de turno, de skillsf99, `accessibility-engineering` (botón nativo con `aria-expanded`, región con `aria-live` y nombre, sin color como única señal: nada que cambiar)
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 2 MEDIOS (tres checks en rojo sin anotaciones gastaban los lugares del cuarto, que sí las tenía; sin permiso, o con el rojo de un estado de otro servicio, la ficha decía «no dejaron anotaciones») y 2 BAJOS (lo leído con checks corriendo quedaba guardado; una ruta larga perdía el archivo) arreglados, con su prueba; 2 BAJOS quedan (más de 100 check-runs en un commit, sin paginar; color propio para las advertencias) · verificación=—
 - Reclamo: loop/513, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1421 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «mapa del cambio: la ficha de una rama abre el mapa con sus secciones…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 514, expansión: ítem 333 (Llevar un commit a otra rama, Salidas)

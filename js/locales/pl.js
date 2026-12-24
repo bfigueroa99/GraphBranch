@@ -1383,6 +1383,7 @@ GB.i18n.define('pl', {
   'ciwhy.fail': 'Nie udało się wczytać testów.',
   'ciwhy.runs': 'Nieudane: {list}',
   'ciwhy.none': 'Nieudane testy nie zostawiły adnotacji: przyczyna jest w ich logu.',
+  'ciwhy.status': 'Błąd pochodzi ze statusu innej usługi, nie z testu GitHuba: przyczyna jest w tej usłudze.',
   'prview.noBody': 'Brak opisu.',
   'prview.comments': 'Ostatnie komentarze',
   'prview.noComments': 'Brak komentarzy.',

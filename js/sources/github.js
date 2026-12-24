@@ -1676,16 +1676,19 @@
         const runs = bad.map((r) => ({ name: String(r.name || '').slice(0, 100), url: U.safeUrl(r.html_url) || '' }));
         let notes = [];
         let total = 0;
+        let opened = 0; // los tres primeros que dejaron anotaciones: uno en rojo sin ninguna no gasta su lugar
         for (const r of bad) {
           const count = Number(r.output?.annotations_count) || 0;
           if (!count || !Number.isInteger(r.id)) continue;
           total += count;
-          if (bad.indexOf(r) >= CI_WHY_RUNS) continue;
+          if (opened++ >= CI_WHY_RUNS) continue;
           const got = await this.api(`${this.base}/check-runs/${r.id}/annotations?per_page=50`, { allow: [403, 404] });
           if (Array.isArray(got.data)) notes.push(...got.data.map((a) => ciNote(a, String(r.name || ''))).filter(Boolean));
         }
         notes = ciNotesOrder(notes);
         const shown = notes.slice(0, CI_WHY_NOTES);
+        // con checks todavía corriendo, lo leído no es lo último: la próxima vez se pregunta otra vez
+        if (res.data.check_runs.some((r) => r && r.status !== 'completed') && this.ciWhyAsk === ask) this.ciWhyAsk = null;
         return { runs, notes: shown, more: Math.max(0, total, notes.length) - shown.length };
       })().catch((e) => {
         if (this.ciWhyAsk === ask) this.ciWhyAsk = null;

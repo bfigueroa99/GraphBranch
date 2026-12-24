@@ -1372,6 +1372,7 @@ GB.i18n.define('zh-Hans', {
   'ciwhy.fail': '无法读取检查。',
   'ciwhy.runs': '失败：{list}',
   'ciwhy.none': '失败的检查没有留下注释：原因在其日志中。',
+  'ciwhy.status': '失败来自其他服务的状态，而非 GitHub 检查：原因在该服务中。',
   'prview.noBody': '没有描述。',
   'prview.comments': '最新评论',
   'prview.noComments': '暂无评论。',

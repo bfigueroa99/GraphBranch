@@ -1372,6 +1372,7 @@ GB.i18n.define('sw', {
   'ciwhy.fail': 'Haikuweza kusoma ukaguzi.',
   'ciwhy.runs': 'Zilizoshindwa: {list}',
   'ciwhy.none': 'Ukaguzi ulioshindwa haukuacha maelezo: sababu iko kwenye kumbukumbu yake.',
+  'ciwhy.status': 'Kushindwa kunatoka kwenye hali ya huduma nyingine, si ukaguzi wa GitHub: sababu iko kwenye huduma hiyo.',
   'prview.noBody': 'Hakuna maelezo.',
   'prview.comments': 'Maoni ya hivi karibuni',
   'prview.noComments': 'Bado hakuna maoni.',

@@ -1373,6 +1373,7 @@ GB.i18n.define('de', {
   'ciwhy.fail': 'Die Checks konnten nicht gelesen werden.',
   'ciwhy.runs': 'Fehlgeschlagen: {list}',
   'ciwhy.none': 'Die fehlgeschlagenen Checks haben keine Annotationen hinterlassen: Der Grund steht in ihrem Log.',
+  'ciwhy.status': 'Der Fehler stammt aus dem Status eines anderen Dienstes, nicht aus einem GitHub-Check: Der Grund steht dort.',
   'prview.noBody': 'Keine Beschreibung.',
   'prview.comments': 'Neueste Kommentare',
   'prview.noComments': 'Noch keine Kommentare.',

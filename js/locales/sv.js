@@ -1372,6 +1372,7 @@ GB.i18n.define('sv', {
   'ciwhy.fail': 'Kunde inte läsa kontrollerna.',
   'ciwhy.runs': 'Misslyckade: {list}',
   'ciwhy.none': 'De misslyckade kontrollerna lämnade inga anteckningar: orsaken finns i deras logg.',
+  'ciwhy.status': 'Felet kommer från en annan tjänsts status, inte från en GitHub-kontroll: orsaken finns i den tjänsten.',
   'prview.noBody': 'Ingen beskrivning.',
   'prview.comments': 'Senaste kommentarer',
   'prview.noComments': 'Inga kommentarer än.',

@@ -1383,6 +1383,7 @@ GB.i18n.define('cs', {
   'ciwhy.fail': 'Kontroly se nepodařilo načíst.',
   'ciwhy.runs': 'Neúspěšné: {list}',
   'ciwhy.none': 'Neúspěšné kontroly nezanechaly žádné anotace: důvod je v jejich logu.',
+  'ciwhy.status': 'Selhání pochází ze stavu jiné služby, ne z kontroly GitHubu: důvod je v té službě.',
   'prview.noBody': 'Bez popisu.',
   'prview.comments': 'Poslední komentáře',
   'prview.noComments': 'Zatím žádné komentáře.',

@@ -424,6 +424,9 @@
   /** Por qué falló el CI de una rama (ítem 367), lo que da `ciFailures` de la fuente, como HTML: los checks en rojo, cada uno
       con el enlace a su registro si lo trae, y las primeras anotaciones con su archivo y su línea, y cuántas más hay. */
   function ciWhyHTML(d) {
+    if (!d) return `<p class="cw-none">${U.esc(tr('ciwhy.fail'))}</p>`; // sin permiso o sin la API de checks: no se sabe
+    // el rojo vino de un estado de commit de otro servicio (Jenkins, CircleCI…), que no deja anotaciones en GitHub
+    if (!d.runs?.length) return `<p class="cw-none">${U.esc(tr('ciwhy.status'))}</p>`;
     const runs = (d?.runs || []).map((r) => {
       const name = `<code>${U.esc(U.truncate(r.name || '?', 40))}</code>`;
       return U.safeUrl(r.url) ? `<a href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
@@ -431,10 +434,12 @@
     const [a, b = ''] = tr('ciwhy.runs', { list: '\u0001' }).split('\u0001');
     const head = runs.length ? `<p class="cw-runs">${U.esc(a)}${runs.slice(0, 4).join(', ')}${runs.length > 4 ? ` +${U.fmtNum(runs.length - 4)}` : ''}${U.esc(b)}</p>` : '';
     const notes = d?.notes || [];
-    if (!notes.length) return `${head}<p class="cw-none">${U.esc(tr('ciwhy.none'))}</p>`;
+    if (!notes.length && !(d.more > 0)) return `${head}<p class="cw-none">${U.esc(tr('ciwhy.none'))}</p>`;
     const items = notes.map((n) => {
-      const where = n.path ? `<code>${U.esc(U.truncate(n.path, 60))}${n.line ? ':' + U.esc(String(n.line)) : ''}</code> ` : '';
-      return `<li class="cw-${n.level === 'failure' ? 'bad' : 'note'}">${where}<bdi>${U.esc(U.truncate(n.text, 160))}</bdi></li>`;
+      // una ruta larga se corta por delante: lo que se busca es el archivo, al final
+      const path = n.path.length > 60 ? '…' + n.path.slice(-59) : n.path;
+      const where = n.path ? `<code title="${U.esc(n.path)}">${U.esc(path)}${n.line ? ':' + U.esc(String(n.line)) : ''}</code> ` : '';
+      return `<li>${where}<bdi>${U.esc(U.truncate(n.text, 160))}</bdi></li>`;
     });
     if (d.more > 0) items.push(`<li class="cw-more">+${U.esc(U.fmtNum(d.more))}</li>`);
     return `${head}<ul class="cw-list">${items.join('')}</ul>`;

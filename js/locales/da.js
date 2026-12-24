@@ -1372,6 +1372,7 @@ GB.i18n.define('da', {
   'ciwhy.fail': 'Kunne ikke læse checks.',
   'ciwhy.runs': 'Fejler: {list}',
   'ciwhy.none': 'De fejlende checks efterlod ingen annoteringer: årsagen står i deres log.',
+  'ciwhy.status': 'Fejlen kommer fra en anden tjenestes status, ikke fra et GitHub-check: årsagen står i den tjeneste.',
   'prview.noBody': 'Ingen beskrivelse.',
   'prview.comments': 'Seneste kommentarer',
   'prview.noComments': 'Ingen kommentarer endnu.',

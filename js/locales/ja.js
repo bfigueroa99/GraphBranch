@@ -1372,6 +1372,7 @@ GB.i18n.define('ja', {
   'ciwhy.fail': 'チェックを読み込めませんでした。',
   'ciwhy.runs': '失敗: {list}',
   'ciwhy.none': '失敗したチェックに注釈はありません。理由はそのログにあります。',
+  'ciwhy.status': '失敗は GitHub のチェックではなく別のサービスのステータスによるものです。理由はそのサービスにあります。',
   'prview.noBody': '説明はありません。',
   'prview.comments': '最新のコメント',
   'prview.noComments': 'コメントはまだありません。',

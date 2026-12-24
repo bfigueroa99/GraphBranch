@@ -1373,6 +1373,7 @@ GB.i18n.define('fil', {
   'ciwhy.fail': 'Hindi mabasa ang mga check.',
   'ciwhy.runs': 'Pumalya: {list}',
   'ciwhy.none': 'Walang iniwang anotasyon ang mga pumalyang check: nasa log nila ang dahilan.',
+  'ciwhy.status': 'Galing ang pagpalya sa status ng ibang serbisyo, hindi sa check ng GitHub: nasa serbisyong iyon ang dahilan.',
   'prview.noBody': 'Walang paglalarawan.',
   'prview.comments': 'Mga pinakabagong komento',
   'prview.noComments': 'Wala pang komento.',

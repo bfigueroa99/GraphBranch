@@ -1372,6 +1372,7 @@ GB.i18n.define('es', {
   'ciwhy.fail': 'No se pudieron leer los checks.',
   'ciwhy.runs': 'En rojo: {list}',
   'ciwhy.none': 'Los checks en rojo no dejaron anotaciones: el motivo está en su registro.',
+  'ciwhy.status': 'El rojo viene de un estado de otro servicio, no de un check de GitHub: el motivo está en ese servicio.',
   'prview.noBody': 'Sin descripción.',
   'prview.comments': 'Últimos comentarios',
   'prview.noComments': 'Aún no hay comentarios.',

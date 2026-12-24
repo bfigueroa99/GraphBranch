@@ -1372,6 +1372,7 @@ GB.i18n.define('hu', {
   'ciwhy.fail': 'Az ellenőrzéseket nem sikerült beolvasni.',
   'ciwhy.runs': 'Sikertelen: {list}',
   'ciwhy.none': 'A sikertelen ellenőrzések nem hagytak megjegyzést: az ok a naplójukban van.',
+  'ciwhy.status': 'A hiba egy másik szolgáltatás állapotából jön, nem GitHub-ellenőrzésből: az ok abban a szolgáltatásban van.',
   'prview.noBody': 'Nincs leírás.',
   'prview.comments': 'Legutóbbi hozzászólások',
   'prview.noComments': 'Még nincs hozzászólás.',

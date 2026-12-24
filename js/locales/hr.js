@@ -1380,6 +1380,7 @@ GB.i18n.define('hr', {
   'ciwhy.fail': 'Provjere se nisu mogle pročitati.',
   'ciwhy.runs': 'Neuspjele: {list}',
   'ciwhy.none': 'Neuspjele provjere nisu ostavile napomene: razlog je u njihovom zapisniku.',
+  'ciwhy.status': 'Pad dolazi iz statusa druge usluge, ne iz GitHub provjere: razlog je u toj usluzi.',
   'prview.noBody': 'Nema opisa.',
   'prview.comments': 'Najnoviji komentari',
   'prview.noComments': 'Još nema komentara.',

@@ -1372,6 +1372,7 @@ GB.i18n.define('id', {
   'ciwhy.fail': 'Tidak dapat membaca pemeriksaan.',
   'ciwhy.runs': 'Gagal: {list}',
   'ciwhy.none': 'Pemeriksaan yang gagal tidak meninggalkan anotasi: alasannya ada di log-nya.',
+  'ciwhy.status': 'Kegagalan berasal dari status layanan lain, bukan pemeriksaan GitHub: alasannya ada di layanan itu.',
   'prview.noBody': 'Tanpa deskripsi.',
   'prview.comments': 'Komentar terbaru',
   'prview.noComments': 'Belum ada komentar.',

@@ -942,8 +942,23 @@ test('por qué falló el CI de una rama (ítem 367): los checks en rojo y sus an
   assert.equal(gh.calls.filter((c) => /\/check-runs\/\d+\/annotations/.test(c) && /\/1[0-5]\//.test(c)).length, 3);
   assert.equal(lot.notes.find((n) => n.path.startsWith('g'))?.line, null, 'sin línea, null');
 
+  // tres en rojo sin anotaciones no gastan los lugares del cuarto, que sí las dejó; y con uno todavía corriendo, no se guarda
+  gh.push('main', 'a4', 'a2');
+  gh.checks.set('a4', [
+    ...[30, 31, 32].map((id) => ({ id, name: `app${id}`, status: 'completed', conclusion: 'failure', output: { annotations_count: 0 } })),
+    { id: 33, name: 'unit', status: 'completed', conclusion: 'failure', output: { annotations_count: 1 } },
+    { id: 34, name: 'e2e', status: 'in_progress', conclusion: null },
+  ]);
+  gh.annotations.set(33, [{ path: 'src/b.js', start_line: 7, annotation_level: 'failure', message: 'boom' }]);
+  await src.cycle();
+  const four = plain(await src.ciFailures('main'));
+  assert.deepEqual(four.notes.map((n) => `${n.path}:${n.line}`), ['src/b.js:7']);
+  const runsAsked = asked();
+  await src.ciFailures('main');
+  assert.equal(asked(), runsAsked + 2, 'con un check corriendo, se pregunta otra vez');
+
   // sin la API de checks (o sin permiso): nada que decir, sin fallar
-  gh.push('main', 'a3', 'a2');
+  gh.push('main', 'a3', 'a4');
   gh.checks.set('a3', [{ id: 20, name: 't', status: 'completed', conclusion: 'failure', output: { annotations_count: 0 } }]);
   await src.cycle();
   gh.checks = null;

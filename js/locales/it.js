@@ -1373,6 +1373,7 @@ GB.i18n.define('it', {
   'ciwhy.fail': 'Impossibile leggere i check.',
   'ciwhy.runs': 'Falliti: {list}',
   'ciwhy.none': 'I check falliti non hanno lasciato annotazioni: il motivo è nel loro log.',
+  'ciwhy.status': 'Il fallimento viene dallo stato di un altro servizio, non da un check di GitHub: il motivo è in quel servizio.',
   'prview.noBody': 'Nessuna descrizione.',
   'prview.comments': 'Ultimi commenti',
   'prview.noComments': 'Ancora nessun commento.',

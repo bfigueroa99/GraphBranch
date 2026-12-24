@@ -1380,6 +1380,7 @@ GB.i18n.define('ro', {
   'ciwhy.fail': 'Verificările nu au putut fi citite.',
   'ciwhy.runs': 'Eșuate: {list}',
   'ciwhy.none': 'Verificările eșuate nu au lăsat adnotări: motivul este în jurnalul lor.',
+  'ciwhy.status': 'Eșecul vine din starea altui serviciu, nu dintr-o verificare GitHub: motivul este în acel serviciu.',
   'prview.noBody': 'Fără descriere.',
   'prview.comments': 'Ultimele comentarii',
   'prview.noComments': 'Încă niciun comentariu.',

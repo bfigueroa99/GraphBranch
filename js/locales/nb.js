@@ -1372,6 +1372,7 @@ GB.i18n.define('nb', {
   'ciwhy.fail': 'Kunne ikke lese sjekkene.',
   'ciwhy.runs': 'Feiler: {list}',
   'ciwhy.none': 'De feilende sjekkene etterlot ingen merknader: årsaken står i loggen deres.',
+  'ciwhy.status': 'Feilen kommer fra en annen tjenestes status, ikke fra en GitHub-sjekk: årsaken står i den tjenesten.',
   'prview.noBody': 'Ingen beskrivelse.',
   'prview.comments': 'Siste kommentarer',
   'prview.noComments': 'Ingen kommentarer ennå.',

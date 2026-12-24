@@ -1372,6 +1372,7 @@ GB.i18n.define('ms', {
   'ciwhy.fail': 'Tidak dapat membaca semakan.',
   'ciwhy.runs': 'Gagal: {list}',
   'ciwhy.none': 'Semakan yang gagal tidak meninggalkan anotasi: sebabnya ada dalam lognya.',
+  'ciwhy.status': 'Kegagalan datang daripada status perkhidmatan lain, bukan semakan GitHub: sebabnya ada dalam perkhidmatan itu.',
   'prview.noBody': 'Tiada penerangan.',
   'prview.comments': 'Komen terkini',
   'prview.noComments': 'Belum ada komen.',

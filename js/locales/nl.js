@@ -1373,6 +1373,7 @@ GB.i18n.define('nl', {
   'ciwhy.fail': 'De checks konden niet worden gelezen.',
   'ciwhy.runs': 'Mislukt: {list}',
   'ciwhy.none': 'De mislukte checks lieten geen annotaties achter: de reden staat in hun log.',
+  'ciwhy.status': 'De fout komt van de status van een andere dienst, niet van een GitHub-check: de reden staat bij die dienst.',
   'prview.noBody': 'Geen beschrijving.',
   'prview.comments': 'Laatste reacties',
   'prview.noComments': 'Nog geen reacties.',

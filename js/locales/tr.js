@@ -1372,6 +1372,7 @@ GB.i18n.define('tr', {
   'ciwhy.fail': 'Denetimler okunamadı.',
   'ciwhy.runs': 'Başarısız: {list}',
   'ciwhy.none': 'Başarısız denetimler not bırakmadı: nedeni günlüklerinde.',
+  'ciwhy.status': 'Hata GitHub denetiminden değil, başka bir hizmetin durumundan geliyor: nedeni o hizmette.',
   'prview.noBody': 'Açıklama yok.',
   'prview.comments': 'Son yorumlar',
   'prview.noComments': 'Henüz yorum yok.',

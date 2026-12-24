@@ -1372,6 +1372,7 @@ GB.i18n.define('fi', {
   'ciwhy.fail': 'Tarkistuksia ei voitu lukea.',
   'ciwhy.runs': 'Epäonnistuneet: {list}',
   'ciwhy.none': 'Epäonnistuneet tarkistukset eivät jättäneet merkintöjä: syy on niiden lokissa.',
+  'ciwhy.status': 'Virhe tulee toisen palvelun tilasta, ei GitHubin tarkistuksesta: syy on siinä palvelussa.',
   'prview.noBody': 'Ei kuvausta.',
   'prview.comments': 'Uusimmat kommentit',
   'prview.noComments': 'Ei vielä kommentteja.',

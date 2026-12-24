@@ -1372,6 +1372,7 @@ GB.i18n.define('ca', {
   'ciwhy.fail': 'No s’han pogut llegir els checks.',
   'ciwhy.runs': 'En vermell: {list}',
   'ciwhy.none': 'Els checks en vermell no han deixat anotacions: el motiu és al seu registre.',
+  'ciwhy.status': 'El vermell ve de l’estat d’un altre servei, no d’un check de GitHub: el motiu és en aquell servei.',
   'prview.noBody': 'Sense descripció.',
   'prview.comments': 'Últims comentaris',
   'prview.noComments': 'Encara no hi ha comentaris.',

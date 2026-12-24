@@ -1372,6 +1372,7 @@ GB.i18n.define('zh-Hant', {
   'ciwhy.fail': '無法讀取檢查。',
   'ciwhy.runs': '失敗：{list}',
   'ciwhy.none': '失敗的檢查沒有留下註解：原因在其記錄中。',
+  'ciwhy.status': '失敗來自其他服務的狀態，而非 GitHub 檢查：原因在該服務中。',
   'prview.noBody': '沒有說明。',
   'prview.comments': '最新留言',
   'prview.noComments': '尚無留言。',

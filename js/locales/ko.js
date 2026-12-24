@@ -1372,6 +1372,7 @@ GB.i18n.define('ko', {
   'ciwhy.fail': '검사를 읽을 수 없습니다.',
   'ciwhy.runs': '실패: {list}',
   'ciwhy.none': '실패한 검사에 주석이 없습니다. 이유는 해당 로그에 있습니다.',
+  'ciwhy.status': '실패는 GitHub 검사가 아니라 다른 서비스의 상태에서 왔습니다. 이유는 해당 서비스에 있습니다.',
   'prview.noBody': '설명이 없습니다.',
   'prview.comments': '최근 댓글',
   'prview.noComments': '아직 댓글이 없습니다.',

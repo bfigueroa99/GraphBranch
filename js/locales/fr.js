@@ -1373,6 +1373,7 @@ GB.i18n.define('fr', {
   'ciwhy.fail': 'Impossible de lire les checks.',
   'ciwhy.runs': 'En échec : {list}',
   'ciwhy.none': 'Les checks en échec n’ont laissé aucune annotation : la raison est dans leur journal.',
+  'ciwhy.status': 'L’échec vient du statut d’un autre service, pas d’un check GitHub : la raison est dans ce service.',
   'prview.noBody': 'Aucune description.',
   'prview.comments': 'Derniers commentaires',
   'prview.noComments': 'Aucun commentaire pour l’instant.',

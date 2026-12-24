@@ -1372,6 +1372,7 @@ GB.i18n.define('vi', {
   'ciwhy.fail': 'Không đọc được các kiểm tra.',
   'ciwhy.runs': 'Thất bại: {list}',
   'ciwhy.none': 'Các kiểm tra thất bại không để lại chú thích: lý do nằm trong nhật ký của chúng.',
+  'ciwhy.status': 'Lỗi đến từ trạng thái của dịch vụ khác, không phải kiểm tra của GitHub: lý do nằm ở dịch vụ đó.',
   'prview.noBody': 'Không có mô tả.',
   'prview.comments': 'Bình luận mới nhất',
   'prview.noComments': 'Chưa có bình luận.',

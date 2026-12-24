@@ -274,16 +274,7 @@
         (jira ? `<span class="act-jira">${jira}</span>` : '') +
         (U.safeUrl(a.url) ? `<a class="act-link" href="${U.esc(U.safeUrl(a.url))}" target="_blank" rel="noopener" title="${U.esc(t('feed.openGithub'))}" aria-label="${U.esc(t('feed.openGithub'))}">${icon('link')}</a>` : '') +
         (cmd ? `<span class="act-copy"><button type="button">${i18n.html('tip.switch', { cmd: 'git range-diff' })}</button><span role="status"></span></span>` : '');
-      li.querySelector('.act-copy button')?.addEventListener('click', async (ev) => {
-        const note = ev.currentTarget.nextElementSibling;
-        note.textContent = '';
-        try {
-          await navigator.clipboard.writeText(cmd);
-          note.textContent = t('digest.copied');
-        } catch {
-          note.innerHTML = `<code dir="ltr">${U.esc(cmd)}</code>`; // sin permiso del portapapeles, para copiarlo a mano
-        }
-      });
+      li.querySelector('.act-copy button')?.addEventListener('click', (ev) => U.copy(cmd, ev.currentTarget.nextElementSibling));
       if (focusable) li.querySelector('.act-main').addEventListener('click', () => this.onSelect?.(a));
       if (a.live) setTimeout(() => li.classList.remove('fresh'), 6000);
       return li;

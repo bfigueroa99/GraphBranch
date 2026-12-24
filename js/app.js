@@ -4908,12 +4908,11 @@
   const bitFile = (ext) => GB.snapshot.fileName(active.demo ? 'demo' : active.key, { ext, kind: 'bitacora' });
   $('#bt-copy').addEventListener('click', async () => {
     const text = GB.bitacora.toMarkdown(bitCompute(), bitFormat());
-    try {
-      await navigator.clipboard.writeText(text);
-      el.btOutText.textContent = t('digest.copied');
-    } catch {
-      GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), bitFile('md')); // sin permiso del portapapeles, se guarda
-    }
+    await U.copy(text, el.btOutText, () => {
+      const file = bitFile('md'); // sin permiso del portapapeles, se guarda, y se dice
+      GB.snapshot.download(new Blob([text], { type: 'text/markdown' }), file);
+      el.btOutText.textContent = t('health.saved', { file });
+    });
     el.btUndo.hidden = true;
   });
   $('#bt-save').addEventListener('click', () => GB.snapshot.download(new Blob([GB.bitacora.toMarkdown(bitCompute(), bitFormat())], { type: 'text/markdown' }), bitFile('md')));
@@ -5010,16 +5009,10 @@
       lp.out.textContent = '';
       if (lpTab && !lpTab.demo) U.store.set('loopPrompt:' + lpTab.key, lpRead());
     });
-  $('#lp-form').addEventListener('submit', async (ev) => {
+  $('#lp-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
-    const text = lpRender();
-    try {
-      await navigator.clipboard.writeText(text);
-      lp.out.textContent = t('digest.copied');
-    } catch {
-      lp.text.focus();
-      lp.text.select(); // sin permiso del portapapeles: queda seleccionado para copiar a mano
-    }
+    lpRender(); // lo que se copia es lo que se ve
+    U.copyField(lp.text, lp.out);
   });
   $('#lp-save').addEventListener('click', () => GB.snapshot.download(new Blob([lpRender()], { type: 'text/markdown' }), GB.snapshot.fileName(lp.repo.value.trim() || 'loop', { ext: 'md', kind: 'loop' })));
 
@@ -5345,19 +5338,9 @@
   $('#qr-close').addEventListener('click', () => (typeof qrDialog.close === 'function' ? qrDialog.close() : qrDialog.removeAttribute('open')));
 
   // los botones de copiar de los dos diálogos: el campo que nombra `data-copy`, y el aviso en el suyo
-  const copyFrom = (out) => async (ev) => {
+  const copyFrom = (out) => (ev) => {
     const b = ev.target.closest('.cl-copy');
-    if (!b) return;
-    const input = $('#' + b.dataset.copy);
-    out.textContent = '';
-    try {
-      await navigator.clipboard.writeText(input.value);
-      out.textContent = t('digest.copied');
-    } catch {
-      input.focus();
-      input.select(); // sin permiso del portapapeles: queda seleccionado para copiar a mano, y se dice
-      out.textContent = t('clone.copyFail');
-    }
+    if (b) U.copyField($('#' + b.dataset.copy), out);
   };
   cl.dialog.addEventListener('click', copyFrom(cl.out));
   qrDialog.addEventListener('click', copyFrom($('#qr-out')));

@@ -1372,6 +1372,21 @@ if (seccion('Escritorio (1280×800)'))
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#lp-save')]);
     if (!/^graphbranch-acme-orbita-loop-.*\.md$/.test(dl.suggestedFilename())) throw new Error('nombre del prompt guardado: ' + dl.suggestedFilename());
     if (readFileSync(await dl.path(), 'utf8') !== info.text) throw new Error('el .md guardado no es el prompt que se ve');
+    // copiar, y después sin permiso del portapapeles: el «Copiado.» de antes no puede quedar
+    await page.evaluate(() => {
+      window.__niega = false;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ writeText: async () => window.__niega && Promise.reject(new Error('no')) }) });
+    });
+    try {
+      for (const [niega, dice] of [[false, 'Copiado.'], [true, 'No se pudo copiar: el texto quedó seleccionado para copiarlo a mano.']]) {
+        await page.evaluate((x) => (window.__niega = x), niega);
+        await page.click('#lp-form [type=submit]');
+        await page.waitForFunction((x) => document.querySelector('#lp-out').textContent === x, dice, { timeout: T(3000) }).catch(async () => { throw new Error(`copiar el prompt ${niega ? 'sin permiso' : ''} dice «${await page.textContent('#lp-out')}» y no «${dice}»`); });
+      }
+      if (!(await page.evaluate(() => { const x = document.activeElement; return x.id === 'lp-text' && x.selectionEnd - x.selectionStart === x.value.length; }))) throw new Error('sin permiso, el prompt no queda seleccionado');
+    } finally {
+      await page.evaluate(() => delete navigator.clipboard);
+    }
     await page.keyboard.press('Escape');
     await page.waitForSelector('#loop-prompt:not([open])', { state: 'attached', timeout: T(3000) });
     if (!(await page.evaluate(() => document.activeElement?.id === 'more-btn'))) throw new Error('al cerrar, el foco no vuelve al botón «Más» de donde salió');

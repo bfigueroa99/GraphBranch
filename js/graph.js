@@ -335,14 +335,7 @@
       const b = ev.target.closest('.tip-switch, .tip-copylink, .tip-pick, .tip-tree');
       if (!b) return;
       const cmd = b.dataset.cmd ? b.dataset.cmd : b.dataset.pick ? GB.clone.pickOf(b.dataset.pick) : b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
-      const note = b.nextElementSibling;
-      note.textContent = '';
-      try {
-        await navigator.clipboard.writeText(cmd);
-        note.textContent = tr('digest.copied');
-      } catch {
-        note.innerHTML = `<code dir="ltr">${U.esc(cmd)}</code>`;
-      }
+      await U.copy(cmd, b.nextElementSibling);
       moved?.();
     });
   }

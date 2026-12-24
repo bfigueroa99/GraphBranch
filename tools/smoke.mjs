@@ -10160,6 +10160,20 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.waitForTimeout(800);
     if (asked.length !== before + 1) throw new Error(`volvió a preguntar: ${JSON.stringify(asked.slice(before))}`);
   }, { allow: /410/ });
+  await step(page, 'al abrir la salud contestan unas 30 consultas y el panel se rehace unas pocas veces, no una por consulta (iteración 523)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/m`);
+    await loaded(page);
+    await page.evaluate(() => {
+      window.__dibujos = 0;
+      const compute = GB.health.compute;
+      GB.health.compute = (...a) => (window.__dibujos++, compute(...a));
+    });
+    await clickMas(page, '#health-btn');
+    await page.waitForSelector('#health[open] #hl-pages', { timeout: T(5000) });
+    await page.waitForTimeout(1000);
+    const n = await page.evaluate(() => window.__dibujos);
+    if (n < 2 || n > 12) throw new Error(`el panel se rehízo ${n} veces`);
+  });
   await step(page, 'sin token y con poca cuota, la salud no la gasta: dice cuántas consultas quedan y pide lo que falta con un botón (iteración 431)', async () => {
     const before = asked.length;
     gh.left(24);

@@ -3100,7 +3100,21 @@
     }
   }
 
+  /** Rehace la salud con lo que llegó de `asked`, junto con lo que llegue en los próximos HEALTH_WAIT ms. Al abrirla contestan unas 30
+      consultas casi a la vez, y rehacer el panel entero por cada una frenaba la página (iteración 523). */
+  const HEALTH_WAIT = 150;
+  let healthTimer = 0;
+  function healthSoon(asked) {
+    if (source !== asked || !el.health.open || healthTimer) return;
+    healthTimer = setTimeout(() => {
+      healthTimer = 0;
+      if (source === asked && el.health.open) renderHealth();
+    }, HEALTH_WAIT);
+  }
+
   function renderHealth() {
+    clearTimeout(healthTimer); // este dibujo ya trae lo que esperaba
+    healthTimer = 0;
     const had = healthFocusKey();
     // lo que la persona ya pidió en el panel abierto (comparar dos ramas, los choques, los PRs guardados) sigue ahí cuando llega otro dato
     const kept =
@@ -3673,13 +3687,13 @@
     asked.healthAt = Date.now();
     const cut = (err) => cutHealth(asked, err);
     if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
-    if (asked.syncHistory) asked.syncHistory().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // quién hizo commits en toda la historia: solo con el panel abierto y en GitHub
-    if (asked.syncStashes) asked.syncStashes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
-    if (asked.syncWorktrees) asked.syncWorktrees().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
-    if (asked.syncUnpushed) asked.syncUnpushed().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // solo en una carpeta local
-    if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
-    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // líneas añadidas y borradas: solo con el panel abierto
-    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+    if (asked.syncHistory) asked.syncHistory().then((ran) => ran && healthSoon(asked), cut); // quién hizo commits en toda la historia: solo con el panel abierto y en GitHub
+    if (asked.syncStashes) asked.syncStashes().then((ran) => ran && healthSoon(asked), cut); // solo en una carpeta local
+    if (asked.syncWorktrees) asked.syncWorktrees().then((ran) => ran && healthSoon(asked), cut); // solo en una carpeta local
+    if (asked.syncUnpushed) asked.syncUnpushed().then((ran) => ran && healthSoon(asked), cut); // solo en una carpeta local
+    if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && healthSoon(asked), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
+    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && healthSoon(asked), cut); // líneas añadidas y borradas: solo con el panel abierto
+    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && healthSoon(asked), cut);
     // los despliegues fallaron al cargar el repo: se piden otra vez al abrir el panel, de a una vez, y con ellos cómo terminaron
     if (asked.data.deploysFailed) {
       asked.marksAsk ||= asked.syncMarks().then(
@@ -3691,34 +3705,34 @@
         () => {}
       ).finally(() => (asked.marksAsk = null));
     } else deployStatuses();
-    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
-    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas del análisis del código: igual
-    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // alertas de secretos expuestos: igual
-    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
-    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // cuánto tarda el CI: solo con el panel abierto y de GitHub
-    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // lenguajes: solo con el panel abierto y de GitHub
-    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // visitas y clones: solo con el panel abierto, de GitHub y con token
-    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // descargas de los releases: solo con el panel abierto y de GitHub
-    if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
-    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
-    if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
-    if (asked.syncPages) asked.syncPages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la última publicación de GitHub Pages: solo con el panel abierto, de GitHub y si el repo tiene sitio
-    if (asked.syncCache) asked.syncCache().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la caché de Actions: solo con el panel abierto y de GitHub
-    if (asked.syncReplies) asked.syncReplies().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
-    if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
-    if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
-    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // hitos abiertos: solo con el panel abierto y de GitHub
-    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
+    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && healthSoon(asked), cut); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
+    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && healthSoon(asked), cut); // alertas del análisis del código: igual
+    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && healthSoon(asked), cut); // alertas de secretos expuestos: igual
+    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && healthSoon(asked), cut); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
+    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && healthSoon(asked), cut); // cuánto tarda el CI: solo con el panel abierto y de GitHub
+    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && healthSoon(asked), cut); // lenguajes: solo con el panel abierto y de GitHub
+    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && healthSoon(asked), cut); // visitas y clones: solo con el panel abierto, de GitHub y con token
+    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && healthSoon(asked), cut); // descargas de los releases: solo con el panel abierto y de GitHub
+    if (asked.syncParents) asked.syncParents().then((ran) => ran && healthSoon(asked), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
+    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && healthSoon(asked), cut); // las filas que quedaron abiertas, al día con su cifra
+    if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && healthSoon(asked), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
+    if (asked.syncPages) asked.syncPages().then((ran) => ran && healthSoon(asked), cut); // la última publicación de GitHub Pages: solo con el panel abierto, de GitHub y si el repo tiene sitio
+    if (asked.syncCache) asked.syncCache().then((ran) => ran && healthSoon(asked), cut); // la caché de Actions: solo con el panel abierto y de GitHub
+    if (asked.syncReplies) asked.syncReplies().then((ran) => ran && healthSoon(asked), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
+    if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && healthSoon(asked), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
+    if (asked.syncWanted) asked.syncWanted().then((ran) => ran && healthSoon(asked), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
+    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && healthSoon(asked), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
+    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && healthSoon(asked), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
+    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && healthSoon(asked), cut); // hitos abiertos: solo con el panel abierto y de GitHub
+    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && healthSoon(asked), cut); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
     if (asked.syncFirstCommits) {
       const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
-      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && healthSoon(asked), cut);
     }
     if (asked.syncPrReviews) {
       // tiempo de ciclo (ítem 223): las revisiones de los fusionados abiertos antes de la actividad cargada, que el feed no trajo
       const early = GB.health.earlyMerges(feed.items.filter((a) => a.repo === active?.key), Date.now());
-      if (early.length) asked.syncPrReviews(early).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut);
+      if (early.length) asked.syncPrReviews(early).then((ran) => ran && healthSoon(asked), cut);
     }
   }
   function openHealth() {
@@ -3727,7 +3741,7 @@
     renderHealth();
     const asked = source;
     syncHealthForks();
-    if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && source === asked && el.health.open && renderHealth(), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
+    if (asked.syncScorecard) asked.syncScorecard().then((ran) => ran && healthSoon(asked), () => {}); // OpenSSF Scorecard: solo con el panel abierto y de un repo público de github.com o gitlab.com
     if (asked.healthLow?.() == null) askHealthRest(asked); // con poca cuota y todo ya pedido en esta hora, tampoco se repite
     if (typeof el.health.showModal === 'function') el.health.showModal();
     else el.health.setAttribute('open', '');

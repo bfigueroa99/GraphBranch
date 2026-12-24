@@ -116,7 +116,7 @@
       this.logFails = 0; // fallos seguidos de gitiles
       // las consultas van por el proceso principal de la app de escritorio, cortadas si la fuente se detiene
       this.fetcher = (url, opts) => this.viaDesktop(url, opts);
-      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncCodeFrequency', 'syncCommitYear', 'syncHistory', 'syncWanted', 'syncOrigin', 'syncWaiting', 'syncCache', 'syncPages', 'syncPinned', 'syncFunding', 'syncReplies', 'syncDeployStatuses', 'syncScorecard', 'syncDependabot', 'syncCodeScanning', 'syncSecrets', 'syncMilestones', 'syncCiTimes', 'syncLanguages', 'syncStarters', 'syncParents', 'syncSubs', 'syncCommunity', 'syncAdvisories', 'syncDiscussions', 'syncFirstCommits', 'syncPrReviews']) this[k] = null;
+      for (const k of ['files', 'commitDiff', 'prDetail', 'commitsByPath', 'fileLog', 'fileBlame', 'codeOwners', 'syncForks', 'syncDeployStatuses', 'syncScorecard', 'syncSubs', 'syncFirstCommits', 'syncPrReviews', ...GB.GitHubSource.HEALTH_ASKS]) this[k] = null;
     }
 
     /** ¿Está la app de escritorio para hacer las consultas? */

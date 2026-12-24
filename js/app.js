@@ -3704,13 +3704,9 @@
     asked.healthAt = Date.now();
     const cut = (err) => cutHealth(asked, err);
     if (asked.data.forksFailed) syncHealthForks(); // la cuota los cortó al abrir el panel
-    if (asked.syncHistory) asked.syncHistory().then((ran) => ran && healthSoon(asked), cut); // quién hizo commits en toda la historia: solo con el panel abierto y en GitHub
-    if (asked.syncStashes) asked.syncStashes().then((ran) => ran && healthSoon(asked), cut); // solo en una carpeta local
-    if (asked.syncWorktrees) asked.syncWorktrees().then((ran) => ran && healthSoon(asked), cut); // solo en una carpeta local
-    if (asked.syncUnpushed) asked.syncUnpushed().then((ran) => ran && healthSoon(asked), cut); // solo en una carpeta local
-    if (asked.syncCommitYear) asked.syncCommitYear().then((ran) => ran && healthSoon(asked), cut); // calendario de commits del último año: solo con el panel abierto y de GitHub
-    if (asked.syncCodeFrequency) asked.syncCodeFrequency().then((ran) => ran && healthSoon(asked), cut); // líneas añadidas y borradas: solo con el panel abierto
-    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then((ran) => ran && healthSoon(asked), cut);
+    const draw = (ran) => ran && healthSoon(asked);
+    for (const k of GB.GitHubSource.HEALTH_ASKS) asked[k]?.().then(draw, cut);
+    const deployStatuses = () => asked.syncDeployStatuses && asked.data.deploys?.size && asked.syncDeployStatuses().then(draw, cut);
     // los despliegues fallaron al cargar el repo: se piden otra vez al abrir el panel, de a una vez, y con ellos cómo terminaron
     if (asked.data.deploysFailed) {
       asked.marksAsk ||= asked.syncMarks().then(
@@ -3722,36 +3718,15 @@
         () => {}
       ).finally(() => (asked.marksAsk = null));
     } else deployStatuses();
-    if (asked.syncDependabot) asked.syncDependabot().then((ran) => ran && healthSoon(asked), cut); // alertas de Dependabot: solo con el panel abierto, de GitHub y con token
-    if (asked.syncCodeScanning) asked.syncCodeScanning().then((ran) => ran && healthSoon(asked), cut); // alertas del análisis del código: igual
-    if (asked.syncSecrets) asked.syncSecrets().then((ran) => ran && healthSoon(asked), cut); // alertas de secretos expuestos: igual
-    if (asked.syncAdvisories) asked.syncAdvisories().then((ran) => ran && healthSoon(asked), cut); // avisos de seguridad publicados: solo con el panel abierto y de GitHub
-    if (asked.syncCiTimes) asked.syncCiTimes().then((ran) => ran && healthSoon(asked), cut); // cuánto tarda el CI: solo con el panel abierto y de GitHub
-    if (asked.syncLanguages) asked.syncLanguages().then((ran) => ran && healthSoon(asked), cut); // lenguajes: solo con el panel abierto y de GitHub
-    if (asked.syncTraffic) asked.syncTraffic().then((ran) => ran && healthSoon(asked), cut); // visitas y clones: solo con el panel abierto, de GitHub y con token
-    if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && healthSoon(asked), cut); // descargas de los releases: solo con el panel abierto y de GitHub
-    if (asked.syncParents) asked.syncParents().then((ran) => ran && healthSoon(asked), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
-    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && healthSoon(asked), cut); // las filas que quedaron abiertas, al día con su cifra
-    if (asked.syncPinned) asked.syncPinned().then((ran) => ran && healthSoon(asked), cut); // los issues fijados: solo con el panel abierto, de GitHub y con token
-    if (asked.syncFunding) asked.syncFunding().then((ran) => ran && healthSoon(asked), cut); // cómo apoyar el proyecto: solo con el panel abierto y de GitHub
-    if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && healthSoon(asked), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
-    if (asked.syncPages) asked.syncPages().then((ran) => ran && healthSoon(asked), cut); // la última publicación de GitHub Pages: solo con el panel abierto, de GitHub y si el repo tiene sitio
-    if (asked.syncCache) asked.syncCache().then((ran) => ran && healthSoon(asked), cut); // la caché de Actions: solo con el panel abierto y de GitHub
-    if (asked.syncReplies) asked.syncReplies().then((ran) => ran && healthSoon(asked), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
-    if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && healthSoon(asked), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
-    if (asked.syncWanted) asked.syncWanted().then((ran) => ran && healthSoon(asked), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
-    if (asked.syncStarters) asked.syncStarters().then((ran) => ran && healthSoon(asked), cut); // issues para empezar: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncCommunity) asked.syncCommunity().then((ran) => ran && healthSoon(asked), cut); // perfil de comunidad: solo con el panel abierto y de un repo público de GitHub
-    if (asked.syncMilestones) asked.syncMilestones().then((ran) => ran && healthSoon(asked), cut); // hitos abiertos: solo con el panel abierto y de GitHub
-    if (asked.syncDiscussions) asked.syncDiscussions().then((ran) => ran && healthSoon(asked), cut); // discusiones sin respuesta: solo con el panel abierto, de GitHub y con token
+    for (const n of asked.openSubs || []) asked.syncSubs?.(n).then(draw, cut); // las filas que quedaron abiertas, al día con su cifra
     if (asked.syncFirstCommits) {
       const merged = feed.items.filter((a) => a.repo === active?.key && a.kind === 'pr-merge' && a.number && a.openedAt).sort((a, b) => b.time - a.time).slice(0, 20);
-      asked.syncFirstCommits(merged.map((a) => a.number)).then((ran) => ran && healthSoon(asked), cut);
+      asked.syncFirstCommits(merged.map((a) => a.number)).then(draw, cut);
     }
     if (asked.syncPrReviews) {
       // tiempo de ciclo (ítem 223): las revisiones de los fusionados abiertos antes de la actividad cargada, que el feed no trajo
       const early = GB.health.earlyMerges(feed.items.filter((a) => a.repo === active?.key), Date.now());
-      if (early.length) asked.syncPrReviews(early).then((ran) => ran && healthSoon(asked), cut);
+      if (early.length) asked.syncPrReviews(early).then(draw, cut);
     }
   }
   function openHealth() {

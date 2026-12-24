@@ -3519,6 +3519,37 @@
   GitHubSource.ApiError = ApiError;
   GitHubSource.editError = editError; // para las fuentes que heredan de esta (GitLab, Codeberg)
   GitHubSource.editKey = editKey;
+  /** Lo que la salud pide al abrirse, en el orden en que se pregunta: cada una dice sola si le toca (el servicio, el token, si pasaron 15
+      minutos). La fuente que no puede dar una la deja en null; las que piden un dato más van aparte, en `askHealthRest` de app.js. */
+  GitHubSource.HEALTH_ASKS = [
+    'syncHistory', // quién hizo commits en toda la historia: de GitHub
+    'syncStashes', // solo en una carpeta local
+    'syncWorktrees', // solo en una carpeta local
+    'syncUnpushed', // solo en una carpeta local
+    'syncCommitYear', // calendario de commits del último año: de GitHub
+    'syncCodeFrequency', // líneas añadidas y borradas
+    'syncDependabot', // alertas de Dependabot: de GitHub y con token
+    'syncCodeScanning', // alertas del análisis del código: igual
+    'syncSecrets', // alertas de secretos expuestos: igual
+    'syncAdvisories', // avisos de seguridad publicados: de GitHub
+    'syncCiTimes', // cuánto tarda el CI: de GitHub
+    'syncLanguages', // lenguajes: de GitHub, GitLab, Codeberg y Forgejo
+    'syncTraffic', // visitas y clones: de GitHub y con token
+    'syncDownloads', // descargas de los releases: de GitHub, Codeberg y Forgejo
+    'syncParents', // issues con sub-issues: de GitHub
+    'syncPinned', // los issues fijados: de GitHub y con token
+    'syncFunding', // cómo apoyar el proyecto: de GitHub
+    'syncWaiting', // corridas que esperan permiso para desplegar: de GitHub
+    'syncPages', // la última publicación de GitHub Pages: de GitHub y si el repo tiene sitio
+    'syncCache', // la caché de Actions: de GitHub
+    'syncReplies', // primera respuesta a un issue: de GitHub y con token
+    'syncOrigin', // un fork frente a su original: de GitHub
+    'syncWanted', // los issues con más 👍: de GitHub o GitLab
+    'syncStarters', // issues para empezar: de un repo público de GitHub, Codeberg o Forgejo
+    'syncCommunity', // perfil de comunidad: de un repo público de GitHub
+    'syncMilestones', // hitos abiertos: de GitHub, Codeberg y Forgejo
+    'syncDiscussions', // discusiones sin respuesta: de GitHub y con token
+  ];
   GitHubSource.health = { milestonesOf, topicsOf, languagesOf, startersOf, downloadsOf }; // lo que lee la salud, para Codeberg y Forgejo, que contestan con la misma forma
   GB.GitHubSource = GitHubSource;
 })(window.GB);

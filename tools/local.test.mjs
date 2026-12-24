@@ -347,12 +347,13 @@ test('una carpeta recién creada, sin commits, se dice vacía; y un fallo del gi
 test('abrir la salud de una carpeta no pregunta nada por la red: su nombre no sale del equipo (iteración 407)', async () => {
   const dir = makeRepo();
   commit(dir, 'a.txt', '1', 'uno');
-  const { src, ctx } = await open(dir);
+  const { src, ctx, GB } = await open(dir);
   const pedidas = [];
   ctx.fetch = async (url) => (pedidas.push(String(url)), Promise.reject(new TypeError('Failed to fetch')));
   await settle(src, true);
-  const deLaSalud = [...code('app.js').matchAll(/asked\.(sync\w+)\(([^)]*)\)/g)].map((m) => m[1]);
+  const deLaSalud = [...code('app.js').matchAll(/asked\.(sync\w+)\(([^)]*)\)/g)].map((m) => m[1]).concat(GB.GitHubSource.HEALTH_ASKS);
   assert.ok(deLaSalud.includes('syncForks') && deLaSalud.includes('syncCodeFrequency') && deLaSalud.length > 12, deLaSalud.join(' '));
+  for (const k of GB.GitHubSource.HEALTH_ASKS) assert.equal(typeof src[k], 'function', `${k}: la salud la pide y ninguna fuente la tiene`); // una carpeta hereda las de GitHub y suma las suyas
   for (const k of new Set(deLaSalud)) await src[k]?.(k === 'syncFirstCommits' || k === 'syncPrReviews' ? [1] : undefined).catch(() => {});
   assert.deepEqual(pedidas, []);
   assert.ok(!src.data.forksFailed, 'y no lo cuenta como un fallo');

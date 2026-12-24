@@ -720,6 +720,8 @@ GB.i18n.define('vi', {
   'health.cacheLimit': 'Giới hạn: {limit} · đã dùng: {pct}',
   'health.cacheFull': 'Gần đầy: để lưu bộ nhớ đệm mới, GitHub xóa những bộ lâu nhất chưa được dùng.',
   'health.cacheOpen': 'Xem và xóa bộ nhớ đệm trên GitHub',
+  'health.pages': 'Lần xuất bản gần nhất trên GitHub Pages',
+  'health.pagesStale': 'Trang web vẫn hiển thị phiên bản trước.',
   'health.ciRetried': 'đạt khi chạy lại: {n}',
   'health.community': 'Hồ sơ cộng đồng',
   'health.communityPct': 'GitHub tính là đã hoàn thiện {pct}%.',

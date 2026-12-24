@@ -720,6 +720,8 @@ GB.i18n.define('zh-Hans', {
   'health.cacheLimit': '上限：{limit} · 已用：{pct}',
   'health.cacheFull': '快满了：为了保存新缓存，GitHub 会删除最久未使用的缓存。',
   'health.cacheOpen': '在 GitHub 上查看和删除缓存',
+  'health.pages': 'GitHub Pages 的最近一次发布',
+  'health.pagesStale': '网站仍显示上一个版本。',
   'health.ciRetried': '重跑后通过：{n}',
   'health.community': '社区概况',
   'health.communityPct': 'GitHub 认为完成了 {pct}%。',

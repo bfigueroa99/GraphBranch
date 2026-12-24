@@ -720,6 +720,8 @@ GB.i18n.define('zh-Hant', {
   'health.cacheLimit': '上限：{limit} · 已用：{pct}',
   'health.cacheFull': '快滿了：為了儲存新的快取，GitHub 會刪除最久未使用的快取。',
   'health.cacheOpen': '在 GitHub 上檢視和刪除快取',
+  'health.pages': 'GitHub Pages 的最近一次發佈',
+  'health.pagesStale': '網站仍顯示上一個版本。',
   'health.ciRetried': '重跑後通過：{n}',
   'health.community': '社群概況',
   'health.communityPct': 'GitHub 認為完成了 {pct}%。',

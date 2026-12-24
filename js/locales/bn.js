@@ -720,6 +720,8 @@ GB.i18n.define('bn', {
   'health.cacheLimit': 'সীমা: {limit} · ব্যবহৃত: {pct}',
   'health.cacheFull': 'প্রায় ভরে গেছে: নতুন ক্যাশ রাখতে GitHub সবচেয়ে বেশি দিন অব্যবহৃত ক্যাশগুলো মুছে দেয়।',
   'health.cacheOpen': 'GitHub-এ ক্যাশ দেখুন ও মুছুন',
+  'health.pages': 'GitHub Pages-এ সর্বশেষ প্রকাশনা',
+  'health.pagesStale': 'সাইটটি এখনও আগের সংস্করণ দেখাচ্ছে।',
   'health.ciRetried': 'পুনরায় চালিয়ে সফল: {n}',
   'health.community': 'কমিউনিটি প্রোফাইল',
   'health.communityPct': 'GitHub-এর হিসাবে এটি {pct}% সম্পূর্ণ।',

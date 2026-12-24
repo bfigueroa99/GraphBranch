@@ -720,6 +720,8 @@ GB.i18n.define('ta', {
   'health.cacheLimit': 'வரம்பு: {limit} · பயன்பாட்டில்: {pct}',
   'health.cacheFull': 'கிட்டத்தட்ட நிரம்பிவிட்டது: புதியவற்றைச் சேமிக்க, நீண்ட காலமாகப் பயன்படுத்தப்படாதவற்றை GitHub நீக்குகிறது.',
   'health.cacheOpen': 'GitHub-இல் பார்த்து நீக்கவும்',
+  'health.pages': 'GitHub Pages இல் கடைசி வெளியீடு',
+  'health.pagesStale': 'தளம் இன்னும் முந்தைய பதிப்பையே காட்டுகிறது.',
   'health.ciRetried': 'மீண்டும் இயக்கியபோது வெற்றி: {n}',
   'health.community': 'சமூகச் சுயவிவரம்',
   'health.communityPct': 'GitHub கணக்கின்படி இது {pct}% முழுமையானது.',

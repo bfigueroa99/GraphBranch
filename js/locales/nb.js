@@ -720,6 +720,8 @@ GB.i18n.define('nb', {
   'health.cacheLimit': 'Grense: {limit} · i bruk: {pct}',
   'health.cacheFull': 'Nesten full: for å lagre nye buffere sletter GitHub dem som ikke har vært brukt på lengst tid.',
   'health.cacheOpen': 'Se og slett buffere på GitHub',
+  'health.pages': 'Siste publisering på GitHub Pages',
+  'health.pagesStale': 'Nettstedet viser fortsatt den forrige versjonen.',
   'health.ciRetried': 'besto ved ny kjøring: {n}',
   'health.community': 'Fellesskapsprofil',
   'health.communityPct': 'GitHub regner den som {pct} % fullført.',

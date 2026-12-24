@@ -736,6 +736,8 @@ GB.i18n.define('uk', {
   'health.cacheLimit': 'Ліміт: {limit} · зайнято: {pct}',
   'health.cacheFull': 'Майже заповнений: щоб зберегти нові кеші, GitHub видаляє ті, що найдовше не використовувалися.',
   'health.cacheOpen': 'Переглянути й видалити кеші на GitHub',
+  'health.pages': 'Остання публікація на GitHub Pages',
+  'health.pagesStale': 'Сайт досі показує попередню версію.',
   'health.ciRetried': 'пройшло після повтору: {n}',
   'health.community': 'Профіль спільноти',
   'health.communityPct': 'За оцінкою GitHub, його заповнено на {pct} %.',

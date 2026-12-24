@@ -777,6 +777,8 @@ GB.i18n.define('he', {
   'health.cacheLimit': 'מגבלה: {limit} · בשימוש: {pct}',
   'health.cacheFull': 'כמעט מלא: כדי לשמור מטמונים חדשים, GitHub מוחק את אלה שלא נעשה בהם שימוש הזמן הרב ביותר.',
   'health.cacheOpen': 'הצגה ומחיקה של מטמונים ב-GitHub',
+  'health.pages': 'הפרסום האחרון ב-GitHub Pages',
+  'health.pagesStale': 'האתר עדיין מציג את הגרסה הקודמת.',
   'health.ciRetried': 'עברו בהרצה חוזרת: {n}',
   'health.community': 'פרופיל קהילה',
   'health.communityPct': 'לפי GitHub הוא שלם ב־{pct}%.',

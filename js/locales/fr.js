@@ -721,6 +721,8 @@ GB.i18n.define('fr', {
   'health.cacheLimit': 'Limite : {limit} · utilisé : {pct}',
   'health.cacheFull': 'Presque plein : pour enregistrer de nouveaux caches, GitHub supprime ceux qui n’ont pas servi depuis le plus longtemps.',
   'health.cacheOpen': 'Voir et supprimer les caches sur GitHub',
+  'health.pages': 'Dernière publication sur GitHub Pages',
+  'health.pagesStale': 'Le site affiche toujours la version précédente.',
   'health.ciRetried': 'réussies après relance : {n}',
   'health.community': 'Profil de communauté',
   'health.communityPct': 'GitHub l’estime complet à {pct} %.',

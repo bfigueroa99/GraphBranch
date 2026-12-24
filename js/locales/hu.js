@@ -720,6 +720,8 @@ GB.i18n.define('hu', {
   'health.cacheLimit': 'Korlát: {limit} · foglalt: {pct}',
   'health.cacheFull': 'Majdnem tele van: az újak mentéséhez a GitHub a legrégebben használtakat törli.',
   'health.cacheOpen': 'Gyorsítótárak megtekintése és törlése a GitHubon',
+  'health.pages': 'Legutóbbi közzététel a GitHub Pagesen',
+  'health.pagesStale': 'A webhely továbbra is az előző verziót mutatja.',
   'health.ciRetried': 'ismétlésre sikerült: {n}',
   'health.community': 'Közösségi profil',
   'health.communityPct': 'A GitHub szerint {pct}%-ban kész.',

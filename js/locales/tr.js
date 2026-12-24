@@ -720,6 +720,8 @@ GB.i18n.define('tr', {
   'health.cacheLimit': 'Sınır: {limit} · dolu: {pct}',
   'health.cacheFull': 'Neredeyse dolu: GitHub, yeni önbellekleri kaydetmek için en uzun süredir kullanılmayanları siler.',
   'health.cacheOpen': 'Önbellekleri GitHub’da gör ve sil',
+  'health.pages': 'GitHub Pages\'teki son yayın',
+  'health.pagesStale': 'Site hâlâ önceki sürümü gösteriyor.',
   'health.ciRetried': 'yinelenince geçti: {n}',
   'health.community': 'Topluluk profili',
   'health.communityPct': 'GitHub\'a göre %{pct} tamamlanmış.',

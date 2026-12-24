@@ -720,6 +720,8 @@ GB.i18n.define('ms', {
   'health.cacheLimit': 'Had: {limit} · digunakan: {pct}',
   'health.cacheFull': 'Hampir penuh: untuk menyimpan cache baharu, GitHub memadam yang paling lama tidak digunakan.',
   'health.cacheOpen': 'Lihat dan padam cache di GitHub',
+  'health.pages': 'Penerbitan terakhir di GitHub Pages',
+  'health.pagesStale': 'Laman masih memaparkan versi sebelumnya.',
   'health.ciRetried': 'lulus apabila diulang: {n}',
   'health.community': 'Profil komuniti',
   'health.communityPct': 'Menurut GitHub, profil ini {pct}% lengkap.',

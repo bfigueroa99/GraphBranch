@@ -819,6 +819,8 @@ GB.i18n.define('ar', {
   'health.cacheLimit': 'الحد: {limit} · المستخدم: {pct}',
   'health.cacheFull': 'شبه ممتلئة: لحفظ نسخ جديدة، يحذف GitHub الأقدم استخدامًا.',
   'health.cacheOpen': 'عرض النسخ وحذفها على GitHub',
+  'health.pages': 'آخر نشر على GitHub Pages',
+  'health.pagesStale': 'ما زال الموقع يعرض النسخة السابقة.',
   'health.ciRetried': 'نجح عند الإعادة: {n}',
   'health.community': 'الملف المجتمعي',
   'health.communityPct': 'يعدّه GitHub مكتملًا بنسبة {pct}%.',

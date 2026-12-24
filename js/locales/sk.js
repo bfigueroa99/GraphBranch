@@ -731,6 +731,8 @@ GB.i18n.define('sk', {
   'health.cacheLimit': 'Limit: {limit} · obsadené: {pct}',
   'health.cacheFull': 'Takmer plná: aby GitHub uložil nové položky, maže tie najdlhšie nepoužité.',
   'health.cacheOpen': 'Zobraziť a vymazať položky na GitHube',
+  'health.pages': 'Posledné publikovanie na GitHub Pages',
+  'health.pagesStale': 'Web stále zobrazuje predchádzajúcu verziu.',
   'health.ciRetried': 'prešlo po zopakovaní: {n}',
   'health.community': 'Komunitný profil',
   'health.communityPct': 'Podľa GitHubu je hotový na {pct} %.',

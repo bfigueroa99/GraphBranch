@@ -763,6 +763,8 @@ GB.i18n.define('fa', {
   'health.cacheLimit': 'سقف: {limit} · اشغال‌شده: {pct}',
   'health.cacheFull': 'تقریباً پر است: گیت‌هاب برای ذخیرهٔ موارد تازه، آن‌هایی را که بیش از همه بی‌استفاده مانده‌اند پاک می‌کند.',
   'health.cacheOpen': 'دیدن و پاک کردن حافظه‌های نهان در GitHub',
+  'health.pages': 'آخرین انتشار در GitHub Pages',
+  'health.pagesStale': 'سایت هنوز نسخهٔ قبلی را نشان می‌دهد.',
   'health.ciRetried': 'با تکرار موفق شد: {n}',
   'health.community': 'نمایهٔ جامعه',
   'health.communityPct': 'گیت‌هاب آن را {pct}٪ کامل می‌داند.',

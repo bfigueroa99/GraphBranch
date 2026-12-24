@@ -2785,6 +2785,19 @@
     return `<section class="hl-sec" id="hl-cache"><h3>${U.esc(t('health.cache'))}</h3>${body}</section>`;
   }
 
+  /** La última publicación de GitHub Pages (ítem 329): cómo salió, hace cuánto y de qué commit; si falló, su error y que el sitio sigue con
+      lo anterior; y el enlace al sitio. El error y la dirección los escribe el servicio: van escapados y solo si es http(s). */
+  function pagesHtml(p) {
+    if (!p) return '';
+    const site = U.safeUrl(p.site);
+    const body = p.state !== 'ok' ? `<p class="hl-none">${U.esc(t('health.panelError'))}</p>`
+      : `<p class="hl-line">${U.esc(asideOf([t({ ok: 'health.deployOk', failed: 'health.deployFailed', running: 'health.deployRunning' }[p.result]), p.age != null ? U.timeAgo(Date.now() - p.age) : '', p.sha.slice(0, 7)]))}</p>` +
+        (p.error ? `<p class="hl-line" dir="auto">${U.esc(p.error)}</p>` : '') +
+        (p.result === 'failed' ? `<p class="hl-line">${U.esc(t('health.pagesStale'))}</p>` : '') +
+        (site ? `<ul class="hl-list"><li><a class="hl-row" id="hl-pages-link" href="${U.esc(U.safeUrl(p.site))}" target="_blank" rel="noopener noreferrer"><span class="hl-main"><bdi>${U.esc(site.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</bdi> ↗</span></a></li></ul>` : '');
+    return `<section class="hl-sec" id="hl-pages"><h3>${U.esc(t('health.pages'))}</h3>${body}</section>`;
+  }
+
   /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
   function waitingHtml(w) {
     if (!w) return '';
@@ -3156,6 +3169,7 @@
           : `<p class="hl-none">${U.esc(t('health.none'))}</p>`
       }</section>` +
       (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
+      pagesHtml(h.pages) +
       waitingHtml(h.waiting) +
       cacheHtml(h.cache) +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
@@ -3670,6 +3684,7 @@
     if (asked.syncParents) asked.syncParents().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
     if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
+    if (asked.syncPages) asked.syncPages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la última publicación de GitHub Pages: solo con el panel abierto, de GitHub y si el repo tiene sitio
     if (asked.syncCache) asked.syncCache().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la caché de Actions: solo con el panel abierto y de GitHub
     if (asked.syncReplies) asked.syncReplies().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
     if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub

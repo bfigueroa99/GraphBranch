@@ -720,6 +720,8 @@ GB.i18n.define('ja', {
   'health.cacheLimit': '上限: {limit} · 使用中: {pct}',
   'health.cacheFull': 'ほぼ満杯です。新しいキャッシュを保存するため、GitHub は最も長く使われていないものから削除します。',
   'health.cacheOpen': 'GitHub でキャッシュを表示・削除',
+  'health.pages': 'GitHub Pages の最新の公開',
+  'health.pagesStale': 'サイトには前のバージョンが表示されたままです。',
   'health.ciRetried': '再実行で成功：{n}',
   'health.community': 'コミュニティプロファイル',
   'health.communityPct': 'GitHub の判定では {pct}% 完成しています。',

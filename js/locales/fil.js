@@ -721,6 +721,8 @@ GB.i18n.define('fil', {
   'health.cacheLimit': 'Limitasyon: {limit} · nagamit: {pct}',
   'health.cacheFull': 'Halos puno na: para makapag-save ng mga bagong cache, binubura ng GitHub ang mga pinakamatagal nang hindi nagagamit.',
   'health.cacheOpen': 'Tingnan at burahin ang mga cache sa GitHub',
+  'health.pages': 'Huling paglalathala sa GitHub Pages',
+  'health.pagesStale': 'Ipinapakita pa rin ng site ang nakaraang bersyon.',
   'health.ciRetried': 'pumasa nang ulitin: {n}',
   'health.community': 'Profile ng komunidad',
   'health.communityPct': 'Ayon sa GitHub, {pct}% itong kumpleto.',

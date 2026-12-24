@@ -342,6 +342,7 @@
       this.data.referrers = { state: 'ok', list: [['github.com', 502, 168], ['Google', 311, 122], ['news.ycombinator.com', 287, 201], ['dev.to', 44, 31]].map(([name, count, uniques]) => ({ name, count, uniques })) };
       this.data.replies = { state: 'ok', from: Date.now() - 41 * 864e5, rows: [2, 5, 7, 26, 71, null, null].map((h, i) => ({ number: 930 + i, wait: h && h * 36e5 })) };
       this.data.cache = { state: 'ok', bytes: 9.7 * 1024 ** 3, count: 38, limit: 10 * 1024 ** 3 };
+      this.data.pages = { state: 'ok', status: 'errored', error: 'Page build failed: docs/index.md', sha: '', at: Date.now() - 2 * 864e5, site: null };
       this.data.waiting = { state: 'ok', total: 1, list: [{ id: 5120, name: 'Deploy', title: 'Release v1.4.0', branch: 'main', since: Date.now() - 3 * 36e5 }] };
       // los issues para empezar a contribuir, como los daría la fuente de GitHub (ítem 272)
       this.data.wanted = { state: 'ok', path: 'issues', list: [['Offline mode', 128, 921, 140], ['Keyboard shortcuts for the board', 47, 744, 390], ['Export to CSV', 12, 868, 75]].map(([title, up, number, days]) => ({ number, title, up, created: Date.now() - days * 86400000 })) };

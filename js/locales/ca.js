@@ -720,6 +720,8 @@ GB.i18n.define('ca', {
   'health.cacheLimit': 'Límit: {limit} · ocupat: {pct}',
   'health.cacheFull': 'És gairebé plena: per desar-ne de noves, GitHub esborra les que fa més temps que no s’usen.',
   'health.cacheOpen': 'Veure i esborrar les memòries cau a GitHub',
+  'health.pages': 'Última publicació a GitHub Pages',
+  'health.pagesStale': 'El lloc encara mostra la versió anterior.',
   'health.ciRetried': 'han passat en repetir-se: {n}',
   'health.community': 'Perfil de comunitat',
   'health.communityPct': 'GitHub el dona per complet al {pct} %.',

@@ -731,6 +731,8 @@ GB.i18n.define('cs', {
   'health.cacheLimit': 'Limit: {limit} · obsazeno: {pct}',
   'health.cacheFull': 'Téměř plná: aby GitHub uložil nové mezipaměti, maže ty nejdéle nepoužité.',
   'health.cacheOpen': 'Zobrazit a smazat mezipaměti na GitHubu',
+  'health.pages': 'Poslední publikování na GitHub Pages',
+  'health.pagesStale': 'Web stále ukazuje předchozí verzi.',
   'health.ciRetried': 'prošlo po opakování: {n}',
   'health.community': 'Komunitní profil',
   'health.communityPct': 'Podle GitHubu je hotový na {pct} %.',

@@ -763,6 +763,8 @@ GB.i18n.define('ur', {
   'health.cacheLimit': 'حد: {limit} · استعمال شدہ: {pct}',
   'health.cacheFull': 'تقریباً بھر چکا ہے: نئے کیش محفوظ کرنے کے لیے GitHub وہ کیش حذف کرتا ہے جو سب سے زیادہ عرصے سے استعمال نہیں ہوئے۔',
   'health.cacheOpen': 'GitHub پر کیش دیکھیں اور حذف کریں',
+  'health.pages': 'GitHub Pages پر آخری اشاعت',
+  'health.pagesStale': 'سائٹ اب بھی پچھلا ورژن دکھا رہی ہے۔',
   'health.ciRetried': 'دوبارہ چلانے پر کامیاب: {n}',
   'health.community': 'کمیونٹی پروفائل',
   'health.communityPct': 'GitHub کے مطابق یہ {pct}% مکمل ہے۔',

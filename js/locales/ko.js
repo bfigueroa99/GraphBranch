@@ -720,6 +720,8 @@ GB.i18n.define('ko', {
   'health.cacheLimit': '한도: {limit} · 사용 중: {pct}',
   'health.cacheFull': '거의 가득 찼습니다. 새 캐시를 저장하기 위해 GitHub는 가장 오래 사용되지 않은 캐시부터 삭제합니다.',
   'health.cacheOpen': 'GitHub에서 캐시 보기 및 삭제',
+  'health.pages': '최근 GitHub Pages 게시',
+  'health.pagesStale': '사이트에는 아직 이전 버전이 표시됩니다.',
   'health.ciRetried': '다시 실행해 통과: {n}',
   'health.community': '커뮤니티 프로필',
   'health.communityPct': 'GitHub 기준으로 {pct}% 완성되었습니다.',

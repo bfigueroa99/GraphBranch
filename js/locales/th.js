@@ -721,6 +721,8 @@ GB.i18n.define('th', {
   'health.cacheLimit': 'ขีดจำกัด: {limit} · ใช้ไป: {pct}',
   'health.cacheFull': 'ใกล้เต็มแล้ว: เพื่อเก็บแคชใหม่ GitHub จะลบแคชที่ไม่ได้ใช้นานที่สุด',
   'health.cacheOpen': 'ดูและลบแคชบน GitHub',
+  'health.pages': 'การเผยแพร่ล่าสุดบน GitHub Pages',
+  'health.pagesStale': 'เว็บไซต์ยังแสดงเวอร์ชันก่อนหน้า',
   'health.ciRetried': 'ผ่านเมื่อรันซ้ำ: {n}',
   'health.community': 'โปรไฟล์ชุมชน',
   'health.communityPct': 'GitHub นับว่าสมบูรณ์แล้ว {pct}%',

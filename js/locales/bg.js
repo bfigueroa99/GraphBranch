@@ -720,6 +720,8 @@ GB.i18n.define('bg', {
   'health.cacheLimit': 'Лимит: {limit} · заето: {pct}',
   'health.cacheFull': 'Почти пълен: за да запази нови кешове, GitHub изтрива най-отдавна неизползваните.',
   'health.cacheOpen': 'Преглед и изтриване на кешовете в GitHub',
+  'health.pages': 'Последно публикуване в GitHub Pages',
+  'health.pagesStale': 'Сайтът все още показва предишната версия.',
   'health.ciRetried': 'минали при повторение: {n}',
   'health.community': 'Профил на общността',
   'health.communityPct': 'GitHub го смята за завършен на {pct}%.',

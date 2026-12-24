@@ -736,6 +736,8 @@ GB.i18n.define('ru', {
   'health.cacheLimit': 'Лимит: {limit} · занято: {pct}',
   'health.cacheFull': 'Почти заполнен: чтобы сохранить новые кэши, GitHub удаляет те, что дольше всего не использовались.',
   'health.cacheOpen': 'Посмотреть и удалить кэши на GitHub',
+  'health.pages': 'Последняя публикация на GitHub Pages',
+  'health.pagesStale': 'Сайт по-прежнему показывает предыдущую версию.',
   'health.ciRetried': 'прошло при повторе: {n}',
   'health.community': 'Профиль сообщества',
   'health.communityPct': 'По оценке GitHub, он заполнен на {pct} %.',

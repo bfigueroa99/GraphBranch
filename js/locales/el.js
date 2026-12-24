@@ -720,6 +720,8 @@ GB.i18n.define('el', {
   'health.cacheLimit': 'Όριο: {limit} · σε χρήση: {pct}',
   'health.cacheFull': 'Σχεδόν γεμάτη: για να αποθηκεύσει νέες, το GitHub διαγράφει όσες δεν έχουν χρησιμοποιηθεί για τον περισσότερο καιρό.',
   'health.cacheOpen': 'Προβολή και διαγραφή στο GitHub',
+  'health.pages': 'Τελευταία δημοσίευση στο GitHub Pages',
+  'health.pagesStale': 'Ο ιστότοπος δείχνει ακόμα την προηγούμενη έκδοση.',
   'health.ciRetried': 'πέρασαν με επανάληψη: {n}',
   'health.community': 'Προφίλ κοινότητας',
   'health.communityPct': 'Το GitHub το θεωρεί πλήρες κατά {pct}%.',

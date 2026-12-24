@@ -728,6 +728,8 @@ GB.i18n.define('ro', {
   'health.cacheLimit': 'Limită: {limit} · ocupat: {pct}',
   'health.cacheFull': 'Aproape plin: ca să salveze cache-uri noi, GitHub le șterge pe cele nefolosite de cel mai mult timp.',
   'health.cacheOpen': 'Vezi și șterge cache-urile pe GitHub',
+  'health.pages': 'Ultima publicare pe GitHub Pages',
+  'health.pagesStale': 'Site-ul afișează în continuare versiunea anterioară.',
   'health.ciRetried': 'au trecut la repetare: {n}',
   'health.community': 'Profilul comunității',
   'health.communityPct': 'GitHub îl consideră complet în proporție de {pct}%.',

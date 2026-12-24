@@ -720,6 +720,8 @@ GB.i18n.define('fi', {
   'health.cacheLimit': 'Raja: {limit} · käytössä: {pct}',
   'health.cacheFull': 'Melkein täynnä: uusien välimuistien tallentamiseksi GitHub poistaa pisimpään käyttämättä olleet.',
   'health.cacheOpen': 'Näytä ja poista välimuisteja GitHubissa',
+  'health.pages': 'Viimeisin julkaisu GitHub Pagesissa',
+  'health.pagesStale': 'Sivusto näyttää yhä edellisen version.',
   'health.ciRetried': 'meni läpi uusittaessa: {n}',
   'health.community': 'Yhteisöprofiili',
   'health.communityPct': 'GitHubin mukaan se on {pct} % valmis.',

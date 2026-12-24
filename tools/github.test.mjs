@@ -3033,6 +3033,47 @@ test('la caché de Actions (ítem 328): cuánto ocupa, y el tope solo con token'
   assert.equal(await src.syncCache(), false);
 });
 
+test('la última publicación de GitHub Pages (ítem 329): cómo salió, su error y el sitio, y solo si el repo tiene uno', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let build = { body: { status: 'errored', error: { message: ' Page build failed. ' }, commit: 'a1', updated_at: '2026-12-20T00:00:00Z' } };
+  let site = { body: { html_url: 'https://o.github.io/r/' } };
+  const asked = () => gh.calls.filter((c) => c.includes('/pages')).map((c) => c.split('/').pop());
+  gh.override = (path) => (path.endsWith('/pages/builds/latest') ? build : path.endsWith('/pages') ? site : null);
+  const { src: sin } = connect(gh);
+  await sin.cycle();
+  assert.deepEqual([await sin.syncPages(), asked()], [false, []], 'un repo sin sitio no gasta una consulta');
+  gh.repo.has_pages = true;
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'solo al abrir la salud');
+  const now = Date.parse('2026-12-22T00:00:00Z');
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], now).pages));
+  assert.equal(await src.syncPages(), true);
+  assert.deepEqual([asked(), view()], [['latest', 'pages'], { state: 'ok', result: 'failed', error: 'Page build failed.', sha: 'a1', age: 2 * 864e5, site: 'https://o.github.io/r/' }]);
+  const again = () => ((src.lastPoll.pages = 0), src.syncPages());
+  site = { status: 500, body: {} };
+  build = { body: { status: 'built', error: { message: null }, commit: 'a2', created_at: '2026-12-21T00:00:00Z' } };
+  await again();
+  assert.deepEqual(view(), { state: 'ok', result: 'ok', error: '', sha: 'a2', age: 864e5, site: 'https://o.github.io/r/' }, 'sin la dirección, vale la de antes');
+  build = { body: { status: 'building', error: { message: null } } };
+  await again();
+  assert.deepEqual([view().result, view().age, view().sha], ['running', null, '']);
+  build = { body: { message: 'no es una publicación' } };
+  await again();
+  assert.deepEqual(view(), { state: 'error' });
+  build = { status: 404, body: { message: 'Not Found' } };
+  await again();
+  assert.equal(view(), null, 'el que publica con su workflow no trae publicaciones: la sección no sale');
+  src.data.pages = null;
+  build = { status: 401, body: { message: 'Requires authentication' } };
+  await again();
+  assert.equal(view(), null, 'si sin token pide entrar, no es un fallo');
+  src.host = 'gitlab';
+  src.data.pages = null;
+  assert.equal(await src.syncPages(), false);
+});
+
 test('de qué hablan los issues abiertos (ítem 332): las etiquetas más usadas, sin otra consulta y sin contar los PRs', async () => {
   const gh = fakeGitHub();
   gh.push('main', 'a1');

@@ -720,6 +720,8 @@ GB.i18n.define('sw', {
   'health.cacheLimit': 'Kikomo: {limit} · iliyotumika: {pct}',
   'health.cacheFull': 'Inakaribia kujaa: ili kuhifadhi akiba mpya, GitHub hufuta zile ambazo hazijatumika kwa muda mrefu zaidi.',
   'health.cacheOpen': 'Tazama na ufute akiba kwenye GitHub',
+  'health.pages': 'Uchapishaji wa mwisho kwenye GitHub Pages',
+  'health.pagesStale': 'Tovuti bado inaonyesha toleo lililotangulia.',
   'health.ciRetried': 'zilipita ziliporudiwa: {n}',
   'health.community': 'Wasifu wa jumuiya',
   'health.communityPct': 'GitHub inauhesabu kuwa umekamilika kwa {pct}%.',

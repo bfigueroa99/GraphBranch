@@ -728,6 +728,8 @@ GB.i18n.define('hr', {
   'health.cacheLimit': 'Ograničenje: {limit} · zauzeto: {pct}',
   'health.cacheFull': 'Gotovo puna: kako bi spremio nove, GitHub briše one koje se najdulje nisu koristile.',
   'health.cacheOpen': 'Prikaži i izbriši predmemorije na GitHubu',
+  'health.pages': 'Zadnja objava na GitHub Pagesu',
+  'health.pagesStale': 'Stranica i dalje prikazuje prethodnu verziju.',
   'health.ciRetried': 'prošlo nakon ponavljanja: {n}',
   'health.community': 'Profil zajednice',
   'health.communityPct': 'GitHub ga smatra dovršenim {pct} %.',

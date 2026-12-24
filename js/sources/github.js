@@ -1127,7 +1127,7 @@
           next = await read(data, headers);
         } catch (err) {
           if (err?.kind === 'rate' || err?.kind === 'aborted') throw err;
-          if (err?.kind === 'notfound' || [403, 404, 410, 422].includes(err?.status)) next = { state: 'none' };
+          if (err?.kind === 'notfound' || [403, 404, 410, 422].includes(err?.status) || (err?.status === 401 && !this.token && (!this.host || this.host === 'github'))) next = { state: 'none' }; // un 401 sin token: eso pide entrar
         }
         this.data[key] = next || { state: 'error', at: Date.now() };
         return true;
@@ -1204,6 +1204,25 @@
           }
         }
         return { state: 'ok', bytes: d.active_caches_size_in_bytes, count: d.active_caches_count, limit: Number.isFinite(gb) && gb > 0 ? gb * 1024 ** 3 : null };
+      });
+    }
+
+    /** La última publicación del sitio de GitHub Pages (ítem 329, `data.pages`: `{ status, error, sha, at, site }`), al abrir la salud. Solo
+        de GitHub y si el repo dice que tiene sitio. Uno que publica con su propio workflow no trae publicaciones acá (404) y no sale: sus
+        corridas ya están en los despliegues. La dirección (`site`) es otra consulta: sin ella, lo demás se muestra igual. */
+    syncPages() {
+      if ((this.host && this.host !== 'github') || !this.data.repo.pages) return Promise.resolve(false);
+      return this.askForHealth('pages', '/pages/builds/latest', async (d) => {
+        if (typeof d?.status !== 'string') return null;
+        let site = null;
+        try {
+          site = (await this.api(`${this.base}/pages`)).data?.html_url;
+        } catch (err) {
+          if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+          site = this.data.pages?.site; // un fallo de paso: vale la que ya se tenía
+        }
+        const error = typeof d.error?.message === 'string' ? d.error.message.trim().slice(0, 300) : '';
+        return { state: 'ok', status: d.status, error, sha: typeof d.commit === 'string' ? d.commit : '', at: Date.parse(d.updated_at || d.created_at) || null, site: typeof site === 'string' ? site : null };
       });
     }
 
@@ -1455,6 +1474,7 @@
         url: repo.html_url,
         private: !!repo.private,
         fork: !!repo.fork,
+        pages: !!repo.has_pages, // tiene sitio de GitHub Pages: sin él, la salud no pregunta por su publicación (ítem 329)
         // el repo del que salió este fork (ítem 318); si se borró o el token no lo ve, no viene
         parent: repo.parent?.owner?.login && repo.parent.default_branch ? { owner: repo.parent.owner.login, name: repo.parent.name, branch: repo.parent.default_branch } : null,
         description: repo.description || '',

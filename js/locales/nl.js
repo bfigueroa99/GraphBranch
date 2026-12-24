@@ -721,6 +721,8 @@ GB.i18n.define('nl', {
   'health.cacheLimit': 'Limiet: {limit} · in gebruik: {pct}',
   'health.cacheFull': 'Bijna vol: om nieuwe caches op te slaan, verwijdert GitHub de caches die het langst niet zijn gebruikt.',
   'health.cacheOpen': 'Caches bekijken en verwijderen op GitHub',
+  'health.pages': 'Laatste publicatie op GitHub Pages',
+  'health.pagesStale': 'De site toont nog steeds de vorige versie.',
   'health.ciRetried': 'geslaagd bij herhalen: {n}',
   'health.community': 'Communityprofiel',
   'health.communityPct': 'Volgens GitHub is het voor {pct}% compleet.',

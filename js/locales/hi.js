@@ -720,6 +720,8 @@ GB.i18n.define('hi', {
   'health.cacheLimit': 'सीमा: {limit} · इस्तेमाल में: {pct}',
   'health.cacheFull': 'लगभग भर गया है: नए कैश सहेजने के लिए GitHub वे कैश हटाता है जो सबसे लंबे समय से इस्तेमाल नहीं हुए।',
   'health.cacheOpen': 'GitHub पर कैश देखें और हटाएँ',
+  'health.pages': 'GitHub Pages पर पिछला प्रकाशन',
+  'health.pagesStale': 'साइट अब भी पिछला संस्करण दिखा रही है।',
   'health.ciRetried': 'दोबारा चलाने पर सफल: {n}',
   'health.community': 'समुदाय प्रोफ़ाइल',
   'health.communityPct': 'GitHub के अनुसार यह {pct}% पूरी है।',

@@ -64,6 +64,16 @@
     return `${own ? '' : 'git fetch origin && '}git worktree add ../${dir} ${branch}`;
   }
 
+  /** El comando que dice qué cambió un push forzado (ítem 371), de la punta `was` a la nueva: `git range-diff` empareja los commits de las dos por su
+      contenido. En los servicios que dejan pedir un commit por su identificador se traen las dos puntas, porque la vieja ya no está en ninguna
+      rama; en los demás sirve si el clon ya la tenía. '' si no son dos commits o si el repo no se puede clonar. */
+  function rangeDiff(src, was, now) {
+    const own = src?.host === 'local';
+    if (![was, now].every((s) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(s || '')) || was === now || !(own || urlOf(src))) return '';
+    const both = ['github', 'gitlab', 'codeberg', 'forgejo'].includes(src.host || 'github') ? ` ${was} ${now}` : '';
+    return `${own ? '' : `git fetch origin${both} && `}git range-diff ${was}...${now}`;
+  }
+
   /** El comando que trae a un clon ya hecho los commits del PR `n`, aunque su rama esté en un fork (ítem 312): el servicio guarda la
       punta de cada PR en una referencia del repo. '' en un servicio que no la publica. Sin rama (`--detach`): así sirve otra vez
       cuando el PR avanza o reescribe su historia, y nunca pisa un commit propio. */
@@ -112,5 +122,5 @@
     return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
   }
 
-  GB.clone = { urlOf, command, partial, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr };
+  GB.clone = { urlOf, command, partial, apps, switchTo, worktree, rangeDiff, pullTo, pickOf, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

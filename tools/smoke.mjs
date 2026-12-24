@@ -7090,6 +7090,30 @@ if (seccion('Fijar una rama con el teclado'))
     await page.waitForFunction(() => window.__copiado.length === 2 && document.querySelector('#graph .tip .tip-tree + [role=status]').textContent, null, { timeout: T(3000) });
     const aparte = await page.evaluate(() => window.__copiado.pop());
     if (aparte !== `git fetch origin && git worktree add ../f-${rama.replace(/[^\w.-]+/g, '-')} ${rama}`) throw new Error(`el worktree de ${rama}: ${aparte}`);
+    // ítem 371: el aviso de un push forzado copia el range-diff de las dos puntas; sin permiso del portapapeles, lo da escrito
+    const [antes, ahora] = ['a', 'b'].map((x) => x.repeat(40));
+    await page.evaluate(([was, sha]) => {
+      const P = window.GB.Feed.prototype;
+      const { render } = P;
+      P.render = function () {
+        P.render = render;
+        render.call(this);
+        this.add([{ id: 'f371', kind: 'force', time: Date.now(), title: 'x', branch: 'x', was, sha }, { id: 'p371', kind: 'push', time: Date.now(), title: 'x', branch: 'x', sha }], { live: false });
+      };
+      const chip = document.querySelector('.chip[data-cat="other"]');
+      chip.click();
+      chip.click();
+    }, [antes, ahora]);
+    await page.waitForSelector('#feed .act-copy button', { state: 'attached', timeout: T(3000) });
+    const copia = () => page.evaluate(() => document.querySelector('#feed .act-copy button').click());
+    await copia();
+    await page.waitForFunction(() => window.__copiado.length === 2 && document.querySelector('#feed .act-copy [role=status]').textContent, null, { timeout: T(3000) });
+    const cambio = await page.evaluate(() => [window.__copiado.pop(), document.querySelectorAll('#feed .act-copy').length]);
+    if (cambio[0] !== `git fetch origin ${antes} ${ahora} && git range-diff ${antes}...${ahora}` || cambio[1] !== 1) throw new Error('el range-diff: ' + JSON.stringify(cambio));
+    await page.evaluate(() => (window.__niega = true));
+    await copia();
+    await page.waitForFunction(() => /range-diff/.test(document.querySelector('#feed .act-copy code')?.textContent || ''), null, { timeout: T(3000) });
+    await page.evaluate(() => (window.__niega = false));
     const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
     if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
     const web = await page.evaluate(() => { const a = document.querySelector('#graph .tip .tip-webeditor'); return [a?.getAttribute('href'), a?.target, a?.rel]; }); // ítem 327: su PR, o el repo si es la rama por defecto

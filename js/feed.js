@@ -65,7 +65,7 @@
   const detailOf = (a) => i18n.text(a.detail);
 
   class Feed {
-    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive, onAlert, quiet = () => false }) {
+    constructor({ list, empty, chips, toasts, count, onSelect, panOf, onLive, onAlert, commandOf, quiet = () => false }) {
       this.list = list;
       this.empty = empty;
       this.chipsEl = chips;
@@ -73,6 +73,7 @@
       this.countEl = count;
       this.onSelect = onSelect;
       this.onAlert = onAlert; // los avisos que pasan los filtros, los más graves primero (la voz: js/voice.js)
+      this.commandOf = commandOf; // el comando de git que dice qué cambió un push forzado (ítem 371), o ''
       this.quiet = quiet; // en las horas sin avisos (ítem 305): ni sonido, ni voz, ni notificaciones del sistema; el panel, el globo en la página y la cuenta del título siguen
       this.onLive = onLive; // llegó actividad en vivo (cuántas): el panel plegado la cuenta
       this.items = [];
@@ -265,12 +266,24 @@
         </span>`;
       // claves de Jira (ítem 244) del título, del detalle y de la rama, con el sitio de su repo: enlaces fuera del botón
       const jira = where ? GB.jira.links(GB.jira.keys(titleOf(a), detailOf(a), a.ref || a.branch), where, GB.jira.opens(where, t)) : '';
+      const cmd = a.was ? this.commandOf?.(a) || '' : '';
       li.innerHTML =
         (focusable
           ? `<button type="button" class="act-main" title="${U.esc(t('feed.locate'))}">${inner}</button>`
           : `<div class="act-main">${inner}</div>`) +
         (jira ? `<span class="act-jira">${jira}</span>` : '') +
-        (U.safeUrl(a.url) ? `<a class="act-link" href="${U.esc(U.safeUrl(a.url))}" target="_blank" rel="noopener" title="${U.esc(t('feed.openGithub'))}" aria-label="${U.esc(t('feed.openGithub'))}">${icon('link')}</a>` : '');
+        (U.safeUrl(a.url) ? `<a class="act-link" href="${U.esc(U.safeUrl(a.url))}" target="_blank" rel="noopener" title="${U.esc(t('feed.openGithub'))}" aria-label="${U.esc(t('feed.openGithub'))}">${icon('link')}</a>` : '') +
+        (cmd ? `<span class="act-copy"><button type="button">${i18n.html('tip.switch', { cmd: 'git range-diff' })}</button><span role="status"></span></span>` : '');
+      li.querySelector('.act-copy button')?.addEventListener('click', async (ev) => {
+        const note = ev.currentTarget.nextElementSibling;
+        note.textContent = '';
+        try {
+          await navigator.clipboard.writeText(cmd);
+          note.textContent = t('digest.copied');
+        } catch {
+          note.innerHTML = `<code dir="ltr">${U.esc(cmd)}</code>`; // sin permiso del portapapeles, para copiarlo a mano
+        }
+      });
       if (focusable) li.querySelector('.act-main').addEventListener('click', () => this.onSelect?.(a));
       if (a.live) setTimeout(() => li.classList.remove('fresh'), 6000);
       return li;

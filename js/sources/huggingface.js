@@ -340,7 +340,7 @@
       const before = now.has(from) ? U.ancestors(commits, from).set : new Set();
       const n = Math.max(1, [...now].filter((s) => !before.has(s)).length);
       const base = { branch: name, sha: to, actor: this.authorOf(to), detail: head ? U.firstLine(head.message) : '' };
-      if (force) return this.activity('force', { ...base, title: M('act.force', { name }), detail: M('act.forceDetail', { sha: U.shortSha(to) }), url: this.link('commits', name) });
+      if (force) return this.activity('force', { ...base, was: from, title: M('act.force', { name }), detail: M('act.forceDetail', { sha: U.shortSha(to) }), url: this.link('commits', name) });
       return this.activity('push', { ...base, title: M('act.pushNew', { n, name }), url: n > 1 ? this.link('commits', name) : head?.url });
     }
 

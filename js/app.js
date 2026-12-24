@@ -523,6 +523,7 @@
     quiet: isQuiet,
     // en modo TV la oye toda la sala: habla solo si ahí se encendió el sonido
     onAlert: (acts) => voiceOn && (!tv.on || feed.sound) && voice.say(acts.map((a) => ({ text: [feed.repoOf(a), i18n.text(a.title), i18n.text(a.detail)].filter(Boolean).join('. '), rank: GB.Feed.rank(a) }))),
+    commandOf: (a) => (EMBED ? '' : GB.clone.rangeDiff((a.repo == null ? active : tabs.find((x) => x.key === a.repo))?.source, a.was, a.sha)),
     list: $('#feed'),
     empty: $('#feed-empty'),
     chips: $('#chips'),

@@ -34,7 +34,7 @@ for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHu
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, partial, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
+const { urlOf, command, partial, apps, switchTo, worktree, rangeDiff, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -173,4 +173,13 @@ test('los enlaces a los programas llevan la dirección codificada, y la app de e
   ]) assert.equal(isCloneLink(malo), false, String(malo));
   const forma = (file, name) => readFileSync(join(root, file), 'utf8').match(new RegExp(`const ${name} = (.+);`))[1];
   assert.equal(forma('electron/clone-link.js', 'REPO'), forma('js/clone.js', 'SAFE_URL'), 'la página y la app de escritorio piden la misma forma');
+});
+
+test('qué cambió un push forzado (ítem 371): el range-diff de las dos puntas, traídas por su identificador donde se puede', () => {
+  const [a, b] = ['a', 'b'].map((x) => x.repeat(40));
+  const gh = new GB.GitHubSource({ owner: 'o', name: 'r' });
+  assert.equal(rangeDiff(gh, a, b), `git fetch origin ${a} ${b} && git range-diff ${a}...${b}`);
+  assert.equal(rangeDiff(new GB.LocalGitSource({ id: 'x', name: 'c' }), a, b), `git range-diff ${a}...${b}`, 'en una carpeta de este equipo no hay nada que traer');
+  assert.equal(rangeDiff({ host: 'bitbucket', data: { repo: { url: 'https://bitbucket.org/o/r' } } }, a, b), `git fetch origin && git range-diff ${a}...${b}`, 'donde no se puede pedir un commit suelto');
+  assert.deepEqual([rangeDiff(gh, a, a), rangeDiff(gh, a, 'main; rm'), rangeDiff(gh, '', b), rangeDiff({ data: { repo: { demo: true } } }, a, b)], ['', '', '', '']);
 });

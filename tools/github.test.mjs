@@ -148,7 +148,7 @@ test('un push forzado o una rama nueva que se ven justo cuando el ciclo se corta
   await src.cycle();
   assert.equal(updates.length, 1);
   await src.cycle();
-  assert.deepEqual(plain(updates[1].activities.map((a) => [a.kind, a.sha])), [['force', 'z1']]);
+  assert.deepEqual(plain(updates[1].activities.map((a) => [a.kind, a.was, a.sha])), [['force', 'a1', 'z1']]);
   gh.commit('b1', 'z1');
   gh.branches.set('nueva', 'b1');
   gh.failOnce = (path) => path.includes('sha=b1') || path.includes('sha=nueva'); // su historia

@@ -381,6 +381,7 @@
       if (force) {
         return this.activity('force', {
           ...base,
+          was: from,
           title: M('act.force', { name }),
           detail: behind ? M('act.forceDetailDropped', { n: behind, sha: U.shortSha(to) }) : M('act.forceDetail', { sha: U.shortSha(to) }),
           url: this.link('commits', name),

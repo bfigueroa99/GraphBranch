@@ -639,5 +639,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee; 4 BAJOS, 2 arreglados (el paso exige que la ficha se recorra por dentro; la guarda pide que la caja siga en la ficha) y 2 quedan (la vista del PR sin paso propio en el smoke; con lo leído largo, el botón con el foco puede quedar fuera de la vista) · verificación=—
 - Reclamo: loop/515, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1422 pruebas (`node --test`), frontera, smoke, i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 516, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)

@@ -5103,9 +5103,9 @@
     try {
       let map = maps.get(key);
       if (!map) {
-        map = await GB.changemap.build(await src.changeFiles(name, base), (ref, path) => src.changeText(ref, path), { max });
-        // uno al que le faltó algo se vuelve a pedir la próxima vez
-        if (!map.partial) maps.set(key, map);
+        map = await GB.changemap.build(await src.changeFiles(name, base), (ref, path) => src.changeText(ref, path), { max, wanted: now });
+        // uno al que le faltó algo se vuelve a pedir la próxima vez, y uno frente a una base cuya punta no se conoce también
+        if (!map.partial && branches.has(base)) maps.set(key, map);
         if (maps.size > MAPS) maps.delete(maps.keys().next().value);
       }
       if (now()) el.changemapBody.innerHTML = GB.changemap.html(map, { base, text: t, esc: U.esc, num: U.fmtNum });

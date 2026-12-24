@@ -43,10 +43,19 @@
   const OPEN = { '(': ')', '[': ']', '{': '}' };
   const CLOSE = new Set([')', ']', '}']);
 
+  /* Buscar un cierre que no está llega hasta el final del archivo, y un archivo puede tener miles de esos: cada archivo tiene
+     un tope de caracteres que mirar. Uno de verdad gasta unas pocas veces su largo; al que lo agota se lo da por no leído. */
+  const FUEL = 8e6;
+  let fuel = FUEL;
+  const burn = (n) => {
+    if ((fuel -= n) < 0) throw new Error('archivo demasiado enredado para el mapa');
+  };
+
   /** Donde termina lo que empieza con un texto entre comillas en `i` (la posición de después de la comilla que cierra). */
   function pastString(src, i) {
     const q = src[i];
     for (let j = i + 1; j < src.length; j++) {
+      burn(1);
       if (src[j] === '\\') j++;
       else if (src[j] === q) return j + 1;
       else if (src[j] === '\n' && q !== '`') return j; // sin cerrar: no se come el resto del archivo
@@ -82,6 +91,7 @@
   function pastGroup(src, i) {
     let depth = 0;
     for (let j = i; j < src.length; j++) {
+      burn(1);
       const ch = src[j];
       if (ch === '"' || ch === "'" || ch === '`') j = Math.max(pastString(src, j) - 1, j);
       else if (OPEN[ch]) depth++;
@@ -94,6 +104,7 @@
   function until(src, i, stops) {
     let j = i;
     while (j < src.length) {
+      burn(1);
       const ch = src[j];
       if (stops.includes(ch)) break;
       if (ch === '"' || ch === "'" || ch === '`') j = Math.max(pastString(src, j), j + 1);
@@ -125,7 +136,11 @@
     const from = i + m[0].length;
     const start = src[from] === '{' ? pastGroup(src, from) : from;
     let end = until(src, start, '{;=\n');
-    while (fn && src.startsWith('=>', end)) end = until(src, end + 2, '{;=\n');
+    for (;;) {
+      if (fn && src.startsWith('=>', end)) end = until(src, end + 2, '{;=\n');
+      else if ((src[end] === '{' || src[end] === '\n') && /[<,|&]\s*$/.test(src.slice(Math.max(from, end - 20), end))) end = until(src, src[end] === '{' ? pastGroup(src, end) : end + 1, '{;=\n'); // Promise<{ a: 1 }>
+      else break;
+    }
     return ': ' + squash(src.slice(from, end));
   }
 
@@ -137,10 +152,27 @@
     return squash(src.slice(open, end)).replace(/\( /g, '(').replace(/,? \)/g, ')') + typeAfter(src, end, fn);
   }
 
+  /** Donde termina un `type` que empieza en `i`: en su `;` o, sin él, en la línea que ya no sigue a la siguiente. */
+  function pastType(src, i) {
+    let j = i;
+    for (;;) {
+      j = until(src, j, ';\n');
+      if (src[j] !== '\n') return j;
+      const end = j;
+      while (j < src.length && /\s/.test(src[j])) burn(1), j++;
+      const open = /(?:=>|[=|&?:,<]|\b(?:extends|keyof|typeof|infer))\s*$/.test(src.slice(Math.max(i, end - 20), end)) || end === i;
+      if (!open && !/^(?:[|&?:=]|extends\b)/.test(src.slice(j, j + 8))) return end;
+    }
+  }
+
+  /** Los miembros de una interfaz o un enum, iguales aunque cambie cómo están separados. */
+  const tidy = (s) => squash(s.replace(/[;,]?[ \t\r]{0,200}\n\s*/g, '; ')).replace(/\{[\s;]*/g, '{ ').replace(/[\s;,]{0,200}\}/g, ' }');
+
+  /* `sig` null: se exporta, pero su firma no se ve desde ahí (`export { a }`); eso no es un cambio de firma */
   function scriptExports(text) {
     const src = bare(text);
     const out = new Map();
-    const put = (name, sig = '') => name && out.set(name, { id: name, label: name, sig: squash(sig) });
+    const put = (name, sig = '') => name && out.set(name, { id: name, label: name, sig: squash(sig) || null });
     for (const m of src.matchAll(/^[ \t]*export\s+(default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(function\s*\*?|class|interface|type|enum|const\s+enum|const|let|var)(?=[\s{([])\s*([\w$]*)/gm)) {
       const kind = m[2].replace(/\s+/g, ' ');
       const name = m[1] ? 'default' : m[3];
@@ -149,12 +181,12 @@
       else if (kind === 'class') put(name, 'class ' + src.slice(at, until(src, at, '{')));
       else if (kind === 'interface' || /enum$/.test(kind)) {
         const open = until(src, at, '{');
-        put(name, `${kind} ${src.slice(at, pastGroup(src, open))}`);
-      } else if (kind === 'type') put(name, 'type ' + src.slice(at, until(src, at, ';')).split(/\n(?=\s*(?:export|import|const|let|function|class|type|interface)\b)/)[0]);
+        put(name, `${kind} ${tidy(src.slice(at, pastGroup(src, open)))}`);
+      } else if (kind === 'type') put(name, 'type ' + src.slice(at, pastType(src, at)));
       else if (!name) {
         // export const { a, b: c } = …
         const open = src.slice(at).search(/\S/) + at;
-        if (OPEN[src[open]]) for (const p of parts(src.slice(open + 1, pastGroup(src, open) - 1))) put(/([\w$]+)\s*(?:=.*)?$/.exec(p.replace(/=.*$/, ''))?.[1]);
+        if (OPEN[src[open]]) for (const p of parts(src.slice(open + 1, pastGroup(src, open) - 1))) put(/([\w$]{1,200}) ?$/.exec(p.replace(/=.*$/, ''))?.[1]);
       } else {
         const type = typeAfter(src, at);
         const eq = until(src, at, '=;\n');
@@ -170,7 +202,7 @@
       }
     }
     for (const m of src.matchAll(/^[ \t]*export\s+default\s+(?!(?:async\s+)?function\b|(?:abstract\s+)?class\b|interface\b)([\w$]+)?/gm)) put('default', m[1] || '');
-    for (const m of src.matchAll(/^[ \t]*export\s+(?:type\s+)?\{([^}]*)\}/gm)) for (const p of parts(m[1])) put(/([\w$]+)$/.exec(p)?.[1]);
+    for (const m of src.matchAll(/^[ \t]*export\s+(?:type\s+)?\{([^}]{0,5000})\}/gm)) for (const p of parts(m[1])) put(/([\w$]{1,200})$/.exec(p)?.[1]);
     for (const m of src.matchAll(/^[ \t]*export\s+\*\s*(?:as\s+([\w$]+)\s*)?from\s*['"]([^'"\n]+)['"]/gm)) put(m[1] || `* (${m[2]})`);
     for (const m of src.matchAll(/^[ \t]*(?:module\.)?exports\.([\w$]+)\s*=(?!=)/gm)) put(m[1]);
     // module.exports = { a, b: c, d() {} }
@@ -217,11 +249,15 @@
 
   const ident = (s) => String(s).replace(/["`[\]]/g, '');
   const NAME = '((?:["`\\[]?[\\w$]+["`\\]]?\\.)?["`\\[]?[\\w$]+["`\\]]?)';
-  const NOT_COLUMN = /^(?:primary|foreign|constraint|unique|check|key|index|exclude|fulltext|spatial|like|period)\b/i;
+  /* `key`, `index` y `value` también son nombres de columna: `key text` lo es, y `KEY por_fecha (fecha)` es un índice */
+  const NOT_COLUMN = /^(?:(?:primary|foreign)\s+key\b|constraint\b|unique\s*(?:\(|(?:key|index)\b)|check\s*\(|(?:key|index)\s*(?:[^\s(]+\s*)?\((?!\s*\d)|exclude\s*(?:using\b|\()|(?:fulltext|spatial)\s+(?:key|index)\b|like\s|period\s+for\b)/i;
+  /* goose, sql-migrate y dbmate guardan en el mismo archivo cómo deshacer la migración: de ahí en adelante no se lee */
+  const UNDO = /^[ \t]*--[ \t]*(?:\+\w+[ \t]+down|migrate:down)\b/im;
 
   /** Las tablas de un SQL y lo que una migración les hace: { tables: Map(tabla → Map(columna → tipo)), ops }. */
   function sqlTables(text) {
-    const src = bare(text.replace(/--[^\n]*/g, ''));
+    const undo = text.search(UNDO);
+    const src = bare((undo < 0 ? text : text.slice(0, undo)).replace(/--[^\n]*/g, ''));
     const tables = new Map();
     const ops = [];
     for (let i = 0; i < src.length; ) {
@@ -252,7 +288,7 @@
         if (!a) continue;
         const verb = a[1].toLowerCase();
         if (verb === 'rename' && /^to$/i.test(a[3])) ops.push({ status: 'modified', label: table, sig: `→ ${ident(a[4])}` });
-        else if (!a[2] && NOT_COLUMN.test(a[3])) continue; // una restricción o un índice, no una columna
+        else if (!a[2] && (NOT_COLUMN.test(`${a[3]} ${a[4]}`) || (verb !== 'add' && /^(?:index|key|check|constraint)$/i.test(a[3]) && a[4]))) continue; // una restricción o un índice, no una columna
         else ops.push({ status: verb === 'add' ? 'added' : verb === 'drop' ? 'removed' : 'modified', label: `${table}.${ident(a[3])}`, sig: verb === 'rename' ? `→ ${ident(a[4].replace(/^to\s+/i, ''))}` : verb === 'drop' ? '' : a[4] });
       }
     }
@@ -328,10 +364,10 @@
     const out = [];
     for (const [id, x] of a) {
       const y = b.get(id);
-      if (!y) out.push({ status: 'removed', label: x.label, before: x.sig, after: '' });
-      else if (x.sig !== y.sig) out.push({ status: 'modified', label: y.label, before: x.sig, after: y.sig });
+      if (!y) out.push({ status: 'removed', label: x.label, before: x.sig || '', after: '' });
+      else if (x.sig !== y.sig && x.sig != null && y.sig != null) out.push({ status: 'modified', label: y.label, before: x.sig, after: y.sig });
     }
-    for (const [id, y] of b) if (!a.has(id)) out.push({ status: 'added', label: y.label, before: '', after: y.sig });
+    for (const [id, y] of b) if (!a.has(id)) out.push({ status: 'added', label: y.label, before: '', after: y.sig || '' });
     return out;
   }
 
@@ -360,8 +396,8 @@
 
   /** Lee los archivos que cambiaron y arma el mapa. `change`: { files: [{ path, from, status }], from, to, truncated };
       `read(ref, path)` da { text } (o { missing }, { binary }, { tooLarge }). Se leen hasta `max` archivos, dos consultas
-      cada uno: primero los de base de datos, CI y dependencias, y al final las pruebas. Devuelve { sections, total, known, read, partial }. */
-  async function build(change, read, { max = 40 } = {}) {
+      cada uno: mientras `wanted()` diga que alguien lo espera; primero los de base de datos, CI y dependencias, y al final las pruebas. Devuelve { sections, total, known, read, partial }. */
+  async function build(change, read, { max = 40, wanted = () => true } = {}) {
     const known = change.files.map((f) => ({ ...f, areas: areasOf(f.path).length ? areasOf(f.path) : areasOf(f.from) })).filter((f) => f.areas.length);
     const rank = (f) => (TESTS.test(f.path) ? 4 : RANK[f.areas[0]]);
     known.sort((x, y) => rank(x) - rank(y)); // `sort` es estable: dentro de un área, el orden del servicio
@@ -377,7 +413,7 @@
     };
     let next = 0;
     const worker = async () => {
-      while (next < todo.length && failed?.kind !== 'rate') {
+      while (next < todo.length && failed?.kind !== 'rate' && wanted()) {
         const i = next++;
         const f = todo[i];
         try {
@@ -400,6 +436,16 @@
   function project(files, all = files) {
     const sections = [];
     let unread = 0;
+    const bad = new Set(); // rutas que no se pudieron leer
+    const safe = (f, read, none) => {
+      fuel = FUEL;
+      try {
+        return read();
+      } catch {
+        if (!bad.has(f.path)) bad.add(f.path), unread++;
+        return none;
+      }
+    };
     const of = (area) => files.filter((f) => f.areas.includes(area));
     const add = (area, groups) => {
       const full = groups.filter((g) => g.rows.length || g.graph);
@@ -416,7 +462,7 @@
         const own = when === 'before' && f.from ? f.from : f.path;
         const id = moduleKey(f.path);
         g.nodes.set(id, { label: f.path, sig: f[when] });
-        for (const spec of importsOf(f[when])) {
+        for (const spec of safe(f, () => importsOf(f[when]), [])) {
           const to = resolve(own, spec);
           if (to) g.edges.add(`${id}\n${(when === 'before' && moved.get(to)) || to}`);
         }
@@ -436,7 +482,7 @@
 
     add('api', of('api').map((f) => {
       const facts = (path, text) => (/\.py$/i.test(path) ? pythonExports : scriptExports)(text);
-      return { title: f.path, rows: compare(facts(f.from || f.path, f.before), facts(f.path, f.after)) };
+      return { title: f.path, rows: safe(f, () => compare(facts(f.from || f.path, f.before), facts(f.path, f.after)), []) };
     }));
 
     // base de datos: las tablas de todos los archivos juntas (el esquema y su migración dicen lo mismo dos veces)
@@ -444,8 +490,7 @@
     const steps = new Map();
     for (const f of of('db')) {
       const read = /\.prisma$/i.test(f.path) ? prismaTables : sqlTables;
-      const was = read(f.before);
-      const now = read(f.after);
+      const [was, now] = safe(f, () => [read(f.before), read(f.after)], [read(''), read('')]);
       for (const [when, x] of [['before', was], ['after', now]]) for (const [t, cols] of x.tables) schema[when].set(t, new Map([...(schema[when].get(t) || []), ...cols]));
       const old = new Set(was.ops.map((o) => JSON.stringify(o)));
       for (const o of now.ops) if (!old.has(JSON.stringify(o))) steps.set(o.label, o);
@@ -473,13 +518,9 @@
     }));
 
     add('deps', of('deps').map((f) => {
-      try {
-        const [a, b] = [f.before, f.after].map((text) => (text.trim() ? dependencies(f.path, text) : []));
-        return { title: f.path, rows: compare(a, b) };
-      } catch {
-        unread++; // un package.json que no es JSON: no se leyó, y el mapa lo dice
-        return { title: f.path, rows: [] };
-      }
+      // un package.json que no es JSON no se leyó, y el mapa lo dice
+      const rows = safe(f, () => compare(...[f.before, f.after].map((text) => (text.trim() ? dependencies(f.path, text) : []))), []);
+      return { title: f.path, rows };
     }));
     return { sections, unread };
   }

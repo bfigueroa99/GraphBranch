@@ -31,7 +31,7 @@ run('changemap.js');
 const { GB } = ctx;
 const M = GB.changemap;
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const sigs = (facts) => Object.fromEntries(plain(facts).map((f) => [f.id, f.sig]));
+const sigs = (facts) => Object.fromEntries(plain(facts).map((f) => [f.id, f.sig ?? '']));
 const file = (path, before, after, more = {}) => ({ path, from: null, status: before == null ? 'added' : after == null ? 'removed' : 'modified', areas: M.areasOf(path), before: before ?? '', after: after ?? '', ...more });
 const area = (files, name) => plain(M.project(files).sections).find((s) => s.area === name);
 const rows = (files, name) => (area(files, name)?.groups || []).flatMap((g) => g.rows.map((r) => `${r.status} ${r.label}`));
@@ -79,14 +79,34 @@ test('cambiar el cuerpo de una función no es un cambio de la API; cambiar su fi
   assert.deepEqual(s.groups[0].rows.map((r) => [r.status, r.label, r.breaking]), [['modified', 'f', true], ['removed', 'g', true], ['added', 'h', false]]);
 });
 
+test('lo que no es un cambio de la API no lo parece, y lo que sí, se ve', () => {
+  const api = (a, b) => rows([file('src/a.ts', a, b)], 'api');
+  assert.deepEqual(api('export type A = string\n\nasync function x() { return 1 }', 'export type A = string\n\nasync function x() { return 2 }'), []);
+  assert.deepEqual(api('export type A =\n  | "a"\n  | "b"\nfoo()', 'export type A =\n  | "a"\n  | "c"\nfoo()'), ['modified A']);
+  assert.deepEqual(api('export function f(): Promise<{ a: number }> {}', 'export function f(): Promise<{ b: string }> {}'), ['modified f']);
+  assert.deepEqual(api('function f(a) {}\nexport { f }', 'export function f(a) {}'), []);
+  assert.deepEqual(api('export interface I {\n  a: string\n  b: number\n}', 'export interface I { a: string; b: number; }'), []);
+});
+
+test('una migración que trae cómo deshacerse, y columnas que se llaman key o index', () => {
+  for (const [up, down] of [['-- +goose Up', '-- +goose Down'], ['-- migrate:up', '-- migrate:down']]) {
+    assert.deepEqual(rows([file('m/1.sql', null, `${up}\nALTER TABLE u ADD COLUMN age int;\n${down}\nALTER TABLE u DROP COLUMN age;`)], 'db'), ['added u.age']);
+  }
+  const s = area([file('a.sql', null, 'CREATE TABLE s (key varchar(20) PRIMARY KEY, value text, index int, KEY por_valor (value), UNIQUE (value));\nALTER TABLE t DROP INDEX i, ADD INDEX j (a);')], 'db');
+  assert.deepEqual(s.groups[0].rows.map((r) => [r.label, r.after]), [['s', 'key, value, index']]);
+});
+
 test('lo que exporta un módulo de CommonJS', () => {
   assert.deepEqual(plain(M.scriptExports('exports.uno = 1;\nif (exports.no === 2) {}\nmodule.exports = {\n  a,\n  b: { x: 1, y: 2 },\n  async c() {},\n  ...resto,\n};')).map((f) => f.id), ['uno', 'a', 'b', 'c']);
 });
 
 test('un archivo hecho para trabar al lector no lo traba', () => {
-  for (const s of ['import a\n'.repeat(50000), 'export const a = ('.repeat(25000), '('.repeat(400000)]) {
+  const KB = 256 * 1024;
+  const casos = [['a.ts', ['import a\n', 'export const a=(\n', 'export class a\n', 'export function a(\n', 'export type a=\n', 'export interface a{\n', 'module.exports={\n', 'export {\n', '(']], ['a.py', ['def a(\n']], ['a.prisma', ['model a {\n']], ['a.sql', ['create table a (\n', 'alter table a add (;']]];
+  const todos = casos.flatMap(([p, l]) => l.map((s) => [p, s.repeat(KB / s.length)])).concat([['a.ts', `export {${'a'.repeat(KB)}!}`], ['a.ts', 'export type a=' + '\n'.repeat(KB)], ['a.ts', 'export interface a {' + ' '.repeat(KB)]]);
+  for (const [path, s] of todos) {
     const t = process.cpuUsage().user;
-    M.project([file('src/a.ts', null, s)]);
+    M.project([file(path, null, s)]);
     assert.ok(process.cpuUsage().user - t < 3e6, JSON.stringify(s.slice(0, 12)));
   }
 });
@@ -180,6 +200,9 @@ test('armar el mapa: del ancestro, primero lo que más dice, con tope, y dice cu
   assert.ok(asked.includes('F:viejo.py') && asked.includes('T:nuevo.py'), 'uno renombrado se lee con su nombre de antes');
   assert.equal((await M.build({ ...change, files: [{ path: 'b.sql', status: 'added' }] }, read)).partial, true, 'uno demasiado grande no se leyó');
   await assert.rejects(M.build(change, async () => { throw new Error('sin red'); }), /sin red/);
+  asked.length = 0;
+  await M.build(change, read, { wanted: () => false });
+  assert.deepEqual(asked, [], 'si ya nadie lo espera, no sigue preguntando');
   const uno = await M.build(change, async (ref, path) => { if (path === 'x.ts') throw new Error('falló'); return { text: '' }; });
   assert.deepEqual([uno.read, uno.partial], [3, true]);
 });

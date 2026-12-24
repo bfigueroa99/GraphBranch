@@ -740,6 +740,7 @@ GB.i18n.define('pt', {
   'health.languages': 'Linguagens',
   'health.topics': 'Temas do repositório',
   'health.topicsHelp': 'Cada link abre os repositórios que compartilham o tema, os com mais estrelas primeiro.',
+  'health.funding': 'Como apoiar o projeto',
   'health.languagesOthers': 'Outras ({n})',
   'health.languagesRest': 'Outras',
   'health.panelError': 'Não foi possível obter esses dados. Será tentado de novo na próxima vez que você abrir este painel.',

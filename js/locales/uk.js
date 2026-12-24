@@ -755,6 +755,7 @@ GB.i18n.define('uk', {
   'health.languages': 'Мови',
   'health.topics': 'Теми репозиторію',
   'health.topicsHelp': 'Кожне посилання відкриває репозиторії з тією самою темою, спершу з найбільшою кількістю зірок.',
+  'health.funding': 'Як підтримати проєкт',
   'health.languagesOthers': 'Інші ({n})',
   'health.languagesRest': 'Інші',
   'health.panelError': 'Не вдалося отримати ці дані. Спробу буде повторено, коли ви наступного разу відкриєте цю панель.',

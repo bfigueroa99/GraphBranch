@@ -739,6 +739,7 @@ GB.i18n.define('sw', {
   'health.languages': 'Lugha',
   'health.topics': 'Mada za hazina',
   'health.topicsHelp': 'Kila kiungo hufungua hazina zenye mada hiyo, zenye nyota nyingi kwanza.',
+  'health.funding': 'Jinsi ya kusaidia mradi',
   'health.languagesOthers': 'Nyingine ({n})',
   'health.languagesRest': 'Nyingine',
   'health.panelError': 'Data hii haikuweza kupatikana. Itajaribiwa tena utakapofungua paneli hii wakati ujao.',

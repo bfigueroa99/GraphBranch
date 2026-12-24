@@ -739,6 +739,7 @@ GB.i18n.define('id', {
   'health.languages': 'Bahasa',
   'health.topics': 'Topik repositori',
   'health.topicsHelp': 'Setiap tautan membuka repositori dengan topik yang sama, yang paling banyak bintang lebih dulu.',
+  'health.funding': 'Cara mendukung proyek',
   'health.languagesOthers': 'Lainnya ({n})',
   'health.languagesRest': 'Lainnya',
   'health.panelError': 'Data ini tidak dapat diambil. Akan dicoba lagi saat Anda membuka panel ini berikutnya.',

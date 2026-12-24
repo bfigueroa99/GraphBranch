@@ -740,6 +740,7 @@ GB.i18n.define('fil', {
   'health.languages': 'Mga wika',
   'health.topics': 'Mga paksa ng repository',
   'health.topicsHelp': 'Binubuksan ng bawat link ang mga repository na may parehong paksa, una ang may pinakamaraming star.',
+  'health.funding': 'Paano suportahan ang proyekto',
   'health.languagesOthers': 'Iba pa ({n})',
   'health.languagesRest': 'Iba pa',
   'health.panelError': 'Hindi nakuha ang datos na ito. Susubukan ulit sa susunod na buksan mo ang panel na ito.',

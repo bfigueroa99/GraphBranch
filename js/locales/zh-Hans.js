@@ -739,6 +739,7 @@ GB.i18n.define('zh-Hans', {
   'health.languages': '语言',
   'health.topics': '仓库主题',
   'health.topicsHelp': '每个链接会打开同一主题的仓库，星标最多的在前。',
+  'health.funding': '如何支持该项目',
   'health.languagesOthers': '其他（{n}）',
   'health.languagesRest': '其他',
   'health.panelError': '无法获取这些数据。下次打开此面板时会重试。',

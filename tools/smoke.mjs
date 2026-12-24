@@ -2814,6 +2814,7 @@ function fakeGitHub() {
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
     if (rest === '/actions/runs' && q.get('status') === 'waiting') return { body: { total_count: 1, workflow_runs: m[1] === 'o/m' ? [{ id: 77, status: 'waiting', name: 'Deploy', display_title: '<img src=x onerror="document.body.dataset.pwned=1">', head_branch: 'main', created_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/x' }] : [] } }; // al abrir la salud (ítem 321)
     if (rest === '/pages/builds/latest') return { body: { status: 'errored', error: { message: '<img src=x onerror="document.body.dataset.pwned=1">' }, commit: 'abcdef0123', updated_at: new Date(Date.now() - 3 * 864e5).toISOString() } }; // al abrir la salud (ítem 329)
+    if (rest === '/contents/.github/FUNDING.yml' && m[1] === 'o/m') return { body: { content: Buffer.from('github: [ana]\ncustom: ["https://donar.example/<b>x</b>", "javascript:alert(1)"]\n').toString('base64') } }; // al abrir la salud (ítem 373)
     if (rest === '/pages') return { body: { html_url: 'https://o.github.io/m/' } };
     if (rest === '/actions/cache/usage') return { body: m[1] === 'o/m' ? { active_caches_size_in_bytes: 3 * 1024 ** 2, active_caches_count: 2 } : { active_caches_size_in_bytes: 0, active_caches_count: 0 } }; // al abrir la salud (ítem 328)
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
@@ -10049,6 +10050,13 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.click('#hl-parents [data-subs]');
     const hijos = await page.evaluate(() => [document.activeElement?.dataset.subs, document.activeElement?.getAttribute('aria-expanded'), ...[...document.querySelectorAll('#hl-parents .hl-subs .hl-row')].map((e) => e.innerText.replace(/\s+/g, ' ').trim())]);
     if (!/^Offline mode #921 · 3 de 4 cerrados \(75 %\)$/.test(padre[0]) || padre[1] !== 'false' || padre[2] || hijos.length !== 6 || hijos[0] !== '921' || hijos[1] !== 'true' || hijos[2] !== 'Sync when the network is back #922' || hijos[3] !== 'Cache the last graph #923 · cerrado') throw new Error(`los sub-issues (ítem 314) de la demo: ${JSON.stringify([padre, hijos])}`);
+    const foco = await page.evaluate(() => {
+      document.querySelector('#hl-topics a').focus();
+      const antes = document.activeElement;
+      for (let i = 0; i < 2; i++) document.querySelector('#hl-parents [data-subs]').click(); // rehace el panel, y lo deja como estaba
+      return [document.activeElement !== antes, document.activeElement?.closest('#hl-topics') && document.activeElement.dataset.key === antes.dataset.key];
+    });
+    if (foco.join() !== 'true,true') throw new Error(`al rehacerse la salud, el foco sale de los temas (ítem 372): ${foco}`);
     const pedidos = await page.$$eval('#hl-wanted .hl-row', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim())); // ítem 315
     if (pedidos.length !== 3 || !/^Offline mode 👍 \+1: 128 · #921 · \S/.test(pedidos[0])) throw new Error(`lo que más pide la gente (ítem 315), en la demo: «${pedidos.join(' | ')}»`);
     const [issuesCsv] = await Promise.all([page.waitForEvent('download', { timeout: T(5000) }), page.click('#hl-issues-csv')]); // ítem 330
@@ -10156,6 +10164,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (temas !== '<b>raro</b> https://github.com/o/m/issues?q=is:issue is:open label:"<b>raro</b>" | área: ui https://github.com/o/m/issues?q=is:issue is:open label:"área: ui" | Sin etiqueta https://github.com/o/m/issues?q=is:issue is:open no:label') throw new Error(`las etiquetas de los issues (ítem 332): «${temas}»`);
     const cache = await page.$eval('#hl-cache', (e) => `${[...e.querySelectorAll('.hl-line')].map((x) => x.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')} ${e.querySelector('a').getAttribute('href')}`);
     const sitio = await page.$$eval('#hl-pages .hl-line, #hl-pages a', (els) => els.map((e) => `${e.textContent.replace(/[\u2068\u2069]/g, '')}${e.href ? ` ${e.getAttribute('href')} ${e.rel}` : ''}`).join(' | '));
+    const apoyo = await page.$$eval('#hl-funding h3, #hl-funding a', (els) => els.map((e) => `${e.textContent}${e.href ? ` ${e.getAttribute('href')} ${e.rel}` : ''}`).join(' | ')); // ítem 373
+    if (!/^Cómo apoyar el proyecto \| github\.com\/sponsors\/ana https:\/\/github\.com\/sponsors\/ana noopener noreferrer \| donar\.example\/\S+ https:\/\/donar\.example\/\S+ noopener noreferrer$/.test(apoyo)) throw new Error(`cómo apoyar el proyecto (ítem 373): «${apoyo}»`);
     if (sitio !== 'falló · hace 3 d · abcdef0 | <img src=x onerror="document.body.dataset.pwned=1"> | El sitio sigue mostrando la versión anterior. | o.github.io/m ↗ https://o.github.io/m/ noopener noreferrer') throw new Error(`la publicación de GitHub Pages (ítem 329): «${sitio}»`);
     if (cache !== '3 MB · Cachés guardadas: 2 https://github.com/o/m/actions/caches') throw new Error(`la caché de Actions (ítem 328), sin token: «${cache}»`);
     await page.waitForTimeout(500);

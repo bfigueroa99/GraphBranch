@@ -125,6 +125,44 @@
     const top = [...types].sort((x, y) => y[1] - x[1]).slice(0, SECRET_TYPES_SHOWN).map(([name, count]) => ({ name, count }));
     return { state: 'ok', total, active, types: top, more: /\brel="next"/.test(headers?.get?.('Link') || '') };
   };
+  /** Cómo apoyar el proyecto (ítem 373): los enlaces de un `FUNDING.yml`, `[{ name, url }]`. Es YAML de una sola forma (una plataforma por línea,
+      con un valor, una lista entre corchetes o una de guiones), así que se lee sin una librería. De cada plataforma conocida se arma la dirección
+      con el nombre que trae; una propia (`custom`) solo entra si es `https` o un dominio a secas, como admite GitHub. */
+  const FUNDING = {
+    github: (x) => `https://github.com/sponsors/${x}`, patreon: (x) => `https://www.patreon.com/${x}`, open_collective: (x) => `https://opencollective.com/${x}`,
+    ko_fi: (x) => `https://ko-fi.com/${x}`, liberapay: (x) => `https://liberapay.com/${x}`, buy_me_a_coffee: (x) => `https://buymeacoffee.com/${x}`,
+    polar: (x) => `https://polar.sh/${x}`, issuehunt: (x) => `https://issuehunt.io/r/${x}`, thanks_dev: (x) => `https://thanks.dev/${x}`, tidelift: (x) => `https://tidelift.com/funding/github/${x}`,
+    community_bridge: (x) => `https://crowdfunding.lfx.linuxfoundation.org/projects/${x}`, lfx_crowdfunding: (x) => `https://crowdfunding.lfx.linuxfoundation.org/projects/${x}`,
+  };
+  const FUNDING_SHOWN = 12;
+  const fundingOf = (text) => {
+    const out = new Map();
+    let key = '';
+    const add = (raw) => {
+      const x = raw.trim().replace(/^(["'])(.*)\1$/, '$2').trim();
+      if (!x || x === '~' || x === 'null') return;
+      let url = '';
+      if (key === 'custom') url = /^https:\/\//i.test(x) ? x : /^[\w-]+(?:\.[\w-]+)+(?:[/?#]|$)/.test(x) ? `https://${x}` : '';
+      else if (Object.hasOwn(FUNDING, key) && /^[\w.@-]+(?:\/[\w.@-]+){0,3}$/.test(x) && !x.split('/').some((s) => /^\.+$/.test(s))) url = FUNDING[key](x.replace(/^@/, ''));
+      url = U.safeUrl(url);
+      if (url) out.set(url, { name: url.replace(/^https:\/\/(?:www\.)?/, '').replace(/\/$/, '').slice(0, 80), url });
+    };
+    // sin comentarios, y una lista entre corchetes en varias líneas, en una
+    const plain = String(text).slice(0, 20000).split(/\r?\n/).map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n').replace(/\[[^[\]]*\]/g, (m) => m.replace(/\n/g, ' '));
+    for (const clean of plain.split('\n')) {
+      const item = /^\s*-\s+(.*)$/.exec(clean);
+      if (item) {
+        add(item[1]);
+        continue;
+      }
+      const pair = /^(\w+)\s*:\s*(.*)$/.exec(clean);
+      if (!pair) continue;
+      key = pair[1].toLowerCase();
+      const list = /^\[(.*)\]\s*$/.exec(pair[2]);
+      for (const x of list ? list[1].split(',') : [pair[2]]) add(x);
+    }
+    return [...out.values()].slice(0, FUNDING_SHOWN);
+  };
   /** Los temas del repo (ítem 372), cada uno con la página del servicio que lista los repos que lo comparten: `[{ name, url }]`. `page` recibe
       el tema ya codificado. */
   const TOPICS_SHOWN = 20; // los que admite GitHub
@@ -433,7 +471,7 @@
 
   GB.githubParse = {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
-    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
+    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
     DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,

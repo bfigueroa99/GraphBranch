@@ -796,6 +796,7 @@ GB.i18n.define('he', {
   'health.languages': 'שפות',
   'health.topics': 'נושאי המאגר',
   'health.topicsHelp': 'כל קישור פותח את המאגרים עם אותו נושא, בעלי הכי הרבה כוכבים תחילה.',
+  'health.funding': 'איך לתמוך בפרויקט',
   'health.languagesOthers': 'אחרות ({n})',
   'health.languagesRest': 'אחרות',
   'health.panelError': 'לא ניתן היה לקבל את הנתונים. ננסה שוב בפעם הבאה שתפתח את החלונית הזו.',

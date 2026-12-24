@@ -739,6 +739,7 @@ GB.i18n.define('ca', {
   'health.languages': 'Llenguatges',
   'health.topics': 'Temes del repositori',
   'health.topicsHelp': 'Cada enllaç obre els repositoris que comparteixen el tema, primer els que tenen més estrelles.',
+  'health.funding': 'Com donar suport al projecte',
   'health.languagesOthers': 'Altres ({n})',
   'health.languagesRest': 'Altres',
   'health.panelError': 'No s’han pogut obtenir aquestes dades. Es tornarà a provar la propera vegada que obris aquest panell.',

@@ -739,6 +739,7 @@ GB.i18n.define('hu', {
   'health.languages': 'Nyelvek',
   'health.topics': 'A tároló témái',
   'health.topicsHelp': 'Minden hivatkozás az azonos témájú tárolókat nyitja meg, a legtöbb csillagúval kezdve.',
+  'health.funding': 'Hogyan támogatható a projekt',
   'health.languagesOthers': 'Egyéb ({n})',
   'health.languagesRest': 'Egyéb',
   'health.panelError': 'Ezeket az adatokat nem sikerült lekérni. A panel következő megnyitásakor újra próbálkozik.',

@@ -32,7 +32,7 @@
   // lo que lee cada respuesta (js/sources/github-parse.js)
   const {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
-    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
+    codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, topicsOf, fundingOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
     DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
@@ -1230,6 +1230,12 @@
         const error = typeof d.error?.message === 'string' ? d.error.message.trim().slice(0, 300) : '';
         return { state: 'ok', status: d.status, error, sha: typeof d.commit === 'string' ? d.commit : '', at: Date.parse(d.updated_at || d.created_at) || null, site: typeof site === 'string' ? site : null };
       });
+    }
+
+    /** Cómo apoyar el proyecto (ítem 373, `data.funding`), al abrir la salud: el `.github/FUNDING.yml` de la rama por defecto. Solo de GitHub. */
+    syncFunding() {
+      if (this.host && this.host !== 'github') return Promise.resolve(false);
+      return this.askForHealth('funding', '/contents/.github/FUNDING.yml', (d) => (typeof d?.content === 'string' ? { state: 'ok', list: fundingOf(U.b64decode(d.content).text) } : null));
     }
 
     /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */

@@ -747,6 +747,7 @@ GB.i18n.define('hr', {
   'health.languages': 'Jezici',
   'health.topics': 'Teme repozitorija',
   'health.topicsHelp': 'Svaka poveznica otvara repozitorije s istom temom, prvo one s najviše zvjezdica.',
+  'health.funding': 'Kako podržati projekt',
   'health.languagesOthers': 'Ostali ({n})',
   'health.languagesRest': 'Ostali',
   'health.panelError': 'Ti se podaci nisu mogli dohvatiti. Pokušat će se ponovno kad sljedeći put otvorite ovu ploču.',

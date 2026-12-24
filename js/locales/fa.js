@@ -782,6 +782,7 @@ GB.i18n.define('fa', {
   'health.languages': 'زبان‌ها',
   'health.topics': 'موضوع‌های مخزن',
   'health.topicsHelp': 'هر پیوند مخزن‌های دارای همان موضوع را باز می‌کند، پرستاره‌ترین‌ها اول.',
+  'health.funding': 'چگونه از پروژه حمایت کنیم',
   'health.languagesOthers': 'بقیه ({n})',
   'health.languagesRest': 'بقیه',
   'health.panelError': 'این داده‌ها دریافت نشد. دفعهٔ بعد که این پنل را باز کنید دوباره تلاش می‌شود.',

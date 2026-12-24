@@ -838,6 +838,7 @@ GB.i18n.define('ar', {
   'health.languages': 'اللغات',
   'health.topics': 'مواضيع المستودع',
   'health.topicsHelp': 'يفتح كل رابط المستودعات التي تشترك في الموضوع، الأكثر نجومًا أولًا.',
+  'health.funding': 'كيف تدعم المشروع',
   'health.languagesOthers': 'أخرى ({n})',
   'health.languagesRest': 'أخرى',
   'health.panelError': 'تعذّر جلب هذه البيانات. ستُعاد المحاولة في المرة القادمة التي تفتح فيها هذه اللوحة.',

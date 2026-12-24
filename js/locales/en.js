@@ -745,6 +745,7 @@ GB.i18n.define('en', {
   'health.languages': 'Languages',
   'health.topics': 'Repository topics',
   'health.topicsHelp': 'Each link opens the repositories that share the topic, most starred first.',
+  'health.funding': 'How to support the project',
   'health.languagesOthers': 'Others ({n})',
   'health.languagesRest': 'Others',
   'health.panelError': 'Couldn\'t get this data. It will try again the next time you open this panel.',

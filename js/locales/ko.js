@@ -739,6 +739,7 @@ GB.i18n.define('ko', {
   'health.languages': '언어',
   'health.topics': '저장소 주제',
   'health.topicsHelp': '각 링크는 같은 주제의 저장소를 별이 많은 순서로 엽니다.',
+  'health.funding': '프로젝트를 후원하는 방법',
   'health.languagesOthers': '기타 ({n})',
   'health.languagesRest': '기타',
   'health.panelError': '이 데이터를 가져올 수 없습니다. 다음에 이 패널을 열 때 다시 시도합니다.',

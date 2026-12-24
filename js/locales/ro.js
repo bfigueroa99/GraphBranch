@@ -747,6 +747,7 @@ GB.i18n.define('ro', {
   'health.languages': 'Limbaje',
   'health.topics': 'Subiectele depozitului',
   'health.topicsHelp': 'Fiecare link deschide depozitele cu același subiect, întâi cele cu cele mai multe stele.',
+  'health.funding': 'Cum poți susține proiectul',
   'health.languagesOthers': 'Altele ({n})',
   'health.languagesRest': 'Altele',
   'health.panelError': 'Aceste date nu au putut fi obținute. Se va încerca din nou data viitoare când deschizi acest panou.',

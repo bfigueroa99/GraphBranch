@@ -739,6 +739,7 @@ GB.i18n.define('bn', {
   'health.languages': 'ভাষা',
   'health.topics': 'রিপোজিটরির বিষয়',
   'health.topicsHelp': 'প্রতিটি লিংক একই বিষয়ের রিপোজিটরিগুলো খোলে, সবচেয়ে বেশি তারাযুক্তটি আগে।',
+  'health.funding': 'প্রকল্পটিকে কীভাবে সহায়তা করবেন',
   'health.languagesOthers': 'অন্যান্য ({n})',
   'health.languagesRest': 'অন্যান্য',
   'health.panelError': 'এই তথ্য আনা যায়নি। পরের বার এই প্যানেল খুললে আবার চেষ্টা করা হবে।',

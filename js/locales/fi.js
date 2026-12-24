@@ -739,6 +739,7 @@ GB.i18n.define('fi', {
   'health.languages': 'Kielet',
   'health.topics': 'Repositorion aiheet',
   'health.topicsHelp': 'Jokainen linkki avaa repositoriot, joilla on sama aihe, eniten tähtiä saaneet ensin.',
+  'health.funding': 'Näin tuet projektia',
   'health.languagesOthers': 'Muut ({n})',
   'health.languagesRest': 'Muut',
   'health.panelError': 'Näitä tietoja ei saatu. Yritetään uudelleen, kun avaat tämän paneelin seuraavan kerran.',

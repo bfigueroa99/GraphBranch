@@ -740,6 +740,7 @@ GB.i18n.define('fr', {
   'health.languages': 'Langages',
   'health.topics': 'Sujets du dépôt',
   'health.topicsHelp': 'Chaque lien ouvre les dépôts qui partagent le sujet, les plus étoilés d’abord.',
+  'health.funding': 'Comment soutenir le projet',
   'health.languagesOthers': 'Autres ({n})',
   'health.languagesRest': 'Autres',
   'health.panelError': 'Impossible d’obtenir ces données. Nouvel essai à la prochaine ouverture de ce panneau.',

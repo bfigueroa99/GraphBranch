@@ -782,6 +782,7 @@ GB.i18n.define('ur', {
   'health.languages': 'زبانیں',
   'health.topics': 'ریپوزٹری کے موضوعات',
   'health.topicsHelp': 'ہر لنک اسی موضوع کی ریپوزٹریاں کھولتا ہے، سب سے زیادہ ستاروں والی پہلے۔',
+  'health.funding': 'منصوبے کی مدد کیسے کریں',
   'health.languagesOthers': 'دیگر ({n})',
   'health.languagesRest': 'دیگر',
   'health.panelError': 'یہ ڈیٹا حاصل نہیں ہو سکا۔ اگلی بار یہ پینل کھولنے پر دوبارہ کوشش ہوگی۔',

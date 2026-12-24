@@ -739,6 +739,7 @@ GB.i18n.define('sv', {
   'health.languages': 'Språk',
   'health.topics': 'Kodförrådets ämnen',
   'health.topicsHelp': 'Varje länk öppnar de kodförråd som delar ämnet, flest stjärnor först.',
+  'health.funding': 'Så stödjer du projektet',
   'health.languagesOthers': 'Övriga ({n})',
   'health.languagesRest': 'Övriga',
   'health.panelError': 'Uppgifterna kunde inte hämtas. Det försöks igen nästa gång du öppnar den här panelen.',

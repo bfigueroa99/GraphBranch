@@ -739,6 +739,7 @@ GB.i18n.define('hi', {
   'health.languages': 'भाषाएँ',
   'health.topics': 'रिपॉज़िटरी के विषय',
   'health.topicsHelp': 'हर लिंक उसी विषय की रिपॉज़िटरी खोलता है, सबसे ज़्यादा स्टार वाली पहले।',
+  'health.funding': 'परियोजना का समर्थन कैसे करें',
   'health.languagesOthers': 'अन्य ({n})',
   'health.languagesRest': 'अन्य',
   'health.panelError': 'यह डेटा नहीं मिल सका। अगली बार यह पैनल खोलने पर फिर कोशिश होगी।',

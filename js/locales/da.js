@@ -739,6 +739,7 @@ GB.i18n.define('da', {
   'health.languages': 'Sprog',
   'health.topics': 'Repositoriets emner',
   'health.topicsHelp': 'Hvert link åbner de repositorier, der deler emnet, dem med flest stjerner først.',
+  'health.funding': 'Sådan støtter du projektet',
   'health.languagesOthers': 'Andre ({n})',
   'health.languagesRest': 'Andre',
   'health.panelError': 'Dataene kunne ikke hentes. Der prøves igen, næste gang du åbner dette panel.',

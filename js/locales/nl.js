@@ -740,6 +740,7 @@ GB.i18n.define('nl', {
   'health.languages': 'Talen',
   'health.topics': 'Onderwerpen van de repository',
   'health.topicsHelp': 'Elke link opent de repository\'s met hetzelfde onderwerp, die met de meeste sterren eerst.',
+  'health.funding': 'Zo steun je het project',
   'health.languagesOthers': 'Overige ({n})',
   'health.languagesRest': 'Overige',
   'health.panelError': 'Deze gegevens konden niet worden opgehaald. Het wordt opnieuw geprobeerd wanneer je dit paneel weer opent.',

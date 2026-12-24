@@ -750,6 +750,7 @@ GB.i18n.define('cs', {
   'health.languages': 'Jazyky',
   'health.topics': 'Témata repozitáře',
   'health.topicsHelp': 'Každý odkaz otevře repozitáře se stejným tématem, nejdřív ty s nejvíce hvězdami.',
+  'health.funding': 'Jak projekt podpořit',
   'health.languagesOthers': 'Ostatní ({n})',
   'health.languagesRest': 'Ostatní',
   'health.panelError': 'Tyto údaje se nepodařilo získat. Zkusí se to znovu, až tento panel příště otevřete.',

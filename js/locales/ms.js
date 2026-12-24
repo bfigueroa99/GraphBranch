@@ -739,6 +739,7 @@ GB.i18n.define('ms', {
   'health.languages': 'Bahasa',
   'health.topics': 'Topik repositori',
   'health.topicsHelp': 'Setiap pautan membuka repositori yang berkongsi topik, yang paling banyak bintang dahulu.',
+  'health.funding': 'Cara menyokong projek',
   'health.languagesOthers': 'Lain-lain ({n})',
   'health.languagesRest': 'Lain-lain',
   'health.panelError': 'Data ini tidak dapat diperoleh. Akan dicuba semula apabila anda membuka panel ini lain kali.',

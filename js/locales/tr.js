@@ -739,6 +739,7 @@ GB.i18n.define('tr', {
   'health.languages': 'Diller',
   'health.topics': 'Deponun konuları',
   'health.topicsHelp': 'Her bağlantı aynı konuyu paylaşan depoları açar, en çok yıldızlılar önce.',
+  'health.funding': 'Projeyi nasıl desteklersiniz',
   'health.languagesOthers': 'Diğer ({n})',
   'health.languagesRest': 'Diğer',
   'health.panelError': 'Bu veriler alınamadı. Bu paneli bir sonraki açışınızda yeniden denenecek.',

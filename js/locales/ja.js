@@ -739,6 +739,7 @@ GB.i18n.define('ja', {
   'health.languages': '言語',
   'health.topics': 'リポジトリのトピック',
   'health.topicsHelp': '各リンクは同じトピックのリポジトリを、スターの多い順に開きます。',
+  'health.funding': 'プロジェクトを支援する方法',
   'health.languagesOthers': 'その他 ({n})',
   'health.languagesRest': 'その他',
   'health.panelError': 'このデータを取得できませんでした。次にこのパネルを開いたときに再試行します。',

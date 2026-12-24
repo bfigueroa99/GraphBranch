@@ -739,6 +739,7 @@ GB.i18n.define('vi', {
   'health.languages': 'Ngôn ngữ',
   'health.topics': 'Chủ đề của kho',
   'health.topicsHelp': 'Mỗi liên kết mở các kho có cùng chủ đề, nhiều sao nhất trước.',
+  'health.funding': 'Cách ủng hộ dự án',
   'health.languagesOthers': 'Khác ({n})',
   'health.languagesRest': 'Khác',
   'health.panelError': 'Không lấy được dữ liệu này. Sẽ thử lại vào lần tới bạn mở bảng này.',

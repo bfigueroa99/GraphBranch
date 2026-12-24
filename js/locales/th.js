@@ -740,6 +740,7 @@ GB.i18n.define('th', {
   'health.languages': 'ภาษา',
   'health.topics': 'หัวข้อของที่เก็บ',
   'health.topicsHelp': 'แต่ละลิงก์เปิดที่เก็บที่มีหัวข้อเดียวกัน เรียงจากดาวมากที่สุด',
+  'health.funding': 'วิธีสนับสนุนโครงการ',
   'health.languagesOthers': 'อื่น ๆ ({n})',
   'health.languagesRest': 'อื่น ๆ',
   'health.panelError': 'ดึงข้อมูลนี้ไม่ได้ จะลองใหม่เมื่อคุณเปิดแผงนี้ครั้งถัดไป',

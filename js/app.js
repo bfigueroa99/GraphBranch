@@ -2605,9 +2605,9 @@
     const a = document.activeElement;
     if (!a || a === el.healthBody || !el.healthBody.contains(a)) return null;
     if (a.id) return '#' + CSS.escape(a.id);
-    const ul = a.closest('.hl-list[data-list]');
+    const ul = a.closest('ul[data-list]');
     // la fila por su rama, PR o fork y no por su lugar: si la lista se reordena, el foco no cae en otra
-    if (ul && a.dataset.key != null) return `.hl-list[data-list="${CSS.escape(ul.dataset.list)}"] [data-key="${CSS.escape(a.dataset.key)}"]`;
+    if (ul && a.dataset.key != null) return `ul[data-list="${CSS.escape(ul.dataset.list)}"] [data-key="${CSS.escape(a.dataset.key)}"]`;
     return '#health-close'; // un control sin forma de volver a encontrarlo: el foco queda en el panel, no en <body>
   }
 
@@ -2834,11 +2834,12 @@
     return `<section class="hl-sec" id="hl-languages">${title}<ul class="hl-list" data-list="languages">${rows}</ul></section>`;
   }
 
-  /** Los temas del repo (ítem 372), como enlaces a los repos que los comparten; sin temas, no sale. Los escribió alguien: van como texto. */
-  function topicsHtml(list) {
+  /** Los temas del repo (ítem 372), como enlaces a los repos que los comparten, y las páginas para apoyarlo (ítem 373), sin la ayuda; sin
+      ninguno, no sale. Los escribió alguien: van como texto. */
+  function linksHtml(id, list) {
     if (!list?.length) return '';
-    const links = list.map((x) => `<li><a href="${U.esc(U.safeUrl(x.url))}" target="_blank" rel="noopener noreferrer"><bdi>${U.esc(x.name)}</bdi></a></li>`).join('');
-    return `<section class="hl-sec" id="hl-topics"><h3>${U.esc(t('health.topics'))}</h3><p class="hl-none">${U.esc(t('health.topicsHelp'))}</p><ul class="hl-topics">${links}</ul></section>`;
+    const links = list.map((x) => `<li><a data-key="${U.esc(x.name)}" href="${U.esc(U.safeUrl(x.url))}" target="_blank" rel="noopener noreferrer"><bdi>${U.esc(x.name)}</bdi></a></li>`).join('');
+    return `<section class="hl-sec" id="hl-${id}"><h3>${U.esc(t(`health.${id}`))}</h3>${id === 'topics' ? `<p class="hl-none">${U.esc(t('health.topicsHelp'))}</p>` : ''}<ul class="hl-topics" data-list="${id}">${links}</ul></section>`;
   }
 
   /** Quién sostuvo el proyecto en toda su historia (ítem 313): por persona, cuántos commits, entre qué meses y una barra por tramo. */
@@ -3212,7 +3213,7 @@
       signedHtml(h.signed) +
       milestonesHtml(h.milestones) +
       languagesHtml(h.languages) +
-      topicsHtml(data.repo.topics) +
+      linksHtml('topics', data.repo.topics) +
       unreleasedHtml(GB.digest.unreleased(data)) +
       downloadsHtml(h.downloads) +
       trafficHtml(h.traffic) +
@@ -3222,6 +3223,7 @@
       startersHtml(h.wanted, 'wanted') +
       startersHtml(h.starters) +
       communityHtml(h.community) +
+      linksHtml('funding', data.funding?.list) +
       citeHtml(source) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
@@ -3729,6 +3731,7 @@
     if (asked.syncDownloads) asked.syncDownloads().then((ran) => ran && healthSoon(asked), cut); // descargas de los releases: solo con el panel abierto y de GitHub
     if (asked.syncParents) asked.syncParents().then((ran) => ran && healthSoon(asked), cut); // issues con sub-issues: solo con el panel abierto y de GitHub
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && healthSoon(asked), cut); // las filas que quedaron abiertas, al día con su cifra
+    if (asked.syncFunding) asked.syncFunding().then((ran) => ran && healthSoon(asked), cut); // cómo apoyar el proyecto: solo con el panel abierto y de GitHub
     if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && healthSoon(asked), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
     if (asked.syncPages) asked.syncPages().then((ran) => ran && healthSoon(asked), cut); // la última publicación de GitHub Pages: solo con el panel abierto, de GitHub y si el repo tiene sitio
     if (asked.syncCache) asked.syncCache().then((ran) => ran && healthSoon(asked), cut); // la caché de Actions: solo con el panel abierto y de GitHub

@@ -4460,3 +4460,38 @@ test('los temas del repo (ítem 372): cada uno con la página que lista los repo
   ]);
   assert.equal(topics.length, 20);
 });
+
+test('cómo apoyar el proyecto (ítem 373): los enlaces del FUNDING.yml, y nada que no sea https o el nombre de una plataforma conocida', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const yml = `# These are supported funding model platforms
+github: [ana, "@beto"] # up to 4
+patreon:
+ko_fi: ../../evil
+tidelift: npm/pkg
+otra_cosa: ana
+open_collective: 'org'
+custom:
+  - https://donar.example/x#a
+  - www.sitio.example/apoyo
+  - javascript:alert(1)
+  - http://sin-cifrar.example
+`;
+  let reply = { body: { content: Buffer.from(yml).toString('base64') } };
+  gh.override = (path) => (path.includes('/contents/') ? reply : null);
+  assert.equal(await src.syncFunding(), true);
+  assert.deepEqual(plain(src.data.funding.list.map((x) => x.url)), ['https://github.com/sponsors/ana', 'https://github.com/sponsors/beto', 'https://tidelift.com/funding/github/npm/pkg', 'https://opencollective.com/org', 'https://donar.example/x#a', 'https://www.sitio.example/apoyo']);
+  assert.equal(src.data.funding.list[5].name, 'sitio.example/apoyo');
+  assert.deepEqual(gh.calls.filter((c) => c.includes('/contents/')), ['/repos/o/r/contents/.github/FUNDING.yml']);
+  src.data.funding = null;
+  reply = { status: 404, body: { message: 'Not Found' } };
+  await src.syncFunding();
+  assert.equal(src.data.funding.state, 'none', 'sin el archivo no sale, y no se vuelve a preguntar');
+  src.host = 'gitlab';
+  src.data.funding = null;
+  assert.equal(await src.syncFunding(), false);
+  const corchetes = 'custom: [ # dos\n  "https://a.example",\n  "https://b.example" # y ya\n]\ngithub: ana\n';
+  assert.deepEqual(plain(GB.githubParse.fundingOf(corchetes)).map((x) => x.name), ['a.example', 'b.example', 'github.com/sponsors/ana'], 'una lista entre corchetes en varias líneas');
+});

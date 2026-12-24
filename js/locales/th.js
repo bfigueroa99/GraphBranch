@@ -635,6 +635,8 @@ GB.i18n.define('th', {
   'health.forkPrs': 'Pull request จาก fork',
   'health.forkPrsHelp': 'เลือกหนึ่งรายการเพื่อคัดลอกคำสั่งที่ดึงมาไว้ใน clone ของคุณ',
   'health.prSizes': 'Pull request ที่เปิดอยู่ตามขนาด',
+  'health.wip': 'Pull request ที่เปิดอยู่ของแต่ละคน',
+  'health.wipRow': 'เปิดอยู่: {n} · ฉบับร่าง: {drafts} · เก่าที่สุด: {age}',
   'health.prSizesLine': 'เล็ก (น้อยกว่า {small} บรรทัด): {s} · กลาง (น้อยกว่า {large} บรรทัด): {m} · ใหญ่: {l}',
   'health.prSizesUnknown': 'ไม่ทราบขนาด: {n}',
   'health.unreviewed': 'pull request ที่ไม่มีการรีวิวเกิน 7 วัน',

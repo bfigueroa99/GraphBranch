@@ -634,6 +634,8 @@ GB.i18n.define('hi', {
   'health.forkPrs': 'फ़ोर्क से आए पुल रिक्वेस्ट',
   'health.forkPrsHelp': 'अपने क्लोन में लाने का कमांड कॉपी करने के लिए एक चुनें।',
   'health.prSizes': 'आकार के अनुसार खुले पुल रिक्वेस्ट',
+  'health.wip': 'प्रति व्यक्ति खुले pull request',
+  'health.wipRow': 'खुले: {n} · ड्राफ़्ट: {drafts} · सबसे पुराना: {age}',
   'health.prSizesLine': 'छोटे ({small} पंक्तियों से कम): {s} · मध्यम ({large} से कम): {m} · बड़े: {l}',
   'health.prSizesUnknown': 'आकार ज्ञात नहीं: {n}',
   'health.unreviewed': '7 दिन से ज़्यादा से बिना किसी समीक्षा के pull request',

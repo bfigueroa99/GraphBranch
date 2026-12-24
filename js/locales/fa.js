@@ -677,6 +677,8 @@ GB.i18n.define('fa', {
   'health.forkPrs': 'پول‌ریکوئست‌های فورک‌ها',
   'health.forkPrsHelp': 'یکی را انتخاب کنید تا فرمانی که آن را به کلون شما می‌آورد کپی شود.',
   'health.prSizes': 'درخواست‌های ادغام باز بر اساس اندازه',
+  'health.wip': 'درخواست‌های pull باز هر نفر',
+  'health.wipRow': 'باز: {n} · پیش‌نویس: {drafts} · قدیمی‌ترین: {age}',
   'health.prSizesLine': 'کوچک (کمتر از {small} خط): {s} · متوسط (کمتر از {large} خط): {m} · بزرگ: {l}',
   'health.prSizesUnknown': 'اندازهٔ نامعلوم: {n}',
   'health.unreviewed': 'pull requestهایی که بیش از ۷ روز هیچ بازبینی نداشته‌اند',

@@ -634,6 +634,8 @@ GB.i18n.define('bg', {
   'health.forkPrs': 'Pull request-и от fork-ове',
   'health.forkPrsHelp': 'Избери един, за да копираш командата, която го сваля в твоя клонинг.',
   'health.prSizes': 'Отворени pull заявки по размер',
+  'health.wip': 'Отворени pull requests на човек',
+  'health.wipRow': 'отворени: {n} · чернови: {drafts} · най-старият: {age}',
   'health.prSizesLine': 'Малки (под {small} реда): {s} · средни (под {large}): {m} · големи: {l}',
   'health.prSizesUnknown': 'Без известен размер: {n}',
   'health.unreviewed': 'Pull request-и без преглед от над 7 дни',

@@ -634,6 +634,8 @@ GB.i18n.define('ko', {
   'health.forkPrs': '포크에서 온 풀 리퀘스트',
   'health.forkPrsHelp': '하나를 고르면 내 클론으로 가져오는 명령을 복사합니다.',
   'health.prSizes': '크기별 열린 풀 리퀘스트',
+  'health.wip': '사람별 열린 pull request',
+  'health.wipRow': '열림: {n} · 초안: {drafts} · 가장 오래된 것: {age}',
   'health.prSizesLine': '소형({small}줄 미만): {s} · 중형({large}줄 미만): {m} · 대형: {l}',
   'health.prSizesUnknown': '크기를 알 수 없음: {n}',
   'health.unreviewed': '7일 넘게 리뷰가 없는 풀 리퀘스트',

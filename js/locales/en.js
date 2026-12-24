@@ -640,6 +640,8 @@ GB.i18n.define('en', {
   'health.forkPrs': 'Pull requests from forks',
   'health.forkPrsHelp': 'Pick one to copy the command that brings it to your clone.',
   'health.prSizes': 'Open pull requests by size',
+  'health.wip': 'Open pull requests per person',
+  'health.wipRow': 'open: {n} · drafts: {drafts} · oldest: {age}',
   'health.prSizesLine': 'Small (under {small} lines): {s} · medium (under {large}): {m} · large: {l}',
   'health.prSizesUnknown': 'Size unknown: {n}',
   'health.unreviewed': 'Pull requests with no review for over 7 days',

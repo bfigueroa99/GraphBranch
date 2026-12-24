@@ -642,6 +642,8 @@ GB.i18n.define('hr', {
   'health.forkPrs': 'Pull requestovi iz forkova',
   'health.forkPrsHelp': 'Odaberi jedan za kopiranje naredbe koja ga dohvaća u tvoj klon.',
   'health.prSizes': 'Otvoreni pull requestovi po veličini',
+  'health.wip': 'Otvoreni pull requestovi po osobi',
+  'health.wipRow': 'otvoreno: {n} · skice: {drafts} · najstariji: {age}',
   'health.prSizesLine': 'Mali (manje od {small} redaka): {s} · srednji (manje od {large}): {m} · veliki: {l}',
   'health.prSizesUnknown': 'Nepoznata veličina: {n}',
   'health.unreviewed': 'Pull requestovi bez pregleda dulje od 7 dana',

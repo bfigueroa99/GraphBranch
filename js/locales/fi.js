@@ -634,6 +634,8 @@ GB.i18n.define('fi', {
   'health.forkPrs': 'Pull requestit forkeista',
   'health.forkPrsHelp': 'Valitse yksi, niin sen klooniisi hakeva komento kopioituu.',
   'health.prSizes': 'Avoimet pull requestit koon mukaan',
+  'health.wip': 'Avoimet pull requestit henkilöittäin',
+  'health.wipRow': 'avoinna: {n} · luonnoksia: {drafts} · vanhin: {age}',
   'health.prSizesLine': 'Pienet (alle {small} riviä): {s} · keskikokoiset (alle {large}): {m} · suuret: {l}',
   'health.prSizesUnknown': 'Koko ei tiedossa: {n}',
   'health.unreviewed': 'Pull requestit ilman katselmointia yli 7 päivää',

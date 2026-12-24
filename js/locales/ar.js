@@ -733,6 +733,8 @@ GB.i18n.define('ar', {
   'health.forkPrs': 'طلبات السحب من التفرعات',
   'health.forkPrsHelp': 'اختر واحدًا لنسخ الأمر الذي يجلبه إلى نسختك المحلية.',
   'health.prSizes': 'طلبات السحب المفتوحة حسب الحجم',
+  'health.wip': 'طلبات السحب المفتوحة لكل شخص',
+  'health.wipRow': 'مفتوحة: {n} · مسودات: {drafts} · الأقدم: {age}',
   'health.prSizesLine': 'صغيرة (أقل من {small} سطر): {s} · متوسطة (أقل من {large} سطر): {m} · كبيرة: {l}',
   'health.prSizesUnknown': 'حجمها غير معروف: {n}',
   'health.unreviewed': 'طلبات سحب بلا أي مراجعة منذ أكثر من 7 أيام',

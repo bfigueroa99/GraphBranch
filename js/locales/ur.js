@@ -677,6 +677,8 @@ GB.i18n.define('ur', {
   'health.forkPrs': 'فورک سے آنے والی پُل ریکوئسٹس',
   'health.forkPrsHelp': 'اپنے کلون میں لانے والی کمانڈ کاپی کرنے کے لیے ایک چنیں۔',
   'health.prSizes': 'سائز کے لحاظ سے کھلی پل ریکویسٹس',
+  'health.wip': 'ہر فرد کے کھلے pull requests',
+  'health.wipRow': 'کھلے: {n} · مسودے: {drafts} · سب سے پرانا: {age}',
   'health.prSizesLine': 'چھوٹی ({small} سطروں سے کم): {s} · درمیانی ({large} سطروں سے کم): {m} · بڑی: {l}',
   'health.prSizesUnknown': 'سائز معلوم نہیں: {n}',
   'health.unreviewed': '7 دن سے زیادہ سے بغیر کسی جائزے کے pull request',

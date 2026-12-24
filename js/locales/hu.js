@@ -634,6 +634,8 @@ GB.i18n.define('hu', {
   'health.forkPrs': 'Forkokból jövő pull requestek',
   'health.forkPrsHelp': 'Válassz egyet, és másold a parancsot, amely a klónodba hozza.',
   'health.prSizes': 'Nyitott pull requestek méret szerint',
+  'health.wip': 'Nyitott pull requestek személyenként',
+  'health.wipRow': 'nyitott: {n} · piszkozat: {drafts} · a legrégebbi: {age}',
   'health.prSizesLine': 'Kicsi ({small} sornál kevesebb): {s} · közepes ({large} sornál kevesebb): {m} · nagy: {l}',
   'health.prSizesUnknown': 'Ismeretlen méretű: {n}',
   'health.unreviewed': 'Több mint 7 napja átnézés nélküli pull requestek',

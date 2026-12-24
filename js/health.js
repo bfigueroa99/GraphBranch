@@ -582,6 +582,30 @@
     return { n, authors: counts.length, commits: total };
   }
 
+  const nameOf = (x) => x?.login || x?.name || '';
+  const isBot = (who) => /\[bot\]$/i.test(who) || !!GB.agents?.detectActor?.({ login: who });
+
+  /** Cuántos PRs abiertos tiene cada persona a la vez (ítem 376), con los que ya llegaron: `rows`, primero quien más tiene, con cuántos son
+      borradores y la edad del más viejo. Sin bots ni agentes. `counted` son los que entraron, de `total`, o con `more` si faltan y el servicio no dice cuántos. null
+      si nadie tiene más de uno: ahí no hay nada que repartir. */
+  function wipView(data, now) {
+    const people = new Map();
+    let counted = 0;
+    for (const p of data.pulls.values()) {
+      const name = nameOf(p.user);
+      if (!name || isBot(name)) continue;
+      counted++;
+      const r = people.get(name) || people.set(name, { name, n: 0, drafts: 0, age: 0 }).get(name);
+      r.n++;
+      if (p.draft) r.drafts++;
+      if (p.createdAt) r.age = Math.max(r.age, now - p.createdAt);
+    }
+    const rows = [...people.values()].sort((a, b) => b.n - a.n || b.age - a.age);
+    if (!(rows[0]?.n > 1)) return null;
+    const total = data.totalPulls > data.pulls.size ? data.totalPulls : null;
+    return { counted, total, more: !total && GB.textview?.pullsComplete(data) === false, rows: rows.slice(0, ROWS) };
+  }
+
   /** Quién revisa los PRs (ítem 267): por persona, cuántos PRs revisó en las últimas CYCLE_DAYS (cada PR cuenta una vez,
       por más comentarios que deje) y en cuántos de los abiertos se le pidió revisión y todavía no la dio. Sale de la
       actividad y los PRs ya cargados. No cuentan los bots ni agentes, ni lo que alguien contesta en su propio PR, ni los
@@ -590,8 +614,6 @@
       persona; null si no hay nada que decir, o si la fuente no da revisiones. */
   function reviewLoad(data, acts, now, reviews = true, stays = false) {
     if (!reviews) return null;
-    const nameOf = (x) => x?.login || x?.name || '';
-    const isBot = (who) => /\[bot\]$/i.test(who) || !!GB.agents?.detectActor?.({ login: who });
     const opener = new Map(); // quien abrió cada PR que se fusionó, dicho por su merge
     const authors = new Map(); // de los PRs que ya no están abiertos, quien los abrió, si la actividad lo trae
     for (const a of acts) {
@@ -1066,6 +1088,7 @@
       prStates,
       prSizes, // PRs abiertos por tamaño: null si ninguno trae el suyo
       unreviewed: opts.reviews === false && !opts.votes ? null : { total: unreviewed.length, rows: unreviewed.slice(0, ROWS) }, // null: la fuente no dice si se revisó, ni con la actividad ni con votos
+      wip: wipView(data, now), // cuántos PRs abiertos tiene cada persona a la vez (null: nadie más de uno)
       reviewers: reviewLoad(data, acts, now, opts.reviews !== false, !!opts.requestedStays), // cuántos PRs revisó cada persona y cuántas revisiones le esperan (null: nada que decir)
       merged: spans.length ? { n: spans.length, median: median(spans), max: Math.max(...spans) } : null,
       cycle: cycleTime(acts, now, opts.reviews !== false, data.prReviews), // el tiempo de ciclo de los PRs fusionados de las 4 semanas, por etapas (con las revisiones consultadas de los que el feed no trajo)

@@ -2743,6 +2743,14 @@
     return `<section class="hl-sec" id="hl-reviewers"><h3>${U.esc(t('health.reviewers'))} <span class="hl-n">${n(v.people)}</span></h3><p class="hl-line">${U.esc(t('health.reviewersLine', { n: n(v.prs), weeks: n(v.weeks) }))}</p><ul class="hl-list">${rows}</ul></section>`;
   }
 
+  /** Cuántos PRs abiertos tiene cada persona a la vez (ítem 376). */
+  function wipHtml(v) {
+    if (!v) return '';
+    const n = U.fmtNum;
+    const rows = v.rows.map((r) => `<li><span class="hl-row"><span class="hl-main"><bdi>${U.esc(r.name)}</bdi></span><span class="hl-aside">${U.esc(t('health.wipRow', { n: n(r.n), drafts: n(r.drafts), age: i18n.fmtSpan(r.age) }))}</span></span></li>`);
+    return `<section class="hl-sec" id="hl-wip"><h3>${U.esc(t('health.wip'))} <span class="hl-n">${n(v.counted)}${v.total ? `/${n(v.total)}` : v.more ? '+' : ''}</span></h3><ul class="hl-list" data-list="wip">${rows.join('')}</ul></section>`;
+  }
+
   /** Cuánto tarda el CI de la rama por defecto (ítem 259): por workflow, el más lento primero, la mediana de sus últimas
       corridas con éxito y la de las anteriores. Con un fallo, lo dice; sin consulta o sin corridas, no sale. */
   function ciTimesHtml(c) {
@@ -3187,6 +3195,7 @@
         .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button><button type="button" class="btn btn-ghost" id="hl-prs-list">${U.esc(t('health.prsList'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
       prSizesHtml(h.prSizes) +
       (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
+      wipHtml(h.wip) +
       reviewersHtml(h.reviewers) +
       `<section class="hl-sec"><h3>${U.esc(t('health.merged'))}</h3>${
         h.merged ? `<p class="hl-line">${U.esc(t('health.mergedStat', { median: span(h.merged.median), max: span(h.merged.max) }))}</p>` : `<p class="hl-none">${U.esc(t('health.none'))}</p>`

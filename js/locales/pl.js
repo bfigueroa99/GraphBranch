@@ -645,6 +645,8 @@ GB.i18n.define('pl', {
   'health.forkPrs': 'Pull requesty z forków',
   'health.forkPrsHelp': 'Wybierz jeden, aby skopiować polecenie, które pobierze go do twojego klonu.',
   'health.prSizes': 'Otwarte pull requesty wg rozmiaru',
+  'health.wip': 'Otwarte pull requesty na osobę',
+  'health.wipRow': 'otwarte: {n} · szkice: {drafts} · najstarszy: {age}',
   'health.prSizesLine': 'Małe (poniżej {small} wierszy): {s} · średnie (poniżej {large}): {m} · duże: {l}',
   'health.prSizesUnknown': 'Nieznany rozmiar: {n}',
   'health.unreviewed': 'Pull requesty bez recenzji od ponad 7 dni',

@@ -634,6 +634,8 @@ GB.i18n.define('id', {
   'health.forkPrs': 'Pull request dari fork',
   'health.forkPrsHelp': 'Pilih satu untuk menyalin perintah yang membawanya ke klon Anda.',
   'health.prSizes': 'Pull request terbuka menurut ukuran',
+  'health.wip': 'Pull request terbuka per orang',
+  'health.wipRow': 'terbuka: {n} · draf: {drafts} · tertua: {age}',
   'health.prSizesLine': 'Kecil (kurang dari {small} baris): {s} · sedang (kurang dari {large}): {m} · besar: {l}',
   'health.prSizesUnknown': 'Ukuran tidak diketahui: {n}',
   'health.unreviewed': 'Pull request tanpa tinjauan lebih dari 7 hari',

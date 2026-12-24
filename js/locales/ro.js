@@ -642,6 +642,8 @@ GB.i18n.define('ro', {
   'health.forkPrs': 'Pull requesturi din fork-uri',
   'health.forkPrsHelp': 'Alege unul ca să copiezi comanda care îl aduce în clona ta.',
   'health.prSizes': 'Pull request-uri deschise după dimensiune',
+  'health.wip': 'Pull request-uri deschise per persoană',
+  'health.wipRow': 'deschise: {n} · ciorne: {drafts} · cel mai vechi: {age}',
   'health.prSizesLine': 'Mici (sub {small} de linii): {s} · medii (sub {large}): {m} · mari: {l}',
   'health.prSizesUnknown': 'Dimensiune necunoscută: {n}',
   'health.unreviewed': 'Pull request-uri fără nicio recenzie de peste 7 zile',

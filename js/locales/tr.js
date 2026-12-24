@@ -634,6 +634,8 @@ GB.i18n.define('tr', {
   'health.forkPrs': 'Fork\'lardan gelen pull request\'ler',
   'health.forkPrsHelp': 'Onu klonuna getiren komutu kopyalamak için birini seç.',
   'health.prSizes': 'Boyuta göre açık pull request’ler',
+  'health.wip': 'Kişi başına açık pull request\'ler',
+  'health.wipRow': 'açık: {n} · taslak: {drafts} · en eskisi: {age}',
   'health.prSizesLine': 'Küçük ({small} satırdan az): {s} · orta ({large} satırdan az): {m} · büyük: {l}',
   'health.prSizesUnknown': 'Boyutu bilinmeyen: {n}',
   'health.unreviewed': '7 günden uzun süredir incelenmemiş pull request’ler',

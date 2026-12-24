@@ -634,6 +634,8 @@ GB.i18n.define('bn', {
   'health.forkPrs': 'ফর্ক থেকে আসা পুল রিকোয়েস্ট',
   'health.forkPrsHelp': 'আপনার ক্লোনে আনার কমান্ড কপি করতে একটি বেছে নিন।',
   'health.prSizes': 'আকার অনুযায়ী খোলা পুল রিকোয়েস্ট',
+  'health.wip': 'জনপ্রতি খোলা pull request',
+  'health.wipRow': 'খোলা: {n} · খসড়া: {drafts} · সবচেয়ে পুরোনো: {age}',
   'health.prSizesLine': 'ছোট ({small} লাইনের কম): {s} · মাঝারি ({large} লাইনের কম): {m} · বড়: {l}',
   'health.prSizesUnknown': 'আকার জানা নেই: {n}',
   'health.unreviewed': '৭ দিনের বেশি ধরে কোনো রিভিউ ছাড়া pull request',

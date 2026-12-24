@@ -1215,6 +1215,18 @@ if (seccion('Escritorio (1280×800)'))
       return box && { line: box.querySelector('.hl-line').textContent, rows: [...box.querySelectorAll('li')].map((e) => [e.querySelector('.hl-main').textContent, e.querySelector('.hl-aside').textContent]) };
     });
     if (!/^Pull requests revisados en las últimas 4 semanas, según la actividad cargada: [1-9]\d*$/.test(revs?.line || '') || revs.rows.length < 2 || revs.rows.some(([who, n]) => !who || /\[bot\]/.test(who) || !/^revisados: \d+ · pendientes: \d+$/.test(n))) throw new Error('quién revisa los PRs en la demo: ' + JSON.stringify(revs));
+    // cuántos PRs abiertos tiene cada quien (ítem 376): en la demo, uno; con todos de la misma persona, la sección sale
+    await page.evaluate(() => {
+      const H = window.GB.health;
+      window.__compute = H.compute;
+      H.compute = (d, ...rest) => window.__compute({ ...d, pulls: new Map([...d.pulls].map(([n, p]) => [n, { ...p, user: { login: 'ana' } }])) }, ...rest);
+    });
+    await page.waitForSelector('#hl-wip li', { timeout: T(15000) }); // con lo próximo que publique la demo
+    const wip = await page.evaluate(() => {
+      window.GB.health.compute = window.__compute;
+      return document.querySelector('#hl-wip').innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim();
+    });
+    if (!/^Pull requests abiertos por persona (\d+) ana abiertos: \1 · borradores: \d+ · el más viejo: \S/i.test(wip)) throw new Error(`los PRs por persona: «${wip}»`);
     // PRs sin revisión hace más de 7 días: los de la demo son de hace 3, así que la lista sale vacía y con su total en 0
     const unrev = await page.evaluate(() => {
       const box = document.querySelector('#hl-unreviewed');

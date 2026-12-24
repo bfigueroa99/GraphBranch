@@ -634,6 +634,8 @@ GB.i18n.define('sw', {
   'health.forkPrs': 'Pull request kutoka kwa fork',
   'health.forkPrsHelp': 'Chagua moja kunakili amri inayoileta kwenye nakala yako.',
   'health.prSizes': 'Pull request zilizo wazi kwa ukubwa',
+  'health.wip': 'Pull request zilizo wazi kwa kila mtu',
+  'health.wipRow': 'zilizo wazi: {n} · rasimu: {drafts} · ya zamani zaidi: {age}',
   'health.prSizesLine': 'Ndogo (chini ya mistari {small}): {s} · za wastani (chini ya {large}): {m} · kubwa: {l}',
   'health.prSizesUnknown': 'Ukubwa haujulikani: {n}',
   'health.unreviewed': 'Pull request zisizo na ukaguzi kwa zaidi ya siku 7',

@@ -634,6 +634,8 @@ GB.i18n.define('nb', {
   'health.forkPrs': 'Pull requests fra forker',
   'health.forkPrsHelp': 'Velg en for å kopiere kommandoen som henter den til klonen din.',
   'health.prSizes': 'Åpne pull requests etter størrelse',
+  'health.wip': 'Åpne pull requests per person',
+  'health.wipRow': 'åpne: {n} · utkast: {drafts} · eldste: {age}',
   'health.prSizesLine': 'Små (under {small} linjer): {s} · middels (under {large}): {m} · store: {l}',
   'health.prSizesUnknown': 'Ukjent størrelse: {n}',
   'health.unreviewed': 'Pull requests uten gjennomgang i over 7 dager',

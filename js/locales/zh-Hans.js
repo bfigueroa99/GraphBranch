@@ -634,6 +634,8 @@ GB.i18n.define('zh-Hans', {
   'health.forkPrs': '来自 fork 的拉取请求',
   'health.forkPrsHelp': '选一个，复制把它拉到本地克隆的命令。',
   'health.prSizes': '按大小划分的开放拉取请求',
+  'health.wip': '每人打开的 pull request',
+  'health.wipRow': '打开：{n} · 草稿：{drafts} · 最早的：{age}',
   'health.prSizesLine': '小(少于 {small} 行):{s} · 中(少于 {large} 行):{m} · 大:{l}',
   'health.prSizesUnknown': '大小未知:{n}',
   'health.unreviewed': '超过 7 天无人审查的拉取请求',

@@ -634,6 +634,8 @@ GB.i18n.define('zh-Hant', {
   'health.forkPrs': '來自 fork 的拉取請求',
   'health.forkPrsHelp': '選一個，複製把它拉到本機複本的指令。',
   'health.prSizes': '依大小分類的開放拉取請求',
+  'health.wip': '每人開啟的 pull request',
+  'health.wipRow': '開啟：{n} · 草稿：{drafts} · 最早的：{age}',
   'health.prSizesLine': '小(少於 {small} 行):{s} · 中(少於 {large} 行):{m} · 大:{l}',
   'health.prSizesUnknown': '大小未知:{n}',
   'health.unreviewed': '超過 7 天無人審查的拉取請求',

@@ -650,6 +650,8 @@ GB.i18n.define('uk', {
   'health.forkPrs': 'Pull request’и з форків',
   'health.forkPrsHelp': 'Виберіть один, щоб скопіювати команду, яка завантажить його у ваш клон.',
   'health.prSizes': 'Відкриті pull request’и за розміром',
+  'health.wip': 'Відкриті pull request за людьми',
+  'health.wipRow': 'відкрито: {n} · чернеток: {drafts} · найстаріший: {age}',
   'health.prSizesLine': 'Малі (менше {small} рядків): {s} · середні (менше {large}): {m} · великі: {l}',
   'health.prSizesUnknown': 'Розмір невідомий: {n}',
   'health.unreviewed': 'Pull request без рев’ю понад 7 днів',

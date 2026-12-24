@@ -634,6 +634,8 @@ GB.i18n.define('ja', {
   'health.forkPrs': 'フォークからのプルリクエスト',
   'health.forkPrsHelp': '選ぶと、手元のクローンに取り込むコマンドをコピーします。',
   'health.prSizes': 'オープン中のプルリクエスト（サイズ別）',
+  'health.wip': '1 人あたりのオープンな pull request',
+  'health.wipRow': 'オープン: {n} · 下書き: {drafts} · 最も古いもの: {age}',
   'health.prSizesLine': '小({small} 行未満): {s} · 中({large} 行未満): {m} · 大: {l}',
   'health.prSizesUnknown': 'サイズ不明: {n}',
   'health.unreviewed': '7 日以上レビューのないプルリクエスト',

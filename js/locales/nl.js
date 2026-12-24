@@ -635,6 +635,8 @@ GB.i18n.define('nl', {
   'health.forkPrs': 'Pull requests uit forks',
   'health.forkPrsHelp': 'Kies er een om het commando te kopiëren dat hem naar je kloon haalt.',
   'health.prSizes': 'Open pull requests op grootte',
+  'health.wip': 'Open pull requests per persoon',
+  'health.wipRow': 'open: {n} · concepten: {drafts} · oudste: {age}',
   'health.prSizesLine': 'Klein (minder dan {small} regels): {s} · middelgroot (minder dan {large}): {m} · groot: {l}',
   'health.prSizesUnknown': 'Grootte onbekend: {n}',
   'health.unreviewed': 'Pull requests al meer dan 7 dagen zonder review',

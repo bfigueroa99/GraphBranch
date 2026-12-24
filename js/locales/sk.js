@@ -645,6 +645,8 @@ GB.i18n.define('sk', {
   'health.forkPrs': 'Pull requesty z forkov',
   'health.forkPrsHelp': 'Vyber jeden a skopíruj príkaz, ktorý ho stiahne do tvojho klonu.',
   'health.prSizes': 'Otvorené pull requesty podľa veľkosti',
+  'health.wip': 'Otvorené pull requesty podľa človeka',
+  'health.wipRow': 'otvorené: {n} · koncepty: {drafts} · najstarší: {age}',
   'health.prSizesLine': 'Malé (menej ako {small} riadkov): {s} · stredné (menej ako {large}): {m} · veľké: {l}',
   'health.prSizesUnknown': 'Neznáma veľkosť: {n}',
   'health.unreviewed': 'Pull requesty bez revízie dlhšie ako 7 dní',

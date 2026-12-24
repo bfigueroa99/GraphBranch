@@ -691,6 +691,8 @@ GB.i18n.define('he', {
   'health.forkPrs': 'בקשות משיכה מ־forks',
   'health.forkPrsHelp': 'אפשר לבחור אחת כדי להעתיק את הפקודה שמביאה אותה לשכפול שלך.',
   'health.prSizes': 'בקשות משיכה פתוחות לפי גודל',
+  'health.wip': 'בקשות משיכה פתוחות לכל אדם',
+  'health.wipRow': 'פתוחות: {n} · טיוטות: {drafts} · הוותיקה ביותר: {age}',
   'health.prSizesLine': 'קטנות (פחות מ־{small} שורות): {s} · בינוניות (פחות מ־{large}): {m} · גדולות: {l}',
   'health.prSizesUnknown': 'גודל לא ידוע: {n}',
   'health.unreviewed': 'pull requests ללא סקירה כבר יותר מ־7 ימים',

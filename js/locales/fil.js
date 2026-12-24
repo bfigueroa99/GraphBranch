@@ -635,6 +635,8 @@ GB.i18n.define('fil', {
   'health.forkPrs': 'Mga pull request mula sa fork',
   'health.forkPrsHelp': 'Pumili ng isa para kopyahin ang command na magdadala nito sa clone mo.',
   'health.prSizes': 'Mga bukas na pull request ayon sa laki',
+  'health.wip': 'Mga bukas na pull request bawat tao',
+  'health.wipRow': 'bukas: {n} · draft: {drafts} · pinakaluma: {age}',
   'health.prSizesLine': 'Maliit (wala pang {small} linya): {s} · katamtaman (wala pang {large}): {m} · malaki: {l}',
   'health.prSizesUnknown': 'Hindi alam ang laki: {n}',
   'health.unreviewed': 'Mga pull request na walang review nang higit 7 araw',

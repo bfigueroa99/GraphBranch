@@ -634,6 +634,8 @@ GB.i18n.define('ca', {
   'health.forkPrs': 'Pull requests des d\'un fork',
   'health.forkPrsHelp': 'Tria\'n un per copiar l\'ordre que el porta al teu clon.',
   'health.prSizes': 'Pull requests oberts per mida',
+  'health.wip': 'Pull requests oberts per persona',
+  'health.wipRow': 'oberts: {n} · esborranys: {drafts} · el més antic: {age}',
   'health.prSizesLine': 'Petits (menys de {small} línies): {s} · mitjans (menys de {large}): {m} · grans: {l}',
   'health.prSizesUnknown': 'Sense mida coneguda: {n}',
   'health.unreviewed': 'Pull requests sense cap revisió fa més de 7 dies',

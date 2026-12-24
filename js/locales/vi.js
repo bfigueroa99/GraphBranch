@@ -634,6 +634,8 @@ GB.i18n.define('vi', {
   'health.forkPrs': 'Pull request từ fork',
   'health.forkPrsHelp': 'Chọn một mục để sao chép lệnh đưa nó về bản clone của bạn.',
   'health.prSizes': 'Pull request đang mở theo kích thước',
+  'health.wip': 'Pull request đang mở theo từng người',
+  'health.wipRow': 'đang mở: {n} · bản nháp: {drafts} · cũ nhất: {age}',
   'health.prSizesLine': 'Nhỏ (dưới {small} dòng): {s} · vừa (dưới {large} dòng): {m} · lớn: {l}',
   'health.prSizesUnknown': 'Không rõ kích thước: {n}',
   'health.unreviewed': 'Pull request chưa có review nào hơn 7 ngày',

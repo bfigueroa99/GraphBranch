@@ -34,7 +34,7 @@ for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHu
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, pullTo, codespace, webEditor, openPr } = GB.clone;
+const { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -64,6 +64,15 @@ test('traer el PR de un fork (ítem 312): la referencia de cada servicio, y nada
   assert.equal(pullTo(new GB.GitLabSource({ path: 'o/r' }), 7), 'git fetch origin merge-requests/7/head && git switch --detach FETCH_HEAD');
   for (const src of [new GB.BitbucketSource({ owner: 'o', name: 'r' }), new GB.AzureSource({ owner: 'o/p', name: 'r' }), new GB.LocalGitSource({ id: 'x', name: 'c' }), { data: { repo: { url: 'https://github.com/o/r', demo: true } } }, null]) assert.equal(pullTo(src, 1), '');
   for (const n of [0, -1, 1.5, '1', '1; id', null, NaN]) assert.equal(pullTo(gh, n), '', String(n));
+});
+
+test('llevar un commit a otra rama (ítem 333): su git cherry-pick -x con el SHA entero, y nada con otra cosa', () => {
+  const sha = 'a'.repeat(39) + 'f';
+  assert.equal(pickOf(sha), `git cherry-pick -x ${sha}`);
+  assert.equal(pickOf(sha.toUpperCase()), `git cherry-pick -x ${sha}`, 'en minúsculas, como lo escribe git');
+  assert.equal(pickOf('b'.repeat(64)), `git cherry-pick -x ${'b'.repeat(64)}`, 'un repo con SHA-256');
+  // uno corto puede ser ambiguo en otro clon; lo demás no es un SHA y no va a una terminal
+  for (const malo of ['abc1234', 'a'.repeat(41), 'g'.repeat(40), `${'a'.repeat(40)};id`, `${'a'.repeat(40)}\nid`, ` ${'a'.repeat(40)}`, '$(id)', '', null, undefined, 42]) assert.equal(pickOf(malo), '', String(malo));
 });
 
 test('sin dirección no hay nada que clonar: la demo, una carpeta local, un servicio que no se conoce', () => {

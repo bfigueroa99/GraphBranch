@@ -7063,6 +7063,33 @@ if (seccion('Fijar una rama con el teclado'))
     if (web.join(' ') !== (rama === 'main' ? 'https://github.dev/o/f _blank noopener noreferrer' : '  ')) throw new Error(`el enlace a github.dev de ${rama}: ` + JSON.stringify(web));
     await page.keyboard.press('Escape');
   });
+  await step(page, 'llevar un commit a otra rama (ítem 333): la ficha de un commit copia su git cherry-pick -x, y la de una fusión no', async () => {
+    await page.evaluate(() => (window.__niega = true)); // sin permiso del portapapeles, la nota da el comando
+    try {
+      await openBranchTip(page, '.tip-pick');
+      await page.click('#graph .tip .tip-pick');
+      await page.waitForFunction(() => /^git cherry-pick -x [0-9a-f]{40}$/.test(document.querySelector('#graph .tip .tip-pick + [role=status] code')?.textContent || ''), null, { timeout: T(3000) });
+    } finally {
+      await page.evaluate(() => (window.__niega = false));
+    }
+    {
+      const antes = await page.evaluate(() => window.__copiado.length);
+      await page.click('#graph .tip .tip-pick');
+      await page.waitForFunction((n) => window.__copiado.length === n + 1, antes, { timeout: T(3000) });
+      const [cmd, sha, nombre] = await page.evaluate(() => { const b = document.querySelector('#graph .tip .tip-pick'); return [window.__copiado.at(-1), b.dataset.pick, b.textContent.trim()]; });
+      if (cmd !== `git cherry-pick -x ${sha}`) throw new Error('copió ' + cmd);
+      if (nombre !== 'Copiar git cherry-pick -x') throw new Error('el botón dice ' + JSON.stringify(nombre));
+    }
+    // una fusión no lo ofrece (git solo la copia con -m, eligiendo un padre), y sin clon que hacer tampoco
+    const fichas = await page.evaluate(() => {
+      const ctx = { canPick: (s) => GB.clone.pickOf(s) };
+      const nodo = (parents) => ({ commit: { sha: 'c'.repeat(40), parents, message: 'm', author: { name: 'a' }, date: Date.now() }, heads: [], chain: 'main', color: 'c0' });
+      const tiene = (html) => html.includes('tip-pick');
+      return [tiene(GB.graphShared.tipHTML(nodo(['p']), ctx, { pin: true })), tiene(GB.graphShared.tipHTML(nodo(['p', 'q']), ctx, { pin: true })), tiene(GB.graphShared.tipHTML(nodo(['p']), {}, { pin: true })), tiene(GB.graphShared.tipHTML(nodo(['p']), ctx, { pin: false }))].join();
+    });
+    if (fichas !== 'true,false,false,false') throw new Error('commit, fusión, sin clon y sin fijar: ' + fichas);
+    await page.keyboard.press('Escape');
+  });
   await step(page, 'un commit como parche (ítem 323): el botón de sus cambios baja lo que da GitHub, y un fallo se dice', async () => {
     let falla = false;
     const parche = `From ${'a'.repeat(40)} Mon Sep 17 00:00:00 2001\nSubject: [PATCH] ñ\n`;

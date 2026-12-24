@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
+   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -42,6 +42,12 @@
 
   /** El comando que trae una rama del repo a un clon ya hecho, o '' si su nombre no puede ir tal cual en una terminal. */
   const switchTo = (branch) => (SAFE_BRANCH.test(String(branch ?? '')) ? `git fetch origin && git switch ${branch}` : '');
+
+  /** El comando que copia un commit sobre la rama en que está el clon (ítem 333), o '' si `sha` no es un SHA entero. Con `-x`, el
+      mensaje del nuevo dice de qué commit salió: quien mire la rama de mantenimiento encuentra el original. Solo el SHA entero (40
+      caracteres, o 64 en un repo con SHA-256): uno corto puede ser ambiguo en otro clon. La ficha no lo ofrece en una fusión, que
+      git solo copia con `-m` y eligiendo un padre. */
+  const pickOf = (sha) => (typeof sha === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha) ? `git cherry-pick -x ${sha.toLowerCase()}` : '');
 
   /** El comando que trae a un clon ya hecho los commits del PR `n`, aunque su rama esté en un fork (ítem 312): el servicio guarda la
       punta de cada PR en una referencia del repo. '' en un servicio que no la publica. Sin rama (`--detach`): así sirve otra vez
@@ -91,5 +97,5 @@
     return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, pullTo, codespace, webEditor, openPr };
+  GB.clone = { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

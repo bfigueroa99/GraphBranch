@@ -198,16 +198,19 @@
     // ítem 320: solo donde el navegador trae traductor; si ya se tradujo, la ficha rehecha lo conserva
     const prUrl = (pin && branch && ctx.openPr?.(branch)) || ''; // recorre la historia cargada: una vez
     const canTr = pin && !!GB.translate?.can() && !!U.firstLine(c.message);
+    // ítem 333: llevar el commit a otra rama; una fusión no, que git solo copia eligiendo un padre
+    const canPick = pin && parents < 2 && !!ctx.canPick?.(c.sha);
     const translated = canTr ? GB.translate.known(U.firstLine(c.message), i18n.locale) : null;
     return `
       <div class="tip-head">${U.avatarHTML(c.author, 22)}<span class="tip-author">${U.esc(c.author.name || tr('author.unknown'))}</span><span class="tip-time" title="${U.esc(U.fmtDateTime(c.date))}">${U.timeAgo(c.date)}</span></div>
       <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, GB.jira.opens(ctx.jira, tr)) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.canCiWhy?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || canPick || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.canCiWhy?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
         ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
+        ${canPick ? `<button type="button" class="tip-pick" data-pick="${U.esc(c.sha)}">${i18n.html('tip.switch', { cmd: 'git cherry-pick -x' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${canTr ? `<button type="button" class="tip-translate" title="${U.esc(tr('tip.translateHelp'))}">${U.esc(tr('tip.translate'))}</button><span class="tip-more-note" role="status" dir="auto">${U.esc(translated || '')}</span>` : ''}
         ${branch && ctx.canPrView && ctx.prs?.get(branch) && !ctx.prs.get(branch).mr ? `<button type="button" class="tip-prview" data-pr="${Number(ctx.prs.get(branch).number)}" aria-expanded="false">${U.esc(tr('prview.show'))}</button>` : ''}
         ${branch && ctx.canCiWhy?.(branch) ? `<button type="button" class="tip-ciwhy" data-branch="${U.esc(branch)}" aria-expanded="false">${U.esc(tr('ciwhy.show'))}</button>` : ''}
@@ -321,14 +324,14 @@
     });
   }
 
-  /** Conecta los botones de la ficha que copian: «Copiar git switch» de una rama (js/clone.js) y «Copiar enlace a este
-      commit» (ítem 269; `linkTo` da la dirección). Sin permiso del portapapeles, la nota da el texto para copiarlo a mano;
+  /** Conecta los botones de la ficha que copian: «Copiar git switch» de una rama y «Copiar git cherry-pick -x» de un commit
+      (ítem 333; los dos de js/clone.js) y «Copiar enlace a este commit» (ítem 269; `linkTo` da la dirección). Sin permiso del portapapeles, la nota da el texto para copiarlo a mano;
       `moved` avisa de que la ficha cambió de tamaño. */
   function wireCopyButtons(tip, linkTo, moved) {
     tip.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('.tip-switch, .tip-copylink');
+      const b = ev.target.closest('.tip-switch, .tip-copylink, .tip-pick');
       if (!b) return;
-      const cmd = b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
+      const cmd = b.dataset.pick ? GB.clone.pickOf(b.dataset.pick) : b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
       const note = b.nextElementSibling;
       note.textContent = '';
       try {

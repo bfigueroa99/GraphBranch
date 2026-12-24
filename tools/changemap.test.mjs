@@ -163,6 +163,25 @@ test('las dependencias de npm y de pip, y un package.json roto que no tira el ma
   assert.deepEqual([roto.sections.length, roto.unread], [0, 1]);
 });
 
+test('el mapa no calla un cambio que está en los archivos (iteración 515)', () => {
+  const rows = (path, before, after) => M.project([{ path, status: 'modified', areas: M.areasOf(path), before, after }]).sections.flatMap((s) => s.groups.flatMap((g) => g.rows.map((r) => `${s.area} ${r.status} ${r.label}: ${r.before} → ${r.after}`)));
+  const pkg = (peer) => JSON.stringify({ peerDependencies: { react: peer }, devDependencies: { react: '^19' } });
+  assert.deepEqual([...rows('package.json', pkg('^17'), pkg('^18'))], ['deps modified react: devDependencies ^19, peerDependencies ^17 → devDependencies ^19, peerDependencies ^18'], 'en dos listas, cuentan las dos');
+  assert.deepEqual([...rows('requirements.txt', 'Foo_Bar==1', 'foo-bar==1')], [], 'para pip es el mismo paquete');
+  assert.deepEqual([...rows('requirements.txt', 'x==1; python_version<"3"\nx==2; python_version>="3"', 'x==0; python_version<"3"\nx==2; python_version>="3"')], ['deps modified x: ==1 | ==2 → ==0 | ==2']);
+  const f = 'export function f(a: number): void;\nexport function f(a: any) {}';
+  assert.deepEqual([...rows('s.ts', `export function f(a: string): void;\n${f}`, f)], ['api modified f: (a: string): void; (a: number): void → (a: number): void'], 'una sobrecarga que se quita rompe a quien la usa');
+  assert.deepEqual([...rows('s.ts', f, f.replace('any', 'number | boolean'))], [], 'la firma del cuerpo de una sobrecarga no la ve nadie');
+  const g = (t) => `export function g(a: string): { x: ${t} };\nexport function g(a: number): { x: ${t} };\nexport function g(a: any): { x: any } { return a; }`;
+  assert.match([...rows('s.ts', g('string'), g('number'))].join(), /^api modified g: .*x: string.* → .*x: number/, 'lo que devuelve es un objeto, no el cuerpo');
+  const muchas = (t) => Array.from({ length: 4000 }, (_, i) => `export function f(a: ${t}${i}): void;`).join('\n');
+  const t0 = performance.now();
+  assert.equal([...rows('s.ts', muchas('A'), muchas('B'))].length, 1);
+  assert.ok(performance.now() - t0 < 2000, 'un archivo generado con miles de sobrecargas no congela la página'); // con el arreglo, unos 100 ms; antes, más de 3 s
+  assert.deepEqual([...rows('m.sql', "create table t (/* don't */ a int, -- it's one\n z int);", "create table t (/* don't */ a int, -- it's two\n z int);")], [], 'un apóstrofo en un comentario no abre un texto');
+  assert.deepEqual([...rows('m.sql', "create table t (a text default '--', b int);", "create table t (a text default '--', b bigint);")], ['db modified t.b: int → bigint'], 'dos guiones dentro de un texto no son un comentario');
+});
+
 test('los imports: flechas nuevas y quitadas, y un archivo renombrado sigue siendo el mismo', () => {
   assert.deepEqual(plain(M.importsOf(`import a, { b } from './a';\nimport './css.js';\nexport { c } from "../c";\nconst d = require('./d');\nawait import('./e');\nimport react from 'react';\n// import z from './z';`)), ['./a', '../c', './css.js', './d', './e']);
   assert.equal(M.resolve('src/a/b.ts', '../c/index.ts'), 'src/c');

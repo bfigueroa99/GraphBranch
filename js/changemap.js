@@ -131,8 +131,14 @@
   /** El tipo que sigue a los dos puntos en `i`; un tipo que es un objeto (`: { a: 1 } {`) no se confunde con el cuerpo.
       Con `fn`, lo que devuelve un `function`: ahí un `=>` es parte del tipo, y no la flecha de la función. */
   function typeAfter(src, i, fn = false) {
+    const [from, end] = typeSpan(src, i, fn);
+    return end > from ? ': ' + squash(src.slice(from, end)) : '';
+  }
+
+  /** Dónde empieza y dónde termina ese tipo; sin tipo, `[i, i]`. */
+  function typeSpan(src, i, fn) {
     const m = /^\s*:\s*/.exec(src.slice(i, i + 200));
-    if (!m) return '';
+    if (!m) return [i, i];
     const from = i + m[0].length;
     const start = src[from] === '{' ? pastGroup(src, from) : from;
     let end = until(src, start, '{;=\n');
@@ -141,7 +147,7 @@
       else if ((src[end] === '{' || src[end] === '\n') && /[<,|&]\s*$/.test(src.slice(Math.max(from, end - 20), end))) end = until(src, src[end] === '{' ? pastGroup(src, end) : end + 1, '{;=\n'); // Promise<{ a: 1 }>
       else break;
     }
-    return ': ' + squash(src.slice(from, end));
+    return [from, end];
   }
 
   /** Los parámetros y lo que devuelve una función cuyo nombre termina en `i`. */
@@ -150,6 +156,14 @@
     if (open >= src.length) return '()';
     const end = pastGroup(src, open);
     return squash(src.slice(open, end)).replace(/\( /g, '(').replace(/,? \)/g, ')') + typeAfter(src, end, fn);
+  }
+
+  /** Si la función cuyo nombre termina en `i` no trae cuerpo: es una de las firmas de una sobrecargada. */
+  function bodyless(src, i) {
+    const open = until(src, i, '(');
+    if (open >= src.length) return false;
+    const [, end] = typeSpan(src, pastGroup(src, open), true);
+    return !/^\s*\{/.test(src.slice(end, end + 200));
   }
 
   /** Donde termina un `type` que empieza en `i`: en su `;` o, sin él, en la línea que ya no sigue a la siguiente. */
@@ -173,11 +187,18 @@
     const src = bare(text);
     const out = new Map();
     const put = (name, sig = '') => name && out.set(name, { id: name, label: name, sig: squash(sig) || null });
+    const overloads = new Map(); // las firmas sin cuerpo de una función sobrecargada: son las que ve quien la usa, y no la del cuerpo
     for (const m of src.matchAll(/^[ \t]*export\s+(default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(function\s*\*?|class|interface|type|enum|const\s+enum|const|let|var)(?=[\s{([])\s*([\w$]*)/gm)) {
       const kind = m[2].replace(/\s+/g, ' ');
       const name = m[1] ? 'default' : m[3];
       const at = m.index + m[0].length;
-      if (/^function/.test(kind)) put(name, callable(src, at, true));
+      if (/^function/.test(kind)) {
+        const sig = callable(src, at, true);
+        if (!bodyless(src, at)) {
+          if (!overloads.has(name)) put(name, sig);
+        } else if (overloads.has(name)) overloads.get(name).push(sig);
+        else put(name, sig), overloads.set(name, [sig]);
+      }
       else if (kind === 'class') put(name, 'class ' + src.slice(at, until(src, at, '{')));
       else if (kind === 'interface' || /enum$/.test(kind)) {
         const open = until(src, at, '{');
@@ -201,6 +222,7 @@
         put(name, sig);
       }
     }
+    for (const [name, sigs] of overloads) put(name, sigs.join('; ')); // al final y de una vez: un archivo generado puede traer miles
     for (const m of src.matchAll(/^[ \t]*export\s+default\s+(?!(?:async\s+)?function\b|(?:abstract\s+)?class\b|interface\b)([\w$]+)?/gm)) put('default', m[1] || '');
     for (const m of src.matchAll(/^[ \t]*export\s+(?:type\s+)?\{([^}]{0,5000})\}/gm)) for (const p of parts(m[1])) put(/([\w$]{1,200})$/.exec(p)?.[1]);
     for (const m of src.matchAll(/^[ \t]*export\s+\*\s*(?:as\s+([\w$]+)\s*)?from\s*['"]([^'"\n]+)['"]/gm)) put(m[1] || `* (${m[2]})`);
@@ -257,7 +279,7 @@
   /** Las tablas de un SQL y lo que una migración les hace: { tables: Map(tabla → Map(columna → tipo)), ops }. */
   function sqlTables(text) {
     const undo = text.search(UNDO);
-    const src = bare((undo < 0 ? text : text.slice(0, undo)).replace(/--[^\n]*/g, ''));
+    const src = bare((undo < 0 ? text : text.slice(0, undo)).replace(/'(?:[^'\n]|'')*'|\/\*(?:[\s\S]*?\*\/|[\s\S]*$)|--[^\n]*/g, (m) => (m[0] === '-' ? '' : m)));
     const tables = new Map();
     const ops = [];
     for (let i = 0; i < src.length; ) {
@@ -343,16 +365,22 @@
 
   function dependencies(path, text) {
     if (/\.txt$/i.test(path)) {
-      return text.split(/\r?\n/).flatMap((l) => {
+      const out = new Map(); // un paquete puede ir en varias líneas, cada una con su condición: cuentan todas
+      for (const l of text.split(/\r?\n/)) {
         const m = /^\s*([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?\s*([^#;]*)/.exec(l);
-        return m ? [{ id: m[1].toLowerCase(), label: m[1], sig: squash(m[2]) }] : [];
-      });
+        if (!m) continue;
+        const id = m[1].toLowerCase().replace(/[-_.]+/g, '-'); // para pip, `Foo_Bar` y `foo-bar` son el mismo (PEP 503)
+        const had = out.get(id);
+        out.set(id, { id, label: m[1], sig: (had ? `${had.sig} | ` : '') + squash(m[2]) });
+      }
+      return [...out.values()];
     }
     const pkg = JSON.parse(text);
     const out = new Map();
-    for (const k of ['peerDependencies', 'optionalDependencies', 'devDependencies', 'dependencies'])
-      for (const [name, v] of Object.entries(pkg?.[k] && typeof pkg[k] === 'object' ? pkg[k] : {})) out.set(name, { id: name, label: name, sig: String(v) });
-    return [...out.values()];
+    for (const k of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+      for (const [name, v] of Object.entries(pkg?.[k] && typeof pkg[k] === 'object' ? pkg[k] : {})) out.set(name, [...(out.get(name) || []), [k, String(v)]]);
+    // en dos listas con versiones distintas (react en `peerDependencies` y en `devDependencies`), cada una con su nombre
+    return [...out].map(([name, in_]) => ({ id: name, label: name, sig: in_.every(([, v]) => v === in_[0][1]) ? in_[0][1] : in_.map(([k, v]) => `${k} ${v}`).join(', ') }));
   }
 
   /* ---------- comparador ---------- */

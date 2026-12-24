@@ -3940,6 +3940,7 @@ kbd {
 .tip-ciwhy,
 .tip-switch,
 .tip-pick,
+.tip-tree,
 .tip-copylink,
 .tip-translate,
 .tip-pin,
@@ -3962,6 +3963,7 @@ kbd {
 .tip-prview:hover,
 .tip-switch:hover,
 .tip-pick:hover,
+.tip-tree:hover,
 .tip-copylink:hover,
 .tip-translate:hover,
 .tip-pin:hover,
@@ -3979,6 +3981,10 @@ kbd {
   overflow-wrap: anywhere;
   font-size: 12px;
   color: var(--ink-2);
+}
+/* vacía no ocupa su espacio: si no, unos botones quedan al doble de distancia que otros. Sigue en la página, que es una región viva */
+.tip-more-note:empty {
+  margin-inline-end: -12px;
 }
 .tip-pin[data-on="true"] {
   background: var(--surface-2);

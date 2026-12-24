@@ -7036,6 +7036,11 @@ if (seccion('Fijar una rama con el teclado'))
     await page.waitForFunction(() => window.__copiado.length === 1, null, { timeout: T(3000) });
     const [cmd, rama] = await page.evaluate(() => [window.__copiado[0], document.querySelector('#graph .tip .tip-switch').dataset.branch]);
     if (cmd !== `git fetch origin && git switch ${rama}`) throw new Error('copió ' + cmd);
+    // ítem 334: la rama en otra carpeta
+    await page.click('#graph .tip .tip-tree');
+    await page.waitForFunction(() => window.__copiado.length === 2 && document.querySelector('#graph .tip .tip-tree + [role=status]').textContent, null, { timeout: T(3000) });
+    const aparte = await page.evaluate(() => window.__copiado.pop());
+    if (aparte !== `git fetch origin && git worktree add ../f-${rama.replace(/[^\w.-]+/g, '-')} ${rama}`) throw new Error(`el worktree de ${rama}: ${aparte}`);
     const cs = await page.$eval('#graph .tip .tip-codespace', (a) => [a.getAttribute('href'), a.target, a.title]); // ítem 317
     if (cs[0] !== `https://codespaces.new/o/f/tree/${rama}?quickstart=1` || cs[1] !== '_blank' || !/horas de Codespaces/.test(cs[2])) throw new Error('el enlace al Codespace: ' + JSON.stringify(cs));
     const web = await page.evaluate(() => { const a = document.querySelector('#graph .tip .tip-webeditor'); return [a?.getAttribute('href'), a?.target, a?.rel]; }); // ítem 327: su PR, o el repo si es la rama por defecto

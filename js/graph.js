@@ -200,13 +200,14 @@
     const canTr = pin && !!GB.translate?.can() && !!U.firstLine(c.message);
     // ítem 333: llevar el commit a otra rama; una fusión no, que git solo copia eligiendo un padre
     const canPick = pin && parents < 2 && !!ctx.canPick?.(c.sha);
+    const tree = (pin && branch && ctx.worktree?.(branch)) || ''; // ítem 334
     const translated = canTr ? GB.translate.known(U.firstLine(c.message), i18n.locale) : null;
     return `
       <div class="tip-head">${U.avatarHTML(c.author, 22)}<span class="tip-author">${U.esc(c.author.name || tr('author.unknown'))}</span><span class="tip-time" title="${U.esc(U.fmtDateTime(c.date))}">${U.timeAgo(c.date)}</span></div>
       <p class="tip-msg">${ctx.jira && GB.jira ? GB.jira.html(U.firstLine(c.message), ctx.jira, GB.jira.opens(ctx.jira, tr)) : U.esc(U.firstLine(c.message))}</p>
       <p class="tip-meta"><code>${U.shortSha(c.sha)}</code>${parents > 1 ? ` · ${U.esc(tr('tip.mergeOf', { n: parents }))}` : ''}</p>
       ${rows.length ? `<p class="tip-extra">${rows.join('')}</p>` : ''}
-      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || canPick || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.canCiWhy?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
+      ${pin && (c.url || ctx.canDiff || ctx.linkTo || canTr || canPick || tree || (branch && (ctx.canPin || ctx.canHide || ctx.canSwitch?.(branch) || ctx.codespace || ctx.canPrView || ctx.canMap?.(branch) || ctx.canCiWhy?.(branch) || ctx.hasMore?.(branch)))) ? `<div class="tip-actions">
         ${ctx.canDiff ? `<button type="button" class="tip-diff" data-sha="${U.esc(c.sha)}">${U.esc(tr('diff.show'))}</button>` : ''}
         ${U.safeUrl(c.url) ? `<a class="tip-link" href="${U.esc(U.safeUrl(c.url))}" target="_blank" rel="noopener">${U.esc(tr('tip.openCommit'))} ↗</a>` : ''}
         ${ctx.linkTo ? `<button type="button" class="tip-copylink" data-sha="${U.esc(c.sha)}">${U.esc(tr('tip.copyLink'))}</button><span class="tip-more-note" role="status"></span>` : ''}
@@ -217,6 +218,7 @@
         ${branch && ctx.canMap?.(branch) ? `<button type="button" class="tip-map" data-branch="${U.esc(branch)}">${U.esc(tr('map.show'))}</button>` : ''}
         ${prUrl ? `<a class="tip-link tip-openpr" href="${U.esc(U.safeUrl(prUrl))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.openPrHelp'))}">${U.esc(tr('tip.openPr'))} ↗</a>` : ''}
         ${branch && ctx.canSwitch?.(branch) ? `<button type="button" class="tip-switch" data-branch="${U.esc(branch)}">${i18n.html('tip.switch', { cmd: 'git switch' })}</button><span class="tip-more-note" role="status"></span>` : ''}
+        ${tree ? `<button type="button" class="tip-tree" data-cmd="${U.esc(tree)}">${i18n.html('tip.switch', { cmd: 'git worktree' })}</button><span class="tip-more-note" role="status"></span>` : ''}
         ${branch && U.safeUrl(ctx.codespace?.(branch)) ? `<a class="tip-link tip-codespace" href="${U.esc(U.safeUrl(ctx.codespace(branch)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.codespaceHelp'))}">${U.esc(tr('tip.codespace'))} ↗</a>` : ''}
         ${branch && U.safeUrl(ctx.webEditor?.(branch, ctx.prs?.get(branch)?.number)) ? `<a class="tip-link tip-webeditor" href="${U.esc(U.safeUrl(ctx.webEditor(branch, ctx.prs?.get(branch)?.number)))}" target="_blank" rel="noopener noreferrer" title="${U.esc(tr('tip.webEditorHelp'))}">${U.esc(tr('tip.webEditor'))} ↗</a>` : ''}
         ${branch && ctx.canPin ? pinButtonHTML(branch, !!ctx.pins?.has(branch)) : ''}
@@ -324,14 +326,14 @@
     });
   }
 
-  /** Conecta los botones de la ficha que copian: «Copiar git switch» de una rama y «Copiar git cherry-pick -x» de un commit
+  /** Conecta los botones de la ficha que copian: «Copiar git switch» y «Copiar git worktree» de una rama y «Copiar git cherry-pick -x» de un commit
       (ítem 333; los dos de js/clone.js) y «Copiar enlace a este commit» (ítem 269; `linkTo` da la dirección). Sin permiso del portapapeles, la nota da el texto para copiarlo a mano;
       `moved` avisa de que la ficha cambió de tamaño. */
   function wireCopyButtons(tip, linkTo, moved) {
     tip.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('.tip-switch, .tip-copylink, .tip-pick');
+      const b = ev.target.closest('.tip-switch, .tip-copylink, .tip-pick, .tip-tree');
       if (!b) return;
-      const cmd = b.dataset.pick ? GB.clone.pickOf(b.dataset.pick) : b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
+      const cmd = b.dataset.cmd ? b.dataset.cmd : b.dataset.pick ? GB.clone.pickOf(b.dataset.pick) : b.dataset.sha ? linkTo(b.dataset.sha) : GB.clone.switchTo(b.dataset.branch);
       const note = b.nextElementSibling;
       note.textContent = '';
       try {

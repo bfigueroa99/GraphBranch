@@ -34,7 +34,7 @@ for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHu
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
+const { urlOf, command, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -91,6 +91,18 @@ test('nada que una terminal pueda interpretar se ofrece para copiar', () => {
   }
   for (const b of ['$(id)', 'a$(id)', 'a`id`', 'a;id', 'a&id', 'a|id', "a'b", 'a"b', '-f', '--orphan', 'a>b', 'a b', 'a\nid', 'a%PATH%', '!x', '@', 'a#b', '', null]) assert.equal(switchTo(b), '', String(b));
   for (const b of ['main', 'feat/x-1', 'dependabot/npm_and_yarn/a-1.2.3', 'año/ñandú', '修正/甲', 'feat/@scope/x']) assert.equal(switchTo(b), `git fetch origin && git switch ${b}`);
+});
+
+test('abrir una rama en otra carpeta (ítem 334): una carpeta con nombre seguro en cualquier sistema', () => {
+  const src = new GB.GitHubSource({ owner: 'o', name: 'r.js', token: 'ghp_x' });
+  assert.equal(worktree(src, 'feat/x-1'), 'git fetch origin && git worktree add ../r.js-feat-x-1 feat/x-1');
+  assert.equal(worktree(src, 'año/ñandú@2'), 'git fetch origin && git worktree add ../r.js-a-o-and-2 año/ñandú@2');
+  assert.equal(worktree(src, '修正/甲'), 'git fetch origin && git worktree add ../r.js 修正/甲');
+  for (const b of ['$(id)', 'a;id', '--orphan', '-f', 'a b', "a'b", '', null]) assert.equal(worktree(src, b), '', String(b));
+  assert.equal(worktree({ host: 'local', data: { repo: { name: '../mi $(id) repo', url: '' } } }, 'a/b'), 'git worktree add ../mi-id-repo-a-b a/b', 'en una carpeta de este equipo no hay que traer nada');
+  assert.equal(worktree({ host: 'local', data: { repo: { name: '..' } } }, '甲'), 'git worktree add ../rama 甲');
+  src.data.repo.demo = true;
+  assert.equal(worktree(src, 'main'), '');
 });
 
 test('abrir una rama en un Codespace (ítem 317): solo de github.com, con el nombre codificado y sin token', () => {

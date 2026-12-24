@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
+   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git worktree` que la abre en otra carpeta, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -49,6 +49,17 @@
       git solo copia con `-m` y eligiendo un padre. */
   const pickOf = (sha) => (typeof sha === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha) ? `git cherry-pick -x ${sha.toLowerCase()}` : '');
 
+  /** El comando que abre una rama en una carpeta nueva, al lado del clon (ítem 334), sin tocar lo que hay a medias en él. La carpeta es
+      `<repo>-<rama>` con `-` en lugar de lo que no sea letra ASCII, número, punto o guion: así vale en cualquier sistema. En una carpeta de
+      este equipo no hace falta traer nada. '' si el nombre no puede ir en una terminal o si el repo no se puede clonar. */
+  function worktree(src, branch) {
+    const own = src?.host === 'local';
+    if (!SAFE_BRANCH.test(String(branch ?? '')) || !(own || urlOf(src))) return '';
+    const slug = (s) => String(s || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+    const dir = [slug(src.data?.repo?.name), slug(branch)].filter(Boolean).join('-') || 'rama';
+    return `${own ? '' : 'git fetch origin && '}git worktree add ../${dir} ${branch}`;
+  }
+
   /** El comando que trae a un clon ya hecho los commits del PR `n`, aunque su rama esté en un fork (ítem 312): el servicio guarda la
       punta de cada PR en una referencia del repo. '' en un servicio que no la publica. Sin rama (`--detach`): así sirve otra vez
       cuando el PR avanza o reescribe su historia, y nunca pisa un commit propio. */
@@ -97,5 +108,5 @@
     return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr };
+  GB.clone = { urlOf, command, apps, switchTo, worktree, pullTo, pickOf, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

@@ -165,6 +165,8 @@
   /* Por qué falló el CI de una rama (ítem 367): las conclusiones que cuentan como rojo, cuántos check-runs en rojo se
      abren y cuántas anotaciones dice la ficha. */
   const CI_BAD = ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'];
+  const ARTS_RUNS = 4; // corridas de un commit cuyos artefactos se leen
+  const ARTS_SHOWN = 8;
   const WHOM_FILES = 5; // archivos cuya historia se lee para decir a quién pedirle la revisión
   /** Lo que escribe una herramienta: quien lo tocó no lo conoce por eso. */
   const TOOL_MADE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|[^/]*[.-]lock(?:b|\.yaml|file)?|go\.sum)$|\.min\.\w+$|(?:^|\/)(?:dist|vendor|node_modules)\//i;
@@ -1753,6 +1755,29 @@
       });
       this.ciWhyAsk = ask;
       return ask.list;
+    }
+
+    /** ¿Se puede preguntar qué artefactos dejó el CI de esta rama (ítem 370)? Solo en GitHub y si su último commit tiene checks. */
+    givesArtifacts(name) {
+      return (!this.host || this.host === 'github') && !!this.data.branches.get(name)?.sha && !!this.data.ci.get(name);
+    }
+
+    /** Los artefactos de las corridas de Actions del último commit de una rama: `{ list: [{ name, bytes, until, expired, url }], more }`, los
+        que todavía se pueden bajar primero. `url` es la de su corrida: el archivo mismo pide sesión en GitHub. Una consulta por las corridas y otra
+        por cada una de las ARTS_RUNS más nuevas; no se guarda, porque una corrida que sigue puede dejar más. Sin Actions o sin permiso, null. */
+    async artifactsOf(name) {
+      if (!this.givesArtifacts(name)) return null;
+      const no = [403, 404];
+      const { data } = await this.api(`${this.base}/actions/runs?head_sha=${this.data.branches.get(name).sha}&per_page=20`, { allow: no });
+      if (!Array.isArray(data?.workflow_runs)) return null;
+      const runs = data.workflow_runs.filter((r) => Number.isInteger(r?.id)).slice(0, ARTS_RUNS);
+      const got = await Promise.all(runs.map((r) => this.api(`${this.base}/actions/runs/${r.id}/artifacts?per_page=30`, { allow: no })));
+      if (runs.length && !got.some(({ data: d }) => Array.isArray(d?.artifacts))) return null; // no se pudo ver ninguna: no es que no haya
+      const all = got.flatMap(({ data: d }, i) =>
+        (Array.isArray(d?.artifacts) ? d.artifacts : []).map((a) => ({ name: String(a?.name || '?'), bytes: Number(a?.size_in_bytes) || 0, until: Date.parse(a?.expires_at) || 0, expired: a?.expired === true, url: U.safeUrl(runs[i].html_url) || '' })),
+      );
+      all.sort((a, b) => a.expired - b.expired);
+      return { list: all.slice(0, ARTS_SHOWN), more: Math.max(0, all.length - ARTS_SHOWN) };
     }
 
     /** ¿Se puede decir a quién pedirle la revisión de esta rama (ítem 369)? Solo en GitHub y si tiene un PR abierto. */

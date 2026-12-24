@@ -2045,6 +2045,24 @@ if (seccion('Escritorio (1280×800)'))
     await page.keyboard.press('Escape');
   }));
 
+  await step(page, 'los artefactos de la última corrida (ítem 370): la ficha los dice con su peso y hasta cuándo están', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    await quieta(page, async () => {
+      const b = await openBranchTip(page, '.tip-arts');
+      const box = '#graph .tip .tip-cibox[data-ask="arts"]';
+      await b.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForSelector(`${box} li`, { timeout: T(3000) });
+      const rows = await page.$$eval(`${box} li`, (l) => l.map((li) => li.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()));
+      if (rows.length !== 3 || !/^orbita-web 4,2 MB · disponible hasta el \d/.test(rows[0]) || !/^screenshots 9 MB · ya venció$/.test(rows[2])) throw new Error(`los artefactos: ${JSON.stringify(rows)}`);
+      // la ficha se desplaza por dentro: lo pedido queda a la vista
+      const seen = await page.evaluate((box) => document.querySelector(box).getBoundingClientRect().bottom <= document.querySelector('#graph .tip').getBoundingClientRect().bottom + 1, box);
+      if (!seen) throw new Error('lo que se pidió quedó debajo del borde de la ficha');
+    });
+    await page.keyboard.press('Escape');
+  });
+
   await step(page, 'a quién pedirle la revisión (ítem 369): la ficha de una rama con PR lo dice al pedirlo, y pulsar otra vez lo esconde', async () => {
     await page.keyboard.press('Escape');
     await page.click('#view-2d');

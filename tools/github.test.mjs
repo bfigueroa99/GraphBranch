@@ -4411,3 +4411,37 @@ test('a quién pedirle la revisión (ítem 369): quienes más tocaron sus archiv
   src.host = 'gitlab';
   assert.deepEqual([src.givesReviewers('feat'), await src.reviewersFor('feat')], [false, null]);
 });
+
+test('los artefactos de la última corrida de una rama (ítem 370): los de su último commit, los vencidos al final, y el enlace a la corrida', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.givesArtifacts('main'), false, 'sin checks no se ofrece');
+  src.data.ci.set('main', 'success');
+  assert.equal(src.givesArtifacts('main'), true);
+  const art = (name, extra = {}) => ({ name, size_in_bytes: 2048, expired: false, expires_at: '2027-01-02T00:00:00Z', archive_download_url: 'https://api.github.com/x', ...extra });
+  const asked = [];
+  let runs = [1, 2, 3, 4, 5].map((id) => ({ id, html_url: id === 2 ? 'javascript:alert(1)' : `https://github.com/o/r/actions/runs/${id}` }));
+  const arts = { 1: [art('viejo', { expired: true }), art('web')], 2: [art('raro')], 3: null, 4: Array.from({ length: 7 }, (_, i) => art(`n${i}`)) };
+  gh.override = (path) => {
+    if (!path.includes('/actions/runs')) return null;
+    asked.push(path);
+    const m = /runs\/(\d+)\/artifacts/.exec(path);
+    if (!m) return runs ? { body: { workflow_runs: runs } } : { status: 403, body: { message: 'no' } };
+    return arts[m[1]] ? { body: { artifacts: arts[m[1]] } } : { status: 404, body: { message: 'Not Found' } };
+  };
+  const got = plain(await src.artifactsOf('main'));
+  assert.deepEqual(asked, [`/repos/o/r/actions/runs?head_sha=${src.data.branches.get('main').sha}&per_page=20`, ...[1, 2, 3, 4].map((id) => `/repos/o/r/actions/runs/${id}/artifacts?per_page=30`)]);
+  assert.deepEqual(got.list[0], { name: 'web', bytes: 2048, until: Date.parse('2027-01-02T00:00:00Z'), expired: false, url: 'https://github.com/o/r/actions/runs/1' });
+  assert.deepEqual([got.list[1].name, got.list[1].url], ['raro', ''], 'no enlaza lo que no es https');
+  assert.deepEqual([got.list.length, got.more, got.list.some((a) => a.expired)], [8, 2, false], 'el vencido queda para el final');
+  runs = [];
+  assert.deepEqual(plain(await src.artifactsOf('main')), { list: [], more: 0 }, 'se vuelve a preguntar: una corrida puede dejar más');
+  runs = [{ id: 3 }];
+  assert.equal(await src.artifactsOf('main'), null, 'si no se pudo ver ninguna corrida, no dice que no dejaron artefactos');
+  runs = null;
+  assert.equal(await src.artifactsOf('main'), null, 'sin permiso no se sabe');
+  src.host = 'codeberg';
+  assert.deepEqual([src.givesArtifacts('main'), await src.artifactsOf('main')], [false, null]);
+});

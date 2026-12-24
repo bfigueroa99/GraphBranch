@@ -265,6 +265,7 @@
   /** Lo que la ficha de una rama lee al pulsar su botón (`ASKS` de graph.js): qué dice si la fuente lo puede dar y qué lo trae. */
   const ASKED = {
     ciwhy: { gives: 'givesCiWhy', read: 'ciFailures' }, // por qué falló el CI (ítem 367)
+    arts: { gives: 'givesArtifacts', read: 'artifactsOf' }, // los artefactos de su última corrida (ítem 370)
     whom: { gives: 'givesReviewers', read: 'reviewersFor' }, // a quién pedirle la revisión (ítem 369)
   };
   // ?host=1 dentro de un marco (ver i18n.js y host.js): la red, la cuenta y el repo son del anfitrión. Quedan todas las

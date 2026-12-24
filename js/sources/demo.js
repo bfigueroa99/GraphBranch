@@ -735,6 +735,18 @@
       };
     }
 
+    /** Los artefactos que dejó el CI de una rama de la demo (ítem 370): dos que se pueden bajar y uno que ya venció. */
+    givesArtifacts(name) {
+      return !!this.data.ci.get(name);
+    }
+
+    async artifactsOf(name) {
+      if (!this.givesArtifacts(name)) return null;
+      const until = Date.now() + 30 * 86400e3;
+      const one = (n, kb, extra) => ({ name: n, bytes: kb * 1024, until, expired: false, url: '', ...extra });
+      return { list: [one('orbita-web', 4300), one('coverage', 812), one('screenshots', 9200, { expired: true })], more: 0 };
+    }
+
     /** A quién pedirle la revisión de una rama de la demo con PR (ítem 369): gente del repo que no lo abrió, siempre la misma para el mismo PR. */
     givesReviewers(name) {
       return [...this.data.pulls.values()].some((p) => p.sameRepo && p.head === name);

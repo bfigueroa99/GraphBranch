@@ -464,9 +464,24 @@
     return `<ul class="cw-list">${d.people.map(row).join('')}</ul>`;
   }
 
+  /** Los artefactos que dejaron las corridas del último commit de una rama (ítem 370), lo que da `artifactsOf` de la fuente, como HTML: cada
+      uno lleva a su corrida, que es donde se baja. */
+  function artsHTML(d) {
+    if (!d) return `<p class="cw-none">${U.esc(tr('arts.fail'))}</p>`;
+    if (!d.list.length) return `<p class="cw-none">${U.esc(tr('arts.none'))}</p>`;
+    const items = d.list.map((a) => {
+      const name = `<bdi>${U.esc(U.truncate(a.name, 60))}</bdi>`;
+      const size = GB.allspace?.sizeParts(a.bytes / 1024);
+      const rest = [size ? i18n.fmtUnit(...size) : '', a.expired ? tr('arts.gone') : a.until ? tr('arts.until', { date: U.fmtDate(a.until) }) : ''].filter(Boolean);
+      return `<li>${U.safeUrl(a.url) ? `<a href="${U.esc(U.safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">${name}</a>` : `<b>${name}</b>`} <span>${U.esc(rest.join(' · '))}</span></li>`;
+    });
+    if (d.more > 0) items.push(`<li class="cw-more">+${U.esc(U.fmtNum(d.more))}</li>`);
+    return `<ul class="cw-list">${items.join('')}</ul>`;
+  }
+
   /** Lo que la ficha de una rama lee solo cuando se pide, cada cosa con su botón: la clave da sus textos (`<clave>.show`, `.busy` y `.fail`) y
       la función, el HTML de lo que trajo la fuente. */
-  const ASKS = { ciwhy: ciWhyHTML, whom: whomHTML };
+  const ASKS = { ciwhy: ciWhyHTML, arts: artsHTML, whom: whomHTML };
 
   /** Conecta esos botones: `load(clave, rama)` da lo que dice su función; las consultas, solo al pulsarlo, y pulsarlo otra vez esconde lo
       leído. `moved`: la ficha cambió de alto. */

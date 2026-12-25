@@ -34,7 +34,7 @@ for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHu
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
+const { urlOf, command, apps, switchTo, worktreeOf, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -64,6 +64,14 @@ test('traer el PR de un fork (ítem 312): la referencia de cada servicio, y nada
   assert.equal(pullTo(new GB.GitLabSource({ path: 'o/r' }), 7), 'git fetch origin merge-requests/7/head && git switch --detach FETCH_HEAD');
   for (const src of [new GB.BitbucketSource({ owner: 'o', name: 'r' }), new GB.AzureSource({ owner: 'o/p', name: 'r' }), new GB.LocalGitSource({ id: 'x', name: 'c' }), { data: { repo: { url: 'https://github.com/o/r', demo: true } } }, null]) assert.equal(pullTo(src, 1), '');
   for (const n of [0, -1, 1.5, '1', '1; id', null, NaN]) assert.equal(pullTo(gh, n), '', String(n));
+});
+
+test('abrir una rama en otra carpeta (ítem 334): su git worktree add al lado del clon, y nada con un nombre peligroso', () => {
+  assert.equal(worktreeOf('feat'), 'git fetch origin && git worktree add ../feat feat');
+  assert.equal(worktreeOf('feat/login'), 'git fetch origin && git worktree add ../feat-login feat/login', 'la carpeta, sin subcarpetas');
+  assert.equal(worktreeOf('equipo/año/v1.2'), 'git fetch origin && git worktree add ../equipo-año-v1.2 equipo/año/v1.2');
+  // lo que una terminal interpretaría, o lo que no es un nombre, no se ofrece
+  for (const malo of ['$(id)', 'a;id', 'a b', '-x', '../a', '.oculta', 'a\nb', '`id`', '', null, undefined]) assert.equal(worktreeOf(malo), '', String(malo));
 });
 
 test('llevar un commit a otra rama (ítem 333): su git cherry-pick -x con el SHA entero, y nada con otra cosa', () => {

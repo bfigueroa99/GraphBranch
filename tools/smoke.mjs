@@ -1320,7 +1320,7 @@ if (seccion('Escritorio (1280×800)'))
   });
 
   await step(page, 'la demo no se clona: «Clonar o abrir» no se ofrece', async () => {
-    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch, .tip-codespace, .tip-webeditor'))) throw new Error('la demo ofrece clonar un repo que no existe');
+    if (!(await page.$eval('#clone-btn', (b) => b.hidden)) || (await page.$('.tip-switch, .tip-worktree, .tip-codespace, .tip-webeditor'))) throw new Error('la demo ofrece clonar un repo que no existe');
     if (!(await page.$eval('#qr-btn', (b) => b.hidden))) throw new Error('la demo ofrece un QR de un repo que no existe');
   });
 
@@ -7102,6 +7102,34 @@ if (seccion('Fijar una rama con el teclado'))
       return [tiene(GB.graphShared.tipHTML(nodo(['p']), ctx, { pin: true })), tiene(GB.graphShared.tipHTML(nodo(['p', 'q']), ctx, { pin: true })), tiene(GB.graphShared.tipHTML(nodo(['p']), {}, { pin: true })), tiene(GB.graphShared.tipHTML(nodo(['p']), ctx, { pin: false }))].join();
     });
     if (fichas !== 'true,false,false,false') throw new Error('commit, fusión, sin clon y sin fijar: ' + fichas);
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'abrir una rama en otra carpeta (ítem 334): la ficha de una rama copia su git worktree add, y la por defecto no', async () => {
+    await page.evaluate(() => (window.__niega = true)); // sin permiso del portapapeles, la nota da el comando
+    try {
+      await openBranchTip(page, '.tip-worktree');
+      await page.click('#graph .tip .tip-worktree');
+      await page.waitForFunction(() => /^git fetch origin && git worktree add \.\.\/\S+ \S+$/.test(document.querySelector('#graph .tip .tip-worktree + [role=status] code')?.textContent || ''), null, { timeout: T(3000) });
+    } finally {
+      await page.evaluate(() => (window.__niega = false));
+    }
+    const antes = await page.evaluate(() => window.__copiado.length);
+    await page.click('#graph .tip .tip-worktree');
+    await page.waitForFunction((n) => window.__copiado.length === n + 1, antes, { timeout: T(3000) });
+    const [cmd, rama, nombre] = await page.evaluate(() => { const b = document.querySelector('#graph .tip .tip-worktree'); return [window.__copiado.at(-1), b.dataset.worktree, b.textContent.trim()]; });
+    if (cmd !== `git fetch origin && git worktree add ../${rama.replace(/\//g, '-')} ${rama}`) throw new Error('copió ' + cmd);
+    if (nombre !== 'Copiar git worktree add') throw new Error('el botón dice ' + JSON.stringify(nombre));
+    await page.keyboard.press('Escape');
+    // la rama por defecto (la que el clon ya tiene abierta) no lo ofrece, y la demo tampoco (no hay clon)
+    const por = await page.evaluate(() => {
+      const h = [...document.querySelectorAll('#graph svg .head[role=button]')].find((x) => x.classList.contains('default'));
+      if (!h) return 'sin rama por defecto';
+      h.focus();
+      h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const tip = document.querySelector('#graph .tip');
+      return [!!tip.querySelector('.tip-switch'), !!tip.querySelector('.tip-worktree')].join();
+    });
+    if (por !== 'true,false') throw new Error('la ficha de la rama por defecto (switch, worktree): ' + por);
     await page.keyboard.press('Escape');
   });
   await step(page, 'un commit como parche (ítem 323): el botón de sus cambios baja lo que da GitHub, y un fallo se dice', async () => {

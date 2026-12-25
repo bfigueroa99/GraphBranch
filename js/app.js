@@ -1920,6 +1920,8 @@
     canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
     canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
+    // copiar el `git worktree add` que abre la rama en otra carpeta (ítem 334), con las mismas condiciones y no en la rama por defecto
+    canWorktree: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => (name !== tab.source.data.repo.defaultBranch ? GB.clone.worktreeOf(name) : '') : null,
     // copiar el `git cherry-pick -x` que lleva un commit a otra rama (ítem 333), con las mismas condiciones
     canPick: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (sha) => GB.clone.pickOf(sha) : null,
     // abrir la rama en un Codespace (ítem 317): solo de un repo de github.com, y no dentro de otra app, que frena los enlaces

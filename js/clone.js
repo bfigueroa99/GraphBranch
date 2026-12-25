@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
+   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git worktree add` que la abre en otra carpeta, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -42,6 +42,12 @@
 
   /** El comando que trae una rama del repo a un clon ya hecho, o '' si su nombre no puede ir tal cual en una terminal. */
   const switchTo = (branch) => (SAFE_BRANCH.test(String(branch ?? '')) ? `git fetch origin && git switch ${branch}` : '');
+
+  /** El comando que abre una rama en una carpeta aparte, al lado del clon (ítem 334), o '' si su nombre no puede ir tal cual en una
+      terminal. Así se revisa otra rama sin guardar antes el trabajo a medias de la que está abierta. La carpeta lleva el nombre de la
+      rama con `-` en vez de `/` (`../feat-login` para `feat/login`); si la rama no existe en el clon, git la crea siguiendo la de
+      origin. La ficha no lo ofrece en la rama por defecto, que suele ser la que el clon ya tiene abierta y git no abre dos veces. */
+  const worktreeOf = (branch) => (SAFE_BRANCH.test(String(branch ?? '')) ? `git fetch origin && git worktree add ../${branch.replace(/\//g, '-')} ${branch}` : '');
 
   /** El comando que copia un commit sobre la rama en que está el clon (ítem 333), o '' si `sha` no es un SHA entero. Con `-x`, el
       mensaje del nuevo dice de qué commit salió: quien mire la rama de mantenimiento encuentra el original. Solo el SHA entero (40
@@ -97,5 +103,5 @@
     return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, pullTo, pickOf, codespace, webEditor, openPr };
+  GB.clone = { urlOf, command, apps, switchTo, worktreeOf, pullTo, pickOf, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

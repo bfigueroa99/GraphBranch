@@ -1212,14 +1212,15 @@
     /** El sitio de GitHub Pages (ítem 329, `data.pages`: `{ status, at, error, url }`), al abrir la salud. Solo de GitHub y de un repo
         que dice tener sitio (`has_pages`): así uno sin sitio no gasta la consulta ni deja un 404 en la consola. `status` es el del sitio (`built`, `building`, `errored` o null si nunca se
         publicó); la última publicación (`/pages/builds/latest`, que puede pedir permiso de escritura) da cuándo fue y el mensaje
-        de su error, y solo se usa si dice lo mismo que el sitio: con un sitio que publica un workflow propio, lo que guarda
-        puede ser de antes. Sin ella, el estado sigue sin hora. */
+        de su error, y solo se usa si dice lo mismo que el sitio. Con un sitio que publica un workflow propio no se pide: lo que
+        guarda es de cuando publicaba desde una rama. Sin ella, el estado sigue sin hora. */
     syncPages() {
       if ((this.host && this.host !== 'github') || this.data.repo.pages !== true) return Promise.resolve(false);
       return this.askForHealth('pages', '/pages', async (d) => {
         if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
         const status = PAGES_STATES.includes(d.status) ? d.status : null;
         const site = { state: 'ok', status, at: null, error: null, url: typeof d.html_url === 'string' ? d.html_url : null };
+        if (d.build_type === 'workflow') return site; // lo publica un workflow propio: lo que guarda builds/latest es de cuando publicaba desde una rama
         try {
           const b = (await this.api(`${this.base}/pages/builds/latest`)).data;
           if (b && PAGES_STATES.includes(b.status) && (!status || b.status === status)) {
@@ -1229,7 +1230,9 @@
             site.error = msg ? msg.slice(0, PAGES_ERROR_MAX) : null;
           }
         } catch (err) {
-          if (err?.kind === 'aborted' || err?.kind === 'rate') throw err; // sin permiso o con un fallo, vale lo que dijo el sitio
+          if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+          // sin permiso vale lo que dijo el sitio; con un fallo de paso, también, y se pregunta otra vez en la próxima apertura
+          if (err?.kind !== 'notfound' && ![403, 404].includes(err?.status)) this.lastPoll.pages = 0;
         }
         return site;
       });

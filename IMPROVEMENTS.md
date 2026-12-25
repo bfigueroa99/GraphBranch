@@ -460,6 +460,8 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     auditoría de QA de la 515 (2026-12-24), en otra comprobación del mismo paso: «los issues para empezar (ítem 272)» leyó
     `Document the new filters#940`, sin el espacio que pone el CSS, que es lo que da `innerText` de una fila que la salud
     acababa de rehacer. Apunta otra vez a que la demo publica a mitad del paso: envolverlo en `quieta`.
+    «mapa del cambio: la ficha de una rama abre el mapa…» volvió en la segunda puerta de la 516 (2026-12-25), otra vez en su
+    `waitForSelector` a 15 s (sección «Escritorio (1280×800)»), y pasó al repetir su sección.
 6. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
     la red), `ciFailures` rechaza entera y la ficha dice «no se pudo leer», aunque ya sabía qué checks están en rojo y las
     anotaciones de los demás. Que cada consulta de anotaciones que falle se salte (y la respuesta diga que faltan las de ese
@@ -654,5 +656,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: seguridad sin hallazgos; 1 MEDIO y 1 BAJO arreglados, con su prueba (un sitio que pasó de una rama a un workflow tomaba como actual la publicación guardada de antes; un fallo de paso de esa consulta quedaba 15 minutos sin el porqué), 1 MEDIO pasa a la hoja de ruta (ítem 376: un sitio que publica con Actions no avisa si falló la corrida; dicho en Límites conocidos) y 1 BAJO queda (sin prueba de que la cuota agotada en la segunda consulta se relance) · verificación=—
 - Reclamo: loop/516, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1423 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «mapa del cambio: la ficha de una rama abre el mapa con sus secciones…», ajeno: pendiente 5), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 517, expansión: ítem 334 (Abrir una rama en otra carpeta, Público)

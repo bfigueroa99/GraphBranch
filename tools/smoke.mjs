@@ -7814,7 +7814,7 @@ if (seccion('Galaxias: cortar un salto hiperespacial'))
     const con = await read();
     if (con.press !== 'true' || !con.ok || con.hex < 4 || con.saved !== 'true') throw new Error('por antigüedad: ' + JSON.stringify(con));
     if (con.key.join() !== '≤ 7 d,≤ 30 d,≤ 90 d,≤ 365 d,> 365 d') throw new Error('la leyenda dice: ' + con.key.join());
-    if (!con.kinds.length || !con.kinds.every((k) => /^hace |^ahora$|^\d+ [a-z]{3}( \d{4})?$/.test(k))) throw new Error('la lista no dice cuándo cambió cada uno: ' + con.kinds.join());
+    if (!con.kinds.length || !con.kinds.every((k) => /^hace |^ahora$|^\d+ [a-z]{3,4}\.?( \d{4})?$/.test(k))) throw new Error('la lista no dice cuándo cambió cada uno: ' + con.kinds.join());
     // las edades que llegan aparte (una carpeta) y lo que no se sabe: ni fecha ni un tramo inventado
     const poco = await page.evaluate(async () => {
       const gx = window.__g3.gx;

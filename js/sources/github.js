@@ -29,6 +29,8 @@
   /* mensaje diferido: se traduce al mostrarlo, no al crearlo (ver i18n.js) */
   const M = i18n.msg;
   const API = 'https://api.github.com';
+  const PAGES_STATES = ['queued', 'building', 'built', 'errored']; // los de un sitio de GitHub Pages y de sus publicaciones (ítem 329)
+  const PAGES_ERROR_MAX = 300; // caracteres que se guardan del error de una publicación
   // lo que lee cada respuesta (js/sources/github-parse.js)
   const {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
@@ -1207,6 +1209,32 @@
       });
     }
 
+    /** El sitio de GitHub Pages (ítem 329, `data.pages`: `{ status, at, error, url }`), al abrir la salud. Solo de GitHub y de un repo
+        que dice tener sitio (`has_pages`): así uno sin sitio no gasta la consulta ni deja un 404 en la consola. `status` es el del sitio (`built`, `building`, `errored` o null si nunca se
+        publicó); la última publicación (`/pages/builds/latest`, que puede pedir permiso de escritura) da cuándo fue y el mensaje
+        de su error, y solo se usa si dice lo mismo que el sitio: con un sitio que publica un workflow propio, lo que guarda
+        puede ser de antes. Sin ella, el estado sigue sin hora. */
+    syncPages() {
+      if ((this.host && this.host !== 'github') || this.data.repo.pages !== true) return Promise.resolve(false);
+      return this.askForHealth('pages', '/pages', async (d) => {
+        if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+        const status = PAGES_STATES.includes(d.status) ? d.status : null;
+        const site = { state: 'ok', status, at: null, error: null, url: typeof d.html_url === 'string' ? d.html_url : null };
+        try {
+          const b = (await this.api(`${this.base}/pages/builds/latest`)).data;
+          if (b && PAGES_STATES.includes(b.status) && (!status || b.status === status)) {
+            site.status = b.status;
+            site.at = Date.parse(b.updated_at || b.created_at) || null;
+            const msg = b.status === 'errored' && typeof b.error?.message === 'string' ? b.error.message.replace(/\s+/g, ' ').trim() : '';
+            site.error = msg ? msg.slice(0, PAGES_ERROR_MAX) : null;
+          }
+        } catch (err) {
+          if (err?.kind === 'aborted' || err?.kind === 'rate') throw err; // sin permiso o con un fallo, vale lo que dijo el sitio
+        }
+        return site;
+      });
+    }
+
     /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */
     syncWaiting() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
@@ -1462,6 +1490,7 @@
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
         forks: Number.isFinite(repo.forks_count) ? repo.forks_count : null,
         sizeKB: Number.isFinite(repo.size) && repo.size >= 0 ? repo.size : null, // el tamaño en disco, en KB: el alto de su árbol en la vista conjunta 3D
+        pages: repo.has_pages === true, // tiene un sitio de GitHub Pages (ítem 329): sin él, la salud no lo pregunta
       });
       try {
         await this.syncEvents(acts, true); // historial del feed + qué ramas se movieron hace poco

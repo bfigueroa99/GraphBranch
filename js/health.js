@@ -180,6 +180,15 @@
     return { state: 'ok', bytes: d.bytes, count: d.count, limit: d.limit, pct, full: pct !== null && pct >= CACHE_FULL, url: repoUrl ? `${repoUrl}/actions/caches` : null };
   }
 
+  /** El sitio de GitHub Pages (`data.pages`, ítem 329): el estado de su última publicación, cuándo fue (si se sabe), su error, el
+      enlace al sitio y el de sus publicaciones; `failed` si la última falló; `{ state: 'error' }` con un fallo; null sin consulta o
+      sin sitio. */
+  function pagesView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    return { state: 'ok', status: d.status || null, failed: d.status === 'errored', at: d.at || null, error: d.error || null, site: d.url || null, url: repoUrl ? `${repoUrl}/deployments/github-pages` : null };
+  }
+
   /** Las corridas que esperan un permiso para desplegar (`data.waiting`, ítem 321): hasta WAITING_SHOWN, la que empezó antes primero, con su
       enlace; `{ state: 'error' }` con un fallo; null sin consulta o si no espera ninguna. */
   const WAITING_SHOWN = 5;
@@ -1077,6 +1086,7 @@
       labels: labelsView(data), // las etiquetas de los issues abiertos: null sin consulta o sin ninguna
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
       cache: cacheView(data.cache, data.repo?.url), // la caché de Actions: null sin consulta o sin ninguna
+      pages: pagesView(data.pages, data.repo?.url), // el sitio de GitHub Pages: null sin consulta o sin sitio
       waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna
       replies: repliesView(data.replies), // cuánto espera quien abre un issue: null sin consulta, sin token o sin issues de gente de afuera
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork

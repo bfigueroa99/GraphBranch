@@ -725,7 +725,7 @@ GB.i18n.define('th', {
   'health.pagesBuilt': 'เผยแพร่แล้ว',
   'health.pagesBuilding': 'กำลังเผยแพร่',
   'health.pagesQueued': 'รอเผยแพร่',
-  'health.pagesErrored': 'การเผยแพร่ครั้งล่าสุดล้มเหลว',
+  'health.pagesErrored': 'การเผยแพร่ครั้งล่าสุดล้มเหลว: เว็บไซต์ยังแสดงเวอร์ชันก่อนหน้า',
   'health.pagesNone': 'ยังไม่ได้เผยแพร่',
   'health.pagesWhy': 'GitHub แจ้งว่า: {msg}',
   'health.pagesOpen': 'เปิดเว็บไซต์',

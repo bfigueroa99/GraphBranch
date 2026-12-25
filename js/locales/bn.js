@@ -724,7 +724,7 @@ GB.i18n.define('bn', {
   'health.pagesBuilt': 'প্রকাশিত',
   'health.pagesBuilding': 'প্রকাশ হচ্ছে',
   'health.pagesQueued': 'প্রকাশের অপেক্ষায়',
-  'health.pagesErrored': 'শেষ প্রকাশ ব্যর্থ হয়েছে',
+  'health.pagesErrored': 'শেষ প্রকাশ ব্যর্থ হয়েছে: সাইটে এখনও আগেরটি দেখাচ্ছে',
   'health.pagesNone': 'এখনও প্রকাশিত হয়নি',
   'health.pagesWhy': 'GitHub বলছে: {msg}',
   'health.pagesOpen': 'সাইট খুলুন',

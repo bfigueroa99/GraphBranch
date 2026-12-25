@@ -9954,7 +9954,7 @@ if (seccion('Hitos de GitHub en la salud'))
     const cache = await page.$$eval('#hl-cache h3, #hl-cache .hl-line, #hl-cache a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 328
     if (cache !== 'Caché de Actions | 9,7 GB · Cachés guardadas: 38 | Límite: 10 GB · ocupado: 97 % | Está casi llena: para guardar cachés nuevas, GitHub borra las que llevan más tiempo sin usarse.') throw new Error(`la caché de Actions (ítem 328), en la demo: «${cache}»`);
     const sitio = await page.$$eval('#hl-pages h3, #hl-pages .hl-line, #hl-pages a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 329
-    if (sitio !== 'GitHub Pages | Falló la última publicación · hace 2 h | GitHub dice: The tag `endif` on line 12 in `_layouts/default.html` was not properly closed.') throw new Error(`el sitio de GitHub Pages (ítem 329), en la demo: «${sitio}»`);
+    if (sitio !== 'GitHub Pages | Falló la última publicación: el sitio sigue mostrando la anterior · hace 2 h | GitHub dice: The tag `endif` on line 12 in `_layouts/default.html` was not properly closed.') throw new Error(`el sitio de GitHub Pages (ítem 329), en la demo: «${sitio}»`);
     const primera = await page.$$eval('#hl-replies h3, #hl-replies .hl-line', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 322
     if (!/^Primera respuesta a un issue \| La mitad tuvo respuesta en 1 d o menos \| Abiertos por gente de afuera desde el \d+ \S+ \d{4}: 7 · sin respuesta: 2$/.test(primera)) throw new Error(`la primera respuesta a un issue (ítem 322), en la demo: «${primera}»`);
     // los issues con sub-issues (ítem 314): cuántos lleva cerrados, y su lista al abrir la fila, con el foco en ella
@@ -10068,7 +10068,7 @@ if (seccion('Hitos de GitHub en la salud'))
     if (cache !== '3 MB · Cachés guardadas: 2 https://github.com/o/m/actions/caches') throw new Error(`la caché de Actions (ítem 328), sin token: «${cache}»`);
     await page.waitForSelector('#hl-pages a', { timeout: T(5000) }); // el sitio de GitHub Pages (ítem 329), con el error que escribió quien rompió el sitio
     const sitio = await page.$eval('#hl-pages', (e) => [...e.querySelectorAll('.hl-line, a')].map((x) => `${x.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')}${x.href ? ` ${x.getAttribute('href')}` : ''}`).join(' | '));
-    if (sitio !== 'Falló la última publicación · hace 3 h | GitHub dice: Falta <img src=x onerror="document.body.dataset.pwned=1"> en _config.yml | Abrir el sitio https://o.github.io/m/ | Ver las publicaciones en GitHub https://github.com/o/m/deployments/github-pages') throw new Error(`el sitio de GitHub Pages (ítem 329), sin token: «${sitio}»`);
+    if (sitio !== 'Falló la última publicación: el sitio sigue mostrando la anterior · hace 3 h | GitHub dice: Falta <img src=x onerror="document.body.dataset.pwned=1"> en _config.yml | Abrir el sitio https://o.github.io/m/ | Ver las publicaciones en GitHub https://github.com/o/m/deployments/github-pages') throw new Error(`el sitio de GitHub Pages (ítem 329), sin token: «${sitio}»`);
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
     await page.keyboard.press('Escape');

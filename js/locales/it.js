@@ -725,7 +725,7 @@ GB.i18n.define('it', {
   'health.pagesBuilt': 'Pubblicato',
   'health.pagesBuilding': 'In pubblicazione',
   'health.pagesQueued': 'In attesa di pubblicazione',
-  'health.pagesErrored': 'L’ultima pubblicazione non è riuscita',
+  'health.pagesErrored': 'L’ultima pubblicazione non è riuscita: il sito mostra ancora la precedente',
   'health.pagesNone': 'Non ancora pubblicato',
   'health.pagesWhy': 'GitHub dice: {msg}',
   'health.pagesOpen': 'Apri il sito',

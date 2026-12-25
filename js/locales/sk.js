@@ -735,7 +735,7 @@ GB.i18n.define('sk', {
   'health.pagesBuilt': 'Zverejnené',
   'health.pagesBuilding': 'Zverejňuje sa',
   'health.pagesQueued': 'Čaká na zverejnenie',
-  'health.pagesErrored': 'Posledné zverejnenie zlyhalo',
+  'health.pagesErrored': 'Posledné zverejnenie zlyhalo: web stále ukazuje predchádzajúcu verziu',
   'health.pagesNone': 'Zatiaľ nezverejnené',
   'health.pagesWhy': 'GitHub hlási: {msg}',
   'health.pagesOpen': 'Otvoriť web',

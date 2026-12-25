@@ -724,7 +724,7 @@ GB.i18n.define('ca', {
   'health.pagesBuilt': 'Publicat',
   'health.pagesBuilding': 'Publicant-se',
   'health.pagesQueued': 'En cua per publicar-se',
-  'health.pagesErrored': 'Ha fallat l’última publicació',
+  'health.pagesErrored': 'Ha fallat l’última publicació: el lloc encara mostra l’anterior',
   'health.pagesNone': 'Encara sense publicar',
   'health.pagesWhy': 'GitHub diu: {msg}',
   'health.pagesOpen': 'Obre el lloc',

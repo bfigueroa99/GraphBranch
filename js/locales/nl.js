@@ -725,7 +725,7 @@ GB.i18n.define('nl', {
   'health.pagesBuilt': 'Gepubliceerd',
   'health.pagesBuilding': 'Wordt gepubliceerd',
   'health.pagesQueued': 'Wacht op publicatie',
-  'health.pagesErrored': 'De laatste publicatie is mislukt',
+  'health.pagesErrored': 'De laatste publicatie is mislukt: de site toont nog de vorige',
   'health.pagesNone': 'Nog niet gepubliceerd',
   'health.pagesWhy': 'GitHub meldt: {msg}',
   'health.pagesOpen': 'Site openen',

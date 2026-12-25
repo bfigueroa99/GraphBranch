@@ -724,7 +724,7 @@ GB.i18n.define('hu', {
   'health.pagesBuilt': 'Közzétéve',
   'health.pagesBuilding': 'Közzététel folyamatban',
   'health.pagesQueued': 'Közzétételre vár',
-  'health.pagesErrored': 'A legutóbbi közzététel nem sikerült',
+  'health.pagesErrored': 'A legutóbbi közzététel nem sikerült: az oldal még az előzőt mutatja',
   'health.pagesNone': 'Még nincs közzétéve',
   'health.pagesWhy': 'A GitHub szerint: {msg}',
   'health.pagesOpen': 'Az oldal megnyitása',

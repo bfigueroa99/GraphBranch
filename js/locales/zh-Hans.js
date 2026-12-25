@@ -724,7 +724,7 @@ GB.i18n.define('zh-Hans', {
   'health.pagesBuilt': '已发布',
   'health.pagesBuilding': '正在发布',
   'health.pagesQueued': '等待发布',
-  'health.pagesErrored': '上次发布失败',
+  'health.pagesErrored': '上次发布失败：网站仍显示之前的版本',
   'health.pagesNone': '尚未发布',
   'health.pagesWhy': 'GitHub 提示：{msg}',
   'health.pagesOpen': '打开网站',

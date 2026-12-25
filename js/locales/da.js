@@ -724,7 +724,7 @@ GB.i18n.define('da', {
   'health.pagesBuilt': 'Udgivet',
   'health.pagesBuilding': 'Udgives',
   'health.pagesQueued': 'Venter på at blive udgivet',
-  'health.pagesErrored': 'Den seneste udgivelse mislykkedes',
+  'health.pagesErrored': 'Den seneste udgivelse mislykkedes: siden viser stadig den forrige',
   'health.pagesNone': 'Ikke udgivet endnu',
   'health.pagesWhy': 'GitHub siger: {msg}',
   'health.pagesOpen': 'Åbn siden',

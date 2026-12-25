@@ -724,7 +724,7 @@ GB.i18n.define('nb', {
   'health.pagesBuilt': 'Publisert',
   'health.pagesBuilding': 'Publiseres',
   'health.pagesQueued': 'Venter på publisering',
-  'health.pagesErrored': 'Den siste publiseringen mislyktes',
+  'health.pagesErrored': 'Den siste publiseringen mislyktes: nettstedet viser fortsatt den forrige',
   'health.pagesNone': 'Ikke publisert ennå',
   'health.pagesWhy': 'GitHub sier: {msg}',
   'health.pagesOpen': 'Åpne nettstedet',

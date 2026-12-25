@@ -724,7 +724,7 @@ GB.i18n.define('hi', {
   'health.pagesBuilt': 'प्रकाशित',
   'health.pagesBuilding': 'प्रकाशित हो रहा है',
   'health.pagesQueued': 'प्रकाशन की प्रतीक्षा में',
-  'health.pagesErrored': 'पिछला प्रकाशन विफल रहा',
+  'health.pagesErrored': 'पिछला प्रकाशन विफल रहा: साइट अब भी पिछला संस्करण दिखा रही है',
   'health.pagesNone': 'अभी प्रकाशित नहीं हुआ',
   'health.pagesWhy': 'GitHub कहता है: {msg}',
   'health.pagesOpen': 'साइट खोलें',

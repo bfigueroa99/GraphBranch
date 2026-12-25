@@ -724,7 +724,7 @@ GB.i18n.define('ko', {
   'health.pagesBuilt': '게시됨',
   'health.pagesBuilding': '게시 중',
   'health.pagesQueued': '게시 대기 중',
-  'health.pagesErrored': '마지막 게시에 실패했습니다',
+  'health.pagesErrored': '마지막 게시에 실패했습니다: 사이트에는 아직 이전 버전이 보입니다',
   'health.pagesNone': '아직 게시되지 않음',
   'health.pagesWhy': 'GitHub 메시지: {msg}',
   'health.pagesOpen': '사이트 열기',

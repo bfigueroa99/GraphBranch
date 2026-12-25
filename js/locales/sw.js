@@ -724,7 +724,7 @@ GB.i18n.define('sw', {
   'health.pagesBuilt': 'Imechapishwa',
   'health.pagesBuilding': 'Inachapishwa',
   'health.pagesQueued': 'Inasubiri kuchapishwa',
-  'health.pagesErrored': 'Uchapishaji wa mwisho ulishindwa',
+  'health.pagesErrored': 'Uchapishaji wa mwisho ulishindwa: tovuti bado inaonyesha toleo la awali',
   'health.pagesNone': 'Bado haijachapishwa',
   'health.pagesWhy': 'GitHub inasema: {msg}',
   'health.pagesOpen': 'Fungua tovuti',

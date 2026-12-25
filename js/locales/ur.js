@@ -767,7 +767,7 @@ GB.i18n.define('ur', {
   'health.pagesBuilt': 'شائع شدہ',
   'health.pagesBuilding': 'شائع ہو رہا ہے',
   'health.pagesQueued': 'شائع ہونے کے انتظار میں',
-  'health.pagesErrored': 'آخری اشاعت ناکام رہی',
+  'health.pagesErrored': 'آخری اشاعت ناکام رہی: سائٹ ابھی تک پچھلا ورژن دکھا رہی ہے',
   'health.pagesNone': 'ابھی شائع نہیں ہوا',
   'health.pagesWhy': 'GitHub کہتا ہے: {msg}',
   'health.pagesOpen': 'سائٹ کھولیں',

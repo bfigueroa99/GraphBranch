@@ -740,7 +740,7 @@ GB.i18n.define('ru', {
   'health.pagesBuilt': 'Опубликован',
   'health.pagesBuilding': 'Публикуется',
   'health.pagesQueued': 'Ждёт публикации',
-  'health.pagesErrored': 'Последняя публикация не удалась',
+  'health.pagesErrored': 'Последняя публикация не удалась: на сайте всё ещё предыдущая',
   'health.pagesNone': 'Ещё не опубликован',
   'health.pagesWhy': 'GitHub сообщает: {msg}',
   'health.pagesOpen': 'Открыть сайт',

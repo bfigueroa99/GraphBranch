@@ -724,7 +724,7 @@ GB.i18n.define('bg', {
   'health.pagesBuilt': 'Публикуван',
   'health.pagesBuilding': 'Публикува се',
   'health.pagesQueued': 'Чака публикуване',
-  'health.pagesErrored': 'Последното публикуване се провали',
+  'health.pagesErrored': 'Последното публикуване се провали: сайтът още показва предишното',
   'health.pagesNone': 'Още не е публикуван',
   'health.pagesWhy': 'GitHub казва: {msg}',
   'health.pagesOpen': 'Отвори сайта',

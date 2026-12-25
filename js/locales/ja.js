@@ -724,7 +724,7 @@ GB.i18n.define('ja', {
   'health.pagesBuilt': '公開済み',
   'health.pagesBuilding': '公開中',
   'health.pagesQueued': '公開待ち',
-  'health.pagesErrored': '前回の公開に失敗しました',
+  'health.pagesErrored': '前回の公開に失敗しました: サイトは前の版のままです',
   'health.pagesNone': 'まだ公開されていません',
   'health.pagesWhy': 'GitHub のメッセージ: {msg}',
   'health.pagesOpen': 'サイトを開く',

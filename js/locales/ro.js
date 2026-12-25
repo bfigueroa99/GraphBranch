@@ -732,7 +732,7 @@ GB.i18n.define('ro', {
   'health.pagesBuilt': 'Publicat',
   'health.pagesBuilding': 'Se publică',
   'health.pagesQueued': 'În așteptare pentru publicare',
-  'health.pagesErrored': 'Ultima publicare a eșuat',
+  'health.pagesErrored': 'Ultima publicare a eșuat: site-ul arată încă versiunea anterioară',
   'health.pagesNone': 'Încă nepublicat',
   'health.pagesWhy': 'GitHub spune: {msg}',
   'health.pagesOpen': 'Deschide site-ul',

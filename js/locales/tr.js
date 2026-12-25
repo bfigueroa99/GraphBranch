@@ -724,7 +724,7 @@ GB.i18n.define('tr', {
   'health.pagesBuilt': 'Yayımlandı',
   'health.pagesBuilding': 'Yayımlanıyor',
   'health.pagesQueued': 'Yayımlanmayı bekliyor',
-  'health.pagesErrored': 'Son yayımlama başarısız oldu',
+  'health.pagesErrored': 'Son yayımlama başarısız oldu: site hâlâ öncekini gösteriyor',
   'health.pagesNone': 'Henüz yayımlanmadı',
   'health.pagesWhy': 'GitHub diyor ki: {msg}',
   'health.pagesOpen': 'Siteyi aç',

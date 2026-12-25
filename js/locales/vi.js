@@ -724,7 +724,7 @@ GB.i18n.define('vi', {
   'health.pagesBuilt': 'Đã xuất bản',
   'health.pagesBuilding': 'Đang xuất bản',
   'health.pagesQueued': 'Đang chờ xuất bản',
-  'health.pagesErrored': 'Lần xuất bản gần nhất bị lỗi',
+  'health.pagesErrored': 'Lần xuất bản gần nhất bị lỗi: trang vẫn hiển thị bản trước',
   'health.pagesNone': 'Chưa xuất bản',
   'health.pagesWhy': 'GitHub báo: {msg}',
   'health.pagesOpen': 'Mở trang',

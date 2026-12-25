@@ -724,7 +724,7 @@ GB.i18n.define('el', {
   'health.pagesBuilt': 'Δημοσιεύτηκε',
   'health.pagesBuilding': 'Δημοσιεύεται',
   'health.pagesQueued': 'Σε αναμονή δημοσίευσης',
-  'health.pagesErrored': 'Η τελευταία δημοσίευση απέτυχε',
+  'health.pagesErrored': 'Η τελευταία δημοσίευση απέτυχε: ο ιστότοπος δείχνει ακόμη την προηγούμενη',
   'health.pagesNone': 'Δεν έχει δημοσιευτεί ακόμη',
   'health.pagesWhy': 'Το GitHub λέει: {msg}',
   'health.pagesOpen': 'Άνοιγμα του ιστότοπου',

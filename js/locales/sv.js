@@ -724,7 +724,7 @@ GB.i18n.define('sv', {
   'health.pagesBuilt': 'Publicerad',
   'health.pagesBuilding': 'Publiceras',
   'health.pagesQueued': 'Väntar på publicering',
-  'health.pagesErrored': 'Den senaste publiceringen misslyckades',
+  'health.pagesErrored': 'Den senaste publiceringen misslyckades: webbplatsen visar fortfarande den förra',
   'health.pagesNone': 'Inte publicerad än',
   'health.pagesWhy': 'GitHub säger: {msg}',
   'health.pagesOpen': 'Öppna webbplatsen',

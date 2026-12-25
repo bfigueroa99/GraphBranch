@@ -732,7 +732,7 @@ GB.i18n.define('hr', {
   'health.pagesBuilt': 'Objavljeno',
   'health.pagesBuilding': 'Objavljuje se',
   'health.pagesQueued': 'Čeka objavu',
-  'health.pagesErrored': 'Zadnja objava nije uspjela',
+  'health.pagesErrored': 'Zadnja objava nije uspjela: stranica još prikazuje prethodnu',
   'health.pagesNone': 'Još nije objavljeno',
   'health.pagesWhy': 'GitHub kaže: {msg}',
   'health.pagesOpen': 'Otvori stranicu',

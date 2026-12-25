@@ -724,7 +724,7 @@ GB.i18n.define('id', {
   'health.pagesBuilt': 'Terbit',
   'health.pagesBuilding': 'Sedang diterbitkan',
   'health.pagesQueued': 'Menunggu diterbitkan',
-  'health.pagesErrored': 'Penerbitan terakhir gagal',
+  'health.pagesErrored': 'Penerbitan terakhir gagal: situs masih menampilkan versi sebelumnya',
   'health.pagesNone': 'Belum diterbitkan',
   'health.pagesWhy': 'Kata GitHub: {msg}',
   'health.pagesOpen': 'Buka situs',

@@ -724,7 +724,7 @@ GB.i18n.define('fi', {
   'health.pagesBuilt': 'Julkaistu',
   'health.pagesBuilding': 'Julkaistaan',
   'health.pagesQueued': 'Odottaa julkaisua',
-  'health.pagesErrored': 'Viimeisin julkaisu epäonnistui',
+  'health.pagesErrored': 'Viimeisin julkaisu epäonnistui: sivusto näyttää yhä edellisen',
   'health.pagesNone': 'Ei vielä julkaistu',
   'health.pagesWhy': 'GitHub ilmoittaa: {msg}',
   'health.pagesOpen': 'Avaa sivusto',

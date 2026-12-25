@@ -724,7 +724,7 @@ GB.i18n.define('ms', {
   'health.pagesBuilt': 'Diterbitkan',
   'health.pagesBuilding': 'Sedang diterbitkan',
   'health.pagesQueued': 'Menunggu untuk diterbitkan',
-  'health.pagesErrored': 'Penerbitan terakhir gagal',
+  'health.pagesErrored': 'Penerbitan terakhir gagal: laman masih memaparkan versi sebelumnya',
   'health.pagesNone': 'Belum diterbitkan',
   'health.pagesWhy': 'Kata GitHub: {msg}',
   'health.pagesOpen': 'Buka laman',

@@ -724,7 +724,7 @@ GB.i18n.define('ta', {
   'health.pagesBuilt': 'வெளியிடப்பட்டது',
   'health.pagesBuilding': 'வெளியிடப்படுகிறது',
   'health.pagesQueued': 'வெளியிடக் காத்திருக்கிறது',
-  'health.pagesErrored': 'கடைசி வெளியீடு தோல்வியடைந்தது',
+  'health.pagesErrored': 'கடைசி வெளியீடு தோல்வியடைந்தது: தளம் இன்னும் முந்தையதையே காட்டுகிறது',
   'health.pagesNone': 'இன்னும் வெளியிடப்படவில்லை',
   'health.pagesWhy': 'GitHub சொல்வது: {msg}',
   'health.pagesOpen': 'தளத்தைத் திற',

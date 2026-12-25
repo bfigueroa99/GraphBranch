@@ -735,7 +735,7 @@ GB.i18n.define('cs', {
   'health.pagesBuilt': 'Zveřejněno',
   'health.pagesBuilding': 'Zveřejňuje se',
   'health.pagesQueued': 'Čeká na zveřejnění',
-  'health.pagesErrored': 'Poslední zveřejnění selhalo',
+  'health.pagesErrored': 'Poslední zveřejnění selhalo: web stále ukazuje předchozí verzi',
   'health.pagesNone': 'Zatím nezveřejněno',
   'health.pagesWhy': 'GitHub hlásí: {msg}',
   'health.pagesOpen': 'Otevřít web',

@@ -781,7 +781,7 @@ GB.i18n.define('he', {
   'health.pagesBuilt': 'פורסם',
   'health.pagesBuilding': 'מתפרסם',
   'health.pagesQueued': 'ממתין לפרסום',
-  'health.pagesErrored': 'הפרסום האחרון נכשל',
+  'health.pagesErrored': 'הפרסום האחרון נכשל: האתר עדיין מציג את הקודם',
   'health.pagesNone': 'עוד לא פורסם',
   'health.pagesWhy': 'GitHub מדווח: {msg}',
   'health.pagesOpen': 'פתיחת האתר',

@@ -823,7 +823,7 @@ GB.i18n.define('ar', {
   'health.pagesBuilt': 'منشور',
   'health.pagesBuilding': 'قيد النشر',
   'health.pagesQueued': 'بانتظار النشر',
-  'health.pagesErrored': 'فشل آخر نشر',
+  'health.pagesErrored': 'فشل آخر نشر: ما زال الموقع يعرض النسخة السابقة',
   'health.pagesNone': 'لم يُنشر بعد',
   'health.pagesWhy': 'يقول GitHub: {msg}',
   'health.pagesOpen': 'فتح الموقع',

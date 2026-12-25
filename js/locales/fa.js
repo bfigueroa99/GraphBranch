@@ -767,7 +767,7 @@ GB.i18n.define('fa', {
   'health.pagesBuilt': 'منتشر شده',
   'health.pagesBuilding': 'در حال انتشار',
   'health.pagesQueued': 'در صف انتشار',
-  'health.pagesErrored': 'آخرین انتشار ناموفق بود',
+  'health.pagesErrored': 'آخرین انتشار ناموفق بود: سایت هنوز نسخهٔ قبلی را نشان می‌دهد',
   'health.pagesNone': 'هنوز منتشر نشده',
   'health.pagesWhy': 'GitHub می‌گوید: {msg}',
   'health.pagesOpen': 'باز کردن سایت',

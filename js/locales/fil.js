@@ -725,7 +725,7 @@ GB.i18n.define('fil', {
   'health.pagesBuilt': 'Nai-publish na',
   'health.pagesBuilding': 'Pina-publish',
   'health.pagesQueued': 'Naghihintay ma-publish',
-  'health.pagesErrored': 'Pumalya ang huling pag-publish',
+  'health.pagesErrored': 'Pumalya ang huling pag-publish: ang dati pa rin ang ipinapakita ng site',
   'health.pagesNone': 'Hindi pa nai-publish',
   'health.pagesWhy': 'Sabi ng GitHub: {msg}',
   'health.pagesOpen': 'Buksan ang site',

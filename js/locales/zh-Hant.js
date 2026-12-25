@@ -724,7 +724,7 @@ GB.i18n.define('zh-Hant', {
   'health.pagesBuilt': '已發布',
   'health.pagesBuilding': '正在發布',
   'health.pagesQueued': '等待發布',
-  'health.pagesErrored': '上次發布失敗',
+  'health.pagesErrored': '上次發布失敗：網站仍顯示之前的版本',
   'health.pagesNone': '尚未發布',
   'health.pagesWhy': 'GitHub 提示：{msg}',
   'health.pagesOpen': '開啟網站',

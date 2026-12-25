@@ -2743,7 +2743,7 @@ function fakeGitHub() {
     const r = repos.get(m[1]);
     const [owner, name] = m[1].split('/');
     const rest = m[2] || '';
-    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos
+    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, has_pages: m[1] === 'o/m', ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos; o/m tiene sitio de Pages (ítem 329)
     if (rest === '/branches') return { body: [...r.branches].map(([b, s]) => ({ name: b, commit: { sha: s }, protected: false })) };
     if (rest === '/pulls' && m[1] === 'o/b') {
       const pr = (number, title, draft, extra = {}) => ({ number, title, html_url: `https://github.com/o/b/pull/${number}`, state: 'open', draft, head: { ref: 'main', repo: { full_name: 'o/b' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date(Date.now() - number * 60000).toISOString(), ...extra });
@@ -2764,6 +2764,8 @@ function fakeGitHub() {
     if (rest === '/issues/comments') return { body: [] }; // al abrir la salud con token (ítem 322)
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
     if (rest === '/actions/runs' && q.get('status') === 'waiting') return { body: { total_count: 1, workflow_runs: m[1] === 'o/m' ? [{ id: 77, status: 'waiting', name: 'Deploy', display_title: '<img src=x onerror="document.body.dataset.pwned=1">', head_branch: 'main', created_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/x' }] : [] } }; // al abrir la salud (ítem 321)
+    if (rest === '/pages' && m[1] === 'o/m') return { body: { status: 'errored', html_url: 'https://o.github.io/m/', build_type: 'legacy' } }; // al abrir la salud (ítem 329); los demás repos no tienen sitio (404)
+    if (rest === '/pages/builds/latest' && m[1] === 'o/m') return { body: { status: 'errored', error: { message: 'Falta <img src=x onerror="document.body.dataset.pwned=1"> en _config.yml' }, created_at: new Date(Date.now() - 3 * 36e5).toISOString() } };
     if (rest === '/actions/cache/usage') return { body: m[1] === 'o/m' ? { active_caches_size_in_bytes: 3 * 1024 ** 2, active_caches_count: 2 } : { active_caches_size_in_bytes: 0, active_caches_count: 0 } }; // al abrir la salud (ítem 328)
     if (rest === '/actions/runs') return { body: { workflow_runs: [] } }; // al abrir la salud: cuánto tarda el CI
     if (rest.startsWith('/rules/branches/')) return { body: [] }; // al abrir la ficha de la rama por defecto
@@ -9951,6 +9953,8 @@ if (seccion('Hitos de GitHub en la salud'))
     if (temas !== 'De qué hablan los issues abiertos | Issues abiertos: 8 | bug 4 · 50 % | good first issue 3 · 38 % | docs 1 · 13 % | Sin etiqueta 2 · 25 %') throw new Error(`las etiquetas de los issues (ítem 332), en la demo: «${temas}»`);
     const cache = await page.$$eval('#hl-cache h3, #hl-cache .hl-line, #hl-cache a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 328
     if (cache !== 'Caché de Actions | 9,7 GB · Cachés guardadas: 38 | Límite: 10 GB · ocupado: 97 % | Está casi llena: para guardar cachés nuevas, GitHub borra las que llevan más tiempo sin usarse.') throw new Error(`la caché de Actions (ítem 328), en la demo: «${cache}»`);
+    const sitio = await page.$$eval('#hl-pages h3, #hl-pages .hl-line, #hl-pages a', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')); // ítem 329
+    if (sitio !== 'GitHub Pages | Falló la última publicación: el sitio sigue mostrando la anterior · hace 2 h | GitHub dice: The tag `endif` on line 12 in `_layouts/default.html` was not properly closed.') throw new Error(`el sitio de GitHub Pages (ítem 329), en la demo: «${sitio}»`);
     const primera = await page.$$eval('#hl-replies h3, #hl-replies .hl-line', (els) => els.map((e) => e.textContent.replace(/[\u2068\u2069]/g, '')).join(' | ')); // ítem 322
     if (!/^Primera respuesta a un issue \| La mitad tuvo respuesta en 1 d o menos \| Abiertos por gente de afuera desde el \d+ \S+ \d{4}: 7 · sin respuesta: 2$/.test(primera)) throw new Error(`la primera respuesta a un issue (ítem 322), en la demo: «${primera}»`);
     // los issues con sub-issues (ítem 314): cuántos lleva cerrados, y su lista al abrir la fila, con el foco en ella
@@ -10062,6 +10066,9 @@ if (seccion('Hitos de GitHub en la salud'))
     if (temas !== '<b>raro</b> https://github.com/o/m/issues?q=is:issue is:open label:"<b>raro</b>" | área: ui https://github.com/o/m/issues?q=is:issue is:open label:"área: ui" | Sin etiqueta https://github.com/o/m/issues?q=is:issue is:open no:label') throw new Error(`las etiquetas de los issues (ítem 332): «${temas}»`);
     const cache = await page.$eval('#hl-cache', (e) => `${[...e.querySelectorAll('.hl-line')].map((x) => x.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')).join(' | ')} ${e.querySelector('a').getAttribute('href')}`);
     if (cache !== '3 MB · Cachés guardadas: 2 https://github.com/o/m/actions/caches') throw new Error(`la caché de Actions (ítem 328), sin token: «${cache}»`);
+    await page.waitForSelector('#hl-pages a', { timeout: T(5000) }); // el sitio de GitHub Pages (ítem 329), con el error que escribió quien rompió el sitio
+    const sitio = await page.$eval('#hl-pages', (e) => [...e.querySelectorAll('.hl-line, a')].map((x) => `${x.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')}${x.href ? ` ${x.getAttribute('href')}` : ''}`).join(' | '));
+    if (sitio !== 'Falló la última publicación: el sitio sigue mostrando la anterior · hace 3 h | GitHub dice: Falta <img src=x onerror="document.body.dataset.pwned=1"> en _config.yml | Abrir el sitio https://o.github.io/m/ | Ver las publicaciones en GitHub https://github.com/o/m/deployments/github-pages') throw new Error(`el sitio de GitHub Pages (ítem 329), sin token: «${sitio}»`);
     await page.waitForTimeout(500);
     if (asked.length !== 1) throw new Error(`al volver a abrir la salud se consultó otra vez: ${asked.length}`);
     await page.keyboard.press('Escape');

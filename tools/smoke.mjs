@@ -2743,7 +2743,7 @@ function fakeGitHub() {
     const r = repos.get(m[1]);
     const [owner, name] = m[1].split('/');
     const rest = m[2] || '';
-    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, has_pages: m[1] === 'o/m', ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos; o/m tiene sitio de Pages (ítem 329)
+    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, has_pages: m[1] === 'o/m' || !!r.pagesWorkflow, ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos; o/m tiene sitio de Pages (ítem 329)
     if (rest === '/branches') return { body: [...r.branches].map(([b, s]) => ({ name: b, commit: { sha: s }, protected: false })) };
     if (rest === '/pulls' && m[1] === 'o/b') {
       const pr = (number, title, draft, extra = {}) => ({ number, title, html_url: `https://github.com/o/b/pull/${number}`, state: 'open', draft, head: { ref: 'main', repo: { full_name: 'o/b' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date(Date.now() - number * 60000).toISOString(), ...extra });
@@ -2764,6 +2764,13 @@ function fakeGitHub() {
     if (rest === '/issues/comments') return { body: [] }; // al abrir la salud con token (ítem 322)
     if (rest === '/community/profile') return { body: { health_percentage: 28, files: { readme: { html_url: 'https://github.com/x' }, license: null } } }; // al abrir la salud: perfil de comunidad
     if (rest === '/actions/runs' && q.get('status') === 'waiting') return { body: { total_count: 1, workflow_runs: m[1] === 'o/m' ? [{ id: 77, status: 'waiting', name: 'Deploy', display_title: '<img src=x onerror="document.body.dataset.pwned=1">', head_branch: 'main', created_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/x' }] : [] } }; // al abrir la salud (ítem 321)
+    if (r.pagesWorkflow) { // un sitio que publica un workflow propio (ítem 376): su último despliegue lo hizo la corrida 900, y la 901 falló después
+      if (rest === '/pages') return { body: { status: 'built', html_url: `https://${owner}.github.io/${name}/`, build_type: 'workflow' } };
+      if (rest === '/deployments' && q.get('environment') === 'github-pages') return { body: [{ id: 5, environment: 'github-pages' }] };
+      if (rest === '/deployments/5/statuses') return { body: [{ state: 'success', log_url: `https://github.com/${m[1]}/actions/runs/900/job/1` }] };
+      if (rest === '/actions/runs/900') return { body: { id: 900, workflow_id: 12, head_branch: 'main', name: 'Deploy', status: 'completed', conclusion: 'success' } };
+      if (rest === '/actions/workflows/12/runs') return { body: { workflow_runs: [{ id: 901, name: 'Deploy <img src=x onerror="document.body.dataset.pwned=1">', status: 'completed', conclusion: 'failure', html_url: 'https://evil.example/x', updated_at: new Date(Date.now() - 2 * 36e5).toISOString() }] } };
+    }
     if (rest === '/pages' && m[1] === 'o/m') return { body: { status: 'errored', html_url: 'https://o.github.io/m/', build_type: 'legacy' } }; // al abrir la salud (ítem 329); los demás repos no tienen sitio (404)
     if (rest === '/pages/builds/latest' && m[1] === 'o/m') return { body: { status: 'errored', error: { message: 'Falta <img src=x onerror="document.body.dataset.pwned=1"> en _config.yml' }, created_at: new Date(Date.now() - 3 * 36e5).toISOString() } };
     if (rest === '/actions/cache/usage') return { body: m[1] === 'o/m' ? { active_caches_size_in_bytes: 3 * 1024 ** 2, active_caches_count: 2 } : { active_caches_size_in_bytes: 0, active_caches_count: 0 } }; // al abrir la salud (ítem 328)
@@ -9924,6 +9931,7 @@ if (seccion('Hitos de GitHub en la salud'))
   gh.repo('o/m'); // con hitos
   gh.repo('o/copia', { parent: { owner: { login: 'original' }, name: 'm', default_branch: 'main' } }); // un fork de original/m (ítem 318)
   gh.repo('o/n'); // sin issues: 410
+  gh.repo('o/w', { pagesWorkflow: true }); // un sitio de GitHub Pages que publica un workflow propio (ítem 376)
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
   const asked = [];
   const now = Date.now();
@@ -10211,6 +10219,18 @@ if (seccion('Hitos de GitHub en la salud'))
       gh.left(4900);
     }
   });
+  await step(page, 'un sitio de GitHub Pages que publica un workflow: si su última corrida falló, y el enlace a su registro (ítem 376)', async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${base}/index.html?lang=es&repo=o/w&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#health[open] #hl-pages #hl-pages-run', { timeout: T(10000) }).catch(() => {
+      throw new Error('la salud de un sitio que publica con un workflow no da su última corrida');
+    });
+    const sitio = await page.$eval('#hl-pages', (e) => [...e.querySelectorAll('.hl-line, a')].map((x) => `${x.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')}${x.href ? ` ${x.getAttribute('href')}` : ''}`).join(' | '));
+    if (sitio !== 'Falló la última corrida de «Deploy <img src=x onerror="document.body.dataset.pwned=1">»: el sitio sigue mostrando la anterior · hace 2 h | Abrir el sitio https://o.github.io/w/ | Ver el registro de la corrida https://github.com/o/w/actions/runs/901 | Ver las publicaciones en GitHub https://github.com/o/w/deployments/github-pages') throw new Error(`el sitio que publica un workflow (ítem 376): «${sitio}»`);
+    if (/evil\.example|<img/.test(await page.$eval('#hl-pages', (e) => e.innerHTML)) || (await page.evaluate(() => document.body.dataset.pwned))) throw new Error('el nombre o el enlace de la corrida entraron a la página');
+    await page.keyboard.press('Escape');
+  }, { allow: /410/ }); // los hitos de o/w: sin issues
   await page.context().close();
 }
 

@@ -33,10 +33,11 @@
   const PAGES_ERROR_MAX = 300; // caracteres que se guardan del error de una publicación
   const RUN_FAILED = ['failure', 'timed_out', 'startup_failure']; // cómo termina una corrida de Actions que no hizo su trabajo (ítem 376)
   /** La última corrida del workflow que publica un sitio de GitHub Pages (ítem 376): `{ id, name, state, at }`, con `state` `failed`,
-      `running`, `ok` u `other` (cancelada, saltada); null si no es una corrida. */
+      `running` (en cola o corriendo), `ok` u `other` (cancelada, saltada, esperando un permiso); null si no es una corrida. */
   function pagesRunOf(r) {
     if (!r || typeof r !== 'object' || !Number.isSafeInteger(r.id) || r.id <= 0) return null;
-    const state = r.status !== 'completed' ? 'running' : RUN_FAILED.includes(r.conclusion) ? 'failed' : r.conclusion === 'success' ? 'ok' : 'other';
+    // en cola o corriendo publicará al terminar; una que espera un permiso (`waiting`, ítem 321) o que no arrancó, no se sabe
+    const state = r.status === 'completed' ? (RUN_FAILED.includes(r.conclusion) ? 'failed' : r.conclusion === 'success' ? 'ok' : 'other') : ['queued', 'in_progress'].includes(r.status) ? 'running' : 'other';
     return { id: r.id, name: typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 100) : '', state, at: Date.parse(r.updated_at || r.run_started_at || r.created_at) || null };
   }
   // lo que lee cada respuesta (js/sources/github-parse.js)

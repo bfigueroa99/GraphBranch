@@ -427,12 +427,19 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
 
 ### Media
 
+1. [Errores] Un sitio de GitHub Pages que recién pasó de publicar desde una rama a un workflow propio (ítem 376): si la
+    primera corrida del workflow nuevo falla antes de desplegar, el último despliegue en `github-pages` es del
+    `pages-build-deployment` de antes, que salió bien, y la salud dice «Publicado» sin corrida fallida. Buscar el workflow
+    también entre los que tocan Pages (`.github/workflows/*` con `actions/deploy-pages`) o entre las corridas recientes del
+    repo. Reproducción: en `tools/github.test.mjs`, el despliegue apunta a una corrida del workflow 11 (`pages-build-deployment`,
+    `success`) y el workflow 12 tiene una corrida `failure` → `view().failed` es `false`. Hallazgo de la revisión de la 518.
+
 ### Baja
 
-1. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
+2. [Deuda] Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de la última
     entrada con `node --test` y `npx playwright test --list --grep-invert @lento`, como aviso y con un
     flag `--sin-suites` que pasen `loop.test.mjs` y `npm run check` (evita la recursión).
-2. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
+3. [Seguridad] `npm audit` da 10 avisos (5 altos, 5 moderados) en dependencias de desarrollo que arman el instalador,
     ninguna dentro de la app. Igual en la 351 (2026-12-22) y en la 383 (2026-12-23), y `npm audit --omit=dev` da 0: `tar` 7.5.24 (alto, GHSA-p96f-8xj2-g85p), que
     `app-builder-lib` y `node-gyp` piden en `^7` (el arreglo está en la 8.0.2); `plist` (alto), por `@electron/osx-sign` y
     `@electron/universal`, lo que firma y junta el instalador de macOS; y `minimatch` y `semver` (moderados), por
@@ -443,16 +450,16 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `npx electron-builder --linux AppImage --publish never` siga armando el AppImage. Un `overrides` de `tar` a la 8 no:
     es una mayor por debajo del instalador, sin cómo probar los de macOS y Windows aquí. Reproducción: `npm audit` →
     `10 vulnerabilities (5 moderate, 5 high)`.
-3. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
+4. [Seguridad] Avisos a Slack: sin un webhook real no se comprobó (iteración 271) si Slack muestra `&amp;`, `&lt;` y `&gt;`
     como `&`, `<` y `>` dentro de un bloque `plain_text` (si no, un título con `&` se vería escapado), ni si un flujo de
     Workflow Builder da formato `mrkdwn` a la variable `text` (le llega sin bloques; un `*` de un título se notaría). Probarlo
     con un webhook de prueba en la próxima auditoría de Seguridad con red. Reproducción: `payload('slack', {title: 'a & b'})`
     → `blocks[1].text.text` es `a &amp; b`.
 
-4. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
+5. [Deuda] «vista de un PR…» falló en el smoke de la 317 y la 330 (`ninguna ficha de rama con PR trae…`) y no volvió hasta la
     418. El fallo ya dice los botones de cada punta: arreglarlo cuando vuelva, con ese dato. Reproducción: `node tools/smoke.mjs
     --seccion "Escritorio (1280×800)"` repetido con la máquina cargada.
-5. [Deuda] «la demo muestra sus hitos con su avance y su fecha…» (sección «Hitos de GitHub en la salud») falló una vez en la
+6. [Deuda] «la demo muestra sus hitos con su avance y su fecha…» (sección «Hitos de GitHub en la salud») falló una vez en la
     puerta de la 513 (2026-12-24), en la comprobación de los sub-issues (ítem 314) de la demo, y pasó al repetir su sección.
     Si vuelve, mirar si la demo publica a mitad del paso (envolverlo en `quieta`). En la segunda puerta de la 513 pasó lo
     mismo con «mapa del cambio: la ficha de una rama abre el mapa…» (`waitForSelector` a 15 s). Reproducción: `node
@@ -464,12 +471,12 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `waitForSelector` a 15 s (sección «Escritorio (1280×800)»), y pasó al repetir su sección. Volvió en la primera puerta de la 517 (2026-12-25), igual, y la segunda pasó entera. «la demo muestra sus hitos…» volvió
     en la 518 (2026-12-26), al correr su sección sola: «lo que más pide la gente (ítem 315)» leyó `Offline mode👍`, otra vez sin el
     espacio del CSS; pasó al repetirla.
-6. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
+7. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
     la red), `ciFailures` rechaza entera y la ficha dice «no se pudo leer», aunque ya sabía qué checks están en rojo y las
     anotaciones de los demás. Que cada consulta de anotaciones que falle se salte (y la respuesta diga que faltan las de ese
     check), sin perder lo demás. Reproducción: en `tools/github.test.mjs`, dos checks en rojo con una anotación cada uno y
     `gh.override` que responda 500 a `/check-runs/2/annotations` → `ciFailures('main')` rechaza con `err.http`.
-7. [Errores] La vista del PR y «Por qué falló el CI» (`wirePrButton` y `wireCiButton` de `js/graph.js`): en el `catch`, el
+8. [Errores] La vista del PR y «Por qué falló el CI» (`wirePrButton` y `wireCiButton` de `js/graph.js`): en el `catch`, el
     texto del fallo se escribe en la caja sin mirar si en medio se pidió otro PR u otra rama, como sí lo mira el camino que
     sale bien (`box.dataset.pr` y `box.dataset.branch`): una respuesta vieja que falla tapa la nueva. Reproducción: con una
     `load` que rechaza tarde para el primero y resuelve al toque para el segundo, la caja termina en «no se pudo leer».
@@ -684,8 +691,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - QA: la sección de la salud con el repo simulado `o/w` del smoke (el texto, el enlace armado con la dirección del repo y no con el `html_url` de la API, el nombre escapado), con la sección sola en verde; la demo no cambia. No se miró contra un repo real con un workflow de Pages roto. Auditoría: con la puerta.
 - Skills: "github actions workflow run" → descartadas: bfigueroa99/skillsf99@mle-workflow, dynamic-workflow-mode y git-workflow-and-versioning (ninguna lee las corridas de Actions por la API); de turno, de skillsf99, `accessibility` (el estado va en texto y no solo en color, y el enlace nuevo tiene un nombre propio, distinto del de las publicaciones: nada que cambiar)
 - Guías: ninguna: sigue el molde del sitio de GitHub Pages (ítem 329) y de las corridas que esperan permiso (ítem 321), al lado
-- OMC: plan=— · revisión=pendiente · verificación=—
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 críticos ni altos, seguridad sin hallazgos; 1 MEDIO a Mantenimiento (pendiente 1: un sitio que recién pasó a un workflow y cuya primera corrida falla no avisa; dicho en Límites conocidos) y 3 BAJOS: 2 arreglados (una corrida que espera un permiso ya no dice que publicará al terminar, con su prueba; el nombre del workflow va aislado de la dirección de la frase) y 1 a Límites conocidos (la conclusión es la de la corrida entera) · verificación=—
 - Reclamo: loop/518, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
 - Validado: pendiente
-- **Siguiente:** iteración 519, mantenimiento · Deuda: pendiente 1 (Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de …)
+- **Siguiente:** iteración 519, mantenimiento · Deuda: pendiente 2 (Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de …)

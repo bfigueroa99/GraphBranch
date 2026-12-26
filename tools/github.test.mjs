@@ -3117,6 +3117,9 @@ test('un sitio de GitHub Pages que publica un workflow (ítem 376): si su últim
   runs = { body: { workflow_runs: [{ id: 902, name: 'Deploy', status: 'in_progress', conclusion: null, created_at: '2026-12-25T09:00:00Z' }] } };
   await again();
   assert.deepEqual([view().failed, view().run.state, view().run.url], [false, 'running', 'https://github.com/o/r/actions/runs/902'], 'una que sigue corriendo');
+  runs = { body: { workflow_runs: [{ id: 904, status: 'waiting', conclusion: null }] } };
+  await again();
+  assert.deepEqual([view().failed, view().run.state], [false, 'other'], 'una que espera un permiso no dice que publicará al terminar');
   runs = { body: { workflow_runs: [{ id: 903, status: 'completed', conclusion: 'cancelled' }] } };
   await again();
   assert.deepEqual([view().failed, view().run.state, view().run.name], [false, 'other', ''], 'cancelada no es un fallo');

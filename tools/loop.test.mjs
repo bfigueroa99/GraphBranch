@@ -14,7 +14,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { ANCHOS_MIN, MUERTAS_DIAS, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_CATALOGO, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILLSF99, SKILL_MAX, SUBTIPOS, appReferencia, buscarSkills, catalogoSkills, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, relevoDeAsunto, rotar, sesionDelEntorno, rotarHoja, siguiente, tramos, MARCA_SENTRY } from './loop.mjs';
+import { ANCHOS_MIN, MUERTAS_DIAS, ARCHIVO_BITACORA, ARCHIVO_HOJA, ARENA_MAX, AUDITABLES, BASE, CADENCIAS, CONECTORES, CONFIANZA, RELEASE, CRON_H, CUMPLIMIENTO_N, EJES, ETIQUETAS, FLAGS, FRONTERA, GUARDIA, HOJA_MAX, HOJA_SIN_FUENTE, HUECOS_DIAS, HUMANO_DESDE, INCORPORADAS, LARGOS, LoopError, MARCA_ARENA, MARCA_CATALOGO, MARCA_GUIAS, MARCA_ISSUES, MARCA_LOOP, MARCA_PROTOCOLO, MARCA_SKILLS, MCP_ESCRITURA, PARA_BENJAMIN_MAX, PROMPT_MAX, REBANADO_MAX, REBANADO_N, RECLAMO_H, REPLICA_DIAS, ROTAR_DEJA, ROTAR_MAX, SKILLS_CLI, SKILLSF99, SKILL_MAX, SUBTIPOS, appReferencia, buscarSkills, cifrasValidado, catalogoSkills, check, clasificarIssues, cumplimiento, diagnostico, disparosEntre, estadoIssues, frontera, humanoSinIssue, idHumano, leerIssues, lineasIssues, matrizReplica, necesidades, ordenHoja, parse, parseCsv, parseInvestigacion, publicado, reclamar as reclamarEnProceso, relevoDeAsunto, rotar, sesionDelEntorno, rotarHoja, siguiente, tramos, MARCA_SENTRY } from './loop.mjs';
 import { TIPOS } from './audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -458,6 +458,38 @@ describe('check()', () => {
     assert.equal(nivel(m, 'R6'), 'ok', m.salida);
     const e = ok({ siguiente: 'iteración 28, expansión: ítem 6 (GitLab, tercera entrega, la que sigue al ítem 5, Fuentes)' });
     assert.equal(nivel(e, 'R6'), 'ok', e.salida);
+  });
+
+  test('R6: las cifras de la última «Validado:» se comparan con las suites del árbol, como aviso', () => {
+    // el fixture dice 37 pruebas y 17 e2e
+    const igual = check(fixture(), { log: LOG, suites: { pruebas: 37, e2e: 17 } });
+    assert.equal(nivel(igual, 'R6'), 'ok', igual.salida);
+    assert.match(texto(igual, 'R6'), /cifras de la «Validado:» como las suites \(37 pruebas, 17 e2e\)/);
+    const otras = check(fixture(), { log: LOG, suites: { pruebas: 38, e2e: 16 } });
+    assert.equal(nivel(otras, 'R6'), 'aviso', otras.salida);
+    assert.equal(otras.errores, 0, 'una cifra distinta no frena la puerta');
+    assert.match(otras.salida, /dice 37 pruebas y `node --test` corre 38/);
+    assert.match(otras.salida, /dice 17 e2e y `npx playwright test --list --grep-invert @lento` lista 16/);
+    // sin e2e listadas (sin Playwright) no se compara esa cifra, y se dice
+    const sinE2e = check(fixture(), { log: LOG, suites: { pruebas: 37, e2e: null } });
+    assert.equal(nivel(sinE2e, 'R6'), 'aviso');
+    assert.match(sinE2e.salida, /no se pudieron listar las e2e/);
+    // el conteo que falló se dice, sin inventar la comparación
+    const roto = check(fixture(), { log: LOG, suites: { error: 'node --test no dio su total (salió 1)' } });
+    assert.equal(nivel(roto, 'R6'), 'aviso');
+    assert.match(roto.salida, /no se pudieron contar las suites/);
+    // sin suites (--sin-suites, --archivo, --ref): R6 como siempre
+    assert.equal(nivel(check(fixture(), { log: LOG }), 'R6'), 'ok');
+  });
+
+  test('cifrasValidado: las pruebas y las e2e de la línea, y nada de una puerta sin verde', () => {
+    assert.deepEqual(cifrasValidado('- Validado: 1425 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.'), { pruebas: 1425, e2e: 41 });
+    assert.deepEqual(cifrasValidado('- Validado: 1400 pruebas (`node --test`), frontera, smoke, i18n (0 errores) en verde; e2e no corridas (no toca la página ni el escritorio).'), { pruebas: 1400, e2e: null });
+    assert.deepEqual(cifrasValidado('- Validado: pendiente'), { pruebas: null, e2e: null });
+    assert.deepEqual(cifrasValidado('- Validado: sin verde: smoke «mapa» y «galaxias»; 1400 pruebas'), { pruebas: null, e2e: null });
+    assert.deepEqual(cifrasValidado(null), { pruebas: null, e2e: null });
+    // npm run check -- --lento corre también la @lento: esa cifra no se compara con la lista sin ella
+    assert.deepEqual(cifrasValidado('- Validado: 1427 pruebas (`node --test`), frontera, smoke, i18n (0 errores) y 42 e2e (con @lento) en verde.'), { pruebas: 1427, e2e: null });
   });
 
   test('R7: mantenimiento vacío es un error, con 2 un aviso, y la numeración no salta', () => {
@@ -1970,6 +2002,23 @@ describe('el CLI', () => {
     const err = cli('--check', '--archivo', malo);
     assert.equal(err.status, 1);
     assert.match(err.stdout, /^ERROR R1 /m);
+  });
+
+  test('--check cuenta las suites solo sobre el árbol y sin --sin-suites ni GB_SIN_SUITES=1 (sin recursión)', () => {
+    const sinVar = { ...process.env };
+    delete sinVar.GB_SIN_SUITES;
+    const correr = (env, ...args) => spawnSync(process.execPath, [loop, '--check', ...args], { cwd: root, encoding: 'utf8', env, timeout: 60_000 });
+    for (const r of [correr(sinVar, '--sin-suites'), correr({ ...sinVar, GB_SIN_SUITES: '1' })]) {
+      assert.equal(r.signal, null, 'no se colgó contando las suites');
+      assert.match(r.stdout, /--check: \d+ ok/);
+      assert.doesNotMatch(r.stdout, /cifras de la «Validado:»|no se pudieron contar las suites|`node --test` corre/);
+    }
+    // --archivo tampoco cuenta: no es el código del árbol
+    const archivo = join(dir, 'suites.md');
+    writeFileSync(archivo, fixture());
+    const a = correr(sinVar, '--archivo', archivo);
+    assert.doesNotMatch(a.stdout, /cifras de la «Validado:»|`node --test` corre/);
+    assert.ok(FLAGS.includes('--sin-suites'));
   });
 
   test('--siguiente imprime las siete líneas (la última, el Siguiente para copiar) y --json el objeto', () => {

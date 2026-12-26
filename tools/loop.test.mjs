@@ -488,6 +488,8 @@ describe('check()', () => {
     assert.deepEqual(cifrasValidado('- Validado: pendiente'), { pruebas: null, e2e: null });
     assert.deepEqual(cifrasValidado('- Validado: sin verde: smoke «mapa» y «galaxias»; 1400 pruebas'), { pruebas: null, e2e: null });
     assert.deepEqual(cifrasValidado(null), { pruebas: null, e2e: null });
+    // npm run check -- --lento corre también la @lento: esa cifra no se compara con la lista sin ella
+    assert.deepEqual(cifrasValidado('- Validado: 1427 pruebas (`node --test`), frontera, smoke, i18n (0 errores) y 42 e2e (con @lento) en verde.'), { pruebas: 1427, e2e: null });
   });
 
   test('R7: mantenimiento vacío es un error, con 2 un aviso, y la numeración no salta', () => {
@@ -2000,6 +2002,23 @@ describe('el CLI', () => {
     const err = cli('--check', '--archivo', malo);
     assert.equal(err.status, 1);
     assert.match(err.stdout, /^ERROR R1 /m);
+  });
+
+  test('--check cuenta las suites solo sobre el árbol y sin --sin-suites ni GB_SIN_SUITES=1 (sin recursión)', () => {
+    const sinVar = { ...process.env };
+    delete sinVar.GB_SIN_SUITES;
+    const correr = (env, ...args) => spawnSync(process.execPath, [loop, '--check', ...args], { cwd: root, encoding: 'utf8', env, timeout: 60_000 });
+    for (const r of [correr(sinVar, '--sin-suites'), correr({ ...sinVar, GB_SIN_SUITES: '1' })]) {
+      assert.equal(r.signal, null, 'no se colgó contando las suites');
+      assert.match(r.stdout, /--check: \d+ ok/);
+      assert.doesNotMatch(r.stdout, /cifras de la «Validado:»|no se pudieron contar las suites|`node --test` corre/);
+    }
+    // --archivo tampoco cuenta: no es el código del árbol
+    const archivo = join(dir, 'suites.md');
+    writeFileSync(archivo, fixture());
+    const a = correr(sinVar, '--archivo', archivo);
+    assert.doesNotMatch(a.stdout, /cifras de la «Validado:»|`node --test` corre/);
+    assert.ok(FLAGS.includes('--sin-suites'));
   });
 
   test('--siguiente imprime las siete líneas (la última, el Siguiente para copiar) y --json el objeto', () => {

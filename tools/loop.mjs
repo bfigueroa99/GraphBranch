@@ -393,7 +393,8 @@ export function cifrasValidado(linea) {
   const v = String(linea ?? '').replace(RE_VALIDADO, '').trim();
   if (!v || /^(?:pendiente|sin verde)\b/i.test(v)) return { pruebas: null, e2e: null };
   const p = /(\d+) pruebas\b/.exec(v);
-  const e = /(\d+) e2e\b/.exec(v);
+  // con @lento (npm run check -- --lento) corrieron más e2e que las que lista --grep-invert @lento: esa cifra no se compara
+  const e = /@lento/.test(v) ? null : /(\d+) e2e\b/.exec(v);
   return { pruebas: p ? +p[1] : null, e2e: e ? +e[1] : null };
 }
 
@@ -415,13 +416,14 @@ export function avisosCifras(declaradas, suites) {
     GB_SIN_SUITES en el entorno para que el --check que corren las pruebas no vuelva a contarlas. */
 export function contarSuites(dir = root) {
   const opts = { cwd: dir, encoding: 'utf8', env: { ...process.env, GB_SIN_SUITES: '1' }, maxBuffer: 64 * 1024 * 1024 };
-  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap'], opts);
+  // con tope: una prueba que deja un handle abierto no cuelga el --check del arranque y del cierre
+  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap'], { ...opts, timeout: 5 * 60 * 1000 });
   const pruebas = +(/^# tests (\d+)/m.exec(t.stdout ?? '') || [])[1] || 0;
-  if (!pruebas) return { error: `node --test no dio su total (${t.error ? t.error.code : `salió ${t.status}`})` };
+  if (!pruebas) return { error: `node --test no dio su total (${t.error ? t.error.code : t.signal ? `cortado por ${t.signal}` : `salió ${t.status}`})` };
   const cli = join(dir, 'node_modules', '@playwright', 'test', 'cli.js');
   let e2e = null;
   if (existsSync(cli)) {
-    const l = spawnSync(process.execPath, [cli, 'test', '--list', '--grep-invert', '@lento'], opts);
+    const l = spawnSync(process.execPath, [cli, 'test', '--list', '--grep-invert', '@lento'], { ...opts, timeout: 2 * 60 * 1000 });
     const m = /^Total: (\d+) tests?\b/m.exec(l.stdout ?? '');
     if (m) e2e = +m[1];
   }
@@ -2416,7 +2418,7 @@ async function main(argv) {
   if (o.modo === 'check') {
     const { texto, archivo, hoja } = textoDe(o);
     // las suites solo del árbol de trabajo: otro archivo u otro ref no son el código que se cuenta
-    const suites = o.sinSuites || o.archivo || o.ref || process.env.GB_SIN_SUITES ? null : contarSuites();
+    const suites = o.sinSuites || o.archivo || o.ref || process.env.GB_SIN_SUITES === '1' ? null : contarSuites();
     const r = check(texto, { archivo, hoja, suites });
     console.log(r.salida);
     return r.errores ? 1 : 0;

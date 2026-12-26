@@ -3,8 +3,10 @@
    de la iteración en origin y mide la web publicada. Solo módulos de Node y git, sin dependencias.
 
      node tools/loop.mjs --siguiente [--json]     qué iteración toca: número, tipo, eje, ítem y por qué
-     node tools/loop.mjs --check                  las reglas de IMPROVEMENTS.md, la skill, el prompt, las skills del repo y
-                                                  la pasada de Replica (sin red)
+     node tools/loop.mjs --check [--sin-suites]   las reglas de IMPROVEMENTS.md, la skill, el prompt, las skills del repo y
+                                                  la pasada de Replica (sin red); sobre el árbol, también las cifras de la
+                                                  última «Validado:» contra node --test y la lista de las e2e (un minuto
+                                                  más; --sin-suites lo salta, y npm run check lo pasa)
      node tools/loop.mjs --reclamar [--relevo] [--sin-red] [--horas 1.5] [--repo <dir>]
                                                   reclama la rama loop/N en origin: el push es el candado
      node tools/loop.mjs --publicado              compara la web de GitHub Pages con origin/master (el release)
@@ -56,7 +58,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** Los ejes del Mapa de alcance, en su orden. */
 export const EJES = ['Fuentes', 'Datos', 'Plataformas', 'Escala', 'Salidas', 'Análisis', 'Público'];
 /** Todos los flags del CLI: --check (R8) comprueba que la skill no nombre otros. */
-export const FLAGS = ['--siguiente', '--check', '--reclamar', '--publicado', '--salud', '--issues', '--rotar', '--limpiar', '--frontera', '--skills', '--borrar', '--relevo', '--sin-red', '--horas', '--repo', '--archivo', '--ref', '--entrada', '--json', '--help'];
+export const FLAGS = ['--siguiente', '--check', '--reclamar', '--publicado', '--salud', '--issues', '--rotar', '--limpiar', '--frontera', '--skills', '--borrar', '--relevo', '--sin-red', '--horas', '--repo', '--archivo', '--ref', '--entrada', '--json', '--sin-suites', '--help'];
 /** Horas sin commits a partir de las cuales una rama loop/N se da por abandonada y se puede relevar. Tiene
     que ser menos que CRON_H: si no, el disparo siguiente a una sesión muerta la encuentra «Ocupada» y se
     pierde también ese (loop/128: reclamada el 2026-10-23 a las 16:05 y dejada sin fusionar a las 16:30; el
@@ -236,7 +238,8 @@ export const ARCHIVO_HOJA = 'docs/HOJA.md';
 export const HOJA_MAX = 10;
 
 const USO = `node tools/loop.mjs --siguiente [--json]     qué iteración toca: número, tipo, eje, ítem y por qué
-node tools/loop.mjs --check                  las reglas de IMPROVEMENTS.md, la skill, el prompt, las skills del repo y la pasada de Replica (sin red)
+node tools/loop.mjs --check [--sin-suites]   las reglas de IMPROVEMENTS.md, la skill, el prompt, las skills del repo y la pasada de Replica (sin red);
+                                             sobre el árbol compara las cifras de la última «Validado:» con node --test y las e2e (--sin-suites lo salta)
 node tools/loop.mjs --reclamar [--relevo] [--sin-red] [--horas ${RECLAMO_H}] [--repo <dir>]
                                              reclama la rama loop/N en origin: el push es el candado
 node tools/loop.mjs --publicado              compara la web de GitHub Pages con origin/${RELEASE} (el release)
@@ -382,6 +385,47 @@ function vineta(cuerpo, re) {
   const partes = [lineas[i].replace(re, '').trim()];
   for (let j = i + 1; j < lineas.length && /^\s+\S/.test(lineas[j]); j++) partes.push(lineas[j].trim());
   return partes.join(' ');
+}
+
+/** Las cifras de una línea «- Validado:»: cuántas pruebas de `node --test` y cuántas e2e dice que pasaron (null la que
+    no dice). Una puerta sin verde («pendiente», «sin verde: …») no da cifras que comparar. */
+export function cifrasValidado(linea) {
+  const v = String(linea ?? '').replace(RE_VALIDADO, '').trim();
+  if (!v || /^(?:pendiente|sin verde)\b/i.test(v)) return { pruebas: null, e2e: null };
+  const p = /(\d+) pruebas\b/.exec(v);
+  const e = /(\d+) e2e\b/.exec(v);
+  return { pruebas: p ? +p[1] : null, e2e: e ? +e[1] : null };
+}
+
+/** Los avisos de R6 si las cifras de la última «Validado:» no son las de las suites del árbol: una cifra copiada de
+    otra corrida, o un árbol que cambió después de la puerta. `suites` es lo que da contarSuites. */
+export function avisosCifras(declaradas, suites) {
+  if (!suites) return [];
+  if (suites.error) return [`no se pudieron contar las suites para comparar la «Validado:»: ${suites.error}`];
+  const a = [];
+  if (declaradas.pruebas != null && suites.pruebas != null && declaradas.pruebas !== suites.pruebas)
+    a.push(`la «Validado:» de la última entrada dice ${declaradas.pruebas} pruebas y \`node --test\` corre ${suites.pruebas}: se copió de otra corrida o el árbol cambió después de la puerta`);
+  if (declaradas.e2e != null && suites.e2e == null) a.push(`la «Validado:» de la última entrada dice ${declaradas.e2e} e2e y no se pudieron listar las e2e (¿falta \`npm ci\`?): esa cifra queda sin comparar`);
+  else if (declaradas.e2e != null && declaradas.e2e !== suites.e2e)
+    a.push(`la «Validado:» de la última entrada dice ${declaradas.e2e} e2e y \`npx playwright test --list --grep-invert @lento\` lista ${suites.e2e}: se copió de otra corrida o el árbol cambió después de la puerta`);
+  return a;
+}
+
+/** Cuenta las suites del árbol de `dir`: el total de `node --test` y las e2e que corre la puerta (sin @lento), con
+    GB_SIN_SUITES en el entorno para que el --check que corren las pruebas no vuelva a contarlas. */
+export function contarSuites(dir = root) {
+  const opts = { cwd: dir, encoding: 'utf8', env: { ...process.env, GB_SIN_SUITES: '1' }, maxBuffer: 64 * 1024 * 1024 };
+  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap'], opts);
+  const pruebas = +(/^# tests (\d+)/m.exec(t.stdout ?? '') || [])[1] || 0;
+  if (!pruebas) return { error: `node --test no dio su total (${t.error ? t.error.code : `salió ${t.status}`})` };
+  const cli = join(dir, 'node_modules', '@playwright', 'test', 'cli.js');
+  let e2e = null;
+  if (existsSync(cli)) {
+    const l = spawnSync(process.execPath, [cli, 'test', '--list', '--grep-invert', '@lento'], opts);
+    const m = /^Total: (\d+) tests?\b/m.exec(l.stdout ?? '');
+    if (m) e2e = +m[1];
+  }
+  return { pruebas, e2e };
 }
 
 /** Un subtipo escrito con otra caja («errores») en su forma de SUBTIPOS, o null. */
@@ -711,7 +755,7 @@ export function parseVendorizadas(texto) {
   return out;
 }
 
-export function check(texto, { archivo = null, hoja = null, log, superficial, skill, protocolos, prompt, settings, opencode, investigacion, auditBase, recon, features, guias, vendorizadas, hoy = new Date(), dir = root } = {}) {
+export function check(texto, { archivo = null, hoja = null, log, superficial, skill, protocolos, prompt, settings, opencode, investigacion, auditBase, recon, features, guias, vendorizadas, suites = null, hoy = new Date(), dir = root } = {}) {
   const doc = parse(texto, { archivo, hoja });
   // las skills del repo: el mapa de la skill y el registro de las vendorizadas (R15); R5 mira que lo que la bitácora
   // dice haber leído esté en el mapa. Una skill existe si su carpeta tiene SKILL.md, si viene con Claude Code o si es
@@ -910,11 +954,20 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
   // R6: la última entrada tiene Validado y un Siguiente que coincide con --siguiente
   {
     const e = [];
+    const a = [];
     let ok = 'la última entrada tiene Validado y Siguiente';
+    let cifras = '';
     const ultima = doc.bitacora[doc.bitacora.length - 1];
     if (!ultima) e.push('bitácora vacía');
     else {
-      if (!vineta(ultima.cuerpo, RE_VALIDADO)) e.push(`la última entrada («${corta(ultima.titulo, 40)}») no tiene la viñeta «- Validado:»`);
+      const validado = vineta(ultima.cuerpo, RE_VALIDADO);
+      if (!validado) e.push(`la última entrada («${corta(ultima.titulo, 40)}») no tiene la viñeta «- Validado:»`);
+      else if (suites) {
+        // las cifras de la Validado contra las suites del árbol (sin --sin-suites ni --archivo): un aviso, no frena
+        const d = cifrasValidado(validado);
+        a.push(...avisosCifras(d, suites));
+        if (!a.length && d.pruebas != null) cifras = `; cifras de la «Validado:» como las suites (${d.pruebas} pruebas${d.e2e != null ? `, ${d.e2e} e2e` : ''})`;
+      }
       const sig = vineta(ultima.cuerpo, RE_SIGUIENTE);
       const d = sig && declarado(sig);
       if (!sig) e.push(`la última entrada («${corta(ultima.titulo, 40)}») no tiene la viñeta «- **Siguiente:**»`);
@@ -935,7 +988,7 @@ export function check(texto, { archivo = null, hoja = null, log, superficial, sk
         }
       }
     }
-    regla('R6', e, [], ok);
+    regla('R6', e, a, ok + cifras);
   }
   // R7: pendientes de mantenimiento numerados y nunca vacíos
   {
@@ -2289,7 +2342,7 @@ export function buscarSkills(palabras, { repo = root, env = process.env, home = 
 /* --------------------------------------------------------------------- CLI */
 
 function opciones(argv) {
-  const o = { modo: null, json: false, relevo: false, borrar: false, sinRed: false, horas: RECLAMO_H, repo: root, archivo: null, ref: null, entrada: null, help: false, palabras: [] };
+  const o = { modo: null, json: false, relevo: false, borrar: false, sinRed: false, sinSuites: false, horas: RECLAMO_H, repo: root, archivo: null, ref: null, entrada: null, help: false, palabras: [] };
   const valor = (i, flag) => {
     if (i + 1 >= argv.length) throw new LoopError(`${flag} necesita un valor`, 1);
     return argv[i + 1];
@@ -2301,6 +2354,7 @@ function opciones(argv) {
     else if (a === '--relevo') o.relevo = true;
     else if (a === '--borrar') o.borrar = true;
     else if (a === '--sin-red') o.sinRed = true;
+    else if (a === '--sin-suites') o.sinSuites = true;
     else if (a === '--horas') o.horas = Number(valor(i++, a));
     else if (a === '--repo') o.repo = resolve(valor(i++, a));
     else if (a === '--archivo') o.archivo = resolve(valor(i++, a));
@@ -2361,7 +2415,9 @@ async function main(argv) {
   }
   if (o.modo === 'check') {
     const { texto, archivo, hoja } = textoDe(o);
-    const r = check(texto, { archivo, hoja });
+    // las suites solo del árbol de trabajo: otro archivo u otro ref no son el código que se cuenta
+    const suites = o.sinSuites || o.archivo || o.ref || process.env.GB_SIN_SUITES ? null : contarSuites();
+    const r = check(texto, { archivo, hoja, suites });
     console.log(r.salida);
     return r.errores ? 1 : 0;
   }

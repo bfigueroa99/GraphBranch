@@ -302,7 +302,8 @@ async function main() {
   console.log(`ok  i18n ${mI18n[1]} idiomas, ${mI18n[2]} errores (${dur(i18n.ms)})`);
 
   // 5. las reglas del loop
-  const lp = correr('loop-check', process.execPath, [join(root, 'tools', 'loop.mjs'), '--check']);
+  // --sin-suites: node --test ya corrió en el paso 2, y contarlas otra vez lo repetiría dentro de la puerta
+  const lp = correr('loop-check', process.execPath, [join(root, 'tools', 'loop.mjs'), '--check', '--sin-suites']);
   if (lp.status !== 0) falla('loop --check', lp);
   console.log(`ok  loop --check (${dur(lp.ms)})`);
 

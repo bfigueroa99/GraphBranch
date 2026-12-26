@@ -31,6 +31,14 @@
   const API = 'https://api.github.com';
   const PAGES_STATES = ['queued', 'building', 'built', 'errored']; // los de un sitio de GitHub Pages y de sus publicaciones (ítem 329)
   const PAGES_ERROR_MAX = 300; // caracteres que se guardan del error de una publicación
+  const RUN_FAILED = ['failure', 'timed_out', 'startup_failure']; // cómo termina una corrida de Actions que no hizo su trabajo (ítem 376)
+  /** La última corrida del workflow que publica un sitio de GitHub Pages (ítem 376): `{ id, name, state, at }`, con `state` `failed`,
+      `running`, `ok` u `other` (cancelada, saltada); null si no es una corrida. */
+  function pagesRunOf(r) {
+    if (!r || typeof r !== 'object' || !Number.isSafeInteger(r.id) || r.id <= 0) return null;
+    const state = r.status !== 'completed' ? 'running' : RUN_FAILED.includes(r.conclusion) ? 'failed' : r.conclusion === 'success' ? 'ok' : 'other';
+    return { id: r.id, name: typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 100) : '', state, at: Date.parse(r.updated_at || r.run_started_at || r.created_at) || null };
+  }
   // lo que lee cada respuesta (js/sources/github-parse.js)
   const {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
@@ -1209,18 +1217,30 @@
       });
     }
 
-    /** El sitio de GitHub Pages (ítem 329, `data.pages`: `{ status, at, error, url }`), al abrir la salud. Solo de GitHub y de un repo
+    /** El sitio de GitHub Pages (ítem 329, `data.pages`: `{ status, at, error, url, run }`), al abrir la salud. Solo de GitHub y de un repo
         que dice tener sitio (`has_pages`): así uno sin sitio no gasta la consulta ni deja un 404 en la consola. `status` es el del sitio (`built`, `building`, `errored` o null si nunca se
         publicó); la última publicación (`/pages/builds/latest`, que puede pedir permiso de escritura) da cuándo fue y el mensaje
         de su error, y solo se usa si dice lo mismo que el sitio. Con un sitio que publica un workflow propio no se pide: lo que
-        guarda es de cuando publicaba desde una rama. Sin ella, el estado sigue sin hora. */
+        guarda es de cuando publicaba desde una rama, y en su lugar va `run`, la última corrida de ese workflow (ítem 376). Sin
+        ella, el estado sigue sin hora. */
     syncPages() {
       if ((this.host && this.host !== 'github') || this.data.repo.pages !== true) return Promise.resolve(false);
       return this.askForHealth('pages', '/pages', async (d) => {
         if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
         const status = PAGES_STATES.includes(d.status) ? d.status : null;
         const site = { state: 'ok', status, at: null, error: null, url: typeof d.html_url === 'string' ? d.html_url : null };
-        if (d.build_type === 'workflow') return site; // lo publica un workflow propio: lo que guarda builds/latest es de cuando publicaba desde una rama
+        if (d.build_type === 'workflow') {
+          // lo publica un workflow propio: lo que guarda builds/latest es de cuando publicaba desde una rama, y el estado del sitio
+          // sigue en «publicado» si la corrida que lo iba a cambiar falló antes de desplegar (ítem 376)
+          try {
+            site.run = await this.pagesRun();
+          } catch (err) {
+            if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+            site.run = null;
+            if (err?.kind !== 'notfound' && ![403, 404].includes(err?.status)) this.lastPoll.pages = 0;
+          }
+          return site;
+        }
         try {
           const b = (await this.api(`${this.base}/pages/builds/latest`)).data;
           if (b && PAGES_STATES.includes(b.status) && (!status || b.status === status)) {
@@ -1236,6 +1256,24 @@
         }
         return site;
       });
+    }
+
+    /** La última corrida del workflow que publica el sitio de GitHub Pages (ítem 376), o null. El workflow sale del último despliegue en
+        el entorno `github-pages`: su estado lleva el enlace a la corrida que lo hizo, y esa corrida dice de qué workflow y de qué rama es.
+        De ese workflow y esa rama se pide la última corrida, que puede haber fallado antes de desplegar (y entonces no dejó despliegue). */
+    async pagesRun() {
+      const dep = (await this.api(`${this.base}/deployments?environment=github-pages&per_page=1`)).data;
+      const id = Array.isArray(dep) ? dep[0]?.id : null;
+      if (!Number.isSafeInteger(id) || id <= 0) return null;
+      const st = (await this.api(`${this.base}/deployments/${id}/statuses?per_page=1`)).data;
+      const first = Array.isArray(st) ? st[0] : null;
+      const runId = [first?.log_url, first?.target_url].map((u) => (typeof u === 'string' ? u.match(/\/actions\/runs\/(\d{1,16})(?:[/?#]|$)/)?.[1] : null)).find(Boolean);
+      if (!runId) return null;
+      const deployed = (await this.api(`${this.base}/actions/runs/${runId}`)).data;
+      if (!Number.isSafeInteger(deployed?.workflow_id) || deployed.workflow_id <= 0) return null;
+      const branch = typeof deployed.head_branch === 'string' && deployed.head_branch ? `&branch=${encodeURIComponent(deployed.head_branch)}` : '';
+      const runs = (await this.api(`${this.base}/actions/workflows/${deployed.workflow_id}/runs?per_page=1&exclude_pull_requests=true${branch}`)).data;
+      return pagesRunOf(Array.isArray(runs?.workflow_runs) ? runs.workflow_runs[0] : null) || pagesRunOf(deployed);
     }
 
     /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */

@@ -2788,16 +2788,21 @@
   }
 
   /** El sitio de GitHub Pages (ítem 329): cómo terminó su última publicación y hace cuánto, el error que dio GitHub si falló, el
-      enlace al sitio y el de sus publicaciones. Con un fallo de la consulta, lo dice; sin consulta o sin sitio, no sale. */
+      enlace al sitio y el de sus publicaciones. Con un workflow propio, si su última corrida falló o sigue corriendo, eso, y el enlace a
+      su registro (ítem 376). Con un fallo de la consulta, lo dice; sin consulta o sin sitio, no sale. */
   function pagesHtml(p) {
     if (!p) return '';
     const head = `<h3>${U.esc(t('health.pages'))}</h3>`;
     if (p.state !== 'ok') return `<section class="hl-sec" id="hl-pages">${head}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
-    const status = t(p.status === 'built' ? 'health.pagesBuilt' : p.status === 'building' ? 'health.pagesBuilding' : p.status === 'queued' ? 'health.pagesQueued' : p.status === 'errored' ? 'health.pagesErrored' : 'health.pagesNone');
+    // con un workflow propio, su última corrida manda (ítem 376): si falló antes de desplegar, el sitio sigue diciendo «publicado»
+    const run = p.run && ['failed', 'running'].includes(p.run.state) ? p.run : null;
+    const status = run ? t(run.state === 'failed' ? 'health.pagesRunFailed' : 'health.pagesRunActive', { name: run.name || 'GitHub Actions' })
+      : t(p.status === 'built' ? 'health.pagesBuilt' : p.status === 'building' ? 'health.pagesBuilding' : p.status === 'queued' ? 'health.pagesQueued' : p.status === 'errored' ? 'health.pagesErrored' : 'health.pagesNone');
+    const at = run ? run.at : p.at || p.run?.at;
     const link = (id, url, text) => (U.safeUrl(url) ? `<li><a class="hl-row" id="${id}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(text)}</span></a></li>` : '');
-    const links = link('hl-pages-site', p.site, t('health.pagesOpen')) + link('hl-pages-runs', p.url, t('health.pagesRuns'));
+    const links = link('hl-pages-site', p.site, t('health.pagesOpen')) + link('hl-pages-run', p.run?.url, t('health.pagesRunLog')) + link('hl-pages-runs', p.url, t('health.pagesRuns'));
     return `<section class="hl-sec" id="hl-pages">${head}` +
-      `<p class="hl-line">${U.esc(asideOf([status, p.at ? U.timeAgo(p.at, Date.now()) : '']))}</p>` +
+      `<p class="hl-line">${U.esc(asideOf([status, at ? U.timeAgo(at, Date.now()) : '']))}</p>` +
       (p.failed && p.error ? `<p class="hl-line"><bdi>${U.esc(t('health.pagesWhy', { msg: p.error }))}</bdi></p>` : '') +
       (links ? `<ul class="hl-list">${links}</ul>` : '') + '</section>';
   }

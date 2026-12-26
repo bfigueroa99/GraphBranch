@@ -181,12 +181,14 @@
   }
 
   /** El sitio de GitHub Pages (`data.pages`, ítem 329): el estado de su última publicación, cuándo fue (si se sabe), su error, el
-      enlace al sitio y el de sus publicaciones; `failed` si la última falló; `{ state: 'error' }` con un fallo; null sin consulta o
+      enlace al sitio y el de sus publicaciones; con un workflow propio, `run`, su última corrida y el enlace a su registro (ítem 376);
+      `failed` si la última publicación o esa corrida falló; `{ state: 'error' }` con un fallo; null sin consulta o
       sin sitio. */
   function pagesView(d, repoUrl) {
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
-    return { state: 'ok', status: d.status || null, failed: d.status === 'errored', at: d.at || null, error: d.error || null, site: d.url || null, url: repoUrl ? `${repoUrl}/deployments/github-pages` : null };
+    const run = d.run ? { name: d.run.name || '', state: d.run.state, at: d.run.at || null, url: repoUrl ? `${repoUrl}/actions/runs/${d.run.id}` : null } : null;
+    return { state: 'ok', status: d.status || null, failed: d.status === 'errored' || run?.state === 'failed', at: d.at || null, error: d.error || null, site: d.url || null, url: repoUrl ? `${repoUrl}/deployments/github-pages` : null, run };
   }
 
   /** Las corridas que esperan un permiso para desplegar (`data.waiting`, ítem 321): hasta WAITING_SHOWN, la que empezó antes primero, con su

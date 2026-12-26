@@ -694,5 +694,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 críticos ni altos, seguridad sin hallazgos; 1 MEDIO a Mantenimiento (pendiente 1: un sitio que recién pasó a un workflow y cuya primera corrida falla no avisa; dicho en Límites conocidos) y 3 BAJOS: 2 arreglados (una corrida que espera un permiso ya no dice que publicará al terminar, con su prueba; el nombre del workflow va aislado de la dirección de la frase) y 1 a Límites conocidos (la conclusión es la de la corrida entera) · verificación=—
 - Reclamo: loop/518, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1425 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 519, mantenimiento · Deuda: pendiente 2 (Guarda de las cifras de «Validado:»: comparar `(\d+) pruebas` y `(\d+) e2e` de …)

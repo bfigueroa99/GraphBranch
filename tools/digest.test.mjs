@@ -13,7 +13,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(join(root, 'js', 'digest.js'), 'utf8'), ctx, { filename: 'digest.js' });
-const { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg } = ctx.window.GB.digest;
+const { compute, toMarkdown, computeOrg, toMarkdownOrg, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, pullsList } = ctx.window.GB.digest;
 
 const DAY = 864e5;
 const NOW = Date.UTC(2026, 9, 14, 12);
@@ -1084,4 +1084,25 @@ test('la reunión diaria no confunde bots, títulos ni quién abrió cada PR (í
   const s = standup([{ repo: 'a/b', data, acts }, { repo: 'a/b', data: { ...data, commits: new Map() }, acts: [] }], now);
   assert.deepEqual([...s.people].map((p) => [p.name, p.commits.length, p.opened.length, p.merged.length, p.reviewed.length]), [['apaz', 1, 2, 0, 0], ['Alex', 1, 0, 0, 0], ['beto', 0, 0, 0, 1]]);
   assert.match(toMarkdownStandup(s, 'x', { title: 'T', reviewed: 'Revisados', opened: 'Abiertos' }), /Revisados: a\/b: \[#5 El título\]/);
+});
+
+test('los PRs abiertos como lista para una reunión (ítem 336): casilla, número enlazado, título, autor y estado, del más viejo al más nuevo', () => {
+  const data = {
+    pulls: new Map([
+      [9, { number: 9, title: 'Arregla *todo* [ya]', user: { login: 'ana' }, createdAt: 3000, url: 'https://github.com/o/r/pull/9' }],
+      [7, { number: 7, title: '  uno\n dos ', user: { name: 'Beto_B' }, createdAt: 1000, draft: true, url: 'javascript:alert(1)' }],
+      [8, { number: 8, title: 'sin autor <b>`x`</b> &amp;', user: null, createdAt: 2000, url: 'https://x.org/p/(8)' }],
+    ]),
+  };
+  const state = (p) => (p.draft ? 'draft' : 'waiting');
+  const label = (k) => ({ draft: 'Borrador', waiting: 'Esperando revisión' })[k];
+  const { text, count } = pullsList(data, { state, label });
+  assert.equal(count, 3);
+  assert.equal(
+    text,
+    '- [ ] #7 uno dos — Beto\\_B · Borrador\n' +
+      '- [ ] [#8](https://x.org/p/%288%29) sin autor \\<b\\>\\`x\\`\\</b\\> &amp;amp; · Esperando revisión\n' +
+      '- [ ] [#9](https://github.com/o/r/pull/9) Arregla \\*todo\\* \\[ya\\] — ana · Esperando revisión\n',
+  );
+  assert.deepEqual({ ...pullsList({ pulls: new Map() }, { state, label }) }, { text: '', count: 0 });
 });

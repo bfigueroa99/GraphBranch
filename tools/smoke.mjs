@@ -10851,7 +10851,7 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     if (cortado.length) throw new Error(`a 320 px el Launchpad corta «${cortado.join('», «')}»`);
     await page.setViewportSize({ width: 1280, height: 800 });
   }, { allow: /404/ });
-  await step(page, 'la salud guarda los PRs abiertos en un .csv, sin otra consulta, y dice si hay más de los que trajo', async () => {
+  await step(page, 'la salud guarda los PRs abiertos en un .csv y los copia como lista de Markdown, sin otra consulta, y dice si hay más de los que trajo', async () => {
     faltan = 118;
     await page.goto(`${base}/index.html?lang=es&repo=o/q&health=1`);
     await loaded(page);
@@ -10861,6 +10861,20 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     if (!/^graphbranch-o-q-prs-.*\.csv$/.test(bajada.suggestedFilename()) || filas.length !== 4 || !filas[0].startsWith('\ufeffnumber,title,author,state,') || !/^7,En la cola,bea,approved,approved,success,.*,feat\/cola,main,.*,https:\/\/github\.com\/o\/q\/pull\/7$/.test(filas[1]) || !/^8,Fuera de la cola,bea,conflict,/.test(filas[2])) throw new Error(`el archivo ${bajada.suggestedFilename()}: ${JSON.stringify(filas)}`);
     const dice = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
     if (!/^PRs guardados \(2\): graphbranch-o-q-prs-.*\.csv Hay 120 abiertos: el archivo trae los 2 que la página tiene cargados\.$/.test(dice)) throw new Error(`dice «${dice}»`);
+    // los mismos PRs como lista de Markdown con casilla (ítem 336), al portapapeles y sin otra consulta
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => void (window.__lista = x) } }));
+    await page.click('#hl-prs-md');
+    await page.waitForFunction(() => typeof window.__lista === 'string', null, { timeout: T(5000) });
+    const lista = await page.evaluate(() => window.__lista.split('\n'));
+    if (lista.length !== 3 || !/^- \[ \] \[#7\]\(https:\/\/github\.com\/o\/q\/pull\/7\) En la cola — bea · Aprobados$/.test(lista[0]) || !/^- \[ \] \[#8\]\(https:\/\/github\.com\/o\/q\/pull\/8\) Fuera de la cola — bea · Con conflictos$/.test(lista[1]) || lista[2] !== '') throw new Error(`la lista copiada: ${JSON.stringify(lista)}`);
+    const copiada = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
+    if (!/^Lista copiada \(2 PRs\): pégala en el acta o en el chat\. Hay 120 abiertos: la lista trae los 2 que la página tiene cargados\.$/.test(copiada)) throw new Error(`al copiar la lista dice «${copiada}»`);
+    // sin permiso del portapapeles: la lista queda a la vista y seleccionada
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('no'); } } }));
+    await page.click('#hl-prs-md');
+    await page.waitForSelector('#hl-prs-manual', { timeout: T(5000) });
+    const amano = await page.evaluate(() => ({ sel: getSelection().toString(), pre: document.querySelector('#hl-prs-manual').textContent, viva: !!document.querySelector('#hl-prs-out pre'), dice: document.querySelector('#hl-prs-out').textContent === GB.i18n.t('clone.copyFail') }));
+    if (!amano.pre.startsWith('- [ ] [#7]') || amano.sel.trim() !== amano.pre.trim() || amano.viva || !amano.dice) throw new Error(`sin portapapeles: ${JSON.stringify(amano)}`);
     // los issues abiertos (ítem 330) sí se piden, al pulsar; sin ninguno, lo dice y no baja un archivo vacío
     await page.click('#hl-issues-csv');
     await page.waitForFunction(() => document.querySelector('#hl-issues-out').textContent === GB.i18n.t('health.none'), null, { timeout: T(5000) });

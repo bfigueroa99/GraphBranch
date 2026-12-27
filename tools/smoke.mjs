@@ -10866,15 +10866,15 @@ if (seccion('La cola de fusión de GitHub (GraphQL simulado)'))
     await page.click('#hl-prs-md');
     await page.waitForFunction(() => typeof window.__lista === 'string', null, { timeout: T(5000) });
     const lista = await page.evaluate(() => window.__lista.split('\n'));
-    if (lista.length !== 3 || !/^- \[ \] \[#7\]\(https:\/\/github\.com\/o\/q\/pull\/7\) En la cola — bea · Aprobados$/.test(lista[0]) || !/^- \[ \] (\[#8\]\(.*\)|#8) Fuera de la cola — bea · Con conflictos$/.test(lista[1]) || lista[2] !== '') throw new Error(`la lista copiada: ${JSON.stringify(lista)}`);
+    if (lista.length !== 3 || !/^- \[ \] \[#7\]\(https:\/\/github\.com\/o\/q\/pull\/7\) En la cola — bea · Aprobados$/.test(lista[0]) || !/^- \[ \] \[#8\]\(https:\/\/github\.com\/o\/q\/pull\/8\) Fuera de la cola — bea · Con conflictos$/.test(lista[1]) || lista[2] !== '') throw new Error(`la lista copiada: ${JSON.stringify(lista)}`);
     const copiada = await page.$eval('#hl-prs-out', (e) => e.textContent.replace(/[\u2068\u2069]/g, ''));
     if (!/^Lista copiada \(2 PRs\): pégala en el acta o en el chat\. Hay 120 abiertos: la lista trae los 2 que la página tiene cargados\.$/.test(copiada)) throw new Error(`al copiar la lista dice «${copiada}»`);
     // sin permiso del portapapeles: la lista queda a la vista y seleccionada
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('no'); } } }));
     await page.click('#hl-prs-md');
-    await page.waitForSelector('#hl-prs-out pre', { timeout: T(5000) });
-    const amano = await page.evaluate(() => ({ sel: getSelection().toString(), pre: document.querySelector('#hl-prs-out pre').textContent }));
-    if (!amano.pre.startsWith('- [ ] [#7]') || amano.sel.trim() !== amano.pre.trim()) throw new Error(`sin portapapeles: ${JSON.stringify(amano)}`);
+    await page.waitForSelector('#hl-prs-manual', { timeout: T(5000) });
+    const amano = await page.evaluate(() => ({ sel: getSelection().toString(), pre: document.querySelector('#hl-prs-manual').textContent, viva: !!document.querySelector('#hl-prs-out pre'), dice: document.querySelector('#hl-prs-out').textContent === GB.i18n.t('clone.copyFail') }));
+    if (!amano.pre.startsWith('- [ ] [#7]') || amano.sel.trim() !== amano.pre.trim() || amano.viva || !amano.dice) throw new Error(`sin portapapeles: ${JSON.stringify(amano)}`);
     // los issues abiertos (ítem 330) sí se piden, al pulsar; sin ninguno, lo dice y no baja un archivo vacío
     await page.click('#hl-issues-csv');
     await page.waitForFunction(() => document.querySelector('#hl-issues-out').textContent === GB.i18n.t('health.none'), null, { timeout: T(5000) });

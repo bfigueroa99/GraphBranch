@@ -3253,14 +3253,17 @@
         await navigator.clipboard.writeText(text);
         if (out.isConnected) out.textContent = t('health.prsMdDone', { n }) + left;
       } catch {
-        // sin permiso del portapapeles: la lista queda a la vista y seleccionada, para copiarla a mano
+        // sin permiso del portapapeles: la lista queda a la vista y seleccionada, para copiarla a mano; fuera de la región viva,
+        // para que un lector de pantalla diga solo el aviso y no lea la lista entera
         if (!out.isConnected) return;
         out.textContent = t('clone.copyFail');
-        const pre = document.createElement('pre');
+        const pre = $('#hl-prs-manual') || document.createElement('pre');
+        pre.id = 'hl-prs-manual';
         pre.className = 'hl-digest';
         pre.tabIndex = 0;
+        pre.setAttribute('aria-label', t('health.prsMd'));
         pre.textContent = text;
-        out.append(pre);
+        out.after(pre);
         const range = document.createRange();
         range.selectNodeContents(pre);
         const sel = getSelection();

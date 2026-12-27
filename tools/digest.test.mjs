@@ -1091,7 +1091,7 @@ test('los PRs abiertos como lista para una reunión (ítem 336): casilla, númer
     pulls: new Map([
       [9, { number: 9, title: 'Arregla *todo* [ya]', user: { login: 'ana' }, createdAt: 3000, url: 'https://github.com/o/r/pull/9' }],
       [7, { number: 7, title: '  uno\n dos ', user: { name: 'Beto_B' }, createdAt: 1000, draft: true, url: 'javascript:alert(1)' }],
-      [8, { number: 8, title: 'sin autor', user: null, createdAt: 2000, url: 'https://x.org/p/(8)' }],
+      [8, { number: 8, title: 'sin autor <b>`x`</b> &amp;', user: null, createdAt: 2000, url: 'https://x.org/p/(8)' }],
     ]),
   };
   const state = (p) => (p.draft ? 'draft' : 'waiting');
@@ -1101,7 +1101,7 @@ test('los PRs abiertos como lista para una reunión (ítem 336): casilla, númer
   assert.equal(
     text,
     '- [ ] #7 uno dos — Beto\\_B · Borrador\n' +
-      '- [ ] [#8](https://x.org/p/%288%29) sin autor · Esperando revisión\n' +
+      '- [ ] [#8](https://x.org/p/%288%29) sin autor \\<b\\>\\`x\\`\\</b\\> &amp;amp; · Esperando revisión\n' +
       '- [ ] [#9](https://github.com/o/r/pull/9) Arregla \\*todo\\* \\[ya\\] — ana · Esperando revisión\n',
   );
   assert.deepEqual({ ...pullsList({ pulls: new Map() }, { state, label }) }, { text: '', count: 0 });

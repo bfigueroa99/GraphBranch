@@ -1,7 +1,7 @@
 /* GraphBranch — resumen de la semana, o de los últimos 14 o 30 días (ítem 294): lo que pasó, con lo ya cargado.
    Commits, autores nuevos, estrellas y forks nuevos, pull requests fusionados (y quién los fusionó) y abiertos (y quién abrió más), issues cerrados (y quién cerró más), releases, quién aportó y la rama más activa. No hace ninguna
    consulta; sale como Markdown para copiar o guardar. Lo que no llegó a cargarse no cuenta: es un
-   resumen de lo visible, no del repo entero. */
+   resumen de lo visible, no del repo entero. También da los PRs abiertos como lista con casilla para una reunión (ítem 336). */
 (function (GB) {
   'use strict';
 
@@ -827,5 +827,19 @@
     return out.join('\n') + '\n';
   }
 
-  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, lastWorkday, standup, toMarkdownStandup, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, releasedIn, toMarkdownNotes, conventional };
+  /** Los PRs abiertos de `data` como lista de Markdown con casilla (ítem 336), para pegar en el acta de una reunión o en un chat:
+      del más viejo al más nuevo, como el .csv de la salud, con su número (enlazado si la forja dio la dirección), su título, quién lo
+      abrió y en qué está. `state(p, data)` es prState de js/health.js y `label(key)`, el nombre de ese estado en el idioma de la
+      página. Sin consultas. Devuelve { text, count }. */
+  function pullsList(data, { state, label = (k) => k }) {
+    const rows = [...(data?.pulls?.values() || [])].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.number - b.number);
+    const lines = rows.map((p) => {
+      const num = p.url && /^https?:\/\//.test(p.url) ? `[#${p.number}](${mdUrl(p.url)})` : `#${p.number}`;
+      const who = p.user?.login || p.user?.name;
+      return `- [ ] ${num} ${md(p.title)}${who ? ` — ${md(who)}` : ''} · ${md(label(state(p, data)))}`;
+    });
+    return { text: lines.length ? lines.join('\n') + '\n' : '', count: rows.length };
+  }
+
+  GB.digest = { compute, toMarkdown, computeOrg, toMarkdownOrg, lastWorkday, standup, toMarkdownStandup, imageLines, imageLinesOrg, toCanvas, toCanvasOrg, releaseNotes, unreleased, pending, releasedIn, toMarkdownNotes, conventional, pullsList };
 })(window.GB);

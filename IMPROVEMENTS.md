@@ -467,7 +467,7 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     «mapa del cambio: la ficha de una rama abre el mapa…» volvió en la segunda puerta de la 516 (2026-12-25), otra vez en su
     `waitForSelector` a 15 s (sección «Escritorio (1280×800)»), y pasó al repetir su sección. Volvió en la primera puerta de la 517 (2026-12-25), igual, y la segunda pasó entera. «la demo muestra sus hitos…» volvió
     en la 518 (2026-12-26), al correr su sección sola: «lo que más pide la gente (ítem 315)» leyó `Offline mode👍`, otra vez sin el
-    espacio del CSS; pasó al repetirla. En la primera puerta de la 520 (2026-12-27) volvió «mapa del cambio…», igual, y apareció «salud del repo: listas y ritmo… comparar ramas: el grafo no marca los tramos ni el punto de separación» (`baseDibujado: false` con 32 dibujados, sección «Escritorio (1280×800)»); los dos pasaron al repetir su sección y no tocan lo del cambio.
+    espacio del CSS; pasó al repetirla. En la primera puerta de la 520 (2026-12-27) volvió «mapa del cambio…», igual, y apareció «salud del repo: listas y ritmo… comparar ramas: el grafo no marca los tramos ni el punto de separación» (`baseDibujado: false` con 32 dibujados, sección «Escritorio (1280×800)»); los dos pasaron al repetir su sección y no tocan lo del cambio. En la segunda puerta de la 520 volvió solo «mapa del cambio…», y pasó al repetir su sección.
 6. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
     la red), `ciFailures` rechaza entera y la ficha dice «no se pudo leer», aunque ya sabía qué checks están en rojo y las
     anotaciones de los demás. Que cada consulta de anotaciones que falle se salte (y la respuesta diga que faltan las de ese
@@ -721,5 +721,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 críticos ni altos; 1 MEDIO arreglado (sin portapapeles, la lista iba dentro de la región viva y un lector de pantalla la leía entera: ahora va al lado, con su nombre, y el smoke lo vigila) y 4 BAJOS: 2 arreglados (la prueba suma `<`, `` ` `` y `&amp;` en el título; el smoke exige el enlace del #8) y 2 que quedan dichos (el estado usa el nombre del grupo de la salud, en plural, y un `@persona` o una URL de un título ajeno sigue activo si la lista se pega en GitHub: en Seguridad del README) · verificación=—
 - Reclamo: loop/520, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1429 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «mapa del cambio: la ficha de una rama abre el mapa con sus secciones…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 521, expansión: ítem 335 (Si los releases se pueden cambiar después de publicados, Datos)

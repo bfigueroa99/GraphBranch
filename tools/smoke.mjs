@@ -4320,6 +4320,7 @@ if (seccion('Varios repos a la vez'))
     'con 20 repos a la vez, la constelación tiene una galaxia por repo',
     async () => {
       const ten = Array.from({ length: 20 }, (_, i) => `repo=o/r${i}`).join('&'); // no existen: dan 404, da igual
+      await full.evaluate(() => ['repos', 'repo'].forEach((k) => localStorage.removeItem('graphbranch:' + k))); // solo los 20 del enlace, sin los de los pasos de arriba
       await full.goto(`${base}/index.html?lang=es&${ten}`);
       await full.waitForSelector('#repo-tabs:not([hidden])', { timeout: T(10000) });
       const n = await full.locator('#repo-tabs .rt').count();

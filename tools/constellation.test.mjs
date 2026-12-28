@@ -37,9 +37,9 @@ test('10 repos: en el orden dado, dentro del cuadro y sin tocarse', () => {
       assert.ok(Math.hypot(spots[i].x - spots[j].x, spots[i].y - spots[j].y) >= spots[i].r + spots[j].r, `${i} toca a ${j}`);
 });
 
-test('20 repos (el tope): todos caben en el cuadro y sin tocarse', () => {
-  const spots = place(repos(20));
-  assert.equal(spots.length, 20);
+for (const n of [20, 100, 200]) test(`${n} repos: todos caben en el cuadro y sin tocarse (100 es el tope, y puede haber otros tantos sin pestaña)`, () => {
+  const spots = place(repos(n));
+  assert.equal(spots.length, n);
   for (const s of spots) assert.ok(s.r > 0 && s.x - s.r >= 0 && s.x + s.r <= 100 && s.y - s.r >= 0 && s.y + s.r <= 100, JSON.stringify(s));
   for (let i = 0; i < spots.length; i++)
     for (let j = i + 1; j < spots.length; j++)

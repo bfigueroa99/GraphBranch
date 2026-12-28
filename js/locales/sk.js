@@ -1212,7 +1212,7 @@ GB.i18n.define('sk', {
   'all.view3dKey': 'Všetky repozitáre spolu v jednej 3D scéne (3)',
   'all.view2d': 'Každý repozitár na svojej karte',
   'all.spaceAria': 'Všetky repozitáre v 3D ({n}): každý je strom, čím väčší, tým vyšší',
-  'all.spaceHint': 'Každý strom je repozitár: jeho výška je jeho veľkosť, koruna sa rozrastá s jeho vetvami a kmeň je predvolená vetva, najnovšie navrchu. Ťahaním les otočíte, koliesko priblíži; názov otvorí repozitár v jeho karte.',
+  'all.spaceHint': 'Každý strom je repozitár: jeho výška je jeho veľkosť, koruna sa rozrastá s jeho vetvami a kmeň je predvolená vetva, najnovšie navrchu. Ťahaním les otočíte, kolieskom sa priblížite a objavia sa názvy; každý otvorí svoj repozitár v jeho karte.',
   'all.walk': 'Prechádzka lesom',
   'all.walkHint': 'Kráčate medzi stromami: W A S D alebo šípky na pohyb, Shift na beh. Ak sa chcete rozhliadnuť, kliknite do lesa a pohybujte myšou bez držania tlačidla. Na dotykovej obrazovke ťahajte v ľavej polovici na chôdzu a v pravej na rozhliadanie. Esc uvoľní myš a ďalší Esc vás vráti hore.',
   'all.open': 'otvoriť v jeho karte',

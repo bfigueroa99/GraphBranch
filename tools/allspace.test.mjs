@@ -15,7 +15,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(join(root, 'js', 'allspace.js'), 'utf8'), ctx, { filename: 'allspace.js' });
-const { viewParam, measure, sizeParts, place, placeGroups, lane, tree, relief, skeleton, collide, look, MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER } = ctx.window.GB.allspace;
+const { viewParam, measure, near, sizeParts, place, placeGroups, lane, tree, relief, skeleton, collide, look, MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER } = ctx.window.GB.allspace;
 const q = (s) => new URLSearchParams(s);
 const plain = (x) => JSON.parse(JSON.stringify(x)); // los arreglos del contexto de la prueba son de otro reino
 
@@ -62,6 +62,16 @@ test('measure: cada diez veces más grande, el árbol es 1,7 veces más alto, ta
     assert.ok(ratio > 1.55 && ratio < 1.75, `de ${kb} KB a ${kb * 10} KB: ${ratio.toFixed(2)} veces más alto`);
   }
   assert.ok(measure({ sizeKB: 2_100_000 }).height > 1.6 * measure({ sizeKB: 210_000 }).height, 'la secuoya se impone sobre el sauce');
+});
+
+test('near: el nombre de un árbol sale solo de cerca, el de uno alto desde más lejos, y no parpadea en el borde', () => {
+  assert.equal(near(60, 10), true);
+  assert.equal(near(200, 10), false);
+  assert.ok(near(140, 79) && !near(140, 10), 'la secuoya se nombra desde donde un brote todavía no');
+  let edge = 0;
+  while (near(edge, 10)) edge += 0.5;
+  assert.equal(near(edge, 10, true), true, 'el que ya se veía aguanta un poco más');
+  assert.equal(near(edge * 1.2, 10, true), false);
 });
 
 test('sizeParts: el tamaño en disco con la unidad que lo deja corto', () => {

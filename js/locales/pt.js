@@ -1202,7 +1202,7 @@ GB.i18n.define('pt', {
   'all.view3dKey': 'Todos os repositórios juntos em uma cena 3D (3)',
   'all.view2d': 'Cada repositório no seu cartão',
   'all.spaceAria': 'Todos os repositórios em 3D ({n}): cada um é uma árvore, mais alta quanto maior ele for',
-  'all.spaceHint': 'Cada árvore é um repositório: a altura é o tamanho, a copa se abre com os branches e o tronco é o branch padrão, com o mais novo no topo. Arraste para girar a floresta, a roda aproxima; o nome abre o repositório na sua aba.',
+  'all.spaceHint': 'Cada árvore é um repositório: a altura é o tamanho, a copa se abre com os branches e o tronco é o branch padrão, com o mais novo no topo. Arraste para girar a floresta, aproxime com a roda para ver os nomes; cada um abre o seu repositório na sua aba.',
   'all.walk': 'Caminhar pela floresta',
   'all.walkHint': 'Você caminha entre as árvores: W A S D ou as setas para se mover e Shift para correr. Para olhar em volta, clique na floresta e mova o mouse, sem segurar nenhum botão. Em uma tela sensível ao toque, arraste na metade esquerda para caminhar e na direita para olhar. Esc solta o mouse e outro Esc leva você de volta para cima.',
   'all.open': 'abrir na aba dele',

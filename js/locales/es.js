@@ -1201,7 +1201,7 @@ GB.i18n.define('es', {
   'all.view3dKey': 'Todos los repositorios juntos en una escena 3D (3)',
   'all.view2d': 'Cada repositorio en su tarjeta',
   'all.spaceAria': 'Todos los repositorios en 3D ({n}): cada uno es un árbol, más alto cuanto más grande es',
-  'all.spaceHint': 'Cada árbol es un repositorio: su alto es su tamaño, la copa se abre con sus ramas y el tronco es la rama por defecto, con lo más nuevo arriba. Arrastra para girar el bosque y acerca con la rueda; el nombre abre el repositorio en su pestaña.',
+  'all.spaceHint': 'Cada árbol es un repositorio: su alto es su tamaño, la copa se abre con sus ramas y el tronco es la rama por defecto, con lo más nuevo arriba. Arrastra para girar el bosque y acércate con la rueda para que salgan los nombres; cada uno abre su repositorio en su pestaña.',
   'all.walk': 'Caminar por el bosque',
   'all.walkHint': 'Caminas entre los árboles: W A S D o las flechas para moverte y Mayús para correr. Para mirar alrededor, haz clic en el bosque y mueve el mouse, sin apretar nada. En una pantalla táctil, arrastra en la mitad izquierda para caminar y en la derecha para mirar. Esc suelta el mouse y otro Esc te devuelve arriba.',
   'all.open': 'abrir en su pestaña',

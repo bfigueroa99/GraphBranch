@@ -6414,6 +6414,19 @@ if (seccion('Proyectos'))
     await page.waitForFunction(() => document.querySelectorAll('#all-space .as-sign').length === 2, null, { timeout: T(20000) });
     const signs = await page.$$eval('#all-space .as-sign', (els) => els.map((e) => `${e.textContent}:${e.getAttribute('aria-label')}`).join(' '));
     if (signs !== 'Tienda:Proyecto: Tienda Apuntes:Proyecto: Apuntes') throw new Error(`los letreros dicen ${signs}`);
+    // los nombres de los repos, solo de cerca: al alejarse con la rueda quedan los letreros, y al acercarse vuelven
+    const wheel = (dy) => page.locator('#all-space .as-canvas').evaluate((c, dy) => c.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true })), dy);
+    const names = async (dy, near) => {
+      for (let i = 0; i < 40; i++) {
+        const n = await page.evaluate(() => [document.querySelectorAll('#all-space .as-label[data-key]:not(.is-off)').length, document.querySelectorAll('#all-space .as-sign:not(.is-off)').length]);
+        if (near ? n[0] > 0 : !n[0] && n[1] === 2) return;
+        await wheel(dy);
+        await page.waitForTimeout(150);
+      }
+      throw new Error(near ? 'de cerca no sale ningún nombre' : 'de lejos siguen los nombres de los repos o faltan los letreros');
+    };
+    await names(120, false);
+    await names(-120, true);
     await page.locator('#all-space .as-sign', { hasText: 'Tienda' }).dispatchEvent('click');
     await page.waitForFunction(() => document.querySelectorAll('#all-space .as-label[data-key]').length === 2 && !document.querySelector('#all-space .as-sign'), null, { timeout: T(20000) });
     await page.click('#all-2d');

@@ -68,6 +68,9 @@
   };
   const r1 = (x) => Math.round(x * 1000) / 1000;
   const byDepth = (a, b) => !!a.r.of - !!b.r.of || a.z - b.z; // los letreros de los proyectos, al final
+  const NEAR = 75; // a cuántos metros se lee el nombre de un árbol sin alto…
+  const NEAR_TALL = 1.2; // …y cuántos más por cada metro de alto: uno grande se mira desde más lejos
+  const NEAR_KEEP = 1.1; // un nombre que ya se ve aguanta un poco más lejos, para que no parpadee en el borde
   const STEM = 14; // el largo del tallo de un rótulo, en píxeles, cuando no tiene que esquivar a otro
 
   /** `?all=3d`: la vista conjunta abre en 3D; `?all=2d` (o cards, tarjetas), con las tarjetas. null si no lo dice. */
@@ -91,6 +94,12 @@
     const crown = clamp(CROWN_MIN + 2.1 * Math.sqrt(branches - 1), CROWN_MIN, CROWN_MAX);
     const trunk = clamp(0.25 + height * 0.024 + 0.1 * Math.log10(1 + commits), 0.35, 2.8);
     return { height: r1(height), crown: r1(crown), trunk: r1(trunk), by: kb != null ? 'size' : 'commits' };
+  }
+
+  /** ¿Está la cámara lo bastante cerca de un árbol (a `d` de su mitad, con `height` de alto) para que salga su nombre?
+      `was`: si ya se veía. */
+  function near(d, height, was = false) {
+    return d <= (NEAR + NEAR_TALL * height) * (was ? NEAR_KEEP : 1);
   }
 
   /** El tamaño en disco para el rótulo: [valor, unidad] con la unidad de Intl ('kilobyte', 'megabyte', 'gigabyte'),
@@ -1278,15 +1287,24 @@
       this.kick();
     }
 
-    /** Una novedad en un repo: una onda sale del pie de su árbol y su rótulo se enciende un momento. */
-    celebrate(key) {
-      const r = this.repos.get(key);
-      if (!r) return;
+    /** Enciende el rótulo de un repo un momento (de lejos, también lo muestra). */
+    light(r) {
       r.el.classList.remove('as-news');
       void r.el.offsetWidth;
       r.el.classList.add('as-news');
       clearTimeout(r.newsTimer);
-      r.newsTimer = setTimeout(() => r.el.classList.remove('as-news'), NEWS);
+      r.newsTimer = setTimeout(() => {
+        r.el.classList.remove('as-news');
+        this.kick();
+      }, NEWS);
+      this.kick();
+    }
+
+    /** Una novedad en un repo: una onda sale del pie de su árbol y su rótulo se enciende un momento. */
+    celebrate(key) {
+      const r = this.repos.get(key);
+      if (!r) return;
+      this.light(r);
       if (!this.gl || !r.pos || reduceMotion()) return;
       const mesh = new THREE.Mesh(this.ringGeo, this.rippleMat.clone());
       mesh.rotation.x = -Math.PI / 2;
@@ -1302,11 +1320,7 @@
       const r = this.repos.get(key);
       if (!r) return;
       this.focus(key);
-      r.el.classList.remove('as-news');
-      void r.el.offsetWidth;
-      r.el.classList.add('as-news');
-      clearTimeout(r.newsTimer);
-      r.newsTimer = setTimeout(() => r.el.classList.remove('as-news'), NEWS);
+      this.light(r);
     }
 
     /** La cámara va hacia el árbol de un repo (sin cambiar cuánto se ve). */
@@ -2099,8 +2113,18 @@
       this.walkTip.textContent = t('all.walkHint');
     }
 
-    /** Cada rótulo sobre su árbol, con un tallo que baja a su copa (o escondido si su árbol quedó fuera de cuadro o
-        detrás de la cámara). Si dos se pisan, el del árbol más lejano sube y su tallo se alarga; ninguno se sale del
+    /** ¿Se muestra este rótulo? El nombre de un repo, solo de cerca; de lejos quedan los letreros de los proyectos.
+        También salen el que tiene el foco del teclado y, un momento, el de un repo con una novedad. */
+    named(r) {
+      if (r.of) return true;
+      const c = this.camera.position;
+      const h = r.t?.top ?? r.m.height;
+      r.near = near(Math.hypot(c.x - r.pos[0], c.y - h / 2, c.z - r.pos[1]), h, r.near);
+      return r.near || r.el === document.activeElement || r.el.classList.contains('as-news');
+    }
+
+    /** Cada rótulo sobre su árbol, con un tallo que baja a su copa (o escondido si su árbol está lejos, quedó fuera de
+        cuadro o detrás de la cámara). Si dos se pisan, el del árbol más lejano sube y su tallo se alarga; ninguno se sale del
         cuadro por los lados ni por arriba. Sin 3D, en una lista. */
     placeLabels() {
       if (!this.gl) return;
@@ -2114,7 +2138,7 @@
         const r = i < this.order.length ? this.repos.get(this.order[i]) : signs.next().value;
         if (!r?.pos) continue;
         this.tmp.set(r.pos[0], (r.t?.top ?? r.m.height) + 1.5, r.pos[1]).project(this.camera);
-        const off = this.tmp.z > 1 || this.tmp.x < -1.02 || this.tmp.x > 1.02 || this.tmp.y < -1.02 || this.tmp.y > 1.02;
+        const off = this.tmp.z > 1 || this.tmp.x < -1.02 || this.tmp.x > 1.02 || this.tmp.y < -1.02 || this.tmp.y > 1.02 || !this.named(r);
         r.el.classList.toggle('is-off', off);
         if (off) continue;
         const it = r.lp || (r.lp = { r, ax: 0, ay: 0, x: 0, y: 0, z: 0, w: 0, h: 0, cx: 0, half: 0, by: 0 });
@@ -2193,5 +2217,5 @@
     }
   }
 
-  GB.allspace = { viewParam, measure, sizeParts, place, placeGroups, lane, tree, relief, skeleton, collide, look, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER, EYE };
+  GB.allspace = { viewParam, measure, near, sizeParts, place, placeGroups, lane, tree, relief, skeleton, collide, look, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER, EYE };
 })(window.GB);

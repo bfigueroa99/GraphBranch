@@ -1201,7 +1201,7 @@ GB.i18n.define('sw', {
   'all.view3dKey': 'Hazina zote pamoja katika onyesho moja la 3D (3)',
   'all.view2d': 'Kila hazina katika kadi yake',
   'all.spaceAria': 'Hazina zote katika 3D ({n}): kila moja ni mti, mrefu zaidi kadiri ilivyo kubwa',
-  'all.spaceHint': 'Kila mti ni hazina: urefu wake ni ukubwa wake, taji hupanuka kwa matawi yake na shina ni tawi chaguo-msingi, jipya zaidi juu. Buruta kuzungusha msitu, gurudumu hukuza; jina hufungua hazina kwenye kichupo chake.',
+  'all.spaceHint': 'Kila mti ni hazina: urefu wake ni ukubwa wake, taji hupanuka kwa matawi yake na shina ni tawi chaguo-msingi, jipya zaidi juu. Buruta kuzungusha msitu, sogea karibu kwa gurudumu ili majina yaonekane; kila jina hufungua hazina yake kwenye kichupo chake.',
   'all.walk': 'Tembea msituni',
   'all.walkHint': 'Unatembea kati ya miti: W A S D au vitufe vya mishale kusogea, Shift kukimbia. Ili kutazama pande zote, bofya msitu na usogeze kipanya bila kushikilia kitufe. Kwenye skrini ya mguso, buruta upande wa kushoto kutembea na wa kulia kutazama. Esc inaachilia kipanya, na Esc tena inakurudisha juu.',
   'all.open': 'fungua kwenye kichupo chake',

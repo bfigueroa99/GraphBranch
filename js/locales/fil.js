@@ -1202,7 +1202,7 @@ GB.i18n.define('fil', {
   'all.view3dKey': 'Lahat ng repository nang magkakasama sa iisang 3D na eksena (3)',
   'all.view2d': 'Bawat repository sa sarili nitong card',
   'all.spaceAria': 'Lahat ng repository sa 3D ({n}): bawat isa ay isang puno, mas mataas kapag mas malaki',
-  'all.spaceHint': 'Bawat puno ay isang repository: ang taas nito ay ang laki nito, lumalapad ang korona sa mga branch nito at ang katawan ng puno ay ang default branch, nasa itaas ang pinakabago. I-drag para paikutin ang gubat, nag-zoom ang wheel; binubuksan ng pangalan ang repository sa tab nito.',
+  'all.spaceHint': 'Bawat puno ay isang repository: ang taas nito ay ang laki nito, lumalapad ang korona sa mga branch nito at ang katawan ng puno ay ang default branch, nasa itaas ang pinakabago. I-drag para paikutin ang gubat, lumapit gamit ang wheel para lumabas ang mga pangalan; binubuksan ng bawat isa ang repository nito sa tab nito.',
   'all.walk': 'Maglakad sa gubat',
   'all.walkHint': 'Naglalakad ka sa gitna ng mga puno: W A S D o ang mga arrow key para gumalaw, Shift para tumakbo. Para tumingin sa paligid, i-click ang gubat at igalaw ang mouse nang hindi pinipindot ang anumang button. Sa touch screen, mag-drag sa kaliwang kalahati para maglakad at sa kanan para tumingin. Pinakakawalan ng Esc ang mouse, at ibabalik ka ng isa pang Esc sa itaas.',
   'all.open': 'buksan sa tab nito',

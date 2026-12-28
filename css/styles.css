@@ -8519,7 +8519,7 @@ a.ap-row {
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
-  transition: border-color 0.4s, box-shadow 0.4s;
+  transition: border-color 0.4s, box-shadow 0.4s, opacity 0.2s;
 }
 .as-label:hover {
   border-color: var(--ink-3);
@@ -8535,7 +8535,7 @@ a.ap-row {
   background: color-mix(in srgb, var(--ink-3) 75%, transparent);
   pointer-events: none;
 }
-/* fuera de cuadro (o detrás de la cámara) no se ve, pero sigue en el orden de Tab: al enfocarlo la cámara va a su torre */
+/* lejos, fuera de cuadro o detrás de la cámara no se ve, pero sigue en el orden de Tab: al enfocarlo la cámara va a su torre */
 .as-label.is-off {
   opacity: 0;
   pointer-events: none;

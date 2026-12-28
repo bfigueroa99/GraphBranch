@@ -1202,7 +1202,7 @@ GB.i18n.define('nl', {
   'all.view3dKey': 'Alle repository’s samen in één 3D-scène (3)',
   'all.view2d': 'Elke repository in zijn kaart',
   'all.spaceAria': 'Alle repository’s in 3D ({n}): elk is een boom, hoger naarmate het groter is',
-  'all.spaceHint': 'Elke boom is een repository: de hoogte is de grootte, de kruin wordt breder met de branches en de stam is de standaardbranch, het nieuwste bovenaan. Sleep om het bos te draaien, het wieltje zoomt; de naam opent de repository in zijn tabblad.',
+  'all.spaceHint': 'Elke boom is een repository: de hoogte is de grootte, de kruin wordt breder met de branches en de stam is de standaardbranch, het nieuwste bovenaan. Sleep om het bos te draaien, zoom in met het wieltje om de namen te zien; elke naam opent zijn repository in zijn tabblad.',
   'all.walk': 'Door het bos wandelen',
   'all.walkHint': 'Je loopt tussen de bomen: W A S D of de pijltjestoetsen om te bewegen, Shift om te rennen. Klik in het bos en beweeg de muis om rond te kijken, zonder een knop ingedrukt te houden. Op een touchscreen sleep je in de linkerhelft om te lopen en in de rechter om te kijken. Esc laat de muis los en nog een Esc brengt je weer naar boven.',
   'all.open': 'openen in eigen tabblad',

@@ -1201,7 +1201,7 @@ GB.i18n.define('nb', {
   'all.view3dKey': 'Alle repoer samlet i én 3D-scene (3)',
   'all.view2d': 'Hvert repo i sitt kort',
   'all.spaceAria': 'Alle repoer i 3D ({n}): hvert er et tre, høyere jo større det er',
-  'all.spaceHint': 'Hvert tre er et repo: høyden er størrelsen, kronen brer seg ut med grenene, og stammen er standardgrenen med det nyeste øverst. Dra for å snu skogen, hjulet zoomer; navnet åpner repoet i fanen sin.',
+  'all.spaceHint': 'Hvert tre er et repo: høyden er størrelsen, kronen brer seg ut med grenene, og stammen er standardgrenen med det nyeste øverst. Dra for å snu skogen og zoom inn med hjulet for å se navnene; hvert navn åpner repoet sitt i fanen sin.',
   'all.walk': 'Gå gjennom skogen',
   'all.walkHint': 'Du går mellom trærne: W A S D eller piltastene for å bevege deg, Shift for å løpe. Klikk i skogen og beveg musen for å se deg rundt, uten å holde inne en knapp. På en berøringsskjerm drar du i venstre halvdel for å gå og i høyre for å se. Esc slipper musen, og Esc igjen tar deg opp.',
   'all.open': 'åpne i fanen sin',

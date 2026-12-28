@@ -1201,7 +1201,7 @@ GB.i18n.define('tr', {
   'all.view3dKey': 'Tüm depolar tek bir 3B sahnede bir arada (3)',
   'all.view2d': 'Her depo kendi kartında',
   'all.spaceAria': '3B’de tüm depolar ({n}): her biri bir ağaç, büyüdükçe yükselir',
-  'all.spaceHint': 'Her ağaç bir depodur: yüksekliği boyutudur, taç dallarıyla genişler, gövde ise varsayılan daldır ve en yenisi en üsttedir. Ormanı döndürmek için sürükleyin, tekerlek yakınlaştırır; ad, depoyu kendi sekmesinde açar.',
+  'all.spaceHint': 'Her ağaç bir depodur: yüksekliği boyutudur, taç dallarıyla genişler, gövde ise varsayılan daldır ve en yenisi en üsttedir. Ormanı döndürmek için sürükleyin, adları görmek için tekerlekle yakınlaşın; her ad, deposunu kendi sekmesinde açar.',
   'all.walk': 'Ormanda yürü',
   'all.walkHint': 'Ağaçların arasında yürüyorsunuz: hareket etmek için W A S D veya ok tuşları, koşmak için Shift. Etrafa bakmak için ormana tıklayın ve bir düğmeyi basılı tutmadan fareyi hareket ettirin. Dokunmatik ekranda yürümek için sol yarıda, bakmak için sağ yarıda sürükleyin. Esc fareyi serbest bırakır, bir Esc daha sizi yukarı geri götürür.',
   'all.open': 'kendi sekmesinde aç',

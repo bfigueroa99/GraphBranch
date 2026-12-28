@@ -1201,7 +1201,7 @@ GB.i18n.define('da', {
   'all.view3dKey': 'Alle repositories samlet i én 3D-scene (3)',
   'all.view2d': 'Hvert repository på sit kort',
   'all.spaceAria': 'Alle repositories i 3D ({n}): hvert er et træ, højere jo større det er',
-  'all.spaceHint': 'Hvert træ er et repository: højden er størrelsen, kronen breder sig med grenene, og stammen er standardgrenen med det nyeste øverst. Træk for at dreje skoven, hjulet zoomer; navnet åbner repositoriet i dets fane.',
+  'all.spaceHint': 'Hvert træ er et repository: højden er størrelsen, kronen breder sig med grenene, og stammen er standardgrenen med det nyeste øverst. Træk for at dreje skoven og zoom ind med hjulet for at se navnene; hvert navn åbner sit repository i dets fane.',
   'all.walk': 'Gå gennem skoven',
   'all.walkHint': 'Du går mellem træerne: W A S D eller piletasterne for at bevæge dig, Skift for at løbe. Klik i skoven og bevæg musen for at se dig omkring, uden at holde en knap nede. På en touchskærm trækker du i venstre halvdel for at gå og i højre for at se. Esc frigiver musen, og Esc igen bringer dig op.',
   'all.open': 'åbn i dets faneblad',

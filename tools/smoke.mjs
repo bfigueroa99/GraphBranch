@@ -4317,17 +4317,14 @@ if (seccion('Varios repos a la vez'))
   });
   await step(
     full,
-    'se siguen hasta 20 repos a la vez',
+    'con 20 repos a la vez, la constelación tiene una galaxia por repo',
     async () => {
       const ten = Array.from({ length: 20 }, (_, i) => `repo=o/r${i}`).join('&'); // no existen: dan 404, da igual
+      await full.evaluate(() => ['repos', 'repo'].forEach((k) => localStorage.removeItem('graphbranch:' + k))); // solo los 20 del enlace, sin los de los pasos de arriba
       await full.goto(`${base}/index.html?lang=es&${ten}`);
       await full.waitForSelector('#repo-tabs:not([hidden])', { timeout: T(10000) });
-      await full.fill('#repo-input', 'o/a');
-      await full.press('#repo-input', 'Enter');
-      const why = await full.$eval('#repo-input', (i) => i.validationMessage);
       const n = await full.locator('#repo-tabs .rt').count();
       if (n !== 20) throw new Error(`hay ${n} pestañas`);
-      if (!why) throw new Error('no dice por qué no se suma el repo 21');
       // la constelación: una galaxia por repo seguido, con nombre, sin tocarse, y Intro lleva a su pestaña
       await clickMas(full, '#constellation-btn');
       await full.waitForSelector('#constellation[open]', { timeout: T(3000) });
@@ -4525,11 +4522,11 @@ if (seccion('Varios repos a la vez'))
       const filteredSaid = await full.$eval('#constellation-status', (e) => e.textContent.trim());
       if (!filteredSaid.includes('R1') || /undefined|constellation\./.test(filteredSaid)) throw new Error('el filtro no se anuncia: ' + filteredSaid);
       await full.click('#constellation-close');
-      // ?recent=30: los commits del mock son de hace una hora o de ahora, así que siguen (mientras cargan, hasta los 20; con tantas pestañas escalonadas las que ya dieron 404 salen antes de que arranque la última, así que basta con que quede alguna); con ?recent=0.000001 (unos 86 ms) ya no queda ninguno
-      for (const [days, want] of [['30', 20], ['0.000001', 0]]) {
+      // ?recent=30: los commits del mock son de hace una hora o de ahora, así que siguen (mientras cargan, hasta los 21; con tantas pestañas escalonadas las que ya dieron 404 salen antes de que arranque la última, así que basta con que quede alguna); con ?recent=0.000001 (unos 86 ms) ya no queda ninguno
+      for (const [days, want] of [['30', 21], ['0.000001', 0]]) {
         await full.goto(`${base}/index.html?lang=es&recent=${days}&repo=o/a`);
         await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
-        await full.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt-main').length === 20, null, { timeout: T(10000) });
+        await full.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt-main').length === 21, null, { timeout: T(10000) });
         // las pestañas que aún cargan no tienen commits y no se descartan: se reabre la constelación hasta que todas hayan cargado
         let n = -1;
         let said = '';
@@ -4543,14 +4540,35 @@ if (seccion('Varios repos a la vez'))
           if (!ok()) await full.click('#constellation-close');
         }
         if (!ok()) throw new Error(`?recent=${days}: ${n} galaxias, se esperaban ${want ? 'alguna' : 'ninguna'}`);
-        if (want < 20 && (!said || /undefined|constellation\./.test(said))) throw new Error('?recent no se anuncia: ' + said);
+        if (!want && (!said || /undefined|constellation\./.test(said))) throw new Error('?recent no se anuncia: ' + said);
         await full.click('#constellation-close');
       }
-      // un enlace a otro repo, con los 20 ya seguidos: entra el del enlace y sale el último guardado
+      // un enlace a otro repo, con 20 ya seguidos: entra el del enlace y no sale ninguno
       await full.goto(`${base}/index.html?lang=es&repo=o/a`);
       await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
       const names = await full.locator('#repo-tabs .rt-name').allTextContents();
-      if (names.length !== 20 || names.at(-1) !== 'o/a' || names.includes('o/r19')) throw new Error(`pestañas tras el enlace: ${names.join(' ')}`);
+      if (names.length !== 21 || names.at(-1) !== 'o/a' || !names.includes('o/r19')) throw new Error(`pestañas tras el enlace: ${names.join(' ')}`);
+    },
+    { allow: /status of 404/ },
+  );
+  await step(
+    full,
+    'se siguen hasta 100 repos a la vez: el 101 dice por qué no entra, y con un enlace entra y sale el último guardado',
+    async () => {
+      const cien = JSON.stringify(Array.from({ length: 100 }, (_, i) => `o/r${i}`)); // no existen: dan 404, da igual
+      await full.evaluate((v) => localStorage.setItem('graphbranch:repos', v), cien);
+      await full.goto(`${base}/index.html?lang=es`);
+      await full.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 100, null, { timeout: T(10000) });
+      await full.fill('#repo-input', 'o/a');
+      await full.press('#repo-input', 'Enter');
+      const why = await full.$eval('#repo-input', (i) => i.validationMessage);
+      const n = await full.locator('#repo-tabs .rt').count();
+      if (n !== 100) throw new Error(`hay ${n} pestañas`);
+      if (!why) throw new Error('no dice por qué no se suma el repo 101');
+      await full.goto(`${base}/index.html?lang=es&repo=o/a`);
+      await full.waitForFunction(() => document.querySelector('#repo-link')?.textContent === 'o/a', null, { timeout: T(10000) });
+      const names = await full.locator('#repo-tabs .rt-name').allTextContents();
+      if (names.length !== 100 || names.at(-1) !== 'o/a' || names.includes('o/r99')) throw new Error(`pestañas tras el enlace: ${names.join(' ')}`);
     },
     { allow: /status of 404/ },
   );
@@ -4926,6 +4944,30 @@ if (seccion('Mis repos'))
     if ((await repoTabs(page2)).length !== 6) throw new Error(`pestañas al recargar: ${await names(page2)}`);
   }, { allow: /40[14]/ });
   await page2.context().close();
+
+  for (let i = 1; i <= 25; i++) gh.repo(`acme/servicio-${String(i).padStart(2, '0')}`);
+  const page3 = await mineOpen('ghp_misrepos0123');
+  await step(page3, 'lo importado con el tope anterior de 20, que quedó cortado, se completa solo al abrir, sin cambiar el repo a la vista, y una sola vez', async () => {
+    await page3.addInitScript(() => {
+      if (localStorage.getItem('graphbranch:repos')) return;
+      const repos = Array.from({ length: 20 }, (_, i) => `acme/servicio-${String(i + 6).padStart(2, '0')}`);
+      localStorage.setItem('graphbranch:repos', JSON.stringify(repos));
+      localStorage.setItem('graphbranch:repo', JSON.stringify('acme/servicio-10'));
+      localStorage.setItem('graphbranch:owners', JSON.stringify({ acme: repos.map((r) => r.slice(5)) }));
+      localStorage.setItem('graphbranch:mine', JSON.stringify({ owners: ['ana', 'acme', 'nueva', 'quieta'] }));
+    });
+    await page3.goto(`${base}/index.html?lang=es`);
+    await page3.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 32, null, { timeout: T(15000) });
+    const now = (await names(page3)).split(' ');
+    if (!now.includes('acme/servicio-10*')) throw new Error(`cambió el repo a la vista: ${now.find((n) => n.endsWith('*'))}`);
+    for (const n of ['acme/servicio-01', 'ana/notas', 'ana/privado', 'quieta/unico']) if (!now.includes(n)) throw new Error(`falta ${n}: ${now.join(' ')}`);
+    await page3.locator('.rt', { hasText: 'acme/servicio-01' }).locator('.rt-close').click();
+    await page3.reload();
+    await page3.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length >= 31, null, { timeout: T(15000) });
+    await page3.waitForTimeout(3500);
+    if ((await repoTabs(page3)).length !== 31) throw new Error(`al recargar se importó otra vez: ${await names(page3)}`);
+  }, { allow: /40[14]/ });
+  await page3.context().close();
 }
 
 /* Una tarea de GitHub Classroom (ítem 216): un repo por estudiante en la organización del curso, con el prefijo de la
@@ -5188,9 +5230,9 @@ if (seccion('Pestañas que no caben en su fila'))
     await page.unroute('https://api.github.com/**');
     await page.route('https://api.github.com/**', gh.handle);
     const w = opts.viewport.width;
-    await step(page, `[${lang}, ${w} px] con 20 pestañas la fila se desliza y la página no se ensancha ni queda corrida`, async () => {
+    await step(page, `[${lang}, ${w} px] con 24 pestañas la fila se desliza y la página no se ensancha ni queda corrida`, async () => {
       await page.goto(`${base}/index.html?lang=${lang}&repo=org:acme`);
-      await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 20 && document.querySelector('#repo-tabs .rt.on')?.dataset.state === 'live', null, { timeout: T(15000) });
+      await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 24 && document.querySelector('#repo-tabs .rt.on')?.dataset.state === 'live', null, { timeout: T(15000) });
       const m = await medir(page);
       if (m.fila < 200) throw new Error(`la fila no llega a deslizarse (${m.fila} px de más): la prueba no prueba nada`);
       if (m.ancho > 1 || m.corrida !== 0 || !m.marca) throw new Error(`la página es ${m.ancho} px más ancha que la pantalla, corrida ${m.corrida} px, la marca ${m.marca ? 'a la vista' : 'fuera de la vista'}`);
@@ -5199,9 +5241,9 @@ if (seccion('Pestañas que no caben en su fila'))
       await page.context().close();
       continue; // en el celular «Todos» apila las tarjetas y la página crece hacia abajo a propósito
     }
-    await step(page, `[${lang}, ${w} px] «Todos» con 20 tarjetas: se desliza la cuadrícula y la página no crece hacia abajo`, async () => {
+    await step(page, `[${lang}, ${w} px] «Todos» con 24 tarjetas: se desliza la cuadrícula y la página no crece hacia abajo`, async () => {
       await page.click('#all-tab');
-      await page.waitForFunction(() => document.querySelectorAll('#all-grid .rc-card').length === 20, null, { timeout: T(10000) });
+      await page.waitForFunction(() => document.querySelectorAll('#all-grid .rc-card').length === 24, null, { timeout: T(10000) });
       const m = await medir(page);
       const grid = await page.$eval('#all-grid', (g) => g.scrollHeight - g.clientHeight);
       if (grid < 200) throw new Error(`la cuadrícula no llega a deslizarse (${grid} px de más): la prueba no prueba nada`);

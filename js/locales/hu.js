@@ -1201,7 +1201,7 @@ GB.i18n.define('hu', {
   'all.view3dKey': 'Az összes repozitórium együtt, egyetlen 3D jelenetben (3)',
   'all.view2d': 'Minden repozitórium a saját kártyáján',
   'all.spaceAria': 'Az összes repozitórium 3D-ben ({n}): mindegyik egy fa, minél nagyobb, annál magasabb',
-  'all.spaceHint': 'Minden fa egy repozitórium: a magassága a mérete, a lombkorona az ágaival terebélyesedik, a törzs pedig az alapértelmezett ág, a legújabb legfelül. Húzással forgathatod az erdőt, a görgő nagyít; a név a saját lapján nyitja meg a repozitóriumot.',
+  'all.spaceHint': 'Minden fa egy repozitórium: a magassága a mérete, a lombkorona az ágaival terebélyesedik, a törzs pedig az alapértelmezett ág, a legújabb legfelül. Húzással forgathatod az erdőt, a görgővel közelítve megjelennek a nevek; mindegyik a saját lapján nyitja meg a repozitóriumát.',
   'all.walk': 'Séta az erdőben',
   'all.walkHint': 'A fák között sétálsz: W A S D vagy a nyílbillentyűk a mozgáshoz, Shift a futáshoz. Körülnézni úgy tudsz, hogy az erdőbe kattintasz és mozgatod az egeret, gombnyomás nélkül. Érintőképernyőn a bal felén húzva sétálsz, a jobb felén húzva nézel. Az Esc elengedi az egeret, egy újabb Esc pedig visszavisz fentre.',
   'all.open': 'megnyitás a saját lapján',

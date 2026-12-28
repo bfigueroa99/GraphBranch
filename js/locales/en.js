@@ -1207,7 +1207,7 @@ GB.i18n.define('en', {
   'all.view3dKey': 'Every repository together in one 3D scene (3)',
   'all.view2d': 'Each repository in its card',
   'all.spaceAria': 'All repositories in 3D ({n}): each one is a tree, taller the bigger it is',
-  'all.spaceHint': 'Each tree is a repository: its height is its size, the crown spreads with its branches and the trunk is the default branch, newest on top. Drag to turn the forest, the wheel zooms; the name opens the repository in its tab.',
+  'all.spaceHint': 'Each tree is a repository: its height is its size, the crown spreads with its branches and the trunk is the default branch, newest on top. Drag to turn the forest, zoom in with the wheel to see the names; each one opens its repository in its tab.',
   'all.walk': 'Walk through the forest',
   'all.walkHint': 'You’re walking among the trees: W A S D or the arrow keys to move, Shift to run. To look around, click the forest and move the mouse, without holding a button. On a touch screen, drag on the left half to walk and on the right half to look. Esc frees the mouse, and Esc again takes you back up.',
   'all.open': 'open in its tab',

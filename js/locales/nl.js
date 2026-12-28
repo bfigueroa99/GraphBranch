@@ -767,6 +767,8 @@ GB.i18n.define('nl', {
   'health.subClosed': 'gesloten',
   'health.downloads': 'Downloads van de nieuwste releases',
   'health.downloadsRow': 'downloads: {n} · bestanden: {files}',
+  'health.downloadsImmutable': 'onveranderlijk',
+  'health.downloadsImmutableN': 'Onveranderlijk: {n} van {of} (GitHub laat hun bestanden en tag niet wijzigen)',
   'health.traffic': 'Bezoeken en klonen, laatste 14 dagen',
   'health.trafficViews': 'Bezoeken: {n} · uniek: {unique}',
   'health.trafficClones': 'Klonen: {n} · uniek: {unique}',

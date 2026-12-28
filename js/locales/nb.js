@@ -766,6 +766,8 @@ GB.i18n.define('nb', {
   'health.subClosed': 'lukket',
   'health.downloads': 'Nedlastinger av de siste utgivelsene',
   'health.downloadsRow': 'nedlastinger: {n} · filer: {files}',
+  'health.downloadsImmutable': 'uforanderlig',
+  'health.downloadsImmutableN': 'Uforanderlige: {n} av {of} (GitHub lar ikke filene eller taggen deres endres)',
   'health.traffic': 'Besøk og kloner, siste 14 dager',
   'health.trafficViews': 'Besøk: {n} · unike: {unique}',
   'health.trafficClones': 'Kloner: {n} · unike: {unique}',

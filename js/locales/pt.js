@@ -767,6 +767,8 @@ GB.i18n.define('pt', {
   'health.subClosed': 'fechada',
   'health.downloads': 'Downloads dos últimos releases',
   'health.downloadsRow': 'downloads: {n} · arquivos: {files}',
+  'health.downloadsImmutable': 'imutável',
+  'health.downloadsImmutableN': 'Imutáveis: {n} de {of} (o GitHub não deixa mudar os arquivos nem a tag)',
   'health.traffic': 'Visitas e clones, últimos 14 dias',
   'health.trafficViews': 'Visitas: {n} · únicas: {unique}',
   'health.trafficClones': 'Clones: {n} · únicos: {unique}',

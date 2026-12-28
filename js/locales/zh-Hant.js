@@ -766,6 +766,8 @@ GB.i18n.define('zh-Hant', {
   'health.subClosed': '已關閉',
   'health.downloads': '最近發行版本的下載量',
   'health.downloadsRow': '下載：{n} · 檔案：{files}',
+  'health.downloadsImmutable': '不可變',
+  'health.downloadsImmutableN': '不可變：{of} 個中的 {n} 個（GitHub 不允許變更其檔案或標籤）',
   'health.traffic': '最近 14 天的瀏覽和複製',
   'health.trafficViews': '瀏覽：{n} · 不重複訪客：{unique}',
   'health.trafficClones': '複製：{n} · 不重複使用者：{unique}',

@@ -782,6 +782,8 @@ GB.i18n.define('ru', {
   'health.subClosed': 'закрыто',
   'health.downloads': 'Скачивания последних релизов',
   'health.downloadsRow': 'скачивания: {n} · файлы: {files}',
+  'health.downloadsImmutable': 'неизменяемый',
+  'health.downloadsImmutableN': 'Неизменяемые: {n} из {of} (GitHub не даёт менять их файлы и тег)',
   'health.traffic': 'Просмотры и клонирования за последние 14 дней',
   'health.trafficViews': 'Просмотры: {n} · уникальные: {unique}',
   'health.trafficClones': 'Клонирования: {n} · уникальные: {unique}',

@@ -766,6 +766,8 @@ GB.i18n.define('el', {
   'health.subClosed': 'κλειστό',
   'health.downloads': 'Λήψεις των τελευταίων εκδόσεων',
   'health.downloadsRow': 'λήψεις: {n} · αρχεία: {files}',
+  'health.downloadsImmutable': 'αμετάβλητο',
+  'health.downloadsImmutableN': 'Αμετάβλητα: {n} από {of} (το GitHub δεν επιτρέπει να αλλάξουν τα αρχεία ή η ετικέτα τους)',
   'health.traffic': 'Επισκέψεις και κλώνοι, τελευταίες 14 ημέρες',
   'health.trafficViews': 'Επισκέψεις: {n} · μοναδικές: {unique}',
   'health.trafficClones': 'Κλώνοι: {n} · μοναδικοί: {unique}',

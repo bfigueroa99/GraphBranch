@@ -809,6 +809,8 @@ GB.i18n.define('fa', {
   'health.subClosed': 'بسته',
   'health.downloads': 'بارگیری‌های آخرین انتشارها',
   'health.downloadsRow': 'بارگیری: {n} · پرونده: {files}',
+  'health.downloadsImmutable': 'تغییرناپذیر',
+  'health.downloadsImmutableN': 'تغییرناپذیر: {n} از {of} (GitHub اجازه نمی‌دهد پرونده‌ها یا برچسبشان تغییر کند)',
   'health.traffic': 'بازدیدها و کلون‌ها، ۱۴ روز گذشته',
   'health.trafficViews': 'بازدید: {n} · یکتا: {unique}',
   'health.trafficClones': 'کلون: {n} · یکتا: {unique}',

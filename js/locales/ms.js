@@ -766,6 +766,8 @@ GB.i18n.define('ms', {
   'health.subClosed': 'ditutup',
   'health.downloads': 'Muat turun keluaran terkini',
   'health.downloadsRow': 'muat turun: {n} · fail: {files}',
+  'health.downloadsImmutable': 'tidak boleh diubah',
+  'health.downloadsImmutableN': 'Tidak boleh diubah: {n} daripada {of} (GitHub tidak membenarkan fail atau tagnya diubah)',
   'health.traffic': 'Lawatan dan klon, 14 hari terakhir',
   'health.trafficViews': 'Lawatan: {n} · unik: {unique}',
   'health.trafficClones': 'Klon: {n} · unik: {unique}',

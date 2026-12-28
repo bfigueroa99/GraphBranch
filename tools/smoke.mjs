@@ -2750,7 +2750,7 @@ function fakeGitHub() {
       return { body: [pr(7, 'Cambio en revisión', false, { requested_reviewers: [{ login: 'ana' }] }), pr(8, 'Borrador a medias', true)] };
     }
     if (rest === '/events' && repoEvents.has(m[1])) return { body: repoEvents.get(m[1]) };
-    if (rest === '/releases') return { body: [{ tag_name: '<img src=x>', published_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/r', assets: [{ download_count: 7 }, { download_count: 5 }] }] }; // las descargas de los releases
+    if (rest === '/releases') return { body: [{ tag_name: '<img src=x>', published_at: '2026-01-02T00:00:00Z', html_url: 'https://evil.example/r', immutable: true, assets: [{ download_count: 7 }, { download_count: 5 }] }] }; // las descargas de los releases, inmutable (ítem 335)
     if (rest === '/languages') return { body: { JavaScript: 900, '<b>CSS</b>': 100 } }; // al abrir la salud: de qué está hecho el repo
     if (rest === '/issues' && q.get('labels') === 'good first issue') {
       // al abrir la salud: los issues para empezar; la API mezcla los PRs, y el título lo escribe cualquiera
@@ -5723,8 +5723,8 @@ if (seccion('Codeberg'))
   await step(page, 'la salud de un repo de Codeberg trae sus lenguajes y sus descargas (ítem 345)', async () => {
     await clickMas(page, '#health-btn');
     await page.waitForSelector('#health[open] #hl-downloads', { timeout: T(5000) });
-    const got = await page.evaluate(() => [document.querySelector('#hl-languages')?.textContent || '', document.querySelector('#hl-downloads a')?.href]);
-    if (!/Go.*75/.test(got[0]) || got[1] !== 'https://codeberg.org/ana/api/releases/tag/v1.0') throw new Error(JSON.stringify(got));
+    const got = await page.evaluate(() => [document.querySelector('#hl-languages')?.textContent || '', document.querySelector('#hl-downloads a')?.href, !!document.querySelector('#hl-downloads-immutable')]);
+    if (!/Go.*75/.test(got[0]) || got[1] !== 'https://codeberg.org/ana/api/releases/tag/v1.0' || got[2]) throw new Error(JSON.stringify(got)); // Forgejo no dice si es inmutable (ítem 335)
   }, { allow: /404/ });
   await step(page, 'la salud de un repo de Codeberg trae sus hitos, cada uno a su página, sin nombrar a GitHub (ítem 346)', async () => {
     await page.waitForSelector('#hl-milestones a', { timeout: T(5000) });
@@ -9980,7 +9980,9 @@ if (seccion('Hitos de GitHub en la salud'))
     const falta = (await page.$$eval('#hl-unreleased h3, #hl-unreleased p', (els) => els.map((e) => e.innerText.replace(/[\u2068\u2069]/g, '').trim()))).join(' | ');
     if (!/^Lo que falta publicar \| (\d+ commits? en main desde v1\.4\.0 \(.+\) \| El más antiguo: .+ \| Versión siguiente según los commits: v1\.\d\.\d \(.*(feat|fix): \d|Nada: main no tiene commits nuevos desde v1\.4\.0$)/.test(falta)) throw new Error(`lo que falta publicar (ítems 284 y 319) dice «${falta}»`);
     const downs = (await page.$$eval('#hl-downloads h3, #hl-downloads .hl-row', (els) => els.map((e) => `${e.tagName} ${e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()}`))).join(' | ');
-    if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 /.test(downs)) throw new Error(`las descargas de los releases (ítem 281) dicen «${downs}»`);
+    if (!/^H3 Descargas de los últimos releases 13\.089 \| SPAN v2\.2\.0 descargas: 1\.?284 · archivos: 4 · hace 4 .* · inmutable \| SPAN v2\.1\.1 .* · inmutable \| SPAN v2\.1\.0 descargas: 2\.?175 · archivos: 3 · [^·]+$/.test(downs)) throw new Error(`las descargas de los releases (ítems 281 y 335) dicen «${downs}»`);
+    const fijos = await page.textContent('#hl-downloads-immutable').catch(() => '');
+    if (fijos !== 'Inmutables: 2 de 3 (GitHub no deja cambiar sus archivos ni su etiqueta)') throw new Error(`cuáles releases son inmutables (ítem 335), en la demo: «${fijos}»`);
     const visitas = (await page.$$eval('#hl-traffic h3, #hl-traffic .hl-line, #hl-traffic h4, #hl-traffic .hl-row', (els) => els.map((e) => [...e.childNodes].map((x) => (x.classList?.contains('sr-only') ? '' : x.textContent)).join(' ').replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()))).join(' | ');
     if (visitas !== 'Visitas y clones, últimos 14 días | Visitas: 1508 · únicas: 389 | Por día: 82 · 75 · 31 · 28 · 90 · 104 · 97 · 88 · 79 · 35 · 30 · 412 · 236 · 121 | Clones: 119 · únicos: 64 | Por día: 9 · 7 · 2 · 0 · 11 · 8 · 12 · 6 · 9 · 1 · 3 · 24 · 17 · 10 | De dónde llegan | github.com Visitas: 502 · únicas: 168 | Google Visitas: 311 · únicas: 122 | news.ycombinator.com Visitas: 287 · únicas: 201 | dev.to Visitas: 44 · únicas: 31') throw new Error(`las visitas y los clones (ítem 288) dicen «${visitas}»`);
     const espera = await page.$eval('#hl-waiting .hl-row', (e) => e.innerText.replace(/[\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim()); // ítem 321
@@ -10077,7 +10079,9 @@ if (seccion('Hitos de GitHub en la salud'))
     await page.click('#hl-parents [data-subs="42"]');
     await page.waitForSelector('#hl-downloads .hl-row', { timeout: T(5000) });
     const down = await page.$eval('#hl-downloads a.hl-row', (e) => `${e.querySelector('.hl-main').textContent} ${e.getAttribute('href')} ${e.querySelector('.hl-aside').textContent.replace(/[\u2068\u2069]/g, '')}`);
-    if (!down.startsWith('<img src=x> https://github.com/o/m/releases/tag/%3Cimg%20src%3Dx%3E descargas: 12 · archivos: 2 · ')) throw new Error(`las descargas de un repo de GitHub: «${down}»`);
+    if (!down.startsWith('<img src=x> https://github.com/o/m/releases/tag/%3Cimg%20src%3Dx%3E descargas: 12 · archivos: 2 · ') || !down.endsWith(' · inmutable')) throw new Error(`las descargas de un repo de GitHub: «${down}»`);
+    const fijo = await page.textContent('#hl-downloads-immutable').catch(() => '');
+    if (fijo !== 'Inmutables: 1 de 1 (GitHub no deja cambiar sus archivos ni su etiqueta)') throw new Error(`un release inmutable de un repo de GitHub (ítem 335): «${fijo}»`);
     await page.waitForSelector('#hl-languages .hl-lang', { timeout: T(5000) });
     const langs = await page.$$eval('#hl-languages .hl-lang', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
     if (langs.join(' | ') !== 'JavaScript 90 % | <b>CSS</b> 10 %') throw new Error(`los lenguajes de un repo de GitHub: «${langs.join(' | ')}»`);

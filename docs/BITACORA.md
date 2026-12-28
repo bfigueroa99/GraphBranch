@@ -8227,3 +8227,142 @@ bitácoras juntas (la rotación de los subtipos de mantenimiento, la numeración
 - Issues: sin pedidos (#381 y #438 esperan a Benjamin)
 - Validado: 1393 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
 - **Siguiente:** iteración 505, expansión: ítem 363 (Las ramas con commits sin publicar, Análisis)
+
+### 2026-12-23 · Iteración 505 · Expansión · Análisis
+
+- **Capacidad nueva: cuántas personas suman la mitad de los commits** (ítem 359 de la hoja de ruta). Es el «factor de ausencia» de CHAOSS sobre la historia entera. Un botón guarda la lista completa en un `.csv`. Los textos están en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/csv.test.mjs` y dos comprobaciones del smoke.
+- README: la función.
+- QA: la prueba cubre un nombre que empieza por `=`; el archivo no se abrió en una hoja de cálculo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "csv export contributors" → descartada: bfigueroa99/skillsf99@cost-export (exporta costos de otra herramienta)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `product-lens` (a quién le sirve: a quien decide si depender del repo; por eso va la cuenta y no solo la lista); se saltó `ux-copy` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 363 (Las ramas con commits sin publicar, Análisis); se toma el ítem 359, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/505, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1394 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 506, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
+
+### 2026-12-23 · Iteración 506 · Expansión · Análisis
+
+- **Capacidad nueva: cuántos commits revierten a otro** (ítem 360 de la hoja de ruta). De los cargados de las últimas 8 semanas, por el texto que escribe `git revert` o el tipo `revert:`. Sin ninguno, la línea no sale. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/health.test.mjs`.
+- README: la función, con lo que no cuenta.
+- QA: con mensajes que solo nombran un revert, que no cuentan. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "revert detection metrics" → descartada: bfigueroa99/skillsf99@choose-metrics (elige indicadores de negocio)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `ux-copy` (la línea dice de qué total y de qué plazo sale la cifra, para que no se lea como nota); se saltó `security-review` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos); se toma el ítem 360, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/506, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1395 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 507, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 507 · Mantenimiento · Errores
+
+- **Arreglo: lo que dicen los botones de la salud no se borra cuando llega otro dato**. El panel se rehace con cada consulta: «Hitos guardados» y «Copiado.» duraban lo que tardaba la siguiente. Se conservan mientras el texto copiado sea el mismo. Copiar o guardar un resumen sin permiso del portapapeles ahora lo avisa.
+- **Reproducción:** los pasos de la salud del smoke, sin el cambio → «al rehacerse el panel se perdió qué archivo se guardó».
+- **Hallazgos:** 2 nuevos (el aviso que se borra y la copia que falla en silencio), arreglados.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "state lost rerender" → descartada: bfigueroa99/skillsf99@systematic-debugging (ya está en el repo: se siguió su orden, primero reproducir)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `click-path-audit` (cada botón contra lo que otro dibujo le cambia: de ahí salieron los dos hallazgos); se saltó `latency-critical-systems` (se leyó; en esta tanda se usa en la iteración donde calza)
+- Sentry: sin acceso
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 MEDIO (tras rehacerse el panel, los botones de un resumen escribían en una línea que ya no se veía), corregido con su prueba · verificación=—
+- Orden: `--siguiente` daba QA; se toma Errores, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/507, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1395 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 508, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
+
+### 2026-12-23 · Iteración 508 · Expansión · Análisis
+
+- **Capacidad nueva: lo guardado con git stash** (ítem 361 de la hoja de ruta). En la salud de una carpeta local: su mensaje, su lugar y hace cuánto. Solo se lee, y sin nada guardado la sección no sale. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+- README: la función.
+- QA: en la app de escritorio, con las e2e. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "electron desktop panel" → descartada: bfigueroa99/skillsf99@windows-desktop-e2e (prueba apps nativas de Windows)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `journey-mapping` (quien vuelve a un repo a las semanas ve lo que dejó a medias; supuesto, sin entrevistas); se saltó `error-handling` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos); se toma el ítem 361, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/508, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1396 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 509, expansión: ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos)
+
+### 2026-12-23 · Iteración 509 · Expansión · Análisis
+
+- **Capacidad nueva: las otras carpetas de trabajo del repo** (ítem 362 de la hoja de ruta). La salud de una carpeta local dice qué rama o commit tiene cada una y si ya no está en el disco; con clic se va a su rama. A la página llega el nombre de la carpeta, no su ruta. Los textos están en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+- README: la función.
+- QA: en la app de escritorio, con las e2e. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "git worktree list" → descartada: bfigueroa99/skillsf99@using-git-worktrees (es para crear una carpeta de trabajo; aquí solo se listan)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `make-interfaces-feel-better` (la fila es la misma de las demás listas: mismo alto, mismo foco y el dato secundario a la derecha); se saltó `accessibility` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: salía también la carpeta principal o la abierta y dos filas compartían clave, arreglados · verificación=—
+- Hoja de ruta: quedaban menos de 10; entran los ítems 367 a 375, con sus fuentes en `docs/investigacion.md`. Réplica: paridad, sin pasada nueva.
+- Orden: `--siguiente` daba ítem 329 (El sitio de GitHub Pages: si su última publicación falló, Datos); se toma el ítem 362, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/509, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1397 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 510, expansión: ítem 367 (Por qué falló el CI de una rama, Datos)
+
+### 2026-12-23 · Iteración 510 · Expansión · Análisis
+
+- **Capacidad nueva: las ramas con commits sin publicar** (ítem 363 de la hoja de ruta). La salud de una carpeta local lista las ramas con commits que no están en ninguna remota, con cuántos son y hace cuánto. Cuenta también las que no siguen a nadie. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/local.test.mjs` con un repo de verdad y una comprobación de las e2e de escritorio.
+- README: la función.
+- QA: en la app de escritorio, con las e2e. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "unpushed commits warning" → descartada: bfigueroa99/skillsf99@conventional-commit-review (revisa el texto de un commit)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `latency-critical-systems` (la cuenta tiene un plazo de 20 segundos y para antes si ya no hay nada que contar); se saltó `code-simplification` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: en un repo de miles de ramas tardaba demasiado, arreglado · verificación=—
+- Orden: `--siguiente` daba ítem 367 (Por qué falló el CI de una rama, Datos); se toma el ítem 363, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/510, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1398 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 511, mantenimiento · QA: auditoría (sin pendientes de QA)
+
+### 2026-12-23 · Iteración 511 · Mantenimiento · Seguridad
+
+- **Arreglo: no se mira una carpeta de trabajo anotada en otra máquina**. Un repo puede anotar una carpeta de trabajo en `//servidor/…`. En Windows, mirarla manda las credenciales de red a ese servidor. Con una así no se mira ninguna, salvo que el repo se haya abierto desde ese mismo recurso.
+- **Reproducción:** `node --test tools/local-git-config.test.mjs` sin el cambio → la carpeta de otra máquina se lista.
+- **Hallazgos:** 1 nuevo, arreglado antes de publicarse. CSP, `innerHTML` y tokens, sin cambios que mirar. Electron 45.8.2 es la última.
+- `CHANGELOG.md`, al día.
+- QA: su prueba, vista fallar sin el arreglo. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "unc path credentials" → descartada: bfigueroa99/skillsf99@engineering-code-review (ya está en el repo y es la revisión de siempre)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `security-and-hardening` (un caso de abuso por función: qué haría un repo hostil con la lista de carpetas)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 1 BAJO (un repo abierto desde una carpeta compartida perdía la lista) y una ruta `\??\UNC` que no se reconocía, corregidos con su prueba · verificación=—
+- Orden: `--siguiente` daba QA; se toma Seguridad, lo que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/511, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1399 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 512, expansión: ítem 367 (Por qué falló el CI de una rama, Datos)
+
+### 2026-12-23 · Iteración 512 · Expansión · Público
+
+- **Capacidad nueva: la insignia para el README** (ítem 364 de la hoja de ruta). El diálogo del código QR da el Markdown de una imagen que lleva a esa dirección, para pegarlo en el repo. La imagen la sirve shields.io a quien lea el README: la app no la pide. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/qr.test.mjs` y una comprobación de «Fijar una rama con el teclado» del smoke.
+- README: la función y Seguridad.
+- QA: la insignia no se pegó en un README publicado. Auditoría: con la puerta, que corrió una vez con el código de toda la tanda; en esta iteración sola se corrieron `node --test` (los 2 de `local-git-config` que piden el git sin envoltorio pasaron en la puerta), la frontera, los idiomas y `--check`.
+- Skills: "markdown badge readme" → descartada: bfigueroa99/skillsf99@asciify-engine (convierte imágenes en texto)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado; de turno, de skillsf99, `make-interfaces-feel-better` (el campo es la misma fila que la dirección, con su botón Copiar y sus mismas clases); se saltó `i18n-sync` (se leyó; en esta tanda se usa en la iteración donde calza)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: nada que bloquee · verificación=—
+- Orden: `--siguiente` daba ítem 367 (Por qué falló el CI de una rama, Datos); se toma el ítem 364, el que sigue en la tanda de 50 que pidió Benjamin.
+- Reclamo: loop/512, sin colisión
+- Issues: sin pedidos (#381 y #438 esperan a Benjamin)
+- Validado: 1400 pruebas (`node --test`) con esta iteración sola. La puerta entera corrió una vez, con las iteraciones de la tanda juntas: smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos) y 41 e2e en verde.
+- **Siguiente:** iteración 513, expansión: ítem 367 (Por qué falló el CI de una rama, Datos)
+
+### 2026-12-24 · Iteración 513 · Expansión · Datos
+
+- **Capacidad nueva: por qué falló el CI de una rama** (ítem 367 de la hoja de ruta). En la ficha de una rama de GitHub con los checks en rojo (2D y 3D, y en la demo), el botón «Por qué falló el CI» dice qué checks están en rojo, con el enlace a su registro, y sus primeras anotaciones con el archivo y la línea: primero los fallos, después las advertencias y al final la línea del código de salida de GitHub Actions. Solo al pulsarlo, y lo leído vale mientras la rama no se mueva. El texto está en los 40 idiomas.
+- **Pruebas que fallan sin la capacidad:** una de `tools/github.test.mjs` con check-runs y anotaciones simuladas (`tools/fake-github.mjs` responde ahora `/check-runs/:id/annotations`) y el paso «por qué falló el CI (ítem 367)» del smoke.
+- README: la función, Pruebas, Límites conocidos y Seguridad.
+- Intermitente: en la primera puerta, «la demo muestra sus hitos…»; en la segunda, «mapa del cambio: la ficha de una rama abre el mapa…» (a 15 s, con la máquina cargada; el paso nuevo, que abre la misma ficha, pasó en las dos y en su sección sola). Los dos pasaron al repetir su sección: pendiente 5 de Mantenimiento.
+- QA: la ficha 2D de la demo con el teclado (Enter abre y Enter esconde, `aria-expanded` al día, la región se anuncia con `aria-live`), con el smoke; la 3D comparte el mismo botón (`GB.graphShared`). No se miró contra un repo real con un workflow en rojo. Auditoría: con la puerta.
+- Skills: "ci check annotations" → descartadas: bfigueroa99/skillsf99@deploy-checklist (una lista previa al despliegue) y bfigueroa99/skillsf99@ci-cd-and-automation (arma pipelines; aquí se leen los checks que dejaron)
+- Guías: ninguna: sigue el molde de lo que ya hay al lado (la vista del PR y las reglas de la rama); de turno, de skillsf99, `accessibility-engineering` (botón nativo con `aria-expanded`, región con `aria-live` y nombre, sin color como única señal: nada que cambiar)
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 2 MEDIOS (tres checks en rojo sin anotaciones gastaban los lugares del cuarto, que sí las tenía; sin permiso, o con el rojo de un estado de otro servicio, la ficha decía «no dejaron anotaciones») y 2 BAJOS (lo leído con checks corriendo quedaba guardado; una ruta larga perdía el archivo) arreglados, con su prueba; 2 BAJOS quedan (más de 100 check-runs en un commit, sin paginar; color propio para las advertencias) · verificación=—
+- Reclamo: loop/513, sin colisión
+- Issues: sin pedidos (#381 espera a Benjamin)
+- Validado: 1421 pruebas (`node --test`), frontera, smoke (40 idiomas; intermitente, en verde al repetir su sección: «mapa del cambio: la ficha de una rama abre el mapa con sus secciones…»), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
+- **Siguiente:** iteración 514, expansión: ítem 333 (Llevar un commit a otra rama, Salidas)

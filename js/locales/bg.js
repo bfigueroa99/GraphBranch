@@ -766,6 +766,8 @@ GB.i18n.define('bg', {
   'health.subClosed': 'затворено',
   'health.downloads': 'Изтегляния на последните издания',
   'health.downloadsRow': 'изтегляния: {n} · файлове: {files}',
+  'health.downloadsImmutable': 'неизменим',
+  'health.downloadsImmutableN': 'Неизменими: {n} от {of} (GitHub не позволява да се променят файловете или етикетът им)',
   'health.traffic': 'Посещения и клонирания, последните 14 дни',
   'health.trafficViews': 'Посещения: {n} · уникални: {unique}',
   'health.trafficClones': 'Клонирания: {n} · уникални: {unique}',

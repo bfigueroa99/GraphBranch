@@ -766,6 +766,8 @@ GB.i18n.define('hu', {
   'health.subClosed': 'lezárva',
   'health.downloads': 'A legutóbbi kiadások letöltései',
   'health.downloadsRow': 'letöltések: {n} · fájlok: {files}',
+  'health.downloadsImmutable': 'megváltoztathatatlan',
+  'health.downloadsImmutableN': 'Megváltoztathatatlan: {n} / {of} (a GitHub nem engedi módosítani a fájljaikat és a címkéjüket)',
   'health.traffic': 'Látogatások és klónozások, az elmúlt 14 nap',
   'health.trafficViews': 'Látogatások: {n} · egyedi: {unique}',
   'health.trafficClones': 'Klónozások: {n} · egyedi: {unique}',

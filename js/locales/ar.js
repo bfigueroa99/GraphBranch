@@ -865,6 +865,8 @@ GB.i18n.define('ar', {
   'health.subClosed': 'مغلقة',
   'health.downloads': 'تنزيلات آخر الإصدارات',
   'health.downloadsRow': 'التنزيلات: {n} · الملفات: {files}',
+  'health.downloadsImmutable': 'غير قابل للتغيير',
+  'health.downloadsImmutableN': 'غير قابلة للتغيير: {n} من {of} (لا يسمح GitHub بتغيير ملفاتها أو وسمها)',
   'health.traffic': 'الزيارات وعمليات النسخ، آخر 14 يومًا',
   'health.trafficViews': 'الزيارات: {n} · الفريدة: {unique}',
   'health.trafficClones': 'عمليات النسخ: {n} · الفريدة: {unique}',

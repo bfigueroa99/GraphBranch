@@ -766,6 +766,8 @@ GB.i18n.define('ja', {
   'health.subClosed': 'クローズ済み',
   'health.downloads': '最新リリースのダウンロード数',
   'health.downloadsRow': 'ダウンロード: {n} · ファイル: {files}',
+  'health.downloadsImmutable': 'イミュータブル',
+  'health.downloadsImmutableN': 'イミュータブル: {of} 件中 {n} 件（GitHub はファイルもタグも変更させません）',
   'health.traffic': '閲覧とクローン（過去14日間）',
   'health.trafficViews': '閲覧: {n} · ユニーク: {unique}',
   'health.trafficClones': 'クローン: {n} · ユニーク: {unique}',

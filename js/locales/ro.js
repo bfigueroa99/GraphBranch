@@ -774,6 +774,8 @@ GB.i18n.define('ro', {
   'health.subClosed': 'închis',
   'health.downloads': 'Descărcările ultimelor versiuni',
   'health.downloadsRow': 'descărcări: {n} · fișiere: {files}',
+  'health.downloadsImmutable': 'imuabil',
+  'health.downloadsImmutableN': 'Imuabile: {n} din {of} (GitHub nu lasă să li se schimbe fișierele sau eticheta)',
   'health.traffic': 'Vizite și clonări, ultimele 14 zile',
   'health.trafficViews': 'Vizite: {n} · unice: {unique}',
   'health.trafficClones': 'Clonări: {n} · unice: {unique}',

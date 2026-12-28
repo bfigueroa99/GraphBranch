@@ -809,6 +809,8 @@ GB.i18n.define('ur', {
   'health.subClosed': 'بند',
   'health.downloads': 'تازہ ترین ریلیزز کے ڈاؤن لوڈ',
   'health.downloadsRow': 'ڈاؤن لوڈ: {n} · فائلیں: {files}',
+  'health.downloadsImmutable': 'ناقابلِ تبدیل',
+  'health.downloadsImmutableN': 'ناقابلِ تبدیل: {of} میں سے {n} (GitHub ان کی فائلیں یا ٹیگ بدلنے نہیں دیتا)',
   'health.traffic': 'وزٹ اور کلون، پچھلے 14 دن',
   'health.trafficViews': 'وزٹ: {n} · منفرد: {unique}',
   'health.trafficClones': 'کلون: {n} · منفرد: {unique}',

@@ -766,6 +766,8 @@ GB.i18n.define('fi', {
   'health.subClosed': 'suljettu',
   'health.downloads': 'Uusimpien julkaisujen lataukset',
   'health.downloadsRow': 'lataukset: {n} · tiedostot: {files}',
+  'health.downloadsImmutable': 'muuttumaton',
+  'health.downloadsImmutableN': 'Muuttumattomia: {n}/{of} (GitHub ei salli niiden tiedostojen tai tagin muuttamista)',
   'health.traffic': 'Käynnit ja kloonaukset, viimeiset 14 päivää',
   'health.trafficViews': 'Käynnit: {n} · yksilölliset: {unique}',
   'health.trafficClones': 'Kloonaukset: {n} · yksilölliset: {unique}',

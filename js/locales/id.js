@@ -766,6 +766,8 @@ GB.i18n.define('id', {
   'health.subClosed': 'ditutup',
   'health.downloads': 'Unduhan rilis terbaru',
   'health.downloadsRow': 'unduhan: {n} · berkas: {files}',
+  'health.downloadsImmutable': 'tidak dapat diubah',
+  'health.downloadsImmutableN': 'Tidak dapat diubah: {n} dari {of} (GitHub tidak mengizinkan berkas atau tag-nya diubah)',
   'health.traffic': 'Kunjungan dan klona, 14 hari terakhir',
   'health.trafficViews': 'Kunjungan: {n} · unik: {unique}',
   'health.trafficClones': 'Klona: {n} · unik: {unique}',

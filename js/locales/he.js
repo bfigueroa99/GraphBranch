@@ -823,6 +823,8 @@ GB.i18n.define('he', {
   'health.subClosed': 'סגור',
   'health.downloads': 'הורדות של הגרסאות האחרונות',
   'health.downloadsRow': 'הורדות: {n} · קבצים: {files}',
+  'health.downloadsImmutable': 'בלתי ניתן לשינוי',
+  'health.downloadsImmutableN': 'בלתי ניתנים לשינוי: {n} מתוך {of} (GitHub לא מאפשר לשנות את הקבצים או התגית שלהם)',
   'health.traffic': 'כניסות ושכפולים, 14 הימים האחרונים',
   'health.trafficViews': 'כניסות: {n} · ייחודיות: {unique}',
   'health.trafficClones': 'שכפולים: {n} · ייחודיים: {unique}',

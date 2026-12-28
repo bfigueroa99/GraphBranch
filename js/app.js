@@ -310,7 +310,8 @@
   /* repos seguidos: cada uno en su pestaña, con su fuente, que sigue consultando GitHub aunque no
      esté a la vista; así sus novedades llegan al panel de actividad, a los avisos y a la pestaña.
      El grafo, las cifras, el Replay y los logros que se ven son del repo a la vista (`active`). */
-  const MAX_REPOS = 20;
+  const MAX_REPOS = 100;
+  const OLD_MAX_REPOS = 20; // el tope anterior: lo importado con él pudo quedar cortado (cutImport)
   const tabs = []; // { key, demo, source, layout, game, unread, status, el, startTimer }
   let active = null;
   let source = null; // la fuente del repo a la vista
@@ -1138,14 +1139,20 @@
    * renovación de las organizaciones seguidas, solo las cuentas del token que nunca se siguieron (una organización a la
    * que se entró después). Las que ya se siguieron quedan en 'mine': una que se dejó de seguir no vuelve sola. Lo que
    * corre solo no abre Ajustes ni avisa en el campo si falla (lo dicen las pestañas), y la renovación no cambia el repo
-   * a la vista.
+   * a la vista; tampoco la importación que completa una cortada por el tope anterior (`stay`).
    */
   let accountBusy = false;
   const mineSeen = () => {
     const v = U.store.get('mine', null);
     return v && Array.isArray(v.owners) ? v.owners.filter((o) => typeof o === 'string') : null;
   };
-  async function connectAccount({ auto = false, onlyNew = false } = {}) {
+  /** ¿«Mis repos» se importó con un tope menor que el de ahora y lo llenó? Entonces quedaron repos sin pestaña solo por
+      el tope: al abrir se vuelve a importar una vez ('mineMax' guarda el tope de la última importación completa). */
+  const cutImport = (saved) => {
+    const max = U.store.get('mineMax', OLD_MAX_REPOS);
+    return !!mineSeen() && max < MAX_REPOS && saved >= max;
+  };
+  async function connectAccount({ auto = false, onlyNew = false, stay = false } = {}) {
     const token = settings.token;
     const quiet = auto || onlyNew;
     if (HOST || !token) return quiet ? undefined : openSettings();
@@ -1195,13 +1202,15 @@
     if (!followed.length) return quiet ? undefined : repoNote(t('repo.limit'));
     for (const x of followed) followOwner(Object.keys(followedOwners).find((k) => k.toLowerCase() === x.owner.toLowerCase()) || x.owner, x.list);
     U.store.set('mine', { owners: [...new Set([...(mineSeen() || []), ...followed.map((x) => x.owner)])] });
+    if (!onlyNew) U.store.set('mineMax', MAX_REPOS);
     const at = (p) => Date.parse(p.pushedAt) || 0;
     const recent = followed.flatMap((x) => x.list).sort((a, b) => at(b) - at(a));
     if (!onlyNew) {
       repoNote('');
       // a la vista, el de push más reciente de todos (ya seguido o recién sumado)
-      showTab(recent.map((p) => tabs.find((x) => x.key === keyOf(p))).find(Boolean));
+      if (!stay) showTab(recent.map((p) => tabs.find((x) => x.key === keyOf(p))).find(Boolean));
     }
+    if (stay && !add.length) return; // no faltaba ninguno: nada que avisar
     if (add.length) {
       saveTabs(); // si el más reciente ya estaba a la vista, showTab no hizo nada (como en connectOwner)
       renderTabs();
@@ -7167,7 +7176,10 @@
     if (realTabs().length && (realTabs().some(changed) || !quietly)) reconnectAll(realTabs().some(changed) ? changed : undefined);
     else if (!realTabs().length) el.tokenBanner.hidden = true;
     // un token nuevo de GitHub importa solo sus repos y los de sus organizaciones; sin token, lo importado se olvida
-    if (!settings.token) U.store.set('mine', null);
+    if (!settings.token) {
+      U.store.set('mine', null);
+      U.store.set('mineMax', null);
+    }
     else if (settings.token !== before.token) connectAccount({ auto: true });
   });
 
@@ -7407,9 +7419,9 @@
       }, rotate * 1000);
     if (!HOST) {
       // las organizaciones seguidas: su lista y sus eventos (en el anfitrión no hay ninguna)
-      setTimeout(refreshOwners, 5000 + MAX_REPOS * STAGGER);
+      setTimeout(refreshOwners, 5000 + Math.max(20, tabs.length) * STAGGER);
       setInterval(refreshOwners, OWNER_REFRESH);
-      setTimeout(pollOrgEvents, 8000 + MAX_REPOS * STAGGER);
+      setTimeout(pollOrgEvents, 8000 + Math.max(20, tabs.length) * STAGGER);
       setInterval(pollOrgEvents, ORG_EVENTS_EVERY);
     }
     if (initialPractice) {
@@ -7419,7 +7431,11 @@
     if (initialTV) setTV(true); // ?tv=1: pensado para dejar la URL abierta en una pantalla
     // con un token de GitHub que este navegador nunca importó, sus repos y los de sus organizaciones se importan solos
     // (no con ?repo=, que pide algo concreto, ni con un ejercicio de Aprender git)
-    if (!HOST && !EMBED && settings.token && !urlRepos.length && !initialPractice && !mineSeen()) connectAccount({ auto: true });
+    // y si los importó con el tope anterior y lo llenó, los que quedaron fuera se suman ahora, sin cambiar lo que se ve
+    if (!HOST && !EMBED && settings.token && !urlRepos.length && !initialPractice) {
+      if (!mineSeen()) connectAccount({ auto: true });
+      else if (cutImport(list.length)) connectAccount({ auto: true, stay: true });
+    }
   }
   if (desktop) {
     sendDesktopLabels();

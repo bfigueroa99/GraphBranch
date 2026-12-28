@@ -317,7 +317,7 @@ test('fitGrid: reparte las tarjetas para que entren todas, lo más grandes posib
   assert.deepEqual(g(2, 500, 900), { cols: 1, rows: 2 }, 'y una sobre otra en un área alta');
   assert.deepEqual(g(4, 900, 500), { cols: 2, rows: 2 });
   assert.deepEqual(g(6, 900, 500), { cols: 3, rows: 2 });
-  assert.deepEqual(g(20, 1600, 900), { cols: 5, rows: 4 }, 'el tope de 20 repos');
+  assert.deepEqual(g(20, 1600, 900), { cols: 5, rows: 4 }, '20 repos');
   for (let n = 1; n <= 20; n++) {
     const { cols, rows } = O.fitGrid(n, 1200, 640);
     assert.ok(cols * rows >= n && cols * (rows - 1) < n, `${n} tarjetas en ${cols}×${rows}: sobran filas o faltan celdas`);

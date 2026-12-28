@@ -586,8 +586,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - QA: la sección de descargas en la demo y en el repo simulado del smoke, con las dos secciones solas en verde; no se miró contra un repo real con releases inmutables. Auditoría: con la puerta.
 - Skills: "github release immutable" → descartadas: bfigueroa99/skillsf99@sentry-setup-releases (releases de Sentry, no de GitHub) y github-ops (gestiona un repo con `gh`, no lee el campo); de turno, de skillsf99, `product-lens` (quién lo usa y qué le duele: quien baja un archivo quiere saber si lo pueden haber cambiado después; la línea explica qué significa «inmutable» en vez de solo nombrarlo: nada que cambiar)
 - Guías: ninguna: sigue el molde de la sección de descargas (ítem 281), al lado
-- OMC: plan=— · revisión=pendiente · verificación=—
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 críticos, altos ni medios; 3 BAJOS: 1 arreglado (Límites conocidos dice que solo cuentan los releases con archivos) y 2 que quedan dichos (el texto nombra a GitHub, que hoy es la única forja que da el dato; un release que no es inmutable no lleva marca propia, se ve por la cifra) · verificación=—
 - Reclamo: loop/521, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1429 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde. Una primera puerta falló en «mapa del cambio…» (ajeno, al pendiente 5), que pasó con su sección sola.
 - **Siguiente:** iteración 522, expansión: ítem 337 (Clonar un repo enorme sin esperar, Salidas)

@@ -77,6 +77,7 @@
       this.onLive = onLive; // llegó actividad en vivo (cuántas): el panel plegado la cuenta
       this.items = [];
       this.els = new Map();
+      this.scope = null; // con un proyecto elegido, las claves de sus repos (Set): el panel muestra solo lo suyo
       this.multi = false; // se siguen varios repos: cada elemento lleva el nombre del suyo
       this.filters = new Set(U.store.get('filters', CATS));
       this.sound = !!U.store.get('sound', false);
@@ -179,6 +180,14 @@
       this.relocalize();
     }
 
+    /** Solo la actividad de estos repos (sus claves), o la de todos con null. Los avisos emergentes siguen siendo de todos. */
+    setScope(keys) {
+      const same = keys && this.scope ? keys.length === this.scope.size && keys.every((k) => this.scope.has(k)) : !keys && !this.scope;
+      if (same) return;
+      this.scope = keys ? new Set(keys) : null;
+      this.render();
+    }
+
     /** Nombre del repo de una actividad, si hace falta mostrarlo. */
     repoOf(a) {
       return this.multi && a.repoName ? a.repoName : '';
@@ -217,12 +226,13 @@
 
     render() {
       const counts = Object.fromEntries(CATS.map((k) => [k, 0]));
-      for (const a of this.items) counts[meta(a).cat]++;
+      const items = this.scope ? this.items.filter((a) => this.scope.has(a.repo)) : this.items;
+      for (const a of items) counts[meta(a).cat]++;
       for (const [k, n] of Object.entries(counts)) {
         const el = this.chipsEl.querySelector(`[data-n="${k}"]`);
         if (el) el.textContent = n;
       }
-      const visible = this.items.filter((a) => this.filters.has(meta(a).cat));
+      const visible = items.filter((a) => this.filters.has(meta(a).cat));
       const sites = new Map(); // el sitio de Jira de cada repo se lee una vez por dibujado, no una por elemento
       const siteOf = (repo) => (sites.has(repo) ? sites : sites.set(repo, GB.jira?.siteFor(repo) || null)).get(repo);
       const shown = new Set();
@@ -240,8 +250,8 @@
       }
       for (const li of [...this.list.children]) if (!shown.has(li)) li.remove();
       this.empty.hidden = visible.length > 0;
-      this.empty.textContent = this.items.length ? t('feed.emptyFiltered') : t('feed.empty');
-      this.countEl.textContent = this.items.length ? U.fmtNum(this.items.length) : '';
+      this.empty.textContent = items.length ? t('feed.emptyFiltered') : t('feed.empty');
+      this.countEl.textContent = items.length ? U.fmtNum(items.length) : '';
     }
 
     /** La fila de una actividad. `where`: el sitio de Jira de su repo, o null. */

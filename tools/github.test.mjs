@@ -886,6 +886,89 @@ test('qué protege la rama por defecto (ítem 261): las reglas en palabras, una 
   assert.equal(asked.length, 0);
 });
 
+test('por qué falló el CI de una rama (ítem 367): los checks en rojo y sus anotaciones con archivo y línea, solo al pedirlo', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('feat', 'b1', 'a1');
+  gh.checks = new Map([
+    ['a1', [
+      { id: 1, name: 'build', status: 'completed', conclusion: 'success', output: { annotations_count: 1 } },
+      { id: 2, name: 'test', status: 'completed', conclusion: 'failure', html_url: 'https://github.com/o/r/runs/2', output: { annotations_count: 3 } },
+      { id: 3, name: 'lint', status: 'completed', conclusion: 'timed_out', html_url: 'javascript:alert(1)', output: { annotations_count: 0 } },
+    ]],
+  ]);
+  gh.annotations = new Map([
+    [1, [{ path: 'no.js', start_line: 1, annotation_level: 'failure', message: 'de un check en verde' }]],
+    [2, [
+      { path: '.github', start_line: 1, annotation_level: 'failure', message: 'Process completed with exit code 1.' },
+      { path: 'src/a.test.js', start_line: 12, annotation_level: 'warning', message: 'lento' },
+      { path: 'src/a.js', start_line: 40, annotation_level: 'failure', title: 'AssertionError', message: 'expected 3\nto equal 4' },
+    ]],
+  ]);
+  const { src } = connect(gh);
+  await src.cycle();
+  assert.equal(src.data.ci.get('main'), 'failure');
+  const asked = () => gh.calls.filter((c) => c.includes('/check-runs')).length;
+  const before = asked();
+  assert.equal(src.givesCiWhy('feat'), false, 'una rama sin checks en rojo no lo ofrece');
+  assert.equal(await src.ciFailures('feat'), null);
+  assert.equal(asked(), before, 'ni pregunta');
+  assert.equal(src.givesCiWhy('main'), true);
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  const why = plain(await src.ciFailures('main'));
+  assert.deepEqual(why.runs, [{ name: 'test', url: 'https://github.com/o/r/runs/2' }, { name: 'lint', url: '' }], 'los dos en rojo, sin enlaces que no son https');
+  assert.deepEqual(why.notes.map((n) => [n.path, n.line, n.level, n.text]), [
+    ['src/a.js', 40, 'failure', 'AssertionError'],
+    ['src/a.test.js', 12, 'warning', 'lento'],
+    ['.github', 1, 'failure', 'Process completed with exit code 1.'],
+  ], 'primero los fallos, después las advertencias y al final el código de salida');
+  assert.equal(why.more, 0);
+  assert.ok(!gh.calls.some((c) => c.includes('/check-runs/1/')), 'no se abre un check en verde');
+  assert.ok(!gh.calls.some((c) => c.includes('/check-runs/3/')), 'ni uno sin anotaciones');
+  const after = asked();
+  await src.ciFailures('main');
+  assert.equal(asked(), after, 'el mismo commit no se vuelve a preguntar');
+
+  // muchas: cinco a la vista y cuántas más, y de los check-runs en rojo se abren los tres primeros
+  gh.push('main', 'a2', 'a1');
+  const many = Array.from({ length: 6 }, (_, i) => ({ id: 10 + i, name: `job${i}`, status: 'completed', conclusion: 'failure', output: { annotations_count: 2 } }));
+  gh.checks.set('a2', many);
+  for (const r of many) gh.annotations.set(r.id, [{ path: `f${r.id}.js`, start_line: 1, annotation_level: 'failure', message: 'x' }, { path: `g${r.id}.js`, annotation_level: 'notice', message: 'y' }]);
+  await src.cycle();
+  const lot = plain(await src.ciFailures('main'));
+  assert.equal(lot.runs.length, 6);
+  assert.equal(lot.notes.length, 5);
+  assert.equal(lot.more, 12 - 5);
+  assert.equal(gh.calls.filter((c) => /\/check-runs\/\d+\/annotations/.test(c) && /\/1[0-5]\//.test(c)).length, 3);
+  assert.equal(lot.notes.find((n) => n.path.startsWith('g'))?.line, null, 'sin línea, null');
+
+  // tres en rojo sin anotaciones no gastan los lugares del cuarto, que sí las dejó; y con uno todavía corriendo, no se guarda
+  gh.push('main', 'a4', 'a2');
+  gh.checks.set('a4', [
+    ...[30, 31, 32].map((id) => ({ id, name: `app${id}`, status: 'completed', conclusion: 'failure', output: { annotations_count: 0 } })),
+    { id: 33, name: 'unit', status: 'completed', conclusion: 'failure', output: { annotations_count: 1 } },
+    { id: 34, name: 'e2e', status: 'in_progress', conclusion: null },
+  ]);
+  gh.annotations.set(33, [{ path: 'src/b.js', start_line: 7, annotation_level: 'failure', message: 'boom' }]);
+  await src.cycle();
+  const four = plain(await src.ciFailures('main'));
+  assert.deepEqual(four.notes.map((n) => `${n.path}:${n.line}`), ['src/b.js:7']);
+  const runsAsked = asked();
+  await src.ciFailures('main');
+  assert.equal(asked(), runsAsked + 2, 'con un check corriendo, se pregunta otra vez');
+
+  // sin la API de checks (o sin permiso): nada que decir, sin fallar
+  gh.push('main', 'a3', 'a4');
+  gh.checks.set('a3', [{ id: 20, name: 't', status: 'completed', conclusion: 'failure', output: { annotations_count: 0 } }]);
+  await src.cycle();
+  gh.checks = null;
+  assert.equal(await src.ciFailures('main'), null);
+
+  // otros servicios que heredan de esta fuente no lo ofrecen
+  src.host = 'gitea';
+  assert.equal(src.givesCiWhy('main'), false);
+});
+
 test('por delante y por detrás (ítem 260): solo GitHub lo ofrece; ninguna fuente que hereda de él pregunta', async () => {
   const dir = new URL('../js/sources/', import.meta.url);
   const heirs = readdirSync(dir).filter((f) => /extends GB\.GitHubSource/.test(readFileSync(new URL(f, dir), 'utf8')));
@@ -2780,9 +2863,10 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
     state: 'ok',
     total: 15,
     rows: [
-      { tag: 'web/v2', time: Date.parse('2026-01-01T00:00:00Z'), downloads: 15, files: 3, url: 'https://github.com/o/r/releases/tag/web%2Fv2' },
-      { tag: 'v0', time: null, downloads: 0, files: 1, url: 'https://github.com/o/r/releases/tag/v0' },
+      { tag: 'web/v2', time: Date.parse('2026-01-01T00:00:00Z'), downloads: 15, files: 3, immutable: null, url: 'https://github.com/o/r/releases/tag/web%2Fv2' },
+      { tag: 'v0', time: null, downloads: 0, files: 1, immutable: null, url: 'https://github.com/o/r/releases/tag/v0' },
     ],
+    immutable: null,
   });
   assert.ok(!/secreta|evil/.test(JSON.stringify(src.data.downloads)), 'solo queda lo que se muestra');
   src.lastPoll.downloads = 0;
@@ -2791,6 +2875,11 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   assert.deepEqual(view().rows.map((r) => r.tag), ['v2', 'v1.9.1'], 'por la fecha de publicación');
   assert.equal(await src.syncDownloads(), false, 'otra apertura antes de 15 minutos no pregunta');
   const again = (r) => ((reply = r), (src.lastPoll.downloads = 0), src.syncDownloads());
+  // cuáles son inmutables (ítem 335): solo cuentan los que la API dice, con un booleano; lo demás no es ni sí ni no
+  await again({ body: [rel('v4', [1], { immutable: true }), rel('v3', [1], { immutable: false }), rel('v2', [1], { immutable: 'true' }), rel('v1', [1], { immutable: true, draft: true })] });
+  assert.deepEqual([view().rows.map((r) => [r.tag, r.immutable]), view().immutable], [[['v4', true], ['v3', false], ['v2', null]], { n: 1, of: 2 }]);
+  await again({ body: [rel('v4', [1], { immutable: false })] });
+  assert.deepEqual(view().immutable, { n: 0, of: 1 }, 'ninguno inmutable también se dice');
   await again({ body: { message: 'x' } });
   assert.deepEqual(view(), { state: 'error' });
   await again({ body: [rel('v1', [])] });
@@ -2948,6 +3037,120 @@ test('la caché de Actions (ítem 328): cuánto ocupa, y el tope solo con token'
   src.host = 'gitlab';
   src.data.cache = null;
   assert.equal(await src.syncCache(), false);
+});
+
+test('el sitio de GitHub Pages (ítem 329): si la última publicación falló, hace cuánto y por qué', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  let site = { body: { url: 'https://api.github.com/repos/o/r/pages', status: 'errored', html_url: 'https://o.github.io/r/', build_type: 'legacy' } };
+  let build = { body: { status: 'errored', error: { message: 'The tag `endif`\n  on line 12 was not closed.' }, created_at: '2026-12-24T10:00:00Z', updated_at: '2026-12-24T10:01:00Z' } };
+  const asked = () => gh.calls.filter((c) => c.includes('/pages')).map((c) => c.split('/repos/o/r')[1]);
+  gh.override = (path) => (path.endsWith('/pages/builds/latest') ? build : path.endsWith('/pages') ? site : null);
+  const { src: none } = connect(gh);
+  await none.cycle();
+  assert.equal(await none.syncPages(), false, 'un repo que no dice tener sitio no lo pregunta');
+  gh.repo.has_pages = true;
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual([src.data.repo.pages, asked()], [true, []], 'solo al abrir la salud');
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).pages));
+  assert.equal(await src.syncPages(), true);
+  assert.deepEqual([asked(), view()], [['/pages', '/pages/builds/latest'], { state: 'ok', status: 'errored', failed: true, at: Date.parse('2026-12-24T10:01:00Z'), error: 'The tag `endif` on line 12 was not closed.', site: 'https://o.github.io/r/', url: 'https://github.com/o/r/deployments/github-pages', run: null }]);
+  assert.equal(await src.syncPages(), false, 'no vuelve a preguntar antes de 15 minutos');
+  const again = () => ((src.lastPoll.pages = 0), src.syncPages());
+  build = { body: { status: 'errored', error: { message: 'x'.repeat(500) }, created_at: '2026-12-24T10:00:00Z' } };
+  await again();
+  assert.deepEqual([view().error.length, view().at], [300, Date.parse('2026-12-24T10:00:00Z')], 'el error se corta y sin updated_at vale created_at');
+  site = { body: { status: 'built', html_url: 'https://o.github.io/r/' } };
+  await again();
+  assert.deepEqual([view().status, view().failed, view().at, view().error], ['built', false, null, null], 'una publicación guardada que no dice lo mismo que el sitio no cuenta');
+  const before = asked().length;
+  site = { body: { status: null, html_url: 'https://o.github.io/r/', build_type: 'workflow' } };
+  await again();
+  assert.deepEqual([asked().length - before, view().status, view().error], [1, null, null], 'con un workflow propio no se pide la publicación guardada (sería de antes)');
+  site = { body: { status: 'errored', html_url: 'https://o.github.io/r/' } };
+  build = { status: 502, body: {} };
+  await again();
+  assert.deepEqual([view().failed, view().error, src.lastPoll.pages], [true, null, 0], 'un fallo de paso de la publicación deja el estado y se pregunta otra vez');
+  build = { status: 403, body: { message: 'Resource not accessible' } };
+  await src.syncPages();
+  assert.notEqual(src.lastPoll.pages, 0, 'sin permiso no se insiste');
+  build = { status: 404, body: { message: 'Not Found' } };
+  site = { body: { status: 'building', html_url: 'javascript:alert(1)' } };
+  await again();
+  assert.deepEqual([view().status, view().at, view().site], ['building', null, 'javascript:alert(1)'], 'sin permiso para la publicación, queda el estado del sitio (el enlace lo filtra la página)');
+  site = { body: { status: null, html_url: 'https://o.github.io/r/' } };
+  build = { body: { status: 'built', created_at: '2026-12-24T10:00:00Z' } };
+  await again();
+  assert.deepEqual([view().status, view().failed], ['built', false], 'sin estado en el sitio vale el de la publicación');
+  site = { body: ['no es un sitio'] };
+  await again();
+  assert.deepEqual(view(), { state: 'error' });
+  site = { status: 404, body: { message: 'Not Found' } };
+  await again();
+  assert.equal(view(), null, 'un repo sin sitio no muestra la sección');
+  src.host = 'gitlab';
+  src.data.pages = null;
+  assert.equal(await src.syncPages(), false);
+});
+
+test('un sitio de GitHub Pages que publica un workflow (ítem 376): si su última corrida falló, y el enlace a su registro', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.repo.has_pages = true;
+  const site = { body: { status: 'built', html_url: 'https://o.github.io/r/', build_type: 'workflow' } };
+  let deps = { body: [{ id: 5, environment: 'github-pages' }] };
+  let statuses = { body: [{ state: 'success', log_url: 'https://github.com/o/r/actions/runs/900/job/1', target_url: '' }] };
+  let deployed = { body: { id: 900, workflow_id: 12, head_branch: 'main', name: 'Deploy', status: 'completed', conclusion: 'success', updated_at: '2026-12-24T09:00:00Z' } };
+  let runs = { body: { workflow_runs: [{ id: 901, name: 'Deploy\n site', status: 'completed', conclusion: 'failure', run_started_at: '2026-12-25T08:00:00Z', updated_at: '2026-12-25T08:03:00Z' }] } };
+  gh.override = (path) => {
+    if (path.endsWith('/pages')) return site;
+    if (path.startsWith('/repos/o/r/deployments?environment=github-pages')) return deps;
+    if (path.startsWith('/repos/o/r/deployments/5/statuses')) return statuses;
+    if (path === '/repos/o/r/actions/runs/900') return deployed;
+    if (path.startsWith('/repos/o/r/actions/workflows/12/runs')) return runs;
+    return null;
+  };
+  const { src, GB } = connect(gh);
+  await src.cycle();
+  const view = () => JSON.parse(JSON.stringify(GB.health.compute(src.data, [], Date.now()).pages));
+  const again = () => ((src.lastPoll.pages = 0), src.syncPages());
+  const from = gh.calls.length; // lo de antes es el sondeo del grafo
+  const asked = () => gh.calls.slice(from).filter((c) => /\/(pages|deployments|actions\/(runs\/|workflows\/))/.test(c)).map((c) => c.split('/repos/o/r')[1]);
+  assert.equal(await src.syncPages(), true);
+  assert.deepEqual(asked(), ['/pages', '/deployments?environment=github-pages&per_page=1', '/deployments/5/statuses?per_page=1', '/actions/runs/900', '/actions/workflows/12/runs?per_page=1&exclude_pull_requests=true&branch=main'], 'del último despliegue en github-pages, su workflow y su rama; no la publicación guardada');
+  assert.deepEqual([view().status, view().failed, view().run], ['built', true, { name: 'Deploy site', state: 'failed', at: Date.parse('2026-12-25T08:03:00Z'), url: 'https://github.com/o/r/actions/runs/901' }], 'el sitio dice publicado, pero la corrida que lo iba a cambiar falló');
+  runs = { body: { workflow_runs: [{ id: 902, name: 'Deploy', status: 'in_progress', conclusion: null, created_at: '2026-12-25T09:00:00Z' }] } };
+  await again();
+  assert.deepEqual([view().failed, view().run.state, view().run.url], [false, 'running', 'https://github.com/o/r/actions/runs/902'], 'una que sigue corriendo');
+  runs = { body: { workflow_runs: [{ id: 904, status: 'waiting', conclusion: null }] } };
+  await again();
+  assert.deepEqual([view().failed, view().run.state], [false, 'other'], 'una que espera un permiso no dice que publicará al terminar');
+  runs = { body: { workflow_runs: [{ id: 903, status: 'completed', conclusion: 'cancelled' }] } };
+  await again();
+  assert.deepEqual([view().failed, view().run.state, view().run.name], [false, 'other', ''], 'cancelada no es un fallo');
+  runs = { body: { workflow_runs: [] } };
+  await again();
+  assert.deepEqual([view().failed, view().run.state, view().run.url], [false, 'ok', 'https://github.com/o/r/actions/runs/900'], 'sin otra corrida en la lista, vale la que desplegó');
+  statuses = { body: [{ state: 'success', target_url: 'https://evil.example/actions/runs/900/../../x', log_url: 'javascript:alert(1)' }] };
+  await again();
+  assert.equal(view().run?.url, 'https://github.com/o/r/actions/runs/900', 'del estado solo se toma el número de la corrida; el enlace se arma con el del repo');
+  statuses = { body: [{ state: 'success', target_url: 'https://o.github.io/r/' }] };
+  await again();
+  assert.deepEqual([view().run, view().failed, view().status], [null, false, 'built'], 'un despliegue sin corrida de Actions queda en el estado del sitio');
+  deps = { body: [] };
+  await again();
+  assert.equal(view().run, null, 'sin despliegues en github-pages, sin corrida');
+  deps = { body: [{ id: 5 }] };
+  statuses = { body: [{ log_url: 'https://github.com/o/r/actions/runs/900/job/1' }] };
+  deployed = { status: 403, body: { message: 'Resource not accessible' } };
+  await src.syncPages();
+  await again();
+  assert.deepEqual([view().state, view().run, view().status], ['ok', null, 'built'], 'sin permiso para Actions queda el estado del sitio');
+  assert.notEqual(src.lastPoll.pages, 0, 'y no se insiste');
+  deployed = { status: 502, body: {} };
+  await again();
+  assert.deepEqual([view().state, view().run, src.lastPoll.pages], ['ok', null, 0], 'un fallo de paso deja el estado del sitio y se pregunta otra vez');
 });
 
 test('de qué hablan los issues abiertos (ítem 332): las etiquetas más usadas, sin otra consulta y sin contar los PRs', async () => {

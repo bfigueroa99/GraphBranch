@@ -317,8 +317,10 @@
       });
     return list.length ? { list, total: Number.isInteger(conn.totalCount) ? conn.totalCount : list.length } : null;
   };
-  /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files }] }`,
-      solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente. */
+  /** Las descargas de los últimos releases (ítem 281), el más nuevo primero: `{ state: 'ok', list: [{ tag, time, downloads, files, immutable }] }`,
+      solo los publicados que traen archivos, o null si la respuesta no es una lista. GitHub no cuenta las descargas del código fuente.
+      `immutable` (ítem 335): true o false si la API lo dice (un release inmutable no deja cambiar sus archivos ni su etiqueta), null si
+      no lo dice (Codeberg y Forgejo, que contestan con la misma forma, no lo tienen). */
   const HEALTH_RESERVE = 30; // sin token hay 60 por hora: con menos que esto, la salud pregunta antes de gastar
   const DOWNLOADS_PAGE = 10; // cada release trae todos sus archivos: una página de 100 puede pesar varios MB
   const downloadsOf = (body) => {
@@ -327,7 +329,7 @@
     const list = body
       .filter((r) => r && !r.draft && typeof r.tag_name === 'string' && r.tag_name && Array.isArray(r.assets) && r.assets.length)
       .slice(0, DOWNLOADS_PAGE)
-      .map((r) => ({ tag: r.tag_name, time: Date.parse(r.published_at) || null, downloads: r.assets.reduce((sum, a) => sum + count(a), 0), files: r.assets.length }))
+      .map((r) => ({ tag: r.tag_name, time: Date.parse(r.published_at) || null, downloads: r.assets.reduce((sum, a) => sum + count(a), 0), files: r.assets.length, immutable: typeof r.immutable === 'boolean' ? r.immutable : null }))
       .sort((a, b) => (b.time || 0) - (a.time || 0)); // GitHub ordena por la fecha del commit, no por la de publicación
     return { state: 'ok', list };
   };

@@ -27,6 +27,7 @@ export function fakeGitHub() {
     deployments: null, // despliegues como los da la API, el más nuevo primero (si es null, 404)
     deployStatuses: null, // id del despliegue -> estados como los da /statuses, el más nuevo primero (si es null, 404)
     checks: null, // sha -> check-runs del commit (si es null, la API de checks no existe)
+    annotations: null, // id del check-run -> sus anotaciones como las da /check-runs/:id/annotations (un id que no está, 404)
     calls: [],
     base: 'https://api.github.com', // la API a la que responde; cualquier otro host falla, como si no llegara
     urls: [], // las URL completas pedidas
@@ -100,6 +101,8 @@ export function fakeGitHub() {
     if (dst) return gh.deployStatuses?.has(Number(dst[1])) ? { body: gh.deployStatuses.get(Number(dst[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
     const runs = p.match(/^\/repos\/o\/r\/commits\/([^/]+)\/check-runs$/);
     if (runs) return gh.checks ? { body: { total_count: 0, check_runs: gh.checks.get(runs[1]) || [] } } : { status: 404, body: { message: 'Not Found' } };
+    const notes = p.match(/^\/repos\/o\/r\/check-runs\/(\d+)\/annotations$/);
+    if (notes) return gh.annotations?.has(Number(notes[1])) ? { body: gh.annotations.get(Number(notes[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
     if (p.startsWith('/repos/o/r/compare/')) return { body: { total_commits: 312, ahead_by: 312, behind_by: 45, commits: [] } };
     return { status: 404, body: { message: 'Not Found' } };
   }

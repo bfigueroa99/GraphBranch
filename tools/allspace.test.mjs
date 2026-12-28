@@ -15,7 +15,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({ window: { GB: {} } });
 vm.runInContext(readFileSync(join(root, 'js', 'allspace.js'), 'utf8'), ctx, { filename: 'allspace.js' });
-const { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, look, MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER } = ctx.window.GB.allspace;
+const { viewParam, measure, sizeParts, place, placeGroups, lane, tree, relief, skeleton, collide, look, MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER } = ctx.window.GB.allspace;
 const q = (s) => new URLSearchParams(s);
 const plain = (x) => JSON.parse(JSON.stringify(x)); // los arreglos del contexto de la prueba son de otro reino
 
@@ -95,6 +95,21 @@ test('place: el árbol más grande al centro y los demás alrededor, nunca con l
   }
   // lo mismo da lo mismo: el bosque no cambia de una carga a otra
   assert.deepEqual(plain(place([9, 4, 15])), plain(place([9, 4, 15])));
+});
+
+test('placeGroups: los repos de un proyecto quedan juntos, en una arboleda separada de las demás', () => {
+  const radii = [12, 4, 20, 9, 4, 7, 15, 4, 11];
+  const groups = ['a', 'b', '', 'a', 'b', 'a', 'b', '', 'a'];
+  const p = plain(placeGroups(radii, groups));
+  assert.ok(p.every(([x, z]) => Number.isFinite(x) && Number.isFinite(z)));
+  assert.ok(air(p, radii) >= GAP - 0.5, `ninguna copa toca a otra: ${air(p, radii)}`);
+  // entre dos arboledas hay más aire que entre los árboles de una
+  for (let i = 0; i < p.length; i++)
+    for (let j = 0; j < i; j++)
+      if (groups[i] !== groups[j]) assert.ok(Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]) - radii[i] - radii[j] >= GAP * 2, `${i} y ${j} son de proyectos distintos`);
+  // con uno solo (o ninguno), el bosque de siempre
+  assert.deepEqual(plain(placeGroups([9, 4, 15], ['', '', ''])), plain(place([9, 4, 15])));
+  assert.deepEqual(plain(placeGroups([], [])), []);
 });
 
 test('lane: la rama por defecto en el tronco y las demás alrededor, cada vez más afuera', () => {

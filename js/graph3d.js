@@ -750,7 +750,12 @@
       });
       GB.graphShared.wireMoreButton(this.tip, this.opts.onMore);
       GB.graphShared.wireDiffButton(this.tip, (sha) => this.opts.onDiff?.(sha));
+      GB.graphShared.wireMapButton(this.tip, (name) => this.opts.onMap?.(name));
       GB.graphShared.wirePrButton(this.tip, (n) => this.opts.onPrView?.(n), () => {
+        this.tipBox = null;
+        if (!this.tip.hidden) this.placeTip();
+      });
+      GB.graphShared.wireCiButton(this.tip, (name) => this.opts.onCiWhy?.(name), () => {
         this.tipBox = null;
         if (!this.tip.hidden) this.placeTip();
       });

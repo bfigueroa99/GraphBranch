@@ -302,7 +302,8 @@ async function main() {
   console.log(`ok  i18n ${mI18n[1]} idiomas, ${mI18n[2]} errores (${dur(i18n.ms)})`);
 
   // 5. las reglas del loop
-  const lp = correr('loop-check', process.execPath, [join(root, 'tools', 'loop.mjs'), '--check']);
+  // --sin-suites: node --test ya corrió en el paso 2, y contarlas otra vez lo repetiría dentro de la puerta
+  const lp = correr('loop-check', process.execPath, [join(root, 'tools', 'loop.mjs'), '--check', '--sin-suites']);
   if (lp.status !== 0) falla('loop --check', lp);
   console.log(`ok  loop --check (${dur(lp.ms)})`);
 
@@ -361,7 +362,7 @@ async function main() {
   const smokeTxt = notas.length ? `smoke (${notas.join('; ')})` : 'smoke';
   const auditTxt = audit ? `, auditoría (${audit.nuevos} hallazgos nuevos, ${audit.conocidos} conocidos)` : '';
   const base = `Validado: ${nTests} pruebas (\`node --test\`), ${fronteraTxt}, ${smokeTxt}, i18n (${mI18n[2]} errores)${auditTxt}`;
-  console.log(e2e === null ? `${base} en verde; e2e no corridas (${opciones.has('--sin-e2e') ? 'saltadas por --sin-e2e' : 'no toca la página ni el escritorio'}).` : `${base} y ${e2e} e2e en verde.`);
+  console.log(e2e === null ? `${base} en verde; e2e no corridas (${opciones.has('--sin-e2e') ? 'saltadas por --sin-e2e' : 'no toca la página ni el escritorio'}).` : `${base} y ${e2e} e2e${opciones.has('--lento') ? ' (con @lento)' : ''} en verde.`);
 }
 
 if (directo) {

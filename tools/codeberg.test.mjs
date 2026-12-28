@@ -781,6 +781,7 @@ test('los lenguajes y las descargas de la salud en Codeberg (ítem 345)', async 
   assert.deepEqual(plainOf(src.data.languages.list), [{ name: 'Go', bytes: 300 }, { name: 'Shell', bytes: 100 }]);
   assert.ok(h.languages);
   assert.deepEqual([h.downloads.total, h.downloads.rows.map((r) => [r.tag, r.downloads, r.url])], [13, [['v2', 8, 'https://codeberg.org/ana/api/releases/tag/v2'], ['v1', 5, 'https://codeberg.org/ana/api/releases/tag/v1']]]);
+  assert.equal(h.downloads.immutable, null, 'Forgejo no dice si un release es inmutable: no se afirma nada (ítem 335)');
 });
 
 test('los issues para empezar en Codeberg (ítem 347): solo los que llevan la etiqueta, y el enlace la filtra por su id', async () => {

@@ -101,6 +101,9 @@
     btCloseHelp: $('#bt-close-help'),
     btOutText: $('#bt-out-text'),
     btUndo: $('#bt-undo'),
+    changemap: $('#changemap'),
+    changemapBody: $('#changemap-body'),
+    changemapTitle: $('#changemap-title'),
     prview: $('#prview'),
     prviewBody: $('#prview-body'),
     prviewTitle: $('#prview-title'),
@@ -135,6 +138,13 @@
     repoTabs: $('#repo-tabs'),
     tabsRow: $('#tabs-row'),
     allTab: $('#all-tab'),
+    groupPick: $('#group-pick'),
+    groupBtn: $('#group-btn'),
+    groupsDialog: $('#groups'),
+    groupName: $('#group-name'),
+    groupsList: $('#groups-list'),
+    groupsRepos: $('#groups-repos'),
+    groupsStatus: $('#groups-status'),
     allN: $('#all-n'),
     allPanel: $('#all-panel'),
     allSum: $('#all-sum'),
@@ -324,9 +334,11 @@
     onBranchView: (name, how) => onBranchView(name, how),
     onMore: (name) => loadMore(name),
     onDiff: (sha) => openDiff(sha),
+    onMap: (name) => openMap(name),
     onPrView: (n) => active.source.prDetail(n),
     onAhead: (name) => active.source.aheadBehind(name),
     onRules: (name) => active.source.branchRules(name),
+    onCiWhy: (name) => active.source.ciFailures(name),
     onCloses: (n) => active.source.closesIssues(n),
     diffing: () => diffView.isOpen,
   });
@@ -359,9 +371,11 @@
       onBranchView: (name, how) => onBranchView(name, how),
       onMore: (name) => loadMore(name),
       onDiff: (sha) => openDiff(sha),
+      onMap: (name) => openMap(name),
       onPrView: (n) => active.source.prDetail(n),
       onAhead: (name) => active.source.aheadBehind(name),
       onRules: (name) => active.source.branchRules(name),
+      onCiWhy: (name) => active.source.ciFailures(name),
       onCloses: (n) => active.source.closesIssues(n),
       diffing: () => diffView.isOpen,
       onFlightChange: (on) => setPressed(el.flyBtn, on),
@@ -892,6 +906,7 @@
   function removeTab(tab, { replace = true } = {}) {
     const i = tabs.indexOf(tab);
     if (i < 0) return;
+    const near = nextTo(tab);
     clearTimeout(tab.startTimer);
     if (diffKey === tab.key) diffView.reset(); // los cambios abiertos (o guardados) eran suyos
     tab.source.stop();
@@ -903,8 +918,7 @@
     if (tab === active) {
       active = null;
       if (replace) {
-        const next = tabs[Math.min(i, tabs.length - 1)];
-        if (next) showTab(next);
+        if (near) showTab(near);
         else startDemo();
       }
     }
@@ -916,10 +930,9 @@
   /** El botón de cerrar de una pestaña: si tenía el foco, pasa a la pestaña que queda en su lugar. */
   function closeTab(tab) {
     const hadFocus = tab.el?.contains(document.activeElement);
-    const i = tabs.indexOf(tab);
+    const next = nextTo(tab);
     removeTab(tab);
     if (!hadFocus) return;
-    const next = tabs[Math.min(i, tabs.length - 1)];
     if (next?.el?.isConnected && !el.repoTabs.hidden) next.el.querySelector('.rt-main').focus();
     else el.repoInput.focus();
   }
@@ -932,6 +945,8 @@
     if (tab === active && !force) return;
     const prev = active;
     active = tab;
+    // lo que se abre siempre se ve: si es de otro proyecto que el elegido, vuelven todos
+    if (group && !inGroup(tab)) saveGroup('');
     source = tab.source;
     clearPathFilter();
     authorFilter = initialAuthor || U.store.get('author:' + tab.key, ''); // ?author=ana manda sobre lo guardado, solo al abrir
@@ -1409,12 +1424,19 @@
     box.hidden = tabs.length < 2;
     el.tabsRow.hidden = box.hidden || EMBED || HOST;
     feed.setMulti(tabs.length > 1);
-    tabs.forEach((tab, i) => {
-      tab.el ||= makeTabEl(tab);
+    const nodes = [];
+    for (const part of tabParts()) {
+      if (part.name) nodes.push(groupHead(part));
+      for (const tab of part.tabs) nodes.push((tab.el ||= makeTabEl(tab)));
+    }
+    for (const node of [...box.children]) if (!nodes.includes(node)) node.remove(); // las de otro proyecto que el elegido
+    nodes.forEach((node, i) => {
       // solo se mueve lo que no está en su lugar: mover una pestaña le quitaría el foco
-      if (box.children[i] !== tab.el) box.insertBefore(tab.el, box.children[i] || null);
-      renderTab(tab);
+      if (box.children[i] !== node) box.insertBefore(node, box.children[i] || null);
     });
+    for (const tab of tabs) renderTab(tab);
+    renderGroupPick();
+    feed.setScope(groupNow() ? shownTabs().map((x) => x.key) : null);
     if (allOn && tabs.length < 2) setAll(false); // con un solo repo no hay nada que juntar
     else if (allOn) syncAll();
     else if (wantAll && tabs.length > 1) {
@@ -1424,6 +1446,221 @@
     }
     renderAllTab();
     paintAgentsScope();
+  }
+
+  /* ---------- proyectos: los repos seguidos, agrupados bajo un nombre (js/groups.js) ----------
+     Las pestañas y la vista conjunta van por proyecto, y con uno elegido se ven solo sus repos (también en el panel de
+     actividad). Los demás se siguen igual. Se guardan en este navegador; ni la demo ni un widget los tienen. */
+  const GROUPS = !EMBED && !HOST;
+  const readGroups = () => (GROUPS ? GB.groups.clean(U.store.get('groups', null)) : []);
+  let groups = readGroups();
+  let group = GROUPS ? String(U.store.get('group', '') || '') : ''; // el elegido: su id, NONE (sin proyecto) o '' (todos)
+  const groupHeads = new Map(); // id -> el rótulo que va delante de sus pestañas
+  const groupIdOf = (tab) => GB.groups.of(groups, tab.key)?.id || GB.groups.NONE;
+  const inGroup = (tab) => groupIdOf(tab) === group;
+  /** El proyecto elegido, si se puede ver: '' si ya no existe o si no se sigue ninguno de sus repos. */
+  const groupNow = () => (group && groups.length && tabs.some(inGroup) ? group : '');
+
+  /** Las pestañas a la vista, repartidas por proyecto: [{ id, name, tabs }]. Con uno elegido (o sin proyectos), en una sola
+      parte y sin nombre: no hace falta rotularla. */
+  function tabParts() {
+    const now = groupNow();
+    if (now || !groups.length) return [{ id: now, name: '', tabs: now ? tabs.filter(inGroup) : tabs }];
+    const by = new Map(tabs.map((x) => [x.key, x]));
+    return GB.groups.split(groups, [...by.keys()]).map((p) => ({ id: p.id, name: p.name || t('group.none'), tabs: p.keys.map((k) => by.get(k)) }));
+  }
+  const shownTabs = () => tabParts().flatMap((p) => p.tabs);
+  const tabShown = (tab) => !groupNow() || inGroup(tab);
+  /** La pestaña que queda en el lugar de `tab` al cerrarla: la de al lado de las que se ven. */
+  function nextTo(tab) {
+    const list = shownTabs();
+    const rest = list.filter((x) => x !== tab);
+    return rest[Math.min(Math.max(0, list.indexOf(tab)), rest.length - 1)] || tabs.find((x) => x !== tab) || null;
+  }
+
+  function saveGroup(id) {
+    group = id;
+    U.store.set('group', id || null);
+  }
+
+  /** Muestra solo un proyecto ('' = todos). El repo a la vista pasa a ser uno de los suyos. */
+  function pickGroup(id) {
+    saveGroup(id);
+    const list = shownTabs();
+    if (list.length && !list.includes(active)) showTab(list[0]);
+    groupsChanged();
+  }
+
+  /** Todo lo que depende de los proyectos, al día. */
+  function groupsChanged() {
+    renderTabs();
+    if (allOn) {
+      for (const x of shownTabs()) x.unread = 0; // en la vista conjunta, los que vuelven a verse
+      renderTabs();
+      renderAllSum();
+    }
+    if (agentsOn && agentsCombined()) scheduleAgents();
+  }
+
+  /** El rótulo de un proyecto delante de sus pestañas; un clic deja solo ese. */
+  function groupHead({ id, name }) {
+    let b = groupHeads.get(id);
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rt-group';
+      b.dir = 'auto';
+      b.addEventListener('click', () => {
+        pickGroup(id);
+        el.groupPick.focus(); // el rótulo ya no está: el foco pasa al selector, que dice cuál se ve
+      });
+      groupHeads.set(id, b);
+    }
+    setText(b, name);
+    b.title = t('group.to', { name });
+    b.setAttribute('aria-label', b.title);
+    return b;
+  }
+
+  /** El selector de proyecto (con al menos uno que tenga repos seguidos), cada uno con cuántos repos. */
+  let groupSig = '';
+  function renderGroupPick() {
+    const parts = groups.length ? GB.groups.split(groups, tabs.map((x) => x.key)) : [];
+    const now = groupNow();
+    const opts = [[t('group.all'), ''], ...parts.map((p) => [`${p.name || t('group.none')} (${U.fmtNum(p.keys.length)})`, p.id])];
+    el.groupPick.hidden = !parts.some((p) => p.id !== GB.groups.NONE);
+    el.groupBtn.classList.toggle('icon-only', !el.groupPick.hidden);
+    const sig = JSON.stringify(opts);
+    if (sig !== groupSig) {
+      groupSig = sig;
+      el.groupPick.replaceChildren(...opts.map(([label, id]) => new Option(label, id)));
+    }
+    if (el.groupPick.value !== now) el.groupPick.value = now;
+    // el título de la vista conjunta dice qué proyecto se ve
+    setText($('#all-title'), now ? groups.find((g) => g.id === now)?.name || t('group.none') : t('all.title'));
+  }
+
+  /** Cambia los proyectos sobre lo guardado ahora (otra ventana pudo tocarlos). → si se pudo guardar. */
+  function editGroups(change) {
+    const before = U.store.get('groups', null);
+    const next = change(GB.groups.clean(before));
+    const value = next.length ? next : null;
+    U.store.set('groups', value);
+    const ok = JSON.stringify(U.store.get('groups', null)) === JSON.stringify(value);
+    if (!ok) U.store.set('groups', before); // sin sitio: queda lo de antes
+    groups = readGroups();
+    setText(el.groupsStatus, ok ? '' : t('profile.full'));
+    // el repo a la vista pudo salir del proyecto elegido
+    if (groupNow() && !shownTabs().includes(active)) showTab(shownTabs()[0]);
+    groupsChanged();
+    return ok;
+  }
+
+  /** El diálogo: los proyectos (nombre y «Quitar») y los repos seguidos, cada uno con su casilla y su proyecto. */
+  function renderGroupsDialog() {
+    const ticked = new Set([...el.groupsRepos.querySelectorAll('input:checked')].map((x) => x.value));
+    el.groupsList.hidden = !groups.length;
+    el.groupsList.replaceChildren(
+      ...groups.map((g) => {
+        const row = document.createElement('li');
+        row.className = 'field-row';
+        row.dataset.id = g.id;
+        row.innerHTML = `<input type="text" autocomplete="off" maxlength="${GB.groups.NAME_MAX}"><button type="button" class="btn btn-ghost"></button>`;
+        const [name, drop] = row.children;
+        name.value = g.name;
+        name.dir = 'auto';
+        name.setAttribute('aria-label', t('group.name'));
+        name.addEventListener('change', () => {
+          editGroups((list) => GB.groups.rename(list, g.id, name.value));
+          const now = groups.find((x) => x.id === g.id)?.name || g.name;
+          name.value = now;
+          drop.setAttribute('aria-label', `${drop.textContent}: ${now}`);
+          renderGroupRepos(new Set([...el.groupsRepos.querySelectorAll('input:checked')].map((x) => x.value)));
+        });
+        name.addEventListener('keydown', (ev) => ev.key === 'Enter' && name.blur());
+        drop.textContent = t('settings.accountRemove');
+        drop.setAttribute('aria-label', `${drop.textContent}: ${g.name}`);
+        drop.addEventListener('click', () => {
+          if (!window.confirm(t('group.confirm', { name: groups.find((x) => x.id === g.id)?.name || g.name }))) return;
+          editGroups((list) => GB.groups.remove(list, g.id));
+          renderGroupsDialog();
+          el.groupName.focus(); // la fila con el foco ya no está
+        });
+        return row;
+      }),
+    );
+    renderGroupRepos(ticked);
+  }
+  function renderGroupRepos(ticked) {
+    el.groupsRepos.replaceChildren(
+      ...realTabs().map((tab) => {
+        const name = nameOf(tab);
+        const row = document.createElement('li');
+        row.innerHTML = '<label><input type="checkbox"> <span></span></label><select></select>';
+        const box = row.querySelector('input');
+        const sel = row.querySelector('select');
+        box.value = tab.key;
+        box.checked = ticked.has(tab.key);
+        const label = row.querySelector('span');
+        label.textContent = tab.alias ? `${tab.alias} · ${name}` : name;
+        label.dir = 'ltr';
+        sel.setAttribute('aria-label', t('group.of', { repo: name }));
+        sel.append(new Option(t('group.none'), ''), ...groups.map((g) => new Option(g.name, g.id)));
+        sel.value = GB.groups.of(groups, tab.key)?.id || '';
+        sel.addEventListener('change', () => {
+          editGroups((list) => GB.groups.assign(list, [tab.key], sel.value));
+          sel.value = GB.groups.of(groups, tab.key)?.id || '';
+        });
+        return row;
+      }),
+    );
+  }
+  /** Para la paleta de comandos: el diálogo y cada proyecto que se puede ver. */
+  function groupTargets() {
+    if (!GROUPS || tabs.length < 2) return [];
+    const now = groupNow();
+    const parts = groups.length ? GB.groups.split(groups, tabs.map((x) => x.key)).filter((p) => p.id !== now && p.id !== GB.groups.NONE) : [];
+    return [
+      { id: 'groups', kind: 'group', group: null, label: t('group.title') },
+      ...(now ? [{ id: 'group:', kind: 'group', group: '', label: t('group.all') }] : []),
+      ...parts.map((p) => ({ id: `group:${p.id}`, kind: 'group', group: p.id, label: t('group.to', { name: p.name }) })),
+    ];
+  }
+  function openGroups() {
+    groups = readGroups();
+    setText(el.groupsStatus, '');
+    el.groupName.value = '';
+    el.groupName.setCustomValidity('');
+    el.groupsRepos.replaceChildren(); // sin casillas de la vez anterior
+    renderGroupsDialog();
+    el.groupsDialog.showModal();
+  }
+  if (GROUPS) {
+    el.groupBtn.addEventListener('click', openGroups);
+    el.groupPick.addEventListener('change', () => pickGroup(el.groupPick.value));
+    $('#groups-close').addEventListener('click', () => el.groupsDialog.close());
+    for (const type of ['input', 'blur']) el.groupName.addEventListener(type, () => el.groupName.setCustomValidity(''));
+    $('#group-form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const name = el.groupName.value.trim();
+      if (!name) {
+        el.groupName.setCustomValidity(t('group.needName'));
+        return el.groupName.reportValidity();
+      }
+      const keys = [...el.groupsRepos.querySelectorAll('input:checked')].map((x) => x.value);
+      if (!editGroups((list) => GB.groups.create(list, { id: 'g' + Date.now().toString(36), name, keys }))) return;
+      el.groupName.value = '';
+      for (const x of el.groupsRepos.querySelectorAll('input:checked')) x.checked = false; // ya están en el suyo
+      renderGroupsDialog();
+      el.groupName.focus();
+    });
+    // otra ventana cambió los proyectos: esta los toma (cuál se ve es de cada ventana)
+    addEventListener('storage', (ev) => {
+      if (ev.key !== null && !ev.key.endsWith(':groups')) return;
+      groups = readGroups();
+      groupsChanged();
+      if (el.groupsDialog.open) renderGroupsDialog();
+    });
   }
 
   /** Un clic en la pestaña de un repo: lo muestra (y deja la vista conjunta, si estaba). */
@@ -1634,11 +1871,13 @@
   }
 
   function allItems() {
-    return tabs
+    const named = !groupNow() && groups.length; // con un proyecto elegido, el título ya dice cuál es
+    return shownTabs()
       .filter((x) => x.source)
       .map((x) => {
         const st = x.status?.state || 'loading';
-        return { key: x.key, name: nameOf(x), state: st, stateText: x.demo && st === 'live' ? t('status.demoLive') : t(U.statusKey(x.status) || 'status.loading'), badge: badgeOf(x.source.data.repo), demo: x.demo };
+        const g = named ? GB.groups.of(groups, x.key) : null;
+        return { group: g?.name || '', groupId: g?.id || '', key: x.key, name: nameOf(x), state: st, stateText: x.demo && st === 'live' ? t('status.demoLive') : t(U.statusKey(x.status) || 'status.loading'), badge: badgeOf(x.source.data.repo), demo: x.demo };
       });
   }
 
@@ -1646,7 +1885,7 @@
   function syncAll() {
     overview.sync(allItems());
     if (spaceOn()) allSpace.sync(allItems());
-    for (const x of tabs) if (!overview.layoutOf(x.key)) drawCard(x, { initial: true });
+    for (const x of shownTabs()) if (!overview.layoutOf(x.key)) drawCard(x, { initial: true });
   }
 
   /* ---------- la vista conjunta en 3D (js/allspace.js): todos los repos como árboles de un mismo bosque ----------
@@ -1687,6 +1926,10 @@
       if (!allSpace) {
         allSpace = GB.allspace.create(el.allSpace, {
           onOpen: openFromAll,
+          onGroup: (id) => {
+            pickGroup(id);
+            el.groupPick.focus();
+          },
           text: (k, p) => t(k, p),
           num: (n) => U.fmtNum(n),
           // el tamaño en disco con la unidad del idioma (2,1 GB, 2.1 ГБ…): Intl la trae, no hace falta traducirla
@@ -1735,18 +1978,19 @@
 
   /** «Todos»: la pestaña de la vista conjunta, con las novedades sin ver de todos los repos. */
   function renderAllTab() {
-    const n = tabs.reduce((sum, x) => sum + (x.unread || 0), 0);
+    const list = shownTabs();
+    const n = list.reduce((sum, x) => sum + (x.unread || 0), 0);
     setText(el.allN, n ? (n > 99 ? '99+' : U.fmtNum(n)) : '');
     setPressed(el.allTab, allOn);
     el.tvAll.hidden = tabs.length < 2; // en la barra del modo TV: con un solo repo no hay nada que juntar
-    const label = [t('all.tabLabel', { n: tabs.length }), n ? t('tabs.unread', { n }) : ''].filter(Boolean).join(', ');
+    const label = [t('all.tabLabel', { n: list.length }), n ? t('tabs.unread', { n }) : ''].filter(Boolean).join(', ');
     if (el.allTab.getAttribute('aria-label') !== label) el.allTab.setAttribute('aria-label', label);
   }
 
   /** La cabecera de la vista conjunta: repos, ramas y PRs abiertos entre todos (de lo ya cargado). */
   function renderAllSum(list = overview.stats()) {
     const sum = GB.overview.totals(list);
-    const line = t('all.summary', { repos: U.fmtNum(tabs.length), branches: U.fmtNum(sum.branches), prs: U.fmtNum(sum.prs) });
+    const line = t('all.summary', { repos: U.fmtNum(shownTabs().length), branches: U.fmtNum(sum.branches), prs: U.fmtNum(sum.prs) });
     setText(el.allSum, GB.overview.heavy(sum) ? `${line} · ${t('all.heavy', { n: U.fmtNum(GB.overview.HEAVY_BRANCHES) })}` : line);
     renderAllPrs();
   }
@@ -1754,7 +1998,7 @@
   /** El Launchpad de la vista conjunta: los PRs abiertos de lo ya cargado en cada pestaña, por estado, y los issues
       abiertos que vio su actividad. */
   function renderAllPrs() {
-    overview.setPulls(tabs.filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), pulls: x.source.data.pulls.values(), issues: GB.overview.openIssues(feed.itemsOf(x.key)) })));
+    overview.setPulls(shownTabs().filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), pulls: x.source.data.pulls.values(), issues: GB.overview.openIssues(feed.itemsOf(x.key)) })));
   }
 
   /** Entra o sale de la vista conjunta (se recuerda y viaja en la URL, ?all=1). Con un solo repo no hay. En modo TV
@@ -1773,7 +2017,7 @@
       if (replay.active) replay.stop(true);
       graph.unpin?.();
       lowerThird(null);
-      for (const x of tabs) x.unread = 0; // se ven todos: nada queda sin ver
+      for (const x of shownTabs()) x.unread = 0; // se ven todos: nada queda sin ver
       overview.sync(allItems());
       for (const x of tabs) drawCard(x, { initial: true }); // lo que llegó mientras no se veía
       renderAllSum();
@@ -1901,14 +2145,22 @@
     canHide: tab === active && !allOn, // y ocultarla o dejarla sola, también en la demo
     canDiff: canDiffTab(tab),
     canPrView: !!tab.source.prDetail && !EMBED && tab === active && !allOn, // la vista del PR pide su descripción al pulsarla
+    // el mapa del cambio (js/changemap.js): lee los archivos que cambió la rama, solo al pedirlo
+    canMap: tab.source.changeFiles && !EMBED && tab === active && !allOn ? (name) => tab.source.givesMap(name, mapBase(tab, name)) : null,
     // por delante y por detrás de la rama por defecto (ítem 260): una consulta al abrir la ficha de otra rama
     canAhead: tab.source.givesAhead && !EMBED && tab === active && !allOn ? (name) => tab.source.givesAhead(name) : null,
     // las reglas que protegen la rama por defecto (ítem 261): una consulta al abrir su ficha
     canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
+    // por qué falló el CI de una rama en rojo (ítem 367): sus check-runs y anotaciones, solo al pulsar «Por qué falló»
+    canCiWhy: tab.source.givesCiWhy && !EMBED && tab === active && !allOn ? (name) => tab.source.givesCiWhy(name) : null,
     // los issues que cierra una MR de GitLab (ítem 301): una consulta al abrir la ficha de su rama
     canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar
     canSwitch: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => GB.clone.switchTo(name) : null,
+    // copiar el `git worktree add` que abre la rama en otra carpeta (ítem 334), con las mismas condiciones y no en la rama por defecto
+    canWorktree: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (name) => (name !== tab.source.data.repo.defaultBranch ? GB.clone.worktreeOf(name) : '') : null,
+    // copiar el `git cherry-pick -x` que lleva un commit a otra rama (ítem 333), con las mismas condiciones
+    canPick: !EMBED && tab === active && !allOn && GB.clone.urlOf(tab.source) ? (sha) => GB.clone.pickOf(sha) : null,
     // abrir la rama en un Codespace (ítem 317): solo de un repo de github.com, y no dentro de otra app, que frena los enlaces
     codespace: !EMBED && !HOST && tab === active && !allOn && GB.clone.codespace(tab.source, 'x') ? (name) => GB.clone.codespace(tab.source, name) : null,
     // y en github.dev, el PR de la rama o el repo (ítem 327), con las mismas condiciones
@@ -2047,13 +2299,13 @@
     if (agentsOn && agentsCombined()) scheduleAgents();
     if (diffTab === tab) diffView.refresh();
     if (initial || !activities.length) return renderTab(tab);
-    if (!allOn) tab.unread += activities.length;
+    if (!allOn || !tabShown(tab)) tab.unread += activities.length;
     const data = tab.source.view ? tab.source.view() : tab.source.data;
     tab.game.observe(activities, gameCtx(activities, data, null));
     renderTab(tab);
     const now = Date.now();
     // con todos los repos a la vista (las tarjetas o el tablero de agentes de todos) no hay a dónde saltar
-    if (!tv.on || allOn || (agentsOn && agentsCombined()) || paused || now - tv.lastNews < TV_FOLLOW || now - tv.lastSwitch < TV_FOLLOW) return;
+    if (!tv.on || !tabShown(tab) || allOn || (agentsOn && agentsCombined()) || paused || now - tv.lastNews < TV_FOLLOW || now - tv.lastSwitch < TV_FOLLOW) return;
     tv.lastNews = now;
     showTab(tab);
     graph3d?.celebrate(activities);
@@ -2772,6 +3024,26 @@
     return `<section class="hl-sec" id="hl-cache"><h3>${U.esc(t('health.cache'))}</h3>${body}</section>`;
   }
 
+  /** El sitio de GitHub Pages (ítem 329): cómo terminó su última publicación y hace cuánto, el error que dio GitHub si falló, el
+      enlace al sitio y el de sus publicaciones. Con un workflow propio, si su última corrida falló o sigue corriendo, eso, y el enlace a
+      su registro (ítem 376). Con un fallo de la consulta, lo dice; sin consulta o sin sitio, no sale. */
+  function pagesHtml(p) {
+    if (!p) return '';
+    const head = `<h3>${U.esc(t('health.pages'))}</h3>`;
+    if (p.state !== 'ok') return `<section class="hl-sec" id="hl-pages">${head}<p class="hl-none">${U.esc(t('health.panelError'))}</p></section>`;
+    // con un workflow propio, su última corrida manda (ítem 376): si falló antes de desplegar, el sitio sigue diciendo «publicado»
+    const run = p.run && ['failed', 'running'].includes(p.run.state) ? p.run : null;
+    const status = run ? t(run.state === 'failed' ? 'health.pagesRunFailed' : 'health.pagesRunActive', { name: `\u2068${run.name || 'GitHub Actions'}\u2069` }) // el nombre aislado: puede ir en otra dirección que la frase
+      : t(p.status === 'built' ? 'health.pagesBuilt' : p.status === 'building' ? 'health.pagesBuilding' : p.status === 'queued' ? 'health.pagesQueued' : p.status === 'errored' ? 'health.pagesErrored' : 'health.pagesNone');
+    const at = run ? run.at : p.at || p.run?.at;
+    const link = (id, url, text) => (U.safeUrl(url) ? `<li><a class="hl-row" id="${id}" href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(text)}</span></a></li>` : '');
+    const links = link('hl-pages-site', p.site, t('health.pagesOpen')) + link('hl-pages-run', p.run?.url, t('health.pagesRunLog')) + link('hl-pages-runs', p.url, t('health.pagesRuns'));
+    return `<section class="hl-sec" id="hl-pages">${head}` +
+      `<p class="hl-line">${U.esc(asideOf([status, at ? U.timeAgo(at, Date.now()) : '']))}</p>` +
+      (p.failed && p.error ? `<p class="hl-line"><bdi>${U.esc(t('health.pagesWhy', { msg: p.error }))}</bdi></p>` : '') +
+      (links ? `<ul class="hl-list">${links}</ul>` : '') + '</section>';
+  }
+
   /** Las corridas que esperan un permiso para desplegar (ítem 321), cada una a su página, donde GitHub deja aprobarla. */
   function waitingHtml(w) {
     if (!w) return '';
@@ -2921,18 +3193,20 @@
   }
 
   /** Las descargas de los últimos releases (ítem 281): la suma en el título y una fila por release, el más nuevo primero, a su
-      página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. */
+      página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. Si la forja dice cuáles son inmutables
+      (ítem 335), cuántos lo son y la marca en su fila. */
   function downloadsHtml(d) {
     if (!d) return '';
     const head = (n) => `<h3>${U.esc(t('health.downloads'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
     if (d.state !== 'ok') return `<section class="hl-sec" id="hl-downloads">${head('')}<p class="hl-none" id="hl-downloads-error">${U.esc(t('health.panelError'))}</p></section>`;
     const now = Date.now();
     const rows = d.rows.map((r) => {
-      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : ''].filter(Boolean).join(' · ');
+      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : '', r.immutable ? t('health.downloadsImmutable') : ''].filter(Boolean).join(' · ');
       const body = `<span class="hl-main"><bdi>${U.esc(r.tag)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
       return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.tag)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.tag)}">${body}</span>`}</li>`;
     });
-    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
+    const fixed = d.immutable ? `<p class="hl-line" id="hl-downloads-immutable">${U.esc(t('health.downloadsImmutableN', { n: U.fmtNum(d.immutable.n), of: U.fmtNum(d.immutable.of) }))}</p>` : '';
+    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}${fixed}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
   }
 
   /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y
@@ -3128,7 +3402,7 @@
       `<section class="hl-sec" id="hl-prstates"><h3>${U.esc(t('health.prStates'))}</h3>${['draft', 'conflict', 'failing', 'approved', 'waiting']
         .filter((k) => h.prStates[k].total)
         .map((k) => healthList('prs-' + k, t({ draft: 'health.prState.draft', conflict: 'health.prState.conflict', failing: 'health.prState.failing', approved: 'health.prState.approved', waiting: 'health.prState.waiting' }[k]), h.prStates[k], (r) => [`#${r.number} ${r.title}`, span(r.age)], true))
-        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
+        .join('') || `<p class="hl-none">${U.esc(t('health.none'))}</p>`}${data.pulls.size ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-prs-csv">${U.esc(t('health.prsCsv'))}</button><button type="button" class="btn btn-ghost" id="hl-prs-md">${U.esc(t('health.prsMd'))}</button></div><div id="hl-prs-out" role="status" aria-live="polite"></div>` : ''}${source.givesIssueList?.() ? `<div class="sr-row"><button type="button" class="btn btn-ghost" id="hl-issues-csv">${U.esc(t('health.issuesCsv'))}</button></div><div id="hl-issues-out" role="status" aria-live="polite"></div>` : ''}</section>` +
       prSizesHtml(h.prSizes) +
       (h.unreviewed ? `<div id="hl-unreviewed">${healthList('unreviewed', t('health.unreviewed'), h.unreviewed, (r) => [`#${r.number} ${r.title}`, span(r.age)])}</div>` : '') +
       reviewersHtml(h.reviewers) +
@@ -3145,6 +3419,7 @@
       (data.deploys?.size ? `<div id="hl-deploys">${healthList('deploys', t('health.deploys'), h.deploys, (r) => [r.env, asideOf([r.sha.slice(0, 7), r.state === 'current' ? t('health.deployCurrent', { branch: r.head }) : r.state === 'behind' ? t('health.deployBehind', { branch: r.head, n: r.behind }) : t('health.deployUnknown'), r.status === 'ok' ? t('health.deployOk') : r.status === 'failed' ? t('health.deployFailed') : r.status === 'running' ? t('health.deployRunning') : '', r.age != null ? span(r.age) : ''])])}</div>` : h.deploys.failed ? `<section class="hl-sec" id="hl-deploys"><h3>${U.esc(t('health.deploys'))}</h3><p class="hl-none" id="hl-deploys-error">${U.esc(t('health.panelError'))}</p></section>` : '') +
       waitingHtml(h.waiting) +
       cacheHtml(h.cache) +
+      pagesHtml(h.pages) +
       `<section class="hl-sec" id="hl-ci"><h3>${U.esc(t('health.ci'))}</h3>${
         h.ci.prs || h.ci.fails30
           ? (h.ci.prs ? `<p class="hl-line">${U.esc(t('health.ciPrs', { failing: h.ci.prs.failing, total: h.ci.prs.total, pct: Math.round(h.ci.prs.rate * 100) }))}</p>` : '') +
@@ -3206,6 +3481,34 @@
       const n = U.fmtNum(count);
       const left = data.totalPulls > count ? ` ${t('health.prsCsvPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsCsvMaybe', { n })}`;
       $('#hl-prs-out').textContent = t('health.prsCsvDone', { n, file }) + left;
+    });
+    // los mismos PRs como lista de Markdown con casilla (ítem 336), para un acta o un chat: sin consultas
+    $('#hl-prs-md')?.addEventListener('click', async () => {
+      const { text, count } = GB.digest.pullsList(data, { state: GB.health.prState, label: (k) => t(`health.prState.${k}`) });
+      const n = U.fmtNum(count);
+      const left = data.totalPulls > count ? ` ${t('health.prsMdPart', { total: U.fmtNum(data.totalPulls), n })}` : GB.textview.pullsComplete(source.data) ? '' : ` ${t('health.prsMdMaybe', { n })}`;
+      const out = $('#hl-prs-out');
+      try {
+        await navigator.clipboard.writeText(text);
+        if (out.isConnected) out.textContent = t('health.prsMdDone', { n }) + left;
+      } catch {
+        // sin permiso del portapapeles: la lista queda a la vista y seleccionada, para copiarla a mano; fuera de la región viva,
+        // para que un lector de pantalla diga solo el aviso y no lea la lista entera
+        if (!out.isConnected) return;
+        out.textContent = t('clone.copyFail');
+        const pre = $('#hl-prs-manual') || document.createElement('pre');
+        pre.id = 'hl-prs-manual';
+        pre.className = 'hl-digest';
+        pre.tabIndex = 0;
+        pre.setAttribute('aria-label', t('health.prsMd'));
+        pre.textContent = text;
+        out.after(pre);
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
     });
     // quienes contribuyeron en toda la historia (ítem 359), con lo que ya trajo la sección: sin consultas
     $('#hl-people-csv')?.addEventListener('click', () => {
@@ -3658,6 +3961,7 @@
     for (const n of asked.openSubs || []) asked.syncSubs?.(n).then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // las filas que quedaron abiertas, al día con su cifra
     if (asked.syncWaiting) asked.syncWaiting().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // corridas que esperan permiso para desplegar: solo con el panel abierto y de GitHub
     if (asked.syncCache) asked.syncCache().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // la caché de Actions: solo con el panel abierto y de GitHub
+    if (asked.syncPages) asked.syncPages().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // el sitio de GitHub Pages: solo con el panel abierto y de GitHub
     if (asked.syncReplies) asked.syncReplies().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // primera respuesta a un issue: solo con el panel abierto, de GitHub y con token
     if (asked.syncOrigin) asked.syncOrigin().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // un fork frente a su original: solo con el panel abierto y de GitHub
     if (asked.syncWanted) asked.syncWanted().then((ran) => ran && source === asked && el.health.open && renderHealth(), cut); // los issues con más 👍: solo con el panel abierto, de GitHub o GitLab
@@ -4021,7 +4325,7 @@
       const acts = feed.items.filter((a) => a.repo === active?.key);
       return { data, r: GB.agents.compute(data, acts, { max: Infinity }), all: false };
     }
-    const parts = tabs.filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), data: x.source.view ? x.source.view() : x.source.data, acts: feed.itemsOf(x.key) }));
+    const parts = shownTabs().filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), data: x.source.view ? x.source.view() : x.source.data, acts: feed.itemsOf(x.key) }));
     const c = GB.agents.combine(parts, { max: Infinity });
     agentsRepoOf = c.repoOf;
     return { data: c.data, r: c, all: true };
@@ -4241,7 +4545,7 @@
     el.graphPanel.classList.toggle('agents-all', all);
     el.app.classList.toggle('agents-all', all);
     el.graphAll.hidden = !all;
-    if (all) setText(el.graphAll, t('all.tabLabel', { n: tabs.length }));
+    if (all) setText(el.graphAll, t('all.tabLabel', { n: shownTabs().length }));
     el.agentsAllWrap.hidden = tabs.length < 2;
     el.agentsAll.checked = agentsCombined();
     if (agentsOn || !initialAgents) setUrlParam('agents', agentsOn ? (all ? 'all' : '1') : null); // ?agents=… espera al repo
@@ -5070,6 +5374,43 @@
     if (typeof el.prview.close === 'function') el.prview.close();
     else el.prview.removeAttribute('open');
   });
+
+  /* ---------- el mapa del cambio de una rama (ver changemap.js) ---------- */
+
+  /** Contra qué se compara una rama: la base de su PR abierto o, sin PR, la rama por defecto. */
+  const mapBase = (tab, name) => prsByBranch(tab.source.data).get(name)?.base || tab.source.data.repo.defaultBranch;
+  const MAPS = 20; // mapas que se recuerdan: el de dos puntas no cambia nunca
+  const maps = new Map();
+  let mapAsk = 0; // el último pedido: la respuesta de uno anterior no pisa la vista
+  /** Abre el mapa de una rama del repo a la vista. Dos consultas por archivo que el mapa sabe leer: con la cuota justa (sin
+      token), hasta 10 archivos en vez de 40. */
+  async function openMap(name) {
+    const src = source;
+    const base = mapBase(active, name);
+    if (!src.givesMap?.(name, base)) return;
+    const ask = ++mapAsk;
+    const now = () => ask === mapAsk && src === source && el.changemap.open;
+    el.changemapTitle.textContent = t('map.title', { branch: name });
+    el.changemapBody.textContent = t('map.busy');
+    if (!el.changemap.open) el.changemap.showModal();
+    el.changemapBody.focus();
+    const max = src.diffCheap?.() ? 40 : 10;
+    const { branches } = src.data;
+    const key = [active.key, branches.get(base)?.sha || base, branches.get(name).sha, max].join(' ');
+    try {
+      let map = maps.get(key);
+      if (!map) {
+        map = await GB.changemap.build(await src.changeFiles(name, base), (ref, path) => src.changeText(ref, path), { max, wanted: now });
+        // uno al que le faltó algo se vuelve a pedir la próxima vez, y uno frente a una base cuya punta no se conoce también
+        if (!map.partial && branches.has(base)) maps.set(key, map);
+        if (maps.size > MAPS) maps.delete(maps.keys().next().value);
+      }
+      if (now()) el.changemapBody.innerHTML = GB.changemap.html(map, { base, text: t, esc: U.esc, num: U.fmtNum });
+    } catch {
+      if (now()) el.changemapBody.textContent = t('map.fail');
+    }
+  }
+  $('#changemap-close').addEventListener('click', () => el.changemap.close());
   let initialText = false; // ?vista=texto: se abre una vez, con ?path= y ?q= aplicados a la vista
   /** La vista de texto que pide la URL: espera al filtro por ruta, lo abre y escribe el ?q= en su filtro de ramas. */
   async function startUrlText() {
@@ -5452,9 +5793,12 @@
           return !!b && !b.disabled && !b.closest('[hidden]');
         },
         run: (a) => cmdBtn(a)?.click(),
-        extra: () => otherProfiles().map((p) => ({ id: `profile:${p.id}`, kind: 'profile', profile: p.id, label: t('profile.to', { name: p.name }) })),
+        extra: () => [
+          ...otherProfiles().map((p) => ({ id: `profile:${p.id}`, kind: 'profile', profile: p.id, label: t('profile.to', { name: p.name }) })),
+          ...groupTargets(),
+        ],
         targets: (q) => GB.cmdk.jumpTargets(source.data, q),
-        jump: (j) => (j.kind === 'profile' ? useProfile(j.profile) : j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
+        jump: (j) => (j.kind === 'profile' ? useProfile(j.profile) : j.kind === 'group' ? (j.group === null ? openGroups() : pickGroup(j.group)) : j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
       }
     );
     document.addEventListener('keydown', (ev) => {
@@ -6639,6 +6983,7 @@
       const out = new Set();
       const add = (v) => typeof v === 'string' && v.trim().length >= 3 && out.size < 5000 && out.add(v.trim());
       try {
+        for (const g of groups) add(g.name); // los nombres de los proyectos los escribe la persona
         for (const tab of tabs) {
           const data = tab.source?.data;
           add(tab.key);
@@ -6921,6 +7266,7 @@
     for (const [input, toggle] of tokenFields) showToggle(input, toggle);
     labelAccountRows();
     if (el.dialog.open) renderProfiles();
+    if (el.groupsDialog.open) renderGroupsDialog();
     renderBbdcField();
     renderForgeField();
     el.repoInput.setCustomValidity('');

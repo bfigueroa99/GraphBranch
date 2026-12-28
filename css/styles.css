@@ -781,6 +781,126 @@ kbd {
   padding: 3px 2px; /* que el anillo del foco no se corte */
   scrollbar-width: thin;
 }
+/* proyectos (js/groups.js): cuál se ve, el botón que los arma y el rótulo delante de las pestañas de cada uno */
+.group-pick {
+  flex: none;
+  max-width: 200px;
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 12.5px var(--font-ui);
+  text-overflow: ellipsis;
+}
+@media (max-width: 560px) {
+  .group-pick {
+    max-width: 130px;
+  }
+  .group-btn .group-label {
+    display: none;
+  }
+}
+.group-btn.icon-only {
+  padding-inline: 8px;
+}
+.group-btn.icon-only .group-label {
+  display: none;
+}
+.rt-group {
+  flex: none;
+  align-self: center;
+  max-width: 180px;
+  height: 26px;
+  margin-inline-start: 6px;
+  padding-inline: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  font: 650 12px var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rt-group:first-child {
+  margin-inline-start: 0;
+}
+.rt-group:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+/* dentro del diálogo, sin el margen de los formularios de Ajustes */
+.groups .group-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+}
+.groups .group-form input,
+.groups .field-row input {
+  flex: 1 1 180px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 13.5px var(--font-ui);
+}
+#groups-status:empty {
+  display: none;
+}
+.groups-repos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.groups-repos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.groups-repos label {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  font: 500 12.5px var(--font-mono);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.groups-repos select {
+  flex: 0 1 180px;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 12.5px var(--font-ui);
+}
+.rc-group {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-3);
+  font: 600 11.5px var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-group[hidden] {
+  display: none;
+}
 .all-tab {
   display: inline-flex;
   align-items: center;
@@ -3886,7 +4006,8 @@ kbd {
   font-size: 12.5px;
   text-underline-offset: 3px;
 }
-.tip-prbody {
+.tip-prbody,
+.tip-cibox {
   margin-top: 8px;
   padding-top: 7px;
   border-top: 1px solid var(--line);
@@ -3894,8 +4015,18 @@ kbd {
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
-.tip-prbody p {
+.tip-prbody p,
+.tip-cibox p {
   margin: 0 0 6px;
+}
+/* por qué falló el CI (ítem 367): cada anotación en su renglón, con el archivo y la línea primero */
+.tip-cibox .cw-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tip-cibox .cw-list li {
+  margin: 0 0 4px;
 }
 .tip-prbody .pv-body {
   white-space: pre-wrap;
@@ -3924,8 +4055,12 @@ kbd {
   color: var(--ink-2);
 }
 .tip-diff,
+.tip-map,
 .tip-prview,
+.tip-ciwhy,
 .tip-switch,
+.tip-worktree,
+.tip-pick,
 .tip-copylink,
 .tip-translate,
 .tip-pin,
@@ -3944,8 +4079,11 @@ kbd {
   cursor: pointer;
 }
 .tip-diff:hover,
+.tip-map:hover,
 .tip-prview:hover,
 .tip-switch:hover,
+.tip-worktree:hover,
+.tip-pick:hover,
 .tip-copylink:hover,
 .tip-translate:hover,
 .tip-pin:hover,
@@ -4923,6 +5061,7 @@ html.tv .app {
 }
 /* las pestañas dicen qué repos se siguen y cuál se ve; cerrarlos se hace fuera del modo TV */
 html.tv .rt-close,
+html.tv .group-pick,
 html.tv .all-tab {
   display: none;
 }
@@ -8408,6 +8547,15 @@ a.ap-row {
 .as-label.is-off:focus {
   opacity: 1;
 }
+/* el letrero de un proyecto, sobre su arboleda: los colores al revés, para que no pase por un repo más */
+.as-sign {
+  display: block;
+  overflow: visible;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 13px;
+}
 .as-lhead {
   display: flex;
   align-items: center;
@@ -10105,4 +10253,141 @@ html.tv #sw-log .sw-log-list {
   #health .hl-spark > i {
     print-color-adjust: exact;
   }
+}
+
+/* ---------- el mapa del cambio de una rama (js/changemap.js) ---------- */
+/* el estado va en el signo (+ − ~) y en el trazo, no solo en el color */
+#changemap .tr-wrap {
+  grid-template-columns: minmax(0, 1fr);
+}
+#changemap .tr-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#changemap-body {
+  position: relative; /* el bloque contenedor de los .sr-only de sus filas */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 4px 8px;
+  font-size: 13.5px;
+}
+#changemap-body :is(p, h3, h4) {
+  margin: 0;
+}
+.cm-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.cm-area h3 {
+  font-size: 15px;
+}
+.cm-area h4 {
+  font: 500 12px var(--font-mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.cm-note {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.cm-partial {
+  font-weight: 600;
+}
+.cm-graph {
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.cm-graph svg {
+  display: block;
+  max-width: none;
+}
+.cm-node rect {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+}
+.cm-node text {
+  font: 500 11px var(--font-mono);
+  fill: var(--ink);
+}
+.cm-node.same text {
+  fill: var(--ink-2);
+}
+.cm-node.added rect {
+  stroke: var(--good);
+  stroke-width: 2;
+}
+.cm-node.removed rect {
+  stroke: var(--bad);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+.cm-node.modified rect {
+  stroke: var(--warn);
+  stroke-width: 2;
+}
+.cm-edge {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+.cm-tip {
+  fill: var(--ink-3);
+}
+.cm-edge.added {
+  stroke: var(--good);
+  stroke-width: 2;
+}
+.cm-tip.added {
+  fill: var(--good);
+}
+.cm-edge.removed {
+  stroke: var(--bad);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.cm-tip.removed {
+  fill: var(--bad);
+}
+.cm-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cm-row {
+  overflow-wrap: anywhere;
+}
+.cm-row > b {
+  font: 600 12.5px var(--font-mono);
+}
+.cm-mark {
+  display: inline-block;
+  width: 1.4em;
+  font: 700 13px var(--font-mono);
+  color: var(--ink);
+}
+.cm-sig {
+  display: block;
+  padding-inline-start: 1.5em;
+  color: var(--ink-2);
+}
+.cm-sig code {
+  font: 400 12px var(--font-mono);
+}
+.cm-sig ins {
+  text-decoration: none;
+}
+.cm-break {
+  padding: 1px 6px;
+  border: 1px solid var(--bad);
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
 }

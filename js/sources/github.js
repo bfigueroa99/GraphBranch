@@ -29,6 +29,17 @@
   /* mensaje diferido: se traduce al mostrarlo, no al crearlo (ver i18n.js) */
   const M = i18n.msg;
   const API = 'https://api.github.com';
+  const PAGES_STATES = ['queued', 'building', 'built', 'errored']; // los de un sitio de GitHub Pages y de sus publicaciones (ítem 329)
+  const PAGES_ERROR_MAX = 300; // caracteres que se guardan del error de una publicación
+  const RUN_FAILED = ['failure', 'timed_out', 'startup_failure']; // cómo termina una corrida de Actions que no hizo su trabajo (ítem 376)
+  /** La última corrida del workflow que publica un sitio de GitHub Pages (ítem 376): `{ id, name, state, at }`, con `state` `failed`,
+      `running` (en cola o corriendo), `ok` u `other` (cancelada, saltada, esperando un permiso); null si no es una corrida. */
+  function pagesRunOf(r) {
+    if (!r || typeof r !== 'object' || !Number.isSafeInteger(r.id) || r.id <= 0) return null;
+    // en cola o corriendo publicará al terminar; una que espera un permiso (`waiting`, ítem 321) o que no arrancó, no se sabe
+    const state = r.status === 'completed' ? (RUN_FAILED.includes(r.conclusion) ? 'failed' : r.conclusion === 'success' ? 'ok' : 'other') : ['queued', 'in_progress'].includes(r.status) ? 'running' : 'other';
+    return { id: r.id, name: typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 100) : '', state, at: Date.parse(r.updated_at || r.run_started_at || r.created_at) || null };
+  }
   // lo que lee cada respuesta (js/sources/github-parse.js)
   const {
     recentForks, codeWeeks, yearWeeks, historyPeople, SCORECARD, scorecardOf, ALERTS_PAGE, dependabotOf,
@@ -159,6 +170,33 @@
     if (names.length) out.push({ rule: 'checks', names });
     for (const [type, rule] of [['update', 'update'], ['non_fast_forward', 'push'], ['deletion', 'delete'], ['required_signatures', 'signed'], ['required_linear_history', 'linear'], ['merge_queue', 'queue']]) if (of(type).length) out.push({ rule });
     return out;
+  }
+
+  /* Por qué falló el CI de una rama (ítem 367): las conclusiones que cuentan como rojo, cuántos check-runs en rojo se
+     abren y cuántas anotaciones dice la ficha. */
+  const CI_BAD = ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'];
+  const CI_WHY_RUNS = 3;
+  const CI_WHY_NOTES = 5;
+  const CI_LEVELS = { failure: 0, warning: 1, notice: 2 };
+  /** La línea con que termina un paso de GitHub Actions que falla: dice que falló, no por qué; va después de las demás. */
+  const CI_EXIT = /^Process completed with exit code \d+\.?$/i;
+  /** Una anotación de un check-run (`/check-runs/:id/annotations`) en lo que dice la ficha: `{ path, line, level, text, run }`,
+      con su archivo, su primera línea (null si no la trae), su nivel y su texto (el título si lo tiene, si no la primera
+      línea del mensaje). null si no trae ni archivo ni texto. */
+  function ciNote(a, run) {
+    if (!a || typeof a !== 'object') return null;
+    const path = typeof a.path === 'string' ? a.path.trim().slice(0, 200) : '';
+    const text = U.firstLine(String(a.title || a.message || '')).trim().slice(0, 200);
+    if (!path && !text) return null;
+    const line = Number.isInteger(a.start_line) && a.start_line > 0 ? a.start_line : null;
+    const level = a.annotation_level in CI_LEVELS ? a.annotation_level : 'failure';
+    return { path, line, level, text, run };
+  }
+  /** Las anotaciones de los check-runs en rojo, en el orden en que la ficha las dice: primero las de nivel `failure`, después
+      las advertencias y las notas, y la del código de salida al final; a igual nivel, como llegaron. */
+  function ciNotesOrder(notes) {
+    const rank = (n) => CI_LEVELS[n.level] + (CI_EXIT.test(n.text) ? 3 : 0);
+    return notes.map((n, i) => [n, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([n]) => n);
   }
 
   class GitHubSource extends U.Emitter {
@@ -1180,6 +1218,65 @@
       });
     }
 
+    /** El sitio de GitHub Pages (ítem 329, `data.pages`: `{ status, at, error, url, run }`), al abrir la salud. Solo de GitHub y de un repo
+        que dice tener sitio (`has_pages`): así uno sin sitio no gasta la consulta ni deja un 404 en la consola. `status` es el del sitio (`built`, `building`, `errored` o null si nunca se
+        publicó); la última publicación (`/pages/builds/latest`, que puede pedir permiso de escritura) da cuándo fue y el mensaje
+        de su error, y solo se usa si dice lo mismo que el sitio. Con un sitio que publica un workflow propio no se pide: lo que
+        guarda es de cuando publicaba desde una rama, y en su lugar va `run`, la última corrida de ese workflow (ítem 376). Sin
+        ella, el estado sigue sin hora. */
+    syncPages() {
+      if ((this.host && this.host !== 'github') || this.data.repo.pages !== true) return Promise.resolve(false);
+      return this.askForHealth('pages', '/pages', async (d) => {
+        if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+        const status = PAGES_STATES.includes(d.status) ? d.status : null;
+        const site = { state: 'ok', status, at: null, error: null, url: typeof d.html_url === 'string' ? d.html_url : null };
+        if (d.build_type === 'workflow') {
+          // lo publica un workflow propio: lo que guarda builds/latest es de cuando publicaba desde una rama, y el estado del sitio
+          // sigue en «publicado» si la corrida que lo iba a cambiar falló antes de desplegar (ítem 376)
+          try {
+            site.run = await this.pagesRun();
+          } catch (err) {
+            if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+            site.run = null;
+            if (err?.kind !== 'notfound' && ![403, 404].includes(err?.status)) this.lastPoll.pages = 0;
+          }
+          return site;
+        }
+        try {
+          const b = (await this.api(`${this.base}/pages/builds/latest`)).data;
+          if (b && PAGES_STATES.includes(b.status) && (!status || b.status === status)) {
+            site.status = b.status;
+            site.at = Date.parse(b.updated_at || b.created_at) || null;
+            const msg = b.status === 'errored' && typeof b.error?.message === 'string' ? b.error.message.replace(/\s+/g, ' ').trim() : '';
+            site.error = msg ? msg.slice(0, PAGES_ERROR_MAX) : null;
+          }
+        } catch (err) {
+          if (err?.kind === 'aborted' || err?.kind === 'rate') throw err;
+          // sin permiso vale lo que dijo el sitio; con un fallo de paso, también, y se pregunta otra vez en la próxima apertura
+          if (err?.kind !== 'notfound' && ![403, 404].includes(err?.status)) this.lastPoll.pages = 0;
+        }
+        return site;
+      });
+    }
+
+    /** La última corrida del workflow que publica el sitio de GitHub Pages (ítem 376), o null. El workflow sale del último despliegue en
+        el entorno `github-pages`: su estado lleva el enlace a la corrida que lo hizo, y esa corrida dice de qué workflow y de qué rama es.
+        De ese workflow y esa rama se pide la última corrida, que puede haber fallado antes de desplegar (y entonces no dejó despliegue). */
+    async pagesRun() {
+      const dep = (await this.api(`${this.base}/deployments?environment=github-pages&per_page=1`)).data;
+      const id = Array.isArray(dep) ? dep[0]?.id : null;
+      if (!Number.isSafeInteger(id) || id <= 0) return null;
+      const st = (await this.api(`${this.base}/deployments/${id}/statuses?per_page=1`)).data;
+      const first = Array.isArray(st) ? st[0] : null;
+      const runId = [first?.log_url, first?.target_url].map((u) => (typeof u === 'string' ? u.match(/\/actions\/runs\/(\d{1,16})(?:[/?#]|$)/)?.[1] : null)).find(Boolean);
+      if (!runId) return null;
+      const deployed = (await this.api(`${this.base}/actions/runs/${runId}`)).data;
+      if (!Number.isSafeInteger(deployed?.workflow_id) || deployed.workflow_id <= 0) return null;
+      const branch = typeof deployed.head_branch === 'string' && deployed.head_branch ? `&branch=${encodeURIComponent(deployed.head_branch)}` : '';
+      const runs = (await this.api(`${this.base}/actions/workflows/${deployed.workflow_id}/runs?per_page=1&exclude_pull_requests=true${branch}`)).data;
+      return pagesRunOf(Array.isArray(runs?.workflow_runs) ? runs.workflow_runs[0] : null) || pagesRunOf(deployed);
+    }
+
     /** Las corridas que esperan un permiso para desplegar (ítem 321, `data.waiting`), al abrir la salud. Solo de GitHub. */
     syncWaiting() {
       if (this.host && this.host !== 'github') return Promise.resolve(false);
@@ -1435,6 +1532,7 @@
         stars: Number.isFinite(repo.stargazers_count) ? repo.stargazers_count : null,
         forks: Number.isFinite(repo.forks_count) ? repo.forks_count : null,
         sizeKB: Number.isFinite(repo.size) && repo.size >= 0 ? repo.size : null, // el tamaño en disco, en KB: el alto de su árbol en la vista conjunta 3D
+        pages: repo.has_pages === true, // tiene un sitio de GitHub Pages (ítem 329): sin él, la salud no lo pregunta
       });
       try {
         await this.syncEvents(acts, true); // historial del feed + qué ramas se movieron hace poco
@@ -1486,6 +1584,29 @@
         url: f.status === 'removed' ? f.blob_url || null : blob(f.filename),
       }));
       return { kind: 'diff', base: def.name, files, truncated: files.length >= 300 };
+    }
+
+    /* ---------- el mapa del cambio de una rama (js/changemap.js) ---------- */
+
+    /** ¿Se puede armar el mapa de esta rama frente a `base`? GitHub y GitLab; las demás fuentes que heredan de esta, no. */
+    givesMap(name, base) {
+      return (!this.host || this.host === 'github' || this.changeFiles !== GitHubSource.prototype.changeFiles) && !!base && name !== base && this.data.branches.has(name);
+    }
+
+    /** Los archivos que cambió la rama desde que se separó de `base`, y los dos commits entre los que cambiaron: `from` es el
+        ancestro común y no la punta de `base`, para no contar como de la rama lo que avanzó la otra. Una consulta. */
+    async changeFiles(name, base) {
+      const to = this.data.branches.get(name).sha;
+      const from = this.data.branches.get(base)?.sha || encodeURIComponent(base);
+      const { data } = await this.api(`${this.base}/compare/${from}...${to}`);
+      if (!data?.merge_base_commit?.sha) throw new Error('/compare sin merge_base_commit');
+      const files = (data.files || []).map((f) => ({ path: f.filename, status: f.status, from: f.status === 'renamed' ? f.previous_filename || null : null }));
+      return { from: data.merge_base_commit.sha, to, files, truncated: files.length >= 300 };
+    }
+
+    /** El texto de un archivo en un commit, para el mapa. */
+    changeText(ref, path) {
+      return this.readFile({ path, ref });
     }
 
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
@@ -1601,6 +1722,50 @@
         },
       );
       this.rulesAsk = ask;
+      return ask.list;
+    }
+
+    /** ¿Se puede preguntar por qué falló el CI de esta rama (ítem 367)? Solo en GitHub y solo si sus checks están en rojo. */
+    givesCiWhy(name) {
+      return (!this.host || this.host === 'github') && this.data.ci.get(name) === 'failure' && !!this.data.branches.get(name)?.sha;
+    }
+
+    /** Por qué falló el CI de una rama, al pedirlo desde su ficha: `{ runs: [{ name, url }], notes, more }`, los check-runs
+        en rojo de la cabeza de la rama y las primeras anotaciones de los tres primeros, con su archivo y su línea (ver
+        ciNote), y cuántas más dejaron. Una consulta por los check-runs y otra por cada uno que dejó anotaciones; lo que se
+        sabe de un commit vale mientras la rama no se mueva. Sin permiso o sin la API, null; los demás fallos no se guardan. */
+    async ciFailures(name) {
+      if (!this.givesCiWhy(name)) return null;
+      const sha = this.data.branches.get(name).sha;
+      if (this.ciWhyAsk?.sha === sha) return this.ciWhyAsk.list;
+      if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) throw new Error('sin cuota para los checks');
+      const ask = { sha };
+      ask.list = (async () => {
+        const res = await this.api(`${this.base}/commits/${sha}/check-runs?per_page=100`, { allow: [403, 404] });
+        if (!Array.isArray(res.data?.check_runs)) return null;
+        const bad = res.data.check_runs.filter((r) => r && CI_BAD.includes(r.conclusion));
+        const runs = bad.map((r) => ({ name: String(r.name || '').slice(0, 100), url: U.safeUrl(r.html_url) || '' }));
+        let notes = [];
+        let total = 0;
+        let opened = 0; // los tres primeros que dejaron anotaciones: uno en rojo sin ninguna no gasta su lugar
+        for (const r of bad) {
+          const count = Number(r.output?.annotations_count) || 0;
+          if (!count || !Number.isInteger(r.id)) continue;
+          total += count;
+          if (opened++ >= CI_WHY_RUNS) continue;
+          const got = await this.api(`${this.base}/check-runs/${r.id}/annotations?per_page=50`, { allow: [403, 404] });
+          if (Array.isArray(got.data)) notes.push(...got.data.map((a) => ciNote(a, String(r.name || ''))).filter(Boolean));
+        }
+        notes = ciNotesOrder(notes);
+        const shown = notes.slice(0, CI_WHY_NOTES);
+        // con checks todavía corriendo, lo leído no es lo último: la próxima vez se pregunta otra vez
+        if (res.data.check_runs.some((r) => r && r.status !== 'completed') && this.ciWhyAsk === ask) this.ciWhyAsk = null;
+        return { runs, notes: shown, more: Math.max(0, total, notes.length) - shown.length };
+      })().catch((e) => {
+        if (this.ciWhyAsk === ask) this.ciWhyAsk = null;
+        throw e;
+      });
+      this.ciWhyAsk = ask;
       return ask.list;
     }
 

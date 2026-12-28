@@ -180,6 +180,17 @@
     return { state: 'ok', bytes: d.bytes, count: d.count, limit: d.limit, pct, full: pct !== null && pct >= CACHE_FULL, url: repoUrl ? `${repoUrl}/actions/caches` : null };
   }
 
+  /** El sitio de GitHub Pages (`data.pages`, ítem 329): el estado de su última publicación, cuándo fue (si se sabe), su error, el
+      enlace al sitio y el de sus publicaciones; con un workflow propio, `run`, su última corrida y el enlace a su registro (ítem 376);
+      `failed` si la última publicación o esa corrida falló; `{ state: 'error' }` con un fallo; null sin consulta o
+      sin sitio. */
+  function pagesView(d, repoUrl) {
+    if (!d || d.state === 'none') return null;
+    if (d.state !== 'ok') return { state: 'error' };
+    const run = d.run ? { name: d.run.name || '', state: d.run.state, at: d.run.at || null, url: repoUrl ? `${repoUrl}/actions/runs/${d.run.id}` : null } : null;
+    return { state: 'ok', status: d.status || null, failed: d.status === 'errored' || run?.state === 'failed', at: d.at || null, error: d.error || null, site: d.url || null, url: repoUrl ? `${repoUrl}/deployments/github-pages` : null, run };
+  }
+
   /** Las corridas que esperan un permiso para desplegar (`data.waiting`, ítem 321): hasta WAITING_SHOWN, la que empezó antes primero, con su
       enlace; `{ state: 'error' }` con un fallo; null sin consulta o si no espera ninguna. */
   const WAITING_SHOWN = 5;
@@ -270,12 +281,19 @@
   }
 
   /** Las descargas de los últimos releases (`data.downloads`, ítem 281): null sin consulta o sin releases con archivos;
-      `{ state: 'error' }` con un fallo; y si no, cada release con las suyas y su enlace (en la demo no hay), y la suma. */
+      `{ state: 'error' }` con un fallo; y si no, cada release con las suyas y su enlace (en la demo no hay), y la suma. `immutable`
+      (ítem 335): `{ n, of }`, cuántos de los que la API dice si son inmutables lo son; null si no lo dice de ninguno. */
   function downloadsView(d, repoUrl) {
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
     if (!d.list.length) return null;
-    return { state: 'ok', total: d.list.reduce((sum, r) => sum + r.downloads, 0), rows: d.list.map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })) };
+    const said = d.list.filter((r) => typeof r.immutable === 'boolean');
+    return {
+      state: 'ok',
+      total: d.list.reduce((sum, r) => sum + r.downloads, 0),
+      immutable: said.length ? { n: said.filter((r) => r.immutable).length, of: said.length } : null,
+      rows: d.list.map((r) => ({ ...r, immutable: typeof r.immutable === 'boolean' ? r.immutable : null, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })),
+    };
   }
 
   /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);
@@ -1077,6 +1095,7 @@
       labels: labelsView(data), // las etiquetas de los issues abiertos: null sin consulta o sin ninguna
       parents: parentsView(data), // issues con sub-issues y cuánto falta: null sin consulta o sin ninguno
       cache: cacheView(data.cache, data.repo?.url), // la caché de Actions: null sin consulta o sin ninguna
+      pages: pagesView(data.pages, data.repo?.url), // el sitio de GitHub Pages: null sin consulta o sin sitio
       waiting: waitingView(data.waiting, data.repo?.url), // corridas que esperan permiso para desplegar: null sin consulta o sin ninguna
       replies: repliesView(data.replies), // cuánto espera quien abre un issue: null sin consulta, sin token o sin issues de gente de afuera
       origin: originView(data), // un fork frente a su original: null sin consulta o si no es un fork

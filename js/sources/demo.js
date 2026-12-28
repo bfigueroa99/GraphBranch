@@ -332,8 +332,9 @@
       };
       // los lenguajes, como los daría la fuente de GitHub (ítem 271)
       this.data.languages = { state: 'ok', list: [['TypeScript', 412300], ['CSS', 88100], ['Python', 46200], ['HTML', 21900], ['Shell', 6100], ['Dockerfile', 1400], ['Makefile', 700], ['Batchfile', 180]].map(([name, bytes]) => ({ name, bytes })) };
-      // las descargas de los últimos releases, como las daría la fuente de GitHub (ítem 281): el nuevo todavía va detrás del anterior
-      this.data.downloads = { state: 'ok', list: [['v2.2.0', 4, 1284, 4], ['v2.1.1', 19, 9630, 4], ['v2.1.0', 33, 2175, 3]].map(([tag, days, downloads, files]) => ({ tag, time: Date.now() - days * 86400000, downloads, files })) };
+      // las descargas de los últimos releases, como las daría la fuente de GitHub (ítem 281): el nuevo todavía va detrás del anterior;
+      // los dos últimos son inmutables y el más viejo no (ítem 335)
+      this.data.downloads = { state: 'ok', list: [['v2.2.0', 4, 1284, 4, true], ['v2.1.1', 19, 9630, 4, true], ['v2.1.0', 33, 2175, 3, false]].map(([tag, days, downloads, files, immutable]) => ({ tag, time: Date.now() - days * 86400000, downloads, files, immutable })) };
       // las visitas y los clones de 14 días y de dónde llegan, como los daría la fuente de GitHub (ítem 288)
       const today = Math.floor(Date.now() / 86400000) * 86400000;
       const daily = (list, uniques) => ({ state: 'ok', count: list.reduce((a, b) => a + b, 0), uniques, days: list.map((n, i) => ({ day: today - (list.length - 1 - i) * 86400000, n })) });
@@ -342,6 +343,7 @@
       this.data.referrers = { state: 'ok', list: [['github.com', 502, 168], ['Google', 311, 122], ['news.ycombinator.com', 287, 201], ['dev.to', 44, 31]].map(([name, count, uniques]) => ({ name, count, uniques })) };
       this.data.replies = { state: 'ok', from: Date.now() - 41 * 864e5, rows: [2, 5, 7, 26, 71, null, null].map((h, i) => ({ number: 930 + i, wait: h && h * 36e5 })) };
       this.data.cache = { state: 'ok', bytes: 9.7 * 1024 ** 3, count: 38, limit: 10 * 1024 ** 3 };
+      this.data.pages = { state: 'ok', status: 'errored', at: Date.now() - 2 * 36e5, error: 'The tag `endif` on line 12 in `_layouts/default.html` was not properly closed.', url: null }; // el sitio de GitHub Pages (ítem 329)
       this.data.waiting = { state: 'ok', total: 1, list: [{ id: 5120, name: 'Deploy', title: 'Release v1.4.0', branch: 'main', since: Date.now() - 3 * 36e5 }] };
       // los issues para empezar a contribuir, como los daría la fuente de GitHub (ítem 272)
       this.data.wanted = { state: 'ok', path: 'issues', list: [['Offline mode', 128, 921, 140], ['Keyboard shortcuts for the board', 47, 744, 390], ['Export to CSV', 12, 868, 75]].map(([title, up, number, days]) => ({ number, title, up, created: Date.now() - days * 86400000 })) };
@@ -715,6 +717,25 @@
       return this.givesRules(name) ? [{ rule: 'pr', n: 1 }, { rule: 'checks', names: ['test', 'lint'] }, { rule: 'push' }, { rule: 'delete' }] : [];
     }
 
+    /** Por qué falló el CI de una rama de la demo (ítem 367): un check en rojo con dos anotaciones, como las de un test y
+        un linter, y la del código de salida, que la ficha dice al final. */
+    givesCiWhy(name) {
+      return this.data.ci.get(name) === 'failure' && this.data.branches.has(name);
+    }
+
+    async ciFailures(name) {
+      if (!this.givesCiWhy(name)) return null;
+      return {
+        runs: [{ name: 'test', url: '' }],
+        notes: [
+          { path: 'src/graph.test.js', line: 42, level: 'failure', text: 'AssertionError: expected 3 to equal 4', run: 'test' },
+          { path: 'src/layout.js', line: 118, level: 'warning', text: "'lane' is assigned a value but never used", run: 'test' },
+          { path: '.github', line: null, level: 'failure', text: 'Process completed with exit code 1.', run: 'test' },
+        ],
+        more: 0,
+      };
+    }
+
     /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
         soltó no vuelve: entonces el botón no se ofrece) */
     hasMore(name) {
@@ -887,6 +908,28 @@
       return new Promise((resolve) => setTimeout(() => resolve(out), 350 + Math.random() * 450));
     }
 
+    /* ---------- el mapa del cambio de una rama (js/changemap.js) ---------- */
+
+    givesMap(name, base) {
+      return !!base && name !== base && this.data.branches.has(name);
+    }
+
+    /** Un cambio inventado, siempre el mismo para la misma rama: una función nueva de punta a punta o, en una rama de arreglo,
+        un retoque del cliente de la API. */
+    changeFiles(name) {
+      const fix = /^(hot)?fix\//.test(name);
+      const s = (this.data.branches.get(name).scope || 'app').replace(/\W/g, '') || 'app';
+      const files = Object.entries(demoChange(s, fix)).map(([path, [before, after]]) => ({ path, from: null, status: before == null ? 'added' : after == null ? 'removed' : 'modified' }));
+      const id = `${fix ? 'fix' : 'feat'}:${s}`;
+      return new Promise((resolve) => setTimeout(() => resolve({ from: `0:${id}`, to: `1:${id}`, files, truncated: false }), 150));
+    }
+
+    changeText(ref, path) {
+      const [side, kind, s] = ref.split(':');
+      const text = demoChange(s, kind === 'fix')[path]?.[Number(side)];
+      return Promise.resolve(text == null ? { missing: true } : { text });
+    }
+
     /* ---------- los cambios de un commit (el panel de js/diff.js) ---------- */
 
     /** Los cambios de un commit, inventados a partir de su mensaje («feat(search): …» toca src/search/…),
@@ -1052,6 +1095,26 @@
 
   /** ¿Existe esta ruta en la demo? Las de su árbol y las que tocan sus commits inventados (src/, tests/, docs/…). */
   const demoKnown = (path) => DEMO_TREE.includes(path) || /^(src|tests|docs)\/[\w./-]+\.\w+$/.test(path) || ['README.md', 'package.json', 'package-lock.json', 'vite.config.ts', '.github/workflows/ci.yml'].includes(path);
+
+  /** Los archivos del mapa del cambio de una rama de la demo: ruta → [antes, después] (null: no estaba o se fue). Código, así
+      que en inglés. */
+  function demoChange(s, fix) {
+    const Cap = s[0].toUpperCase() + s.slice(1);
+    const client = (sig) => `import { ApiError } from './errors';\nexport function request(${sig}) {}\n`;
+    if (fix) return { 'src/api/client.ts': [client('path: string'), `import { retry } from './retry';\n${client('path: string, options: RequestOptions')}`] };
+    const flow = (extra, needs) => `name: ci\njobs:\n  test:\n    runs-on: ubuntu-latest\n  build:\n    needs: test\n    runs-on: ubuntu-latest\n${extra}  deploy:\n    needs: ${needs}\n    runs-on: ubuntu-latest\n`;
+    const pkg = (deps) => JSON.stringify({ name: 'orbita', dependencies: deps });
+    return {
+      [`server/db/migrations/003_${s}.sql`]: [null, `CREATE TABLE ${s}_items (id bigint PRIMARY KEY, user_id bigint NOT NULL, created_at timestamptz);\nALTER TABLE users ADD COLUMN ${s}_enabled boolean;\nALTER TABLE sessions DROP COLUMN legacy_token;\n`],
+      '.github/workflows/ci.yml': [flow('', 'build'), flow('  e2e:\n    needs: build\n    runs-on: ubuntu-latest\n', '[build, e2e]')],
+      'package.json': [pkg({ react: '^19.0.0', vite: '^6.1.0' }), pkg({ react: '^19.0.0', vite: '^6.2.0', zod: '^3.24.0' })],
+      'src/router.ts': ["import { App } from './App';\nexport const routes = [App];\n", `import { App } from './App';\nimport { ${Cap}View } from './${s}';\nexport const routes = [App, ${Cap}View];\n`],
+      [`src/${s}/index.ts`]: [null, `import { use${Cap} } from './use${Cap}';\nexport function ${Cap}View(props: { id: string }) {}\n`],
+      [`src/${s}/use${Cap}.ts`]: [null, `import { request } from '../api/client';\nexport function use${Cap}(id: string): ${Cap}State {}\n`],
+      'src/api/client.ts': [client('path: string'), client('path: string, options: RequestOptions')],
+      'src/utils/legacy.ts': ["import { format } from './format';\nexport const legacyFormat = (value: Date) => format(value);\n", null],
+    };
+  }
 
   /** Un archivo de la demo, inventado a partir de su ruta (siempre el mismo): código, Markdown o configuración. */
   function demoFile(path) {

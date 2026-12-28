@@ -685,6 +685,22 @@
       return { kind: 'diff', base: def.name, files, truncated: !!data?.compare_timeout };
     }
 
+    /** Los archivos que cambió la rama desde su ancestro común con `base`, para el mapa del cambio (js/changemap.js). Dos
+        consultas: GitLab da el ancestro aparte. */
+    async changeFiles(name, base) {
+      const to = this.data.branches.get(name).sha;
+      const tip = this.data.branches.get(base)?.sha || base;
+      const { data: fork } = await this.api(`${this.base}/repository/merge_base?refs[]=${encodeURIComponent(tip)}&refs[]=${encodeURIComponent(to)}`);
+      if (!fork?.id) throw new Error('/merge_base sin id');
+      const { data } = await this.api(`${this.base}/repository/compare?from=${encodeURIComponent(fork.id)}&to=${encodeURIComponent(to)}&straight=true`);
+      const files = (data?.diffs || []).map((d) => ({
+        path: d.new_path,
+        status: d.new_file ? 'added' : d.deleted_file ? 'removed' : d.renamed_file ? 'renamed' : 'modified',
+        from: d.renamed_file ? d.old_path : null,
+      }));
+      return { from: fork.id, to, files, truncated: !!data?.compare_timeout };
+    }
+
     /** Quién tocó un archivo y el filtro por ruta (ítem 340): los últimos commits que lo cambiaron… */
     async askPath(sha, path, n) {
       const { data } = await this.api(`${this.base}/repository/commits?ref_name=${encodeURIComponent(sha)}&path=${encodeURIComponent(path)}&per_page=${n}`, { allow: [404] });

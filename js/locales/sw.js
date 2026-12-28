@@ -766,6 +766,8 @@ GB.i18n.define('sw', {
   'health.subClosed': 'imefungwa',
   'health.downloads': 'Upakuaji wa matoleo ya hivi karibuni',
   'health.downloadsRow': 'upakuaji: {n} · faili: {files}',
+  'health.downloadsImmutable': 'haibadiliki',
+  'health.downloadsImmutableN': 'Hazibadiliki: {n} kati ya {of} (GitHub hairuhusu faili au lebo yake kubadilishwa)',
   'health.traffic': 'Ziara na nakala, siku 14 zilizopita',
   'health.trafficViews': 'Ziara: {n} · za kipekee: {unique}',
   'health.trafficClones': 'Nakala: {n} · za kipekee: {unique}',

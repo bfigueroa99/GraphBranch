@@ -766,6 +766,8 @@ GB.i18n.define('vi', {
   'health.subClosed': 'đã đóng',
   'health.downloads': 'Lượt tải của các bản phát hành gần nhất',
   'health.downloadsRow': 'lượt tải: {n} · tệp: {files}',
+  'health.downloadsImmutable': 'bất biến',
+  'health.downloadsImmutableN': 'Bất biến: {n} trên {of} (GitHub không cho đổi tệp hay thẻ của chúng)',
   'health.traffic': 'Lượt xem và bản sao, 14 ngày qua',
   'health.trafficViews': 'Lượt xem: {n} · duy nhất: {unique}',
   'health.trafficClones': 'Bản sao: {n} · duy nhất: {unique}',

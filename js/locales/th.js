@@ -767,6 +767,8 @@ GB.i18n.define('th', {
   'health.subClosed': 'ปิดแล้ว',
   'health.downloads': 'ยอดดาวน์โหลดของรีลีสล่าสุด',
   'health.downloadsRow': 'ดาวน์โหลด: {n} · ไฟล์: {files}',
+  'health.downloadsImmutable': 'เปลี่ยนแปลงไม่ได้',
+  'health.downloadsImmutableN': 'เปลี่ยนแปลงไม่ได้: {n} จาก {of} (GitHub ไม่ให้เปลี่ยนไฟล์หรือแท็กของมัน)',
   'health.traffic': 'การเข้าชมและการโคลน 14 วันล่าสุด',
   'health.trafficViews': 'การเข้าชม: {n} · ไม่ซ้ำ: {unique}',
   'health.trafficClones': 'การโคลน: {n} · ไม่ซ้ำ: {unique}',

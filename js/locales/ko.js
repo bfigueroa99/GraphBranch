@@ -766,6 +766,8 @@ GB.i18n.define('ko', {
   'health.subClosed': '닫힘',
   'health.downloads': '최근 릴리스 다운로드',
   'health.downloadsRow': '다운로드: {n} · 파일: {files}',
+  'health.downloadsImmutable': '변경 불가',
+  'health.downloadsImmutableN': '변경 불가: {of}개 중 {n}개 (GitHub가 파일과 태그를 바꾸지 못하게 합니다)',
   'health.traffic': '방문 및 클론, 최근 14일',
   'health.trafficViews': '방문: {n} · 순 방문자: {unique}',
   'health.trafficClones': '클론: {n} · 순 사용자: {unique}',

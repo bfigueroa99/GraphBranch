@@ -2956,18 +2956,20 @@
   }
 
   /** Las descargas de los últimos releases (ítem 281): la suma en el título y una fila por release, el más nuevo primero, a su
-      página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. */
+      página salvo en la demo. Con un fallo, lo dice; sin releases con archivos, no sale. Si la forja dice cuáles son inmutables
+      (ítem 335), cuántos lo son y la marca en su fila. */
   function downloadsHtml(d) {
     if (!d) return '';
     const head = (n) => `<h3>${U.esc(t('health.downloads'))}${n ? ` <span class="hl-n">${U.esc(n)}</span>` : ''}</h3>`;
     if (d.state !== 'ok') return `<section class="hl-sec" id="hl-downloads">${head('')}<p class="hl-none" id="hl-downloads-error">${U.esc(t('health.panelError'))}</p></section>`;
     const now = Date.now();
     const rows = d.rows.map((r) => {
-      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : ''].filter(Boolean).join(' · ');
+      const aside = [t('health.downloadsRow', { n: U.fmtNum(r.downloads), files: U.fmtNum(r.files) }), r.time ? U.timeAgo(r.time, now) : '', r.immutable ? t('health.downloadsImmutable') : ''].filter(Boolean).join(' · ');
       const body = `<span class="hl-main"><bdi>${U.esc(r.tag)}</bdi></span><span class="hl-aside">${U.esc(aside)}</span>`;
       return `<li>${U.safeUrl(r.url) ? `<a class="hl-row" data-key="${U.esc(r.tag)}" href="${U.esc(U.safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${body}</a>` : `<span class="hl-row" data-key="${U.esc(r.tag)}">${body}</span>`}</li>`;
     });
-    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
+    const fixed = d.immutable ? `<p class="hl-line" id="hl-downloads-immutable">${U.esc(t('health.downloadsImmutableN', { n: U.fmtNum(d.immutable.n), of: U.fmtNum(d.immutable.of) }))}</p>` : '';
+    return `<section class="hl-sec" id="hl-downloads">${head(U.fmtNum(d.total))}${fixed}<ul class="hl-list" data-list="downloads">${rows.join('')}</ul></section>`;
   }
 
   /** El perfil de comunidad (ítem 262): el porcentaje de GitHub, qué archivos recomendados tiene el repo y cuáles le faltan, y

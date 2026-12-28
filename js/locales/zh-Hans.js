@@ -766,6 +766,8 @@ GB.i18n.define('zh-Hans', {
   'health.subClosed': '已关闭',
   'health.downloads': '最近发布版本的下载量',
   'health.downloadsRow': '下载：{n} · 文件：{files}',
+  'health.downloadsImmutable': '不可变',
+  'health.downloadsImmutableN': '不可变：{of} 个中的 {n} 个（GitHub 不允许更改其文件或标签）',
   'health.traffic': '最近 14 天的访问和克隆',
   'health.trafficViews': '访问：{n} · 独立访客：{unique}',
   'health.trafficClones': '克隆：{n} · 独立用户：{unique}',

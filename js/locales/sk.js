@@ -777,6 +777,8 @@ GB.i18n.define('sk', {
   'health.subClosed': 'zatvorené',
   'health.downloads': 'Stiahnutia posledných vydaní',
   'health.downloadsRow': 'stiahnutia: {n} · súbory: {files}',
+  'health.downloadsImmutable': 'nemenný',
+  'health.downloadsImmutableN': 'Nemenné: {n} z {of} (GitHub nedovolí zmeniť ich súbory ani tag)',
   'health.traffic': 'Návštevy a klony za posledných 14 dní',
   'health.trafficViews': 'Návštevy: {n} · jedinečné: {unique}',
   'health.trafficClones': 'Klony: {n} · jedinečné: {unique}',

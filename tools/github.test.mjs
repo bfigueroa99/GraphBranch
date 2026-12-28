@@ -2863,9 +2863,10 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
     state: 'ok',
     total: 15,
     rows: [
-      { tag: 'web/v2', time: Date.parse('2026-01-01T00:00:00Z'), downloads: 15, files: 3, url: 'https://github.com/o/r/releases/tag/web%2Fv2' },
-      { tag: 'v0', time: null, downloads: 0, files: 1, url: 'https://github.com/o/r/releases/tag/v0' },
+      { tag: 'web/v2', time: Date.parse('2026-01-01T00:00:00Z'), downloads: 15, files: 3, immutable: null, url: 'https://github.com/o/r/releases/tag/web%2Fv2' },
+      { tag: 'v0', time: null, downloads: 0, files: 1, immutable: null, url: 'https://github.com/o/r/releases/tag/v0' },
     ],
+    immutable: null,
   });
   assert.ok(!/secreta|evil/.test(JSON.stringify(src.data.downloads)), 'solo queda lo que se muestra');
   src.lastPoll.downloads = 0;
@@ -2874,6 +2875,11 @@ test('descargas de cada release (ítem 281): la suma de sus archivos, sin borrad
   assert.deepEqual(view().rows.map((r) => r.tag), ['v2', 'v1.9.1'], 'por la fecha de publicación');
   assert.equal(await src.syncDownloads(), false, 'otra apertura antes de 15 minutos no pregunta');
   const again = (r) => ((reply = r), (src.lastPoll.downloads = 0), src.syncDownloads());
+  // cuáles son inmutables (ítem 335): solo cuentan los que la API dice, con un booleano; lo demás no es ni sí ni no
+  await again({ body: [rel('v4', [1], { immutable: true }), rel('v3', [1], { immutable: false }), rel('v2', [1], { immutable: 'true' }), rel('v1', [1], { immutable: true, draft: true })] });
+  assert.deepEqual([view().rows.map((r) => [r.tag, r.immutable]), view().immutable], [[['v4', true], ['v3', false], ['v2', null]], { n: 1, of: 2 }]);
+  await again({ body: [rel('v4', [1], { immutable: false })] });
+  assert.deepEqual(view().immutable, { n: 0, of: 1 }, 'ninguno inmutable también se dice');
   await again({ body: { message: 'x' } });
   assert.deepEqual(view(), { state: 'error' });
   await again({ body: [rel('v1', [])] });

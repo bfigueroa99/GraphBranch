@@ -766,6 +766,8 @@ GB.i18n.define('ca', {
   'health.subClosed': 'tancat',
   'health.downloads': 'Baixades de les últimes versions',
   'health.downloadsRow': 'baixades: {n} · fitxers: {files}',
+  'health.downloadsImmutable': 'immutable',
+  'health.downloadsImmutableN': 'Immutables: {n} de {of} (GitHub no deixa canviar-ne els fitxers ni l’etiqueta)',
   'health.traffic': 'Visites i clons, últims 14 dies',
   'health.trafficViews': 'Visites: {n} · úniques: {unique}',
   'health.trafficClones': 'Clons: {n} · únics: {unique}',

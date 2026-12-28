@@ -766,6 +766,8 @@ GB.i18n.define('bn', {
   'health.subClosed': 'বন্ধ',
   'health.downloads': 'সর্বশেষ রিলিজগুলোর ডাউনলোড',
   'health.downloadsRow': 'ডাউনলোড: {n} · ফাইল: {files}',
+  'health.downloadsImmutable': 'অপরিবর্তনীয়',
+  'health.downloadsImmutableN': 'অপরিবর্তনীয়: {of}টির মধ্যে {n}টি (GitHub এদের ফাইল বা ট্যাগ বদলাতে দেয় না)',
   'health.traffic': 'ভিজিট ও ক্লোন, গত ১৪ দিন',
   'health.trafficViews': 'ভিজিট: {n} · অনন্য: {unique}',
   'health.trafficClones': 'ক্লোন: {n} · অনন্য: {unique}',

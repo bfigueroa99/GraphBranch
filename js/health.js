@@ -281,12 +281,19 @@
   }
 
   /** Las descargas de los últimos releases (`data.downloads`, ítem 281): null sin consulta o sin releases con archivos;
-      `{ state: 'error' }` con un fallo; y si no, cada release con las suyas y su enlace (en la demo no hay), y la suma. */
+      `{ state: 'error' }` con un fallo; y si no, cada release con las suyas y su enlace (en la demo no hay), y la suma. `immutable`
+      (ítem 335): `{ n, of }`, cuántos de los que la API dice si son inmutables lo son; null si no lo dice de ninguno. */
   function downloadsView(d, repoUrl) {
     if (!d || d.state === 'none') return null;
     if (d.state !== 'ok') return { state: 'error' };
     if (!d.list.length) return null;
-    return { state: 'ok', total: d.list.reduce((sum, r) => sum + r.downloads, 0), rows: d.list.map((r) => ({ ...r, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })) };
+    const said = d.list.filter((r) => typeof r.immutable === 'boolean');
+    return {
+      state: 'ok',
+      total: d.list.reduce((sum, r) => sum + r.downloads, 0),
+      immutable: said.length ? { n: said.filter((r) => r.immutable).length, of: said.length } : null,
+      rows: d.list.map((r) => ({ ...r, immutable: typeof r.immutable === 'boolean' ? r.immutable : null, url: repoUrl ? `${repoUrl}/releases/tag/${encodeURIComponent(r.tag)}` : null })),
+    };
   }
 
   /** El perfil de comunidad (`data.community`, ítem 262): null sin consulta o sin perfil (un fork, un repo privado);

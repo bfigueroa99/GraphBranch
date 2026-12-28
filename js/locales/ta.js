@@ -766,6 +766,8 @@ GB.i18n.define('ta', {
   'health.subClosed': 'மூடப்பட்டது',
   'health.downloads': 'சமீபத்திய வெளியீடுகளின் பதிவிறக்கங்கள்',
   'health.downloadsRow': 'பதிவிறக்கங்கள்: {n} · கோப்புகள்: {files}',
+  'health.downloadsImmutable': 'மாற்ற முடியாதது',
+  'health.downloadsImmutableN': 'மாற்ற முடியாதவை: {of} இல் {n} (GitHub அவற்றின் கோப்புகளையோ குறிச்சொல்லையோ மாற்ற விடாது)',
   'health.traffic': 'பார்வைகளும் குளோன்களும், கடந்த 14 நாட்கள்',
   'health.trafficViews': 'பார்வைகள்: {n} · தனித்துவம்: {unique}',
   'health.trafficClones': 'குளோன்கள்: {n} · தனித்துவம்: {unique}',

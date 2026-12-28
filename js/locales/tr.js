@@ -766,6 +766,8 @@ GB.i18n.define('tr', {
   'health.subClosed': 'kapalı',
   'health.downloads': 'Son sürümlerin indirilmeleri',
   'health.downloadsRow': 'indirme: {n} · dosya: {files}',
+  'health.downloadsImmutable': 'değiştirilemez',
+  'health.downloadsImmutableN': 'Değiştirilemez: {of} içinden {n} (GitHub dosyalarının ve etiketinin değişmesine izin vermez)',
   'health.traffic': 'Ziyaretler ve klonlar, son 14 gün',
   'health.trafficViews': 'Ziyaret: {n} · tekil: {unique}',
   'health.trafficClones': 'Klon: {n} · tekil: {unique}',

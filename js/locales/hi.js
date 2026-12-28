@@ -766,6 +766,8 @@ GB.i18n.define('hi', {
   'health.subClosed': 'बंद',
   'health.downloads': 'नवीनतम रिलीज़ के डाउनलोड',
   'health.downloadsRow': 'डाउनलोड: {n} · फ़ाइलें: {files}',
+  'health.downloadsImmutable': 'अपरिवर्तनीय',
+  'health.downloadsImmutableN': 'अपरिवर्तनीय: {of} में से {n} (GitHub इनकी फ़ाइलें या टैग बदलने नहीं देता)',
   'health.traffic': 'विज़िट और क्लोन, पिछले 14 दिन',
   'health.trafficViews': 'विज़िट: {n} · अनूठे: {unique}',
   'health.trafficClones': 'क्लोन: {n} · अनूठे: {unique}',

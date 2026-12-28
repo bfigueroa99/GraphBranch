@@ -767,6 +767,8 @@ GB.i18n.define('fil', {
   'health.subClosed': 'sarado',
   'health.downloads': 'Mga download ng pinakabagong release',
   'health.downloadsRow': 'mga download: {n} · mga file: {files}',
+  'health.downloadsImmutable': 'hindi nababago',
+  'health.downloadsImmutableN': 'Hindi nababago: {n} sa {of} (hindi pinapayagan ng GitHub na baguhin ang kanilang mga file o tag)',
   'health.traffic': 'Mga pagbisita at clone, nakaraang 14 araw',
   'health.trafficViews': 'Mga pagbisita: {n} · natatangi: {unique}',
   'health.trafficClones': 'Mga clone: {n} · natatangi: {unique}',

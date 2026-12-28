@@ -774,6 +774,8 @@ GB.i18n.define('hr', {
   'health.subClosed': 'zatvoreno',
   'health.downloads': 'Preuzimanja najnovijih izdanja',
   'health.downloadsRow': 'preuzimanja: {n} · datoteke: {files}',
+  'health.downloadsImmutable': 'nepromjenjiv',
+  'health.downloadsImmutableN': 'Nepromjenjivi: {n} od {of} (GitHub ne dopušta promjenu njihovih datoteka ni oznake)',
   'health.traffic': 'Posjeti i klonovi, zadnjih 14 dana',
   'health.trafficViews': 'Posjeti: {n} · jedinstveni: {unique}',
   'health.trafficClones': 'Klonovi: {n} · jedinstveni: {unique}',

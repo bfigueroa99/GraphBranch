@@ -6294,6 +6294,105 @@ if (seccion('Perfiles'))
   await page.context().close();
 }
 
+if (seccion('Proyectos'))
+{
+  const gh = fakeGitHub();
+  for (const r of ['o/web', 'o/api', 'o/notas', 'x/suelto']) gh.repo(r);
+  const page = await openPage({ viewport: { width: 1280, height: 800 } });
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', gh.handle);
+  await page.addInitScript(quickCycles);
+  /** La fila de pestañas como se ve: los rótulos entre corchetes y los repos. */
+  const row = () => page.$$eval('#repo-tabs > *', (els) => els.map((e) => (e.matches('.rt') ? e.querySelector('.rt-name').textContent : `[${e.textContent}]`)).join(' '));
+  const cards = () => page.$$eval('#all-grid .rc-card', (els) => els.map((e) => e.dataset.key).join(' '));
+  const live = (n) => page.waitForFunction((k) => [...document.querySelectorAll('#repo-tabs .rt')].filter((t) => t.dataset.state === 'live').length === k, n, { timeout: T(20000) });
+
+  await step(page, 'proyectos: con los repos marcados y un nombre se crea uno, y las pestañas quedan agrupadas con su rótulo', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/web&repo=x/suelto&repo=o/notas&repo=o/api`);
+    await loaded(page);
+    await live(4);
+    if (await page.locator('#group-pick').isVisible()) throw new Error('hay un selector de proyecto sin haber creado ninguno');
+    if ((await row()) !== 'o/web x/suelto o/notas o/api') throw new Error(`sin proyectos cambia el orden: ${await row()}`);
+    await page.click('#group-btn');
+    await page.waitForSelector('#groups[open]', { timeout: T(3000) });
+    await page.press('#group-name', 'Enter');
+    if ((await page.$eval('#group-name', (n) => n.validationMessage)) !== 'Escribe un nombre para el proyecto.') throw new Error('sin nombre no dice qué falta');
+    for (const k of ['o/web', 'o/api']) await page.check(`#groups-repos input[value="${k}"]`);
+    await page.fill('#group-name', 'Tienda');
+    await page.press('#group-name', 'Enter');
+    await page.selectOption('#groups-repos li:nth-child(3) select', ''); // sin proyecto, sigue sin él
+    await page.fill('#group-name', 'Apuntes');
+    await page.press('#group-name', 'Enter');
+    await page.selectOption('#groups-repos select[aria-label="Proyecto de o/notas"]', { label: 'Apuntes' });
+    await page.click('#groups-close');
+    if ((await row()) !== '[Tienda] o/web o/api [Apuntes] o/notas [Sin proyecto] x/suelto') throw new Error(`la fila quedó ${await row()}`);
+    const opts = await page.$$eval('#group-pick option', (os) => os.map((o) => o.textContent).join(', '));
+    if (opts !== 'Todos los proyectos, Tienda (2), Apuntes (1), Sin proyecto (1)') throw new Error(`el selector ofrece ${opts}`);
+  });
+
+  await step(page, 'proyectos: con uno elegido, las pestañas, la vista conjunta y la actividad son solo las suyas, y se recuerda', async () => {
+    await page.click('#all-tab');
+    await page.waitForSelector('#all-panel:not([hidden]) .rc-card', { timeout: T(5000) });
+    if ((await cards()) !== 'o/web o/api o/notas x/suelto') throw new Error(`las tarjetas: ${await cards()}`);
+    const chips = await page.$$eval('#all-grid .rc-group', (els) => els.map((e) => (e.hidden ? '-' : e.textContent)).join(' '));
+    if (chips !== 'Tienda Tienda Apuntes -') throw new Error(`las tarjetas dicen ${chips}`);
+    await page.selectOption('#group-pick', { label: 'Apuntes (1)' });
+    if ((await row()) !== 'o/notas' || (await cards()) !== 'o/notas') throw new Error(`con «Apuntes»: ${await row()} | ${await cards()}`);
+    const st = await page.evaluate(() => ({ title: document.querySelector('#all-title').textContent, sum: document.querySelector('#all-sum').textContent, repos: [...new Set([...document.querySelectorAll('.act-repo')].map((e) => e.textContent))].join(' '), url: new URL(location.href).searchParams.getAll('repo').length }));
+    if (st.title !== 'Apuntes' || !st.sum.startsWith('repositorios: 1 ')) throw new Error(`la cabecera dice ${JSON.stringify(st)}`);
+    if (st.repos && st.repos !== 'o/notas') throw new Error(`la actividad es de ${st.repos}`);
+    if (st.url !== 4) throw new Error('dejó de seguir los demás repos');
+    // lo que llega a un repo que no se ve no entra en la lista, y se cuenta al volver a su pestaña
+    gh.push('o/web', 'main', 'llega sin verse');
+    await page.waitForFunction(() => /llega sin verse/.test(document.querySelector('#toasts')?.textContent || ''), null, { timeout: T(15000) });
+    if (await page.locator('.act', { hasText: 'llega sin verse' }).count()) throw new Error('la actividad de otro proyecto entra en la lista');
+    await page.click('#all-tab');
+    if ((await page.textContent('#repo-link')) !== 'o/notas') throw new Error('el repo a la vista no es del proyecto');
+    await page.reload();
+    await loaded(page);
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 1 && document.querySelector('#group-pick').selectedOptions[0].textContent === 'Apuntes (1)', null, { timeout: T(15000) });
+  });
+
+  await step(page, 'proyectos: el rótulo deja solo el suyo, la paleta vuelve a todos, y abrir un repo de otro también', async () => {
+    await page.keyboard.press('Control+k');
+    await page.fill('#cmdk-input', 'todos los proyectos');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 4, null, { timeout: T(5000) });
+    await page.click('#repo-tabs .rt-group:first-child');
+    if ((await row()) !== 'o/web o/api') throw new Error(`el rótulo deja ${await row()}`);
+    if ((await page.evaluate(() => document.activeElement?.id)) !== 'group-pick') throw new Error('el foco se perdió al pulsar el rótulo');
+    await page.fill('#repo-input', 'x/suelto');
+    await page.press('#repo-input', 'Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#repo-tabs .rt').length === 4 && document.querySelector('#repo-link').textContent === 'x/suelto', null, { timeout: T(5000) });
+  });
+
+  await step(page, 'proyectos en 3D: cada uno es una arboleda con su letrero, que deja solo la suya', async () => {
+    await page.click('#all-tab');
+    await page.click('#all-3d');
+    await page.waitForFunction(() => document.querySelectorAll('#all-space .as-sign').length === 2, null, { timeout: T(20000) });
+    const signs = await page.$$eval('#all-space .as-sign', (els) => els.map((e) => `${e.textContent}:${e.getAttribute('aria-label')}`).join(' '));
+    if (signs !== 'Tienda:Proyecto: Tienda Apuntes:Proyecto: Apuntes') throw new Error(`los letreros dicen ${signs}`);
+    await page.locator('#all-space .as-sign', { hasText: 'Tienda' }).dispatchEvent('click');
+    await page.waitForFunction(() => document.querySelectorAll('#all-space .as-label[data-key]').length === 2 && !document.querySelector('#all-space .as-sign'), null, { timeout: T(20000) });
+    await page.click('#all-2d');
+    await page.click('#all-tab');
+  });
+
+  await step(page, 'proyectos: el nombre se cambia en su fila, y al quitarlo sus repos se siguen igual', async () => {
+    await page.click('#group-btn');
+    await page.fill('#groups-list li:first-child input', 'Tienda nueva');
+    await page.press('#groups-list li:first-child input', 'Enter');
+    if ((await page.textContent('#group-pick option:checked')) !== 'Tienda nueva (2)') throw new Error('el selector no toma el nombre nuevo');
+    let asked = '';
+    page.once('dialog', (d) => ((asked = d.message()), d.accept()));
+    await page.click('#groups-list li:first-child button');
+    if (!asked.includes('Tienda nueva')) throw new Error(`preguntó «${asked}»`);
+    await page.click('#groups-close');
+    if ((await row()) !== '[Apuntes] o/notas [Sin proyecto] o/web x/suelto o/api') throw new Error(`quedó ${await row()}`);
+  });
+  await page.context().close();
+}
+
 if (seccion('Gerrit en la web'))
 {
   // Gerrit se lee desde la app de escritorio (ítem 240): en la web, gerrit:host/proyecto lo dice sin consultar nada

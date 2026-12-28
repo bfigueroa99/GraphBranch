@@ -274,6 +274,12 @@
         <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
         <span data-i18n="all.tab">All</span><span class="rt-n" id="all-n" aria-hidden="true"></span>
       </button>
+      <!-- proyectos (js/groups.js): cuál se ve y el diálogo para armarlos -->
+      <select class="group-pick" id="group-pick" hidden aria-label="Show only one project" title="Show only one project" data-i18n-attr="aria-label:group.show;title:group.show"></select>
+      <button type="button" class="all-tab group-btn" id="group-btn" aria-haspopup="dialog" title="Projects" aria-label="Projects" data-i18n-attr="title:group.title;aria-label:group.title">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 12.8V3.6h4.4l1.6 1.8h6.4v7.4z"/></svg>
+        <span class="group-label" data-i18n="group.title">Projects</span>
+      </button>
       <div class="repo-tabs" id="repo-tabs" role="group" aria-label="Followed repositories" data-i18n-attr="aria-label:tabs.aria" hidden></div>
     </div>
   </header>
@@ -1053,6 +1059,26 @@
   </div>
 </dialog>
 
+<!-- los repos seguidos, agrupados en proyectos (js/groups.js); las dos listas las arma app.js -->
+<dialog class="settings trophies health groups" id="groups" aria-labelledby="groups-title" aria-describedby="groups-help">
+  <div class="tr-wrap">
+    <div class="tr-head">
+      <h2 id="groups-title" data-i18n="group.title">Projects</h2>
+      <button type="button" class="icon-btn" id="groups-close" title="Close" aria-label="Close" data-i18n-attr="title:toast.close;aria-label:toast.close">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <p class="help" id="groups-help" data-i18n="group.help">Tick repositories and type a project name: a new project is created, or they are added to it if it already exists. Each repository goes in only one project. This is saved in this browser.</p>
+    <form class="group-form" id="group-form">
+      <input id="group-name" type="text" autocomplete="off" maxlength="40" aria-label="Project name" data-i18n-attr="aria-label:group.name;placeholder:group.name">
+      <button type="submit" class="btn btn-primary" data-i18n="group.add">Create project</button>
+    </form>
+    <p class="help" id="groups-status" role="status"></p>
+    <ul id="groups-list" class="profiles-list" aria-labelledby="groups-title"></ul>
+    <ul id="groups-repos" class="groups-repos" aria-label="Followed repositories" data-i18n-attr="aria-label:tabs.aria"></ul>
+  </div>
+</dialog>
+
 <dialog class="settings trophies health" id="constellation" aria-labelledby="constellation-title">
   <div class="tr-wrap">
     <div class="tr-head">
@@ -1193,6 +1219,7 @@
 <script src="js/textview.js"></script>
 <script src="js/constellation.js"></script>
 <script src="js/profiles.js"></script>
+<script src="js/groups.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/allspace.js"></script>
 <script src="js/editor.js"></script>

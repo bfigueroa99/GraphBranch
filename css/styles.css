@@ -781,6 +781,126 @@ kbd {
   padding: 3px 2px; /* que el anillo del foco no se corte */
   scrollbar-width: thin;
 }
+/* proyectos (js/groups.js): cuál se ve, el botón que los arma y el rótulo delante de las pestañas de cada uno */
+.group-pick {
+  flex: none;
+  max-width: 200px;
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 12.5px var(--font-ui);
+  text-overflow: ellipsis;
+}
+@media (max-width: 560px) {
+  .group-pick {
+    max-width: 130px;
+  }
+  .group-btn .group-label {
+    display: none;
+  }
+}
+.group-btn.icon-only {
+  padding-inline: 8px;
+}
+.group-btn.icon-only .group-label {
+  display: none;
+}
+.rt-group {
+  flex: none;
+  align-self: center;
+  max-width: 180px;
+  height: 26px;
+  margin-inline-start: 6px;
+  padding-inline: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  font: 650 12px var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rt-group:first-child {
+  margin-inline-start: 0;
+}
+.rt-group:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+/* dentro del diálogo, sin el margen de los formularios de Ajustes */
+.groups .group-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+}
+.groups .group-form input,
+.groups .field-row input {
+  flex: 1 1 180px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 13.5px var(--font-ui);
+}
+#groups-status:empty {
+  display: none;
+}
+.groups-repos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.groups-repos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.groups-repos label {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  font: 500 12.5px var(--font-mono);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.groups-repos select {
+  flex: 0 1 180px;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 12.5px var(--font-ui);
+}
+.rc-group {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-3);
+  font: 600 11.5px var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-group[hidden] {
+  display: none;
+}
 .all-tab {
   display: inline-flex;
   align-items: center;
@@ -4941,6 +5061,7 @@ html.tv .app {
 }
 /* las pestañas dicen qué repos se siguen y cuál se ve; cerrarlos se hace fuera del modo TV */
 html.tv .rt-close,
+html.tv .group-pick,
 html.tv .all-tab {
   display: none;
 }
@@ -8425,6 +8546,15 @@ a.ap-row {
 }
 .as-label.is-off:focus {
   opacity: 1;
+}
+/* el letrero de un proyecto, sobre su arboleda: los colores al revés, para que no pase por un repo más */
+.as-sign {
+  display: block;
+  overflow: visible;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 13px;
 }
 .as-lhead {
   display: flex;

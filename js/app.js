@@ -138,6 +138,13 @@
     repoTabs: $('#repo-tabs'),
     tabsRow: $('#tabs-row'),
     allTab: $('#all-tab'),
+    groupPick: $('#group-pick'),
+    groupBtn: $('#group-btn'),
+    groupsDialog: $('#groups'),
+    groupName: $('#group-name'),
+    groupsList: $('#groups-list'),
+    groupsRepos: $('#groups-repos'),
+    groupsStatus: $('#groups-status'),
     allN: $('#all-n'),
     allPanel: $('#all-panel'),
     allSum: $('#all-sum'),
@@ -899,6 +906,7 @@
   function removeTab(tab, { replace = true } = {}) {
     const i = tabs.indexOf(tab);
     if (i < 0) return;
+    const near = nextTo(tab);
     clearTimeout(tab.startTimer);
     if (diffKey === tab.key) diffView.reset(); // los cambios abiertos (o guardados) eran suyos
     tab.source.stop();
@@ -910,8 +918,7 @@
     if (tab === active) {
       active = null;
       if (replace) {
-        const next = tabs[Math.min(i, tabs.length - 1)];
-        if (next) showTab(next);
+        if (near) showTab(near);
         else startDemo();
       }
     }
@@ -923,10 +930,9 @@
   /** El botón de cerrar de una pestaña: si tenía el foco, pasa a la pestaña que queda en su lugar. */
   function closeTab(tab) {
     const hadFocus = tab.el?.contains(document.activeElement);
-    const i = tabs.indexOf(tab);
+    const next = nextTo(tab);
     removeTab(tab);
     if (!hadFocus) return;
-    const next = tabs[Math.min(i, tabs.length - 1)];
     if (next?.el?.isConnected && !el.repoTabs.hidden) next.el.querySelector('.rt-main').focus();
     else el.repoInput.focus();
   }
@@ -939,6 +945,8 @@
     if (tab === active && !force) return;
     const prev = active;
     active = tab;
+    // lo que se abre siempre se ve: si es de otro proyecto que el elegido, vuelven todos
+    if (group && !inGroup(tab)) saveGroup('');
     source = tab.source;
     clearPathFilter();
     authorFilter = initialAuthor || U.store.get('author:' + tab.key, ''); // ?author=ana manda sobre lo guardado, solo al abrir
@@ -1416,12 +1424,19 @@
     box.hidden = tabs.length < 2;
     el.tabsRow.hidden = box.hidden || EMBED || HOST;
     feed.setMulti(tabs.length > 1);
-    tabs.forEach((tab, i) => {
-      tab.el ||= makeTabEl(tab);
+    const nodes = [];
+    for (const part of tabParts()) {
+      if (part.name) nodes.push(groupHead(part));
+      for (const tab of part.tabs) nodes.push((tab.el ||= makeTabEl(tab)));
+    }
+    for (const node of [...box.children]) if (!nodes.includes(node)) node.remove(); // las de otro proyecto que el elegido
+    nodes.forEach((node, i) => {
       // solo se mueve lo que no está en su lugar: mover una pestaña le quitaría el foco
-      if (box.children[i] !== tab.el) box.insertBefore(tab.el, box.children[i] || null);
-      renderTab(tab);
+      if (box.children[i] !== node) box.insertBefore(node, box.children[i] || null);
     });
+    for (const tab of tabs) renderTab(tab);
+    renderGroupPick();
+    feed.setScope(groupNow() ? shownTabs().map((x) => x.key) : null);
     if (allOn && tabs.length < 2) setAll(false); // con un solo repo no hay nada que juntar
     else if (allOn) syncAll();
     else if (wantAll && tabs.length > 1) {
@@ -1431,6 +1446,221 @@
     }
     renderAllTab();
     paintAgentsScope();
+  }
+
+  /* ---------- proyectos: los repos seguidos, agrupados bajo un nombre (js/groups.js) ----------
+     Las pestañas y la vista conjunta van por proyecto, y con uno elegido se ven solo sus repos (también en el panel de
+     actividad). Los demás se siguen igual. Se guardan en este navegador; ni la demo ni un widget los tienen. */
+  const GROUPS = !EMBED && !HOST;
+  const readGroups = () => (GROUPS ? GB.groups.clean(U.store.get('groups', null)) : []);
+  let groups = readGroups();
+  let group = GROUPS ? String(U.store.get('group', '') || '') : ''; // el elegido: su id, NONE (sin proyecto) o '' (todos)
+  const groupHeads = new Map(); // id -> el rótulo que va delante de sus pestañas
+  const groupIdOf = (tab) => GB.groups.of(groups, tab.key)?.id || GB.groups.NONE;
+  const inGroup = (tab) => groupIdOf(tab) === group;
+  /** El proyecto elegido, si se puede ver: '' si ya no existe o si no se sigue ninguno de sus repos. */
+  const groupNow = () => (group && groups.length && tabs.some(inGroup) ? group : '');
+
+  /** Las pestañas a la vista, repartidas por proyecto: [{ id, name, tabs }]. Con uno elegido (o sin proyectos), en una sola
+      parte y sin nombre: no hace falta rotularla. */
+  function tabParts() {
+    const now = groupNow();
+    if (now || !groups.length) return [{ id: now, name: '', tabs: now ? tabs.filter(inGroup) : tabs }];
+    const by = new Map(tabs.map((x) => [x.key, x]));
+    return GB.groups.split(groups, [...by.keys()]).map((p) => ({ id: p.id, name: p.name || t('group.none'), tabs: p.keys.map((k) => by.get(k)) }));
+  }
+  const shownTabs = () => tabParts().flatMap((p) => p.tabs);
+  const tabShown = (tab) => !groupNow() || inGroup(tab);
+  /** La pestaña que queda en el lugar de `tab` al cerrarla: la de al lado de las que se ven. */
+  function nextTo(tab) {
+    const list = shownTabs();
+    const rest = list.filter((x) => x !== tab);
+    return rest[Math.min(Math.max(0, list.indexOf(tab)), rest.length - 1)] || tabs.find((x) => x !== tab) || null;
+  }
+
+  function saveGroup(id) {
+    group = id;
+    U.store.set('group', id || null);
+  }
+
+  /** Muestra solo un proyecto ('' = todos). El repo a la vista pasa a ser uno de los suyos. */
+  function pickGroup(id) {
+    saveGroup(id);
+    const list = shownTabs();
+    if (list.length && !list.includes(active)) showTab(list[0]);
+    groupsChanged();
+  }
+
+  /** Todo lo que depende de los proyectos, al día. */
+  function groupsChanged() {
+    renderTabs();
+    if (allOn) {
+      for (const x of shownTabs()) x.unread = 0; // en la vista conjunta, los que vuelven a verse
+      renderTabs();
+      renderAllSum();
+    }
+    if (agentsOn && agentsCombined()) scheduleAgents();
+  }
+
+  /** El rótulo de un proyecto delante de sus pestañas; un clic deja solo ese. */
+  function groupHead({ id, name }) {
+    let b = groupHeads.get(id);
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rt-group';
+      b.dir = 'auto';
+      b.addEventListener('click', () => {
+        pickGroup(id);
+        el.groupPick.focus(); // el rótulo ya no está: el foco pasa al selector, que dice cuál se ve
+      });
+      groupHeads.set(id, b);
+    }
+    setText(b, name);
+    b.title = t('group.to', { name });
+    b.setAttribute('aria-label', b.title);
+    return b;
+  }
+
+  /** El selector de proyecto (con al menos uno que tenga repos seguidos), cada uno con cuántos repos. */
+  let groupSig = '';
+  function renderGroupPick() {
+    const parts = groups.length ? GB.groups.split(groups, tabs.map((x) => x.key)) : [];
+    const now = groupNow();
+    const opts = [[t('group.all'), ''], ...parts.map((p) => [`${p.name || t('group.none')} (${U.fmtNum(p.keys.length)})`, p.id])];
+    el.groupPick.hidden = !parts.some((p) => p.id !== GB.groups.NONE);
+    el.groupBtn.classList.toggle('icon-only', !el.groupPick.hidden);
+    const sig = JSON.stringify(opts);
+    if (sig !== groupSig) {
+      groupSig = sig;
+      el.groupPick.replaceChildren(...opts.map(([label, id]) => new Option(label, id)));
+    }
+    if (el.groupPick.value !== now) el.groupPick.value = now;
+    // el título de la vista conjunta dice qué proyecto se ve
+    setText($('#all-title'), now ? groups.find((g) => g.id === now)?.name || t('group.none') : t('all.title'));
+  }
+
+  /** Cambia los proyectos sobre lo guardado ahora (otra ventana pudo tocarlos). → si se pudo guardar. */
+  function editGroups(change) {
+    const before = U.store.get('groups', null);
+    const next = change(GB.groups.clean(before));
+    const value = next.length ? next : null;
+    U.store.set('groups', value);
+    const ok = JSON.stringify(U.store.get('groups', null)) === JSON.stringify(value);
+    if (!ok) U.store.set('groups', before); // sin sitio: queda lo de antes
+    groups = readGroups();
+    setText(el.groupsStatus, ok ? '' : t('profile.full'));
+    // el repo a la vista pudo salir del proyecto elegido
+    if (groupNow() && !shownTabs().includes(active)) showTab(shownTabs()[0]);
+    groupsChanged();
+    return ok;
+  }
+
+  /** El diálogo: los proyectos (nombre y «Quitar») y los repos seguidos, cada uno con su casilla y su proyecto. */
+  function renderGroupsDialog() {
+    const ticked = new Set([...el.groupsRepos.querySelectorAll('input:checked')].map((x) => x.value));
+    el.groupsList.hidden = !groups.length;
+    el.groupsList.replaceChildren(
+      ...groups.map((g) => {
+        const row = document.createElement('li');
+        row.className = 'field-row';
+        row.dataset.id = g.id;
+        row.innerHTML = `<input type="text" autocomplete="off" maxlength="${GB.groups.NAME_MAX}"><button type="button" class="btn btn-ghost"></button>`;
+        const [name, drop] = row.children;
+        name.value = g.name;
+        name.dir = 'auto';
+        name.setAttribute('aria-label', t('group.name'));
+        name.addEventListener('change', () => {
+          editGroups((list) => GB.groups.rename(list, g.id, name.value));
+          const now = groups.find((x) => x.id === g.id)?.name || g.name;
+          name.value = now;
+          drop.setAttribute('aria-label', `${drop.textContent}: ${now}`);
+          renderGroupRepos(new Set([...el.groupsRepos.querySelectorAll('input:checked')].map((x) => x.value)));
+        });
+        name.addEventListener('keydown', (ev) => ev.key === 'Enter' && name.blur());
+        drop.textContent = t('settings.accountRemove');
+        drop.setAttribute('aria-label', `${drop.textContent}: ${g.name}`);
+        drop.addEventListener('click', () => {
+          if (!window.confirm(t('group.confirm', { name: groups.find((x) => x.id === g.id)?.name || g.name }))) return;
+          editGroups((list) => GB.groups.remove(list, g.id));
+          renderGroupsDialog();
+          el.groupName.focus(); // la fila con el foco ya no está
+        });
+        return row;
+      }),
+    );
+    renderGroupRepos(ticked);
+  }
+  function renderGroupRepos(ticked) {
+    el.groupsRepos.replaceChildren(
+      ...realTabs().map((tab) => {
+        const name = nameOf(tab);
+        const row = document.createElement('li');
+        row.innerHTML = '<label><input type="checkbox"> <span></span></label><select></select>';
+        const box = row.querySelector('input');
+        const sel = row.querySelector('select');
+        box.value = tab.key;
+        box.checked = ticked.has(tab.key);
+        const label = row.querySelector('span');
+        label.textContent = tab.alias ? `${tab.alias} · ${name}` : name;
+        label.dir = 'ltr';
+        sel.setAttribute('aria-label', t('group.of', { repo: name }));
+        sel.append(new Option(t('group.none'), ''), ...groups.map((g) => new Option(g.name, g.id)));
+        sel.value = GB.groups.of(groups, tab.key)?.id || '';
+        sel.addEventListener('change', () => {
+          editGroups((list) => GB.groups.assign(list, [tab.key], sel.value));
+          sel.value = GB.groups.of(groups, tab.key)?.id || '';
+        });
+        return row;
+      }),
+    );
+  }
+  /** Para la paleta de comandos: el diálogo y cada proyecto que se puede ver. */
+  function groupTargets() {
+    if (!GROUPS || tabs.length < 2) return [];
+    const now = groupNow();
+    const parts = groups.length ? GB.groups.split(groups, tabs.map((x) => x.key)).filter((p) => p.id !== now && p.id !== GB.groups.NONE) : [];
+    return [
+      { id: 'groups', kind: 'group', group: null, label: t('group.title') },
+      ...(now ? [{ id: 'group:', kind: 'group', group: '', label: t('group.all') }] : []),
+      ...parts.map((p) => ({ id: `group:${p.id}`, kind: 'group', group: p.id, label: t('group.to', { name: p.name }) })),
+    ];
+  }
+  function openGroups() {
+    groups = readGroups();
+    setText(el.groupsStatus, '');
+    el.groupName.value = '';
+    el.groupName.setCustomValidity('');
+    el.groupsRepos.replaceChildren(); // sin casillas de la vez anterior
+    renderGroupsDialog();
+    el.groupsDialog.showModal();
+  }
+  if (GROUPS) {
+    el.groupBtn.addEventListener('click', openGroups);
+    el.groupPick.addEventListener('change', () => pickGroup(el.groupPick.value));
+    $('#groups-close').addEventListener('click', () => el.groupsDialog.close());
+    for (const type of ['input', 'blur']) el.groupName.addEventListener(type, () => el.groupName.setCustomValidity(''));
+    $('#group-form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const name = el.groupName.value.trim();
+      if (!name) {
+        el.groupName.setCustomValidity(t('group.needName'));
+        return el.groupName.reportValidity();
+      }
+      const keys = [...el.groupsRepos.querySelectorAll('input:checked')].map((x) => x.value);
+      if (!editGroups((list) => GB.groups.create(list, { id: 'g' + Date.now().toString(36), name, keys }))) return;
+      el.groupName.value = '';
+      for (const x of el.groupsRepos.querySelectorAll('input:checked')) x.checked = false; // ya están en el suyo
+      renderGroupsDialog();
+      el.groupName.focus();
+    });
+    // otra ventana cambió los proyectos: esta los toma (cuál se ve es de cada ventana)
+    addEventListener('storage', (ev) => {
+      if (ev.key !== null && !ev.key.endsWith(':groups')) return;
+      groups = readGroups();
+      groupsChanged();
+      if (el.groupsDialog.open) renderGroupsDialog();
+    });
   }
 
   /** Un clic en la pestaña de un repo: lo muestra (y deja la vista conjunta, si estaba). */
@@ -1641,11 +1871,13 @@
   }
 
   function allItems() {
-    return tabs
+    const named = !groupNow() && groups.length; // con un proyecto elegido, el título ya dice cuál es
+    return shownTabs()
       .filter((x) => x.source)
       .map((x) => {
         const st = x.status?.state || 'loading';
-        return { key: x.key, name: nameOf(x), state: st, stateText: x.demo && st === 'live' ? t('status.demoLive') : t(U.statusKey(x.status) || 'status.loading'), badge: badgeOf(x.source.data.repo), demo: x.demo };
+        const g = named ? GB.groups.of(groups, x.key) : null;
+        return { group: g?.name || '', groupId: g?.id || '', key: x.key, name: nameOf(x), state: st, stateText: x.demo && st === 'live' ? t('status.demoLive') : t(U.statusKey(x.status) || 'status.loading'), badge: badgeOf(x.source.data.repo), demo: x.demo };
       });
   }
 
@@ -1653,7 +1885,7 @@
   function syncAll() {
     overview.sync(allItems());
     if (spaceOn()) allSpace.sync(allItems());
-    for (const x of tabs) if (!overview.layoutOf(x.key)) drawCard(x, { initial: true });
+    for (const x of shownTabs()) if (!overview.layoutOf(x.key)) drawCard(x, { initial: true });
   }
 
   /* ---------- la vista conjunta en 3D (js/allspace.js): todos los repos como árboles de un mismo bosque ----------
@@ -1694,6 +1926,10 @@
       if (!allSpace) {
         allSpace = GB.allspace.create(el.allSpace, {
           onOpen: openFromAll,
+          onGroup: (id) => {
+            pickGroup(id);
+            el.groupPick.focus();
+          },
           text: (k, p) => t(k, p),
           num: (n) => U.fmtNum(n),
           // el tamaño en disco con la unidad del idioma (2,1 GB, 2.1 ГБ…): Intl la trae, no hace falta traducirla
@@ -1742,18 +1978,19 @@
 
   /** «Todos»: la pestaña de la vista conjunta, con las novedades sin ver de todos los repos. */
   function renderAllTab() {
-    const n = tabs.reduce((sum, x) => sum + (x.unread || 0), 0);
+    const list = shownTabs();
+    const n = list.reduce((sum, x) => sum + (x.unread || 0), 0);
     setText(el.allN, n ? (n > 99 ? '99+' : U.fmtNum(n)) : '');
     setPressed(el.allTab, allOn);
     el.tvAll.hidden = tabs.length < 2; // en la barra del modo TV: con un solo repo no hay nada que juntar
-    const label = [t('all.tabLabel', { n: tabs.length }), n ? t('tabs.unread', { n }) : ''].filter(Boolean).join(', ');
+    const label = [t('all.tabLabel', { n: list.length }), n ? t('tabs.unread', { n }) : ''].filter(Boolean).join(', ');
     if (el.allTab.getAttribute('aria-label') !== label) el.allTab.setAttribute('aria-label', label);
   }
 
   /** La cabecera de la vista conjunta: repos, ramas y PRs abiertos entre todos (de lo ya cargado). */
   function renderAllSum(list = overview.stats()) {
     const sum = GB.overview.totals(list);
-    const line = t('all.summary', { repos: U.fmtNum(tabs.length), branches: U.fmtNum(sum.branches), prs: U.fmtNum(sum.prs) });
+    const line = t('all.summary', { repos: U.fmtNum(shownTabs().length), branches: U.fmtNum(sum.branches), prs: U.fmtNum(sum.prs) });
     setText(el.allSum, GB.overview.heavy(sum) ? `${line} · ${t('all.heavy', { n: U.fmtNum(GB.overview.HEAVY_BRANCHES) })}` : line);
     renderAllPrs();
   }
@@ -1761,7 +1998,7 @@
   /** El Launchpad de la vista conjunta: los PRs abiertos de lo ya cargado en cada pestaña, por estado, y los issues
       abiertos que vio su actividad. */
   function renderAllPrs() {
-    overview.setPulls(tabs.filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), pulls: x.source.data.pulls.values(), issues: GB.overview.openIssues(feed.itemsOf(x.key)) })));
+    overview.setPulls(shownTabs().filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), pulls: x.source.data.pulls.values(), issues: GB.overview.openIssues(feed.itemsOf(x.key)) })));
   }
 
   /** Entra o sale de la vista conjunta (se recuerda y viaja en la URL, ?all=1). Con un solo repo no hay. En modo TV
@@ -1780,7 +2017,7 @@
       if (replay.active) replay.stop(true);
       graph.unpin?.();
       lowerThird(null);
-      for (const x of tabs) x.unread = 0; // se ven todos: nada queda sin ver
+      for (const x of shownTabs()) x.unread = 0; // se ven todos: nada queda sin ver
       overview.sync(allItems());
       for (const x of tabs) drawCard(x, { initial: true }); // lo que llegó mientras no se veía
       renderAllSum();
@@ -2062,13 +2299,13 @@
     if (agentsOn && agentsCombined()) scheduleAgents();
     if (diffTab === tab) diffView.refresh();
     if (initial || !activities.length) return renderTab(tab);
-    if (!allOn) tab.unread += activities.length;
+    if (!allOn || !tabShown(tab)) tab.unread += activities.length;
     const data = tab.source.view ? tab.source.view() : tab.source.data;
     tab.game.observe(activities, gameCtx(activities, data, null));
     renderTab(tab);
     const now = Date.now();
     // con todos los repos a la vista (las tarjetas o el tablero de agentes de todos) no hay a dónde saltar
-    if (!tv.on || allOn || (agentsOn && agentsCombined()) || paused || now - tv.lastNews < TV_FOLLOW || now - tv.lastSwitch < TV_FOLLOW) return;
+    if (!tv.on || !tabShown(tab) || allOn || (agentsOn && agentsCombined()) || paused || now - tv.lastNews < TV_FOLLOW || now - tv.lastSwitch < TV_FOLLOW) return;
     tv.lastNews = now;
     showTab(tab);
     graph3d?.celebrate(activities);
@@ -4088,7 +4325,7 @@
       const acts = feed.items.filter((a) => a.repo === active?.key);
       return { data, r: GB.agents.compute(data, acts, { max: Infinity }), all: false };
     }
-    const parts = tabs.filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), data: x.source.view ? x.source.view() : x.source.data, acts: feed.itemsOf(x.key) }));
+    const parts = shownTabs().filter((x) => x.source?.data.loaded).map((x) => ({ key: x.key, name: nameOf(x), data: x.source.view ? x.source.view() : x.source.data, acts: feed.itemsOf(x.key) }));
     const c = GB.agents.combine(parts, { max: Infinity });
     agentsRepoOf = c.repoOf;
     return { data: c.data, r: c, all: true };
@@ -4308,7 +4545,7 @@
     el.graphPanel.classList.toggle('agents-all', all);
     el.app.classList.toggle('agents-all', all);
     el.graphAll.hidden = !all;
-    if (all) setText(el.graphAll, t('all.tabLabel', { n: tabs.length }));
+    if (all) setText(el.graphAll, t('all.tabLabel', { n: shownTabs().length }));
     el.agentsAllWrap.hidden = tabs.length < 2;
     el.agentsAll.checked = agentsCombined();
     if (agentsOn || !initialAgents) setUrlParam('agents', agentsOn ? (all ? 'all' : '1') : null); // ?agents=… espera al repo
@@ -5556,9 +5793,12 @@
           return !!b && !b.disabled && !b.closest('[hidden]');
         },
         run: (a) => cmdBtn(a)?.click(),
-        extra: () => otherProfiles().map((p) => ({ id: `profile:${p.id}`, kind: 'profile', profile: p.id, label: t('profile.to', { name: p.name }) })),
+        extra: () => [
+          ...otherProfiles().map((p) => ({ id: `profile:${p.id}`, kind: 'profile', profile: p.id, label: t('profile.to', { name: p.name }) })),
+          ...groupTargets(),
+        ],
         targets: (q) => GB.cmdk.jumpTargets(source.data, q),
-        jump: (j) => (j.kind === 'profile' ? useProfile(j.profile) : j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
+        jump: (j) => (j.kind === 'profile' ? useProfile(j.profile) : j.kind === 'group' ? (j.group === null ? openGroups() : pickGroup(j.group)) : j.kind === 'branch' ? shownGraph().focusBranch(j.name) : shownGraph().focusSha?.(j.sha)),
       }
     );
     document.addEventListener('keydown', (ev) => {
@@ -6743,6 +6983,7 @@
       const out = new Set();
       const add = (v) => typeof v === 'string' && v.trim().length >= 3 && out.size < 5000 && out.add(v.trim());
       try {
+        for (const g of groups) add(g.name); // los nombres de los proyectos los escribe la persona
         for (const tab of tabs) {
           const data = tab.source?.data;
           add(tab.key);
@@ -7025,6 +7266,7 @@
     for (const [input, toggle] of tokenFields) showToggle(input, toggle);
     labelAccountRows();
     if (el.dialog.open) renderProfiles();
+    if (el.groupsDialog.open) renderGroupsDialog();
     renderBbdcField();
     renderForgeField();
     el.repoInput.setCustomValidity('');

@@ -287,7 +287,10 @@
       open.addEventListener('click', () => opts.onOpen(it.key));
       h.append(open);
       const badge = mk('span', 'badge rc-badge');
-      head.append(dot, h, badge);
+      const group = mk('span', 'rc-group'); // el nombre de su proyecto
+      group.dir = 'auto';
+      group.hidden = true;
+      head.append(dot, h, group, badge);
       const stats = mk('p', 'rc-stats');
       const last = mk('button', 'rc-last');
       last.type = 'button';
@@ -298,7 +301,7 @@
       const wrap = mk('div', 'graph-wrap rc-graph');
       stage.append(wrap);
       el.append(head, stats, last, stage);
-      const card = { key: it.key, el, layout: new GB.Layout(), L: null, data: null, stats: null, name: it.name, ui: { dot, open, badge, stats, last } };
+      const card = { key: it.key, el, layout: new GB.Layout(), L: null, data: null, stats: null, name: it.name, ui: { dot, open, badge, group, stats, last } };
       card.graph = new GB.Graph(wrap, {
         onDiff: (sha) => opts.onDiff(it.key, sha),
         diffing: () => !!opts.diffing?.(),
@@ -316,13 +319,15 @@
       setText(card.ui.open.querySelector('.rc-name'), it.name);
       setText(card.ui.open.querySelector('.rc-sr'), [it.state === 'live' ? '' : it.stateText, t('all.open')].filter(Boolean).map((s) => `, ${s}`).join(''));
       card.ui.open.title = `${it.name} · ${it.stateText} · ${t('all.open')}`;
+      setText(card.ui.group, it.group || '');
+      card.ui.group.hidden = !it.group;
       setText(card.ui.badge, it.badge || '');
       card.ui.badge.hidden = !it.badge;
       card.ui.badge.classList.toggle('demo', !!it.demo);
       card.graph.wrap.setAttribute('aria-label', t('all.graphAria', { repo: it.name }));
     }
 
-    /** Las tarjetas que corresponden a `items` ([{ key, name, state, stateText, badge, demo }]), en ese orden:
+    /** Las tarjetas que corresponden a `items` ([{ key, name, state, stateText, badge, demo, group }]), en ese orden:
         crea las nuevas, quita las de los repos que ya no se siguen y repinta las cabeceras. */
     function sync(items) {
       const keep = new Set(items.map((it) => it.key));

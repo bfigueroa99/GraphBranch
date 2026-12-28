@@ -67,7 +67,7 @@
     return t * t * (3 - 2 * t);
   };
   const r1 = (x) => Math.round(x * 1000) / 1000;
-  const byDepth = (a, b) => a.z - b.z;
+  const byDepth = (a, b) => !!a.r.of - !!b.r.of || a.z - b.z; // los letreros de los proyectos, al final
   const STEM = 14; // el largo del tallo de un rótulo, en píxeles, cuando no tiene que esquivar a otro
 
   /** `?all=3d`: la vista conjunta abre en 3D; `?all=2d` (o cards, tarjetas), con las tarjetas. null si no lo dice. */
@@ -130,6 +130,22 @@
         }
       }
     }
+    return out;
+  }
+
+  /** Lo mismo con los repos agrupados en proyectos: `groups` es el de cada árbol ('' = sin proyecto). Cada proyecto es una
+      arboleda, repartida como `place`, y las arboledas se reparten igual entre ellas, con un claro de por medio. */
+  function placeGroups(radii, groups, gap = GAP) {
+    const by = new Map();
+    radii.forEach((_, i) => by.set(groups[i], [...(by.get(groups[i]) || []), i]));
+    if (by.size < 2) return place(radii, gap);
+    const groves = [...by.values()].map((ids) => {
+      const at = place(ids.map((i) => radii[i]), gap);
+      return { ids, at, r: Math.max(...at.map(([x, z], j) => Math.hypot(x, z) + (Number(radii[ids[j]]) || 0))) };
+    });
+    const mid = place(groves.map((g) => g.r), gap * 4);
+    const out = new Array(radii.length);
+    groves.forEach((g, n) => g.ids.forEach((i, j) => (out[i] = [r1(mid[n][0] + g.at[j][0]), r1(mid[n][1] + g.at[j][1])])));
     return out;
   }
 
@@ -839,6 +855,7 @@
       this.opts = opts;
       this.repos = new Map(); // clave -> { key, name, state, L, stats, m: measure, t: tree, pos, el, lp, newsTimer }
       this.order = [];
+      this.signs = new Map(); // proyecto -> su letrero sobre la arboleda ({ el, of (sus árboles), pos, m, t }, como un árbol sin copa)
       this.active = false;
       this.hold = false;
       this.frozen = null;
@@ -858,6 +875,8 @@
       this.labels.addEventListener('click', (e) => {
         const b = e.target.closest?.('.as-label[data-key]');
         if (b) this.opts.onOpen?.(b.dataset.key);
+        const sign = e.target.closest?.('.as-sign');
+        if (sign) this.opts.onGroup?.(sign.dataset.group);
       });
       // con el puntero sobre un rótulo el bosque deja de girar: el rótulo se queda quieto para el clic
       const still = (on) => {
@@ -868,9 +887,9 @@
       this.labels.addEventListener('pointerover', (e) => e.target.closest?.('.as-label') && still(true));
       this.labels.addEventListener('pointerout', (e) => !e.relatedTarget?.closest?.('.as-label') && still(false));
       this.labels.addEventListener('focusin', (e) => {
-        const b = e.target.closest?.('.as-label[data-key]');
+        const b = e.target.closest?.('.as-label');
         // con el teclado, la cámara va al árbol del rótulo enfocado (con el puntero se ve dónde se hace clic)
-        if (b && b.matches(':focus-visible')) this.focus(b.dataset.key);
+        if (b && b.matches(':focus-visible')) this.focus(b.dataset.key || b.dataset.group);
       });
       // a pie por el bosque: el botón, lo que dice cómo moverse (mientras se camina) y quien camina
       this.keys = new Set();
@@ -1176,7 +1195,7 @@
       return c;
     }
 
-    /** Los repos, en el orden de las pestañas: [{ key, name, state, stateText }]. Los que ya no están se van; los árboles
+    /** Los repos, en el orden de las pestañas: [{ key, name, state, stateText, group, groupId }] (su proyecto, si tiene). Los que ya no están se van; los árboles
         se reparten de nuevo. */
     sync(items) {
       const keep = new Set(items.map((it) => it.key));
@@ -1192,6 +1211,9 @@
         r.name = it.name;
         r.state = it.state || 'loading';
         r.stateText = it.stateText || '';
+        if (r.group !== (it.group || '') || r.groupId !== (it.groupId || '')) this.dirty = true;
+        r.group = it.group || '';
+        r.groupId = it.groupId || '';
         if (this.labels.children[i] !== r.el) this.labels.insertBefore(r.el, this.labels.children[i] || null);
         this.paintLabel(r);
       });
@@ -1289,7 +1311,7 @@
 
     /** La cámara va hacia el árbol de un repo (sin cambiar cuánto se ve). */
     focus(key) {
-      const r = this.repos.get(key);
+      const r = this.repos.get(key) || this.signs.get(key);
       if (!r?.pos || !this.gl) return;
       if (this.walking) {
         // a pie, quien camina se da vuelta hacia el árbol (sin moverse de donde está)
@@ -1384,10 +1406,10 @@
       if (!this.gl) return;
       const list = this.order.map((k) => this.repos.get(k)).filter(Boolean);
       // dónde va cada uno: depende de lo grande que es, así que se reparte de nuevo cuando cambia una copa
-      const sig = list.map((r) => `${r.key}:${r.m.crown}`).join('|');
+      const sig = list.map((r) => `${r.key}:${r.m.crown}:${r.groupId}`).join('|');
       if (sig !== this.placeSig) {
         this.placeSig = sig;
-        const at = place(list.map((r) => r.m.crown));
+        const at = placeGroups(list.map((r) => r.m.crown), list.map((r) => r.groupId));
         list.forEach((r, i) => (r.pos = at[i]));
         if (!this.moved) {
           this.reframe = true;
@@ -1403,6 +1425,7 @@
         top = Math.max(top, r.t.top + 2);
       }
       this.top = top;
+      this.buildSigns(list);
       // mientras nadie mueva la cámara, encuadra el bosque entero cada vez que crece (los repos cargan de a uno);
       // después manda quien mira, salvo que cambien los repos
       if (top && (this.reframe || !this.moved) && !this.walking) {
@@ -1424,6 +1447,38 @@
       this.obstacles = this.treeObs.concat(this.pineObs || []);
       this.shade(span, top);
       this.needsRender = true;
+    }
+
+    /** Un letrero por proyecto, sobre el medio de su arboleda: al pulsarlo se ve solo ese proyecto. */
+    buildSigns(list) {
+      const by = new Map();
+      for (const r of list) if (r.groupId) by.set(r.groupId, [...(by.get(r.groupId) || []), r]);
+      for (const [id, s] of this.signs) {
+        if (by.has(id)) continue;
+        s.el.remove();
+        this.signs.delete(id);
+      }
+      for (const [id, rs] of by) {
+        let s = this.signs.get(id);
+        if (!s) {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'as-label as-sign';
+          el.dataset.group = id;
+          el.dir = 'auto';
+          this.signs.set(id, (s = { el, of: null, pos: null, m: { crown: 0, height: 0 }, t: { top: 0 } }));
+          this.labels.append(el);
+        }
+        s.of = rs;
+        const mean = (n) => rs.reduce((sum, r) => sum + r.pos[n], 0) / rs.length;
+        s.pos = [mean(0), mean(1)];
+        s.t.top = Math.max(...rs.map((r) => r.t?.top ?? r.m.height)) + 6;
+        const name = rs[0].group;
+        if (s.el.textContent !== name) s.el.textContent = name;
+        const label = this.opts.text?.('group.to', { name }) || name;
+        s.el.setAttribute('aria-label', label);
+        s.el.title = label;
+      }
     }
 
     /** Las sombras del sol: su cámara abarca el claro y lo alto de los árboles, y se calculan de nuevo (una vez). */
@@ -2054,8 +2109,9 @@
       const shown = this.shown;
       shown.length = 0;
       this.right.setFromMatrixColumn(this.camera.matrixWorld, 0);
-      for (const k of this.order) {
-        const r = this.repos.get(k);
+      const signs = this.signs.values();
+      for (let i = 0; i < this.order.length + this.signs.size; i++) {
+        const r = i < this.order.length ? this.repos.get(this.order[i]) : signs.next().value;
         if (!r?.pos) continue;
         this.tmp.set(r.pos[0], (r.t?.top ?? r.m.height) + 1.5, r.pos[1]).project(this.camera);
         const off = this.tmp.z > 1 || this.tmp.x < -1.02 || this.tmp.x > 1.02 || this.tmp.y < -1.02 || this.tmp.y > 1.02;
@@ -2092,6 +2148,8 @@
           behind = Math.abs(it.ax - p.cx) < p.half && it.ay > p.ay && it.ay < p.by;
         }
         it.r.el.classList.toggle('is-behind', behind);
+        // el letrero de un proyecto, encima de los rótulos de sus repos
+        for (const m of it.r.of || []) if (shown.includes(m.lp)) it.y = Math.min(it.y, m.lp.y - m.lp.h - 4);
         // si pisa a uno ya puesto (más cercano), sube hasta quedar encima de él
         for (let guard = 0, moved = true; moved && guard < 24; guard++) {
           moved = false;
@@ -2127,11 +2185,13 @@
     /** Cambió el idioma: los rótulos y el nombre de la escena. */
     relocalize() {
       for (const r of this.repos.values()) this.paintLabel(r);
+      this.dirty = true; // los letreros de los proyectos se rehacen con el bosque
+      this.kick();
       this.paintWalk();
       this.note.textContent = this.opts.text?.('webgl.missing') || '';
       this.wrap.setAttribute('aria-label', this.opts.text?.('all.spaceAria', { n: this.order.length }) || '');
     }
   }
 
-  GB.allspace = { viewParam, measure, sizeParts, place, lane, tree, relief, skeleton, collide, look, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER, EYE };
+  GB.allspace = { viewParam, measure, sizeParts, place, placeGroups, lane, tree, relief, skeleton, collide, look, create: (wrap, opts) => new Space(wrap, opts), MAX_NODES, MAX_LIMBS, H_MIN, H_MAX, CROWN_MIN, CROWN_MAX, GAP, TAPER, EYE };
 })(window.GB);

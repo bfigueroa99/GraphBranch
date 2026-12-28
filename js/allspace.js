@@ -17,7 +17,7 @@
    lo deja, arrastrar mira igual. En una pantalla táctil, la mitad izquierda es para caminar y la derecha para mirar.
    No se atraviesan troncos ni pinos y el suelo sube y baja.
 
-   El mundo se arma con el método de la skill mundo-procedural (skillsf99): todo sale de código y de una semilla fija
+   El mundo se arma con el método de la skill mundo-procedural: todo sale de código y de una semilla fija
    (el relieve, los pinos del borde, el pasto, las hojas y las luciérnagas), así dos capturas de las mismas poses se
    pueden comparar; la niebla tiene el color del horizonte, que esconde el borde del suelo, y algo se mueve siempre (las
    copas y el pasto con el viento, y de noche las luciérnagas a ras de suelo). Las hojas son tarjetas con su textura

@@ -1370,6 +1370,8 @@ GB.i18n.define('it', {
   'clone.title': 'Clona o apri in un’altra app',
   'clone.url': 'Indirizzo (HTTPS)',
   'clone.cmd': 'Comando',
+  'clone.partial': 'Comando senza scaricare subito tutti i file',
+  'clone.partialHelp': 'Questo repository occupa {size}: il comando porta tutta la cronologia e scarica ogni file quando serve.',
   'clone.copy': 'Copia',
   'clone.copyFail': 'Impossibile copiare: il testo è selezionato per copiarlo a mano.',
   'clone.open': 'Apri il clone in',

@@ -1369,6 +1369,8 @@ GB.i18n.define('ko', {
   'clone.title': '복제하거나 다른 앱에서 열기',
   'clone.url': '주소 (HTTPS)',
   'clone.cmd': '명령',
+  'clone.partial': '모든 파일을 아직 받지 않는 명령',
+  'clone.partialHelp': '이 저장소는 {size}입니다. 이 명령은 전체 기록을 가져오고 각 파일은 필요할 때 내려받습니다.',
   'clone.copy': '복사',
   'clone.copyFail': '복사하지 못했습니다. 직접 복사할 수 있도록 텍스트를 선택해 두었습니다.',
   'clone.open': '복제본을 열 앱',

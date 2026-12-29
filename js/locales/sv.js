@@ -1369,6 +1369,8 @@ GB.i18n.define('sv', {
   'clone.title': 'Klona eller öppna i en annan app',
   'clone.url': 'Adress (HTTPS)',
   'clone.cmd': 'Kommando',
+  'clone.partial': 'Kommando utan att hämta alla filer än',
+  'clone.partialHelp': 'Det här repot tar {size}: kommandot hämtar hela historiken och laddar ner varje fil när den behövs.',
   'clone.copy': 'Kopiera',
   'clone.copyFail': 'Det gick inte att kopiera: texten är markerad så att du kan kopiera den själv.',
   'clone.open': 'Öppna klonen i',

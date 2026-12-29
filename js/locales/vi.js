@@ -1369,6 +1369,8 @@ GB.i18n.define('vi', {
   'clone.title': 'Nhân bản hoặc mở trong ứng dụng khác',
   'clone.url': 'Địa chỉ (HTTPS)',
   'clone.cmd': 'Lệnh',
+  'clone.partial': 'Lệnh chưa tải về mọi tệp',
+  'clone.partialHelp': 'Kho này chiếm {size}: lệnh này lấy toàn bộ lịch sử và tải từng tệp khi cần đến.',
   'clone.copy': 'Sao chép',
   'clone.copyFail': 'Không sao chép được: văn bản đã được chọn để bạn tự sao chép.',
   'clone.open': 'Mở bản sao trong',

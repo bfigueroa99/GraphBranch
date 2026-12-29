@@ -2743,7 +2743,7 @@ function fakeGitHub() {
     const r = repos.get(m[1]);
     const [owner, name] = m[1].split('/');
     const rest = m[2] || '';
-    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, has_pages: m[1] === 'o/m' || !!r.pagesWorkflow, ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos; o/m tiene sitio de Pages (ítem 329)
+    if (!rest) return { body: { name, owner: { login: owner }, default_branch: 'main', html_url: `https://github.com/${m[1]}`, private: !!r.private, description: '', open_issues_count: r.openItems ?? 0, stargazers_count: r.stars ?? 0, forks_count: r.forks ?? 0, has_pages: m[1] === 'o/m' || !!r.pagesWorkflow, ...(r.size != null && { size: r.size }), ...(r.parent && { fork: true, parent: r.parent }) } }; // GitHub cuenta issues y PRs juntos; o/m tiene sitio de Pages (ítem 329)
     if (rest === '/branches') return { body: [...r.branches].map(([b, s]) => ({ name: b, commit: { sha: s }, protected: false })) };
     if (rest === '/pulls' && m[1] === 'o/b') {
       const pr = (number, title, draft, extra = {}) => ({ number, title, html_url: `https://github.com/o/b/pull/${number}`, state: 'open', draft, head: { ref: 'main', repo: { full_name: 'o/b' } }, base: { ref: 'main' }, user: { login: 'bea', avatar_url: null }, created_at: new Date(Date.now() - number * 60000).toISOString(), ...extra });
@@ -6968,7 +6968,7 @@ if (seccion('Informes de errores (web con DSN)'))
 if (seccion('Fijar una rama con el teclado'))
 {
   const gh = fakeGitHub();
-  gh.repo('o/f');
+  gh.repo('o/f', { size: 2_100_000 }); // 2 GB en disco, en KB como lo da GitHub: «Clonar» ofrece también el clon parcial (ítem 337)
   gh.push('o/f', 'feat', 'lo de antes');
   gh.push('o/f', 'feat', 'una rama para fijar');
   const page = await openPage({ viewport: { width: 1280, height: 800 } });
@@ -7179,7 +7179,7 @@ if (seccion('Fijar una rama con el teclado'))
       if (asked.length !== 1) throw new Error(`abrir dos veces la misma ficha preguntó ${asked.length} veces: ${asked.join(' ')}`);
     });
   }
-  await step(page, 'clonar o abrir en otro programa (ítem 266): la dirección, el comando y los enlaces, y el git switch de una rama', async () => {
+  await step(page, 'clonar o abrir en otro programa (ítem 266): la dirección, el comando (y el parcial de un repo enorme, ítem 337) y los enlaces, y el git switch de una rama', async () => {
     await page.evaluate(() => {
       window.__copiado = [];
       window.__niega = false;
@@ -7190,9 +7190,11 @@ if (seccion('Fijar una rama con el teclado'))
     await page.waitForSelector('#clone[open]', { timeout: T(3000) });
     await page.click('#cl-url-copy');
     await page.click('#cl-cmd-copy');
-    await page.waitForFunction(() => window.__copiado.length === 2 && document.querySelector('#cl-out').textContent, null, { timeout: T(3000) });
-    const d = await page.evaluate(() => ({ copiado: window.__copiado.splice(0), hrefs: [...document.querySelectorAll('#cl-links a')].map((x) => x.getAttribute('href')), sobra: document.querySelector('#clone').scrollWidth - document.querySelector('#clone').clientWidth }));
-    if (d.copiado.join(' | ') !== 'https://github.com/o/f.git | git clone https://github.com/o/f.git') throw new Error('copió ' + d.copiado.join(' | '));
+    await page.click('#cl-partial-copy');
+    await page.waitForFunction(() => window.__copiado.length === 3 && document.querySelector('#cl-out').textContent, null, { timeout: T(3000) });
+    const d = await page.evaluate(() => ({ copiado: window.__copiado.splice(0), hrefs: [...document.querySelectorAll('#cl-links a')].map((x) => x.getAttribute('href')), sobra: document.querySelector('#clone').scrollWidth - document.querySelector('#clone').clientWidth, ayuda: document.querySelector('#cl-partial-help').textContent }));
+    if (d.copiado.join(' | ') !== 'https://github.com/o/f.git | git clone https://github.com/o/f.git | git clone --filter=blob:none https://github.com/o/f.git') throw new Error('copió ' + d.copiado.join(' | '));
+    if (!/^Este repo ocupa 2 GB: /.test(d.ayuda.replace(/\s/g, ' '))) throw new Error(`el clon parcial (ítem 337) dice «${d.ayuda}»`);
     if (d.hrefs.length !== 3 || d.hrefs.some((h) => !h.endsWith('https%3A%2F%2Fgithub.com%2Fo%2Ff.git'))) throw new Error('los enlaces: ' + d.hrefs.join(' '));
     if (d.sobra > 0) throw new Error(`el diálogo se desborda ${d.sobra} px`);
     await page.evaluate(() => (window.__niega = true)); // sin permiso del portapapeles, el campo queda seleccionado

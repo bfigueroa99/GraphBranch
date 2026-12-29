@@ -1,5 +1,5 @@
 /* GraphBranch — clonar o abrir el repo en otro programa (ítem 266): la dirección HTTPS del clon en cada servicio, el comando
-   `git clone`, los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git worktree add` que la abre en otra carpeta, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
+   `git clone` (y el parcial de un repo enorme), los enlaces que abren el clon en un programa instalado, el `git switch` que trae una rama, el `git worktree add` que la abre en otra carpeta, el `git cherry-pick -x` que lleva un commit a otra, el `git fetch` que trae el PR de un fork, la página que la abre en un Codespace y la que abre su pull request. Solo arma texto:
    no consulta nada. Ninguna dirección lleva un token: el permiso de un repo privado lo pide git al clonar.
    Lo que se copia va a una terminal, y git acepta nombres de rama como `$(orden)`: un nombre o una dirección con algo que
    una terminal pudiera interpretar no se ofrece, en vez de confiar en las comillas de cada una. */
@@ -30,6 +30,19 @@
   }
 
   const command = (url) => (SAFE_URL.test(url) ? `git clone ${url}` : '');
+
+  /** Desde cuánto un repo es enorme (ítem 337): 500 MB en disco, en KB como lo dan GitHub y Gitea. */
+  const BIG_KB = 500 * 1024;
+  /** El `git clone --filter=blob:none` de un repo de más de 500 MB (ítem 337), o '' si no viene al caso: trae la historia entera y
+      baja el contenido de cada archivo cuando hace falta (al cambiar de rama, al mirar un diff). Solo donde la fuente da el
+      tamaño y el servicio documenta el clon parcial (GitHub, también Enterprise, y Gitea, del que salen Codeberg y Forgejo): GitLab
+      lo documenta pero su fuente no trae el tamaño, y de Bitbucket y Azure DevOps no consta; un servidor que no lo admite lo ignora
+      con un aviso y clona entero. Sin el tamaño (el repo no cargó, el servicio no lo da), no se ofrece. */
+  function partialOf(src) {
+    const url = urlOf(src);
+    const kb = Number(src?.data?.repo?.sizeKB);
+    return url && ['github', 'codeberg', 'forgejo'].includes(src.host || 'github') && kb > BIG_KB ? `git clone --filter=blob:none ${url}` : '';
+  }
 
   /** Los programas que abren un clon desde un enlace. Los esquemas de Tower y de Sourcetree son los de la documentación de
       GitLab («Custom Git clients in the Code dropdown list»); el de VS Code, el de su extensión de Git. */
@@ -103,5 +116,5 @@
     return `${data.repo.url}/compare/${segs(base)}...${segs(branch)}?quick_pull=1`;
   }
 
-  GB.clone = { urlOf, command, apps, switchTo, worktreeOf, pullTo, pickOf, codespace, webEditor, openPr };
+  GB.clone = { urlOf, command, partialOf, apps, switchTo, worktreeOf, pullTo, pickOf, codespace, webEditor, openPr };
 })((window.GB = window.GB || {}));

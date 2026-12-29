@@ -1380,6 +1380,8 @@ GB.i18n.define('cs', {
   'clone.title': 'Klonovat nebo otevřít v jiné aplikaci',
   'clone.url': 'Adresa (HTTPS)',
   'clone.cmd': 'Příkaz',
+  'clone.partial': 'Příkaz zatím bez stažení všech souborů',
+  'clone.partialHelp': 'Tento repozitář zabírá {size}: tento příkaz stáhne celou historii a každý soubor až ve chvíli, kdy je potřeba.',
   'clone.copy': 'Kopírovat',
   'clone.copyFail': 'Kopírování se nepodařilo: text je vybraný, zkopíruj ho ručně.',
   'clone.open': 'Otevřít klon v',

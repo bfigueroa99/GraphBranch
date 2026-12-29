@@ -1369,6 +1369,8 @@ GB.i18n.define('ca', {
   'clone.title': 'Clonar o obrir en un altre programa',
   'clone.url': 'Adreça (HTTPS)',
   'clone.cmd': 'Ordre',
+  'clone.partial': 'Ordre sense baixar encara tots els fitxers',
+  'clone.partialHelp': 'Aquest repositori ocupa {size}: aquesta ordre porta tota la història i baixa cada fitxer quan cal.',
   'clone.copy': 'Copiar',
   'clone.copyFail': 'No s’ha pogut copiar: el text queda seleccionat per copiar-lo a mà.',
   'clone.open': 'Obrir el clon a',

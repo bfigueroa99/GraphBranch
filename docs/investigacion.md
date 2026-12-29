@@ -922,6 +922,42 @@ se consultó y su URL, y dice solo lo que la página dice: lo que no consta, se 
 - **Fuente:** https://docs.gitlab.com/api/milestones/ (consultada el 2026-12-23)
 - **Implica:** la misma sección de la salud que ya usan GitHub y Codeberg.
 
+### 2026-12-29 · Bot API de Telegram
+
+- **Qué es:** cada método se llama en `https://api.telegram.org/bot<token>/METHOD_NAME`, por GET o POST; `sendMessage` pide `text` (de 1 a 4096 caracteres) y `chat_id`, y `parse_mode` es opcional.
+- **Fuente:** https://core.telegram.org/bots/api y https://core.telegram.org/bots/api/methods/sendmessage.md (consultadas el 2026-12-29)
+- **Implica:** un aviso es una sola llamada con el token del bot. La página no dice nada de CORS: no consta si la web puede llamarla.
+
+### 2026-12-29 · API de endoflife.date
+
+- **Qué es:** `https://endoflife.date/api/v1/products/{product}` da todo lo que sabe de un producto, con sus ciclos; cada ciclo trae `name`, `isEol`, `eolFrom`, `isMaintained`, `isLts` y `latest`.
+- **Fuente:** https://endoflife.date/docs/api/v1/openapi.yml (consultada el 2026-12-29)
+- **Implica:** con la versión que declara un repo, una consulta dice si su ciclo terminó y desde cuándo. La especificación no dice nada de autenticación ni de CORS.
+
+### 2026-12-29 · Software Heritage: última visita de un origen
+
+- **Qué es:** `https://archive.softwareheritage.org/api/1/origin/{origin_url}/visit/latest/` da la fecha, el estado (`full`, `partial` u `ongoing`) y la instantánea de la última visita; 404 si el origen no está.
+- **Fuente:** https://archive.softwareheritage.org/api/1/origin/visit/latest/doc/ (consultada el 2026-12-29)
+- **Implica:** una consulta dice si el código de un repo está archivado y desde cuándo. La página no dice si pide cuenta ni su cuota: no consta.
+
+### 2026-12-29 · git sparse-checkout
+
+- **Qué es:** `git sparse-checkout set <carpetas>` deja en la carpeta de trabajo solo esas carpetas (modo cono, el de omisión) y los archivos de arriba; el comando está marcado como experimental.
+- **Fuente:** https://git-scm.com/docs/git-sparse-checkout (consultada el 2026-12-29)
+- **Implica:** junto al clon parcial, quien trabaja en una carpeta de un repo enorme baja solo esa. La página no trata `git clone --sparse`: se comprueba en `git-clone` antes de construir.
+
+### 2026-12-29 · Despliegues en espera de una corrida de GitHub
+
+- **Qué es:** `GET /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments` lista los entornos que esperan sus reglas de protección, con `wait_timer`, `wait_timer_started_at`, `current_user_can_approve` y los revisores; basta acceso de lectura (en un privado, el token con `repo`).
+- **Fuente:** https://docs.github.com/en/rest/actions/workflow-runs (consultada el 2026-12-29)
+- **Implica:** la ficha de una rama puede decir quién tiene que aprobar para que siga su corrida.
+
+### 2026-12-29 · Paquetes de GitHub (API REST)
+
+- **Qué es:** `GET /orgs/{org}/packages` y `GET /users/{username}/packages` listan los paquetes de un dueño; cada uno trae `repository` (o `null`), el repo al que está ligado. Pide un token clásico con `read:packages`.
+- **Fuente:** https://docs.github.com/en/rest/packages/packages (consultada el 2026-12-29)
+- **Implica:** filtrando por `repository`, la salud puede decir qué publica un repo, pero solo con un token clásico.
+
 ## Ideas puntuadas
 
 Las de la hoja de ruta (su puntaje está también en `IMPROVEMENTS.md`) y las candidatas que salen de esta
@@ -934,6 +970,11 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Notas de la versión por secciones (Keep a Changelog) | Salidas | 2×2/1 | 4,0 | Keep a Changelog, Conventional Commits | ítem 257 |
 | Mapa de día y hora de los commits | Análisis | 2×2/1 | 4,0 | Punch card de GitHub | ítem 258 |
 | Adelante y atrás exactos en la ficha de una rama | Datos | 3×1/1 | 3,0 | Comparar dos commits | ítem 260 |
+| Avisos a Telegram | Salidas | 2×2/2 | 2,0 | Bot API de Telegram | ítem 377 |
+| Cuándo vence lo que usa el repo | Datos | 2×2/2 | 2,0 | endoflife.date | ítem 378 |
+| El archivo del repo en Software Heritage | Público | 2×1/1 | 2,0 | Software Heritage | ítem 379 |
+| Bajar solo una carpeta de un repo enorme | Salidas | 1×2/1 | 2,0 | git sparse-checkout | ítem 380 |
+| Los despliegues que esperan aprobación | Datos | 2×2/2 | 2,0 | Despliegues en espera | ítem 381 |
 | Cuánto tarda el CI de la rama por defecto | Análisis | 2×2/2 | 2,0 | Corridas de workflow | ítem 259 |
 | Qué protege la rama por defecto (rulesets) | Datos | 2×2/2 | 2,0 | Reglas de una rama | ítem 261 |
 | Salud del repo | Análisis | 3×2/1 | 6,0 | GitKraken (Launchpad), DORA | ítem 12 |
@@ -961,6 +1002,7 @@ investigación, para la próxima reposición. Ordenadas por puntaje.
 | Avisos a una sala de Matrix | Salidas | 1×2/1 | 2,0 | matrix-hookshot | ítem 252 |
 | GitHub Enterprise Server | Fuentes | 1×3/2 | 1,5 | GitKraken (plan Advanced) | ítem 13 |
 | Vista de texto accesible | Público | 1×3/2 | 1,5 | (accesibilidad) | hecho en #69 |
+| Los paquetes que publica un repo | Datos | 1×2/2 | 1,0 | Paquetes de GitHub | ítem 382 |
 | Vista de texto, segunda entrega | Público | 1×2/2 | 1,0 | (accesibilidad) | ítem 33 |
 | Una organización entera, tercera entrega | Escala | 2×2/3 | 1,3 | Red de ramas de GitHub | ítem 26 |
 | Gitea, Forgejo y Codeberg | Fuentes | 1×2/2 | 1,0 | GitLens (autolinks) | ítem 21 |

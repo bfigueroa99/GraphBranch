@@ -1369,6 +1369,8 @@ GB.i18n.define('hu', {
   'clone.title': 'Klónozás vagy megnyitás másik alkalmazásban',
   'clone.url': 'Cím (HTTPS)',
   'clone.cmd': 'Parancs',
+  'clone.partial': 'Parancs az összes fájl letöltése nélkül, egyelőre',
+  'clone.partialHelp': 'Ez a tároló {size} helyet foglal: a parancs a teljes előzményt lehozza, és minden fájlt akkor tölt le, amikor kell.',
   'clone.copy': 'Másolás',
   'clone.copyFail': 'Nem sikerült a másolás: a szöveg ki van jelölve, hogy kézzel másolhasd.',
   'clone.open': 'A klón megnyitása ebben',

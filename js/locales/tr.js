@@ -1369,6 +1369,8 @@ GB.i18n.define('tr', {
   'clone.title': 'Klonla veya başka bir uygulamada aç',
   'clone.url': 'Adres (HTTPS)',
   'clone.cmd': 'Komut',
+  'clone.partial': 'Tüm dosyaları henüz indirmeden komut',
+  'clone.partialHelp': 'Bu depo {size} yer kaplıyor: bu komut tüm geçmişi getirir ve her dosyayı gerektiğinde indirir.',
   'clone.copy': 'Kopyala',
   'clone.copyFail': 'Kopyalanamadı: elle kopyalayabilmen için metin seçili.',
   'clone.open': 'Klonu şurada aç',

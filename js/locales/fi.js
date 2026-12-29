@@ -1369,6 +1369,8 @@ GB.i18n.define('fi', {
   'clone.title': 'Kloonaa tai avaa toisessa sovelluksessa',
   'clone.url': 'Osoite (HTTPS)',
   'clone.cmd': 'Komento',
+  'clone.partial': 'Komento lataamatta vielä kaikkia tiedostoja',
+  'clone.partialHelp': 'Tämä repositorio vie {size}: komento tuo koko historian ja lataa kunkin tiedoston vasta, kun sitä tarvitaan.',
   'clone.copy': 'Kopioi',
   'clone.copyFail': 'Kopiointi ei onnistunut: teksti on valittuna, jotta voit kopioida sen itse.',
   'clone.open': 'Avaa klooni sovelluksessa',

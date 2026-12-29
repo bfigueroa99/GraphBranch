@@ -34,7 +34,7 @@ for (const f of readdirSync(join(root, 'js', 'sources'))) if (/extends GB\.GitHu
 run('textview.js'); // `pullsComplete`: si se sabe que una rama no tiene PR
 run('clone.js');
 const { GB } = ctx;
-const { urlOf, command, apps, switchTo, worktreeOf, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
+const { urlOf, command, partialOf, apps, switchTo, worktreeOf, pullTo, pickOf, codespace, webEditor, openPr } = GB.clone;
 
 test('la dirección para clonar, en cada servicio', () => {
   const casos = [
@@ -55,6 +55,24 @@ test('la dirección para clonar, en cada servicio', () => {
   }
   const g = new GB.GerritSource({ owner: 'review.example.com/a/b', name: 'c' });
   assert.equal(urlOf(g), `https://${g.server}/${g.project}`);
+});
+
+test('clonar un repo enorme sin esperar (ítem 337): el clon parcial desde 500 MB, solo donde el servicio lo documenta', () => {
+  const big = 2_100_000; // 2 GB, en KB como lo da GitHub
+  const con = (src, kb) => Object.assign(src, { data: Object.assign(src.data, { repo: Object.assign(src.data.repo, { sizeKB: kb }) }) });
+  const gh = con(new GB.GitHubSource({ owner: 'o', name: 'r.js', token: 'ghp_x' }), big);
+  assert.equal(partialOf(gh), 'git clone --filter=blob:none https://github.com/o/r.js.git');
+  assert.equal(partialOf(con(new GB.GitHubSource({ owner: 'o', name: 'r', apiUrl: 'https://ghe.example.com/api/v3' }), big)), 'git clone --filter=blob:none https://ghe.example.com/o/r.git', 'también Enterprise');
+  assert.equal(partialOf(con(new GB.CodebergSource({ owner: 'o', name: 'r' }), big)), 'git clone --filter=blob:none https://codeberg.org/o/r.git');
+  assert.equal(partialOf(con(new GB.CodebergSource({ owner: 'o', name: 'r', webUrl: 'https://git.example.com' }), big)), 'git clone --filter=blob:none https://git.example.com/o/r.git');
+  // hasta 500 MB, o sin el tamaño, el clon de siempre basta
+  for (const kb of [500 * 1024, 30_000, 0, null, undefined, -1, NaN, 'x']) assert.equal(partialOf(con(new GB.GitHubSource({ owner: 'o', name: 'r' }), kb)), '', String(kb));
+  assert.equal(partialOf(con(new GB.GitHubSource({ owner: 'o', name: 'r' }), 500 * 1024 + 1)), 'git clone --filter=blob:none https://github.com/o/r.git', 'un KB más ya es enorme');
+  // donde el servicio no documenta el clon parcial, ni sin dirección (la demo, una carpeta de este equipo), no se ofrece
+  for (const src of [new GB.GitLabSource({ path: 'o/r' }), new GB.BitbucketSource({ owner: 'o', name: 'r' }), new GB.AzureSource({ owner: 'o/p', name: 'r' }), new GB.HuggingFaceSource({ owner: 'o', name: 'r' }), new GB.LocalGitSource({ id: 'x', name: 'c' })]) assert.equal(partialOf(con(src, big)), '', src.constructor.name);
+  assert.equal(partialOf({ data: { repo: { url: 'https://github.com/o/r', demo: true, sizeKB: big } } }), '');
+  assert.equal(partialOf({ data: { repo: { url: 'https://github.com/o/$(id)', sizeKB: big } } }), '', 'nada que una terminal interprete');
+  assert.equal(partialOf(null), '');
 });
 
 test('traer el PR de un fork (ítem 312): la referencia de cada servicio, y nada donde no la publica', () => {

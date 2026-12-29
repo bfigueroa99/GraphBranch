@@ -1380,6 +1380,8 @@ GB.i18n.define('sk', {
   'clone.title': 'Klonovať alebo otvoriť v inej aplikácii',
   'clone.url': 'Adresa (HTTPS)',
   'clone.cmd': 'Príkaz',
+  'clone.partial': 'Príkaz zatiaľ bez stiahnutia všetkých súborov',
+  'clone.partialHelp': 'Tento repozitár zaberá {size}: príkaz stiahne celú históriu a každý súbor až vtedy, keď je potrebný.',
   'clone.copy': 'Kopírovať',
   'clone.copyFail': 'Kopírovanie zlyhalo: text je označený, skopíruj ho ručne.',
   'clone.open': 'Otvoriť klon v',

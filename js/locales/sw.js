@@ -1369,6 +1369,8 @@ GB.i18n.define('sw', {
   'clone.title': 'Nakili hazina au uifungue katika programu nyingine',
   'clone.url': 'Anwani (HTTPS)',
   'clone.cmd': 'Amri',
+  'clone.partial': 'Amri bila kupakua faili zote kwa sasa',
+  'clone.partialHelp': 'Hazina hii inachukua {size}: amri hii inaleta historia yote na kupakua kila faili inapohitajika.',
   'clone.copy': 'Nakili',
   'clone.copyFail': 'Haikuweza kunakiliwa: maandishi yamechaguliwa ili uyanakili mwenyewe.',
   'clone.open': 'Fungua nakala katika',

@@ -34,9 +34,10 @@
   /** Desde cuánto un repo es enorme (ítem 337): 500 MB en disco, en KB como lo dan GitHub y Gitea. */
   const BIG_KB = 500 * 1024;
   /** El `git clone --filter=blob:none` de un repo de más de 500 MB (ítem 337), o '' si no viene al caso: trae la historia entera y
-      baja el contenido de cada archivo cuando hace falta (al cambiar de rama, al mirar un diff). Solo en los servicios que
-      documentan el clon parcial (GitHub, también Enterprise, y Gitea, del que salen Codeberg y Forgejo): en otro, git lo ignora con
-      un aviso y clona entero. Sin el tamaño (el repo no cargó, el servicio no lo da), no se ofrece. */
+      baja el contenido de cada archivo cuando hace falta (al cambiar de rama, al mirar un diff). Solo donde la fuente da el
+      tamaño y el servicio documenta el clon parcial (GitHub, también Enterprise, y Gitea, del que salen Codeberg y Forgejo): GitLab
+      lo documenta pero su fuente no trae el tamaño, y de Bitbucket y Azure DevOps no consta; un servidor que no lo admite lo ignora
+      con un aviso y clona entero. Sin el tamaño (el repo no cargó, el servicio no lo da), no se ofrece. */
   function partialOf(src) {
     const url = urlOf(src);
     const kb = Number(src?.data?.repo?.sizeKB);

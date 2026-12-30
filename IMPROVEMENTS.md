@@ -631,7 +631,7 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - README: sin cambios (no cambia una función).
 - QA: a mano con Playwright, solo con teclado: «Clonar» en el repo simulado `o/f` (el foco al abrir, Tab por los tres campos con sus botones y los enlaces, copiar sin portapapeles, Esc devuelve el foco al menú «Más») y la salud de la demo (copiar la lista de PRs sin portapapeles, la marca «inmutable» de los releases, Esc). Auditoría: completa, 0 hallazgos; y con la puerta.
 - Skills: "accessibility audit keyboard" → bfigueroa99/skillsf99@accessibility-engineering, consultada (el recorrido con teclado de su fase 3 y la regla de que un nombre accesible diga lo que hace)
-- Guías: accessibility-engineering (la reserva de turno: la auditoría a mano con teclado y lector); de turno, `codebase-design` saltada (mira los módulos que más crecieron; esta iteración es una auditoría de accesibilidad)
+- Guías: ninguna: es una auditoría a mano; la de turno, de skillsf99, `codebase-design` saltada (mira los módulos que más crecieron) y usada la reserva `accessibility-engineering` (el recorrido con teclado de su fase 3)
 - OMC: plan=— · revisión=— · verificación=—
 - Reclamo: loop/523, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)

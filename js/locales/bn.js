@@ -353,6 +353,7 @@ GB.i18n.define('bn', {
   'feed.locate': 'গ্রাফে দেখান',
   'feed.openGithub': 'GitHub-এ খুলুন',
   'toast.close': 'বিজ্ঞপ্তি বন্ধ করুন',
+  'dialog.close': 'বন্ধ করুন',
   'toast.more': { one: 'আরও {n}টি আপডেট', other: 'আরও {n}টি আপডেট' },
   'toast.moreDetail': 'কার্যকলাপ প্যানেল দেখুন',
   'notify.more': '+আরও {n}টি',

@@ -353,6 +353,7 @@ GB.i18n.define('tr', {
   'feed.locate': 'Grafikte göster',
   'feed.openGithub': 'GitHub’da aç',
   'toast.close': 'Bildirimi kapat',
+  'dialog.close': 'Kapat',
   'toast.more': { one: '{n} güncelleme daha', other: '{n} güncelleme daha' },
   'toast.moreDetail': 'Etkinlik paneline bakın',
   'notify.more': '+{n} daha',

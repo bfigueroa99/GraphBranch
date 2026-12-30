@@ -114,6 +114,21 @@ test('la fuente simulada y el botón que sigue lo nuevo no se llaman igual en ni
   }
 });
 
+test('el botón de cerrar de un diálogo o un panel no se llama como el de un aviso (auditoría de Accesibilidad, iteración 523)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  // un lector de pantalla dice el nombre del botón: «Cerrar aviso» dentro de «Clonar» o de la salud no es lo que cierra
+  // los avisos se arman en js/feed.js; en la página, ningún botón lleva su nombre, y los de cerrar llevan el suyo
+  assert.ok(!html.includes('toast.close'), 'un botón de index.html se llama «Cerrar aviso» (toast.close) y no es un aviso');
+  const cierres = html.match(/data-i18n-attr="title:dialog\.close;aria-label:dialog\.close"/g) || [];
+  assert.ok(cierres.length >= 14, `botones de cerrar con su nombre: ${cierres.length}`);
+  for (const f of readdirSync(join(root, 'js', 'locales')).filter((x) => x.endsWith('.js'))) {
+    let dict = null;
+    vm.runInNewContext(readFileSync(join(root, 'js', 'locales', f), 'utf8'), { GB: { i18n: { define: (_c, d) => (dict = d) } } }, { filename: f });
+    assert.ok(dict['dialog.close'] && dict['dialog.close'] !== dict['toast.close'], `${f}: «dialog.close» falta o es igual a «toast.close»`);
+  }
+});
+
 test('el reloj de un tablero no arma un formato de fecha nuevo cada segundo', () => {
   let nuevos = 0;
   const contado = (O) => new Proxy(O, { construct: (T, args) => (nuevos++, new T(...args)) });

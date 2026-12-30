@@ -353,6 +353,7 @@ GB.i18n.define('de', {
   'feed.locate': 'Im Graph anzeigen',
   'feed.openGithub': 'Auf GitHub öffnen',
   'toast.close': 'Benachrichtigung schließen',
+  'dialog.close': 'Schließen',
   'toast.more': { one: '{n} weitere Aktualisierung', other: '{n} weitere Aktualisierungen' },
   'toast.moreDetail': 'Schau im Aktivitätsbereich nach',
   'notify.more': '+{n} weitere',

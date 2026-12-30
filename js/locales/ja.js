@@ -353,6 +353,7 @@ GB.i18n.define('ja', {
   'feed.locate': 'グラフで表示',
   'feed.openGithub': 'GitHub で開く',
   'toast.close': '通知を閉じる',
+  'dialog.close': '閉じる',
   'toast.more': 'ほか {n} 件の更新',
   'toast.moreDetail': 'アクティビティパネルで確認してください',
   'notify.more': 'ほか {n} 件',

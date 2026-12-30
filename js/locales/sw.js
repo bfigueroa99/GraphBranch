@@ -353,6 +353,7 @@ GB.i18n.define('sw', {
   'feed.locate': 'Onyesha kwenye mchoro',
   'feed.openGithub': 'Fungua kwenye GitHub',
   'toast.close': 'Funga arifa',
+  'dialog.close': 'Funga',
   'toast.more': { one: 'Sasisho {n} zaidi', other: 'Masasisho {n} zaidi' },
   'toast.moreDetail': 'Angalia kidirisha cha shughuli',
   'notify.more': '+{n} zaidi',

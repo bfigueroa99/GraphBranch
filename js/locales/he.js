@@ -393,6 +393,7 @@ GB.i18n.define('he', {
   'feed.locate': 'הצג בגרף',
   'feed.openGithub': 'פתח ב-GitHub',
   'toast.close': 'סגור התראה',
+  'dialog.close': 'סגירה',
   'toast.more': {
     one: 'עדכון נוסף אחד',
     two: 'שני עדכונים נוספים',

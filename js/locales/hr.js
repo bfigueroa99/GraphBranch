@@ -357,6 +357,7 @@ GB.i18n.define('hr', {
   'feed.locate': 'Prikažite u grafu',
   'feed.openGithub': 'Otvorite na GitHubu',
   'toast.close': 'Zatvorite obavijest',
+  'dialog.close': 'Zatvori',
   'toast.more': { one: '{n} dodatno ažuriranje', few: '{n} dodatna ažuriranja', other: '{n} dodatnih ažuriranja' },
   'toast.moreDetail': 'Pogledajte ploču aktivnosti',
   'notify.more': '+{n} još',

@@ -423,6 +423,7 @@ GB.i18n.define('ar', {
   'feed.locate': 'إظهار في الرسم البياني',
   'feed.openGithub': 'فتح على GitHub',
   'toast.close': 'إغلاق الإشعار',
+  'dialog.close': 'إغلاق',
   'toast.more': {
     zero: 'لا تحديثات أخرى',
     one: 'تحديث آخر',

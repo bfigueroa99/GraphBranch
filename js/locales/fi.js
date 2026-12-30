@@ -353,6 +353,7 @@ GB.i18n.define('fi', {
   'feed.locate': 'Näytä kaaviossa',
   'feed.openGithub': 'Avaa GitHubissa',
   'toast.close': 'Sulje ilmoitus',
+  'dialog.close': 'Sulje',
   'toast.more': { one: '{n} päivitys lisää', other: '{n} päivitystä lisää' },
   'toast.moreDetail': 'Katso toimintapaneeli',
   'notify.more': '+{n} lisää',

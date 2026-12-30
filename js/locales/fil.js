@@ -353,6 +353,7 @@ GB.i18n.define('fil', {
   'feed.locate': 'Ipakita sa graph',
   'feed.openGithub': 'Buksan sa GitHub',
   'toast.close': 'Isara ang notification',
+  'dialog.close': 'Isara',
   'toast.more': { one: '{n} pang update', other: '{n} pang update' },
   'toast.moreDetail': 'Tingnan ang activity panel',
   'notify.more': '+{n} pa',

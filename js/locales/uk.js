@@ -363,6 +363,7 @@ GB.i18n.define('uk', {
   'feed.locate': 'Показати на графі',
   'feed.openGithub': 'Відкрити на GitHub',
   'toast.close': 'Закрити сповіщення',
+  'dialog.close': 'Закрити',
   'toast.more': { one: 'Ще {n} оновлення', few: 'Ще {n} оновлення', many: 'Ще {n} оновлень', other: 'Ще {n} оновлення' },
   'toast.moreDetail': 'Перегляньте панель активності',
   'notify.more': '+{n} ще',

@@ -353,6 +353,7 @@ GB.i18n.define('hu', {
   'feed.locate': 'Mutatás a gráfon',
   'feed.openGithub': 'Megnyitás a GitHubon',
   'toast.close': 'Értesítés bezárása',
+  'dialog.close': 'Bezárás',
   'toast.more': { one: '{n} további frissítés', other: '{n} további frissítés' },
   'toast.moreDetail': 'Nézd meg az aktivitás panelt',
   'notify.more': '+{n} további',

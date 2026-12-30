@@ -632,8 +632,8 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - QA: a mano con Playwright, solo con teclado: «Clonar» en el repo simulado `o/f` (el foco al abrir, Tab por los tres campos con sus botones y los enlaces, copiar sin portapapeles, Esc devuelve el foco al menú «Más») y la salud de la demo (copiar la lista de PRs sin portapapeles, la marca «inmutable» de los releases, Esc). Auditoría: completa, 0 hallazgos; y con la puerta.
 - Skills: "accessibility audit keyboard" → bfigueroa99/skillsf99@accessibility-engineering, consultada (el recorrido con teclado de su fase 3 y la regla de que un nombre accesible diga lo que hace)
 - Guías: ninguna: es una auditoría a mano; la de turno, de skillsf99, `codebase-design` saltada (mira los módulos que más crecieron) y usada la reserva `accessibility-engineering` (el recorrido con teclado de su fase 3)
-- OMC: plan=— · revisión=— · verificación=—
+- OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes (las 40 traducciones, ningún botón de cerrar con el nombre viejo, nada del smoke ni de las e2e depende de él): 0 críticos, altos ni medios; 4 BAJOS que quedan dichos (la prueba cuenta el atributo entero, con su orden, y un piso fijo de 14; `readdirSync` se importa aparte; un idioma sin `toast.close` no se vería, aunque check-i18n ya lo exige) · verificación=—
 - Reclamo: loop/523, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1439 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 524, expansión: ítem 338 (De qué depende el proyecto, Datos)

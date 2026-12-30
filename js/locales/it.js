@@ -353,6 +353,7 @@ GB.i18n.define('it', {
   'feed.locate': 'Mostra nel grafo',
   'feed.openGithub': 'Apri su GitHub',
   'toast.close': 'Chiudi notifica',
+  'dialog.close': 'Chiudi',
   'toast.more': { one: '{n} aggiornamento in più', other: '{n} aggiornamenti in più' },
   'toast.moreDetail': 'Controlla il pannello attività',
   'notify.more': '+{n} in più',

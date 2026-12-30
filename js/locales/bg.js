@@ -353,6 +353,7 @@ GB.i18n.define('bg', {
   'feed.locate': 'Показване в графиката',
   'feed.openGithub': 'Отваряне в GitHub',
   'toast.close': 'Затваряне на известието',
+  'dialog.close': 'Затваряне',
   'toast.more': { one: '{n} още обновяване', other: '{n} още обновявания' },
   'toast.moreDetail': 'Вижте панела с активност',
   'notify.more': '+{n} още',

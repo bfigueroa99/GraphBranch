@@ -353,6 +353,7 @@ GB.i18n.define('vi', {
   'feed.locate': 'Hiện trong biểu đồ',
   'feed.openGithub': 'Mở trên GitHub',
   'toast.close': 'Đóng thông báo',
+  'dialog.close': 'Đóng',
   'toast.more': '{n} cập nhật khác',
   'toast.moreDetail': 'Xem bảng hoạt động',
   'notify.more': '+{n} nữa',

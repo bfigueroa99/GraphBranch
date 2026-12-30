@@ -383,6 +383,7 @@ GB.i18n.define('ur', {
   'feed.locate': 'گراف میں دکھائیں',
   'feed.openGithub': 'GitHub پر کھولیں',
   'toast.close': 'اطلاع بند کریں',
+  'dialog.close': 'بند کریں',
   'toast.more': {
     one: '{n} مزید اپ ڈیٹ',
     other: '{n} مزید اپ ڈیٹس',

@@ -383,6 +383,7 @@ GB.i18n.define('fa', {
   'feed.locate': 'نمایش در نمودار',
   'feed.openGithub': 'باز کردن در GitHub',
   'toast.close': 'بستن اعلان',
+  'dialog.close': 'بستن',
   'toast.more': {
     one: 'یک به‌روزرسانی دیگر',
     other: '{n} به‌روزرسانی دیگر',

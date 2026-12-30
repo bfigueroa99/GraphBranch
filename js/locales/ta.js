@@ -353,6 +353,7 @@ GB.i18n.define('ta', {
   'feed.locate': 'வரைபடத்தில் காட்டவும்',
   'feed.openGithub': 'GitHub-இல் திறக்கவும்',
   'toast.close': 'அறிவிப்பை மூடவும்',
+  'dialog.close': 'மூடு',
   'toast.more': { one: 'மேலும் {n} புதுப்பிப்பு', other: 'மேலும் {n} புதுப்பிப்புகள்' },
   'toast.moreDetail': 'செயல்பாட்டுப் பலகத்தைப் பார்க்கவும்',
   'notify.more': '+மேலும் {n}',

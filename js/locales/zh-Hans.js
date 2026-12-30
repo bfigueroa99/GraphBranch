@@ -353,6 +353,7 @@ GB.i18n.define('zh-Hans', {
   'feed.locate': '在图中定位',
   'feed.openGithub': '在 GitHub 上打开',
   'toast.close': '关闭通知',
+  'dialog.close': '关闭',
   'toast.more': '还有 {n} 条更新',
   'toast.moreDetail': '请查看动态面板',
   'notify.more': '另有 {n} 条',

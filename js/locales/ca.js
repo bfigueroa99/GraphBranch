@@ -353,6 +353,7 @@ GB.i18n.define('ca', {
   'feed.locate': 'Ubica al graf',
   'feed.openGithub': 'Obre a GitHub',
   'toast.close': "Tanca l'avís",
+  'dialog.close': 'Tanca',
   'toast.more': { one: '{n} novetat més', other: '{n} novetats més' },
   'toast.moreDetail': "Consulta el tauler d'activitat",
   'notify.more': '+{n} més',

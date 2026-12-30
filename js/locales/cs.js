@@ -358,6 +358,7 @@ GB.i18n.define('cs', {
   'feed.locate': 'Zobrazit v grafu',
   'feed.openGithub': 'Otevřít na GitHubu',
   'toast.close': 'Zavřít oznámení',
+  'dialog.close': 'Zavřít',
   'toast.more': { one: '{n} další aktualizace', few: '{n} další aktualizace', many: '{n} další aktualizace', other: '{n} dalších aktualizací' },
   'toast.moreDetail': 'Podívejte se do panelu aktivity',
   'notify.more': '+{n} dalších',

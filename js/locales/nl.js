@@ -353,6 +353,7 @@ GB.i18n.define('nl', {
   'feed.locate': 'Tonen in graaf',
   'feed.openGithub': 'Openen op GitHub',
   'toast.close': 'Melding sluiten',
+  'dialog.close': 'Sluiten',
   'toast.more': { one: 'Nog {n} update', other: 'Nog {n} updates' },
   'toast.moreDetail': 'Bekijk het activiteitenpaneel',
   'notify.more': '+{n} meer',

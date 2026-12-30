@@ -353,6 +353,7 @@ GB.i18n.define('zh-Hant', {
   'feed.locate': '在圖中定位',
   'feed.openGithub': '在 GitHub 上開啟',
   'toast.close': '關閉通知',
+  'dialog.close': '關閉',
   'toast.more': '還有 {n} 則更新',
   'toast.moreDetail': '請查看動態面板',
   'notify.more': '另有 {n} 則',

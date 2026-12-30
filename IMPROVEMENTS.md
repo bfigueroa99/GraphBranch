@@ -476,6 +476,15 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     texto del fallo se escribe en la caja sin mirar si en medio se pidió otro PR u otra rama, como sí lo mira el camino que
     sale bien (`box.dataset.pr` y `box.dataset.branch`): una respuesta vieja que falla tapa la nueva. Reproducción: con una
     `load` que rechaza tarde para el primero y resuelve al toque para el segundo, la caja termina en «no se pudo leer».
+8. [Accesibilidad] «Copiar los PRs abiertos (lista de Markdown)» sin permiso del portapapeles (ítem 336): la lista queda
+    seleccionada al lado, pero el foco se queda en el botón, y un lector de pantalla oye «No se pudo copiar: el texto quedó
+    seleccionado…» sin saber dónde está; el diálogo «Clonar» sí lleva el foco al campo seleccionado. Llevar el foco a la lista
+    (ya tiene `tabIndex` 0 y su nombre) sin perder la selección. Reproducción: con `navigator.clipboard.writeText` que rechaza,
+    abrir la salud de la demo y pulsar con Enter el botón → `document.activeElement` es `#hl-prs-md`. Hallazgo de la 523.
+9. [Accesibilidad] Diálogo «Clonar»: la línea «Cada enlace abre su programa solo si está instalado…» no está atada al grupo
+    de los enlaces (VS Code, Tower, Sourcetree): quien llega con Tab a un enlace oye el nombre del programa y no que puede no
+    hacer nada. Atarla con `aria-describedby` al grupo `#cl-apps`. Reproducción: en el repo simulado `o/f` del smoke,
+    `#cl-apps` no tiene `aria-describedby`. Hallazgo de la 523.
 
 ## Bitácora
 
@@ -612,3 +621,19 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - Issues: sin pedidos (#381 espera a Benjamin)
 - Validado: 1438 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde. Es la primera puerta, entera; después solo cambiaron el README, un comentario de `clone.js`, la etiqueta en inglés y la hoja. La segunda puerta, sobre el código final, pasó todo salvo «mapa del cambio…» (ajeno, al pendiente 5), que falló dos veces dentro de ella y una con su sección sola, y pasó al repetir su sección otra vez.
 - **Siguiente:** iteración 523, mantenimiento · Accesibilidad: auditoría (sin pendientes de Accesibilidad)
+
+### 2026-12-30 · Iteración 523 · Mantenimiento · Accesibilidad
+
+- **Auditoría de Accesibilidad: los botones de cerrar de los diálogos se llamaban «Cerrar aviso»**. Los 14 botones que cierran un diálogo o un panel (Clonar, salud, código QR, trofeos, proyecto, bitácora, vista de texto, mapa del cambio, vista del PR, grupos, constelación, búsqueda, Launchpad y el editor) usaban el nombre del botón de los avisos emergentes: un lector de pantalla decía «Cerrar aviso» («Dismiss notification») dentro de «Clonar», y el globo de ayuda también. Ahora tienen su propio nombre, «Cerrar», en los 40 idiomas; los avisos siguen con el suyo.
+- **Reproducción:** con el teclado, abrir «Clonar» en el repo simulado `o/f` → el foco cae en `#clone-close` con el nombre «Cerrar aviso».
+- **Hallazgos:** 3 nuevos: este, arreglado, y dos a Mantenimiento (pendientes 8 y 9, Baja). La auditoría completa (`node tools/audit.mjs`) dio 0 hallazgos.
+- **Pruebas que fallan sin el arreglo:** una de `tools/i18n.test.mjs` (ningún botón de `index.html` lleva el nombre del aviso, al menos 14 llevan el de cerrar y cada idioma lo trae distinto del del aviso), vista fallar sin el cambio.
+- README: sin cambios (no cambia una función).
+- QA: a mano con Playwright, solo con teclado: «Clonar» en el repo simulado `o/f` (el foco al abrir, Tab por los tres campos con sus botones y los enlaces, copiar sin portapapeles, Esc devuelve el foco al menú «Más») y la salud de la demo (copiar la lista de PRs sin portapapeles, la marca «inmutable» de los releases, Esc). Auditoría: completa, 0 hallazgos; y con la puerta.
+- Skills: "accessibility audit keyboard" → bfigueroa99/skillsf99@accessibility-engineering, consultada (el recorrido con teclado de su fase 3 y la regla de que un nombre accesible diga lo que hace)
+- Guías: accessibility-engineering (la reserva de turno: la auditoría a mano con teclado y lector); de turno, `codebase-design` saltada (mira los módulos que más crecieron; esta iteración es una auditoría de accesibilidad)
+- OMC: plan=— · revisión=— · verificación=—
+- Reclamo: loop/523, sin colisión
+- Issues: sin pedidos (#381 espera a Benjamin)
+- Validado: pendiente
+- **Siguiente:** iteración 524, expansión: ítem 338 (De qué depende el proyecto, Datos)

@@ -353,6 +353,7 @@ GB.i18n.define('th', {
   'feed.locate': 'แสดงในกราฟ',
   'feed.openGithub': 'เปิดบน GitHub',
   'toast.close': 'ปิดการแจ้งเตือน',
+  'dialog.close': 'ปิด',
   'toast.more': 'อัปเดตอีก {n} รายการ',
   'toast.moreDetail': 'ดูได้ที่แผงกิจกรรม',
   'notify.more': 'และอีก {n} รายการ',

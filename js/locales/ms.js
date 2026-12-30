@@ -353,6 +353,7 @@ GB.i18n.define('ms', {
   'feed.locate': 'Tunjukkan dalam graf',
   'feed.openGithub': 'Buka di GitHub',
   'toast.close': 'Tutup pemberitahuan',
+  'dialog.close': 'Tutup',
   'toast.more': '{n} kemas kini lagi',
   'toast.moreDetail': 'Semak panel aktiviti',
   'notify.more': '+{n} lagi',

@@ -353,6 +353,7 @@ GB.i18n.define('ko', {
   'feed.locate': '그래프에서 보기',
   'feed.openGithub': 'GitHub에서 열기',
   'toast.close': '알림 닫기',
+  'dialog.close': '닫기',
   'toast.more': '업데이트 {n}건 더 있음',
   'toast.moreDetail': '활동 패널을 확인하세요',
   'notify.more': '외 {n}건',

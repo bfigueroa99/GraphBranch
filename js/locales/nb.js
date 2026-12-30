@@ -353,6 +353,7 @@ GB.i18n.define('nb', {
   'feed.locate': 'Vis i grafen',
   'feed.openGithub': 'Åpne på GitHub',
   'toast.close': 'Lukk varsel',
+  'dialog.close': 'Lukk',
   'toast.more': { one: '{n} oppdatering til', other: '{n} oppdateringer til' },
   'toast.moreDetail': 'Se aktivitetspanelet',
   'notify.more': '+{n} til',

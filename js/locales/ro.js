@@ -357,6 +357,7 @@ GB.i18n.define('ro', {
   'feed.locate': 'Afișați în graf',
   'feed.openGithub': 'Deschideți pe GitHub',
   'toast.close': 'Închideți notificarea',
+  'dialog.close': 'Închide',
   'toast.more': { one: '{n} actualizare în plus', few: '{n} actualizări în plus', other: '{n} de actualizări în plus' },
   'toast.moreDetail': 'Consultați panoul de activitate',
   'notify.more': '+{n} altele',

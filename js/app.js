@@ -3277,6 +3277,61 @@
     paint();
   }
 
+  /** De qué depende el proyecto (ítem 338): un botón que pide a GitHub su informe de dependencias (una consulta) y dice cuántas
+      son, de qué ecosistemas y con qué licencias. Solo GitHub y la demo. Lo guarda la fuente (`source.deps`): sigue ahí cuando la
+      salud se rehace. Los nombres de las licencias los escribió alguien: van como texto. */
+  const canDeps = (s) => (s.host || 'github') === 'github' && typeof s.dependencies === 'function';
+  const depsList = (rows) => i18n.fmtList(rows.map((r) => `\u2068${r.name}\u2069 ${U.fmtNum(r.n)}`));
+  function depsHtml(s) {
+    if (!canDeps(s)) return '';
+    const d = s.deps;
+    const title = t('health.deps');
+    const line = (id, text) => `<p class="hl-line" id="hl-deps-${id}">${U.esc(text)}</p>`;
+    const link = U.safeUrl(s.data?.repo?.url) ? `<ul class="hl-list"><li><a class="hl-row" id="hl-deps-link" href="${U.esc(U.safeUrl(s.data.repo.url) + '/network/dependencies')}" target="_blank" rel="noopener noreferrer"><span class="hl-main">${U.esc(t('health.depsOpen'))}</span></a></li></ul>` : '';
+    let body;
+    if (d?.state === 'ok') {
+      body = !d.total
+        ? line('zero', t('health.depsZero'))
+        : line('count', t('health.depsCount', { n: U.fmtNum(d.total) })) +
+          (d.ecosystems.length ? line('eco', t('health.depsEcosystems', { list: depsList(d.ecosystems) })) : '') +
+          (d.licenses.length ? line('licenses', t('health.depsLicenses', { list: depsList(d.licenses) })) : '') +
+          (d.otherLicenses ? line('other', t('health.depsOther', { n: U.fmtNum(d.otherLicenses) })) : '') +
+          (d.unlicensed ? line('unlicensed', t('health.depsUnlicensed', { n: U.fmtNum(d.unlicensed) })) : '') +
+          link;
+    } else if (d?.state === 'none') body = `<p class="hl-none" id="hl-deps-none">${U.esc(t('health.depsNone'))}</p>`;
+    else
+      body = `<p class="hl-none">${U.esc(t('health.depsHelp'))}</p><button type="button" class="btn btn-ghost" id="hl-deps-go">${U.esc(t('health.depsGo'))}</button><div id="hl-deps-out" role="status" aria-live="polite">${U.esc(d?.busy ? t('spend.loading') : d?.state === 'error' ? t('health.depsError') : d?.error ? i18n.text(d.error) : '')}</div>`;
+    return `<section class="hl-sec" id="hl-deps"><h3>${U.esc(title)}</h3>${body}</section>`;
+  }
+  async function askDeps() {
+    const asked = source;
+    if (asked.deps?.busy) return;
+    asked.deps = { busy: true };
+    $('#hl-deps-out').textContent = t('spend.loading');
+    let next;
+    try {
+      next = (await asked.dependencies()) || { state: 'none' };
+    } catch (err) {
+      next = { error: err?.msg || err?.message || String(err) };
+    }
+    asked.deps = next;
+    if (source !== asked || !el.health.open) return;
+    if (next.state !== 'ok' && next.state !== 'none') {
+      const out = $('#hl-deps-out'); // en el mismo sitio, sin rehacer el panel: así se anuncia y el foco sigue en el botón
+      if (out) out.textContent = next.error ? i18n.text(next.error) : t('health.depsError');
+      return;
+    }
+    const had = document.activeElement?.id === 'hl-deps-go';
+    renderHealth();
+    if (had) {
+      const to = $('#hl-deps-count') || $('#hl-deps-zero') || $('#hl-deps-none');
+      if (to) {
+        to.tabIndex = -1; // el botón se fue: el foco va a lo que llegó, y el lector lo lee
+        to.focus();
+      }
+    }
+  }
+
   /** Lo que se cerró de un hito, sobre el total. */
   const milestoneProgress = (r) => (r.total ? t('health.milestoneProgress', { closed: U.fmtNum(r.closed), total: U.fmtNum(r.total), pct: U.fmtNum(r.pct) }) : t('health.milestoneEmpty'));
 
@@ -3450,6 +3505,7 @@
       startersHtml(h.starters) +
       communityHtml(h.community) +
       citeHtml(source) +
+      depsHtml(source) +
       discussionsHtml(h.discussions) +
       dependabotHtml(h.dependabot) +
       codeScanningHtml(h.codeScanning) +
@@ -3599,6 +3655,7 @@
       $('#hl-forks-stars').focus();
     });
     $('#hl-cite-go')?.addEventListener('click', askCite);
+    $('#hl-deps-go')?.addEventListener('click', askDeps);
     if ($('#cite-md')) wireDigest('cite', source.cite.bib);
     if ($('#cleanup-md')) wireDigest('cleanup', h.mergedBranches.command);
     const clashBtn = $('#hl-clash-go');

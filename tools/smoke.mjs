@@ -10096,12 +10096,18 @@ if (seccion('Hitos de GitHub en la salud'))
   const citas = [];
   let cita = { body: 'esto no es JSON' }; // una respuesta que no se entiende
   let despliegues = { body: '{"message":"no es una lista"}' }; // un 5xx dejaría su error en la consola
+  const informes = [];
+  let informe = { body: '{"message":"no es un SBOM"}' }; // ítem 338: una respuesta que no sirve (un 5xx ensucia la consola)
   await page.route('https://api.github.com/**', (r) => {
     const u = new URL(r.request().url());
     const headers = { 'access-control-allow-origin': '*' };
     if (u.pathname === '/repos/o/m/pulls') { // ítem 312: uno de un fork y uno del repo
       const pr = (n, title, full) => ({ number: n, title, state: 'open', html_url: `https://github.com/o/m/pull/${n}`, head: { ref: 'main', repo: { full_name: full } }, base: { ref: 'main', repo: { full_name: 'o/m' } }, user: { login: 'zoe' }, created_at: new Date(now - 3 * 864e5).toISOString(), updated_at: new Date(now).toISOString() });
       return r.fulfill({ body: JSON.stringify([pr(41, '<img src=x onerror="document.body.dataset.pwned=1">', 'zoe/m'), pr(42, 'del repo', 'o/m')]), contentType: 'application/json', headers });
+    }
+    if (u.pathname.endsWith('/dependency-graph/sbom')) { // ítem 338
+      informes.push(u.pathname);
+      return r.fulfill({ ...informe, contentType: 'application/json', headers });
     }
     if (u.pathname.endsWith('/contents/CITATION.cff')) { // ítem 326
       citas.push(u.pathname + u.search);
@@ -10324,6 +10330,41 @@ if (seccion('Hitos de GitHub en la salud'))
     });
     if (!/^@software\{o_m,\n {2}author = \{\{o\}\},\n {2}title = \{\{m\}\},\n {2}url = \{https:\/\/github\.com\/o\/m\},\n {2}urldate = \{\d{4}-\d\d-\d\d\}\n\}\n$/.test(generica[0]) || generica[1] !== 'ltr' || !generica[2]) throw new Error(`la cita sin archivo: ${JSON.stringify(generica)}`);
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.keyboard.press('Escape');
+  });
+  await step(page, 'de qué depende el proyecto: pide el informe de dependencias solo al pedirlo y dice cuántas son y con qué licencias (ítem 338)', async () => {
+    await page.goto(`${base}/index.html?lang=es&repo=o/m&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-deps-go', { timeout: T(5000) });
+    await page.waitForSelector('#hl-milestones .hl-row', { timeout: T(5000) });
+    if (informes.length) throw new Error('pidió el informe sin que nadie lo pidiera');
+    await page.focus('#hl-deps-go');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#hl-deps-out')?.textContent.trim() && !/…$/.test(document.querySelector('#hl-deps-out').textContent), null, { timeout: T(5000) }).catch(() => {
+      throw new Error('un informe que no se entiende no lo dice');
+    });
+    const fallo = await page.evaluate(() => [document.activeElement?.id, document.querySelector('#hl-deps-out').textContent]);
+    if (fallo.join(' | ') !== 'hl-deps-go | No se pudo leer el informe de dependencias.') throw new Error(`tras el fallo: ${fallo.join(' | ')}`);
+    const pkg = (name, lic, purl) => ({ name, SPDXID: `SPDXRef-${name}`, licenseConcluded: lic, externalRefs: [{ referenceType: 'purl', referenceLocator: purl }] });
+    informe = { body: JSON.stringify({ sbom: { packages: [pkg('m', 'MIT', 'pkg:github/o/m@main'), pkg('a', 'MIT', 'pkg:npm/a@1'), pkg('b', 'MIT', 'pkg:npm/b@1'), pkg('c', '<img src=x onerror="document.body.dataset.pwned=1">', 'pkg:pypi/c@1'), pkg('d', 'NOASSERTION', 'pkg:githubactions/actions/checkout@4')], relationships: [{ spdxElementId: 'SPDXRef-DOCUMENT', relatedSpdxElement: 'SPDXRef-m', relationshipType: 'DESCRIBES' }] } }) };
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#hl-deps-count', { timeout: T(5000) });
+    const dice = await page.evaluate(() => [document.activeElement?.id, ...[...document.querySelectorAll('#hl-deps .hl-line, #hl-deps a')].map((e) => `${e.textContent.replace(/[\u2068\u2069]/g, '').replace(/\s/g, ' ')}${e.href ? ` ${e.getAttribute('href')}` : ''}`), document.body.dataset.pwned || '']);
+    const quiere = ['hl-deps-count', 'Dependencias: 4', 'Por ecosistema: npm 2, githubactions 1, pypi 1', 'Por licencia: MIT 2 y <img src=x onerror="document.body.dataset.pwned=1"> 1', 'Sin licencia conocida: 1', 'Ver las dependencias en GitHub https://github.com/o/m/network/dependencies', ''];
+    if (JSON.stringify(dice) !== JSON.stringify(quiere)) throw new Error(`el informe dice ${JSON.stringify(dice)}`);
+    if (informes.length !== 2 || informes[1] !== '/repos/o/m/dependency-graph/sbom') throw new Error(`las consultas del informe: ${JSON.stringify(informes)}`);
+    await page.keyboard.press('Escape');
+    // la demo lo muestra sin consultar nada, y sin enlace (sin las pestañas guardadas, que volverían a abrir o/m)
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`${base}/index.html?lang=es&health=1`);
+    await loaded(page);
+    await page.waitForSelector('#hl-deps-go', { timeout: T(5000) });
+    await page.click('#hl-deps-go');
+    const demo = await page.waitForFunction(() => document.querySelector('#hl-deps-other') && [document.querySelector('#hl-deps-count').textContent, document.querySelector('#hl-deps-other').textContent, !!document.querySelector('#hl-deps a')], null, { timeout: T(5000) }).then((h) => h.jsonValue()).catch(async () => {
+      throw new Error(`la demo no muestra el informe: ${await page.$eval('#hl-deps', (e) => e.textContent).catch(() => 'sin sección')}`);
+    });
+    if (demo.join(' | ') !== 'Dependencias: 186 | Con otras licencias: 2 | false') throw new Error(`la demo dice ${demo.join(' | ')}`);
+    if (informes.length !== 2) throw new Error('la demo consultó el informe');
     await page.keyboard.press('Escape');
   });
   await step(page, 'un fork dice cuánto va por delante y por detrás de su original, y lleva a lo que le falta (ítem 318)', async () => {

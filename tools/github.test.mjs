@@ -4436,3 +4436,65 @@ test('github-parse.js da todo lo que github.js toma de él, sin red ni estado', 
   assert.deepEqual(Object.keys(GB.githubParse).filter((n) => !taken.includes(n)), [], 'sobra en github-parse.js');
   assert.doesNotMatch(readFileSync(new URL('../js/sources/github-parse.js', import.meta.url), 'utf8'), /fetch\(|this\./);
 });
+
+/* De qué depende el proyecto (ítem 338): /dependency-graph/sbom, solo cuando alguien lo pide en la salud. */
+
+test('dependencias (ítem 338): una consulta al pedirla, cuántas son por licencia y por ecosistema sin contar el repo mismo; sin grafo, nada; otra fuente, ni pregunta', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  const pkg = (name, license, purl, extra = {}) => ({ name, SPDXID: `SPDXRef-${name}`, versionInfo: '1.0.0', licenseConcluded: license, externalRefs: purl ? [{ referenceCategory: 'PACKAGE-MANAGER', referenceType: 'purl', referenceLocator: purl }] : [], ...extra });
+  const sbom = {
+    spdxVersion: 'SPDX-2.3',
+    packages: [
+      pkg('self', undefined, 'pkg:github/o/r@main', { licenseDeclared: 'MIT' }),
+      ...Array.from({ length: 4 }, (_, i) => pkg(`a${i}`, 'MIT', `pkg:npm/a${i}@1.0.0`)),
+      ...Array.from({ length: 3 }, (_, i) => pkg(`b${i}`, 'ISC', `pkg:npm/b${i}@1.0.0`)),
+      ...'cdefghij'.split('').map((c) => pkg(c, `L-${c}`, `pkg:PyPI/${c}@2`)),
+      pkg('sin', 'NOASSERTION', 'pkg:githubactions/actions/checkout@4'),
+      pkg('nada', undefined, null),
+      pkg('declarada', undefined, 'pkg:npm/d@1', { licenseDeclared: 'Apache-2.0' }),
+      pkg('rara', '<img src=x onerror=1>\u2066', 'pkg:npm/r@1'),
+      null,
+    ],
+    relationships: [{ spdxElementId: 'SPDXRef-DOCUMENT', relatedSpdxElement: 'SPDXRef-self', relationshipType: 'DESCRIBES' }],
+  };
+  let reply = { body: { sbom } };
+  gh.override = (path) => (path.includes('/dependency-graph/') ? reply : null);
+  const asked = () => gh.calls.filter((c) => c.includes('/dependency-graph/'));
+  const { src, errors, GB } = connect(gh);
+  await src.cycle();
+  assert.deepEqual(asked(), [], 'sin pedirla no se consulta');
+  const both = await Promise.all([src.dependencies(), src.dependencies()]);
+  assert.deepEqual(asked(), ['/repos/o/r/dependency-graph/sbom'], 'dos a la vez, una consulta');
+  assert.equal(both[0], both[1]);
+  const d = plain(both[0]);
+  assert.equal(d.state, 'ok');
+  assert.equal(d.total, 19, 'sin el repo mismo ni lo que no es un paquete');
+  assert.deepEqual(d.licenses.slice(0, 3), [{ name: 'MIT', n: 4 }, { name: 'ISC', n: 3 }, { name: '<img src=x onerror=1>', n: 1 }], 'la más usada primero; a igual cuenta, por nombre, y sin marcas de dirección');
+  assert.equal(d.licenses.length, 8, 'solo se nombran 8');
+  assert.equal(d.otherLicenses, 4, 'las demás se cuentan juntas');
+  assert.ok(d.licenses.some((l) => l.name === 'Apache-2.0'), 'sin la concluida, la declarada');
+  assert.equal(d.unlicensed, 2, 'NOASSERTION o sin licencia');
+  assert.deepEqual(d.ecosystems, [{ name: 'npm', n: 9 }, { name: 'pypi', n: 8 }, { name: 'githubactions', n: 1 }], 'por el tipo del purl, en minúsculas; sin purl no cuenta');
+  // sin dependencias
+  reply = { body: { sbom: { packages: [pkg('self', 'MIT', 'pkg:github/o/r@main')], relationships: sbom.relationships } } };
+  assert.deepEqual(plain(await src.dependencies()), { state: 'ok', total: 0, licenses: [], otherLicenses: 0, unlicensed: 0, ecosystems: [] });
+  // una respuesta que no es un SBOM
+  for (const body of [{}, { sbom: { packages: 'x' } }, []]) {
+    reply = { body };
+    assert.deepEqual(plain(await src.dependencies()), { state: 'error' }, JSON.stringify(body));
+  }
+  // el grafo de dependencias apagado (404) o sin permiso (403): no hay informe
+  for (const status of [404, 403]) {
+    reply = { status, body: { message: 'Not Found' } };
+    assert.deepEqual(plain(await src.dependencies()), { state: 'none' }, String(status));
+  }
+  reply = { status: 500, body: { message: 'x' } };
+  await assert.rejects(src.dependencies(), (e) => e.kind === 'http', 'un 500 se dice');
+  await assert.rejects((reply = { status: 403, headers: { 'x-ratelimit-remaining': '0' }, body: { message: 'API rate limit exceeded' } }, src.dependencies()), (e) => e.kind === 'rate', 'la cuota agotada no es «sin informe»');
+  assert.equal(errors.length, 0, 'nada de esto es un error del grafo');
+  const n = asked().length;
+  src.host = 'gitea';
+  assert.equal(await src.dependencies(), null, 'una fuente que hereda de esta no pregunta');
+  assert.equal(asked().length, n);
+});

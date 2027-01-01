@@ -649,5 +649,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes: 0 críticos y altos; 1 MEDIO arreglado (con la licencia concluida en `NOASSERTION`, lo normal en SPDX, no se miraba la declarada: la prueba lo cubre y falla sin el arreglo); 4 BAJOS: 1 arreglado (el comentario de `DEPS_MAX` decía que cuidaba la memoria, y el JSON ya llegó entero) y 3 que quedan dichos (un 403 de un token de grano fino sin permiso dice «grafo apagado»; si la salud se rehace mientras espera, el foco no vuelve, como en «Cómo citarlo»; sin prueba de un GitHub Enterprise sin la API, que da el mismo 404) · verificación=—
 - Reclamo: loop/524, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: 1440 pruebas (`node --test`), frontera, smoke (40 idiomas), i18n (0 errores), auditoría (0 hallazgos nuevos, 0 conocidos) y 41 e2e en verde.
 - **Siguiente:** iteración 525, expansión: ítem 369 (A quién pedirle la revisión, Análisis)

@@ -191,10 +191,10 @@
   /** El informe de dependencias del repo (ítem 338), del SBOM en SPDX que da `/dependency-graph/sbom`: cuántas son, cuántas
       por licencia y por ecosistema (el tipo de su purl: npm, pypi, githubactions…), la más usada primero, como
       `{ state: 'ok', total, licenses: [{ name, n }], otherLicenses, unlicensed, ecosystems: [{ name, n }] }`, o null si la
-      respuesta no es un SBOM. El repo mismo (lo que el documento describe) no cuenta. Sin licencia conocida es la que GitHub da
-      como `NOASSERTION` o no da. Los nombres los escribió alguien: se recortan y se muestran como texto. */
+      respuesta no es un SBOM. El repo mismo (lo que el documento describe) no cuenta. Sin la concluida (`NOASSERTION`, `NONE` o nada)
+      vale la declarada; sin las dos, no tiene una conocida. Los nombres los escribió alguien: se recortan y se muestran como texto. */
   const DEPS_LICENSES = 8; // las licencias que se nombran; las demás se cuentan juntas
-  const DEPS_MAX = 50000; // GitHub no pone tope; con esto un SBOM raro no llena la memoria
+  const DEPS_MAX = 50000; // GitHub no pone tope; con esto un SBOM raro no alarga el conteo (el JSON ya llegó entero)
   const depsText = (x, max) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f\u2066-\u2069\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
   const dependenciesOf = (body) => {
     const sbom = body?.sbom;
@@ -209,8 +209,8 @@
     for (const p of sbom.packages.slice(0, DEPS_MAX)) {
       if (!p || typeof p !== 'object' || self.has(p.SPDXID)) continue;
       total++;
-      const lic = depsText(p.licenseConcluded, 80) || depsText(p.licenseDeclared, 80);
-      if (!lic || lic === 'NOASSERTION' || lic === 'NONE') unlicensed++;
+      const lic = [p.licenseConcluded, p.licenseDeclared].map((x) => depsText(x, 80)).find((x) => x && x !== 'NOASSERTION' && x !== 'NONE');
+      if (!lic) unlicensed++;
       else add(licenses, lic);
       const purl = (Array.isArray(p.externalRefs) ? p.externalRefs : []).find((r) => r?.referenceType === 'purl' && typeof r.referenceLocator === 'string');
       const eco = purl && /^pkg:([a-z][a-z0-9.+-]{0,30})\//i.exec(purl.referenceLocator);

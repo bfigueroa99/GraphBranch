@@ -4453,6 +4453,7 @@ test('dependencias (ítem 338): una consulta al pedirla, cuántas son por licenc
       pkg('sin', 'NOASSERTION', 'pkg:githubactions/actions/checkout@4'),
       pkg('nada', undefined, null),
       pkg('declarada', undefined, 'pkg:npm/d@1', { licenseDeclared: 'Apache-2.0' }),
+      pkg('sin-conclusion', 'NOASSERTION', 'pkg:npm/e@1', { licenseDeclared: 'Apache-2.0' }),
       pkg('rara', '<img src=x onerror=1>\u2066', 'pkg:npm/r@1'),
       null,
     ],
@@ -4469,13 +4470,13 @@ test('dependencias (ítem 338): una consulta al pedirla, cuántas son por licenc
   assert.equal(both[0], both[1]);
   const d = plain(both[0]);
   assert.equal(d.state, 'ok');
-  assert.equal(d.total, 19, 'sin el repo mismo ni lo que no es un paquete');
-  assert.deepEqual(d.licenses.slice(0, 3), [{ name: 'MIT', n: 4 }, { name: 'ISC', n: 3 }, { name: '<img src=x onerror=1>', n: 1 }], 'la más usada primero; a igual cuenta, por nombre, y sin marcas de dirección');
+  assert.equal(d.total, 20, 'sin el repo mismo ni lo que no es un paquete');
+  assert.deepEqual(d.licenses.slice(0, 4), [{ name: 'MIT', n: 4 }, { name: 'ISC', n: 3 }, { name: 'Apache-2.0', n: 2 }, { name: '<img src=x onerror=1>', n: 1 }], 'la más usada primero; a igual cuenta, por nombre, y sin marcas de dirección');
   assert.equal(d.licenses.length, 8, 'solo se nombran 8');
   assert.equal(d.otherLicenses, 4, 'las demás se cuentan juntas');
-  assert.ok(d.licenses.some((l) => l.name === 'Apache-2.0'), 'sin la concluida, la declarada');
+  assert.deepEqual(d.licenses.find((l) => l.name === 'Apache-2.0'), { name: 'Apache-2.0', n: 2 }, 'sin la concluida (o con NOASSERTION), la declarada');
   assert.equal(d.unlicensed, 2, 'NOASSERTION o sin licencia');
-  assert.deepEqual(d.ecosystems, [{ name: 'npm', n: 9 }, { name: 'pypi', n: 8 }, { name: 'githubactions', n: 1 }], 'por el tipo del purl, en minúsculas; sin purl no cuenta');
+  assert.deepEqual(d.ecosystems, [{ name: 'npm', n: 10 }, { name: 'pypi', n: 8 }, { name: 'githubactions', n: 1 }], 'por el tipo del purl, en minúsculas; sin purl no cuenta');
   // sin dependencias
   reply = { body: { sbom: { packages: [pkg('self', 'MIT', 'pkg:github/o/r@main')], relationships: sbom.relationships } } };
   assert.deepEqual(plain(await src.dependencies()), { state: 'ok', total: 0, licenses: [], otherLicenses: 0, unlicensed: 0, ecosystems: [] });

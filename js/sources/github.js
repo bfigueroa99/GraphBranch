@@ -46,7 +46,7 @@
     codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
-    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
+    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf, dependenciesOf,
   } = GB.githubParse;
   /** Las direcciones de un GitHub: el público, o un GitHub Enterprise Server (`https://host/api/v3`, con su
       GraphQL en `https://host/api/graphql` y sus páginas en `https://host`). null si no es una URL https. */
@@ -1118,6 +1118,26 @@
       }
       this.data.community = next || { state: 'error', at: Date.now() };
       return true;
+    }
+
+    /** El informe de dependencias del repo (ítem 338): una consulta a `/dependency-graph/sbom` (el SBOM que arma GitHub con los
+        manifiestos de la rama principal), solo cuando alguien lo pide en la salud y nunca dos a la vez; con token o sin él. Un
+        403 o un 404 (el grafo de dependencias apagado, o un repo que no se puede ver) dan `{ state: 'none' }`; una respuesta que
+        no es un SBOM, `{ state: 'error' }`. La cuota agotada, la red o un 5xx lanzan su error. Solo GitHub, también Enterprise:
+        una fuente que hereda de esta da null sin preguntar. */
+    dependencies() {
+      if (this.host && this.host !== 'github') return Promise.resolve(null);
+      if (!this.depsAsk) this.depsAsk = this.askDeps().finally(() => (this.depsAsk = null));
+      return this.depsAsk;
+    }
+
+    async askDeps() {
+      try {
+        return dependenciesOf((await this.api(`${this.base}/dependency-graph/sbom`)).data) || { state: 'error' };
+      } catch (err) {
+        if (err?.kind === 'notfound' || ((err?.status === 404 || err?.status === 403) && err?.kind !== 'rate')) return { state: 'none' };
+        throw err;
+      }
     }
 
     /** Una consulta REST que solo pide el panel de salud, guardada en `data[key]`: no más de una cada 15 minutos y nunca dos a la

@@ -188,6 +188,46 @@
     if (!Number.isFinite(pct) || pct < 0 || pct > 100 || !body.files || typeof body.files !== 'object') return null;
     return { state: 'ok', pct: Math.round(pct), has: Object.fromEntries(COMMUNITY_FILES.map((k) => [k, !!body.files[k] || (k === 'code_of_conduct' && !!body.files.code_of_conduct_file)])) };
   };
+  /** El informe de dependencias del repo (ítem 338), del SBOM en SPDX que da `/dependency-graph/sbom`: cuántas son, cuántas
+      por licencia y por ecosistema (el tipo de su purl: npm, pypi, githubactions…), la más usada primero, como
+      `{ state: 'ok', total, licenses: [{ name, n }], otherLicenses, unlicensed, ecosystems: [{ name, n }] }`, o null si la
+      respuesta no es un SBOM. El repo mismo (lo que el documento describe) no cuenta. Sin la concluida (`NOASSERTION`, `NONE` o nada)
+      vale la declarada; sin las dos, no tiene una conocida. Los nombres los escribió alguien: se recortan y se muestran como texto. */
+  const DEPS_LICENSES = 8; // las licencias que se nombran; las demás se cuentan juntas
+  const DEPS_MAX = 50000; // GitHub no pone tope; con esto un SBOM raro no alarga el conteo (el JSON ya llegó entero)
+  const depsText = (x, max) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f\u2066-\u2069\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const dependenciesOf = (body) => {
+    const sbom = body?.sbom;
+    if (!sbom || typeof sbom !== 'object' || !Array.isArray(sbom.packages)) return null;
+    const rels = Array.isArray(sbom.relationships) ? sbom.relationships : [];
+    const self = new Set(rels.filter((r) => r?.relationshipType === 'DESCRIBES' && r.spdxElementId === 'SPDXRef-DOCUMENT').map((r) => r.relatedSpdxElement));
+    const licenses = new Map();
+    const ecosystems = new Map();
+    const add = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+    let total = 0;
+    let unlicensed = 0;
+    for (const p of sbom.packages.slice(0, DEPS_MAX)) {
+      if (!p || typeof p !== 'object' || self.has(p.SPDXID)) continue;
+      total++;
+      const lic = [p.licenseConcluded, p.licenseDeclared].map((x) => depsText(x, 80)).find((x) => x && x !== 'NOASSERTION' && x !== 'NONE');
+      if (!lic) unlicensed++;
+      else add(licenses, lic);
+      const purl = (Array.isArray(p.externalRefs) ? p.externalRefs : []).find((r) => r?.referenceType === 'purl' && typeof r.referenceLocator === 'string');
+      const eco = purl && /^pkg:([a-z][a-z0-9.+-]{0,30})\//i.exec(purl.referenceLocator);
+      add(ecosystems, eco ? eco[1].toLowerCase() : '?');
+    }
+    const sorted = (m) => [...m].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1));
+    const byLicense = sorted(licenses);
+    const named = byLicense.slice(0, DEPS_LICENSES);
+    return {
+      state: 'ok',
+      total,
+      licenses: named,
+      otherLicenses: byLicense.slice(DEPS_LICENSES).reduce((s, l) => s + l.n, 0),
+      unlicensed,
+      ecosystems: sorted(ecosystems).filter((e) => e.name !== '?'),
+    };
+  };
   /** Los lenguajes del repo (ítem 271), de `{ nombre: bytes }`: `{ state: 'ok', list: [{ name, bytes }] }`, el que más pesa
       primero (vacía en un repo sin código), o null si la respuesta no es eso. */
   const LANGUAGES_MAX = 100; // GitHub no pone tope; con esto un repo raro no llena la memoria
@@ -432,6 +472,6 @@
     codeScanningOf, secretsOf, MILESTONES_PAGE, milestonesOf, CI_RUNS_PAGE, ciTimesOf, communityOf, languagesOf,
     STARTERS_PAGE, startersOf, WANTED_PAGE, wantedOf, WAITING_PAGE, waitingOf, REPLY_PAGE, firstReplies, PARENTS_PAGE,
     parentsOf, subsOf, closesOf, HEALTH_RESERVE, DOWNLOADS_PAGE, downloadsOf, trafficOf, referrersOf,
-    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf,
+    DISCUSSIONS_QUERY, discussionsOf, ADVISORIES_PAGE, advisoriesOf, reviewsOf, dependenciesOf,
   };
 })((window.GB = window.GB || {}));

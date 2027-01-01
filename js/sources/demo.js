@@ -1063,6 +1063,18 @@
       return (this._edits ||= { files: new Map(), diffs: new Map() });
     }
 
+    /** El informe de dependencias (ítem 338), como lo daría la fuente de GitHub, sin consultar nada. */
+    dependencies() {
+      return Promise.resolve({
+        state: 'ok',
+        total: 186,
+        licenses: [['MIT', 131], ['ISC', 21], ['Apache-2.0', 12], ['BSD-3-Clause', 7], ['BSD-2-Clause', 4], ['MIT OR Apache-2.0', 2], ['BlueOak-1.0.0', 2], ['0BSD', 1]].map(([name, n]) => ({ name, n })),
+        otherLicenses: 2,
+        unlicensed: 4,
+        ecosystems: [{ name: 'npm', n: 179 }, { name: 'githubactions', n: 7 }],
+      });
+    }
+
     /** El archivo de una rama: lo que se guardó con el editor o, si no, uno inventado (siempre el mismo) para sus rutas. */
     readFile({ path, ref }) {
       const key = `${ref}\u0000${path}`;

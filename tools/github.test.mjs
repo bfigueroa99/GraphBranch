@@ -1027,8 +1027,16 @@ test('a quién pedirle la revisión (ítem 369): quienes más tocaron los archiv
   assert.deepEqual(gh.calls.filter((c) => c.includes('path=')).map((c) => c.match(/path=([^&]+)/)[1]), ['x8.js', 'x7.js', 'x6.js', 'x5.js', 'x4.js']);
   assert.deepEqual(lot.people, [], 'nadie tocó esos archivos');
 
-  // sin permiso para ver los archivos: nada que decir, sin fallar
+  // un 403 (la cuota o un límite secundario) no se guarda: se vuelve a preguntar
   gh.push('feat', 'f3', 'f2');
+  await src.cycle();
+  gh.override = (path) => (path.includes('/files') ? { status: 403, body: { message: 'API rate limit exceeded' } } : undefined);
+  assert.equal(await src.reviewers('feat'), null);
+  gh.override = null;
+  assert.equal(plain(await src.reviewers('feat')).files, 5, 'con la cuota de vuelta, pregunta otra vez');
+
+  // sin los archivos (404): nada que decir, sin fallar
+  gh.push('feat', 'f4', 'f3');
   await src.cycle();
   gh.prFiles = null;
   assert.equal(await src.reviewers('feat'), null);

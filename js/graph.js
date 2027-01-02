@@ -475,8 +475,8 @@
     if (!d.people?.length) return `${of}<p class="cw-none">${U.esc(tr('who.none'))}</p>`;
     const items = d.people.map((p) => {
       const name = `<bdi>${U.esc(U.truncate(p.login ? '@' + p.login : p.name, 40))}</bdi>`;
-      const url = d.web && p.login && /^[A-Za-z0-9-]+$/.test(p.login) ? U.safeUrl(`${d.web}/${p.login}`) : '';
-      const who = url ? `<a href="${U.esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
+      const url = d.web && p.login && /^[A-Za-z0-9-]+$/.test(p.login) ? `${d.web}/${p.login}` : '';
+      const who = U.safeUrl(url) ? `<a href="${U.esc(U.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${name}</a>` : name;
       return `<li>${who} · ${U.esc(tr('galaxy.files', { n: p.files }))} · ${U.esc(tr('galaxy.commits', { n: p.commits }))}</li>`;
     });
     return `${of}<ul class="cw-list">${items.join('')}</ul>`;

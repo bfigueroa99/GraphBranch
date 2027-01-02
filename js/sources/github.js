@@ -1834,13 +1834,17 @@
       if (!this.givesReviewers(name)) return null;
       const pr = this.prOfBranch(name);
       const sha = this.data.branches.get(name).sha;
-      const key = `${pr.number}:${sha}`;
+      const key = `${pr.number}:${pr.base}:${sha}`; // también si cambia la base del PR sin mover la rama
       if (this.whoAsk?.key === key) return this.whoAsk.list;
       if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) throw new Error('sin cuota para la historia');
       const ask = { key };
       ask.list = (async () => {
         const res = await this.api(`${this.base}/pulls/${pr.number}/files?per_page=100`, { allow: [403, 404] });
-        if (!Array.isArray(res.data)) return null;
+        if (!Array.isArray(res.data)) {
+          // un 403 con la cuota gastada (o un límite secundario) no es «sin permiso»: no se guarda, se vuelve a preguntar
+          if (res.status === 403 && this.whoAsk === ask) this.whoAsk = null;
+          return null;
+        }
         const paths = whoFiles(res.data).slice(0, WHO_FILES);
         const author = String(pr.user?.login || '').toLowerCase();
         const people = new Map();
@@ -1860,7 +1864,9 @@
           .sort((a, b) => b.paths.size - a.paths.size || b.commits - a.commits || a.name.localeCompare(b.name))
           .slice(0, WHO_PEOPLE)
           .map((p) => ({ login: p.login, name: p.name, commits: p.commits, files: p.paths.size }));
-        return { people: top, files: paths.length, total: res.data.length, web: U.safeUrl(this.ep.web) || '' };
+        // de más de 100 archivos, la primera página: el total es el que da el PR, si lo sabe
+        const total = Math.max(res.data.length, Number(pr.size?.files) || 0);
+        return { people: top, files: paths.length, total, web: U.safeUrl(this.ep.web) || '' };
       })().catch((e) => {
         if (this.whoAsk === ask) this.whoAsk = null;
         throw e;

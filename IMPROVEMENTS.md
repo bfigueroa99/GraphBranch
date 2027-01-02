@@ -467,21 +467,26 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     `waitForSelector` a 15 s (sección «Escritorio (1280×800)»), y pasó al repetir su sección. Volvió en la primera puerta de la 517 (2026-12-25), igual, y la segunda pasó entera. «la demo muestra sus hitos…» volvió
     en la 518 (2026-12-26), al correr su sección sola: «lo que más pide la gente (ítem 315)» leyó `Offline mode👍`, otra vez sin el
     espacio del CSS; pasó al repetirla. En la primera puerta de la 520 (2026-12-27) volvió «mapa del cambio…», igual, y apareció «salud del repo: listas y ritmo… comparar ramas: el grafo no marca los tramos ni el punto de separación» (`baseDibujado: false` con 32 dibujados, sección «Escritorio (1280×800)»); los dos pasaron al repetir su sección y no tocan lo del cambio. En la segunda puerta de la 520 volvió solo «mapa del cambio…», y pasó al repetir su sección. En la primera puerta de la 521 (2026-12-28) falló «mapa del cambio…» dos veces, también al repetir la sección dentro de la puerta (con la máquina cargada), y la sección sola, aparte, pasó entera. En la segunda puerta de la 522 (2026-12-29) falló otra vez dos veces dentro de la puerta y una tercera con su sección sola, aparte; la misma sección en `origin/dev` pasó, y en la rama, repetida una vez más, también.
-6. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
+6. [Deuda] La e2e de escritorio «en una carpeta de este equipo los planetas se pueden colorear por la antigüedad de su último
+    cambio (ítem 241)» (`e2e/desktop.spec.mjs:819`) falló en la segunda puerta de la 525 (2027-01-02): el `toPass` de 15 s que
+    abre la galaxia y pulsa `.gx-age-btn` se agotó tras 22 min de smoke, y pasó sola enseguida (17 s). Si vuelve, mirar si el
+    botón queda tapado o la galaxia tarda en armarse con la máquina cargada. Reproducción: `xvfb-run -a npx playwright test
+    e2e/desktop.spec.mjs:819 --trace off` tras el smoke entero.
+7. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
     la red), `ciFailures` rechaza entera y la ficha dice «no se pudo leer», aunque ya sabía qué checks están en rojo y las
     anotaciones de los demás. Que cada consulta de anotaciones que falle se salte (y la respuesta diga que faltan las de ese
     check), sin perder lo demás. Reproducción: en `tools/github.test.mjs`, dos checks en rojo con una anotación cada uno y
     `gh.override` que responda 500 a `/check-runs/2/annotations` → `ciFailures('main')` rechaza con `err.http`.
-7. [Errores] La vista del PR y «Por qué falló el CI» (`wirePrButton` y `wireCiButton` de `js/graph.js`): en el `catch`, el
+8. [Errores] La vista del PR, «Por qué falló el CI» y «A quién pedirle la revisión» (`wirePrButton` y `wireAskButton`, que desde la 525 usan `wireCiButton` y `wireWhoButton`, de `js/graph.js`): en el `catch`, el
     texto del fallo se escribe en la caja sin mirar si en medio se pidió otro PR u otra rama, como sí lo mira el camino que
     sale bien (`box.dataset.pr` y `box.dataset.branch`): una respuesta vieja que falla tapa la nueva. Reproducción: con una
     `load` que rechaza tarde para el primero y resuelve al toque para el segundo, la caja termina en «no se pudo leer».
-8. [Accesibilidad] «Copiar los PRs abiertos (lista de Markdown)» sin permiso del portapapeles (ítem 336): la lista queda
+9. [Accesibilidad] «Copiar los PRs abiertos (lista de Markdown)» sin permiso del portapapeles (ítem 336): la lista queda
     seleccionada al lado, pero el foco se queda en el botón, y un lector de pantalla oye «No se pudo copiar: el texto quedó
     seleccionado…» sin saber dónde está; el diálogo «Clonar» sí lleva el foco al campo seleccionado. Llevar el foco a la lista
     (ya tiene `tabIndex` 0 y su nombre) sin perder la selección. Reproducción: con `navigator.clipboard.writeText` que rechaza,
     abrir la salud de la demo y pulsar con Enter el botón → `document.activeElement` es `#hl-prs-md`. Hallazgo de la 523.
-9. [Accesibilidad] Diálogo «Clonar»: la línea «Cada enlace abre su programa solo si está instalado…» no está atada al grupo
+10. [Accesibilidad] Diálogo «Clonar»: la línea «Cada enlace abre su programa solo si está instalado…» no está atada al grupo
     de los enlaces (VS Code, Tower, Sourcetree): quien llega con Tab a un enlace oye el nombre del programa y no que puede no
     hacer nada. Atarla con `aria-describedby` al grupo `#cl-apps`. Reproducción: en el repo simulado `o/f` del smoke,
     `#cl-apps` no tiene `aria-describedby`. Hallazgo de la 523.

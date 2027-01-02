@@ -471,7 +471,9 @@ que falla al validar; los números de línea son de cuando se miró y pueden hab
     cambio (ítem 241)» (`e2e/desktop.spec.mjs:819`) falló en la segunda puerta de la 525 (2027-01-02): el `toPass` de 15 s que
     abre la galaxia y pulsa `.gx-age-btn` se agotó tras 22 min de smoke, y pasó sola enseguida (17 s). Si vuelve, mirar si el
     botón queda tapado o la galaxia tarda en armarse con la máquina cargada. Reproducción: `xvfb-run -a npx playwright test
-    e2e/desktop.spec.mjs:819 --trace off` tras el smoke entero.
+    e2e/desktop.spec.mjs:819 --trace off` tras el smoke entero. Volvió en la cuarta puerta de la 525, y en una de tres corridas
+    aparte de las 42 e2e (`xvfb-run -a npx playwright test --trace off`) en `loop/525`; en `dev`, 0 de 2. Con un solo worker,
+    siempre en el `toPass` que pulsa `.gx-age-btn`. Antes de tocarla, descartar que la toque el conector de la ficha de la 525.
 7. [Errores] «Por qué falló el CI» (ítem 367): si falla la consulta de las anotaciones de uno de los checks en rojo (un 500,
     la red), `ciFailures` rechaza entera y la ficha dice «no se pudo leer», aunque ya sabía qué checks están en rojo y las
     anotaciones de los demás. Que cada consulta de anotaciones que falle se salte (y la respuesta diga que faltan las de ese
@@ -668,5 +670,5 @@ Las entradas anteriores están en [`docs/BITACORA.md`](docs/BITACORA.md) (las ll
 - OMC: plan=— · revisión=sí, de un revisor en subagente en los dos ejes (el conector compartido, comparado línea a línea con el de origin/dev: igual): 0 críticos y altos; 1 MEDIO arreglado (un 403 de `/files` por la cuota quedaba guardado hasta que la rama se moviera: ya no se guarda, y la prueba lo cubre); 5 BAJOS: 3 arreglados (la clave de lo leído incluye la base del PR; el total sale del tamaño del PR si pasa de 100 archivos; el README dice que la demo no enlaza y que quien abrió el PR con otro correo puede salir) y 2 que quedan dichos (de más de 100 archivos se eligen entre los 100 primeros; el smoke mira la ficha 2D, y la 3D usa el mismo conector) · verificación=—
 - Reclamo: loop/525, sin colisión
 - Issues: sin pedidos (#381 espera a Benjamin)
-- Validado: pendiente
+- Validado: sin verde: corrida 1, `node --test` (una guarda de `tools/util.test.mjs`: un `href` sin `U.safeUrl`, del cambio, arreglado); corrida 2, la e2e «…colorear por la antigüedad… (ítem 241)» (ajena, al pendiente 6); corrida 3, «mapa del cambio…» del smoke, dos veces (ajeno, al pendiente 5), que pasó con su sección aparte; corrida 4, la última, otra vez la e2e del ítem 241, con 1441 pruebas, frontera, smoke (415 pasos, 40 idiomas), i18n (0 errores) y auditoría (0 hallazgos nuevos, 0 conocidos) en verde. La e2e del ítem 241 pasa sola (17 s), y en las corridas aparte de las 42 e2e falló en 1 de 3 en esta rama y en 0 de 2 en `dev`: el PR queda abierto sin fusionar, para que el relevo mire si el cambio la toca.
 - **Siguiente:** iteración 526, expansión: ítem 368 (Qué dependencias cambia una rama, Datos)

@@ -969,6 +969,75 @@ test('por qué falló el CI de una rama (ítem 367): los checks en rojo y sus an
   assert.equal(src.givesCiWhy('main'), false);
 });
 
+test('a quién pedirle la revisión (ítem 369): quienes más tocaron los archivos del PR, sin quien lo abrió ni los bots, solo al pedirlo', async () => {
+  const gh = fakeGitHub();
+  gh.push('main', 'a1');
+  gh.push('main', 'a2', 'a1');
+  gh.push('main', 'a3', 'a2');
+  gh.push('main', 'a4', 'a3');
+  gh.push('main', 'a5', 'a4');
+  gh.push('feat', 'f1', 'a5');
+  gh.push('otra', 'o1', 'a5');
+  const by = { a1: { login: 'beto' }, a2: { login: 'Carla' }, a3: { login: 'ana' }, a4: { login: 'renovate[bot]', type: 'Bot' }, a5: null };
+  for (const [sha, who] of Object.entries(by)) gh.commits.get(sha).author = who;
+  gh.commits.get('a5').commit.author.name = 'Dani Git';
+  gh.touched = { 'src/a.js': ['a1', 'a2', 'a3', 'a4'], 'src/b.js': ['a2', 'a5'], 'old/c.js': ['a1'], 'src/nuevo.js': ['a1'] };
+  gh.pulls.push({
+    number: 4, state: 'open', title: 'PR 4', head: { ref: 'feat', repo: { full_name: 'o/r' } }, base: { ref: 'main' }, user: { login: 'Ana' },
+    html_url: 'https://github.com/o/r/pull/4', created_at: '2026-10-01T00:00:00Z', updated_at: '2026-10-01T00:00:00Z',
+  });
+  gh.prFiles = new Map([[4, [
+    { filename: 'src/b.js', status: 'modified', changes: 3 },
+    { filename: 'src/nuevo.js', status: 'added', changes: 90 },
+    { filename: 'src/a.js', status: 'modified', changes: 40 },
+    { filename: 'nuevo/c.js', previous_filename: 'old/c.js', status: 'renamed', changes: 0 },
+  ]]]);
+  const { src } = connect(gh);
+  await src.cycle();
+  const asked = () => gh.calls.filter((c) => c.includes('/files') || c.includes('path=')).length;
+  assert.equal(asked(), 0, 'sin pedirlo no pregunta');
+  assert.equal(src.givesReviewers('otra'), false, 'una rama sin PR no lo ofrece');
+  assert.equal(await src.reviewers('otra'), null);
+  assert.equal(src.givesReviewers('feat'), true);
+  const who = plain(await src.reviewers('feat'));
+  assert.deepEqual(who.people, [
+    { login: 'beto', name: 'beto', commits: 2, files: 2 },
+    { login: 'Carla', name: 'Carla', commits: 2, files: 2 },
+    { login: '', name: 'Dani Git', commits: 1, files: 1 },
+  ], 'primero quien tocó más archivos y, a la par, por nombre; sin Ana (abrió el PR, con otra mayúscula) ni el bot; sin usuario, el nombre de git');
+  assert.equal(who.files, 3, 'el archivo nuevo no tiene historia');
+  assert.equal(who.total, 4);
+  assert.equal(who.web, 'https://github.com', 'los perfiles, en la web del servicio');
+  const paths = gh.calls.filter((c) => c.includes('path='));
+  assert.ok(paths[0].includes('path=src%2Fa.js') && paths[0].includes('sha=main'), 'primero el que más cambia, en la historia de la base');
+  assert.ok(paths.some((c) => c.includes('path=old%2Fc.js')), 'uno renombrado, por su nombre anterior');
+  assert.ok(!paths.some((c) => c.includes('nuevo')), 'el nuevo no se consulta');
+  const after = asked();
+  await src.reviewers('feat');
+  assert.equal(asked(), after, 'la misma punta no se vuelve a preguntar');
+
+  // con muchos archivos, solo los cinco que más cambian
+  gh.push('feat', 'f2', 'f1');
+  gh.prFiles.set(4, Array.from({ length: 9 }, (_, i) => ({ filename: `x${i}.js`, status: 'modified', changes: i })));
+  await src.cycle();
+  gh.calls.length = 0;
+  const lot = plain(await src.reviewers('feat'));
+  assert.equal(lot.files, 5);
+  assert.equal(lot.total, 9);
+  assert.deepEqual(gh.calls.filter((c) => c.includes('path=')).map((c) => c.match(/path=([^&]+)/)[1]), ['x8.js', 'x7.js', 'x6.js', 'x5.js', 'x4.js']);
+  assert.deepEqual(lot.people, [], 'nadie tocó esos archivos');
+
+  // sin permiso para ver los archivos: nada que decir, sin fallar
+  gh.push('feat', 'f3', 'f2');
+  await src.cycle();
+  gh.prFiles = null;
+  assert.equal(await src.reviewers('feat'), null);
+
+  // otros servicios que heredan de esta fuente no lo ofrecen
+  src.host = 'gitea';
+  assert.equal(src.givesReviewers('feat'), false);
+});
+
 test('por delante y por detrás (ítem 260): solo GitHub lo ofrece; ninguna fuente que hereda de él pregunta', async () => {
   const dir = new URL('../js/sources/', import.meta.url);
   const heirs = readdirSync(dir).filter((f) => /extends GB\.GitHubSource/.test(readFileSync(new URL(f, dir), 'utf8')));

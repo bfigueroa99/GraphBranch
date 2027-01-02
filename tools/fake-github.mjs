@@ -28,6 +28,7 @@ export function fakeGitHub() {
     deployStatuses: null, // id del despliegue -> estados como los da /statuses, el más nuevo primero (si es null, 404)
     checks: null, // sha -> check-runs del commit (si es null, la API de checks no existe)
     annotations: null, // id del check-run -> sus anotaciones como las da /check-runs/:id/annotations (un id que no está, 404)
+    prFiles: null, // número de PR -> sus archivos como los da /pulls/:n/files (un número que no está, 404)
     calls: [],
     base: 'https://api.github.com', // la API a la que responde; cualquier otro host falla, como si no llegara
     urls: [], // las URL completas pedidas
@@ -93,6 +94,8 @@ export function fakeGitHub() {
     if (p === '/repos/o/r/tags') return gh.tags ? { body: gh.tags } : { status: 404, body: { message: 'Not Found' } };
     const prCommits = p.match(/^\/repos\/o\/r\/pulls\/(\d+)\/commits$/);
     if (prCommits) return gh.prCommits ? (gh.prCommits.has(Number(prCommits[1])) ? { body: [{ commit: { author: { date: gh.prCommits.get(Number(prCommits[1])) } } }] } : { status: 404, body: { message: 'Not Found' } }) : { status: 404, body: { message: 'Not Found' } };
+    const prFiles = p.match(/^\/repos\/o\/r\/pulls\/(\d+)\/files$/);
+    if (prFiles) return gh.prFiles?.has(Number(prFiles[1])) ? { body: gh.prFiles.get(Number(prFiles[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
     const prReviews = p.match(/^\/repos\/o\/r\/pulls\/(\d+)\/reviews$/);
     if (prReviews) return gh.prReviews?.has(Number(prReviews[1])) ? { body: gh.prReviews.get(Number(prReviews[1])).slice(0, Number(u.searchParams.get('per_page')) || 30) } : { status: 404, body: { message: 'Not Found' } };
     if (p === '/repos/o/r/forks') return gh.forks ?{ body: gh.forks } : { status: 404, body: { message: 'Not Found' } };

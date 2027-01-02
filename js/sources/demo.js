@@ -736,6 +736,24 @@
       };
     }
 
+    /** A quién pedirle la revisión del PR de una rama de la demo (ítem 369): tres personas inventadas que conocen sus archivos,
+        sin quien abrió el PR. */
+    givesReviewers(name) {
+      return [...this.data.pulls.values()].some((p) => p.head === name && p.sameRepo) && this.data.branches.has(name);
+    }
+
+    async reviewers(name) {
+      if (!this.givesReviewers(name)) return null;
+      const pr = [...this.data.pulls.values()].find((p) => p.head === name && p.sameRepo);
+      const who = [
+        { login: 'cfuentes', name: 'cfuentes', commits: 14, files: 3 },
+        { login: 'dmunoz', name: 'dmunoz', commits: 9, files: 2 },
+        { login: 'jperez', name: 'jperez', commits: 4, files: 1 },
+        { login: 'taraya', name: 'taraya', commits: 3, files: 1 },
+      ].filter((p) => p.login !== pr?.user?.login);
+      return { people: who.slice(0, 3), files: 3, total: 4 };
+    }
+
     /** ¿Queda historia guardada para «Cargar más» desde donde se corta la de `name`? (lo que el tope de `older` ya
         soltó no vuelve: entonces el botón no se ofrece) */
     hasMore(name) {

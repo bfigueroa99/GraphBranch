@@ -340,6 +340,7 @@
     onAhead: (name) => active.source.aheadBehind(name),
     onRules: (name) => active.source.branchRules(name),
     onCiWhy: (name) => active.source.ciFailures(name),
+    onWho: (name) => active.source.reviewers(name),
     onCloses: (n) => active.source.closesIssues(n),
     diffing: () => diffView.isOpen,
   });
@@ -377,6 +378,7 @@
       onAhead: (name) => active.source.aheadBehind(name),
       onRules: (name) => active.source.branchRules(name),
       onCiWhy: (name) => active.source.ciFailures(name),
+      onWho: (name) => active.source.reviewers(name),
       onCloses: (n) => active.source.closesIssues(n),
       diffing: () => diffView.isOpen,
       onFlightChange: (on) => setPressed(el.flyBtn, on),
@@ -2162,6 +2164,8 @@
     canRules: tab.source.givesRules && !EMBED && tab === active && !allOn ? (name) => tab.source.givesRules(name) : null,
     // por qué falló el CI de una rama en rojo (ítem 367): sus check-runs y anotaciones, solo al pulsar «Por qué falló»
     canCiWhy: tab.source.givesCiWhy && !EMBED && tab === active && !allOn ? (name) => tab.source.givesCiWhy(name) : null,
+    // a quién pedirle la revisión del PR de una rama (ítem 369): quienes más tocaron sus archivos, solo al pulsar el botón
+    canWho: tab.source.givesReviewers && !EMBED && tab === active && !allOn ? (name) => tab.source.givesReviewers(name) : null,
     // los issues que cierra una MR de GitLab (ítem 301): una consulta al abrir la ficha de su rama
     canCloses: tab.source.givesCloses && !EMBED && tab === active && !allOn ? (pr) => tab.source.givesCloses(pr) : null,
     // copiar el `git switch` que trae la rama (ítem 266): de un repo que se puede clonar

@@ -4007,7 +4007,8 @@ kbd {
   text-underline-offset: 3px;
 }
 .tip-prbody,
-.tip-cibox {
+.tip-cibox,
+.tip-whobox {
   margin-top: 8px;
   padding-top: 7px;
   border-top: 1px solid var(--line);
@@ -4016,16 +4017,19 @@ kbd {
   overflow-wrap: anywhere;
 }
 .tip-prbody p,
-.tip-cibox p {
+.tip-cibox p,
+.tip-whobox p {
   margin: 0 0 6px;
 }
-/* por qué falló el CI (ítem 367): cada anotación en su renglón, con el archivo y la línea primero */
-.tip-cibox .cw-list {
+/* por qué falló el CI (ítem 367): cada anotación en su renglón, con el archivo y la línea primero; y a quién pedirle la revisión (ítem 369), una persona por renglón */
+.tip-cibox .cw-list,
+.tip-whobox .cw-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.tip-cibox .cw-list li {
+.tip-cibox .cw-list li,
+.tip-whobox .cw-list li {
   margin: 0 0 4px;
 }
 .tip-prbody .pv-body {
@@ -4058,6 +4062,7 @@ kbd {
 .tip-map,
 .tip-prview,
 .tip-ciwhy,
+.tip-who,
 .tip-switch,
 .tip-worktree,
 .tip-pick,

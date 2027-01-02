@@ -2158,6 +2158,63 @@ if (seccion('Escritorio (1280×800)'))
     }
   });
 
+  await step(page, 'a quién pedirle la revisión (ítem 369): la ficha de una rama con PR nombra al pedirlo a quienes más tocaron sus archivos', async () => {
+    await page.keyboard.press('Escape');
+    await page.click('#view-2d');
+    // la demo abre PRs en ramas al azar: aquí cualquiera lo ofrece (con un nombre que trae HTML), y se deja como estaba
+    await page.evaluate(() => {
+      const P = window.GB.DemoSource.prototype;
+      window.__who = [P.givesReviewers, P.reviewers];
+      window.__whoAsked = 0;
+      P.givesReviewers = function (name) {
+        return this.data.branches.has(name);
+      };
+      P.reviewers = async function (name) {
+        window.__whoAsked++;
+        const d = await window.__who[1].call(this, name);
+        d.people[2] = { login: '', name: '<img src=x onerror=alert(1)>', commits: 1, files: 1 };
+        d.web = 'https://github.com';
+        return d;
+      };
+    });
+    try {
+      await quieta(page, async () => {
+        const b = await openBranchTip(page, '.tip-who');
+        if ((await b.getAttribute('aria-expanded')) !== 'false') throw new Error('el botón empieza abierto');
+        if (await page.evaluate(() => window.__whoAsked)) throw new Error('preguntó antes de pulsar el botón');
+        await b.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('#graph .tip .tip-whobox li'), null, { timeout: T(3000) });
+        const r = await page.evaluate(() => ({
+          of: document.querySelector('#graph .tip .tip-whobox .cw-runs')?.textContent.trim(),
+          rows: [...document.querySelectorAll('#graph .tip .tip-whobox li')].map((li) => li.textContent.trim()),
+          links: [...document.querySelectorAll('#graph .tip .tip-whobox li a')].map((a) => [a.getAttribute('href'), a.rel]),
+          img: !!document.querySelector('#graph .tip .tip-whobox img'),
+          label: document.querySelector('#graph .tip .tip-whobox')?.getAttribute('aria-label'),
+          open: document.querySelector('#graph .tip .tip-who')?.getAttribute('aria-expanded'),
+        }));
+        if (r.of !== 'Según la historia de 3 de los 4 archivos que cambia, sin contar a quien abrió el PR:') throw new Error(`la línea de arriba: «${r.of}»`);
+        // quién abrió el PR de la demo no se nombra: la primera es cfuentes o, si lo abrió ella, dmunoz
+        const first = r.rows[0]?.match(/^@(cfuentes|dmunoz) · (3|2) archivos · (14|9) commits$/);
+        if (!first || r.rows.length !== 3) throw new Error(`las personas: ${JSON.stringify(r.rows)}`);
+        if (r.img || !r.rows[2].includes('<img')) throw new Error('un nombre con HTML se dibujó como HTML');
+        if (JSON.stringify(r.links[0]) !== JSON.stringify([`https://github.com/${first[1]}`, 'noopener noreferrer']) || r.links.length !== 2) throw new Error(`los enlaces (sin el de quien no tiene usuario): ${JSON.stringify(r.links)}`);
+        if (r.label !== 'A quién pedirle la revisión' || r.open !== 'true') throw new Error(`la región o el botón: ${JSON.stringify(r)}`);
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('#graph .tip .tip-whobox[hidden]', { state: 'attached', timeout: T(2000) });
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('#graph .tip .tip-whobox:not([hidden]) li', { timeout: T(2000) });
+        if ((await page.evaluate(() => window.__whoAsked)) !== 1) throw new Error('abrirlo otra vez volvió a preguntar');
+      });
+    } finally {
+      await page.evaluate(() => {
+        const P = window.GB.DemoSource.prototype;
+        [P.givesReviewers, P.reviewers] = window.__who;
+      });
+      await page.keyboard.press('Escape');
+    }
+  });
+
   await step(page, 'firma de los commits: la ficha de un commit dice su firma, y la salud cuenta los de main sin firma verificada y lleva a cada uno', async () => {
     // la demo firma cada commit como lo diría GitHub (ítem 230): verificada, sin firma o firmado sin verificar con su motivo
     await page.keyboard.press('Escape');

@@ -180,6 +180,30 @@
   const CI_LEVELS = { failure: 0, warning: 1, notice: 2 };
   /** La línea con que termina un paso de GitHub Actions que falla: dice que falló, no por qué; va después de las demás. */
   const CI_EXIT = /^Process completed with exit code \d+\.?$/i;
+
+  /* A quién pedirle la revisión (ítem 369): de cuántos archivos del PR se lee la historia (los que más cambian), cuántos
+     commits de cada uno y a cuántas personas nombra la ficha. */
+  const WHO_FILES = 5;
+  const WHO_COMMITS = 30;
+  const WHO_PEOPLE = 3;
+  /** Quién hizo un commit de `/commits?path=`, para contarlo: `{ key, login, name }` con su usuario de GitHub si lo trae (y
+      si no, el nombre de git), o null si es un bot o no se sabe. `key` junta a la misma persona en minúsculas. */
+  function whoOf(c) {
+    const login = typeof c?.author?.login === 'string' ? c.author.login.trim().slice(0, 60) : '';
+    const name = U.firstLine(String(c?.commit?.author?.name || '')).trim().slice(0, 80);
+    if (c?.author?.type === 'Bot' || /\[bot\]$/i.test(login) || /\[bot\]$/i.test(name)) return null;
+    if (!login && !name) return null;
+    return { key: login ? '@' + login.toLowerCase() : name.toLowerCase(), login, name: login || name };
+  }
+  /** Los archivos de un PR (`/pulls/:n/files`) cuya historia dice algo: sin los que el PR crea (no tienen historia), con su
+      nombre anterior si se renombró, y primero los que más líneas cambian; a igual cambio, como llegaron. */
+  function whoFiles(files) {
+    return (Array.isArray(files) ? files : [])
+      .map((f, i) => [f, i])
+      .filter(([f]) => f && typeof f.filename === 'string' && f.filename && f.status !== 'added')
+      .sort((a, b) => (Number(b[0].changes) || 0) - (Number(a[0].changes) || 0) || a[1] - b[1])
+      .map(([f]) => (f.status === 'renamed' && typeof f.previous_filename === 'string' && f.previous_filename ? f.previous_filename : f.filename));
+  }
   /** Una anotación de un check-run (`/check-runs/:id/annotations`) en lo que dice la ficha: `{ path, line, level, text, run }`,
       con su archivo, su primera línea (null si no la trae), su nivel y su texto (el título si lo tiene, si no la primera
       línea del mensaje). null si no trae ni archivo ni texto. */
@@ -1786,6 +1810,68 @@
         throw e;
       });
       this.ciWhyAsk = ask;
+      return ask.list;
+    }
+
+    /** El PR abierto de una rama de este mismo repo, o null. */
+    prOfBranch(name) {
+      for (const p of this.data.pulls.values()) if (p.sameRepo && p.head === name) return p;
+      return null;
+    }
+
+    /** ¿Se puede preguntar a quién pedirle la revisión del PR de esta rama (ítem 369)? Solo en GitHub y si la rama tiene un
+        PR abierto de este repo. */
+    givesReviewers(name) {
+      return (!this.host || this.host === 'github') && !!this.prOfBranch(name) && !!this.data.branches.get(name)?.sha;
+    }
+
+    /** A quién pedirle la revisión del PR de una rama, al pedirlo desde su ficha: `{ people: [{ login, name, commits, files }],
+        files, total, web }`, las personas que más commits hicieron en los archivos que el PR cambia (los WHO_FILES que más
+        cambian, sin los nuevos), sin contar a quien lo abrió ni a los bots; `files` es de cuántos se leyó la historia y `total`
+        cuántos cambia el PR, y `web` la dirección de los perfiles. La historia es la de la base del PR, hasta WHO_COMMITS commits por archivo. Una consulta por los
+        archivos y otra por cada uno; lo leído vale mientras la rama no se mueva. Sin permiso o sin el PR, null. */
+    async reviewers(name) {
+      if (!this.givesReviewers(name)) return null;
+      const pr = this.prOfBranch(name);
+      const sha = this.data.branches.get(name).sha;
+      const key = `${pr.number}:${pr.base}:${sha}`; // también si cambia la base del PR sin mover la rama
+      if (this.whoAsk?.key === key) return this.whoAsk.list;
+      if (this.rate?.remaining === 0 && this.rate.reset * 1000 > Date.now()) throw new Error('sin cuota para la historia');
+      const ask = { key };
+      ask.list = (async () => {
+        const res = await this.api(`${this.base}/pulls/${pr.number}/files?per_page=100`, { allow: [403, 404] });
+        if (!Array.isArray(res.data)) {
+          // un 403 con la cuota gastada (o un límite secundario) no es «sin permiso»: no se guarda, se vuelve a preguntar
+          if (res.status === 403 && this.whoAsk === ask) this.whoAsk = null;
+          return null;
+        }
+        const paths = whoFiles(res.data).slice(0, WHO_FILES);
+        const author = String(pr.user?.login || '').toLowerCase();
+        const people = new Map();
+        const ref = pr.base || this.data.repo.defaultBranch || '';
+        for (const path of paths) {
+          const got = await this.api(`${this.base}/commits?${ref ? `sha=${encodeURIComponent(ref)}&` : ''}path=${encodeURIComponent(path)}&per_page=${WHO_COMMITS}`, { allow: [404, 409, 422] });
+          for (const c of Array.isArray(got.data) ? got.data : []) {
+            const who = whoOf(c);
+            if (!who || (author && who.login.toLowerCase() === author)) continue;
+            const p = people.get(who.key) || { login: who.login, name: who.name, commits: 0, paths: new Set() };
+            p.commits++;
+            p.paths.add(path);
+            people.set(who.key, p);
+          }
+        }
+        const top = [...people.values()]
+          .sort((a, b) => b.paths.size - a.paths.size || b.commits - a.commits || a.name.localeCompare(b.name))
+          .slice(0, WHO_PEOPLE)
+          .map((p) => ({ login: p.login, name: p.name, commits: p.commits, files: p.paths.size }));
+        // de más de 100 archivos, la primera página: el total es el que da el PR, si lo sabe
+        const total = Math.max(res.data.length, Number(pr.size?.files) || 0);
+        return { people: top, files: paths.length, total, web: U.safeUrl(this.ep.web) || '' };
+      })().catch((e) => {
+        if (this.whoAsk === ask) this.whoAsk = null;
+        throw e;
+      });
+      this.whoAsk = ask;
       return ask.list;
     }
 
